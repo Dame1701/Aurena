@@ -67,7 +67,7 @@ internal sealed class RetroSearchService : IDisposable
 
     private void StageCollection(RetroCollection collection)
     {
-        var collectionName = collection.CustomName ?? collection.Name;
+        var collectionName = RetroCollectionNaming.DisplayName(collection.CustomName, collection.Name);
 
         foreach (var track in collection.Tracks)
         {
@@ -93,7 +93,10 @@ internal sealed class RetroSearchService : IDisposable
             _trackIndex.Upsert(TrackIdField, track.Id.ToString(), trackFields);
         }
 
-        var fields = new List<LuceneField> { new("Name", collection.Name, Tokenized: true) };
+        var fields = new List<LuceneField>
+        {
+            new("Name", RetroCollectionNaming.CleanAutoName(collection.Name), Tokenized: true)
+        };
         if (!string.IsNullOrEmpty(collection.CustomName))
         {
             fields.Add(new LuceneField("CustomName", collection.CustomName, Tokenized: true));

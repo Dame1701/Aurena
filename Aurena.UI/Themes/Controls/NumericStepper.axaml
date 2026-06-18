@@ -14,12 +14,20 @@
                     Orientation="Horizontal"
                     Spacing="4"
                     VerticalAlignment="Center">
-                    <TextBlock
+                    <TextBox
+                        BorderBrush="{DynamicResource SemiColorPrimary}"
+                        BorderThickness="1"
+                        CornerRadius="{CompiledBinding #PART_Increment.CornerRadius}"
                         FontSize="{DynamicResource BodyFontSize}"
-                        Text="{TemplateBinding Value}"
+                        Height="{DynamicResource StandardControlHeight}"
+                        MaxLength="9"
+                        MinHeight="0"
+                        Padding="4,0"
+                        MinWidth="{TemplateBinding ValueWidth}"
                         TextAlignment="Center"
                         VerticalAlignment="Center"
-                        Width="{TemplateBinding ValueWidth}" />
+                        VerticalContentAlignment="Center"
+                        x:Name="PART_Text" />
                     <Button
                         Height="{DynamicResource StandardControlHeight}"
                         ToolTip.Tip="{TemplateBinding DecrementToolTip}"

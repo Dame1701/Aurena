@@ -21,12 +21,14 @@ using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
+using RetroFormats.Plugin.Events;
 
 namespace RetroFormats.Plugin.Library;
 
 internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private readonly IAudioPlayService _audioPlayService;
+    private readonly RetroCollectionLoader _collectionLoader;
     private readonly ILogger<RetroTrackListViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IRatingService _ratingService;
@@ -40,6 +42,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     public RetroTrackListViewModel(
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
+        RetroCollectionLoader collectionLoader,
         IRatingService ratingService,
         IServiceScopeFactory serviceScopeFactory,
         ILogger<RetroTrackListViewModel> logger,
@@ -47,12 +50,17 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     {
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
+        _collectionLoader = collectionLoader;
         _ratingService = ratingService;
         _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
         _dispatcher = dispatcher;
 
         messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
+
+        // The min-subsong-duration filter changed: refilter the open collection in place so subsongs
+        // appear/disappear live, matching the grid's tile counts (which refresh off the same event).
+        messageBus.Subscribe<RetroSettingsChangedEvent>(e => { _ = ReloadOpenCollectionForFilterAsync(); });
 
         messageBus.Subscribe<TrackChangedEvent>(e =>
                 _dispatcher.Post(() =>
@@ -157,7 +165,9 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             item.ResetEditFields();
         }
 
-        EditCollectionName = _collection?.CustomName ?? _collection?.Name ?? string.Empty;
+        EditCollectionName = _collection is null
+            ? string.Empty
+            : RetroCollectionNaming.DisplayName(_collection.CustomName, _collection.Name);
         EditCollectionArtist = _collection?.CustomArtist ?? string.Empty;
         EditCollectionYear = _collection?.CustomYear ?? string.Empty;
         IsEditMode = false;
@@ -212,10 +222,14 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             return;
         }
 
+        // The edit field is pre-filled with the cleaned display name, so compare against that same
+        // cleaned auto-name: an unchanged name clears CustomName (keeps showing the derived name)
+        // rather than persisting the spaced form as a redundant custom override.
         var trimmedName = EditCollectionName.Trim();
-        _collection.CustomName = string.IsNullOrEmpty(trimmedName) || trimmedName == _collection.Name
-            ? null
-            : trimmedName;
+        _collection.CustomName =
+            string.IsNullOrEmpty(trimmedName) || trimmedName == RetroCollectionNaming.CleanAutoName(_collection.Name)
+                ? null
+                : trimmedName;
         _collection.CustomArtist = string.IsNullOrWhiteSpace(EditCollectionArtist)
             ? null
             : EditCollectionArtist.Trim();
@@ -248,7 +262,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         var trackCollection = new RetroTrackCollection
         {
             CollectionId = (Guid)_collection.Id,
-            Name = _collection.CustomName ?? _collection.Name,
+            Name = RetroCollectionNaming.DisplayName(_collection.CustomName, _collection.Name),
             OrderedTracks = _orderedTracks.Cast<ITrack>().ToList(),
             SourceCollection = _collection
         };
@@ -328,7 +342,15 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         }
 
         IsEditMode = false;
-        _collection = retroTrackCollection.SourceCollection;
+        PopulateFrom(retroTrackCollection.SourceCollection);
+        ReassertSelection(focusTrackId);
+    }
+
+    // Rebuilds the subsong rows (and edit/header fields) from a freshly-loaded collection. Shared by
+    // the navigation load and the live filter-change reload, so both produce identical grouping/order.
+    private void PopulateFrom(RetroCollection? source)
+    {
+        _collection = source;
 
         _trackSubscriptions.Clear();
         Items.Clear();
@@ -355,12 +377,50 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             }
         }
 
-        EditCollectionName = _collection?.CustomName ?? _collection?.Name ?? string.Empty;
+        EditCollectionName = _collection is null
+            ? string.Empty
+            : RetroCollectionNaming.DisplayName(_collection.CustomName, _collection.Name);
         EditCollectionArtist = _collection?.CustomArtist ?? string.Empty;
         EditCollectionYear = _collection?.CustomYear ?? string.Empty;
 
         SyncCollectionHeader();
-        ReassertSelection(focusTrackId);
+    }
+
+    // Re-hydrates the open collection through the loader (which applies the current min-duration
+    // filter), then rebuilds the rows on the UI thread — provided the same collection is still open and
+    // the user isn't mid-edit (which would clobber unsaved field edits).
+    private async Task ReloadOpenCollectionForFilterAsync()
+    {
+        if (_isEditMode || _collection is not { } open)
+        {
+            return;
+        }
+
+        var id = open.Id;
+        try
+        {
+            var reloaded = await _collectionLoader.LoadAsync(id);
+            if (reloaded?.SourceCollection is not { } source)
+            {
+                return;
+            }
+
+            _dispatcher.Post(() =>
+            {
+                // The user may have navigated away or entered edit mode while we loaded.
+                if (_isEditMode || _collection is not { } current || current.Id != id)
+                {
+                    return;
+                }
+
+                PopulateFrom(source);
+                ReassertSelection(null);
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogUiOperationFailed("refilter open retro collection", ex);
+        }
     }
 
     // Selects the focused subsong (search "go to subsong") or, by default, the playing track.
@@ -469,7 +529,9 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
     private void SyncCollectionHeader()
     {
-        CollectionName = _collection?.CustomName ?? _collection?.Name ?? string.Empty;
+        CollectionName = _collection is null
+            ? string.Empty
+            : RetroCollectionNaming.DisplayName(_collection.CustomName, _collection.Name);
         CollectionArtist = _collection?.CustomArtist ?? string.Empty;
         CollectionYear = _collection?.CustomYear ?? string.Empty;
         this.RaisePropertyChanged(nameof(TrackCount));
