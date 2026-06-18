@@ -618,7 +618,7 @@
     </Style>
 
     <!--  ── NumericStepper ─────────────────────────────────────────────────────────
-          Compact [− value +] integer stepper (Crossfade duration, Jukebox cooldown, …).
+          Compact [value − +] integer stepper (Crossfade duration, Jukebox cooldown, …).
           The control clamps to [Minimum, Maximum] and disables each button at its bound.  -->
     <Style Selector="common|NumericStepper">
         <Setter Property="Template">
@@ -627,6 +627,12 @@
                     Orientation="Horizontal"
                     Spacing="4"
                     VerticalAlignment="Center">
+                    <TextBlock
+                        FontSize="{DynamicResource BodyFontSize}"
+                        Text="{TemplateBinding Value}"
+                        TextAlignment="Center"
+                        VerticalAlignment="Center"
+                        Width="{TemplateBinding ValueWidth}" />
                     <Button
                         Height="{DynamicResource StandardControlHeight}"
                         ToolTip.Tip="{TemplateBinding DecrementToolTip}"
@@ -634,12 +640,6 @@
                         x:Name="PART_Decrement">
                         <common:AppIcon Kind="{icons:Phosphor MinusCircle}" Size="Medium" />
                     </Button>
-                    <TextBlock
-                        FontSize="{DynamicResource BodyFontSize}"
-                        Text="{TemplateBinding Value}"
-                        TextAlignment="Center"
-                        VerticalAlignment="Center"
-                        Width="{TemplateBinding ValueWidth}" />
                     <Button
                         Height="{DynamicResource StandardControlHeight}"
                         ToolTip.Tip="{TemplateBinding IncrementToolTip}"

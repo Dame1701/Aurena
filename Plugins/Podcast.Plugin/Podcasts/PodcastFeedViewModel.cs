@@ -6,10 +6,10 @@ using System.Windows.Input;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Podcast.Plugin.Artwork;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 using ReactiveUI;
 
-namespace Podcast.Plugin;
+namespace Podcast.Plugin.Podcasts;
 
 // Builds a per-feed view model: the artwork cache is supplied from DI, while the owning grid view model
 // passes the runtime feed and its own callbacks. Keeps the artwork-cache dependency out of the parent.

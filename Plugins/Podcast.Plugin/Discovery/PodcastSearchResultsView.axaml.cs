@@ -4,7 +4,7 @@
 
 using ReactiveUI.Avalonia;
 
-namespace Podcast.Plugin;
+namespace Podcast.Plugin.Discovery;
 
 internal partial class PodcastSearchResultsView : ReactiveUserControl<PodcastSearchResultsViewModel>
 {

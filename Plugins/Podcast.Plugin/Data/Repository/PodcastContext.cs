@@ -6,7 +6,7 @@ using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Podcast.Plugin.CompiledModels;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 
 namespace Podcast.Plugin.Data.Repository;
 

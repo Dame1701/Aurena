@@ -5,15 +5,14 @@
 using Aurena.Core.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Podcast.Plugin.Subscriptions;
+namespace Podcast.Plugin.Episodes;
 
 internal static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddSubscriptionServices(this IServiceCollection services)
+    public static IServiceCollection AddEpisodeServices(this IServiceCollection services)
     {
         return services
             .AddSingleton<ITrackSource, PodcastTrackSource>()
-            .AddSingleton<PodcastLibrary>()
-            .AddHostedService(sp => sp.GetRequiredService<PodcastLibrary>());
+            .AddSingleton<PodcastDetailsViewModel>();
     }
 }

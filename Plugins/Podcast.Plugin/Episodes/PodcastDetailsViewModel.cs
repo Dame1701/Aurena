@@ -19,10 +19,10 @@ using Podcast.Plugin.Artwork;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Download;
 using Podcast.Plugin.Events;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 using ReactiveUI;
 
-namespace Podcast.Plugin.Detail;
+namespace Podcast.Plugin.Episodes;
 
 internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsViewModel
 {

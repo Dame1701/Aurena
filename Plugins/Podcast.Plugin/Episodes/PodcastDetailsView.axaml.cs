@@ -4,7 +4,7 @@
 
 using ReactiveUI.Avalonia;
 
-namespace Podcast.Plugin.Detail;
+namespace Podcast.Plugin.Episodes;
 
 internal partial class PodcastDetailsView : ReactiveUserControl<PodcastDetailsViewModel>
 {

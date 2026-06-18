@@ -18,6 +18,7 @@ internal static class ServiceCollectionExtensions
         return services
             .AddSingleton<IPodcastDirectory, ITunesSearchDirectory>()
             .AddSingleton<IPodcastDirectory, PodcastIndexDirectory>()
-            .AddSingleton<IPodcastSearch, PodcastSearch>();
+            .AddSingleton<IPodcastSearch, PodcastSearch>()
+            .AddSingleton<PodcastSearchResultsViewModel>();
     }
 }

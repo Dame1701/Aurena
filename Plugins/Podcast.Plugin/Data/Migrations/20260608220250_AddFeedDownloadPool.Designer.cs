@@ -20,7 +20,7 @@ namespace Podcast.Plugin.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.6");
 
-            modelBuilder.Entity("Podcast.Plugin.Models.ListenState", b =>
+            modelBuilder.Entity("Podcast.Plugin.Data.Models.ListenState", b =>
                 {
                     b.Property<string>("EpisodeGuid")
                         .HasColumnType("TEXT");
@@ -39,7 +39,7 @@ namespace Podcast.Plugin.Data.Migrations
                     b.ToTable("Pod_ListenState", (string)null);
                 });
 
-            modelBuilder.Entity("Podcast.Plugin.Models.PodcastEpisode", b =>
+            modelBuilder.Entity("Podcast.Plugin.Data.Models.PodcastEpisode", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
@@ -83,7 +83,7 @@ namespace Podcast.Plugin.Data.Migrations
                     b.ToTable("Pod_Episode", (string)null);
                 });
 
-            modelBuilder.Entity("Podcast.Plugin.Models.PodcastFeed", b =>
+            modelBuilder.Entity("Podcast.Plugin.Data.Models.PodcastFeed", b =>
                 {
                     b.Property<Guid>("CollectionId")
                         .HasColumnType("TEXT");
@@ -129,16 +129,16 @@ namespace Podcast.Plugin.Data.Migrations
                     b.ToTable("Pod_Feed", (string)null);
                 });
 
-            modelBuilder.Entity("Podcast.Plugin.Models.PodcastEpisode", b =>
+            modelBuilder.Entity("Podcast.Plugin.Data.Models.PodcastEpisode", b =>
                 {
-                    b.HasOne("Podcast.Plugin.Models.PodcastFeed", null)
+                    b.HasOne("Podcast.Plugin.Data.Models.PodcastFeed", null)
                         .WithMany("Episodes")
                         .HasForeignKey("FeedId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Podcast.Plugin.Models.PodcastFeed", b =>
+            modelBuilder.Entity("Podcast.Plugin.Data.Models.PodcastFeed", b =>
                 {
                     b.Navigation("Episodes");
                 });
