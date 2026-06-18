@@ -47,8 +47,8 @@ internal sealed class RetroSearchResultsViewModel : ReactiveObject, ISearchResul
             this.RaisePropertyChanged(nameof(HasNoResults));
         };
 
-        messageBus.Subscribe<RetroCollectionSearchResultsEvent>(OnCollectionResults).BindToApplicationLifetime();
-        messageBus.Subscribe<RetroTrackSearchResultsEvent>(OnTrackResults).BindToApplicationLifetime();
+        messageBus.Subscribe<RetroCollectionSearchResultsEvent>(OnCollectionResults);
+        messageBus.Subscribe<RetroTrackSearchResultsEvent>(OnTrackResults);
     }
 
     public ObservableCollection<RetroCollectionSearchResultViewModel> CollectionResults { get; } = [];

@@ -50,13 +50,12 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
         _builtIns = builtIns;
 
         _messageBus = messageBus;
-        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<AddPlaylistEvent>(AddPlaylistAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<SavePlaylistEvent>(SavePlaylistAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<RemovePlaylistEvent>(RemovePlaylistAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<TracksRemovedEvent>(OnTracksRemovedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<PlaylistChangedExternallyEvent>(OnPlaylistChangedExternallyAsync)
-            .BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
+        _messageBus.SubscribeAsync<AddPlaylistEvent>(AddPlaylistAsync);
+        _messageBus.SubscribeAsync<SavePlaylistEvent>(SavePlaylistAsync);
+        _messageBus.SubscribeAsync<RemovePlaylistEvent>(RemovePlaylistAsync);
+        _messageBus.SubscribeAsync<TracksRemovedEvent>(OnTracksRemovedAsync);
+        _messageBus.SubscribeAsync<PlaylistChangedExternallyEvent>(OnPlaylistChangedExternallyAsync);
     }
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;

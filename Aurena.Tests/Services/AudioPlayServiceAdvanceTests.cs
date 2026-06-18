@@ -339,6 +339,6 @@ public class AudioPlayServiceAdvanceTests
     }
 
     // Synchronous, single-threaded bus so the (re-entrant) event chains are deterministic.
-    // The production WeakMemoryMessageBus is async per-subscriber; here every handler runs
+    // The production MemoryMessageBus is async per-subscriber; here every handler runs
     // inline on the test thread, which is what makes before/after behaviour comparable.
 }

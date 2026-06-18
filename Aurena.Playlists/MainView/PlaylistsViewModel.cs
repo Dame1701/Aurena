@@ -40,10 +40,10 @@ public class PlaylistsViewModel : MediaPluginViewModel
         _refresher = refresher;
         _trackListViewModel = trackListViewModel;
         _dispatcher = dispatcher;
-        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded).BindToApplicationLifetime();
-        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded).BindToApplicationLifetime();
-        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated).BindToApplicationLifetime();
-        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved).BindToApplicationLifetime();
+        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
+        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
+        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
         Playlists.CollectionChanged += (_, _) =>
         {
             this.RaisePropertyChanged(nameof(ShowPlaylistCount));

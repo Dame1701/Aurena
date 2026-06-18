@@ -62,10 +62,10 @@ internal class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
                 AlbumPicker.SelectedResult = null;
             });
 
-        messageBus.Subscribe<AlbumSearchResultsEvent>(OnAlbumSearchResults).BindToApplicationLifetime();
-        messageBus.Subscribe<TrackSearchResultsEvent>(OnTrackSearchResults).BindToApplicationLifetime();
-        messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
-        messageBus.Subscribe<DeleteAlbumRequestEvent>(OnAlbumDeleted).BindToApplicationLifetime();
+        messageBus.Subscribe<AlbumSearchResultsEvent>(OnAlbumSearchResults);
+        messageBus.Subscribe<TrackSearchResultsEvent>(OnTrackSearchResults);
+        messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
+        messageBus.Subscribe<DeleteAlbumRequestEvent>(OnAlbumDeleted);
     }
 
     public AlbumPickerViewModel AlbumPicker { get; }

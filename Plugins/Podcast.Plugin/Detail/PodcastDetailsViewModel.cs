@@ -58,8 +58,7 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
 
         // Navigation comes through ShowCollection (called directly by the host); this VM no longer
         // observes the collection-change broadcast.
-        _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(OnPositionChanged)
-            .BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(OnPositionChanged);
 
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(PlayAt);
         BackCommand = ReactiveCommand.Create(BackToSubscriptions);

@@ -43,8 +43,7 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
 
         ApplyCommand = ReactiveCommand.Create(Apply);
 
-        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync())
-            .BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
 
         _ = LoadPoolsAsync();
     }

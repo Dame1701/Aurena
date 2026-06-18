@@ -27,16 +27,14 @@ public sealed class SseEventRelay : BackgroundService
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync)
-            .BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync)
-            .BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnJukeboxQueueChangedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<RemoteAccentChangedEvent>(OnAccentChangedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync);
+        _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
+        _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
+        _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
+        _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
+        _messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnJukeboxQueueChangedAsync);
+        _messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
+        _messageBus.SubscribeAsync<RemoteAccentChangedEvent>(OnAccentChangedAsync);
 
         return Task.CompletedTask;
     }
