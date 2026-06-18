@@ -8,6 +8,7 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
@@ -17,7 +18,9 @@ internal static class ServiceCollectionExtensions
     public static void AddAlbumServices(this IServiceCollection services)
     {
         services
-            .AddSingleton<IPendingDeletesService, PendingDeletesService>()
+            .AddSingleton<IPendingDeletesService>(sp => new PendingDeletesService(
+                Path.Combine(AurenaPaths.DataDirectory, "pending_deletes.json"),
+                sp.GetRequiredService<ILogger<PendingDeletesService>>()))
             .AddSingleton<IAlbumFolderSyncService, AlbumFolderSyncService>()
             .AddTransient<Func<Models.Album, AlbumGridItemViewModel>>(sp =>
             {

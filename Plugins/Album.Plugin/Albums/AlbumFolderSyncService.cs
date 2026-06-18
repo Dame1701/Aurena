@@ -28,7 +28,7 @@ internal interface IAlbumFolderSyncService
     // Returns the new paths for the tracks that moved and any per-file failures to surface.
     FilenameSyncResult ExecuteFilenameSync(FilenameSyncPlan plan);
 
-    Task QueueFolderDeletionAsync(string path);
+    Task QueueFolderDeletionAsync(string path, string poolRoot);
 }
 
 internal sealed record AlbumFolderSyncResult(
@@ -180,9 +180,49 @@ internal sealed class AlbumFolderSyncService(
         return new FilenameSyncResult(newRelativePaths, newAbsolutePaths, failures);
     }
 
-    public Task QueueFolderDeletionAsync(string path)
+    public async Task QueueFolderDeletionAsync(string path, string poolRoot)
     {
-        return pendingDeletes.AddAsync(path);
+        await pendingDeletes.AddAsync(path);
+        DeleteEmptyAncestors(Path.GetDirectoryName(path), poolRoot);
+    }
+
+    // Moving an album out of its folder can leave the parent (e.g. the artist folder) behind empty when
+    // it held only that album — as happens on an artist rename. Walk up removing now-empty directories,
+    // stopping at the pool root so we never delete the pool itself or climb above it. A pure album rename
+    // keeps the same artist folder, which still holds the renamed album, so it stays non-empty and is
+    // correctly left in place.
+    private void DeleteEmptyAncestors(string? dir, string poolRoot)
+    {
+        var rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(poolRoot));
+
+        while (!string.IsNullOrEmpty(dir))
+        {
+            var dirFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
+
+            // Never delete the pool root, or anything at or outside it.
+            if (string.Equals(dirFull, rootFull, StringComparison.OrdinalIgnoreCase)
+                || !dirFull.StartsWith(rootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (!Directory.Exists(dirFull) || Directory.EnumerateFileSystemEntries(dirFull).Any())
+            {
+                return;
+            }
+
+            try
+            {
+                Directory.Delete(dirFull);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to delete empty parent folder after album move: {Path}", dirFull);
+                return;
+            }
+
+            dir = Path.GetDirectoryName(dirFull);
+        }
     }
 
     // Pure: which tracks have a current filename that differs from "{index} {title}.{ext}".

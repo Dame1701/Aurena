@@ -23,6 +23,19 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<IAlbumReleaseMatcher, AlbumReleaseMatcher>()
             .AddSingleton<ITrackFingerprintCoordinator, TrackFingerprintCoordinator>()
             .AddSingleton<IAlbumSaveCoordinator, AlbumSaveCoordinator>()
+            .AddSingleton<IEditorDialogs, EditorDialogs>()
+            .AddSingleton<EditorStateLoader>()
+            // The save workflow shares the editor's host, edit session and Conflict gate, so it is built
+            // through a factory that supplies those alongside its DI dependencies.
+            .AddSingleton<Func<IAlbumEditorHost, TrackEditSession, AlbumSaveConflictGate, AlbumSaveWorkflow>>(sp =>
+                (host, session, conflict) =>
+                    ActivatorUtilities.CreateInstance<AlbumSaveWorkflow>(sp, host, session, conflict))
+            .AddSingleton<Func<IAlbumEditorHost, TrackEditSession, AlbumSaveConflictGate, WriteTagsWorkflow>>(sp =>
+                (host, session, conflict) =>
+                    ActivatorUtilities.CreateInstance<WriteTagsWorkflow>(sp, host, session, conflict))
+            .AddSingleton<Func<IAlbumEditorHost, TrackEditSession, SyncFilenamesWorkflow>>(sp =>
+                (host, session) =>
+                    ActivatorUtilities.CreateInstance<SyncFilenamesWorkflow>(sp, host, session))
             // The editor needs its host (the track list) at construction, so it's built through a
             // factory that supplies the host alongside its DI dependencies — avoids a ctor cycle.
             .AddSingleton<Func<IAlbumEditorHost, AlbumMetadataEditorViewModel>>(sp =>
