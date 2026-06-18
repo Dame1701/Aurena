@@ -7,6 +7,8 @@ using System.Text;
 using Aurena.Core;
 using Microsoft.Extensions.Logging;
 
+using Podcast.Plugin.Shared;
+
 namespace Podcast.Plugin.Artwork;
 
 internal sealed class PodcastArtworkCache : IPodcastArtworkCache

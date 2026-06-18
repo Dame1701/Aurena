@@ -5,7 +5,7 @@
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 
-namespace Podcast.Plugin.Models;
+namespace Podcast.Plugin.Data.Models;
 
 internal sealed class PodcastEpisode : ITrack
 {

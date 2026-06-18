@@ -7,7 +7,7 @@ using Aurena.Core.TypedIds;
 using Aurena.UI;
 using ReactiveUI;
 
-namespace Podcast.Plugin;
+namespace Podcast.Plugin.Podcasts;
 
 internal sealed class ChangeMediaPoolDialogViewModel : ReactiveObject
 {

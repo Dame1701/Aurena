@@ -54,7 +54,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Update="MainView\PodcastsPluginView.axaml.cs">
+        <Compile Update="Podcasts\PodcastsPluginView.axaml.cs">
             <DependentUpon>PodcastsPluginView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>

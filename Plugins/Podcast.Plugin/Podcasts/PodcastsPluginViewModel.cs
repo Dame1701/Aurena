@@ -16,17 +16,17 @@ using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Data.Repository;
-using Podcast.Plugin.Detail;
+using Podcast.Plugin.Episodes;
 using Podcast.Plugin.Discovery;
 using Podcast.Plugin.Download;
 using Podcast.Plugin.Events;
 using Podcast.Plugin.Feeds;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Settings;
 using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
 
-namespace Podcast.Plugin;
+namespace Podcast.Plugin.Podcasts;
 
 internal class PodcastsPluginViewModel : MediaPluginViewModel
 {

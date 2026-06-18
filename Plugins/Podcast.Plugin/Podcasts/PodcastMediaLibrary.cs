@@ -14,11 +14,11 @@ using Podcast.Plugin.Events;
 using Podcast.Plugin.Feeds;
 using Podcast.Plugin.Settings;
 
-namespace Podcast.Plugin.Subscriptions;
+namespace Podcast.Plugin.Podcasts;
 
-internal sealed class PodcastLibrary : IHostedService
+internal sealed class PodcastMediaLibrary : IHostedService
 {
-    private readonly ILogger<PodcastLibrary> _logger;
+    private readonly ILogger<PodcastMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private readonly IServiceScopeFactory _scopeFactory;
@@ -27,11 +27,11 @@ internal sealed class PodcastLibrary : IHostedService
     private CancellationTokenSource? _cts;
     private Task? _loop;
 
-    public PodcastLibrary(
+    public PodcastMediaLibrary(
         IServiceScopeFactory scopeFactory,
         IMemoryMessageBus messageBus,
         PodcastSettings settings,
-        ILogger<PodcastLibrary> logger)
+        ILogger<PodcastMediaLibrary> logger)
     {
         _scopeFactory = scopeFactory;
         _messageBus = messageBus;

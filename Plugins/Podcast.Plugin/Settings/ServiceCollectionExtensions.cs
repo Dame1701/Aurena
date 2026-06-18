@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Infrastructure.Services;
+using Aurena.UI.Editors;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Podcast.Plugin.Settings;
@@ -20,6 +21,8 @@ internal static class ServiceCollectionExtensions
                 s["RefreshIntervalMinutes"] = e.RefreshIntervalMinutes;
                 s["DefaultMediaPoolId"] = e.DefaultMediaPoolId;
                 s["AutoDownload"] = e.AutoDownload;
-            });
+            })
+            .AddSingleton<PodcastSettingsEditorViewModel>()
+            .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PodcastSettingsEditorViewModel>());
     }
 }

@@ -108,13 +108,11 @@
             <!--  Updates  -->
             <common:SectionPanel IsExpandable="False" Title="Updates">
                 <common:SettingRow Description="How often subscribed feeds are checked for new episodes" Title="Refresh interval (minutes)">
-                    <NumericUpDown
-                        FormatString="0"
-                        Increment="5"
+                    <common:NumericStepper
+                        Maximum="1440"
                         Minimum="5"
-                        Value="{CompiledBinding RefreshIntervalMinutes,
-                                                Mode=TwoWay}"
-                        Width="120" />
+                        Step="5"
+                        Value="{CompiledBinding RefreshIntervalMinutes, Mode=TwoWay}" />
                 </common:SettingRow>
             </common:SectionPanel>
 

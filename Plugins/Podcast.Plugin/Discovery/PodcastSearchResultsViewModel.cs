@@ -8,7 +8,7 @@ using Aurena.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 
-namespace Podcast.Plugin;
+namespace Podcast.Plugin.Discovery;
 
 /// <summary>
 ///     Holds the Podcast Index discovery results shown in the host's search-results area while the

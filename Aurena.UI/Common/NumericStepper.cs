@@ -11,7 +11,7 @@ using Avalonia.Interactivity;
 namespace Aurena.UI.Common;
 
 /// <summary>
-/// A compact <c>[− value +]</c> integer stepper. Self-contained: it owns clamping to
+/// A compact <c>[value − +]</c> integer stepper. Self-contained: it owns clamping to
 /// [<see cref="Minimum"/>, <see cref="Maximum"/>] and disables each button when its bound is reached,
 /// so the host view-model keeps only the bound <see cref="Value"/> — no increment/decrement commands.
 /// Shared by the Crossfade and Jukebox-cooldown settings rows. Look/template live in Generic.axaml.
