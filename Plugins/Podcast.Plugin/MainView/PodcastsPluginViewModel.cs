@@ -68,13 +68,11 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         _logger = logger;
         _searchResults = new PodcastSearchResultsViewModel(dispatcher);
 
-        _messageBus.Subscribe<PodcastLibraryUpdatedEvent>(_ => ReloadSubscriptions())
-            .BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync())
-            .BindToApplicationLifetime();
-        _messageBus.Subscribe<PodcastRefreshStartedEvent>(OnRefreshStarted).BindToApplicationLifetime();
-        _messageBus.Subscribe<PodcastRefreshProgressEvent>(OnRefreshProgress).BindToApplicationLifetime();
-        _messageBus.Subscribe<PodcastRefreshCompletedEvent>(_ => OnRefreshCompleted()).BindToApplicationLifetime();
+        _messageBus.Subscribe<PodcastLibraryUpdatedEvent>(_ => ReloadSubscriptions());
+        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
+        _messageBus.Subscribe<PodcastRefreshStartedEvent>(OnRefreshStarted);
+        _messageBus.Subscribe<PodcastRefreshProgressEvent>(OnRefreshProgress);
+        _messageBus.Subscribe<PodcastRefreshCompletedEvent>(_ => OnRefreshCompleted());
 
         Subscriptions.CollectionChanged += (_, _) =>
         {

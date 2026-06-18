@@ -36,7 +36,7 @@ internal class SubsonicSettingsViewModel : ReactiveObject
         ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
         GenerateApiKeyCommand = ReactiveCommand.Create(GenerateApiKey);
 
-        messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged).BindToApplicationLifetime();
+        messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
     }
 
     public bool SubsonicEnabled

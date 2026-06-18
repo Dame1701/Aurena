@@ -51,7 +51,7 @@ public sealed class AudioMuseClient
         _settings = settings;
         _logger = logger;
 
-        messageBus.Subscribe<AudioMuseSettingsChangedEvent>(OnSettingsChanged).BindToApplicationLifetime();
+        messageBus.Subscribe<AudioMuseSettingsChangedEvent>(OnSettingsChanged);
     }
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_settings.Url);

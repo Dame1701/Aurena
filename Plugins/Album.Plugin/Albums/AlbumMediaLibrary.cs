@@ -74,25 +74,25 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _mediaPoolService = mediaPoolService;
 
         _messageBus = messageBus;
-        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
-        _messageBus.Subscribe<MediaLibraryScanItemsEvent>(ScanItems).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<MediaLibrarySearchItemsEvent>(SearchItemsAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
+        _messageBus.Subscribe<MediaLibraryScanItemsEvent>(ScanItems);
+        _messageBus.SubscribeAsync<MediaLibrarySearchItemsEvent>(SearchItemsAsync);
 
-        _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum).BindToApplicationLifetime();
-        _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(OnAlbumMergeCompletedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumAddedEvent>(OnAlbumAdded).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumSortChangedEvent>(OnSortChanged).BindToApplicationLifetime();
+        _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
+        _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum);
+        _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync);
+        _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(OnAlbumMergeCompletedAsync);
+        _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync);
+        _messageBus.Subscribe<AlbumAddedEvent>(OnAlbumAdded);
+        _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
+        _messageBus.Subscribe<AlbumSortChangedEvent>(OnSortChanged);
         _messageBus.Subscribe<CancelLibraryScanEvent>(e =>
         {
             if (e.Id == Id)
             {
                 Stop();
             }
-        }).BindToApplicationLifetime();
+        });
     }
 
     public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;

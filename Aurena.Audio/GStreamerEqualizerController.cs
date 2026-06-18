@@ -29,8 +29,8 @@ internal sealed class GStreamerEqualizerController
             SetGains(settings.ManualGains);
         }
 
-        messageBus.Subscribe<EqualizerBandChangedEvent>(OnBandChanged).BindToApplicationLifetime();
-        messageBus.Subscribe<EqualizerGainsChangedEvent>(OnGainsChanged).BindToApplicationLifetime();
+        messageBus.Subscribe<EqualizerBandChangedEvent>(OnBandChanged);
+        messageBus.Subscribe<EqualizerGainsChangedEvent>(OnGainsChanged);
     }
 
     public void Register(Element? eq)

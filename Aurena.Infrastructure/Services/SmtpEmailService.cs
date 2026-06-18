@@ -22,7 +22,7 @@ public sealed class SmtpEmailService : IEmailService
     {
         _settings = settings;
         _logger = logger;
-        messageBus.Subscribe<SmtpSettingsChangedEvent>(OnSettingsChanged).BindToApplicationLifetime();
+        messageBus.Subscribe<SmtpSettingsChangedEvent>(OnSettingsChanged);
     }
 
     public bool IsConfigured =>

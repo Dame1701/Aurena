@@ -25,7 +25,7 @@ public static class ServiceCollectionExtensions
     private static void RegisterMessagingAndSettingsServices(IServiceCollection services)
     {
         services
-            .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
+            .AddSingleton<IMemoryMessageBus, MemoryMessageBus>()
             .AddSingleton<SettingsPersistenceService>()
             .AddSingleton<ISettingsPersistenceService>(sp => sp.GetRequiredService<SettingsPersistenceService>())
             .AddSingleton<IEqualizerPresetCatalog, JsonEqualizerPresetCatalog>()
