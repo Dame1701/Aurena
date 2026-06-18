@@ -1,0 +1,45 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── SettingRow ──────────────────────────────────────────────────────────  -->
+    <!--
+        One settings row: title (+ optional grey description) on the left, an optional
+        control (Content) on the right.  The single home for editor-row typography and the
+        description colour — tweak the look here, not per-view.
+    -->
+    <Style Selector="common|SettingRow">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:SettingRow">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel
+                        Grid.Column="0"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="{DynamicResource LabelFontSize}"
+                            IsVisible="{TemplateBinding Title,
+                                                       Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Text="{TemplateBinding Title}" />
+                        <TextBlock
+                            FontSize="{DynamicResource DescriptionFontSize}"
+                            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                            IsVisible="{TemplateBinding Description,
+                                                       Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Margin="0,2,0,0"
+                            Text="{TemplateBinding Description}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ContentPresenter
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        Grid.Column="1"
+                        VerticalAlignment="Center" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

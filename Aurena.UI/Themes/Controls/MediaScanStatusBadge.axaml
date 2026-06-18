@@ -1,0 +1,43 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── MediaScanStatusBadge ─────────────────────────────────────────────────────
+          The "New" / "Updated" pill on a scan found-list row. Outlined pill so it reads the
+          same in light and dark; New = accent, Updated = subtle. Text + colour are driven
+          entirely by Status here so every scanner's badge matches.  -->
+    <Style Selector="common|MediaScanStatusBadge">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:MediaScanStatusBadge">
+                <Border
+                    BorderThickness="1"
+                    CornerRadius="3"
+                    Padding="5,1"
+                    VerticalAlignment="Center"
+                    x:Name="PART_Border">
+                    <TextBlock
+                        FontSize="{DynamicResource MicroFontSize}"
+                        FontWeight="SemiBold"
+                        x:Name="PART_Label" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Added] /template/ Border#PART_Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
+    </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Added] /template/ TextBlock#PART_Label">
+        <Setter Property="Text" Value="New" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+    </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Updated] /template/ Border#PART_Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+    </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Updated] /template/ TextBlock#PART_Label">
+        <Setter Property="Text" Value="Updated" />
+        <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+    </Style>
+
+</Styles>

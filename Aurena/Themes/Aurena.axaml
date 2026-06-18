@@ -145,8 +145,9 @@
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#B8D0E8" x:Key="AurenaListBoxSelectedBrush" />
                     <SolidColorBrush Color="#A0C0DC" x:Key="AurenaListBoxSelectedPointerOverBrush" />
-                    <!--  Hover: the secondary accent at low alpha, so an alternate row's tint shows through.  -->
-                    <SolidColorBrush Color="#334A9EFF" x:Key="AurenaListBoxHoverBrush" />
+                    <!--  Hover: the accent at ~50% alpha (overridden live by AccentColourService); the
+                          fallback accent so an alternate row's tint still shows through.  -->
+                    <SolidColorBrush Color="#807853D5" x:Key="AurenaListBoxHoverBrush" />
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#BBBBBB" x:Key="AurenaVuMeterBackgroundBrush" />
@@ -238,8 +239,9 @@
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#1E3A5A" x:Key="AurenaListBoxSelectedBrush" />
                     <SolidColorBrush Color="#254572" x:Key="AurenaListBoxSelectedPointerOverBrush" />
-                    <!--  Hover: the secondary accent at low alpha, so an alternate row's tint shows through.  -->
-                    <SolidColorBrush Color="#384A9EFF" x:Key="AurenaListBoxHoverBrush" />
+                    <!--  Hover: the accent at ~50% alpha (overridden live by AccentColourService); the
+                          fallback accent so an alternate row's tint still shows through.  -->
+                    <SolidColorBrush Color="#807853D5" x:Key="AurenaListBoxHoverBrush" />
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#222a2c" x:Key="AurenaVuMeterBackgroundBrush" />

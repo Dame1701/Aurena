@@ -1,0 +1,87 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── CollectionTile ──────────────────────────────────────────────────────  -->
+    <!--
+        Shared media grid tile (albums / retro / podcasts).  Square artwork above a
+        two-line caption.  Carries the Album-tab restyle conventions so every grid
+        matches: asymmetric 8,8,8,16 margin (extra bottom = inter-row spacing), rounded
+        clipped artwork (CornerRadius 5), 0,9,0,0 caption gap, bold title, 12px subtle
+        subtitle.  Artwork + Overlay are per-plugin content slots.
+    -->
+    <Style Selector="common|CollectionTile">
+        <Setter Property="Margin" Value="8,8,8,16" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:CollectionTile">
+                <Button
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{TemplateBinding Command}"
+                    HorizontalAlignment="Stretch"
+                    Padding="0">
+                    <Border>
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Panel
+                                Grid.Row="0"
+                                Height="{TemplateBinding CalculatedHeight}"
+                                Name="PART_ArtworkHost">
+                                <Border
+                                    Background="{DynamicResource AurenaArtworkBackgroundTranslucentBrush}"
+                                    ClipToBounds="True"
+                                    CornerRadius="5"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch">
+                                    <ContentPresenter Content="{TemplateBinding Artwork}" />
+                                </Border>
+                                <ContentPresenter
+                                    Content="{TemplateBinding Overlay}"
+                                    HorizontalAlignment="Left"
+                                    Margin="2,2,0,0"
+                                    Name="PART_Overlay"
+                                    VerticalAlignment="Top"
+                                    ZIndex="1" />
+                            </Panel>
+                            <Grid
+                                Grid.Row="1"
+                                Margin="0,9,0,0"
+                                RowDefinitions="Auto,Auto">
+                                <TextBlock
+                                    FontWeight="Bold"
+                                    Grid.Row="0"
+                                    Text="{TemplateBinding Title}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    FontSize="{DynamicResource LabelFontSize}"
+                                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                                    Grid.Row="1"
+                                    Margin="0,4,0,0"
+                                    Text="{TemplateBinding Subtitle}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Button>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  Overlay (context-menu button) hidden until the tile is hovered  -->
+    <Style Selector="common|CollectionTile /template/ ContentPresenter#PART_Overlay">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition
+                    Duration="0:0:0.15"
+                    Easing="CubicEaseOut"
+                    Property="Opacity" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="common|CollectionTile:pointerover /template/ ContentPresenter#PART_Overlay">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+</Styles>
