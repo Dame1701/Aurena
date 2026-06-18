@@ -4,6 +4,7 @@ using Aurena.Core;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
+using Aurena.UI.Common;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
@@ -106,8 +107,26 @@ public sealed class MediaScanViewModelTests
         Assert.Equal("Fleetwood Mac", entry.Artist);
         Assert.Equal(11, entry.TrackCount);
         Assert.Equal("Main", entry.PoolName);
+        Assert.Equal(MediaScanItemStatus.Added, entry.Status);
         // Directory path is stored relative to the pool root.
         Assert.Equal(Path.Combine("Fleetwood Mac", "Rumours"), entry.RelativePath);
+    }
+
+    // ── Album updated ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void AlbumUpdatedEvent_WhenNotScanning_IsIgnored()
+    {
+        // Arrange — AlbumUpdatedEvent also fires outside scanning (editor saves, artwork, …); those
+        // must not leak rows into the scan found-list.
+        var vm = CreateViewModel();
+
+        // Act
+        _bus.Publish(new AlbumUpdatedEvent(Album("Rumours", "Fleetwood Mac", "Main", "/m", "/m/x/Rumours", 11)));
+
+        // Assert
+        Assert.Equal(0, vm.AlbumsFound);
+        Assert.Empty(vm.ScannedAlbums);
     }
 
     [Fact]

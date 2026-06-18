@@ -184,7 +184,7 @@ public sealed class TrackScanServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Rescan_SameFiles_UpdatesInPlaceWithoutDuplicatingTracks()
+    public async Task Rescan_SameFiles_DoesNotDuplicateTracks_NorRepublishUnchanged()
     {
         // Arrange
         WavFixture.Write(TrackPath("Artist/Album", "01.wav"),
@@ -196,11 +196,31 @@ public sealed class TrackScanServiceTests : IDisposable
         await ScanAsync();
         await ScanAsync();
 
-        // Assert
+        // Assert — the album is created once and tracks aren't duplicated, and because the second pass
+        // changed nothing it republishes nothing: a clean re-scan stays silent (no found-list noise).
         var album = Assert.Single(await AlbumsInDbAsync());
         Assert.Equal(2, album.Tracks.Count);
         Assert.Single(_bus.Published.OfType<AlbumAddedEvent>());
-        Assert.NotEmpty(_bus.Published.OfType<AlbumUpdatedEvent>());
+        Assert.Empty(_bus.Published.OfType<AlbumUpdatedEvent>());
+    }
+
+    [Fact]
+    public async Task Rescan_ChangedTag_RepublishesAlbumUpdated()
+    {
+        // Arrange — first scan establishes the album.
+        var track = TrackPath("Artist/Album", "01.wav");
+        WavFixture.Write(track, "One", "An Album", "An Artist", 1);
+        await ScanAsync();
+
+        // Act — the track's title genuinely changes, then a second scan picks it up.
+        WavFixture.Write(track, "One (Remastered)", "An Album", "An Artist", 1);
+        await ScanAsync();
+
+        // Assert — the real change is republished so the scan found-list surfaces it as Updated.
+        var album = Assert.Single(await AlbumsInDbAsync());
+        Assert.Equal("One (Remastered)", Assert.Single(album.Tracks).Name);
+        Assert.Single(_bus.Published.OfType<AlbumAddedEvent>());
+        Assert.Single(_bus.Published.OfType<AlbumUpdatedEvent>());
     }
 
     [Fact]
