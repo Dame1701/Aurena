@@ -652,4 +652,200 @@
         </Setter>
     </Style>
 
+    <!--  ── MediaScanStatusBadge ─────────────────────────────────────────────────────
+          The "New" / "Updated" pill on a scan found-list row. Outlined pill so it reads the
+          same in light and dark; New = accent, Updated = subtle. Text + colour are driven
+          entirely by Status here so every scanner's badge matches.  -->
+    <Style Selector="common|MediaScanStatusBadge">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:MediaScanStatusBadge">
+                <Border
+                    BorderThickness="1"
+                    CornerRadius="3"
+                    Padding="5,1"
+                    VerticalAlignment="Center"
+                    x:Name="PART_Border">
+                    <TextBlock
+                        FontSize="{DynamicResource MicroFontSize}"
+                        FontWeight="SemiBold"
+                        x:Name="PART_Label" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Added] /template/ Border#PART_Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
+    </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Added] /template/ TextBlock#PART_Label">
+        <Setter Property="Text" Value="New" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+    </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Updated] /template/ Border#PART_Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+    </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Updated] /template/ TextBlock#PART_Label">
+        <Setter Property="Text" Value="Updated" />
+        <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+    </Style>
+
+    <!--  ── MediaScanPanel ───────────────────────────────────────────────────────────
+          Shared scan UI for every media scanner (albums, retro, …): error banner, progress
+          bar, scanned/found stats and start/cancel buttons, plus a striped, UI-virtualised
+          found-list. Scanners bind their VM state and supply only the per-media-type bits —
+          the ResultsHeader column row and the row ItemTemplate for ResultsSource.  -->
+    <Style Selector="common|MediaScanPanel TextBlock.column-header">
+        <Setter Property="FontSize" Value="{DynamicResource MicroFontSize}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
+    </Style>
+    <Style Selector="common|MediaScanPanel">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:MediaScanPanel">
+                <Grid Margin="8,6" RowDefinitions="Auto,Auto,Auto,*">
+
+                    <!--  Error banner  -->
+                    <Border
+                        Background="{DynamicResource SemiColorDangerLight}"
+                        CornerRadius="4"
+                        Grid.Row="0"
+                        IsVisible="{TemplateBinding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Margin="0,0,0,6"
+                        Padding="10,6">
+                        <TextBlock
+                            FontSize="{DynamicResource CaptionFontSize}"
+                            Foreground="{DynamicResource SemiColorDanger}"
+                            Text="{TemplateBinding ErrorMessage}"
+                            TextWrapping="Wrap"
+                            VerticalAlignment="Center" />
+                    </Border>
+
+                    <!--  Progress bar  -->
+                    <ProgressBar
+                        Foreground="{DynamicResource SemiColorPrimary}"
+                        Grid.Row="1"
+                        Margin="0,0,0,6"
+                        Maximum="{TemplateBinding Total}"
+                        Minimum="0"
+                        Value="{TemplateBinding Processed}" />
+
+                    <!--  Stats + actions row  -->
+                    <Grid ColumnDefinitions="*,Auto" Grid.Row="2">
+                        <StackPanel
+                            Grid.Column="0"
+                            Orientation="Horizontal"
+                            Spacing="16"
+                            VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock
+                                    FontSize="{DynamicResource CaptionFontSize}"
+                                    Foreground="{DynamicResource SemiColorSecondary}"
+                                    Text="Scanned"
+                                    VerticalAlignment="Center" />
+                                <StackPanel
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        FontFamily="{DynamicResource AurenaMonoFont}"
+                                        FontSize="{DynamicResource CaptionFontSize}"
+                                        Text="{TemplateBinding Processed}" />
+                                    <TextBlock
+                                        FontFamily="{DynamicResource AurenaMonoFont}"
+                                        FontSize="{DynamicResource CaptionFontSize}"
+                                        Text=" / " />
+                                    <TextBlock
+                                        FontFamily="{DynamicResource AurenaMonoFont}"
+                                        FontSize="{DynamicResource CaptionFontSize}"
+                                        Text="{TemplateBinding Total}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock
+                                    FontSize="{DynamicResource CaptionFontSize}"
+                                    Foreground="{DynamicResource SemiColorSecondary}"
+                                    Text="{TemplateBinding FoundCountLabel}"
+                                    VerticalAlignment="Center" />
+                                <TextBlock
+                                    FontFamily="{DynamicResource AurenaMonoFont}"
+                                    FontSize="{DynamicResource CaptionFontSize}"
+                                    Text="{TemplateBinding FoundCount}"
+                                    VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="5">
+                            <Button
+                                Background="Transparent"
+                                Command="{TemplateBinding StartCommand}"
+                                Height="{DynamicResource StandardControlHeight}"
+                                ToolTip.Tip="{TemplateBinding ScanTooltip}"
+                                Width="35"
+                                x:Name="PART_StartButton">
+                                <common:AppIcon Kind="{icons:Phosphor MagnifyingGlass}" Size="Large" />
+                            </Button>
+                            <Button
+                                Background="Transparent"
+                                Command="{TemplateBinding CancelCommand}"
+                                Height="{DynamicResource StandardControlHeight}"
+                                ToolTip.Tip="Stop the current scan"
+                                Width="35"
+                                x:Name="PART_CancelButton">
+                                <Panel>
+                                    <common:AppIcon
+                                        Kind="{icons:Phosphor StopCircle}"
+                                        Size="Large"
+                                        x:Name="PART_StopIcon" />
+                                    <common:SpinningIcon
+                                        Height="25"
+                                        IsSpinning="{TemplateBinding IsCancelling}"
+                                        IsVisible="False"
+                                        Kind="{icons:Phosphor ArrowsClockwise}"
+                                        Width="25"
+                                        x:Name="PART_CancelSpinner" />
+                                </Panel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!--  Found-list: column header above a virtualised, striped row list  -->
+                    <Grid
+                        Grid.Row="3"
+                        IsVisible="{TemplateBinding HasResults}"
+                        Margin="0,10,0,0"
+                        RowDefinitions="Auto,*">
+                        <ContentPresenter
+                            Content="{TemplateBinding ResultsHeader}"
+                            Grid.Row="0"
+                            Margin="0,0,0,8" />
+                        <ScrollViewer Grid.Row="1" x:Name="PART_ResultsScroller">
+                            <ItemsRepeater
+                                ItemTemplate="{TemplateBinding ItemTemplate}"
+                                ItemsSource="{TemplateBinding ResultsSource}">
+                                <ItemsRepeater.Layout>
+                                    <StackLayout Spacing="0" />
+                                </ItemsRepeater.Layout>
+                            </ItemsRepeater>
+                        </ScrollViewer>
+                    </Grid>
+
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <!--  Swap start/cancel and stop/spinner by scan state (avoids inverse-bool bindings).  -->
+    <Style Selector="common|MediaScanPanel[IsScanning=False] /template/ Button#PART_CancelButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="common|MediaScanPanel[IsScanning=True] /template/ Button#PART_StartButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="common|MediaScanPanel[IsCancelling=True] /template/ common|AppIcon#PART_StopIcon">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="common|MediaScanPanel[IsCancelling=True] /template/ common|SpinningIcon#PART_CancelSpinner">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+
 </Styles>

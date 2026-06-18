@@ -127,7 +127,7 @@ internal sealed class TrackScanService(
         }
 
         await albumRepository.AddOrUpdateAsync(album);
-        await unitOfWork.SaveChangesAsync(ct);
+        var changes = await unitOfWork.SaveChangesAsync(ct);
 
         // Detach so the change tracker doesn't accumulate every album across a full-library scan.
         // FilePaths stay pool-relative on the model and are resolved to absolute only at the point of use.
@@ -140,8 +140,11 @@ internal sealed class TrackScanService(
             newAlbums.Add(album);
             messageBus.Publish(new AlbumAddedEvent(album));
         }
-        else
+        else if (changes > 0)
         {
+            // Only an album the re-scan actually changed (a track added/edited/removed) is worth
+            // republishing — SaveChanges returning 0 means nothing persisted, so a clean re-scan
+            // stays silent instead of churning subscribers and flooding the scan found-list.
             messageBus.Publish(new AlbumUpdatedEvent(album));
         }
     }

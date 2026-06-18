@@ -3,9 +3,9 @@
     x:Class="RetroFormats.Plugin.Settings.RetroSettingsEditorView"
     x:DataType="settings:RetroSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="using:RetroFormats.Plugin.Settings"
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
@@ -14,8 +14,10 @@
         <valueConverters:ScrollBarGapConverter x:Key="ScrollBarGapConverter" />
     </UserControl.Resources>
     <ScrollViewer x:Name="Scroller">
-        <!--  Right margin appears (animated) only while the overlay scrollbar is showing, so
-              content stays symmetric when it fits and slides clear of the bar when it doesn't.  -->
+        <!--
+            Right margin appears (animated) only while the overlay scrollbar is showing, so
+            content stays symmetric when it fits and slides clear of the bar when it doesn't.
+        -->
         <StackPanel Spacing="12">
             <StackPanel.Margin>
                 <MultiBinding Converter="{StaticResource ScrollBarGapConverter}">
@@ -25,7 +27,10 @@
             </StackPanel.Margin>
             <StackPanel.Transitions>
                 <Transitions>
-                    <ThicknessTransition Duration="0:0:0.25" Easing="CubicEaseOut" Property="Margin" />
+                    <ThicknessTransition
+                        Duration="0:0:0.25"
+                        Easing="CubicEaseOut"
+                        Property="Margin" />
                 </Transitions>
             </StackPanel.Transitions>
 
@@ -145,7 +150,7 @@
                                 Classes="setting-description"
                                 FontSize="{StaticResource DescriptionFontSize}"
                                 Margin="0,2,0,0"
-                                Text="Path to your High Voltage SID Collection" />
+                                Text="Path to your High Voltage SID Collection (.../C64Music/)" />
                         </StackPanel>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <TextBox
@@ -166,9 +171,7 @@
                                         <TextBlock Text="Select the HVSC root directory" />
                                     </StackPanel>
                                 </ToolTip.Tip>
-                                <common:AppIcon
-                                    Kind="{icons:Phosphor FolderOpen}"
-                                    Size="Large" />
+                                <common:AppIcon Kind="{icons:Phosphor FolderOpen}" Size="Large" />
                             </Button>
                         </Grid>
                     </StackPanel>
@@ -198,7 +201,8 @@
                         Maximum="600"
                         Minimum="0"
                         Step="1"
-                        Value="{CompiledBinding MinSubsongDurationSeconds, Mode=TwoWay}" />
+                        Value="{CompiledBinding MinSubsongDurationSeconds,
+                                                Mode=TwoWay}" />
                 </common:SettingRow>
             </common:SectionPanel>
 
@@ -216,9 +220,7 @@
                     Height="{StaticResource StandardControlHeight}"
                     Width="35">
                     <ToolTip.Tip>Save Retro Formats settings</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
-                        Size="Medium" />
+                    <common:AppIcon Kind="{icons:Phosphor FloppyDisk}" Size="Medium" />
                 </Button>
             </Grid>
 

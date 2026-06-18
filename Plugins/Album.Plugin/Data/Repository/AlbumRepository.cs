@@ -50,18 +50,35 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
             track.AlbumId = album.Id;
         }
 
-        // Bump the concurrency token on every persist so any writer's change invalidates the version
-        // another writer is holding. For a tracked update this sets CurrentValue; EF's WHERE clause uses
-        // the OriginalValue (the value at load), which a concurrency-checked caller can override via
-        // ExpectVersion to enforce against the version it loaded earlier.
-        album.Version = Guid.NewGuid();
-
         if (context.Entry(album).State == EntityState.Detached)
         {
             await _dbSet.AddAsync(album);
         }
 
         await SyncGenreIndexAsync(album);
+
+        // Bump the concurrency token only when the album graph actually changed (a new album, a track
+        // or metadata edit, a genre change) — never for a no-op re-scan. This keeps the token meaningful
+        // (any real change invalidates a version another writer holds; EF's WHERE clause uses the
+        // OriginalValue, which a concurrency-checked caller overrides via ExpectVersion), avoids
+        // rewriting every row on a full-library re-scan, and lets the scan tell a real change from an
+        // unchanged re-seen album — SaveChanges returns 0 — so it only reports genuine updates.
+        if (HasPendingContentChanges())
+        {
+            album.Version = Guid.NewGuid();
+        }
+    }
+
+    // Whether the tracked graph has any change other than the concurrency token itself: a new or
+    // removed row, or a modified property that isn't Version. The scan detaches each album after its
+    // commit, so the tracker holds only the current album's graph here.
+    private bool HasPendingContentChanges()
+    {
+        context.ChangeTracker.DetectChanges();
+        return context.ChangeTracker.Entries().Any(e =>
+            e.State is EntityState.Added or EntityState.Deleted ||
+            (e.State == EntityState.Modified &&
+             e.Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(Models.Album.Version))));
     }
 
     // Makes the next save check against the version the caller loaded (not the value re-read from the
@@ -321,13 +338,25 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
     {
         var genreSet = context.Set<AlbumGenre>();
         var existing = await genreSet.Where(g => g.AlbumId == album.Id).ToListAsync();
-        if (existing.Count > 0)
+
+        var desired = album.Genres
+            .Where(g => !string.IsNullOrWhiteSpace(g))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // Diff rather than delete-all-and-re-add: stage only genres that are genuinely gone or new, so
+        // an unchanged genre set stages nothing. A blanket rewrite would churn the change tracker (and
+        // the DB) on every re-scan and make every album look modified.
+        var toRemove = existing
+            .Where(e => !desired.Contains(e.Name, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+        if (toRemove.Count > 0)
         {
-            genreSet.RemoveRange(existing);
+            genreSet.RemoveRange(toRemove);
         }
 
-        foreach (var name in album.Genres.Where(g => !string.IsNullOrWhiteSpace(g))
-                     .Distinct(StringComparer.OrdinalIgnoreCase))
+        var existingNames = existing.Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in desired.Where(n => !existingNames.Contains(n)))
         {
             genreSet.Add(new AlbumGenre { AlbumId = album.Id, Name = name });
         }

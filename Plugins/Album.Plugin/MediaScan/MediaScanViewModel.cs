@@ -10,10 +10,12 @@ using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
 using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.MediaScan;
 
@@ -23,6 +25,7 @@ internal record ScannedAlbumEntry(
     int TrackCount,
     string PoolName,
     string RelativePath,
+    MediaScanItemStatus Status,
     bool IsAlternate);
 
 internal class MediaScanViewModel : MediaPluginViewModel
@@ -48,6 +51,7 @@ internal class MediaScanViewModel : MediaPluginViewModel
 
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(OnFileScanned);
         _messageBus.Subscribe<AlbumAddedEvent>(OnAlbumAdded);
+        _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Folder;
@@ -160,20 +164,36 @@ internal class MediaScanViewModel : MediaPluginViewModel
         });
     }
 
-    private void OnAlbumAdded(AlbumAddedEvent e)
+    private void OnAlbumAdded(AlbumAddedEvent e) => AddScannedAlbum(e.Album, MediaScanItemStatus.Added);
+
+    private void OnAlbumUpdated(AlbumUpdatedEvent e)
     {
-        var poolRoot = e.Album.MediaPool?.RootPath ?? string.Empty;
-        var dirPath = e.Album.DirectoryPath;
+        // AlbumUpdatedEvent also fires outside scanning (editor saves, artwork, duration fix); only
+        // surface updates that the in-progress scan turned up. The scan only republishes it when the
+        // album genuinely changed, so a clean re-scan never floods the list.
+        if (!IsScanning)
+        {
+            return;
+        }
+
+        AddScannedAlbum(e.Album, MediaScanItemStatus.Updated);
+    }
+
+    private void AddScannedAlbum(Models.Album album, MediaScanItemStatus status)
+    {
+        var poolRoot = album.MediaPool?.RootPath ?? string.Empty;
+        var dirPath = album.DirectoryPath;
         var relativePath = !string.IsNullOrEmpty(poolRoot)
             ? FileUtilities.ToRelativePath(poolRoot, dirPath)
             : dirPath;
 
         var entry = new ScannedAlbumEntry(
-            e.Album.Name,
-            e.Album.Artist,
-            e.Album.Tracks.Count,
-            e.Album.MediaPool?.Name ?? string.Empty,
+            album.Name,
+            album.Artist,
+            album.Tracks.Count,
+            album.MediaPool?.Name ?? string.Empty,
             relativePath,
+            status,
             false);
 
         _dispatcher.Post(() =>

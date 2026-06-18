@@ -3,226 +3,106 @@
     x:Class="Album.Plugin.MediaScan.MediaScanView"
     x:DataType="ui:MediaScanViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="using:Album.Plugin.MediaScan"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <UserControl.Styles>
-        <!--  Local: the only table column-header set in the app (P3f — doesn't recur, so not promoted to an app-level class)  -->
-        <Style Selector="TextBlock.column-header">
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
-        </Style>
-    </UserControl.Styles>
+    <common:MediaScanPanel
+        CancelCommand="{CompiledBinding CancelScanCommand}"
+        ErrorMessage="{CompiledBinding ErrorMessage}"
+        FoundCount="{CompiledBinding AlbumsFound}"
+        FoundCountLabel="Found"
+        HasResults="{CompiledBinding HasScannedAlbums}"
+        IsCancelling="{CompiledBinding IsCancelling}"
+        IsScanning="{CompiledBinding IsScanning}"
+        Processed="{CompiledBinding Processed}"
+        ResultsSource="{CompiledBinding ScannedAlbums}"
+        ScanTooltip="Scan all media pools and create album sidecars from tags"
+        StartCommand="{CompiledBinding StartLibraryScanCommand}"
+        Total="{CompiledBinding Total}">
 
-    <Grid Margin="8,6" RowDefinitions="Auto,Auto,Auto,*">
-
-        <!--  ── Error banner ─────────────────────────────────────────────────  -->
-        <Border
-            Background="{DynamicResource SemiColorDangerLight}"
-            CornerRadius="4"
-            Grid.Row="0"
-            IsVisible="{CompiledBinding ErrorMessage.Length}"
-            Margin="0,0,0,6"
-            Padding="10,6">
-            <TextBlock
-                FontSize="{StaticResource CaptionFontSize}"
-                Foreground="{DynamicResource SemiColorDanger}"
-                Text="{CompiledBinding ErrorMessage}"
-                TextWrapping="Wrap"
-                VerticalAlignment="Center" />
-        </Border>
-
-        <!--  ── Progress bar ──────────────────────────────────────────────────  -->
-        <ProgressBar
-            Foreground="{DynamicResource SemiColorPrimary}"
-            Grid.Row="1"
-            Margin="0,0,0,6"
-            Maximum="{CompiledBinding Total}"
-            Minimum="0"
-            Value="{CompiledBinding Processed}" />
-
-        <!--  ── Stats + actions row ─────────────────────────────────────────  -->
-        <Grid ColumnDefinitions="*,Auto" Grid.Row="2">
-            <StackPanel
-                Grid.Column="0"
-                Orientation="Horizontal"
-                Spacing="8"
-                VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <TextBlock
-                        FontSize="{StaticResource CaptionFontSize}"
-                        Foreground="{DynamicResource SemiColorPrimary}"
-                        Text="Scanned:"
-                        VerticalAlignment="Center" />
-                    <TextBlock
-                        FontFamily="{StaticResource AurenaMonoFont}"
-                        FontSize="{StaticResource CaptionFontSize}"
-                        VerticalAlignment="Center">
-                        <TextBlock.Text>
-                            <MultiBinding StringFormat="{}{0} / {1}.">
-                                <Binding Path="Processed" />
-                                <Binding Path="Total" />
-                            </MultiBinding>
-                        </TextBlock.Text>
-                    </TextBlock>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <TextBlock
-                        FontSize="{StaticResource CaptionFontSize}"
-                        Foreground="{DynamicResource SemiColorPrimary}"
-                        Text="New albums found:"
-                        VerticalAlignment="Center" />
-                    <TextBlock
-                        FontFamily="{StaticResource AurenaMonoFont}"
-                        FontSize="{StaticResource CaptionFontSize}"
-                        Text="{CompiledBinding AlbumsFound}"
-                        VerticalAlignment="Center" />
-                </StackPanel>
-            </StackPanel>
-
-            <StackPanel
-                Grid.Column="1"
-                Orientation="Horizontal"
-                Spacing="5">
-                <Button
-                    Background="Transparent"
-                    Command="{CompiledBinding StartLibraryScanCommand}"
-                    Height="{StaticResource StandardControlHeight}"
-                    IsVisible="{CompiledBinding !IsScanning}"
-                    Margin="0,0,2,0"
-                    Width="35">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Scan Media Library" />
-                            <TextBlock Text="Scan all media pools and create album sidecars from tags" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor MagnifyingGlass}"
-                        Size="Large" />
-                </Button>
-                <Button
-                    Background="Transparent"
-                    Command="{CompiledBinding CancelScanCommand}"
-                    Height="{StaticResource StandardControlHeight}"
-                    IsVisible="{CompiledBinding IsScanning}"
-                    Margin="0,0,2,0"
-                    Width="35">
-                    <ToolTip.Tip>Stop the current scan</ToolTip.Tip>
-                    <Panel>
-                        <common:AppIcon
-                            IsVisible="{CompiledBinding !IsCancelling}"
-                            Kind="{icons:Phosphor StopCircle}"
-                            Size="Large" />
-                        <common:SpinningIcon
-                            Height="25"
-                            IsSpinning="{CompiledBinding IsCancelling}"
-                            IsVisible="{CompiledBinding IsCancelling}"
-                            Kind="{icons:Phosphor ArrowsClockwise}"
-                            Width="25" />
-                    </Panel>
-                </Button>
-            </StackPanel>
-        </Grid>
-
-        <!--  ── Scanned albums list ──────────────────────────────────────────  -->
-        <Grid
-            Grid.Row="3"
-            IsVisible="{CompiledBinding HasScannedAlbums}"
-            Margin="0,10,0,0"
-            RowDefinitions="Auto,*">
-
-            <!--  Header  -->
-            <Grid
-                ColumnDefinitions="2*,1.5*,50,1*,2*"
-                Grid.Row="0"
-                Margin="0,0,0,8">
-                <TextBlock
-                    Classes="column-header"
-                    Grid.Column="0"
-                    Margin="0,0,8,0"
-                    Text="Name" />
+        <!--  Column header  -->
+        <common:MediaScanPanel.ResultsHeader>
+            <Grid ColumnDefinitions="70,2*,1.5*,50,1*,2*">
                 <TextBlock
                     Classes="column-header"
                     Grid.Column="1"
                     Margin="0,0,8,0"
-                    Text="Artist" />
+                    Text="Name" />
                 <TextBlock
                     Classes="column-header"
                     Grid.Column="2"
                     Margin="0,0,8,0"
-                    Text="Trk" />
+                    Text="Artist" />
                 <TextBlock
                     Classes="column-header"
                     Grid.Column="3"
                     Margin="0,0,8,0"
-                    Text="Pool" />
+                    Text="Trk" />
                 <TextBlock
                     Classes="column-header"
                     Grid.Column="4"
+                    Margin="0,0,8,0"
+                    Text="Pool" />
+                <TextBlock
+                    Classes="column-header"
+                    Grid.Column="5"
                     Text="Path" />
             </Grid>
+        </common:MediaScanPanel.ResultsHeader>
 
-            <!--  Rows (virtualised)  -->
-            <ScrollViewer Grid.Row="1" x:Name="ResultsScrollViewer">
-                <ItemsRepeater ItemsSource="{CompiledBinding ScannedAlbums}">
-                    <ItemsRepeater.Layout>
-                        <StackLayout Spacing="0" />
-                    </ItemsRepeater.Layout>
-                    <ItemsRepeater.ItemTemplate>
-                        <DataTemplate x:DataType="ui:ScannedAlbumEntry">
-                            <Panel>
-                                <Rectangle Fill="{DynamicResource AurenaTrackRowAlternateBrush}" IsVisible="{CompiledBinding IsAlternate}" />
-                                <Grid
-                                    ColumnDefinitions="2*,1.5*,50,1*,2*"
-                                    Margin="4,7"
-                                    VerticalAlignment="Center">
-                                    <TextBlock
-                                        FontSize="{StaticResource CaptionFontSize}"
-                                        Foreground="{DynamicResource SemiColorPrimary}"
-                                        Grid.Column="0"
-                                        Margin="0,0,8,0"
-                                        Text="{CompiledBinding Name}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        FontSize="{StaticResource CaptionFontSize}"
-                                        Foreground="{DynamicResource SemiColorPrimary}"
-                                        Grid.Column="1"
-                                        Margin="0,0,8,0"
-                                        Text="{CompiledBinding Artist}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        FontFamily="{StaticResource AurenaMonoFont}"
-                                        FontSize="{StaticResource CaptionFontSize}"
-                                        Foreground="{DynamicResource SemiColorPrimary}"
-                                        Grid.Column="2"
-                                        Margin="0,0,8,0"
-                                        Text="{CompiledBinding TrackCount}" />
-                                    <TextBlock
-                                        FontSize="{StaticResource CaptionFontSize}"
-                                        Foreground="{DynamicResource SemiColorPrimary}"
-                                        Grid.Column="3"
-                                        Margin="0,0,8,0"
-                                        Text="{CompiledBinding PoolName}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        FontSize="{StaticResource CaptionFontSize}"
-                                        Foreground="{DynamicResource SemiColorPrimary}"
-                                        Grid.Column="4"
-                                        Text="{CompiledBinding RelativePath}"
-                                        TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                            </Panel>
-                        </DataTemplate>
-                    </ItemsRepeater.ItemTemplate>
-                </ItemsRepeater>
-            </ScrollViewer>
-        </Grid>
-
-    </Grid>
+        <!--  Row template  -->
+        <common:MediaScanPanel.ItemTemplate>
+            <DataTemplate x:DataType="ui:ScannedAlbumEntry">
+                <Panel>
+                    <Rectangle Fill="{DynamicResource AurenaTrackRowAlternateBrush}" IsVisible="{CompiledBinding IsAlternate}" />
+                    <Grid
+                        ColumnDefinitions="70,2*,1.5*,50,1*,2*"
+                        Margin="4,7"
+                        VerticalAlignment="Center">
+                        <common:MediaScanStatusBadge
+                            Grid.Column="0"
+                            HorizontalAlignment="Left"
+                            Status="{CompiledBinding Status}" />
+                        <TextBlock
+                            FontSize="{StaticResource CaptionFontSize}"
+                            Foreground="{DynamicResource SemiColorPrimary}"
+                            Grid.Column="1"
+                            Margin="0,0,8,0"
+                            Text="{CompiledBinding Name}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            FontSize="{StaticResource CaptionFontSize}"
+                            Foreground="{DynamicResource SemiColorPrimary}"
+                            Grid.Column="2"
+                            Margin="0,0,8,0"
+                            Text="{CompiledBinding Artist}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            FontFamily="{StaticResource AurenaMonoFont}"
+                            FontSize="{StaticResource CaptionFontSize}"
+                            Foreground="{DynamicResource SemiColorPrimary}"
+                            Grid.Column="3"
+                            Margin="0,0,8,0"
+                            Text="{CompiledBinding TrackCount}" />
+                        <TextBlock
+                            FontSize="{StaticResource CaptionFontSize}"
+                            Foreground="{DynamicResource SemiColorPrimary}"
+                            Grid.Column="4"
+                            Margin="0,0,8,0"
+                            Text="{CompiledBinding PoolName}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            FontSize="{StaticResource CaptionFontSize}"
+                            Foreground="{DynamicResource SemiColorPrimary}"
+                            Grid.Column="5"
+                            Text="{CompiledBinding RelativePath}"
+                            TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                </Panel>
+            </DataTemplate>
+        </common:MediaScanPanel.ItemTemplate>
+    </common:MediaScanPanel>
 </UserControl>
