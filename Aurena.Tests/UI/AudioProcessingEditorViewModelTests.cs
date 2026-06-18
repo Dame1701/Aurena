@@ -1,6 +1,7 @@
 using Aurena.Core.Configuration;
 using Aurena.Core.Equalizer;
 using Aurena.Core.Events;
+using Aurena.UI.Common;
 using Aurena.UI.Editors;
 
 namespace Aurena.Tests.UI;
@@ -17,7 +18,9 @@ public sealed class AudioProcessingEditorViewModelTests
     {
         return new AudioProcessingEditorViewModel(
             _bus, new CrossfadeSettings(), new VuMeterSettings(),
-            settings ?? new EqualizerSettings(), _catalog, null, new ImmediateDispatcher());
+            settings ?? new EqualizerSettings(), _catalog,
+            new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
+            new ImmediateDispatcher());
     }
 
     [Fact]

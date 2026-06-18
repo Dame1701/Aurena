@@ -22,6 +22,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
     private static (PlaylistsEditorViewModel Vm, SyncBus Bus) CreateEditor()
     {
         var bus = new SyncBus();
+        var refresher = new StubSmartPlaylistRefresher();
         var audioMuse = new AudioMuseClient(new AudioMuseSettings(), bus, NullLogger<AudioMuseClient>.Instance);
         var vm = new PlaylistsEditorViewModel(
             bus,
@@ -29,7 +30,8 @@ public sealed class SmartPlaylistEditorBehaviorTests
             audioMuse,
             [new StubTrackSource()],
             new StubSmartPlaylistEditorLauncher(),
-            new StubSmartPlaylistRefresher(),
+            refresher,
+            p => new PlaylistViewModel(bus, refresher, p),
             new ImmediateDispatcher(),
             CurrentThreadScheduler.Instance);
         return (vm, bus);
@@ -112,6 +114,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
             [new StubTrackSource()],
             new StubSmartPlaylistEditorLauncher(),
             refresher,
+            p => new PlaylistViewModel(bus, refresher, p),
             new ImmediateDispatcher(),
             CurrentThreadScheduler.Instance);
         bus.Publish(new PlaylistAddedEvent(SmartPlaylistWithTracks(2)));

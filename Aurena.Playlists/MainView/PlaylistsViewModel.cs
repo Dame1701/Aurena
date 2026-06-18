@@ -7,7 +7,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Playlists.Events;
-using Aurena.Playlists.Services;
+using Aurena.Playlists.Models;
 using Aurena.Playlists.TrackList;
 using Aurena.UI;
 using Aurena.UI.Extensions;
@@ -25,19 +25,19 @@ public class PlaylistsViewModel : MediaPluginViewModel
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<PlaylistsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly ISmartPlaylistRefresher _refresher;
+    private readonly Func<Playlist, PlaylistViewModel> _playlistFactory;
     private readonly PlaylistTrackListViewModel _trackListViewModel;
 
     public PlaylistsViewModel(
         IMemoryMessageBus messageBus,
         PlaylistTrackListViewModel trackListViewModel,
-        ISmartPlaylistRefresher refresher,
+        Func<Playlist, PlaylistViewModel> playlistFactory,
         IDispatcher dispatcher,
         ILogger<PlaylistsViewModel> logger)
     {
         _logger = logger;
         _messageBus = messageBus;
-        _refresher = refresher;
+        _playlistFactory = playlistFactory;
         _trackListViewModel = trackListViewModel;
         _dispatcher = dispatcher;
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
@@ -89,11 +89,11 @@ public class PlaylistsViewModel : MediaPluginViewModel
         _dispatcher.PostGuarded(_logger, "add playlists batch", () =>
             Playlists.AddRange(e.Playlists
                 .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                .Select(a => new PlaylistViewModel(_messageBus, _refresher, a))));
+                .Select(a => _playlistFactory(a))));
 
     private void PlaylistAdded(PlaylistAddedEvent e) =>
         _dispatcher.PostGuarded(_logger, "add playlist", () =>
-            Playlists.Add(new PlaylistViewModel(_messageBus, _refresher, e.Playlist)));
+            Playlists.Add(_playlistFactory(e.Playlist)));
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e) =>
         _dispatcher.PostGuarded(_logger, "update playlist", () =>

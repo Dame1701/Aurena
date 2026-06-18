@@ -20,8 +20,9 @@ public sealed class PlaylistsViewModelTests
     {
         var trackList = new PlaylistTrackListViewModel(
             _bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher());
+        var refresher = new StubSmartPlaylistRefresher();
         return new PlaylistsViewModel(
-            _bus, trackList, new StubSmartPlaylistRefresher(), new ImmediateDispatcher(),
+            _bus, trackList, p => new PlaylistViewModel(_bus, refresher, p), new ImmediateDispatcher(),
             NullLogger<PlaylistsViewModel>.Instance);
     }
 
