@@ -83,16 +83,22 @@ public static class AccentColourService
         var (darkSel, darkSelHover) = BuildListBoxSelectionColors(accent, false);
         var (lightSel, lightSelHover) = BuildListBoxSelectionColors(accent, true);
 
+        // Hover: the accent itself at ~50% alpha. Translucent so an alternate row's tint
+        // shows through, and the same colour reads correctly over both light and dark.
+        var hover = Color.FromArgb(0x80, accent.R, accent.G, accent.B);
+
         if (darkDict is not null)
         {
             SetBrush(darkDict, "AurenaListBoxSelectedBrush", darkSel);
             SetBrush(darkDict, "AurenaListBoxSelectedPointerOverBrush", darkSelHover);
+            SetBrush(darkDict, "AurenaListBoxHoverBrush", hover);
         }
 
         if (lightDict is not null)
         {
             SetBrush(lightDict, "AurenaListBoxSelectedBrush", lightSel);
             SetBrush(lightDict, "AurenaListBoxSelectedPointerOverBrush", lightSelHover);
+            SetBrush(lightDict, "AurenaListBoxHoverBrush", hover);
         }
     }
 

@@ -1,0 +1,33 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── CollectionGrid ──────────────────────────────────────────────────────  -->
+    <!--
+        Shared scrolling uniform grid for every collection tab.  The column width,
+        stretch and scroll behaviour live here once so the tabs can never drift apart
+        (e.g. a mismatched MinItemWidth).  Tabs supply ItemsSource + ItemTemplate.
+    -->
+    <Style Selector="common|CollectionGrid">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:CollectionGrid">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <ItemsRepeater
+                        HorizontalAlignment="Stretch"
+                        ItemTemplate="{TemplateBinding ItemTemplate}"
+                        ItemsSource="{TemplateBinding ItemsSource}">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout
+                                ItemsStretch="Fill"
+                                MinItemWidth="200"
+                                Orientation="Horizontal" />
+                        </ItemsRepeater.Layout>
+                    </ItemsRepeater>
+                </ScrollViewer>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

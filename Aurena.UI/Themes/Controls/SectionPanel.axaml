@@ -1,0 +1,223 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── SectionPanel ────────────────────────────────────────────────────────  -->
+    <Style Selector="common|SectionPanel">
+        <!--  Uniform content padding for every section panel — set here, not per-instance.
+              Tight inset; the optional Footer's toolbar carries its own padding.  -->
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:SectionPanel">
+                <!--
+                    Auto,* means: title row takes its natural height (Auto),
+                    border takes the remaining height (*).  In a * Grid row this
+                    causes the border to stretch; in a StackPanel / Auto row the
+                    * row collapses to its content height — both behaviours correct.
+                    ClipToBounds on the Border ensures content is hidden during the
+                    MaxHeight collapse animation.
+                -->
+                <Grid Name="PART_RootGrid" RowDefinitions="Auto,*">
+
+                    <!--
+                        Title row: a Panel layers the fading background border behind the
+                        content grid so text and chevron are always fully opaque.
+                    -->
+                    <Panel Grid.Row="0" Margin="0,0,0,5">
+                        <!--  Background-only border — fades in/out independently of content  -->
+                        <Border
+                            Background="{DynamicResource IconBarBackgroundBrush}"
+                            BorderBrush="{DynamicResource DividerForegroundBrush}"
+                            BorderThickness="1"
+                            CornerRadius="5"
+                            Name="PART_HeaderBorder" />
+                        <!--  Content always visible above the fading background  -->
+                        <Grid ColumnDefinitions="*,Auto" Margin="8,5">
+                            <TextBlock
+                                FontSize="{DynamicResource BodyFontSize}"
+                                LetterSpacing="1"
+                                Opacity="0.7"
+                                Text="{TemplateBinding Title}"
+                                VerticalAlignment="Center" />
+                            <Button
+                                Grid.Column="1"
+                                Height="20"
+                                MinHeight="0"
+                                Name="PART_ToggleButton"
+                                Padding="2"
+                                VerticalAlignment="Center"
+                                Width="20">
+                                <!--
+                                    Two chevrons in a clipped panel.
+                                    Contracted: top arrow ↑ (y≈1), bottom arrow ↓ (y≈7) — pointing away.
+                                    Expanded: each translates 6 px to the other's start position — pointing inward.
+                                -->
+                                <Panel
+                                    ClipToBounds="True"
+                                    Height="10"
+                                    Width="10">
+                                    <Path
+                                        Data="M 0 4 L 5 0 L 10 4 Z"
+                                        Fill="{TemplateBinding Foreground}"
+                                        Name="PART_ArrowTop"
+                                        VerticalAlignment="Top">
+                                        <Path.Transitions>
+                                            <Transitions>
+                                                <TransformOperationsTransition
+                                                    Duration="0:0:0.35"
+                                                    Easing="SineEaseInOut"
+                                                    Property="RenderTransform" />
+                                            </Transitions>
+                                        </Path.Transitions>
+                                    </Path>
+                                    <Path
+                                        Data="M 0 0 L 5 4 L 10 0 Z"
+                                        Fill="{TemplateBinding Foreground}"
+                                        Margin="0,6,0,0"
+                                        Name="PART_ArrowBottom"
+                                        VerticalAlignment="Top">
+                                        <Path.Transitions>
+                                            <Transitions>
+                                                <TransformOperationsTransition
+                                                    Duration="0:0:0.35"
+                                                    Easing="SineEaseInOut"
+                                                    Property="RenderTransform" />
+                                            </Transitions>
+                                        </Path.Transitions>
+                                    </Path>
+                                </Panel>
+                            </Button>
+                        </Grid>
+                    </Panel>
+
+                    <!--  Content border — collapses via MaxHeight slide animation.
+                          Padding 0 so an optional Footer's divider runs edge-to-edge; the
+                          content inset lives on the inner ContentPresenter instead.  -->
+                    <Border
+                        Background="{DynamicResource IconBarBackgroundBrush}"
+                        BorderBrush="{DynamicResource DividerForegroundBrush}"
+                        BorderThickness="1"
+                        ClipToBounds="True"
+                        CornerRadius="5"
+                        Grid.Row="1"
+                        Height="{TemplateBinding ContentHeight}"
+                        Name="PART_ContentBorder"
+                        Padding="0">
+                        <Grid RowDefinitions="*,Auto">
+                            <ContentPresenter
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Grid.Row="0"
+                                Margin="{TemplateBinding Padding}" />
+
+                            <!--  Footer / toolbar — only present when Footer is set; divider above it  -->
+                            <Border
+                                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                                BorderThickness="0,1,0,0"
+                                Grid.Row="1"
+                                IsVisible="{TemplateBinding Footer,
+                                                            Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Padding="10">
+                                <ContentPresenter Content="{TemplateBinding Footer}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  Collapsed by default; code-behind drives MaxHeight for expandable panels  -->
+    <Style Selector="common|SectionPanel /template/ Border#PART_ContentBorder">
+        <Setter Property="MaxHeight" Value="0" />
+    </Style>
+
+    <!--  Bottom margin: absent when collapsed, animates in/out with the expand transition  -->
+    <Style Selector="common|SectionPanel /template/ Grid#PART_RootGrid">
+        <Setter Property="Margin" Value="0,0,0,0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <ThicknessTransition
+                    Duration="0:0:0.35"
+                    Easing="SineEaseInOut"
+                    Property="Margin" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpanded=True] /template/ Grid#PART_RootGrid">
+        <Setter Property="Margin" Value="0,0,0,20" />
+    </Style>
+
+    <!--  Contracted: arrows at their natural positions  -->
+    <Style Selector="common|SectionPanel /template/ Path#PART_ArrowTop">
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+    </Style>
+    <Style Selector="common|SectionPanel /template/ Path#PART_ArrowBottom">
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+    </Style>
+
+    <!--  Expanded: top slides down to where bottom was, bottom slides up to where top was  -->
+    <Style Selector="common|SectionPanel[IsExpanded=True] /template/ Path#PART_ArrowTop">
+        <Setter Property="RenderTransform" Value="translateY(6px)" />
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpanded=True] /template/ Path#PART_ArrowBottom">
+        <Setter Property="RenderTransform" Value="translateY(-6px)" />
+    </Style>
+
+    <!--  Header border: visible when collapsed, fades out as the panel expands  -->
+    <Style Selector="common|SectionPanel /template/ Border#PART_HeaderBorder">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition
+                    Duration="0:0:0.35"
+                    Easing="SineEaseInOut"
+                    Property="Opacity" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpanded=True] /template/ Border#PART_HeaderBorder">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+
+    <!--  IsExpandable=False — hide the button, header border, and lock the panel open immediately  -->
+    <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Button#PART_ToggleButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Border#PART_ContentBorder">
+        <Setter Property="MaxHeight" Value="5000" />
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Border#PART_HeaderBorder">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Grid#PART_RootGrid">
+        <Setter Property="Margin" Value="0,0,0,20" />
+    </Style>
+
+    <!--  flush — opt out of the bottom margin (e.g. the last panel in a column, sitting at the window edge)  -->
+    <Style Selector="common|SectionPanel.flush /template/ Grid#PART_RootGrid">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+
+    <!--  Round an inset list to echo the card corners; clip so row tints don't square them off  -->
+    <Style Selector="common|SectionPanel ListBox">
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <!--  Editor / selection lists: every ListBox inside a SectionPanel gets consistent
+          fit-to-content padding + alternating rows from HERE — no per-view padding or alternate
+          overrides. (Dense track lists live outside SectionPanels and keep their own compact
+          track-list styling.) Hover/selected come from the app-level ListBox styles in Aurena.axaml,
+          which are registered after this file so they still win over the alternate-row setter.  -->
+    <Style Selector="common|SectionPanel ListBox ListBoxItem">
+        <Setter Property="Padding" Value="10,11" />
+    </Style>
+    <Style Selector="common|SectionPanel ListBox ListBoxItem:nth-child(odd) /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AurenaTrackRowAlternateBrush}" />
+    </Style>
+
+</Styles>

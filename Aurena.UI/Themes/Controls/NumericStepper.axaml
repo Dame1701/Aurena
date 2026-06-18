@@ -1,0 +1,42 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── NumericStepper ─────────────────────────────────────────────────────────
+          Compact [value − +] integer stepper (Crossfade duration, Jukebox cooldown, …).
+          The control clamps to [Minimum, Maximum] and disables each button at its bound.  -->
+    <Style Selector="common|NumericStepper">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        FontSize="{DynamicResource BodyFontSize}"
+                        Text="{TemplateBinding Value}"
+                        TextAlignment="Center"
+                        VerticalAlignment="Center"
+                        Width="{TemplateBinding ValueWidth}" />
+                    <Button
+                        Height="{DynamicResource StandardControlHeight}"
+                        ToolTip.Tip="{TemplateBinding DecrementToolTip}"
+                        Width="35"
+                        x:Name="PART_Decrement">
+                        <common:AppIcon Kind="{icons:Phosphor MinusCircle}" Size="Medium" />
+                    </Button>
+                    <Button
+                        Height="{DynamicResource StandardControlHeight}"
+                        ToolTip.Tip="{TemplateBinding IncrementToolTip}"
+                        Width="35"
+                        x:Name="PART_Increment">
+                        <common:AppIcon Kind="{icons:Phosphor PlusCircle}" Size="Medium" />
+                    </Button>
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>
