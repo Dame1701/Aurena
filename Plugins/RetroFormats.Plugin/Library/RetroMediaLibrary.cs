@@ -290,10 +290,18 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder
             var tracksById = (await repo.GetTracksByIdsAsync(trackHits.Select(h => h.TrackId).ToList()))
                 .ToDictionary(t => t.Id);
 
+            // The index holds every subsong, so apply the same min-duration filter the library uses
+            // (zero duration = unknown length, always kept) — otherwise search surfaces the short
+            // subsongs the grid and open list hide.
+            var minDuration = _settings.MinSubsongDurationSeconds > 0
+                ? TimeSpan.FromSeconds(_settings.MinSubsongDurationSeconds)
+                : TimeSpan.Zero;
+
             foreach (var (trackId, collectionId) in trackHits)
             {
                 if (tracksById.TryGetValue(trackId, out var track)
-                    && summariesById.TryGetValue(collectionId, out var summary))
+                    && summariesById.TryGetValue(collectionId, out var summary)
+                    && (track.Duration == TimeSpan.Zero || track.Duration >= minDuration))
                 {
                     trackResults.Add(new RetroTrackSearchResult(track, summary));
                 }

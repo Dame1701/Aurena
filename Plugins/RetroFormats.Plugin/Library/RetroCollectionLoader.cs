@@ -5,6 +5,7 @@
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
+using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Scan;
 using RetroFormats.Plugin.Settings;
 
@@ -31,7 +32,7 @@ internal sealed class RetroCollectionLoader(
         return new RetroTrackCollection
         {
             CollectionId = (Guid)collection.Id,
-            Name = collection.CustomName ?? collection.Name,
+            Name = RetroCollectionNaming.DisplayName(collection.CustomName, collection.Name),
             OrderedTracks = collection.Tracks.Cast<ITrack>().ToList(),
             SourceCollection = collection
         };

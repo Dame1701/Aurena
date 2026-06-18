@@ -196,7 +196,7 @@
 
             <!--  Subsongs  -->
             <common:SectionPanel Title="UI">
-                <common:SettingRow Description="Hide subsongs shorter than this (0 = show all)" Title="Minimum subsong duration">
+                <common:SettingRow Description="Hide subsongs shorter than this (0 = show all)" Title="Minimum subsong duration (seconds)">
                     <common:NumericStepper
                         Maximum="600"
                         Minimum="0"

@@ -19,7 +19,7 @@ internal sealed class RetroCollectionViewModel : ReactiveObject
 
     public RetroCollectionSummary Summary { get; }
     public RetroCollectionId Id => Summary.Id;
-    public string Name => Summary.CustomName ?? Summary.Name;
+    public string Name => RetroCollectionNaming.DisplayName(Summary.CustomName, Summary.Name);
     public int TrackCount => Summary.TrackCount;
     public ReactiveCommand<Unit, Unit> SelectCommand { get; }
 }

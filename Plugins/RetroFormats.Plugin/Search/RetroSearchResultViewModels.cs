@@ -19,7 +19,7 @@ internal sealed class RetroCollectionSearchResultViewModel : ReactiveObject
     }
 
     public RetroCollectionSummary Summary { get; }
-    public string Name => Summary.CustomName ?? Summary.Name;
+    public string Name => RetroCollectionNaming.DisplayName(Summary.CustomName, Summary.Name);
 
     public string TrackCountLabel =>
         $"{Summary.TrackCount} subsong{(Summary.TrackCount == 1 ? string.Empty : "s")}";
@@ -38,7 +38,7 @@ internal sealed class RetroTrackSearchResultViewModel : ReactiveObject
         // The file name is what was matched and what the user recognises; a user-edited CustomName wins.
         // A file's subsongs all share that name, so the subsong number (1-based) disambiguates the rows.
         TrackName = $"{track.CustomName ?? track.DisplayFileName} ({track.SubsongIndex + 1})";
-        CollectionName = collection.CustomName ?? collection.Name;
+        CollectionName = RetroCollectionNaming.DisplayName(collection.CustomName, collection.Name);
         Duration = track.Duration;
         SelectCommand = ReactiveCommand.Create(() => { });
     }

@@ -233,8 +233,11 @@ internal sealed class RetroScanService(
         var subsongNames = new string[subsongCount];
         for (var i = 0; i < subsongCount; i++)
         {
+            // Untitled subsongs (the common case for SID tunes) take the parent tune's name — its
+            // embedded title, or the file name when it has none — disambiguated by the row's subsong
+            // number in the UI, rather than a generic "Subtune" placeholder.
             var title = subsongCount > 1 ? agent.SubSongs?.GetSongTitle(i) : null;
-            subsongNames[i] = title.OrFallback(subsongCount > 1 ? "Subtune" : baseName);
+            subsongNames[i] = title.OrFallback(baseName);
         }
 
         agent.CleanupPlayer();

@@ -45,6 +45,7 @@ public class RegisterPlugin : IPluginRegistration
             s["StilEnabled"] = e.StilEnabled;
             s["BugListEnabled"] = e.BugListEnabled;
             s["SongLengthEnabled"] = e.SongLengthEnabled;
+            s["MinSubsongDurationSeconds"] = e.MinSubsongDurationSeconds;
         });
 
         services.AddDbContext<RetroContext>();
