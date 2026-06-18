@@ -322,6 +322,7 @@ public sealed class PlaylistsEditorViewModelTests
             [],
             new StubSmartPlaylistEditorLauncher(),
             refresher,
+            p => new PlaylistViewModel(bus, refresher, p),
             new ImmediateDispatcher(),
             CurrentThreadScheduler.Instance);
 

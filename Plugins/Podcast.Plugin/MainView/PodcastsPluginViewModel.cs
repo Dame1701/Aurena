@@ -15,7 +15,6 @@ using Aurena.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Podcast.Plugin.Artwork;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Detail;
 using Podcast.Plugin.Discovery;
@@ -31,10 +30,10 @@ namespace Podcast.Plugin;
 
 internal class PodcastsPluginViewModel : MediaPluginViewModel
 {
-    private readonly IPodcastArtworkCache _artworkCache;
     private readonly PodcastDetailsViewModel _detailsViewModel;
     private readonly IDispatcher _dispatcher;
     private readonly IEpisodeDownloadService _downloadService;
+    private readonly PodcastFeedViewModelFactory _feedFactory;
     private readonly ILogger<PodcastsPluginViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -48,25 +47,26 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         IServiceScopeFactory scopeFactory,
         IMemoryMessageBus messageBus,
         IPodcastSearch search,
-        IPodcastArtworkCache artworkCache,
+        PodcastFeedViewModelFactory feedFactory,
         IMediaPoolService mediaPoolService,
         IEpisodeDownloadService downloadService,
         PodcastSettings settings,
         PodcastDetailsViewModel detailsViewModel,
+        PodcastSearchResultsViewModel searchResults,
         IDispatcher dispatcher,
         ILogger<PodcastsPluginViewModel> logger)
     {
         _scopeFactory = scopeFactory;
         _messageBus = messageBus;
         _search = search;
-        _artworkCache = artworkCache;
+        _feedFactory = feedFactory;
         _mediaPoolService = mediaPoolService;
         _downloadService = downloadService;
         _settings = settings;
         _detailsViewModel = detailsViewModel;
         _dispatcher = dispatcher;
         _logger = logger;
-        _searchResults = new PodcastSearchResultsViewModel(dispatcher);
+        _searchResults = searchResults;
 
         _messageBus.Subscribe<PodcastLibraryUpdatedEvent>(_ => ReloadSubscriptions());
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
@@ -400,14 +400,13 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
 
             await _dispatcher.InvokeAsync(() =>
             {
-                Subscriptions.ReplaceWith(feeds.Select(feed => new PodcastFeedViewModel(
+                Subscriptions.ReplaceWith(feeds.Select(feed => _feedFactory(
                     feed,
                     SelectFeed,
                     UnsubscribeFeedAsync,
                     ChangeFeedPoolAsync,
                     GetMediaPoolItemsAsync,
-                    RevealFeedLocation,
-                    _artworkCache)));
+                    RevealFeedLocation)));
             });
         }
         catch (Exception ex)

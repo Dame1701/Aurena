@@ -36,6 +36,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly Func<Playlist, PlaylistViewModel> _playlistFactory;
     private readonly ISmartPlaylistRefresher _refresher;
     private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
     private readonly ISmartPlaylistEditorLauncher _smartEditorLauncher;
@@ -52,6 +53,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         IEnumerable<ITrackSource> trackSources,
         ISmartPlaylistEditorLauncher smartEditorLauncher,
         ISmartPlaylistRefresher refresher,
+        Func<Playlist, PlaylistViewModel> playlistFactory,
         IDispatcher dispatcher,
         IScheduler uiScheduler)
     {
@@ -61,6 +63,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _smartEditorLauncher = smartEditorLauncher;
         _refresher = refresher;
+        _playlistFactory = playlistFactory;
         _dispatcher = dispatcher;
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
@@ -512,7 +515,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             {
                 Playlists.AddRange(e.Playlists
                     .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                    .Select(a => new PlaylistViewModel(_messageBus, _refresher, a)));
+                    .Select(a => _playlistFactory(a)));
 
                 if (SelectedPlaylist is null)
                 {
@@ -530,7 +533,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     {
         _dispatcher.InvokeAsync(() =>
         {
-            var playlistVm = new PlaylistViewModel(_messageBus, _refresher, e.Playlist);
+            var playlistVm = _playlistFactory(e.Playlist);
             Playlists.Add(playlistVm);
 
             SelectedPlaylist = playlistVm;
