@@ -261,6 +261,77 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         Assert.Equal("track.flac", result.Failures[0].FileName);
     }
 
+    // ── QueueFolderDeletionAsync: empty-ancestor pruning ─────────────────────────
+
+    // Mirrors the real PendingDeletesService: queuing a path recursively deletes it. Lets these tests
+    // assert the post-delete ancestor pruning against a real temp tree.
+    private void StubPendingDeletesToDelete()
+    {
+        _pendingDeletes.AddAsync(Arg.Any<string>()).Returns(Task.CompletedTask).AndDoes(ci =>
+        {
+            var path = ci.Arg<string>();
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, true);
+            }
+        });
+    }
+
+    [Fact]
+    public async Task QueueFolderDeletion_PrunesParentLeftEmptyByTheMove()
+    {
+        // Arrange — an artist rename: "Artist/Album" is removed and "Artist" is left holding nothing.
+        StubPendingDeletesToDelete();
+        var oldAlbumDir = Path.Combine(_root, "Artist", "Album");
+        Directory.CreateDirectory(oldAlbumDir);
+        File.WriteAllText(Path.Combine(oldAlbumDir, "01.flac"), "audio");
+
+        // Act
+        await CreateService().QueueFolderDeletionAsync(oldAlbumDir, _root);
+
+        // Assert — both the album folder and its now-empty artist parent are gone.
+        Assert.False(Directory.Exists(oldAlbumDir));
+        Assert.False(Directory.Exists(Path.Combine(_root, "Artist")));
+    }
+
+    [Fact]
+    public async Task QueueFolderDeletion_KeepsParentThatStillHoldsAnotherAlbum()
+    {
+        // Arrange — an album rename within the same artist: the artist folder still holds the renamed
+        // album, so it must not be pruned.
+        StubPendingDeletesToDelete();
+        var oldAlbumDir = Path.Combine(_root, "Artist", "Old Album");
+        Directory.CreateDirectory(oldAlbumDir);
+        File.WriteAllText(Path.Combine(oldAlbumDir, "01.flac"), "audio");
+        var newAlbumDir = Path.Combine(_root, "Artist", "New Album");
+        Directory.CreateDirectory(newAlbumDir);
+        File.WriteAllText(Path.Combine(newAlbumDir, "01.flac"), "audio");
+
+        // Act
+        await CreateService().QueueFolderDeletionAsync(oldAlbumDir, _root);
+
+        // Assert — the old album folder is gone, the still-populated artist folder remains.
+        Assert.False(Directory.Exists(oldAlbumDir));
+        Assert.True(Directory.Exists(Path.Combine(_root, "Artist")));
+    }
+
+    [Fact]
+    public async Task QueueFolderDeletion_NeverDeletesThePoolRoot()
+    {
+        // Arrange — pruning the empty artist folder leaves the pool root empty; it must still survive.
+        StubPendingDeletesToDelete();
+        var oldAlbumDir = Path.Combine(_root, "Artist", "Album");
+        Directory.CreateDirectory(oldAlbumDir);
+        File.WriteAllText(Path.Combine(oldAlbumDir, "01.flac"), "audio");
+
+        // Act
+        await CreateService().QueueFolderDeletionAsync(oldAlbumDir, _root);
+
+        // Assert — ancestors below the root were pruned, but the pool root itself is left intact.
+        Assert.False(Directory.Exists(Path.Combine(_root, "Artist")));
+        Assert.True(Directory.Exists(_root));
+    }
+
     // Synchronous IProgress that records every report, so progress can be asserted without a
     // synchronization context (the framework Progress<T> posts asynchronously).
     private sealed class RecordingProgress : IProgress<(int Current, string FileName)>
