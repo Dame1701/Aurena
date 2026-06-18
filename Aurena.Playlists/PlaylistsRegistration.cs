@@ -3,11 +3,13 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Concurrency;
+using Aurena.Core.MessageBus;
 using Aurena.Core.Remote;
 using Aurena.Core.Subsonic;
 using Aurena.Infrastructure.Data;
 using Aurena.Playlists.AudioMuse;
 using Aurena.Playlists.Editor;
+using Aurena.Playlists.Models;
 using Aurena.Playlists.Remote;
 using Aurena.Playlists.Repository;
 using Aurena.Playlists.Services;
@@ -37,6 +39,14 @@ public static class PlaylistsRegistration
             .AddSingleton<Func<SmartPlaylistEditorViewModel>>(sp =>
                 sp.GetRequiredService<SmartPlaylistEditorViewModel>)
             .AddSingleton<ISmartPlaylistEditorLauncher, SmartPlaylistEditorLauncher>()
+            // Per-item view model: needs services (bus + refresher) plus the runtime Playlist, so it is
+            // built through an injected factory rather than registered directly or new-ed up by parents.
+            .AddTransient<Func<Playlist, PlaylistViewModel>>(sp =>
+            {
+                var bus = sp.GetRequiredService<IMemoryMessageBus>();
+                var refresher = sp.GetRequiredService<ISmartPlaylistRefresher>();
+                return playlist => new PlaylistViewModel(bus, refresher, playlist);
+            })
             .AddDbContext<PlaylistContext>()
             .AddUnitOfWork<PlaylistContext>()
             .AddScoped<PlaylistRepository>()
