@@ -488,18 +488,36 @@
     <!--  ── PlayingTrackGlow ───────────────────────────────────────────────────────
           The breathing glow behind the currently-playing track row. Place behind the row
           content; bind IsActive to the row's "is playing" flag. Invisible until :active,
-          then pulses 0 → 0.28 opacity forever (Alternate = breathe, not flash).  -->
+          then pulses 0 → 0.28 opacity forever (Alternate = breathe, not flash).
+          PART_Backing is an opaque panel-coloured layer shown only while active: a selected row's
+          highlight uses the same accent colour as the glow, so without it the breath would
+          fade down onto an identical accent and vanish. Painting the normal row background means
+          the breath fades down to the row's resting colour instead of the selection accent.  -->
     <Style Selector="common|PlayingTrackGlow">
         <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Border
-                    x:Name="PART_Glow"
-                    Background="{DynamicResource SemiColorPrimary}"
-                    CornerRadius="4"
-                    Opacity="0" />
+                <Panel>
+                    <Border
+                        x:Name="PART_Backing"
+                        Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                        CornerRadius="4" />
+                    <Border
+                        x:Name="PART_Glow"
+                        Background="{DynamicResource SemiColorPrimary}"
+                        CornerRadius="4"
+                        Opacity="0" />
+                </Panel>
             </ControlTemplate>
         </Setter>
+    </Style>
+    <!--  Default the backing's opacity via a style (not an inline local value): a local value would
+          outrank the :active style trigger below, leaving the backing permanently invisible.  -->
+    <Style Selector="common|PlayingTrackGlow /template/ Border#PART_Backing">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="common|PlayingTrackGlow:active /template/ Border#PART_Backing">
+        <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="common|PlayingTrackGlow:active /template/ Border#PART_Glow">
         <Style.Animations>
