@@ -34,7 +34,7 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
         _dispatcher = dispatcher;
         _trackStores = trackStores;
         ClearQueueCommand = ReactiveCommand.Create(jukeboxService.ClearQueue);
-        messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync);
     }
 
     public ICommand ClearQueueCommand { get; }

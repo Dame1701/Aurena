@@ -56,10 +56,10 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         _hydration = new TrackHydrationCache(trackStores);
         _persister = new JukeboxQueuePersister(scopeFactory, BuildPersistSnapshot, logger);
 
-        messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<JukeboxSkipNextRequestedEvent>(OnSkipNextRequestedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
+        messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync);
+        messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
+        messageBus.SubscribeAsync<JukeboxSkipNextRequestedEvent>(OnSkipNextRequestedAsync);
     }
 
     // Concrete-only (not on IJukeboxService — nothing consumes it polymorphically): the fairness

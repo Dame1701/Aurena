@@ -3,7 +3,7 @@ using Aurena.Core.MessageBus;
 namespace Aurena.Testing;
 
 // A synchronous IMemoryMessageBus for tests: dispatches inline + re-entrant on the test thread,
-// so event chains are deterministic (the production WeakMemoryMessageBus is async per-subscriber).
+// so event chains are deterministic (the production MemoryMessageBus is async per-subscriber).
 // Records every published event in Published. Reuse for any message-bus-driven service test.
 public sealed class SyncBus : IMemoryMessageBus
 {

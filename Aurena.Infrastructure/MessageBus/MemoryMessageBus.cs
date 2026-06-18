@@ -8,19 +8,22 @@ using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure.MessageBus;
 
-public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemoryMessageBus, IDisposable
+public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessageBus, IDisposable
 {
     private readonly CancellationTokenSource _cts = new();
 
-    // Per-target serial executors. Each subscriber instance gets its own FIFO queue so it
+    // Per-subscriber serial executors. Each subscriber instance gets its own FIFO queue so it
     // observes events in publish order and never re-enters its own handlers, while independent
-    // subscribers run concurrently. Keyed weakly so a dispatcher is collected with its subscriber.
+    // subscribers run concurrently. Keyed weakly: a subscriber's dispatcher is collected once the
+    // subscriber is — which happens only after its last subscription is disposed and nothing else
+    // roots it, because the handler list below holds the subscriber strongly until then.
     private readonly ConditionalWeakTable<object, SerialDispatcher> _dispatchers = new();
 
-    // Per-event-type list of handlers. List mutations are guarded by locking the list itself.
-    private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
+    // Per-event-type list of handlers, each holding its subscriber strongly. List mutations are
+    // guarded by locking the list itself. A handler lives until its Subscription is disposed.
+    private readonly ConcurrentDictionary<Type, List<Handler>> _handlers = new();
 
-    // Stand-in key for static handlers, which have no target instance to weakly key on.
+    // Stand-in key for static handlers, which have no target instance to serialise on.
     private readonly object _staticHandlerKey = new();
 
     public void Dispose()
@@ -30,51 +33,30 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 
     public IDisposable Subscribe<T>(Action<T> handler)
     {
-        var list = _handlers.GetOrAdd(typeof(T), _ => []);
-        var action = new WeakAction(handler);
-        lock (list)
-        {
-            list.Add(action);
-        }
-
-        return new Subscription(list, action);
+        return Add(typeof(T), new Handler(handler));
     }
 
     public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
     {
-        var list = _handlers.GetOrAdd(typeof(T), _ => []);
-        var action = new WeakAction(handler);
+        return Add(typeof(T), new Handler(handler));
+    }
+
+    private IDisposable Add(Type eventType, Handler handler)
+    {
+        var list = _handlers.GetOrAdd(eventType, _ => []);
         lock (list)
         {
-            list.Add(action);
+            list.Add(handler);
         }
 
-        return new Subscription(list, action);
+        return new Subscription(list, handler);
     }
 
     public void Publish<T>(T domainEvent) where T : class
     {
-        if (_cts.IsCancellationRequested)
+        if (!TrySnapshot(typeof(T), out var snapshot))
         {
             return;
-        }
-
-        if (!_handlers.TryGetValue(typeof(T), out var handlerList))
-        {
-            return;
-        }
-
-        // Snapshot alive handlers and evict dead ones in one pass under the lock.
-        WeakAction[] snapshot;
-        lock (handlerList)
-        {
-            handlerList.RemoveAll(h => !h.IsAlive);
-            if (handlerList.Count == 0)
-            {
-                return;
-            }
-
-            snapshot = [.. handlerList];
         }
 
         // Route each handler onto its subscriber's serial queue. Every subscriber observes
@@ -82,7 +64,7 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         // delays its own subscriber's queue, never the rest of the bus.
         foreach (var handler in snapshot)
         {
-            DispatcherFor(handler)?.Enqueue(() => handler.InvokeAsync(domainEvent));
+            DispatcherFor(handler).Enqueue(() => handler.InvokeAsync(domainEvent));
         }
     }
 
@@ -94,26 +76,9 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
     // to Publish for those — keep them to subscribers that share no state with Publish.
     public void PublishSync<T>(T domainEvent) where T : class
     {
-        if (_cts.IsCancellationRequested)
+        if (!TrySnapshot(typeof(T), out var snapshot))
         {
             return;
-        }
-
-        if (!_handlers.TryGetValue(typeof(T), out var handlerList))
-        {
-            return;
-        }
-
-        WeakAction[] snapshot;
-        lock (handlerList)
-        {
-            handlerList.RemoveAll(h => !h.IsAlive);
-            if (handlerList.Count == 0)
-            {
-                return;
-            }
-
-            snapshot = [.. handlerList];
         }
 
         foreach (var handler in snapshot)
@@ -125,7 +90,7 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 
             if (handler.IsAsync)
             {
-                DispatcherFor(handler)?.Enqueue(() => handler.InvokeAsync(domainEvent));
+                DispatcherFor(handler).Enqueue(() => handler.InvokeAsync(domainEvent));
                 continue;
             }
 
@@ -140,19 +105,34 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         }
     }
 
-    // Returns the serial queue for a handler's subscriber, or null if the target was
-    // collected between snapshot and dispatch (the handler is dead and is skipped).
-    private SerialDispatcher? DispatcherFor(WeakAction handler)
+    // Snapshots the live handlers for an event type under the list lock, or returns false when the
+    // bus is shutting down or no handler is registered.
+    private bool TrySnapshot(Type eventType, [MaybeNullWhen(false)] out Handler[] snapshot)
     {
-        if (handler.IsStatic)
+        snapshot = null;
+        if (_cts.IsCancellationRequested || !_handlers.TryGetValue(eventType, out var list))
         {
-            return _dispatchers.GetValue(_staticHandlerKey, _ => new SerialDispatcher(_cts.Token, logger));
+            return false;
         }
 
-        var target = handler.TargetInstance;
-        return target is null
-            ? null
-            : _dispatchers.GetValue(target, _ => new SerialDispatcher(_cts.Token, logger));
+        lock (list)
+        {
+            if (list.Count == 0)
+            {
+                return false;
+            }
+
+            snapshot = [.. list];
+            return true;
+        }
+    }
+
+    // Returns the serial queue for a handler's subscriber. Static handlers share one queue keyed on
+    // a stand-in; instance handlers are keyed on their (strongly held) subscriber.
+    private SerialDispatcher DispatcherFor(Handler handler)
+    {
+        var key = handler.IsStatic ? _staticHandlerKey : handler.TargetInstance!;
+        return _dispatchers.GetValue(key, _ => new SerialDispatcher(_cts.Token, logger));
     }
 
     // A single-consumer FIFO queue for one subscriber. The pump is started on demand: the
@@ -160,7 +140,7 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
     // there are no parked tasks and bursts cost one Task.Run rather than one per publish.
     private sealed class SerialDispatcher(CancellationToken shutdown, ILogger logger)
     {
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
         private readonly Queue<Func<Task>> _queue = new();
         private bool _draining;
 
@@ -216,37 +196,32 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         }
     }
 
-    private sealed class WeakAction
+    private sealed class Handler
     {
         // Compiled delegate: (instance, arg) => handler(arg) [or handler.Method(instance, arg)]
         // Compiled once at registration time — no reflection in the hot path.
         private readonly Func<object?, object?, Task> _invoke;
-        private readonly WeakReference? _target;
+        private readonly object? _target; // strongly held; null for static handlers
         private volatile bool _cancelled;
 
-        public WeakAction(Delegate action)
+        public Handler(Delegate action)
         {
             var method = action.Method;
-            if (!method.IsStatic)
-            {
-                _target = new WeakReference(action.Target!);
-            }
-
+            IsStatic = method.IsStatic;
+            _target = IsStatic ? null : action.Target;
             IsAsync = method.ReturnType == typeof(Task);
             _invoke = Compile(method);
         }
 
-        public bool IsAlive => _target == null || _target.IsAlive;
-
         // True for static handlers, which have no instance to serialise against.
-        public bool IsStatic => _target == null;
+        public bool IsStatic { get; }
 
         // True for handlers registered via SubscribeAsync (return Task). Used so PublishSync can
         // dispatch these instead of blocking the caller on their completion.
         public bool IsAsync { get; }
 
-        // The live subscriber instance, or null if it has been collected.
-        public object? TargetInstance => _target?.Target;
+        // The subscriber instance, or null for static handlers. Held strongly for the handler's life.
+        public object? TargetInstance => _target;
 
         // Called by Subscription.Dispose so that any snapshot already in-flight skips this handler.
         public void Cancel()
@@ -256,32 +231,17 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 
         public Task InvokeAsync(object? parameter)
         {
-            return TryResolveTarget(out var instance) ? _invoke(instance, parameter) : Task.CompletedTask;
+            return _cancelled ? Task.CompletedTask : _invoke(_target, parameter);
         }
 
         // Runs a sync handler to completion on the calling thread. The compiled delegate executes
         // the handler body and returns a completed Task, so there is nothing to await.
         public void InvokeSync(object? parameter)
         {
-            if (TryResolveTarget(out var instance))
+            if (!_cancelled)
             {
-                _invoke(instance, parameter);
+                _invoke(_target, parameter);
             }
-        }
-
-        // Resolves the live target instance, or returns false if the handler was cancelled or its
-        // subscriber has been collected. For static handlers there is no instance (returns true,
-        // instance null).
-        private bool TryResolveTarget(out object? instance)
-        {
-            instance = null;
-            if (_cancelled || _target is { IsAlive: false })
-            {
-                return false;
-            }
-
-            instance = _target?.Target;
-            return _target == null || instance != null;
         }
 
         /// <summary>
@@ -325,7 +285,7 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         }
     }
 
-    private sealed class Subscription(List<WeakAction> list, WeakAction action) : IDisposable
+    private sealed class Subscription(List<Handler> list, Handler handler) : IDisposable
     {
         private int _disposed;
 
@@ -338,10 +298,10 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 
             // Cancel first so any snapshot already in-flight skips this handler,
             // then remove from the list so future publishes don't include it.
-            action.Cancel();
+            handler.Cancel();
             lock (list)
             {
-                list.Remove(action);
+                list.Remove(handler);
             }
         }
     }

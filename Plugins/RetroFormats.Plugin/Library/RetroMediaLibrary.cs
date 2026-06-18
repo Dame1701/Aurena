@@ -47,10 +47,10 @@ internal sealed class RetroMediaLibrary : IHostedService
         _messageBus = messageBus;
         _logger = logger;
 
-        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<RetroLibrarySearchItemsEvent>(SearchItemsAsync).BindToApplicationLifetime();
-        _messageBus.Subscribe<MediaLibraryScanItemsEvent>(OnScanRequested).BindToApplicationLifetime();
-        _messageBus.Subscribe<CancelLibraryScanEvent>(OnCancelRequested).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
+        _messageBus.SubscribeAsync<RetroLibrarySearchItemsEvent>(SearchItemsAsync);
+        _messageBus.Subscribe<MediaLibraryScanItemsEvent>(OnScanRequested);
+        _messageBus.Subscribe<CancelLibraryScanEvent>(OnCancelRequested);
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)

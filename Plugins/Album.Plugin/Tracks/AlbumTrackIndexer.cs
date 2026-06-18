@@ -47,10 +47,10 @@ internal sealed class AlbumTrackIndexer : IHostedService
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _messageBus.SubscribeAsync<AlbumAddedEvent>(e => UpsertAsync(e.Album)).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<AlbumUpdatedEvent>(e => UpsertAsync(e.Album)).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<TracksRemovedEvent>(OnTracksRemovedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<MediaLibraryScanCompletedEvent>(_ => ReconcileAsync()).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<AlbumAddedEvent>(e => UpsertAsync(e.Album));
+        _messageBus.SubscribeAsync<AlbumUpdatedEvent>(e => UpsertAsync(e.Album));
+        _messageBus.SubscribeAsync<TracksRemovedEvent>(OnTracksRemovedAsync);
+        _messageBus.SubscribeAsync<MediaLibraryScanCompletedEvent>(_ => ReconcileAsync());
 
         // One-time back-fill for a library that pre-dates the index (no scan has happened since the
         // feature shipped, so none of the events above have populated it). Runs in the background so it

@@ -38,8 +38,7 @@ internal sealed class PodcastLibrary : IHostedService
         _settings = settings;
         _logger = logger;
 
-        _messageBus.SubscribeAsync<RefreshPodcastsRequestedEvent>(_ => RefreshAllAsync(CancellationToken.None))
-            .BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<RefreshPodcastsRequestedEvent>(_ => RefreshAllAsync(CancellationToken.None));
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)

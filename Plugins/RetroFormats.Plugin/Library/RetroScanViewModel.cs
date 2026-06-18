@@ -32,16 +32,16 @@ internal sealed class RetroScanViewModel : ReactiveObject
             Total = e.Total;
             Processed = 0;
             CollectionsFound = 0;
-        })).BindToApplicationLifetime();
+        }));
 
         _messageBus.Subscribe<RetroFileScannedEvent>(_ =>
-            _dispatcher.Post(() => Processed++)).BindToApplicationLifetime();
+            _dispatcher.Post(() => Processed++));
 
         _messageBus.Subscribe<RetroCollectionFoundEvent>(_ =>
-            _dispatcher.Post(() => CollectionsFound++)).BindToApplicationLifetime();
+            _dispatcher.Post(() => CollectionsFound++));
 
         _messageBus.Subscribe<RetroLibraryScanCompletedEvent>(e =>
-            _dispatcher.Post(() => IsScanning = e.IsScanning)).BindToApplicationLifetime();
+            _dispatcher.Post(() => IsScanning = e.IsScanning));
     }
 
     public bool IsScanning

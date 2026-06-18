@@ -48,10 +48,10 @@ internal class AlbumTrackStore : ITrackStore
                     _albums[album.CollectionId] = album;
                 }
             }
-        }).BindToApplicationLifetime();
-        messageBus.Subscribe<AlbumAddedEvent>(e => Cache(e.Album)).BindToApplicationLifetime();
-        messageBus.Subscribe<AlbumUpdatedEvent>(e => Cache(e.Album)).BindToApplicationLifetime();
-        messageBus.Subscribe<AlbumRemovedEvent>(e => Remove((Guid)e.Id)).BindToApplicationLifetime();
+        });
+        messageBus.Subscribe<AlbumAddedEvent>(e => Cache(e.Album));
+        messageBus.Subscribe<AlbumUpdatedEvent>(e => Cache(e.Album));
+        messageBus.Subscribe<AlbumRemovedEvent>(e => Remove((Guid)e.Id));
     }
 
     public TrackCollection? GetItem(Guid id)

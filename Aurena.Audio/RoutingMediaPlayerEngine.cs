@@ -62,8 +62,8 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _orchestrator.FadeStarted += OnFadeStarted;
         _orchestrator.FadeCompleted += OnFadeCompleted;
 
-        _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged).BindToApplicationLifetime();
-        _messageBus.Subscribe<AudioOutputDeviceChangedEvent>(OnAudioOutputDeviceChanged).BindToApplicationLifetime();
+        _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
+        _messageBus.Subscribe<AudioOutputDeviceChangedEvent>(OnAudioOutputDeviceChanged);
 
         _positionTimer = new Timer(_ => CheckCrossfadeThreshold(), null,
             TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(100));
