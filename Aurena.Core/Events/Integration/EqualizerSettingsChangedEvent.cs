@@ -11,6 +11,7 @@ namespace Aurena.Core.Events;
 ///     transient <see cref="EqualizerGainsChangedEvent" /> used to apply a curve at runtime.
 /// </summary>
 public sealed record EqualizerSettingsChangedEvent(
+    bool Bypassed,
     EqualizerMode Mode,
     GenreBlendStrategy AutoStrategy,
     string? SelectedPresetName,

@@ -119,6 +119,64 @@ public sealed class AudioProcessingEditorViewModelTests
     }
 
     [Fact]
+    public void Bypassing_FlattensTheEngine_AndDisablesEditing()
+    {
+        // Arrange — a manual curve is loaded.
+        var vm = CreateViewModel(new EqualizerSettings
+            { Mode = EqualizerMode.Manual, ManualGains = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3] });
+
+        // Act
+        vm.IsBypassed = true;
+
+        // Assert — a flat curve is published, the mode buttons read unchecked, and editing is disabled.
+        var gainsEvent = _bus.Published.OfType<EqualizerGainsChangedEvent>().Last();
+        Assert.All(gainsEvent.Gains, g => Assert.Equal(0, g));
+        Assert.False(vm.IsManual);
+        Assert.False(vm.IsAuto);
+        Assert.False(vm.CanEditEqualizer);
+
+        // ...and the bypass flag is persisted while the saved mode/curve are untouched.
+        var settingsEvent = _bus.Published.OfType<EqualizerSettingsChangedEvent>().Last();
+        Assert.True(settingsEvent.Bypassed);
+        Assert.Equal(EqualizerMode.Manual, settingsEvent.Mode);
+    }
+
+    [Fact]
+    public void Unbypassing_RestoresThePreviousMode_AndReappliesManualCurve()
+    {
+        // Arrange — bypassed, but the saved mode is Manual with a curve.
+        var vm = CreateViewModel(new EqualizerSettings
+        {
+            Bypassed = true, Mode = EqualizerMode.Manual, ManualGains = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+        });
+        Assert.False(vm.IsManual);
+
+        // Act
+        vm.IsBypassed = false;
+
+        // Assert — Manual reactivates, editing re-enables, and the saved curve is re-applied.
+        Assert.True(vm.IsManual);
+        Assert.True(vm.CanEditEqualizer);
+        var gainsEvent = _bus.Published.OfType<EqualizerGainsChangedEvent>().Last();
+        Assert.Equal(new[] { 3d, 3, 3, 3, 3, 3, 3, 3, 3, 3 }, gainsEvent.Gains);
+    }
+
+    [Fact]
+    public void Bypass_PreservesTheAutoModeChoice()
+    {
+        // Arrange — Auto mode.
+        var vm = CreateViewModel(new EqualizerSettings { Mode = EqualizerMode.Auto });
+
+        // Act — bypass, then un-bypass.
+        vm.IsBypassed = true;
+        vm.IsBypassed = false;
+
+        // Assert — the Auto choice survived the round-trip.
+        Assert.True(vm.IsAuto);
+        Assert.Equal(EqualizerMode.Auto, vm.Mode);
+    }
+
+    [Fact]
     public void ChangingStrategy_PersistsIt()
     {
         // Arrange

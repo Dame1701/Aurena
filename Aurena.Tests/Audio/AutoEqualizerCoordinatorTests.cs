@@ -98,7 +98,7 @@ public sealed class AutoEqualizerCoordinatorTests
 
         // Act — user switches to Auto (persistence event), then a track changes.
         _bus.Publish(new EqualizerSettingsChangedEvent(
-            EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, null, new double[10]));
+            false, EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, null, new double[10]));
         ChangeTrack(new GenredCollection(["Jazz"]));
 
         // Assert
@@ -116,7 +116,7 @@ public sealed class AutoEqualizerCoordinatorTests
 
         // Act — user switches to Auto; no new track change.
         _bus.Publish(new EqualizerSettingsChangedEvent(
-            EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, null, new double[10]));
+            false, EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, null, new double[10]));
 
         // Assert — the current track's curve is applied right away.
         var applied = _bus.Published.OfType<EqualizerGainsChangedEvent>().Single();
@@ -134,7 +134,7 @@ public sealed class AutoEqualizerCoordinatorTests
 
         // Act — switch the blend strategy mid-playback.
         _bus.Publish(new EqualizerSettingsChangedEvent(
-            EqualizerMode.Auto, GenreBlendStrategy.BlendAll, null, new double[10]));
+            false, EqualizerMode.Auto, GenreBlendStrategy.BlendAll, null, new double[10]));
 
         // Assert — a fresh curve is applied for the new strategy without a track change.
         var applied = _bus.Published.OfType<EqualizerGainsChangedEvent>().Last();
@@ -150,7 +150,7 @@ public sealed class AutoEqualizerCoordinatorTests
 
         // Act
         _bus.Publish(new EqualizerSettingsChangedEvent(
-            EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, null, new double[10]));
+            false, EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, null, new double[10]));
 
         // Assert — nothing to resolve against.
         Assert.Empty(_bus.Published.OfType<EqualizerGainsChangedEvent>());
@@ -189,6 +189,36 @@ public sealed class AutoEqualizerCoordinatorTests
 
         // Assert
         Assert.Equal(before, _bus.Published.OfType<EqualizerGainsChangedEvent>().Count());
+    }
+
+    [Fact]
+    public void BypassedAuto_OnTrackChange_DoesNothing()
+    {
+        // Arrange — Auto mode but bypassed, so the engine must stay flat.
+        _ = CreateCoordinator(new EqualizerSettings { Bypassed = true, Mode = EqualizerMode.Auto });
+
+        // Act
+        ChangeTrack(new GenredCollection(["Rock"]));
+
+        // Assert
+        Assert.Empty(_bus.Published.OfType<EqualizerGainsChangedEvent>());
+    }
+
+    [Fact]
+    public void UnbypassingWhileInAuto_AppliesToTheCurrentTrack()
+    {
+        // Arrange — a track is playing in Auto but bypassed (nothing applied yet).
+        _ = CreateCoordinator(new EqualizerSettings { Bypassed = true, Mode = EqualizerMode.Auto });
+        ChangeTrack(new GenredCollection(["Rock"]));
+        Assert.Empty(_bus.Published.OfType<EqualizerGainsChangedEvent>());
+
+        // Act — user switches bypass off (still in Auto).
+        _bus.Publish(new EqualizerSettingsChangedEvent(
+            false, EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, null, new double[10]));
+
+        // Assert — the current track's curve is applied right away.
+        var applied = _bus.Published.OfType<EqualizerGainsChangedEvent>().Single();
+        Assert.Equal("Auto: Rock", applied.SourceLabel);
     }
 
     [Fact]

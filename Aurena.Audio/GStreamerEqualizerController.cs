@@ -23,8 +23,8 @@ internal sealed class GStreamerEqualizerController
         _logger = logger;
 
         // Seed the saved curve so the first pipeline built at startup applies it (ApplyGains runs on
-        // construction). Off/Auto start flat — Auto's coordinator fills it in on the first track change.
-        if (settings.Mode == EqualizerMode.Manual)
+        // construction). Bypassed/Auto start flat — Auto's coordinator fills it in on the first track change.
+        if (!settings.Bypassed && settings.Mode == EqualizerMode.Manual)
         {
             SetGains(settings.ManualGains);
         }

@@ -126,6 +126,7 @@ public class SettingsPersistenceService : ISettingsPersistenceService
 
         Register<EqualizerSettingsChangedEvent>("Equalizer", (e, s) =>
         {
+            s["Bypassed"] = e.Bypassed;
             s["Mode"] = e.Mode.ToString();
             s["AutoStrategy"] = e.AutoStrategy.ToString();
             if (e.SelectedPresetName is not null)
