@@ -25,6 +25,7 @@ internal sealed class AutoEqualizerCoordinator
     private readonly IMemoryMessageBus _messageBus;
     private readonly IGenrePresetResolver _resolver;
     private GenreBlendStrategy _autoStrategy;
+    private bool _bypassed;
     private TrackCollection? _currentCollection;
     private string? _lastLabel;
     private EqualizerMode _mode;
@@ -39,12 +40,16 @@ internal sealed class AutoEqualizerCoordinator
         _resolver = resolver;
         _logger = logger;
         _mode = settings.Mode;
+        _bypassed = settings.Bypassed;
         _autoStrategy = settings.AutoStrategy;
 
         _messageBus.Subscribe<MediaEngineTrackChangedEvent>(OnTrackChanged).BindToApplicationLifetime();
         _messageBus.Subscribe<EqualizerSettingsChangedEvent>(OnSettingsChanged).BindToApplicationLifetime();
         _messageBus.Subscribe<PlayingCollectionGenresChangedEvent>(OnGenresChanged).BindToApplicationLifetime();
     }
+
+    // Auto only drives the engine when the user is in Auto *and* not bypassing. Read under _lock.
+    private bool IsEffectivelyAuto => _mode == EqualizerMode.Auto && !_bypassed;
 
     private void OnGenresChanged(PlayingCollectionGenresChangedEvent e)
     {
@@ -55,7 +60,7 @@ internal sealed class AutoEqualizerCoordinator
             collection = _currentCollection;
             // The genres were mutated in place on this same instance, so re-resolving picks them up.
             // The de-dupe in Apply absorbs the no-op case where the resolved curve is unchanged.
-            shouldApply = _mode == EqualizerMode.Auto && collection?.CollectionId == e.CollectionId;
+            shouldApply = IsEffectivelyAuto && collection?.CollectionId == e.CollectionId;
         }
 
         if (shouldApply)
@@ -70,12 +75,16 @@ internal sealed class AutoEqualizerCoordinator
         bool shouldApply;
         lock (_lock)
         {
-            // Apply right away when newly switched into Auto, or when the strategy changed while in Auto —
-            // the user expects the change to take the current track, not wait for the next one.
-            var enteringAuto = _mode != EqualizerMode.Auto && e.Mode == EqualizerMode.Auto;
-            var strategyChangedInAuto = e.Mode == EqualizerMode.Auto && e.AutoStrategy != _autoStrategy;
+            // Apply right away when newly switched into (effective) Auto — entering Auto mode or
+            // un-bypassing while in Auto — or when the strategy changed while in Auto. The user expects
+            // the change to take the current track, not wait for the next one. Bypass counts as not-auto.
+            var wasEffectivelyAuto = IsEffectivelyAuto;
+            var nowEffectivelyAuto = e is { Mode: EqualizerMode.Auto, Bypassed: false };
+            var enteringAuto = !wasEffectivelyAuto && nowEffectivelyAuto;
+            var strategyChangedInAuto = nowEffectivelyAuto && e.AutoStrategy != _autoStrategy;
 
             _mode = e.Mode;
+            _bypassed = e.Bypassed;
             _autoStrategy = e.AutoStrategy;
             collection = _currentCollection;
             shouldApply = (enteringAuto || strategyChangedInAuto) && collection is not null;
@@ -95,7 +104,7 @@ internal sealed class AutoEqualizerCoordinator
         lock (_lock)
         {
             _currentCollection = e.TrackCollection;
-            isAuto = _mode == EqualizerMode.Auto;
+            isAuto = IsEffectivelyAuto;
         }
 
         if (isAuto)

@@ -52,6 +52,7 @@
                     </Panel>
                     <ItemsControl
                         Background="Transparent"
+                        IsEnabled="{CompiledBinding CanEditEqualizer}"
                         ItemsSource="{CompiledBinding Bands}"
                         ZIndex="1">
                         <ItemsControl.ItemsPanel>
@@ -127,25 +128,23 @@
                     </ToolTip.Tip>
                 </ToggleButton>
 
-                <!--  Mode: Off / Manual / Auto  -->
+                <!--  Bypass toggle, then the Manual/Auto radio pair (disabled while bypassed)  -->
                 <StackPanel
                     Grid.Column="1"
                     Orientation="Horizontal"
                     Spacing="4">
                     <ToggleButton
-                        Command="{CompiledBinding SetModeCommand}"
-                        CommandParameter="{x:Static cfg:EqualizerMode.Off}"
                         Height="{StaticResource StandardControlHeight}"
-                        IsChecked="{CompiledBinding IsOff,
-                                                    Mode=OneWay}"
+                        IsChecked="{CompiledBinding IsBypassed,
+                                                    Mode=TwoWay}"
                         Width="35">
                         <common:AppIcon
-                            Kind="{icons:Phosphor Power}"
+                            Kind="{icons:Phosphor ArrowULeftUp}"
                             Size="Medium" />
                         <ToolTip.Tip>
                             <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Off" />
-                                <TextBlock Text="Bypass the equaliser (flat response)" />
+                                <TextBlock FontWeight="Bold" Text="Bypass" />
+                                <TextBlock Text="Bypass the equaliser (flat response). Manual/Auto resume where they left off when switched off." />
                             </StackPanel>
                         </ToolTip.Tip>
                     </ToggleButton>
@@ -155,6 +154,7 @@
                         Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsManual,
                                                     Mode=OneWay}"
+                        IsEnabled="{CompiledBinding CanEditEqualizer}"
                         Width="35">
                         <common:AppIcon
                             Kind="{icons:Phosphor FadersHorizontal}"
@@ -172,6 +172,7 @@
                         Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsAuto,
                                                     Mode=OneWay}"
+                        IsEnabled="{CompiledBinding CanEditEqualizer}"
                         Width="35">
                         <common:AppIcon
                             Kind="{icons:Phosphor MagicWand}"
@@ -235,6 +236,7 @@
                     FontSize="{StaticResource CaptionFontSize}"
                     Grid.Column="3"
                     Height="{StaticResource StandardControlHeight}"
+                    IsEnabled="{CompiledBinding CanEditEqualizer}"
                     Width="35">
                     <common:AppIcon
                         Kind="{icons:Phosphor ClockCounterClockwise}"

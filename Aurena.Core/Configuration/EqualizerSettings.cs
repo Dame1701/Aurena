@@ -11,6 +11,9 @@ public class EqualizerSettings
     /// <summary>Number of bands the GStreamer equalizer-10bands element exposes.</summary>
     public const int BandCount = 10;
 
+    /// <summary>Bypass the equaliser (flat response) without losing the chosen <see cref="Mode" />.</summary>
+    public bool Bypassed { get; set; }
+
     public EqualizerMode Mode { get; set; } = EqualizerMode.Manual;
 
     public GenreBlendStrategy AutoStrategy { get; set; } = GenreBlendStrategy.BlendTop2;
@@ -23,13 +26,4 @@ public class EqualizerSettings
     // to the saved curve (shifting the real gains out of bands 0..9 and leaving the EQ flat on reload).
     /// <summary>The saved manual EQ curve in dB, one entry per band.</summary>
     public double[] ManualGains { get; set; } = [];
-
-    public void Apply(EqualizerMode mode, GenreBlendStrategy autoStrategy, string? selectedPresetName,
-        double[] manualGains)
-    {
-        Mode = mode;
-        AutoStrategy = autoStrategy;
-        SelectedPresetName = selectedPresetName;
-        ManualGains = manualGains;
-    }
 }
