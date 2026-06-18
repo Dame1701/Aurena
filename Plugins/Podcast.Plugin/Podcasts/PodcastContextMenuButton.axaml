@@ -2,14 +2,14 @@
     d:DesignHeight="{StaticResource StandardControlHeight}"
     d:DesignWidth="35"
     mc:Ignorable="d"
-    x:Class="Podcast.Plugin.PodcastContextMenuButton"
+    x:Class="Podcast.Plugin.Podcasts.PodcastContextMenuButton"
     x:DataType="plugin:PodcastFeedViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:plugin="using:Podcast.Plugin"
+    xmlns:plugin="using:Podcast.Plugin.Podcasts"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Transitions>
         <Transitions>

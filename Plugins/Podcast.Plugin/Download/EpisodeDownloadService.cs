@@ -9,7 +9,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Files;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
+
+using Podcast.Plugin.Shared;
 
 namespace Podcast.Plugin.Download;
 

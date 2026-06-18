@@ -4,7 +4,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Podcast.Plugin;
+namespace Podcast.Plugin.Shared;
 
 internal static class PodcastHttpClient
 {

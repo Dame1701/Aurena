@@ -8,7 +8,7 @@ using Aurena.UI.Common;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 
-namespace Podcast.Plugin;
+namespace Podcast.Plugin.Podcasts;
 
 internal partial class ChangeMediaPoolDialog : WindowDialog
 {

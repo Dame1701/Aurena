@@ -8,7 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using ReactiveUI.Avalonia;
 
-namespace Podcast.Plugin;
+namespace Podcast.Plugin.Podcasts;
 
 internal partial class PodcastContextMenuButton : ReactiveUserControl<PodcastFeedViewModel>
 {

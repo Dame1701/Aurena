@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.TypedIds;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 
 namespace Podcast.Plugin.Data.Repository;
 
