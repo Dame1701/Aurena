@@ -485,12 +485,12 @@ public sealed class AlbumRepositoryTests : IDisposable
 
         Assert.NotEqual(Guid.Empty, staleVersion);
 
-        // A first writer saves, moving the row to a new version.
+        // A first writer makes a genuine change, moving the row to a new version.
         await using (var context = NewContext())
         {
             var repo = new AlbumRepository(context);
             var tracked = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
-            tracked.Artist = "Various";
+            tracked.Year = 1999;
             await repo.AddOrUpdateAsync(tracked);
             await context.SaveChangesAsync();
         }
@@ -519,12 +519,12 @@ public sealed class AlbumRepositoryTests : IDisposable
             loaded = (await new AlbumRepository(read).GetAlbumByIdAsync(album.Id))!.Version;
         }
 
-        // Act — save against the current version.
+        // Act — make a genuine change and save against the current version.
         await using (var context = NewContext())
         {
             var repo = new AlbumRepository(context);
             var tracked = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
-            tracked.Artist = "Various";
+            tracked.Year = 1999;
             await repo.AddOrUpdateAsync(tracked);
             repo.ExpectVersion(tracked, loaded);
             await context.SaveChangesAsync();

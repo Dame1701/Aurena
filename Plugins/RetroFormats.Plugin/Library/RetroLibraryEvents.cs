@@ -22,4 +22,11 @@ internal sealed record RetroScanStartedEvent(int Total) : AppEvent, IDomainEvent
 
 internal sealed record RetroFileScannedEvent : AppEvent, IDomainEvent;
 
-internal sealed record RetroCollectionFoundEvent : AppEvent, IDomainEvent;
+// A directory the scan turned into a brand-new collection. Carries enough to show the found-list row.
+internal sealed record RetroCollectionFoundEvent(
+    string Name, string PoolName, string RelativePath) : AppEvent, IDomainEvent;
+
+// A pre-existing collection the scan found genuine changes in (a subsong added, or a name/duration
+// changed). Fired at most once per collection per scan; a clean re-scan stays silent.
+internal sealed record RetroCollectionUpdatedEvent(
+    string Name, string PoolName, string RelativePath) : AppEvent, IDomainEvent;

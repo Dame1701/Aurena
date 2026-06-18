@@ -243,6 +243,11 @@ internal sealed class RetroScanService(
         var dateAdded = File.GetCreationTime(absolutePath);
         var collection = GetOrCreateCollection(repo, pool, relativePath, state);
 
+        // Tracks whether this file added or genuinely altered a subsong, so a pre-existing collection
+        // is reported "updated" once. Compared in-memory (not via the change tracker) because the
+        // batch flush clears the tracker mid-scan.
+        var collectionChanged = false;
+
         for (var i = 0; i < subsongCount; i++)
         {
             if (ct.IsCancellationRequested)
@@ -272,14 +277,25 @@ internal sealed class RetroScanService(
                     DateAdded = dateAdded,
                     CollectionId = collection.Id
                 });
+                collectionChanged = true;
             }
             else
             {
+                if (existing.Name != name || existing.Duration != duration)
+                {
+                    collectionChanged = true;
+                }
+
                 existing.Name = name;
                 existing.Duration = duration;
                 existing.MediaPoolId = pool.Id;
                 existing.CollectionId = collection.Id;
             }
+        }
+
+        if (collectionChanged)
+        {
+            ReportCollectionChange(collection, pool, state);
         }
     }
 
@@ -303,11 +319,26 @@ internal sealed class RetroScanService(
             };
             repo.AddCollection(collection);
             state.CollectionCache[key] = collection;
-            messageBus.Publish(new RetroCollectionFoundEvent());
+            state.NewlyCreatedCollectionIds.Add(collection.Id);
+            messageBus.Publish(new RetroCollectionFoundEvent(collection.Name, pool.Name, dirPath));
         }
 
         state.TouchedCollectionIds.Add(collection.Id);
         return collection;
+    }
+
+    // Surface a pre-existing collection the scan changed (subsong added or name/duration changed),
+    // at most once per scan. Collections created this scan are already reported as "found" (New), so
+    // they're skipped here; an unchanged re-scan reports nothing.
+    private void ReportCollectionChange(RetroCollection collection, MediaPool pool, ScanState state)
+    {
+        if (state.NewlyCreatedCollectionIds.Contains(collection.Id) ||
+            !state.ReportedUpdatedCollectionIds.Add(collection.Id))
+        {
+            return;
+        }
+
+        messageBus.Publish(new RetroCollectionUpdatedEvent(collection.Name, pool.Name, collection.DirectoryPath));
     }
 
     // Streams track-less grid summaries (no pool lookup needed — summaries carry no file paths).
@@ -368,6 +399,11 @@ internal sealed class RetroScanService(
         public Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> CollectionCache => collectionCache;
         public HashSet<RetroCollectionId> TouchedCollectionIds { get; } = [];
         public HashSet<MediaPoolId> ScannedPoolIds { get; } = [];
+
+        // Collections created during this scan (reported as "found"/New) and pre-existing collections
+        // already reported as "updated" — together they keep each collection to one found-list row.
+        public HashSet<RetroCollectionId> NewlyCreatedCollectionIds { get; } = [];
+        public HashSet<RetroCollectionId> ReportedUpdatedCollectionIds { get; } = [];
         public RetroContext Context => context;
         public IUnitOfWork<RetroContext> UnitOfWork => unitOfWork;
 
