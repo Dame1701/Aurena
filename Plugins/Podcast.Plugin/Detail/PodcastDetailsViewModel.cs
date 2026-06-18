@@ -15,6 +15,7 @@ using Aurena.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Podcast.Plugin.Artwork;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Download;
 using Podcast.Plugin.Events;
@@ -27,6 +28,7 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
 {
     private const double PlayedThresholdPercent = 98.0;
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(10);
+    private readonly IPodcastArtworkCache _artworkCache;
     private readonly IAudioPlayService _audioPlayService;
     private readonly IDispatcher _dispatcher;
     private readonly IEpisodeDownloadService _downloadService;
@@ -46,6 +48,7 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
         IEpisodeDownloadService downloadService,
+        IPodcastArtworkCache artworkCache,
         IDispatcher dispatcher,
         ILogger<PodcastDetailsViewModel> logger)
     {
@@ -53,6 +56,7 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
         _downloadService = downloadService;
+        _artworkCache = artworkCache;
         _dispatcher = dispatcher;
         _logger = logger;
 
@@ -88,6 +92,18 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
+    public string? ArtworkPath
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasArtwork));
+        }
+    }
+
+    public bool HasArtwork => ArtworkPath is not null;
+
     // Navigation load: the host calls this directly when a podcast feed is opened. The episode load
     // is async (DB + listen state); it marshals its own UI writes, so a fire-and-forget launch here
     // is fine — the host has already switched to the Tracks view.
@@ -119,11 +135,14 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
                 rows.Add(BuildRow(episode, listenState));
             }
 
+            var artworkPath = await _artworkCache.GetLocalPathAsync(feed.ImageUrl);
+
             await _dispatcher.InvokeAsync(() =>
             {
                 _feed = feed;
                 FeedName = feed.Name;
                 FeedAuthor = feed.Artist;
+                ArtworkPath = artworkPath;
 
                 _episodesByTrackId.Clear();
                 Episodes.Clear();

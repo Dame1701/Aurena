@@ -11,26 +11,39 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:detail="using:Podcast.Plugin.Detail"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
+    </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="TextBlock.isPlayed">
             <Setter Property="Opacity" Value="0.5" />
         </Style>
     </UserControl.Styles>
     <Grid Margin="12" RowDefinitions="Auto,*,Auto">
-        <StackPanel
+        <common:CollectionHeader
             Grid.Row="0"
             Margin="0,0,0,12"
-            Spacing="2">
-            <TextBlock
-                FontSize="{StaticResource TitleFontSize}"
-                FontWeight="Bold"
-                Text="{CompiledBinding FeedName}" />
-            <TextBlock
-                FontSize="{StaticResource SubtitleFontSize}"
-                Classes="muted"
-                Text="{CompiledBinding FeedAuthor}" />
-        </StackPanel>
+            Subtitle="{CompiledBinding FeedAuthor}"
+            Title="{CompiledBinding FeedName}">
+            <common:CollectionHeader.Artwork>
+                <Panel>
+                    <common:AppIcon
+                        HorizontalAlignment="Center"
+                        IsVisible="{CompiledBinding !HasArtwork}"
+                        Kind="{icons:Phosphor MicrophoneStage}"
+                        Opacity="0.6"
+                        Size="Huge"
+                        VerticalAlignment="Center" />
+                    <Image
+                        IsVisible="{CompiledBinding HasArtwork}"
+                        Source="{CompiledBinding ArtworkPath,
+                                                 Converter={StaticResource UriToImageConverter}}"
+                        Stretch="UniformToFill" />
+                </Panel>
+            </common:CollectionHeader.Artwork>
+        </common:CollectionHeader>
 
         <ListBox
             Classes="track-list"
