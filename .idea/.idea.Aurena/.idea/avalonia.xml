@@ -191,6 +191,7 @@
         <entry key="Plugins/Playlist.Plugin/MainView/PlaylistsPluginView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/Playlist.Plugin/TrackList/PlaylistTrackItemView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/Playlist.Plugin/TrackList/PlaylistTrackListView.axaml" value="Aurena/Aurena.csproj" />
+        <entry key="Plugins/Podcast.Plugin/Detail/PodcastDetailsView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/Podcast.Plugin/MainView/PodcastGridItemView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/Podcast.Plugin/MainView/PodcastsPluginView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/Podcast.Plugin/Views/PodcastsPluginView.axaml" value="Aurena/Aurena.csproj" />
