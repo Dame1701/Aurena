@@ -15,13 +15,13 @@ namespace Aurena.UI.Common;
 
 public class AppIcon : ContentControl
 {
-    // Last-resort footprint used only until the per-Size style in Generic.axaml supplies Width/Height.
+    // Last-resort footprint used only until the per-Size style in Themes/Controls/AppIcon.axaml supplies Width/Height.
     private const double DefaultPixels = 20;
 
     public static readonly StyledProperty<IconDescriptor> KindProperty =
         AvaloniaProperty.Register<AppIcon, IconDescriptor>(nameof(Kind));
 
-    // Named size; the per-Size styles in Generic.axaml map it to Width/Height + a default Weight.
+    // Named size; the per-Size styles in Themes/Controls/AppIcon.axaml map it to Width/Height + a default Weight.
     // Explicit Width/Height/Weight on an instance override those.
     public static readonly StyledProperty<IconSize> SizeProperty =
         AvaloniaProperty.Register<AppIcon, IconSize>(nameof(Size), IconSize.Medium);
@@ -69,7 +69,7 @@ public class AppIcon : ContentControl
 
     private void RebuildContent()
     {
-        // Width/Height are normally supplied by the per-Size style in Generic.axaml (or an explicit
+        // Width/Height are normally supplied by the per-Size style in Themes/Controls/AppIcon.axaml (or an explicit
         // local override); DefaultPixels only covers the transient gap before that style applies.
         var width = double.IsNaN(Width) ? DefaultPixels : Width;
         var height = double.IsNaN(Height) ? width : Height;

@@ -13,7 +13,7 @@ namespace Aurena.UI.Common;
 ///     an optional <see cref="Description" /> and an optional action (the
 ///     <see cref="ContentControl.Content" />, usually a button).  Standardises the icon size and
 ///     dimming, the heading size and the description colour so every empty state across the app
-///     reads the same — tweak the look in the template (Generic.axaml) once.
+///     reads the same — tweak the look in the template (Themes/Controls/EmptyState.axaml) once.
 /// </summary>
 /// <remarks>
 ///     <see cref="Description" /> empty collapses the description line; a null
