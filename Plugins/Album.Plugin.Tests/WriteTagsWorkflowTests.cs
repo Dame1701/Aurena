@@ -1,0 +1,112 @@
+using Album.Plugin.MediaScan;
+using Album.Plugin.Metadata;
+using Album.Plugin.Tracks;
+using Aurena.Core;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using NSubstitute;
+using AlbumEntity = Album.Plugin.Data.Models.Album;
+using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
+using Models = Album.Plugin.Data.Models;
+
+namespace Album.Plugin.Tests;
+
+// WriteTagsWorkflow overwrites file tags from sidecars then commits the album/track details in one
+// concurrency-gated transaction. These pin the confirm gate, the consolidated DB write, and the
+// conflict notice — the orchestration lifted out of the view model.
+public sealed class WriteTagsWorkflowTests
+{
+    private readonly FakeEditorHost _host = new();
+    private readonly FakeEditorDialogs _dialogs = new();
+    private readonly TrackEditSession _session;
+    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly ISidecarTagWriter _tagWriter = Substitute.For<ISidecarTagWriter>();
+    private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
+    private readonly MediaPool _pool = new() { Id = MediaPoolId.Generate(), Name = "Main", RootPath = "/pool" };
+
+    public WriteTagsWorkflowTests()
+    {
+        _session = new TrackEditSession(_host.Tracks);
+        _mediaPool.GetById(_pool.Id).Returns(_pool);
+        _mediaPool.Resolve(_pool.Id, Arg.Any<string>())
+            .Returns(ci => Path.Combine(_pool.RootPath, ci.ArgAt<string>(1)));
+    }
+
+    private WriteTagsWorkflow CreateWorkflow(AlbumSaveConflictGate? gate = null)
+    {
+        return new WriteTagsWorkflow(
+            _host, _session, gate ?? new AlbumSaveConflictGate(_trackId), _dialogs, _mediaPool, _tagWriter, _trackId);
+    }
+
+    private AlbumEntity OpenAlbumWithTrack()
+    {
+        var album = new AlbumEntity("Album", "Artist", 2000) { MediaPool = _pool, MediaPoolId = _pool.Id };
+        var track = new TrackEntity("Artist/Album/01.flac")
+        {
+            Name = "One", Index = 1, MediaPoolId = _pool.Id
+        };
+        var vm = new TrackViewModel(track) { OriginalSidecar = new Models.TrackSidecar { Title = "One", TrackNumber = 1, DiscNumber = 1 } };
+        _host.Tracks.Add(vm);
+        _host.SelectedTrackCollection = album;
+        return album;
+    }
+
+    [Fact]
+    public async Task Execute_UserDeclinesConfirm_WritesNothing()
+    {
+        // Arrange
+        OpenAlbumWithTrack();
+        _dialogs.OnConfirm = (_, _, _) => Task.FromResult(false);
+
+        // Act
+        await CreateWorkflow().ExecuteAsync();
+
+        // Assert — no tag write and no DB commit when the user backs out.
+        await _tagWriter.DidNotReceive().WriteTagsFromSidecarsAsync(
+            Arg.Any<IReadOnlyList<(string, string, Models.TrackSidecar?)>>(),
+            Arg.Any<Models.AlbumSidecar?>(), Arg.Any<IProgress<(int, string)>>(), Arg.Any<CancellationToken>());
+        await _trackId.DidNotReceive().SaveAlbumEditAsync(
+            Arg.Any<AlbumId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<uint>(),
+            Arg.Any<IReadOnlyList<string>>(), Arg.Any<IReadOnlyList<TrackDetailUpdate>>(),
+            Arg.Any<IReadOnlyDictionary<TrackId, string>?>(), Arg.Any<Guid>(), Arg.Any<string?>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Execute_Album_CommitsDetailsUnderConcurrencyGate()
+    {
+        // Arrange — a normal write-tags on an album.
+        var album = OpenAlbumWithTrack();
+
+        // Act
+        await CreateWorkflow().ExecuteAsync();
+
+        // Assert — the consolidated album save was issued with the album's id and the track's details.
+        await _trackId.Received(1).SaveAlbumEditAsync(
+            album.Id, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<uint>(),
+            Arg.Any<IReadOnlyList<string>>(),
+            Arg.Is<IReadOnlyList<TrackDetailUpdate>>(u => u.Count == 1 && u[0].Name == "One"),
+            Arg.Any<IReadOnlyDictionary<TrackId, string>?>(), Arg.Any<Guid>(), Arg.Any<string?>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Execute_ConflictOnCommit_RaisesNotice()
+    {
+        // Arrange — the consolidated save is rejected by the concurrency check.
+        OpenAlbumWithTrack();
+        var gate = new AlbumSaveConflictGate(_trackId);
+        _trackId.SaveAlbumEditAsync(
+                Arg.Any<AlbumId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<uint>(),
+                Arg.Any<IReadOnlyList<string>>(), Arg.Any<IReadOnlyList<TrackDetailUpdate>>(),
+                Arg.Any<IReadOnlyDictionary<TrackId, string>?>(), Arg.Any<Guid>(), Arg.Any<string?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(AlbumUpdateOutcome.Conflict);
+
+        // Act
+        await CreateWorkflow(gate).ExecuteAsync();
+
+        // Assert — the user is shown the dismissable "changed elsewhere" notice.
+        Assert.NotNull(gate.Notice);
+    }
+}

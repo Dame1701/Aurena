@@ -290,7 +290,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     // ── Folder move ──────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Execute_WithFolderMove_RepointsTrackPaths_AndQueuesOldFolderDeletion()
+    public async Task Execute_WithFolderMove_ReportsNewPaths_AndQueuesOldFolderDeletion()
     {
         // Arrange — the album has one track; the folder sync reports a successful move with a new path.
         var album = new AlbumEntity("Album", "Artist", 2000);
@@ -305,11 +305,14 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
                 newRelative, Path.Combine(_root, "Artist/Album")));
 
         // Act
-        await CreateCoordinator().ExecuteAsync(
+        var result = await CreateCoordinator().ExecuteAsync(
             _reporter, Request([snap], artist: "New Artist", hasFolderMove: true, album: album));
 
-        // Assert — the track's path was re-pointed to the moved location...
-        Assert.Equal("New Artist/New Album/01.flac", track.FilePath);
+        // Assert — the move's new paths are reported back (the caller applies them to the in-memory
+        // model; the coordinator deliberately leaves the passed-in album untouched)...
+        Assert.Equal("New Artist/New Album/01.flac", result.NewTrackPaths![track.Id]);
+        Assert.Equal(Path.Combine("New Artist", "New Album"), result.NewDirectoryPath);
+        Assert.Equal("Artist/Album/01.flac", track.FilePath); // unchanged: coordinator does not mutate
         // ...the moved paths reached the DB through the single consolidated save (one transaction, not a
         // separate file-path commit)...
         await _trackId.Received(1).SaveAlbumEditAsync(
@@ -319,9 +322,22 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
                 paths != null && paths[track.Id] == "New Artist/New Album/01.flac"),
             Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         // ...and the old folder was queued for deletion (a real, queued side effect of the move).
-        await _folderSync.Received(1).QueueFolderDeletionAsync(Path.Combine(_root, "Artist/Album"));
+        await _folderSync.Received(1).QueueFolderDeletionAsync(Path.Combine(_root, "Artist/Album"), _root);
         Assert.Contains("begin:MovingFiles", _reporter.Events);
         Assert.Contains("begin:RemovingOldFolder", _reporter.Events);
+    }
+
+    [Fact]
+    public async Task Execute_WithoutFolderMove_ReportsNoNewPaths()
+    {
+        // A save with no move reports no path changes, so the caller applies nothing to the model.
+        var album = new AlbumEntity("Album", "Artist", 2000);
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+
+        var result = await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
+
+        Assert.Null(result.NewTrackPaths);
+        Assert.Null(result.NewDirectoryPath);
     }
 
     [Fact]
