@@ -24,7 +24,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia"/>
         <PackageReference Include="JetBrains.Annotations"/>
         <PackageReference Include="Lucene.Net"/>
         <PackageReference Include="Lucene.Net.Analysis.Common"/>

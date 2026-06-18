@@ -20,6 +20,10 @@ namespace Aurena.UI.Common;
 ///     The artwork visual is supplied per-plugin via the <see cref="Artwork" /> slot
 ///     (an <c>ArtworkImage</c>, a placeholder icon, or any composition of them), and an
 ///     optional hover-revealed <see cref="Overlay" /> hosts a context-menu button.
+///     Simple consumers set <see cref="Title" /> / <see cref="Subtitle" /> for the default
+///     caption; consumers that need editable or otherwise bespoke caption content (e.g. an
+///     inline rename field) supply the whole caption through the <see cref="Caption" /> slot,
+///     which replaces the default two-line caption when set.
 ///     <para>
 ///         The tile measures its own slot inside the parent <see cref="ItemsRepeater" />
 ///         and drives <see cref="CalculatedHeight" /> so the artwork stays square as the
@@ -42,6 +46,9 @@ public class CollectionTile : TemplatedControl
 
     public static readonly StyledProperty<object?> OverlayProperty =
         AvaloniaProperty.Register<CollectionTile, object?>(nameof(Overlay));
+
+    public static readonly StyledProperty<object?> CaptionProperty =
+        AvaloniaProperty.Register<CollectionTile, object?>(nameof(Caption));
 
     internal static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<CollectionTile, double>(nameof(CalculatedHeight), 100);
@@ -76,6 +83,12 @@ public class CollectionTile : TemplatedControl
     {
         get => GetValue(OverlayProperty);
         set => SetValue(OverlayProperty, value);
+    }
+
+    public object? Caption
+    {
+        get => GetValue(CaptionProperty);
+        set => SetValue(CaptionProperty, value);
     }
 
     internal double CalculatedHeight

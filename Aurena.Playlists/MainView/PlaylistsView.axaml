@@ -5,34 +5,51 @@
     x:Class="Aurena.Playlists.PlaylistsView"
     x:DataType="plugin:PlaylistsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Aurena.Playlists"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="Auto,*,Auto">
-        <ScrollViewer
+        <common:CollectionGrid
             Grid.Row="1"
-            HorizontalScrollBarVisibility="Disabled"
-            VerticalScrollBarVisibility="Auto"
-            x:Name="ScrollViewer">
-            <ItemsRepeater
-                HorizontalAlignment="Stretch"
-                ItemsSource="{CompiledBinding Playlists}"
-                Margin="5">
-                <ItemsRepeater.Layout>
-                    <UniformGridLayout
-                        ItemsStretch="Fill"
-                        MinItemWidth="200"
-                        Orientation="Horizontal" />
-                </ItemsRepeater.Layout>
-                <ItemsRepeater.ItemTemplate>
-                    <DataTemplate>
-                        <plugin:PlaylistGridItemView />
-                    </DataTemplate>
-                </ItemsRepeater.ItemTemplate>
-            </ItemsRepeater>
-        </ScrollViewer>
+            ItemsSource="{CompiledBinding Playlists}"
+            Margin="10,10,10,0">
+            <common:CollectionGrid.ItemTemplate>
+                <DataTemplate x:DataType="plugin:PlaylistViewModel">
+                    <common:CollectionTile Command="{CompiledBinding PlaylistSelectedCommand}">
+                        <common:CollectionTile.Artwork>
+                            <Viewbox Margin="24" Stretch="Uniform">
+                                <common:AppIcon
+                                    Foreground="{DynamicResource AurenaArtworkGlyphBrush}"
+                                    Kind="{CompiledBinding TypeIcon}"
+                                    Size="ExtraLarge" />
+                            </Viewbox>
+                        </common:CollectionTile.Artwork>
+                        <!--  Editable caption: the name doubles as an inline rename field  -->
+                        <common:CollectionTile.Caption>
+                            <Panel>
+                                <TextBlock
+                                    FontWeight="Bold"
+                                    IsVisible="{CompiledBinding !IsRenaming}"
+                                    Text="{CompiledBinding Name}"
+                                    TextTrimming="CharacterEllipsis"
+                                    behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenameCommand}" />
+                                <TextBox
+                                    FontWeight="Bold"
+                                    IsVisible="{CompiledBinding IsRenaming}"
+                                    KeyDown="PlaylistRenameTextBox_KeyDown"
+                                    LostFocus="PlaylistRenameTextBox_LostFocus"
+                                    Text="{CompiledBinding EditingName,
+                                                           Mode=TwoWay}"
+                                    behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True" />
+                            </Panel>
+                        </common:CollectionTile.Caption>
+                    </common:CollectionTile>
+                </DataTemplate>
+            </common:CollectionGrid.ItemTemplate>
+        </common:CollectionGrid>
         <!--  Footer: the count spans the full width and centres on the panel, so it stays in the same
               place across tabs regardless of the side controls; those controls sit in their columns,
               overlaid on top.  -->
