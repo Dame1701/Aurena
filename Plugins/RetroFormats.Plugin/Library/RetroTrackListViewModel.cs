@@ -379,7 +379,15 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             }
         }
 
-        SelectedItemIndex = _audioPlayService.PlayingTrackIndex;
+        // No focus target: select the playing track only when this collection is the one playing.
+        // Opening any other collection clears the selection rather than highlighting the row that
+        // merely shares the playing index.
+        var isPlayingCollection = _collection is { } open
+            && _audioPlayService.PlayingTrackCollection is { } playing
+            && playing.CollectionId == (Guid)open.Id;
+        SelectedItemIndex = isPlayingCollection
+            ? TrackIndexToListIndex(_audioPlayService.PlayingTrackIndex)
+            : -1;
         UpdatePlayingHighlight();
     }
 
