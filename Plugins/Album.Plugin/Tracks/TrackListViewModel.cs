@@ -397,10 +397,26 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     // Background so the ListBox has realized the new items.
     private void ReassertSelection(TrackId? focusTrackId)
     {
-        var trackIndex = focusTrackId.HasValue
-            ? Tracks.Select((vm, i) => (vm, i)).FirstOrDefault(x => x.vm.Track.Id == focusTrackId.Value).i
-            : _audioPlayService.PlayingTrackIndex;
-        _selectedTrackIndex = -1;
+        int trackIndex;
+        if (focusTrackId.HasValue)
+        {
+            trackIndex = Tracks
+                .Select((vm, i) => (vm, i))
+                .FirstOrDefault(x => x.vm.Track.Id == focusTrackId.Value).i;
+        }
+        else
+        {
+            // No focus target: select the playing track only when this album is the one playing.
+            // Opening any other album clears the selection rather than highlighting the row that
+            // merely shares the playing index.
+            var isPlayingAlbum =
+                _audioPlayService.PlayingTrackCollection?.CollectionId == SelectedTrackCollection?.CollectionId;
+            trackIndex = isPlayingAlbum ? _audioPlayService.PlayingTrackIndex : -1;
+        }
+
+        // Reset to a sentinel that never equals the target so the setter always fires — even when
+        // clearing the selection (-1).
+        _selectedTrackIndex = int.MinValue;
         _dispatcher.Post(() => SelectedTrackIndex = trackIndex, DispatcherPriority.Background);
     }
 
