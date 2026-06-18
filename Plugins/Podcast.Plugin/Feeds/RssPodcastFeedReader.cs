@@ -5,7 +5,9 @@
 using System.Xml.Linq;
 using Aurena.Core;
 using Microsoft.Extensions.Logging;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
+
+using Podcast.Plugin.Shared;
 
 namespace Podcast.Plugin.Feeds;
 

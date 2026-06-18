@@ -2,11 +2,11 @@
     MinWidth="480"
     Title="Change Media Pool"
     Width="560"
-    x:Class="Podcast.Plugin.ChangeMediaPoolDialog"
+    x:Class="Podcast.Plugin.Podcasts.ChangeMediaPoolDialog"
     x:DataType="plugin:ChangeMediaPoolDialogViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
-    xmlns:plugin="using:Podcast.Plugin"
+    xmlns:plugin="using:Podcast.Plugin.Podcasts"
     xmlns:ui="using:Aurena.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Spacing="12">

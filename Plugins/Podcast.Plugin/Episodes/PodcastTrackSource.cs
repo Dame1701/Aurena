@@ -7,9 +7,9 @@ using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Podcast.Plugin.Data.Repository;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 
-namespace Podcast.Plugin.Subscriptions;
+namespace Podcast.Plugin.Episodes;
 
 internal sealed class PodcastTrackSource : ITrackSource
 {

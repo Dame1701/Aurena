@@ -1,7 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Podcast.Plugin.Data.Repository;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 
 namespace Podcast.Plugin.Tests;
 

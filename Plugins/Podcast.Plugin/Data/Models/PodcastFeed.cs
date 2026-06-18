@@ -6,7 +6,7 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 
-namespace Podcast.Plugin.Models;
+namespace Podcast.Plugin.Data.Models;
 
 internal sealed class PodcastFeed : TrackCollection, IAttributedCollection, IArtworkCollection
 {

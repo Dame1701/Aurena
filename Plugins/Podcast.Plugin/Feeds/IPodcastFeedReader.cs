@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 
 namespace Podcast.Plugin.Feeds;
 

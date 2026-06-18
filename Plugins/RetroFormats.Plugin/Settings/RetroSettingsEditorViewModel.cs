@@ -150,7 +150,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public decimal? MinSubsongDurationSeconds
+    public int MinSubsongDurationSeconds
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
@@ -181,7 +181,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         _settings.StilEnabled = StilEnabled;
         _settings.BugListEnabled = BugListEnabled;
         _settings.SongLengthEnabled = SongLengthEnabled;
-        _settings.MinSubsongDurationSeconds = (int)(MinSubsongDurationSeconds ?? 0);
+        _settings.MinSubsongDurationSeconds = MinSubsongDurationSeconds;
 
         _messageBus.Publish(new RetroSettingsChangedEvent(
             _settings.CiaModel,
@@ -197,7 +197,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
             _settings.StilEnabled,
             _settings.BugListEnabled,
             _settings.SongLengthEnabled,
-            (int)(MinSubsongDurationSeconds ?? 0)));
+            MinSubsongDurationSeconds));
     }
 
     private static int IndexOf(string[] values, string value)

@@ -194,13 +194,11 @@
             <!--  Subsongs  -->
             <common:SectionPanel Title="UI">
                 <common:SettingRow Description="Hide subsongs shorter than this (0 = show all)" Title="Minimum subsong duration">
-                    <NumericUpDown
-                        FormatString="0"
-                        Increment="1"
+                    <common:NumericStepper
+                        Maximum="600"
                         Minimum="0"
-                        Value="{CompiledBinding MinSubsongDurationSeconds,
-                                                Mode=TwoWay}"
-                        Width="120" />
+                        Step="1"
+                        Value="{CompiledBinding MinSubsongDurationSeconds, Mode=TwoWay}" />
                 </common:SettingRow>
             </common:SectionPanel>
 

@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 using ReactiveUI;
 
-namespace Podcast.Plugin.Detail;
+namespace Podcast.Plugin.Episodes;
 
 internal sealed class PodcastEpisodeViewModel : ReactiveObject
 {

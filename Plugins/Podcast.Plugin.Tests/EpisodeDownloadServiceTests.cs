@@ -11,7 +11,7 @@ using NSubstitute;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Download;
 using Podcast.Plugin.Files;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 
 namespace Podcast.Plugin.Tests;
 

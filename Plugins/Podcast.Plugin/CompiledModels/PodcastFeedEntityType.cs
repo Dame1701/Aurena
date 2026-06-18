@@ -6,7 +6,7 @@ using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Podcast.Plugin.Models;
+using Podcast.Plugin.Data.Models;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -19,7 +19,7 @@ namespace Podcast.Plugin.CompiledModels
         public static RuntimeEntityType Create(RuntimeModel model, RuntimeEntityType baseEntityType = null)
         {
             var runtimeEntityType = model.AddEntityType(
-                "Podcast.Plugin.Models.PodcastFeed",
+                "Podcast.Plugin.Data.Models.PodcastFeed",
                 typeof(PodcastFeed),
                 baseEntityType,
                 propertyCount: 11,
