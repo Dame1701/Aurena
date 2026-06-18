@@ -131,14 +131,14 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         album.SelectCommand = ReactiveCommand.Create(() => Select(album, SortByAlbum, "Album"));
         year.SelectCommand = ReactiveCommand.Create(() => Select(year, SortByYear, "Year"));
         dateAdded.SelectCommand = ReactiveCommand.Create(() => Select(dateAdded, SortByDateAdded, "DateAdded"));
-        _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumDeleteFailedEvent>(OnAlbumDeleteFailed).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
+        _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
+        _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
+        _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
+        _messageBus.Subscribe<AlbumDeleteFailedEvent>(OnAlbumDeleteFailed);
 
-        _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned).BindToApplicationLifetime();
-        _messageBus.Subscribe<MediaLibraryScanCompletedEvent>(OnLibraryScanCompleted).BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
+        _messageBus.Subscribe<MediaLibraryScanCompletedEvent>(OnLibraryScanCompleted);
 
         ScanArtworkCommand = ReactiveCommand.Create(StartArtworkScan,
             this.WhenAnyValue(x => x.IsArtworkScanning, s => !s));
@@ -155,8 +155,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _sortTrigger
             .Throttle(TimeSpan.FromMilliseconds(150))
             .ObserveOn(AvaloniaScheduler.Instance)
-            .Subscribe(_ => _currentSort())
-            .BindToApplicationLifetime();
+            .Subscribe(_ => _currentSort());
     }
 
     public Interaction<string, Unit> ShowErrorInteraction { get; } = new();

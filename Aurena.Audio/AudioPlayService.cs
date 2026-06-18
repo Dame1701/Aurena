@@ -61,14 +61,13 @@ internal class AudioPlayService : IAudioPlayService
         _crossfadeSettings = crossfadeSettings;
         _random = random ?? new Random((int)DateTime.Now.Ticks);
 
-        _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged).BindToApplicationLifetime();
-        _messageBus.Subscribe<PlaybackEndedEvent>(OnPlaybackEnded).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<TransitionStartedEvent>(OnTransitionStarted).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged);
+        _messageBus.Subscribe<PlaybackEndedEvent>(OnPlaybackEnded);
+        _messageBus.SubscribeAsync<TransitionStartedEvent>(OnTransitionStarted);
         // Preloading the next track resolves its path on demand, so these advance/settings handlers are
         // async — they run on this subscriber's serial queue alongside MediaTrackChanged.
-        _messageBus.SubscribeAsync<TransitionCompletedEvent>(OnTransitionCompleted).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged)
-            .BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<TransitionCompletedEvent>(OnTransitionCompleted);
+        _messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
     }
 
     // The playing collection's ordered tracks, snapshotted once per collection instance. Refreshes

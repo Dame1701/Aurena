@@ -41,7 +41,7 @@ internal sealed class ArtworkService : IArtworkService
         _logger = logger;
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
-        _messageBus.SubscribeAsync<AlbumArtworkRequestEvent>(AlbumArtworkRequest).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<AlbumArtworkRequestEvent>(AlbumArtworkRequest);
         _rateLimiters = rateLimiters;
         _scopeFactory = scopeFactory;
         _sidecarService = sidecarService;

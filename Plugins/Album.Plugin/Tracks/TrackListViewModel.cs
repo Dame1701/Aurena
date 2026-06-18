@@ -79,13 +79,12 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             this.RaisePropertyChanged(nameof(ShowEditButton));
         });
 
-        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
-            .BindToApplicationLifetime();
-        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged).BindToApplicationLifetime();
-        _messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnPlayerStateChanged).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
-        _messageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested).BindToApplicationLifetime();
-        _messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged).BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
+        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+        _messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnPlayerStateChanged);
+        _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
+        _messageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested);
+        _messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);

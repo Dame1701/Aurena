@@ -59,16 +59,13 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
             this.RaisePropertyChanged(nameof(HasCollections));
         };
 
-        _messageBus.Subscribe<RetroCollectionsAddedEvent>(OnCollectionsAdded)
-            .BindToApplicationLifetime();
+        _messageBus.Subscribe<RetroCollectionsAddedEvent>(OnCollectionsAdded);
 
         // Every refresh path (post-scan reload, settings change) routes back through a single
         // request → stream → reset-then-append flow, so there is one load path, not several.
-        _messageBus.Subscribe<RetroLibraryLoadedEvent>(_ => RequestCollections())
-            .BindToApplicationLifetime();
+        _messageBus.Subscribe<RetroLibraryLoadedEvent>(_ => RequestCollections());
 
-        _messageBus.Subscribe<RetroSettingsChangedEvent>(OnSettingsChanged)
-            .BindToApplicationLifetime();
+        _messageBus.Subscribe<RetroSettingsChangedEvent>(OnSettingsChanged);
 
         ShowScannerCommand = ReactiveCommand.Create(() => { ShowScanner = true; });
         BackCommand = ReactiveCommand.Create(() => { ShowScanner = false; });
