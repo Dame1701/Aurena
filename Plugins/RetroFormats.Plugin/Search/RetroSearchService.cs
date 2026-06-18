@@ -107,6 +107,14 @@ internal sealed class RetroSearchService : IDisposable
         _collectionIndex.Upsert(CollectionIdField, collection.Id.ToString(), fields);
     }
 
+    // Empties both sub-indexes so a subsequent full build re-indexes every collection and subsong from
+    // the database, rather than skipping those already present.
+    public void ClearIndex()
+    {
+        _collectionIndex.Clear();
+        _trackIndex.Clear();
+    }
+
     public void RemoveCollection(RetroCollectionId id, IEnumerable<TrackId> trackIds)
     {
         foreach (var trackId in trackIds)

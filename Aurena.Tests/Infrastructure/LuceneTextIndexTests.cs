@@ -139,6 +139,44 @@ public sealed class LuceneTextIndexTests : IDisposable
         Assert.Empty(SearchIds("Removable"));
     }
 
+    // ── Clear (force rebuild) ──────────────────────────────────────────────────────
+
+    [Fact]
+    public void Clear_RemovesEveryDocumentFromResults()
+    {
+        Upsert("1", "Rumours");
+        Upsert("2", "Thriller");
+
+        _index.Clear();
+
+        Assert.Empty(SearchIds("Rumours"));
+        Assert.Empty(SearchIds("Thriller"));
+    }
+
+    [Fact]
+    public void Clear_MakesIndexedIdsAbsent_SoARebuildReindexesEverything()
+    {
+        Upsert("A", "Alpha");
+        Upsert("B", "Beta");
+
+        _index.Clear();
+
+        // The resumable build skips ids it finds present; after a clear none are present, so every id is
+        // re-indexed — the whole point of the force-rebuild button.
+        Assert.Empty(_index.GetIndexedIds(IdField, ["A", "B"]));
+    }
+
+    [Fact]
+    public void Clear_LeavesIndexUsable_ForSubsequentUpserts()
+    {
+        Upsert("1", "Rumours");
+        _index.Clear();
+
+        Upsert("2", "Reindexed");
+
+        Assert.Equal("2", Assert.Single(SearchIds("Reindexed")));
+    }
+
     // ── GetIndexedIds (resume) ─────────────────────────────────────────────────────
 
     [Fact]

@@ -9,6 +9,8 @@ namespace Album.Plugin.Search;
 
 internal interface ISearchService : IDisposable
 {
+    void ClearIndex();
+
     void AddAlbumsToSearchIndex(params List<Models.Album> albums);
 
     void RemoveAlbumsFromSearchIndex(params List<Models.Album> albums);

@@ -15,6 +15,7 @@ public class SettingsEditorViewModel : EditorViewModel
         new AudioMuseSettingsViewModel(),
         new RemoteApiSettingsViewModel(),
         new SmtpSettingsViewModel(),
+        new IndexingSettingsViewModel(),
         [])
     {
     }
@@ -24,12 +25,14 @@ public class SettingsEditorViewModel : EditorViewModel
         AudioMuseSettingsViewModel audioMuse,
         RemoteApiSettingsViewModel remoteApi,
         SmtpSettingsViewModel smtp,
+        IndexingSettingsViewModel indexing,
         IEnumerable<ISettingsSection> pluginSections)
     {
         Subsonic = subsonic;
         AudioMuse = audioMuse;
         RemoteApi = remoteApi;
         Smtp = smtp;
+        Indexing = indexing;
         PluginSections = pluginSections.ToArray();
     }
 
@@ -41,6 +44,7 @@ public class SettingsEditorViewModel : EditorViewModel
     internal AudioMuseSettingsViewModel AudioMuse { get; }
     internal RemoteApiSettingsViewModel RemoteApi { get; }
     internal SmtpSettingsViewModel Smtp { get; }
+    internal IndexingSettingsViewModel Indexing { get; }
     internal IReadOnlyList<ISettingsSection> PluginSections { get; }
 
     public override Task InitialiseAsync()

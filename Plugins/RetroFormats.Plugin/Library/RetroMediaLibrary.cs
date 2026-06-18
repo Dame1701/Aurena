@@ -5,6 +5,7 @@
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -17,7 +18,7 @@ using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Library;
 
-internal sealed class RetroMediaLibrary : IHostedService
+internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder
 {
     // Summaries stream into the grid in batches; each batch is one UI-thread post + one ItemsRepeater
     // update, so a tiny batch means thousands of posts at HVSC scale. Large enough to slash that churn.
@@ -29,6 +30,7 @@ internal sealed class RetroMediaLibrary : IHostedService
     private readonly RetroSearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly RetroFormatsSettings _settings;
+    private bool _isRebuilding;
     private bool _isScanning;
     private CancellationTokenSource _scanCts = new();
 
@@ -67,6 +69,39 @@ internal sealed class RetroMediaLibrary : IHostedService
         await BuildIndexAsync(cancellationToken);
 
         _messageBus.Publish(new RetroLibraryLoadedEvent());
+    }
+
+    public string Label => "Retro formats";
+
+    // Force a full re-index: wipe the persisted retro index, then run the same resumable build — which
+    // now finds every collection absent and re-indexes it from the current database and current indexing
+    // code. Skipped (not queued) if a scan or another rebuild is already running; the busy flag also
+    // blocks a scan from starting mid-rebuild.
+    public async Task RebuildAsync(CancellationToken cancellationToken)
+    {
+        lock (_scanLock)
+        {
+            if (_isScanning || _isRebuilding)
+            {
+                _logger.LogInformation("Retro search index rebuild skipped — library is busy");
+                return;
+            }
+
+            _isRebuilding = true;
+        }
+
+        try
+        {
+            _searchService.ClearIndex();
+            await BuildIndexAsync(cancellationToken);
+        }
+        finally
+        {
+            lock (_scanLock)
+            {
+                _isRebuilding = false;
+            }
+        }
     }
 
     // Brings the persisted retro search index in line with the database. Walks the collection ids in
@@ -136,7 +171,7 @@ internal sealed class RetroMediaLibrary : IHostedService
         CancellationToken token;
         lock (_scanLock)
         {
-            if (_isScanning)
+            if (_isScanning || _isRebuilding)
             {
                 return;
             }

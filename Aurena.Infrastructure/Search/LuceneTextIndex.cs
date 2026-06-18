@@ -68,6 +68,20 @@ public sealed class LuceneTextIndex : IDisposable
         }
     }
 
+    // Truncates the index — drops every document, then commits so reads see an empty index. Uses
+    // Lucene's native delete-all rather than removing the index files, because the directory is held
+    // open by this live writer for the app's lifetime; deleting files underneath it would fight the
+    // write lock. Callers re-populate afterwards (the resumable build treats every id as absent again).
+    public void Clear()
+    {
+        lock (_sync)
+        {
+            _writer.DeleteAll();
+            _writer.Commit();
+            RefreshSearcher();
+        }
+    }
+
     // Commits staged writes and refreshes the searcher so subsequent reads see them.
     public void Commit()
     {

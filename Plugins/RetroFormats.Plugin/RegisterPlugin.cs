@@ -69,6 +69,7 @@ public class RegisterPlugin : IPluginRegistration
 
         services.AddSingleton<RetroMediaLibrary>();
         services.AddHostedService<RetroMediaLibrary>(sp => sp.GetRequiredService<RetroMediaLibrary>());
+        services.AddSingleton<ISearchIndexRebuilder>(sp => sp.GetRequiredService<RetroMediaLibrary>());
 
         services.AddSingleton<RetroSettingsEditorViewModel>(sp =>
             new RetroSettingsEditorViewModel(

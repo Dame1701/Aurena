@@ -5,6 +5,7 @@
 using Album.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Services;
 using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Models = Album.Plugin.Data.Models;
@@ -29,6 +30,7 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<AlbumMediaLibrary>()
-            .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>());
+            .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>())
+            .AddSingleton<ISearchIndexRebuilder>(sp => sp.GetRequiredService<AlbumMediaLibrary>());
     }
 }

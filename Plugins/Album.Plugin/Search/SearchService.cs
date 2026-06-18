@@ -58,6 +58,14 @@ internal sealed class SearchService : ISearchService
             .ToList();
     }
 
+    // Empties both sub-indexes so a subsequent full build re-indexes every album and track from the
+    // database, rather than skipping those already present.
+    public void ClearIndex()
+    {
+        _albumIndex.Clear();
+        _trackIndex.Clear();
+    }
+
     public void AddAlbumsToSearchIndex(params List<Models.Album> albums)
     {
         foreach (var album in albums)
