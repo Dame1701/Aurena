@@ -52,6 +52,15 @@ relative to `Publish`**. Only use it for subscribers that share no state with `P
 
 ## Lifetime
 
-Subscribers are keyed **weakly** (`ConditionalWeakTable`), so a subscriber's dispatcher is collected
-with it — there is no unsubscribe leak if a transient subscriber is dropped. Long-lived subscribers
-still call `.BindToApplicationLifetime()` to document that they intentionally live for the whole session.
+Handlers are held **strongly**, so lifetime is governed solely by the `IDisposable` that `Subscribe`
+returns:
+
+- **Singletons** (the vast majority of subscribers — services and plugin view-models registered
+  `AddSingleton`) never dispose. They are rooted by the container and live for the whole session, so
+  their subscription does too. Just discard the returned `IDisposable`.
+- **Shorter-lived subscribers** must dispose, or they leak — the bus roots them until they do. View-models
+  should subscribe under ReactiveUI's `WhenActivated` and `.DisposeWith(...)` the subscription.
+
+The per-subscriber serial dispatcher is still keyed weakly (`ConditionalWeakTable`): because the handler
+list holds the subscriber strongly until its subscription is disposed, the dispatcher entry is collected
+together with the subscriber once nothing roots it — no manual cleanup needed.

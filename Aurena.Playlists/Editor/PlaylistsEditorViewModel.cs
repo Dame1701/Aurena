@@ -83,10 +83,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
         GeneratePlaylistCommand = ReactiveCommand.CreateFromTask(GeneratePlaylistAsync, canGenerate);
         CancelGenerateCommand = ReactiveCommand.Create(CancelGenerate);
 
-        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded).BindToApplicationLifetime();
-        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded).BindToApplicationLifetime();
-        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated).BindToApplicationLifetime();
-        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved).BindToApplicationLifetime();
+        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
+        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
+        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
 
         // Drive the bottom track list off selection changes and explicit reloads (PlaylistUpdated).
         // Switch() cancels the in-flight load when a newer one arrives, so a slow resolve can't write
@@ -109,8 +109,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
                     return Observable.Empty<Unit>();
                 }))
             .Switch()
-            .Subscribe()
-            .BindToApplicationLifetime();
+            .Subscribe();
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Playlist;

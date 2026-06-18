@@ -160,7 +160,7 @@ public class SettingsPersistenceService : ISettingsPersistenceService
     {
         Func<TEvent, Task> handler = e => UpdateSettingAsync(section, obj => mutate(e, obj));
         _handlerRoots.Add(handler);
-        _messageBus.SubscribeAsync(handler).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync(handler);
     }
 
     private async Task UpdateSettingAsync(string section, Action<JsonObject> mutate)

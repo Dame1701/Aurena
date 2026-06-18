@@ -43,8 +43,8 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         // Navigation comes through ShowCollection (called directly by the host); live edits to the
         // open playlist arrive via PlaylistUpdatedEvent. So this VM no longer needs to observe the
         // collection-change broadcast.
-        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated).BindToApplicationLifetime();
-        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged).BindToApplicationLifetime();
+        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToPlaylists);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);

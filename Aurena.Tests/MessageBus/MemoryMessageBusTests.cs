@@ -1,10 +1,11 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Aurena.Infrastructure.MessageBus;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.MessageBus;
 
-public class WeakMemoryMessageBusTests
+public class MemoryMessageBusTests
 {
     private const int NumberOfThreads = 1000;
     private const int EventsPerThread = 1000;
@@ -16,7 +17,7 @@ public class WeakMemoryMessageBusTests
     public async Task Publish_WhenSubscribe_ShouldHandleConcurrentPublishersCorrectly()
     {
         // Arrange
-        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
+        var messageBus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
         var eventCount = 0;
 
         messageBus.Subscribe<TestEvent>(_ => { Interlocked.Increment(ref eventCount); });
@@ -46,7 +47,7 @@ public class WeakMemoryMessageBusTests
     public async Task Publish_WhenSubscribeAsync_ShouldHandleConcurrentPublishersCorrectly()
     {
         // Arrange
-        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
+        var messageBus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
         var eventCount = 0;
 
         messageBus.SubscribeAsync<TestEvent>(async _ =>
@@ -80,7 +81,7 @@ public class WeakMemoryMessageBusTests
     public async Task Publish_DeliversEventsToASubscriberInPublishOrder()
     {
         // Arrange — a single subscriber must observe events in the exact order they were published.
-        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
+        var messageBus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
         var recorder = new OrderRecorder();
         messageBus.Subscribe<OrderedEvent>(recorder.Handle);
 
@@ -101,7 +102,7 @@ public class WeakMemoryMessageBusTests
     public async Task Publish_SlowSubscriber_DoesNotBlockOtherSubscribers()
     {
         // Arrange — a handler stuck on one subscriber must not delay delivery to a different subscriber.
-        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
+        var messageBus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
         var gate = new TaskCompletionSource();
         var slow = new BlockingSubscriber(gate.Task);
         var fast = new FlagSubscriber();
@@ -128,7 +129,7 @@ public class WeakMemoryMessageBusTests
     {
         // Arrange — two different event types handled by the SAME instance must be serialised;
         // this is the guarantee that replaces AudioPlayService._trackChangeLock.
-        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
+        var messageBus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
         var probe = new ReentrancyProbe();
 
         messageBus.SubscribeAsync<EventA>(probe.HandleA);
@@ -148,7 +149,7 @@ public class WeakMemoryMessageBusTests
     public void PublishSync_SyncHandler_RunsInlineOnTheCallingThread()
     {
         // Arrange
-        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
+        var messageBus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
         var callerThreadId = Environment.CurrentManagedThreadId;
         var handlerThreadId = 0;
         var handled = false;
@@ -170,7 +171,7 @@ public class WeakMemoryMessageBusTests
     public async Task PublishSync_AsyncHandler_DoesNotBlockTheCaller()
     {
         // Arrange — an async handler parked on a gate must NOT be run sync-over-async by PublishSync.
-        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
+        var messageBus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
         var gate = new TaskCompletionSource();
         var slow = new BlockingSubscriber(gate.Task);
         messageBus.SubscribeAsync<SlowEvent>(slow.HandleAsync);
@@ -183,6 +184,59 @@ public class WeakMemoryMessageBusTests
         gate.SetResult();
         await WaitUntilAsync(() => slow.Completed);
         Assert.True(slow.Completed, "the async handler should still run, just not on the caller's thread");
+    }
+
+    [Fact]
+    public async Task Subscriber_OnlyReferencedByTheBus_IsKeptAliveAndStillReceives()
+    {
+        // The bus holds subscribers strongly: a subscriber the caller no longer references must
+        // survive a GC and keep receiving — the behaviour that replaced the old weak keying (and
+        // the no-op BindToApplicationLifetime marker it needed).
+        var messageBus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
+        var counter = new Counter();
+        var weak = SubscribeWithoutRetaining(messageBus, counter);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.True(weak.IsAlive, "the bus's strong reference must keep the subscriber alive across a GC");
+
+        messageBus.Publish(new FastEvent());
+        await WaitUntilAsync(() => counter.Count == 1);
+        Assert.Equal(1, counter.Count);
+    }
+
+    [Fact]
+    public async Task Dispose_StopsTheHandlerFromReceiving()
+    {
+        // Lifetime is now governed solely by the returned IDisposable: once disposed, the handler is
+        // removed and never fires again.
+        var messageBus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
+        var counter = new Counter();
+        var subscriber = new CountingSubscriber(counter);
+        var subscription = messageBus.Subscribe<FastEvent>(subscriber.Handle);
+
+        messageBus.Publish(new FastEvent());
+        await WaitUntilAsync(() => counter.Count == 1);
+
+        subscription.Dispose();
+        messageBus.Publish(new FastEvent());
+        await Task.Delay(100); // allow any erroneous dispatch to run before asserting the negative
+
+        Assert.Equal(1, counter.Count);
+        GC.KeepAlive(subscriber);
+    }
+
+    // Subscribes a fresh subscriber the test does NOT retain, returning only a weak handle so the
+    // test can prove the bus (not this frame) is what keeps it alive. NoInlining ensures the strong
+    // local does not outlive the call on the caller's stack.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference SubscribeWithoutRetaining(MemoryMessageBus messageBus, Counter counter)
+    {
+        var subscriber = new CountingSubscriber(counter);
+        messageBus.Subscribe<FastEvent>(subscriber.Handle); // IDisposable intentionally discarded
+        return new WeakReference(subscriber);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)
@@ -249,6 +303,25 @@ public class WeakMemoryMessageBusTests
         public void Handle(FastEvent e)
         {
             _handled = true;
+        }
+    }
+
+    private sealed class Counter
+    {
+        private int _count;
+        public int Count => Volatile.Read(ref _count);
+
+        public void Increment()
+        {
+            Interlocked.Increment(ref _count);
+        }
+    }
+
+    private sealed class CountingSubscriber(Counter counter)
+    {
+        public void Handle(FastEvent e)
+        {
+            counter.Increment();
         }
     }
 

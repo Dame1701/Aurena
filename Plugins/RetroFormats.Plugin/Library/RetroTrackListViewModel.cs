@@ -52,21 +52,18 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         _logger = logger;
         _dispatcher = dispatcher;
 
-        messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
-            .BindToApplicationLifetime();
+        messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
 
         messageBus.Subscribe<TrackChangedEvent>(e =>
                 _dispatcher.Post(() =>
                 {
                     SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex);
                     UpdatePlayingHighlight();
-                }))
-            .BindToApplicationLifetime();
+                }));
 
-        messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ => _dispatcher.Post(UpdatePlayingHighlight))
-            .BindToApplicationLifetime();
+        messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ => _dispatcher.Post(UpdatePlayingHighlight));
 
-        messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged).BindToApplicationLifetime();
+        messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
 
         BackCommand = ReactiveCommand.Create(Back);
         EditCommand = ReactiveCommand.Create(EnterEditMode);

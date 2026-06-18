@@ -46,8 +46,8 @@ internal class MediaScanViewModel : MediaPluginViewModel
         StartLibraryScanCommand = ReactiveCommand.Create(StartLibraryScan,
             this.WhenAnyValue(x => x.IsScanning, scanning => !scanning));
 
-        _messageBus.Subscribe<MediaEngineFileScannedEvent>(OnFileScanned).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumAddedEvent>(OnAlbumAdded).BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaEngineFileScannedEvent>(OnFileScanned);
+        _messageBus.Subscribe<AlbumAddedEvent>(OnAlbumAdded);
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Folder;
