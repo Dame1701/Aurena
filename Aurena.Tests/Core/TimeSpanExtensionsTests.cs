@@ -34,4 +34,14 @@ public class TimeSpanExtensionsTests
         // Assert
         Assert.Equal("01:02:03", formatted);
     }
+
+    [Fact]
+    public void ToFormattedTime_AlwaysShowHours_IncludesHoursUnderAnHour()
+    {
+        // Arrange / Act
+        var formatted = TimeSpan.FromSeconds(225).ToFormattedTime(alwaysShowHours: true);
+
+        // Assert
+        Assert.Equal("00:03:45", formatted);
+    }
 }

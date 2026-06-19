@@ -6,9 +6,9 @@ namespace Aurena.Core.Extensions;
 
 public static class TimeSpanExtensions
 {
-    public static string ToFormattedTime(this TimeSpan timeSpan)
+    public static string ToFormattedTime(this TimeSpan timeSpan, bool alwaysShowHours = false)
     {
-        return timeSpan.Hours > 0
+        return alwaysShowHours || timeSpan.Hours > 0
             ? $"{timeSpan.Hours:D2}:{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}"
             : $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}";
     }
