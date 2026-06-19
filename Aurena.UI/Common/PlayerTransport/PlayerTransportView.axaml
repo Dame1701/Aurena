@@ -354,7 +354,7 @@
                     Value="{CompiledBinding Volume,
                                             Mode=TwoWay}"
                     VerticalAlignment="Center"
-                    Width="90" />
+                    Width="180" />
             </StackPanel>
             <TextBlock
                 Classes="duration"

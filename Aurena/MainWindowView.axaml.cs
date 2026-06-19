@@ -20,7 +20,7 @@ namespace Aurena;
 
 public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 {
-    private const double CollapsedColumnWidth = 55.0;
+    private const double CollapsedColumnWidth = 64.0;
 
     public static readonly StyledProperty<double> EditorColumnWidthProperty =
         AvaloniaProperty.Register<MainWindowView, double>(nameof(EditorColumnWidth));
