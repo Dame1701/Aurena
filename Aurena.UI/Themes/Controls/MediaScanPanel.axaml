@@ -4,11 +4,13 @@
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--  ── MediaScanPanel ───────────────────────────────────────────────────────────
-          Shared scan UI for every media scanner (albums, retro, …): error banner, progress
-          bar, scanned/found stats and start/cancel buttons, plus a striped, UI-virtualised
-          found-list. Scanners bind their VM state and supply only the per-media-type bits —
-          the ResultsHeader column row and the row ItemTemplate for ResultsSource.  -->
+    <!--
+        ── MediaScanPanel ───────────────────────────────────────────────────────────
+        Shared scan UI for every media scanner (albums, retro, …): error banner, progress
+        bar, scanned/found stats and start/cancel buttons, plus a striped, UI-virtualised
+        found-list. Scanners bind their VM state and supply only the per-media-type bits —
+        the ResultsHeader column row and the row ItemTemplate for ResultsSource.
+    -->
     <Style Selector="common|MediaScanPanel TextBlock.column-header">
         <Setter Property="FontSize" Value="{DynamicResource MicroFontSize}" />
         <Setter Property="FontWeight" Value="Bold" />
@@ -24,7 +26,8 @@
                         Background="{DynamicResource SemiColorDangerLight}"
                         CornerRadius="4"
                         Grid.Row="0"
-                        IsVisible="{TemplateBinding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        IsVisible="{TemplateBinding ErrorMessage,
+                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                         Margin="0,0,0,6"
                         Padding="10,6">
                         <TextBlock
@@ -55,11 +58,9 @@
                                 <TextBlock
                                     FontSize="{DynamicResource CaptionFontSize}"
                                     Foreground="{DynamicResource SemiColorPrimary}"
-                                    Text="Scanned"
+                                    Text="Scanned: "
                                     VerticalAlignment="Center" />
-                                <StackPanel
-                                    Orientation="Horizontal"
-                                    VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock
                                         FontFamily="{DynamicResource AurenaMonoFont}"
                                         FontSize="{DynamicResource CaptionFontSize}"
@@ -74,9 +75,11 @@
                                         Text="{TemplateBinding Total}" />
                                 </StackPanel>
                             </StackPanel>
-                            <!--  Per-source tallies (Albums 12, Retro Tracks 4, …): one entry per
-                                  scanning source, supplied via SummarySource + SummaryItemTemplate so a
-                                  new scanning plugin appears here automatically.  -->
+                            <!--
+                                Per-source tallies (Albums 12, Retro Tracks 4, …): one entry per
+                                scanning source, supplied via SummarySource + SummaryItemTemplate so a
+                                new scanning plugin appears here automatically.
+                            -->
                             <ItemsControl
                                 ItemTemplate="{TemplateBinding SummaryItemTemplate}"
                                 ItemsSource="{TemplateBinding SummarySource}"
@@ -137,9 +140,7 @@
                             Grid.Row="0"
                             Margin="0,0,0,8" />
                         <ScrollViewer Grid.Row="1" x:Name="PART_ResultsScroller">
-                            <ItemsRepeater
-                                ItemTemplate="{TemplateBinding ItemTemplate}"
-                                ItemsSource="{TemplateBinding ResultsSource}">
+                            <ItemsRepeater ItemTemplate="{TemplateBinding ItemTemplate}" ItemsSource="{TemplateBinding ResultsSource}">
                                 <ItemsRepeater.Layout>
                                     <StackLayout Spacing="0" />
                                 </ItemsRepeater.Layout>
