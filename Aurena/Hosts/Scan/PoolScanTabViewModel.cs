@@ -1,0 +1,101 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using Aurena.Core.MediaLibrary;
+using Aurena.Core.TypedIds;
+using ReactiveUI;
+
+namespace Aurena.Hosts.Scan;
+
+// One found row in a pool's scan tab. Source is the scanning plugin's label (Albums, Retro Tracks, …)
+// so a pool that holds both kinds of media reads clearly; IsAlternate drives the striping.
+internal sealed record ScannedItem(
+    string Source,
+    string Name,
+    string Subtitle,
+    string RelativePath,
+    MediaScanItemStatus Status,
+    bool IsAlternate);
+
+// A live "Albums 12" style tally for one scanning source within a pool. Seeded per registered scan
+// consumer, so a new scanning plugin adds its own tally automatically.
+internal sealed class PoolSourceCount(string label) : ReactiveObject
+{
+    public string Label { get; } = label;
+
+    public int Count
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public void Increment()
+    {
+        Count++;
+    }
+
+    public void Reset()
+    {
+        Count = 0;
+    }
+}
+
+// One tab in the Scan hub: everything a single media pool turned up during the current scan.
+internal sealed class PoolScanTabViewModel : ReactiveObject
+{
+    public PoolScanTabViewModel(MediaPoolId poolId, string name, IEnumerable<string> sourceLabels)
+    {
+        PoolId = poolId;
+        Name = name;
+        SourceCounts = new ObservableCollection<PoolSourceCount>(
+            sourceLabels.Select(label => new PoolSourceCount(label)));
+    }
+
+    public MediaPoolId PoolId { get; }
+
+    public string Name { get; }
+
+    public ObservableCollection<ScannedItem> Items { get; } = [];
+
+    // One tally per scanning source, in registration order, shown in the panel's stats row.
+    public ObservableCollection<PoolSourceCount> SourceCounts { get; }
+
+    public int FoundCount
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasResults));
+        }
+    }
+
+    public bool HasResults => FoundCount > 0;
+
+    public void Add(string source, string itemName, string subtitle, string relativePath, MediaScanItemStatus status)
+    {
+        var isAlternate = Items.Count % 2 != 0;
+        Items.Add(new ScannedItem(source, itemName, subtitle, relativePath, status, isAlternate));
+        FoundCount = Items.Count;
+
+        // Tally against the matching source; an item from an unregistered source simply isn't counted.
+        foreach (var sourceCount in SourceCounts.Where(s => s.Label == source))
+        {
+            sourceCount.Increment();
+        }
+    }
+
+    public void Reset()
+    {
+        Items.Clear();
+        FoundCount = 0;
+        foreach (var sourceCount in SourceCounts)
+        {
+            sourceCount.Reset();
+        }
+    }
+}

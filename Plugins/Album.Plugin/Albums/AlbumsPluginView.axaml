@@ -18,15 +18,8 @@
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">
 
-        <ContentControl
-            Content="{CompiledBinding ScanViewModel}"
-            Grid.Row="1"
-            IsVisible="{CompiledBinding ShowScanner}"
-            Margin="10,10,10,0" />
-
         <common:CollectionGrid
             Grid.Row="1"
-            IsVisible="{CompiledBinding !ShowScanner}"
             ItemsSource="{CompiledBinding Albums}"
             Margin="10,10,10,0">
             <common:CollectionGrid.ItemTemplate>
@@ -55,7 +48,6 @@
             Grid.Row="1"
             HasContent="{CompiledBinding HasAlbums}"
             HasMediaPool="{CompiledBinding HasMediaPool}"
-            IsVisible="{CompiledBinding !ShowScanner}"
             Margin="10,10,10,0"
             OpenMediaPoolsCommand="{CompiledBinding OpenMediaPoolsCommand}"
             ScanCommand="{CompiledBinding StartScanCommand}" />
@@ -66,30 +58,11 @@
         -->
         <Border Classes="footer-bar" Grid.Row="2">
             <Grid ColumnDefinitions="Auto,*,Auto">
-            <Button
-                Command="{CompiledBinding HideScannerCommand}"
-                Grid.Column="0"
-                Height="40"
-                HorizontalAlignment="Left"
-                IsVisible="{CompiledBinding ShowScanner}"
-                VerticalAlignment="Top"
-                Width="40">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Back" />
-                        <TextBlock Text="Return to the album library" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <common:AppIcon
-                    Kind="{icons:Phosphor ArrowUUpLeft}"
-                    Size="Large" />
-            </Button>
-            <!--  Artwork + scanner actions are useless without a pool to scan; disable them
-                  until at least one media pool exists (IsEnabled cascades to the children).  -->
+            <!--  Artwork action is useless without a pool to scan; disable it until at least one media
+                  pool exists (IsEnabled cascades to the children).  -->
             <StackPanel
                 Grid.Column="0"
                 IsEnabled="{CompiledBinding HasMediaPool}"
-                IsVisible="{CompiledBinding !ShowScanner}"
                 Orientation="Horizontal">
                 <Button
                     Background="Transparent"
@@ -106,22 +79,6 @@
                     </ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor Image}"
-                        Size="Large" />
-                </Button>
-                <Button
-                    Background="Transparent"
-                    Command="{CompiledBinding ShowScannerCommand}"
-                    Height="{StaticResource StandardControlHeight}"
-                    Margin="0,0,2,0"
-                    Width="35">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Library Scanner" />
-                            <TextBlock Text="Scan all media pools for Albums, Compilations and Singles" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor MagnifyingGlass}"
                         Size="Large" />
                 </Button>
                 <ItemsControl IsVisible="{CompiledBinding ScanActions.Count}" ItemsSource="{CompiledBinding ScanActions}">
@@ -153,7 +110,7 @@
                 </ItemsControl>
             </StackPanel>
             <!--  Centre column: scan/operation status, with the album count overlaid on top.  -->
-            <Grid Grid.Column="1" IsVisible="{CompiledBinding !ShowScanner}">
+            <Grid Grid.Column="1">
                 <TextBlock
                     IsVisible="{CompiledBinding !IsArtworkScanning}"
                     Opacity="{CompiledBinding ShowOperationInfoMessage,
@@ -216,7 +173,6 @@
                 VerticalAlignment="Center" />
             <common:SortOptionsControl
                 Grid.Column="2"
-                IsVisible="{CompiledBinding !ShowScanner}"
                 SortDescending="{CompiledBinding SortDescending}"
                 SortOptions="{CompiledBinding SortOptions}"
                 ToggleSortDirectionCommand="{CompiledBinding ToggleSortDirectionCommand}" />

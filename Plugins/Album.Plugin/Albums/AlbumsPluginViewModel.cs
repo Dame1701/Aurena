@@ -34,6 +34,9 @@ namespace Album.Plugin.Albums;
 
 internal class AlbumsPluginViewModel : MediaPluginViewModel
 {
+    // The unified Scan tab's PluginName, used to navigate there from the empty-state scan prompt.
+    private const string ScanPluginName = "Scan";
+
     private readonly VirtualizingItemsSource<Models.Album, AlbumGridItemViewModel, AlbumId> _albums;
     private readonly IArtworkService _artworkService;
     private readonly IDispatcher _dispatcher;
@@ -55,7 +58,6 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         IMediaPoolService mediaPoolService,
         Func<Models.Album, AlbumGridItemViewModel> albumGridItemFactory,
         TrackListViewModel trackListViewModel,
-        MediaScanViewModel mediaScanViewModel,
         IDispatcher dispatcher,
         ILogger<AlbumsPluginViewModel> logger,
         IConfiguration configuration,
@@ -71,17 +73,10 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _albums = new VirtualizingItemsSource<Models.Album, AlbumGridItemViewModel, AlbumId>(
             albumGridItemFactory, a => a.Id, (vm, album) => vm.Album = album);
         _trackListViewModel = trackListViewModel;
-        ScanViewModel = mediaScanViewModel;
         ScanActions = libraryScanActions.Select(a => new LibraryScanActionViewModel(a)).ToList();
-        ShowScannerCommand = ReactiveCommand.Create(() => { ShowScanner = true; });
-        HideScannerCommand = ReactiveCommand.Create(() => { ShowScanner = false; });
-        // Empty-state shortcut: open the scanner and kick the scan off in one click, so the user
-        // doesn't have to find and press Start inside the scanner panel.
-        StartScanCommand = ReactiveCommand.Create(() =>
-        {
-            ShowScanner = true;
-            ScanViewModel.StartLibraryScanCommand.Execute().Subscribe();
-        });
+        // Empty-state shortcut: jump to the unified Scan tab and start scanning every media pool in
+        // one click.
+        StartScanCommand = ReactiveCommand.Create(GoToScannerAndScan);
         OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
             _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
@@ -150,7 +145,6 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
         _messageBus.Subscribe<AlbumDeleteFailedEvent>(OnAlbumDeleteFailed);
 
-        _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
         _messageBus.Subscribe<MediaLibraryScanCompletedEvent>(OnLibraryScanCompleted);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
 
@@ -175,19 +169,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     public Interaction<string, Unit> ShowErrorInteraction { get; } = new();
 
-    public MediaScanViewModel ScanViewModel { get; }
-
-    public bool ShowScanner
-    {
-        get;
-        private set
-        {
-            this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(ShowAlbumCount));
-        }
-    }
-
-    public bool ShowAlbumCount => !ShowScanner && AlbumCount > 0;
+    public bool ShowAlbumCount => AlbumCount > 0;
 
     public bool HasAlbums => AlbumCount > 0;
 
@@ -199,8 +181,6 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public ReactiveCommand<Unit, Unit> ShowScannerCommand { get; }
-    public ReactiveCommand<Unit, Unit> HideScannerCommand { get; }
     public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
 
@@ -356,15 +336,6 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _dispatcher.Post(() => ShowErrorInteraction.Handle(e.Message).Subscribe());
     }
 
-    private void MediaFileScanned(MediaEngineFileScannedEvent e)
-    {
-        if (e.FilePath is not null)
-        {
-            // Delivered off the UI thread; OperationInfo is bound, so marshal the update.
-            _dispatcher.Post(() => OperationInfo = e.FilePath);
-        }
-    }
-
     protected override void OnSortDirectionChanged()
     {
         _currentSort();
@@ -408,12 +379,21 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     protected override void ScanForMedia()
     {
-        _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
+        GoToScannerAndScan();
+    }
+
+    // Scanning is centralised in the Scan tab: navigate there and ask it to start straight away.
+    private void GoToScannerAndScan()
+    {
+        _messageBus.Publish(new RequestPluginTabChangeEvent(ScanPluginName));
+        _messageBus.Publish(new StartMediaScanRequestedEvent());
     }
 
     private void OnLibraryScanCompleted(MediaLibraryScanCompletedEvent e)
     {
-        if (e.Id == MediaLibraryIds.AlbumMediaLibraryId)
+        // Only sweep for artwork when the album scan actually added or changed albums — a clean
+        // re-scan (nothing found) has no new albums to fetch art for.
+        if (e.Id == MediaLibraryIds.AlbumMediaLibraryId && e.ItemsChanged > 0)
         {
             StartArtworkScan();
         }
@@ -448,6 +428,11 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
                 ArtworkCurrentLabel = $"{p.Artist} — {p.AlbumName}";
                 ArtworkProgressText = $"{p.Current} of {p.Total}";
             });
+
+            // Mirror artwork progress to the scan hub so a post-scan sweep shows as a finalising phase
+            // there, independent of which tab is open.
+            _messageBus.Publish(new MediaScanPostProcessProgressEvent(
+                $"Downloading artwork — {p.Artist} — {p.AlbumName}", p.Current, p.Total, false));
         });
 
         try
@@ -472,6 +457,9 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
                 ArtworkTotal = 0;
             });
             _artworkCts = null;
+
+            // Close out the hub's finalising phase whatever the outcome (success, cancel, error).
+            _messageBus.Publish(new MediaScanPostProcessProgressEvent("Artwork up to date", 0, 0, true));
         }
     }
 }

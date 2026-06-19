@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Aurena.UI.Common;
+namespace Aurena.Core.MediaLibrary;
 
 /// <summary>
 ///     How a scan-results row came to be: a brand-new item the scan discovered, or an existing

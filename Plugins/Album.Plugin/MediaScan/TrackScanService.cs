@@ -6,6 +6,7 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
 using Aurena.Core;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Infrastructure.Data;
@@ -17,6 +18,8 @@ namespace Album.Plugin.MediaScan;
 
 internal interface ITrackScanService
 {
+    // Recursive: scans a directory and every sub-directory. Used by the rescan / rip / merge paths,
+    // which scan a sub-tree standalone (not through the coordinator's shared walk).
     Task ScanDirectoryAsync(
         IAlbumRepository albumRepository,
         IUnitOfWork<AlbumContext> unitOfWork,
@@ -24,6 +27,20 @@ internal interface ITrackScanService
         string absolutePath,
         List<Models.Album> newAlbums,
         List<string> errors,
+        ScanProgressReporter? reporter = null,
+        CancellationToken ct = default);
+
+    // Single directory, no recursion: scans the supplied audio files into one album. The scan
+    // coordinator owns the directory walk and calls this once per directory.
+    Task ScanDirectoryFilesAsync(
+        IAlbumRepository albumRepository,
+        IUnitOfWork<AlbumContext> unitOfWork,
+        MediaPool pool,
+        string directory,
+        IReadOnlyList<string> audioFiles,
+        List<Models.Album> newAlbums,
+        List<string> errors,
+        ScanProgressReporter? reporter = null,
         CancellationToken ct = default);
 }
 
@@ -39,6 +56,7 @@ internal sealed class TrackScanService(
         string absolutePath,
         List<Models.Album> newAlbums,
         List<string> errors,
+        ScanProgressReporter? reporter = null,
         CancellationToken ct = default)
     {
         if (ct.IsCancellationRequested)
@@ -46,26 +64,12 @@ internal sealed class TrackScanService(
             return;
         }
 
-        var parentFolderName = Path.GetFileName(Path.GetDirectoryName(absolutePath)) ?? string.Empty;
-        await EnsureAlbumSidecarAsync(absolutePath, parentFolderName, errors, ct);
-
         var audioFiles = Directory.GetFiles(absolutePath)
             .Where(f => FileTypes.IsSupportedFile(f) && !FileTypes.IsArtworkFile(f))
             .ToList();
 
-        if (audioFiles.Count > 0)
-        {
-            try
-            {
-                await ScanAlbumDirectoryAsync(
-                    albumRepository, unitOfWork, pool, absolutePath, audioFiles, newAlbums, errors, ct);
-            }
-            catch (Exception ex)
-            {
-                errors.Add($"Error processing album directory '{absolutePath}': {ex.Message}");
-                logger.LogError(ex, "Album scan failed for directory {DirectoryPath}", absolutePath);
-            }
-        }
+        await ScanDirectoryFilesAsync(
+            albumRepository, unitOfWork, pool, absolutePath, audioFiles, newAlbums, errors, reporter, ct);
 
         foreach (var directoryPath in Directory.GetDirectories(absolutePath))
         {
@@ -77,13 +81,49 @@ internal sealed class TrackScanService(
             try
             {
                 await ScanDirectoryAsync(
-                    albumRepository, unitOfWork, pool, directoryPath, newAlbums, errors, ct);
+                    albumRepository, unitOfWork, pool, directoryPath, newAlbums, errors, reporter, ct);
             }
             catch (Exception ex)
             {
                 errors.Add($"Error accessing directory '{directoryPath}': {ex.Message}");
                 logger.LogError(ex, "Album scan failed for directory {DirectoryPath}", directoryPath);
             }
+        }
+    }
+
+    public async Task ScanDirectoryFilesAsync(
+        IAlbumRepository albumRepository,
+        IUnitOfWork<AlbumContext> unitOfWork,
+        MediaPool pool,
+        string directory,
+        IReadOnlyList<string> audioFiles,
+        List<Models.Album> newAlbums,
+        List<string> errors,
+        ScanProgressReporter? reporter = null,
+        CancellationToken ct = default)
+    {
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var parentFolderName = Path.GetFileName(Path.GetDirectoryName(directory)) ?? string.Empty;
+        await EnsureAlbumSidecarAsync(directory, parentFolderName, errors, ct);
+
+        if (audioFiles.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await ScanAlbumDirectoryAsync(
+                albumRepository, unitOfWork, pool, directory, audioFiles, newAlbums, errors, reporter, ct);
+        }
+        catch (Exception ex)
+        {
+            errors.Add($"Error processing album directory '{directory}': {ex.Message}");
+            logger.LogError(ex, "Album scan failed for directory {DirectoryPath}", directory);
         }
     }
 
@@ -98,6 +138,7 @@ internal sealed class TrackScanService(
         IReadOnlyList<string> audioFiles,
         List<Models.Album> newAlbums,
         List<string> errors,
+        ScanProgressReporter? reporter,
         CancellationToken ct)
     {
         var albumSidecar = await sidecarService.ReadAlbumAsync(absoluteDirectory);
@@ -112,7 +153,7 @@ internal sealed class TrackScanService(
 
             try
             {
-                await ScanTrackIntoAlbumAsync(album, pool, filePath, errors, ct);
+                await ScanTrackIntoAlbumAsync(album, pool, filePath, errors, reporter, ct);
             }
             catch (Exception ex)
             {
@@ -139,6 +180,7 @@ internal sealed class TrackScanService(
         {
             newAlbums.Add(album);
             messageBus.Publish(new AlbumAddedEvent(album));
+            reporter?.OnItemFound(album, MediaScanItemStatus.Added);
         }
         else if (changes > 0)
         {
@@ -146,6 +188,7 @@ internal sealed class TrackScanService(
             // republishing — SaveChanges returning 0 means nothing persisted, so a clean re-scan
             // stays silent instead of churning subscribers and flooding the scan found-list.
             messageBus.Publish(new AlbumUpdatedEvent(album));
+            reporter?.OnItemFound(album, MediaScanItemStatus.Updated);
         }
     }
 
@@ -228,9 +271,10 @@ internal sealed class TrackScanService(
         MediaPool pool,
         string filePath,
         List<string> errors,
+        ScanProgressReporter? reporter,
         CancellationToken ct)
     {
-        messageBus.Publish(new MediaEngineFileScannedEvent(filePath));
+        reporter?.OnFileProcessed();
 
         var relativeFilePath = pool.ToRelative(filePath);
         var track = new Models.AlbumTrack(relativeFilePath) { MediaPoolId = pool.Id };

@@ -5,11 +5,16 @@
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
 using Aurena.Core.Services;
+using Aurena.Core.TypedIds;
+using Aurena.UI;
+using Aurena.UI.Icons;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using IconPacks.Avalonia.PhosphorIcons;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Scan;
@@ -18,7 +23,7 @@ using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Library;
 
-internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder
+internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder, IMediaScanConsumer
 {
     // Summaries stream into the grid in batches; each batch is one UI-thread post + one ItemsRepeater
     // update, so a tiny batch means thousands of posts at HVSC scale. Large enough to slash that churn.
@@ -32,7 +37,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder
     private readonly RetroFormatsSettings _settings;
     private bool _isRebuilding;
     private bool _isScanning;
-    private CancellationTokenSource _scanCts = new();
+    private bool _scanSkipped;
 
     public RetroMediaLibrary(
         RetroScanService scanService,
@@ -51,8 +56,102 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder
 
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
         _messageBus.SubscribeAsync<RetroLibrarySearchItemsEvent>(SearchItemsAsync);
-        _messageBus.Subscribe<MediaLibraryScanItemsEvent>(OnScanRequested);
-        _messageBus.Subscribe<CancelLibraryScanEvent>(OnCancelRequested);
+    }
+
+    // --- IMediaScanConsumer ---
+    // The retro library is a ByFile consumer: the scan coordinator owns the directory walk and hands
+    // it one module file at a time, which it loads into its collection. Begin opens the scan scope and
+    // caches, Complete prunes orphans and rebuilds the index.
+
+    public MediaLibraryId Id => MediaLibraryIds.RetroMediaLibraryId;
+
+    public string Label => "Retro Tracks";
+
+    // Matches RetroLibraryPluginViewModel.PluginName so the Scan hub can order tallies by the tab order.
+    public string PluginName => "Retro";
+
+    public IconDescriptor Icon => PackIconPhosphorIconsKind.Cpu;
+
+    public ScanMode Mode => ScanMode.ByFile;
+
+    public IReadOnlySet<string> FileExtensions => _scanService.Extensions;
+
+    public async Task BeginScanAsync(CancellationToken ct)
+    {
+        lock (_scanLock)
+        {
+            // A search-index rebuild owns the index; skip this scan rather than corrupt it.
+            _scanSkipped = _isRebuilding;
+            if (!_scanSkipped)
+            {
+                _isScanning = true;
+            }
+        }
+
+        if (_scanSkipped)
+        {
+            return;
+        }
+
+        await _scanService.BeginScanAsync(ct);
+    }
+
+    public async Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
+    {
+        if (_scanSkipped)
+        {
+            return;
+        }
+
+        foreach (var file in unit.Files)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                await _scanService.ScanFileAsync(unit.Pool, file, ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Retro scan failed for {FilePath}", file);
+            }
+
+            progress.Report(1);
+        }
+    }
+
+    public async Task CompleteScanAsync(CancellationToken ct)
+    {
+        if (_scanSkipped)
+        {
+            _scanSkipped = false;
+            return;
+        }
+
+        try
+        {
+            var changed = await _scanService.CompleteScanAsync(ct);
+
+            // Index the newly-scanned collections off the same resumable diff (cheap — only the missing
+            // ids are indexed). Skipped on cancellation; the partial work was still saved.
+            if (!ct.IsCancellationRequested)
+            {
+                await BuildIndexAsync(ct);
+            }
+
+            _messageBus.Publish(new RetroLibraryLoadedEvent());
+            _messageBus.Publish(new MediaLibraryScanCompletedEvent(Id, changed, []));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Retro scan completion failed");
+        }
+        finally
+        {
+            lock (_scanLock)
+            {
+                _isScanning = false;
+            }
+        }
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -70,8 +169,6 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder
 
         _messageBus.Publish(new RetroLibraryLoadedEvent());
     }
-
-    public string Label => "Retro formats";
 
     // Force a full re-index: wipe the persisted retro index, then run the same resumable build — which
     // now finds every collection absent and re-indexes it from the current database and current indexing
@@ -157,56 +254,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        _scanCts.Cancel();
         return Task.CompletedTask;
-    }
-
-    private void OnScanRequested(MediaLibraryScanItemsEvent e)
-    {
-        if (e.Id != MediaLibraryIds.RetroMediaLibraryId)
-        {
-            return;
-        }
-
-        CancellationToken token;
-        lock (_scanLock)
-        {
-            if (_isScanning || _isRebuilding)
-            {
-                return;
-            }
-
-            _isScanning = true;
-            _scanCts = new CancellationTokenSource();
-            token = _scanCts.Token;
-        }
-
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await _scanService.ScanAllPoolsAsync(null, token);
-
-                // Index the newly-scanned collections off the same resumable diff (cheap — only the
-                // missing ids are indexed). Runs in the background here, not splash-gated.
-                await BuildIndexAsync(token);
-
-                _messageBus.Publish(new RetroLibraryLoadedEvent());
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _logger.LogError(ex, "Retro library scan failed");
-            }
-            finally
-            {
-                lock (_scanLock)
-                {
-                    _isScanning = false;
-                }
-
-                _messageBus.Publish(new RetroLibraryScanCompletedEvent(false));
-            }
-        }, token);
     }
 
     // Streams track-less grid summaries back to the library view in batches, in response to the host's
@@ -319,13 +367,5 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder
         }
 
         _messageBus.Publish(new RetroTrackSearchResultsEvent(trackResults));
-    }
-
-    private void OnCancelRequested(CancelLibraryScanEvent e)
-    {
-        if (e.Id == MediaLibraryIds.RetroMediaLibraryId)
-        {
-            _scanCts.Cancel();
-        }
     }
 }
