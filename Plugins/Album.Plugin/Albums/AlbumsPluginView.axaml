@@ -45,6 +45,20 @@
                 </DataTemplate>
             </common:CollectionGrid.ItemTemplate>
         </common:CollectionGrid>
+
+        <!--  Empty page (overlays the empty grid): "create a media pool" when none exist,
+              otherwise an invitation to scan the pools for albums.  -->
+        <common:LibraryEmptyState
+            ContentDescription="Scan your media pools to add albums to your library."
+            ContentHeading="No albums found"
+            ContentIcon="{icons:Phosphor VinylRecord}"
+            Grid.Row="1"
+            HasContent="{CompiledBinding HasAlbums}"
+            HasMediaPool="{CompiledBinding HasMediaPool}"
+            IsVisible="{CompiledBinding !ShowScanner}"
+            Margin="10,10,10,0"
+            OpenMediaPoolsCommand="{CompiledBinding OpenMediaPoolsCommand}"
+            ScanCommand="{CompiledBinding StartScanCommand}" />
         <!--
             Footer: the count spans the full width and centres on the panel, so it stays in the same
             place across tabs regardless of the side controls; the action buttons sit on the left, the
@@ -70,8 +84,11 @@
                     Kind="{icons:Phosphor ArrowUUpLeft}"
                     Size="Large" />
             </Button>
+            <!--  Artwork + scanner actions are useless without a pool to scan; disable them
+                  until at least one media pool exists (IsEnabled cascades to the children).  -->
             <StackPanel
                 Grid.Column="0"
+                IsEnabled="{CompiledBinding HasMediaPool}"
                 IsVisible="{CompiledBinding !ShowScanner}"
                 Orientation="Horizontal">
                 <Button

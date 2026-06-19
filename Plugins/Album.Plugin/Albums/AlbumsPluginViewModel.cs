@@ -11,6 +11,7 @@ using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Search;
 using Album.Plugin.Tracks;
+using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.Extensions;
 using Aurena.Core.MediaLibrary;
@@ -37,6 +38,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     private readonly IArtworkService _artworkService;
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly SearchResultsViewModel _searchResultsViewModel;
     private readonly SortOption[] _sortOptions;
@@ -50,6 +52,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
         IArtworkService artworkService,
+        IMediaPoolService mediaPoolService,
         Func<Models.Album, AlbumGridItemViewModel> albumGridItemFactory,
         TrackListViewModel trackListViewModel,
         MediaScanViewModel mediaScanViewModel,
@@ -64,6 +67,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _dispatcher = dispatcher;
         _messageBus = messageBus;
         _artworkService = artworkService;
+        _mediaPoolService = mediaPoolService;
         _albums = new VirtualizingItemsSource<Models.Album, AlbumGridItemViewModel, AlbumId>(
             albumGridItemFactory, a => a.Id, (vm, album) => vm.Album = album);
         _trackListViewModel = trackListViewModel;
@@ -71,6 +75,15 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         ScanActions = libraryScanActions.Select(a => new LibraryScanActionViewModel(a)).ToList();
         ShowScannerCommand = ReactiveCommand.Create(() => { ShowScanner = true; });
         HideScannerCommand = ReactiveCommand.Create(() => { ShowScanner = false; });
+        // Empty-state shortcut: open the scanner and kick the scan off in one click, so the user
+        // doesn't have to find and press Start inside the scanner panel.
+        StartScanCommand = ReactiveCommand.Create(() =>
+        {
+            ShowScanner = true;
+            ScanViewModel.StartLibraryScanCommand.Execute().Subscribe();
+        });
+        OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
+            _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
         var artist = new SortOption
         {
@@ -139,6 +152,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
         _messageBus.Subscribe<MediaLibraryScanCompletedEvent>(OnLibraryScanCompleted);
+        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
 
         ScanArtworkCommand = ReactiveCommand.Create(StartArtworkScan,
             this.WhenAnyValue(x => x.IsArtworkScanning, s => !s));
@@ -150,6 +164,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
             this.RaisePropertyChanged(nameof(AlbumCount));
             this.RaisePropertyChanged(nameof(AlbumCountLabel));
             this.RaisePropertyChanged(nameof(ShowAlbumCount));
+            this.RaisePropertyChanged(nameof(HasAlbums));
         };
 
         _sortTrigger
@@ -174,8 +189,20 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     public bool ShowAlbumCount => !ShowScanner && AlbumCount > 0;
 
+    public bool HasAlbums => AlbumCount > 0;
+
+    // Drives the empty page: without a media pool the tab points the user at the Media Pools
+    // editor instead of inviting a (futile) scan.
+    public bool HasMediaPool
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public ReactiveCommand<Unit, Unit> ShowScannerCommand { get; }
     public ReactiveCommand<Unit, Unit> HideScannerCommand { get; }
+    public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
+    public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
 
     public IReadOnlyList<LibraryScanActionViewModel> ScanActions { get; }
 
@@ -239,16 +266,23 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         return collection is Models.Album;
     }
 
-    protected override Task InitialiseAsync()
+    protected override async Task InitialiseAsync()
     {
+        await RefreshHasMediaPoolAsync();
+
         if (_initialized)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         _initialized = true;
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
-        return Task.CompletedTask;
+    }
+
+    private async Task RefreshHasMediaPoolAsync()
+    {
+        var pools = await _mediaPoolService.GetAllAsync();
+        await _dispatcher.InvokeAsync(() => HasMediaPool = pools.Count > 0);
     }
 
     public override void PerformSearch(string searchterms)

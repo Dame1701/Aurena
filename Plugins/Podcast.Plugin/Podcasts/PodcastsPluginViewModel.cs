@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -73,6 +74,9 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<PodcastRefreshStartedEvent>(OnRefreshStarted);
         _messageBus.Subscribe<PodcastRefreshProgressEvent>(OnRefreshProgress);
         _messageBus.Subscribe<PodcastRefreshCompletedEvent>(_ => OnRefreshCompleted());
+
+        OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
+            _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
         Subscriptions.CollectionChanged += (_, _) =>
         {
@@ -146,6 +150,9 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    // Opens the host's Media Pools editor so the user can create the pool the tab needs.
+    public ICommand OpenMediaPoolsCommand { get; }
 
     protected override async Task InitialiseAsync()
     {
