@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Reactive;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
@@ -10,6 +12,7 @@ using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
+using ReactiveUI;
 
 namespace Aurena.Tests.UI;
 
@@ -194,6 +197,87 @@ public sealed class ScanHubViewModelTests
         // Assert — the tallies are reordered to match the tab order (unlisted "Podcasts" is ignored).
         Assert.All(vm.Pools, tab =>
             Assert.Equal(["Retro", "Albums"], tab.SourceCounts.Select(s => s.Label)));
+    }
+
+    // ── Scan / finalise / cancel state invariants ───────────────────────────────────────────────
+    // These pin the transitions so a future change can't reintroduce a stuck or un-cancellable state —
+    // the bug class behind the StartScanAsync try/finally, the shared cancel, and the IsBusy plumbing.
+
+    [Fact]
+    public void WhileFinalising_StartIsDisabled_ButCancelStaysAvailable()
+    {
+        var vm = CreateViewModel();
+
+        _bus.Publish(new MediaScanPostProcessProgressEvent("Downloading artwork", 1, 10, false));
+
+        Assert.True(vm.IsBusy);
+        Assert.False(CanExecuteNow(vm.StartScanCommand));
+        Assert.True(CanExecuteNow(vm.CancelScanCommand));
+    }
+
+    [Fact]
+    public void Cancel_WhileFinalising_RequestsPostProcessCancellation_AndLatchesCancelling()
+    {
+        var vm = CreateViewModel();
+        _bus.Publish(new MediaScanPostProcessProgressEvent("Downloading artwork", 1, 10, false));
+
+        vm.CancelScanCommand.Execute().Subscribe();
+
+        // The shared cancel reaches the finalising phase's owner via the command, and latches so the
+        // button can't be hammered while the cancel is in flight.
+        Assert.True(vm.IsCancelling);
+        Assert.Contains(_bus.Published, e => e is CancelMediaScanPostProcessRequestedEvent);
+        Assert.False(CanExecuteNow(vm.CancelScanCommand));
+    }
+
+    [Fact]
+    public void FinaliseComplete_ClearsCancelling_AndReenablesStart()
+    {
+        var vm = CreateViewModel();
+        _bus.Publish(new MediaScanPostProcessProgressEvent("Downloading artwork", 1, 10, false));
+        vm.CancelScanCommand.Execute().Subscribe();
+
+        _bus.Publish(new MediaScanPostProcessProgressEvent("Artwork up to date", 0, 0, true));
+
+        Assert.False(vm.IsFinalising);
+        Assert.False(vm.IsCancelling);
+        Assert.False(vm.IsBusy);
+        Assert.True(CanExecuteNow(vm.StartScanCommand));
+    }
+
+    [Fact]
+    public void Scan_ThatThrows_ResetsScanningState_RatherThanStickingBusy()
+    {
+        // A coordinator whose ScanAsync faults (its consumer enumeration throws) must still leave the
+        // hub recoverable — not stuck "scanning" with a disabled start and a dead cancel.
+        _mediaPool.GetAllAsync().Returns([_poolA]);
+        var vm = new ScanHubViewModel(
+            new MediaScanCoordinator(new ThrowingConsumers(), _mediaPool, _bus),
+            [new StubConsumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums")],
+            _mediaPool, _bus, Config(null), new ImmediateDispatcher());
+
+        using var thrown = vm.StartScanCommand.ThrownExceptions.Subscribe(_ => { });
+        vm.StartScanCommand.Execute().Subscribe(_ => { }, _ => { });
+
+        Assert.False(vm.IsScanning);
+        Assert.False(vm.IsBusy);
+        Assert.True(CanExecuteNow(vm.StartScanCommand));
+    }
+
+    // Reads a command's current CanExecute synchronously — it replays the latest value on subscribe.
+    private static bool CanExecuteNow(ReactiveCommand<Unit, Unit> command)
+    {
+        var canExecute = false;
+        using var subscription = command.CanExecute.Subscribe(value => canExecute = value);
+        return canExecute;
+    }
+
+    // A consumer sequence that throws when enumerated, so the coordinator's ScanAsync faults on its
+    // first line (consumers.ToList()) — used to exercise the hub's exception-safe scan-state reset.
+    private sealed class ThrowingConsumers : IEnumerable<IMediaScanConsumer>
+    {
+        public IEnumerator<IMediaScanConsumer> GetEnumerator() => throw new InvalidOperationException("scan boom");
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     // A consumer the hub only reads metadata from (id → label/plugin-name drive routing + ordering).

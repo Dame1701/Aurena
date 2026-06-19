@@ -68,7 +68,7 @@ public sealed class MediaScanCoordinator(
                 .Where(p => Directory.Exists(p.RootPath))
                 .ToList();
 
-            messageBus.Publish(new MediaScanStartedEvent(CountClaimedFiles(pools, scanConsumers)));
+            messageBus.Publish(new MediaScanStartedEvent(CountClaimedFiles(pools, scanConsumers, errors)));
 
             foreach (var consumer in scanConsumers)
             {
@@ -111,7 +111,10 @@ public sealed class MediaScanCoordinator(
             Log.Logger.Error(ex, "Media scan failed unexpectedly");
         }
 
-        return errors;
+        // The same unreadable directory can be reported by both the count pass and the walk (and by the
+        // walk's separate files/sub-directory reads); collapse identical messages so the banner lists
+        // each problem once.
+        return errors.Distinct().ToList();
     }
 
     public void Cancel()
@@ -170,22 +173,34 @@ public sealed class MediaScanCoordinator(
     }
 
     // The total counts each file once per consumer that claims it, matching the per-file progress
-    // ticks (a file claimed by two consumers is processed — and ticked — twice).
-    private static int CountClaimedFiles(IReadOnlyList<MediaPool> pools, IReadOnlyList<IMediaScanConsumer> scanConsumers)
+    // ticks (a file claimed by two consumers is processed — and ticked — twice). An unreadable pool
+    // root (e.g. a macOS-protected folder, an unmounted share) is recorded and skipped rather than
+    // aborting the count — and so the whole scan — before the walk even starts; the user sees it in
+    // the error banner. Inaccessible *sub*directories are skipped by IgnoreInaccessible here and
+    // reported when the walk reaches them via SafeEnumerate (the duplicate message is de-duped).
+    private static int CountClaimedFiles(
+        IReadOnlyList<MediaPool> pools, IReadOnlyList<IMediaScanConsumer> scanConsumers, List<string> errors)
     {
         var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
         var total = 0;
         foreach (var pool in pools)
         {
-            foreach (var file in Directory.EnumerateFiles(pool.RootPath, "*", options))
+            try
             {
-                foreach (var consumer in scanConsumers)
+                foreach (var file in Directory.EnumerateFiles(pool.RootPath, "*", options))
                 {
-                    if (Claims(consumer, file))
+                    foreach (var consumer in scanConsumers)
                     {
-                        total++;
+                        if (Claims(consumer, file))
+                        {
+                            total++;
+                        }
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"Could not read '{pool.RootPath}': {ex.Message}");
             }
         }
 

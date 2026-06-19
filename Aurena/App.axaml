@@ -1,4 +1,5 @@
 <Application
+    Name="Aurena"
     RequestedThemeVariant="Dark"
     x:Class="Aurena.App"
     xmlns="https://github.com/avaloniaui"
@@ -37,4 +38,18 @@
         <materialIcons:MaterialIconStyles />
         <StyleInclude Source="avares://Aurena.UI/Themes/DialogButtonStyles.axaml" />
     </Application.Styles>
+
+    <!--  Replaces Avalonia's auto-generated macOS application menu (whose default "About Avalonia"
+          item opens the framework's website). Defining any NativeMenu here overrides that default,
+          so this also drops the standard Hide/Services entries — an accepted trade for a clean menu.  -->
+    <NativeMenu.Menu>
+        <NativeMenu>
+            <NativeMenuItem Click="OnAboutClicked" Header="About Aurena" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem
+                Click="OnQuitClicked"
+                Gesture="Cmd+Q"
+                Header="Quit Aurena" />
+        </NativeMenu>
+    </NativeMenu.Menu>
 </Application>

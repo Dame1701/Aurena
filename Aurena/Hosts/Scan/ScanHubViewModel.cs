@@ -54,11 +54,14 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             .Select(c => (c.Id, c.Label))
             .ToList();
 
+        // Start is disabled while either phase runs (the walk or the finalising sweep); cancel is
+        // available throughout both, until a cancel is already in flight.
         StartScanCommand = ReactiveCommand.CreateFromTask(StartScanAsync,
-            this.WhenAnyValue(x => x.IsScanning, scanning => !scanning));
+            this.WhenAnyValue(x => x.IsScanning, x => x.IsFinalising,
+                (scanning, finalising) => !scanning && !finalising));
         CancelScanCommand = ReactiveCommand.Create(CancelScan,
-            this.WhenAnyValue(x => x.IsScanning, x => x.IsCancelling,
-                (scanning, cancelling) => scanning && !cancelling));
+            this.WhenAnyValue(x => x.IsScanning, x => x.IsFinalising, x => x.IsCancelling,
+                (scanning, finalising, cancelling) => (scanning || finalising) && !cancelling));
         OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
             _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
@@ -95,7 +98,11 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     public bool IsScanning
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsBusy));
+        }
     }
 
     public bool IsCancelling
@@ -103,6 +110,10 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    // True while either phase is running — the walk or the finalising sweep. Drives the shared cancel
+    // button's visibility so one control covers both.
+    public bool IsBusy => IsScanning || IsFinalising;
 
     public int Total
     {
@@ -127,7 +138,11 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     public bool IsFinalising
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsBusy));
+        }
     }
 
     public string FinaliseLabel
@@ -165,7 +180,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // empty-state prompt) can't fault the command by executing it while it's disabled.
     private void StartScanIfIdle()
     {
-        if (!IsScanning)
+        if (!IsScanning && !IsFinalising)
         {
             StartScanCommand.Execute().Subscribe();
         }
@@ -183,7 +198,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         var pools = await _mediaPoolService.GetAllAsync();
         await _dispatcher.InvokeAsync(() =>
         {
-            RebuildPoolTabs(pools.Select(p => (p.Id, p.Name)));
+            SyncPoolTabs(pools.Select(p => (p.Id, p.Name)).ToList());
             HasMediaPool = pools.Count > 0;
         });
     }
@@ -204,20 +219,40 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         IsCancelling = false;
         IsFinalising = false;
 
-        IsScanning = true;
-        var errors = await _coordinator.ScanAsync();
-        IsScanning = false;
-        IsCancelling = false;
-        if (errors.Count > 0)
+        // Tabs are reconciled rather than rebuilt now, so clear the previous run's found items and
+        // tallies here instead — otherwise a re-scan would append to them.
+        foreach (var pool in Pools)
         {
-            ErrorMessage = FormatErrors(errors);
+            pool.Reset();
+        }
+
+        // Reset the scan state in a finally so an unexpected throw from the coordinator can never leave
+        // the tab stuck "scanning" — disabled start, dead cancel — with no way out. The finalising
+        // phase is reset by its own completion event (the owning plugin always publishes one).
+        IsScanning = true;
+        try
+        {
+            var errors = await _coordinator.ScanAsync();
+            if (errors.Count > 0)
+            {
+                ErrorMessage = FormatErrors(errors);
+            }
+        }
+        finally
+        {
+            IsScanning = false;
+            IsCancelling = false;
         }
     }
 
+    // One cancel for both phases: stop the walk (a no-op if it already finished) and ask whoever owns
+    // the finalising sweep to stop too. The owning plugin closes the phase out with its completion
+    // event, which clears IsCancelling.
     private void CancelScan()
     {
         IsCancelling = true;
         _coordinator.Cancel();
+        _messageBus.Publish(new CancelMediaScanPostProcessRequestedEvent());
     }
 
     private void OnScanStarted(MediaScanStartedEvent e)
@@ -251,6 +286,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             if (e.Complete)
             {
                 IsFinalising = false;
+                IsCancelling = false;
                 FinaliseLabel = string.Empty;
                 FinaliseCurrent = 0;
                 FinaliseTotal = 0;
@@ -264,16 +300,42 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         });
     }
 
-    private void RebuildPoolTabs(IEnumerable<(MediaPoolId Id, string Name)> pools)
+    // Reconcile the tabs against the current pools in place — rather than rebuilding from scratch — so
+    // re-entering the Scan tab (which re-runs InitialiseAsync on every activation) keeps each tab's
+    // accumulated found items and counts. Pools that vanished drop out, new ones slot in at their
+    // position, and a rename updates the existing tab's label.
+    private void SyncPoolTabs(IReadOnlyList<(MediaPoolId Id, string Name)> pools)
     {
-        Pools.Clear();
         var sourceLabels = _sources.Select(s => s.Label).ToList();
-        foreach (var (id, name) in pools)
+
+        foreach (var stale in Pools.Where(tab => pools.All(p => p.Id != tab.PoolId)).ToList())
         {
-            Pools.Add(new PoolScanTabViewModel(id, name, sourceLabels));
+            Pools.Remove(stale);
         }
 
-        SelectedPool = Pools.FirstOrDefault();
+        for (var i = 0; i < pools.Count; i++)
+        {
+            var (id, name) = pools[i];
+            var existing = Pools.FirstOrDefault(tab => tab.PoolId == id);
+            if (existing is null)
+            {
+                Pools.Insert(i, new PoolScanTabViewModel(id, name, sourceLabels));
+            }
+            else
+            {
+                existing.Name = name;
+                var current = Pools.IndexOf(existing);
+                if (current != i)
+                {
+                    Pools.Move(current, i);
+                }
+            }
+        }
+
+        if (SelectedPool is null || !Pools.Contains(SelectedPool))
+        {
+            SelectedPool = Pools.FirstOrDefault();
+        }
     }
 
     // Orders the scan consumers to match the plugin tab order (Shell:PluginTabOrder, by PluginName),

@@ -57,7 +57,13 @@ internal sealed class PoolScanTabViewModel : ReactiveObject
 
     public MediaPoolId PoolId { get; }
 
-    public string Name { get; }
+    // Settable so a pool rename can update the existing tab in place (the tabs are reconciled, not
+    // rebuilt, to preserve found results across re-entering the Scan tab).
+    public string Name
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     public ObservableCollection<ScannedItem> Items { get; } = [];
 
