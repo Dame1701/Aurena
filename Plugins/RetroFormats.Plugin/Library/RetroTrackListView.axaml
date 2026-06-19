@@ -87,7 +87,8 @@
             SelectedIndex="{CompiledBinding SelectedItemIndex,
                                             Mode=TwoWay}"
             behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
-            behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedItemIndex}">
+            behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedItemIndex}"
+            x:Name="TrackListBox">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />
