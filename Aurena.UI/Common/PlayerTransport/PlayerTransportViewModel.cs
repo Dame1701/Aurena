@@ -106,7 +106,8 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     // Default placeholder so the slot reads "00:00 / 00:00" (subtle, disabled colour) before any media loads,
     // rather than sitting empty. Derived from the formatter so it tracks the same format the live value uses.
-    public string? TrackPlayedDuration { get; private set; } = $"{TimeSpan.Zero.ToFormattedTime()} / {TimeSpan.Zero.ToFormattedTime()}";
+    public string? TrackPlayedDuration { get; private set; } =
+        $"{TimeSpan.Zero.ToFormattedTime(alwaysShowHours: true)} / {TimeSpan.Zero.ToFormattedTime(alwaysShowHours: true)}";
 
     public ICommand PlayPauseCommand { get; }
 
@@ -510,7 +511,8 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
     {
-        TrackPlayedDuration = $"{(duration / 100 * Math.Max(0, position)).ToFormattedTime()} / {duration.ToFormattedTime()}";
+        TrackPlayedDuration =
+            $"{(duration / 100 * Math.Max(0, position)).ToFormattedTime(alwaysShowHours: true)} / {duration.ToFormattedTime(alwaysShowHours: true)}";
 
         this.RaisePropertyChanged(nameof(TrackPlayedDuration));
     }

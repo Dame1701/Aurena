@@ -356,6 +356,11 @@
                     VerticalAlignment="Center"
                     Width="180" />
             </StackPanel>
+            <!--
+                Always formatted as "hh:mm:ss / hh:mm:ss" (see ToFormattedTime(alwaysShowHours: true)),
+                so in the mono font the readout is a constant width — it sizes to content without ever
+                shifting the volume control, and grows correctly for hour-plus tracks.
+            -->
             <TextBlock
                 Classes="duration"
                 FontFamily="{StaticResource AurenaMonoFont}"
@@ -364,8 +369,7 @@
                 IsEnabled="{CompiledBinding IsEnabled}"
                 Text="{CompiledBinding TrackPlayedDuration}"
                 TextAlignment="Right"
-                VerticalAlignment="Center"
-                Width="120" />
+                VerticalAlignment="Center" />
         </Grid>
     </Grid>
 </UserControl>
