@@ -1,0 +1,49 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── LibraryEmptyState ───────────────────────────────────────────────────────  -->
+    <!--
+        Shared empty page for the media library tabs. Resolves to one of two EmptyStates:
+        a "no media pool" prompt (with an Open Media Pools button) when no pool exists, or
+        a per-tab "no content yet" prompt (with an optional scan button) when a pool exists
+        but the library is empty. Collapses entirely once content arrives.
+    -->
+    <Style Selector="common|LibraryEmptyState">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:LibraryEmptyState">
+                <Panel>
+                    <!--  No media pool: the prerequisite for any content.  -->
+                    <common:EmptyState
+                        Description="Create a media pool so Aurena knows where to find your music."
+                        Heading="No media pools"
+                        Icon="{icons:Phosphor Database}"
+                        IsVisible="{TemplateBinding ShowNoPoolState}">
+                        <Button
+                            Classes="Primary"
+                            Command="{TemplateBinding OpenMediaPoolsCommand}"
+                            Content="Open Media Pools"
+                            HorizontalAlignment="Center" />
+                    </common:EmptyState>
+
+                    <!--  Pool exists but the library is empty: invite a scan (where applicable).  -->
+                    <common:EmptyState
+                        Description="{TemplateBinding ContentDescription}"
+                        Heading="{TemplateBinding ContentHeading}"
+                        Icon="{TemplateBinding ContentIcon}"
+                        IsVisible="{TemplateBinding ShowContentState}">
+                        <Button
+                            Classes="Primary"
+                            Command="{TemplateBinding ScanCommand}"
+                            Content="{TemplateBinding ScanButtonText}"
+                            HorizontalAlignment="Center"
+                            IsVisible="{TemplateBinding ShowScanButton}" />
+                    </common:EmptyState>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

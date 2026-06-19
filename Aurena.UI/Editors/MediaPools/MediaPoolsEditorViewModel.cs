@@ -3,14 +3,17 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Concurrency;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 using Serilog;
 using IconPacks.Avalonia.PhosphorIcons;
 
@@ -19,6 +22,7 @@ namespace Aurena.UI.Editors;
 public class MediaPoolsEditorViewModel : EditorViewModel
 {
     private readonly IMediaPoolService _mediaPoolService;
+    private readonly ObservableAsPropertyHelper<bool> _showPathWarning;
     private CancellationTokenSource? _validationCts;
 
     public MediaPoolsEditorViewModel(IMediaPoolService mediaPoolService)
@@ -27,11 +31,33 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
         Pools = [];
 
+        // Save is only possible once the pool has a name and a path that actually resolves to an
+        // existing directory — the user can't persist (or "Add" into existence) a broken pool.
+        var canSave = this.WhenAnyValue(
+            x => x.EditName,
+            x => x.IsEditPathValid,
+            (name, pathValid) => !string.IsNullOrWhiteSpace(name) && pathValid);
+
         AddCommand = ReactiveCommand.CreateFromTask(AddPoolAsync);
-        SaveCommand = ReactiveCommand.CreateFromTask(SavePoolAsync);
+        SaveCommand = ReactiveCommand.CreateFromTask(SavePoolAsync, canSave);
         DeleteCommand = ReactiveCommand.CreateFromTask(DeletePoolAsync);
 
         BrowseCommand = ReactiveCommand.CreateFromTask(() => BrowseRequestedAsync?.Invoke() ?? Task.CompletedTask);
+
+        // Live-validate the edited path off the UI thread (Directory.Exists can block on network
+        // shares) and surface a warning only once the user has actually typed/picked a path.
+        this.WhenAnyValue(x => x.EditRootPath)
+            .Throttle(TimeSpan.FromMilliseconds(300), Scheduler.Default)
+            .Select(path => !string.IsNullOrWhiteSpace(path) && Directory.Exists(path.Trim()))
+            .ObserveOn(AvaloniaScheduler.Instance)
+            .Subscribe(valid => IsEditPathValid = valid);
+
+        _showPathWarning = this.WhenAnyValue(
+                x => x.IsEditing,
+                x => x.EditRootPath,
+                x => x.IsEditPathValid,
+                (editing, path, valid) => editing && !string.IsNullOrWhiteSpace(path) && !valid)
+            .ToProperty(this, x => x.ShowPathWarning);
 
         this.WhenActivated(disposables =>
         {
@@ -103,6 +129,16 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    // Whether the currently edited path resolves to an existing, accessible directory.
+    public bool IsEditPathValid
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    // Drives the inline "folder not found" hint: only when a path has been entered and is invalid.
+    public bool ShowPathWarning => _showPathWarning.Value;
+
     public ICommand AddCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand DeleteCommand { get; }
@@ -151,53 +187,68 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
     private async Task AddPoolAsync()
     {
-        var added = ToItem(await _mediaPoolService.AddAsync("New Pool", string.Empty, Pools.Count == 0));
-        Pools.Add(added);
-        SortPools();
-        SelectedPool = added;
+        // A new pool starts life as an in-memory draft — nothing is persisted until Save validates
+        // the path, so the library can never end up gated on a pool that points nowhere. Reuse an
+        // existing draft rather than stacking up several if Add is clicked repeatedly.
+        var draft = Pools.FirstOrDefault(p => p.IsNew);
+        if (draft is null)
+        {
+            draft = new MediaPoolItem
+            {
+                Id = MediaPoolId.Generate(),
+                Name = "New Pool",
+                RootPath = string.Empty,
+                IsDefault = Pools.Count == 0,
+                IsPathValid = false,
+                IsNew = true
+            };
+            Pools.Add(draft);
+            SortPools();
+        }
+
+        SelectedPool = draft;
+
+        // A pool with no path is useless, so open the folder picker straight away to nudge the
+        // user into choosing one (it fills EditRootPath; they still review and Save as usual).
+        if (BrowseRequestedAsync is not null)
+        {
+            await BrowseRequestedAsync.Invoke();
+        }
     }
 
     private async Task SavePoolAsync()
     {
-        if (SelectedPool is null)
+        // Backstop only: SaveCommand's canExecute already requires a name and a resolving path, so
+        // this guards against the path vanishing between validation and the click.
+        if (SelectedPool is null || string.IsNullOrWhiteSpace(EditName) || !Directory.Exists(EditRootPath.Trim()))
         {
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(EditName))
-        {
-            if (ValidationFailedAsync != null)
-            {
-                await ValidationFailedAsync("Please enter a name for the media pool.");
-            }
+        var name = EditName.Trim();
+        var path = EditRootPath.Trim();
 
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(EditRootPath) || !Directory.Exists(EditRootPath))
-        {
-            if (ValidationFailedAsync != null)
-            {
-                await ValidationFailedAsync(
-                    $"The path '{EditRootPath}' does not exist or is not accessible.\n\nPlease enter a valid directory path.");
-            }
-
-            return;
-        }
-
-        SelectedPool.Name = EditName;
-        SelectedPool.RootPath = EditRootPath;
-        SelectedPool.IsDefault = EditIsDefault;
-
-        var savedId = SelectedPool.Id;
-
-        await _mediaPoolService.UpdateAsync(ToModel(SelectedPool));
+        // A draft is inserted here for the first time; an existing pool is updated in place. Either
+        // way the service publishes MediaPoolsChangedEvent, so the library tabs re-gate live.
+        var savedId = SelectedPool.IsNew
+            ? (await _mediaPoolService.AddAsync(name, path, EditIsDefault)).Id
+            : await UpdateSelectedPoolAsync(name, path);
 
         var pools = await _mediaPoolService.GetAllAsync();
         Pools.ReplaceWith(pools.Select(ToItem));
 
         SelectedPool = Pools.FirstOrDefault(p => p.Id == savedId);
         StartPathValidation();
+    }
+
+    private async Task<MediaPoolId> UpdateSelectedPoolAsync(string name, string path)
+    {
+        SelectedPool!.Name = name;
+        SelectedPool.RootPath = path;
+        SelectedPool.IsDefault = EditIsDefault;
+
+        await _mediaPoolService.UpdateAsync(ToModel(SelectedPool));
+        return SelectedPool.Id;
     }
 
     private async Task DeletePoolAsync()
@@ -207,7 +258,16 @@ public class MediaPoolsEditorViewModel : EditorViewModel
             return;
         }
 
-        if (Pools.Count <= 1)
+        // Deleting an unsaved draft is just cancelling the add — drop it locally, nothing to remove
+        // from the store, and the "keep at least one pool" rule doesn't apply.
+        if (SelectedPool.IsNew)
+        {
+            Pools.Remove(SelectedPool);
+            SelectedPool = Pools.FirstOrDefault();
+            return;
+        }
+
+        if (Pools.Count(p => !p.IsNew) <= 1)
         {
             if (ValidationFailedAsync != null)
             {

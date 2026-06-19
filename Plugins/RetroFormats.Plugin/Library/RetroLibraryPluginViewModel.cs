@@ -4,6 +4,7 @@
 
 using System.Collections;
 using System.Reactive;
+using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
@@ -27,6 +28,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
         _collections;
     private readonly RetroCollectionLoader _collectionLoader;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroSearchResultsViewModel _searchResults;
     private readonly RetroFormatsSettings _settings;
@@ -40,10 +42,12 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         RetroTrackListViewModel trackListViewModel,
         RetroSearchResultsViewModel searchResults,
         RetroFormatsSettings settings,
+        IMediaPoolService mediaPoolService,
         IDispatcher dispatcher)
     {
         _messageBus = messageBus;
         _collectionLoader = collectionLoader;
+        _mediaPoolService = mediaPoolService;
         _settings = settings;
         _trackListViewModel = trackListViewModel;
         _searchResults = searchResults;
@@ -66,9 +70,19 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<RetroLibraryLoadedEvent>(_ => RequestCollections());
 
         _messageBus.Subscribe<RetroSettingsChangedEvent>(OnSettingsChanged);
+        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
 
         ShowScannerCommand = ReactiveCommand.Create(() => { ShowScanner = true; });
         BackCommand = ReactiveCommand.Create(() => { ShowScanner = false; });
+        // Empty-state shortcut: open the scanner and kick the scan off in one click, so the user
+        // doesn't have to find and press Start inside the scanner panel.
+        StartScanCommand = ReactiveCommand.Create(() =>
+        {
+            ShowScanner = true;
+            ScanViewModel.StartScanCommand.Execute().Subscribe();
+        });
+        OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
+            _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
     }
 
     public RetroScanViewModel ScanViewModel { get; }
@@ -90,8 +104,18 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 
     public string CollectionCountLabel => $"{CollectionCount} Collection{(CollectionCount == 1 ? string.Empty : "s")}";
 
+    // Drives the empty page: without a media pool the tab points the user at the Media Pools
+    // editor instead of inviting a (futile) scan.
+    public bool HasMediaPool
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public ReactiveCommand<Unit, Unit> ShowScannerCommand { get; }
     public ReactiveCommand<Unit, Unit> BackCommand { get; }
+    public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
+    public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Cpu;
     public override string FriendlyName => "Retro Modules";
@@ -110,10 +134,16 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.RetroMediaLibraryId));
     }
 
-    protected override Task InitialiseAsync()
+    protected override async Task InitialiseAsync()
     {
+        await RefreshHasMediaPoolAsync();
         RequestCollections();
-        return Task.CompletedTask;
+    }
+
+    private async Task RefreshHasMediaPoolAsync()
+    {
+        var pools = await _mediaPoolService.GetAllAsync();
+        await _dispatcher.InvokeAsync(() => HasMediaPool = pools.Count > 0);
     }
 
     private void RequestCollections()

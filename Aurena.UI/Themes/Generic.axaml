@@ -8,6 +8,7 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/SettingRow.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/MessageDialogContent.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/EmptyState.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/LibraryEmptyState.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/CollectionGrid.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/CollectionTile.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/CollectionHeader.axaml" />
