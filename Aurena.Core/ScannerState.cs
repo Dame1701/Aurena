@@ -8,6 +8,5 @@ public enum ScannerState
 {
     LoadingAlbumsFromDb = 1,
     ScanningMusic = 2,
-    Stopping = 4,
     Idle = 5
 }

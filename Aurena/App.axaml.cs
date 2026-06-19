@@ -28,6 +28,7 @@ using Aurena.Themes;
 using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.Editors;
+using Aurena.UI.Extensions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -212,6 +213,7 @@ public class App : Application
                     Log.Logger.Debug("Scanning plugins from '{Path}'", pluginsPath);
 
                     DataTemplates.RegisterPlaylistTemplates();
+                    DataTemplates.RegisterTemplate(typeof(Hosts.Scan.ScanHubViewModel), typeof(Hosts.Scan.ScanHubView));
 
                     await PluginManager.ScanAndRegister(
                         pluginsPath,

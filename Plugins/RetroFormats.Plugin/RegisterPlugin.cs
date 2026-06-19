@@ -62,7 +62,6 @@ public class RegisterPlugin : IPluginRegistration
 
         services.AddSingleton<RetroCollectionLoader>();
 
-        services.AddSingleton<RetroScanViewModel>();
         services.AddSingleton<RetroTrackListViewModel>();
         services.AddSingleton<RetroSearchResultsViewModel>();
         services.AddSingleton<RetroLibraryPluginViewModel>();
@@ -71,6 +70,7 @@ public class RegisterPlugin : IPluginRegistration
         services.AddSingleton<RetroMediaLibrary>();
         services.AddHostedService<RetroMediaLibrary>(sp => sp.GetRequiredService<RetroMediaLibrary>());
         services.AddSingleton<ISearchIndexRebuilder>(sp => sp.GetRequiredService<RetroMediaLibrary>());
+        services.AddSingleton<IMediaScanConsumer>(sp => sp.GetRequiredService<RetroMediaLibrary>());
 
         services.AddSingleton<RetroSettingsEditorViewModel>(sp =>
             new RetroSettingsEditorViewModel(
@@ -82,7 +82,6 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(RetroLibraryPluginViewModel), typeof(RetroLibraryView));
-        globalDataTemplates.RegisterTemplate(typeof(RetroScanViewModel), typeof(RetroScanView));
         globalDataTemplates.RegisterTemplate(typeof(RetroTrackListViewModel), typeof(RetroTrackListView));
         globalDataTemplates.RegisterTemplate(typeof(RetroSearchResultsViewModel), typeof(RetroSearchResultsView));
         globalDataTemplates.RegisterTemplate(typeof(RetroSettingsEditorViewModel), typeof(RetroSettingsEditorView));

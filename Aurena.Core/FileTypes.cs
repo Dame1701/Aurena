@@ -12,6 +12,14 @@ public static class FileTypes
     public const string ArtworkStoreName = ".artwork";
     public const string MetadataStoreName = ".metadata";
 
+    // The music file extensions (lower-case, no leading dot) the album library recognises. Exposed as
+    // the album scanner's file-type filter for the scan coordinator, and the single source of truth
+    // behind IsMusicFile.
+    public static readonly IReadOnlySet<string> MusicExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "mp3", "ogg", "wav", "mp4", "m4a", "aac", "flac", "wma", "opus"
+    };
+
     public static string GetArtworkStorePath(string poolRootPath, AlbumId albumId)
     {
         return Path.Combine(poolRootPath, ArtworkStoreName, $"{albumId}.jpg");
@@ -19,16 +27,7 @@ public static class FileTypes
 
     public static bool IsMusicFile(string filePath)
     {
-        var fi = new FileInfo(filePath);
-        return fi.Extension.Equals(".mp3", StringComparison.CurrentCultureIgnoreCase) ||
-               fi.Extension.Equals(".ogg", StringComparison.CurrentCultureIgnoreCase) ||
-               fi.Extension.Equals(".wav", StringComparison.CurrentCultureIgnoreCase) ||
-               fi.Extension.Equals(".mp4", StringComparison.CurrentCultureIgnoreCase) ||
-               fi.Extension.Equals(".m4a", StringComparison.CurrentCultureIgnoreCase) ||
-               fi.Extension.Equals(".aac", StringComparison.CurrentCultureIgnoreCase) ||
-               fi.Extension.Equals(".flac", StringComparison.CurrentCultureIgnoreCase) ||
-               fi.Extension.Equals(".wma", StringComparison.CurrentCultureIgnoreCase) ||
-               fi.Extension.Equals(".opus", StringComparison.CurrentCultureIgnoreCase);
+        return MusicExtensions.Contains(Path.GetExtension(filePath).TrimStart('.'));
     }
 
     public static bool IsArtworkFile(string filePath)

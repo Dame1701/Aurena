@@ -58,6 +58,7 @@
         <entry key="Aurena.UI/Editors/Settings/VuMeterSettingsView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena.UI/Editors/Themes/AccentColourSettingsView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena.UI/Editors/Themes/ThemesEditorView.axaml" value="Aurena/Aurena.csproj" />
+        <entry key="Aurena.UI/Themes/Controls/MediaScanPanel.axaml" value="Plugins/Album.Plugin.Tests/Album.Plugin.Tests.csproj" />
         <entry key="Aurena.UI/Themes/Generic.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena.Views/Common/Album/AlbumView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena.Views/Common/AlbumView.axaml" value="Aurena/Aurena.csproj" />
@@ -99,6 +100,7 @@
         <entry key="Aurena/EditorsHostView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena/Hosts/EditorsHostView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena/Hosts/MediaPluginsHostView.axaml" value="Aurena/Aurena.csproj" />
+        <entry key="Aurena/Hosts/Scan/ScanHubView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena/MainWindowView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena/Playlists/PlaylistView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena/SplashWindow.axaml" value="Aurena/Aurena.csproj" />
