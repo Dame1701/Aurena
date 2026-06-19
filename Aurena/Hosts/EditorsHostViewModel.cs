@@ -11,6 +11,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
+using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
@@ -24,12 +25,16 @@ public class EditorsHostViewModel : ReactiveObject
     private readonly ObservableAsPropertyHelper<double> _selectedEditorMinWidth;
     private readonly ObservableAsPropertyHelper<bool> _selectedEditorResizable;
 
+    private readonly IDispatcher _dispatcher;
+
     public EditorsHostViewModel(
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
+        IDispatcher dispatcher,
         IEnumerable<EditorViewModel> editors)
     {
         _messageBus = messageBus;
+        _dispatcher = dispatcher;
 
         CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
 
@@ -51,6 +56,11 @@ public class EditorsHostViewModel : ReactiveObject
 
         AvailableEditors = SetupEditors(editors.ToList(), configuration["Shell:EditorTabOrder"]);
         SelectEditor(AvailableEditors.FirstOrDefault());
+
+        // Plugins (e.g. an empty library tab) can ask the host to surface a specific editor so
+        // the user can act on it — bus handlers run off the UI thread, so marshal the selection.
+        _messageBus.Subscribe<OpenEditorRequestedEvent>(e =>
+            _dispatcher.Post(() => OpenEditorByName(e.EditorName)));
     }
 
     public EditorViewModel? SelectedEditor
@@ -87,6 +97,15 @@ public class EditorsHostViewModel : ReactiveObject
         if (IsCollapsed)
         {
             IsCollapsed = false;
+        }
+    }
+
+    private void OpenEditorByName(string editorName)
+    {
+        var editor = AvailableEditors.FirstOrDefault(e => e.EditorName == editorName);
+        if (editor is not null)
+        {
+            ChangeSelectedEditor(editor);
         }
     }
 

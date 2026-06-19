@@ -179,6 +179,23 @@
                                 </ToolTip.Tip>
                             </Button>
                         </Grid>
+
+                        <!--  Inline path validity hint: Save stays disabled until this clears.  -->
+                        <StackPanel
+                            IsVisible="{CompiledBinding ShowPathWarning}"
+                            Orientation="Horizontal"
+                            Spacing="6">
+                            <common:AppIcon
+                                Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                                Kind="{icons:Phosphor WarningCircle}"
+                                Size="Small"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                FontSize="{StaticResource DescriptionFontSize}"
+                                Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                                Text="This folder doesn't exist or isn't accessible."
+                                VerticalAlignment="Center" />
+                        </StackPanel>
                     </StackPanel>
 
                 </StackPanel>

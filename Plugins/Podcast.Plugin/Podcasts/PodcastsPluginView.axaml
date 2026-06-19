@@ -17,12 +17,11 @@
     </UserControl.Resources>
 
     <Panel>
-        <!--  No-pool gate: podcasts must download into a media pool  -->
-        <common:EmptyState
-            Description="Podcasts download into a media pool. Create at least one media pool in Settings before subscribing to podcasts."
-            Heading="No media pool"
-            Icon="{icons:Phosphor Database}"
-            IsVisible="{CompiledBinding !HasMediaPool}" />
+        <!--  No-pool gate: podcasts must download into a media pool. Once a pool exists the
+              shared empty state collapses (no scan invitation for podcasts).  -->
+        <common:LibraryEmptyState
+            HasMediaPool="{CompiledBinding HasMediaPool}"
+            OpenMediaPoolsCommand="{CompiledBinding OpenMediaPoolsCommand}" />
 
         <Grid IsVisible="{CompiledBinding HasMediaPool}" RowDefinitions="*,Auto">
             <common:CollectionGrid
