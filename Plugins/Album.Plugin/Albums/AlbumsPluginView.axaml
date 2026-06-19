@@ -109,10 +109,10 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            <!--  Centre column: scan/operation status, with the album count overlaid on top.  -->
+            <!--  Centre column: operation status, with the album count overlaid on top. The artwork
+                  sweep's progress / cancel live on the Scan tab now, not here.  -->
             <Grid Grid.Column="1">
                 <TextBlock
-                    IsVisible="{CompiledBinding !IsArtworkScanning}"
                     Opacity="{CompiledBinding ShowOperationInfoMessage,
                                               Converter={StaticResource BooleanToOpacityConverter}}"
                     Text="{CompiledBinding OperationInfo}"
@@ -124,44 +124,6 @@
                         </Transitions>
                     </TextBlock.Transitions>
                 </TextBlock>
-                <StackPanel
-                    IsVisible="{CompiledBinding IsArtworkScanning}"
-                    Orientation="Vertical"
-                    VerticalAlignment="Center">
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,3">
-                        <TextBlock
-                            Grid.Column="0"
-                            Text="{CompiledBinding ArtworkCurrentLabel}"
-                            TextTrimming="CharacterEllipsis" />
-                        <TextBlock
-                            Grid.Column="1"
-                            Margin="8,0,0,0"
-                            Text="{CompiledBinding ArtworkProgressText}" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <ProgressBar
-                            Grid.Column="0"
-                            Maximum="{CompiledBinding ArtworkTotal}"
-                            Minimum="0"
-                            Value="{CompiledBinding ArtworkCurrent}"
-                            VerticalAlignment="Center" />
-                        <Button
-                            Background="Transparent"
-                            Command="{CompiledBinding CancelArtworkScanCommand}"
-                            Grid.Column="1"
-                            Height="25"
-                            Margin="6,0,0,0"
-                            Padding="0"
-                            Width="25">
-                            <ToolTip.Tip>
-                                <TextBlock Text="Cancel artwork retrieval" />
-                            </ToolTip.Tip>
-                            <common:AppIcon
-                                Kind="{icons:Phosphor XCircle}"
-                                Size="Medium" />
-                        </Button>
-                    </Grid>
-                </StackPanel>
             </Grid>
             <TextBlock
                 Grid.Column="0"

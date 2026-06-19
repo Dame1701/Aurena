@@ -138,6 +138,45 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         Assert.Equal(0, album.ConsumeCalls);
     }
 
+    [Fact]
+    public async Task UnreadablePoolRoot_IsRecordedOnce_AndDoesNotAbortOtherPools()
+    {
+        // POSIX permission bits drive this simulation of a protected folder (e.g. the macOS Music
+        // library); Windows ACLs behave differently, so skip there.
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        // Arrange — a readable pool with a claimed file, plus one whose root we lock so both the count
+        // pass and the walk hit "access denied". The blocked pool is listed first to prove it doesn't
+        // abort the run before the readable pool is reached.
+        var blocked = PoolWith(("D", "hidden.flac"));
+        var readable = PoolWith(("D", "a.flac"));
+        File.SetUnixFileMode(blocked.RootPath, UnixFileMode.None);
+        _mediaPool.GetAllAsync().Returns([blocked, readable]);
+
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, ["flac"]);
+
+        try
+        {
+            // Act
+            var errors = await CreateCoordinator(album).ScanAsync();
+
+            // Assert — the blocked root is reported exactly once (the count pass and the walk both hit
+            // it, de-duped to a single line), and the readable pool was still fully scanned.
+            Assert.Single(errors);
+            Assert.Contains(blocked.RootPath, errors[0]);
+            Assert.Equal(["a.flac"], album.ConsumedFiles.Select(Path.GetFileName));
+        }
+        finally
+        {
+            // Restore access so the temp tree can be deleted in Dispose.
+            File.SetUnixFileMode(blocked.RootPath,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
     // A scriptable consumer that records how the coordinator fed it.
     private sealed class FakeConsumer(MediaLibraryId id, ScanMode mode, params string[] extensions)
         : IMediaScanConsumer

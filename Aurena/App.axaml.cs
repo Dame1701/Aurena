@@ -507,4 +507,34 @@ public class App : Application
             _ => LogEventLevel.Debug
         };
     }
+
+    // Single live About window, shown non-modally over the main window. Reused (re-activated) on a
+    // second click rather than spawning a duplicate, and cleared on close so it can reopen.
+    private AboutWindow? _aboutWindow;
+
+    private void OnAboutClicked(object? sender, EventArgs e)
+    {
+        if (_aboutWindow is not null)
+        {
+            _aboutWindow.Activate();
+            return;
+        }
+
+        _aboutWindow = new AboutWindow();
+        _aboutWindow.Closed += (_, _) => _aboutWindow = null;
+
+        if ((ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow is { } owner)
+        {
+            _aboutWindow.Show(owner);
+        }
+        else
+        {
+            _aboutWindow.Show();
+        }
+    }
+
+    private void OnQuitClicked(object? sender, EventArgs e)
+    {
+        (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+    }
 }

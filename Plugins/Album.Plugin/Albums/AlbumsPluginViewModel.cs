@@ -150,8 +150,10 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
         ScanArtworkCommand = ReactiveCommand.Create(StartArtworkScan,
             this.WhenAnyValue(x => x.IsArtworkScanning, s => !s));
-        CancelArtworkScanCommand = ReactiveCommand.Create(CancelArtworkScan,
-            this.WhenAnyValue(x => x.IsArtworkScanning));
+
+        // The artwork sweep's progress and cancel live on the Scan tab now; cancelling there reaches
+        // this plugin (the phase's owner) via the shared command.
+        _messageBus.Subscribe<CancelMediaScanPostProcessRequestedEvent>(_ => CancelArtworkScan());
 
         _albums.CollectionChanged += (_, _) =>
         {
@@ -186,38 +188,15 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     public IReadOnlyList<LibraryScanActionViewModel> ScanActions { get; }
 
+    // The artwork sweep's progress now surfaces on the Scan tab (via MediaScanPostProcessProgressEvent);
+    // this flag stays local only to gate the "Scan Artwork" button while a sweep is running.
     public bool IsArtworkScanning
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public int ArtworkCurrent
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public int ArtworkTotal
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public string ArtworkCurrentLabel
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
-
-    public string ArtworkProgressText
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
-
     public ReactiveCommand<Unit, Unit> ScanArtworkCommand { get; }
-    public ReactiveCommand<Unit, Unit> CancelArtworkScanCommand { get; }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.VinylRecord;
 
@@ -419,21 +398,11 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _artworkCts = new CancellationTokenSource();
         await _dispatcher.InvokeAsync(() => IsArtworkScanning = true);
 
+        // Report artwork progress to the scan hub, which owns the progress UI for the finalising phase
+        // regardless of which tab is open.
         var progress = new Progress<ArtworkScanProgress>(p =>
-        {
-            _dispatcher.Post(() =>
-            {
-                ArtworkCurrent = p.Current;
-                ArtworkTotal = p.Total;
-                ArtworkCurrentLabel = $"{p.Artist} — {p.AlbumName}";
-                ArtworkProgressText = $"{p.Current} of {p.Total}";
-            });
-
-            // Mirror artwork progress to the scan hub so a post-scan sweep shows as a finalising phase
-            // there, independent of which tab is open.
             _messageBus.Publish(new MediaScanPostProcessProgressEvent(
-                $"Downloading artwork — {p.Artist} — {p.AlbumName}", p.Current, p.Total, false));
-        });
+                $"Downloading artwork — {p.Artist} — {p.AlbumName}", p.Current, p.Total, false)));
 
         try
         {
@@ -448,14 +417,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         }
         finally
         {
-            await _dispatcher.InvokeAsync(() =>
-            {
-                IsArtworkScanning = false;
-                ArtworkCurrentLabel = string.Empty;
-                ArtworkProgressText = string.Empty;
-                ArtworkCurrent = 0;
-                ArtworkTotal = 0;
-            });
+            await _dispatcher.InvokeAsync(() => IsArtworkScanning = false);
             _artworkCts = null;
 
             // Close out the hub's finalising phase whatever the outcome (success, cancel, error).
