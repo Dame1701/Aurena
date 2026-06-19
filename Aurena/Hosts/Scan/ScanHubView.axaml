@@ -1,0 +1,152 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Aurena.Hosts.Scan.ScanHubView"
+    x:DataType="scan:ScanHubViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:scan="using:Aurena.Hosts.Scan"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Margin="10,10,10,0" RowDefinitions="*,Auto">
+
+        <!--  No media pools: point the user at the Media Pools editor (a scan would be futile).  -->
+        <common:LibraryEmptyState
+            Grid.Row="0"
+            HasMediaPool="{CompiledBinding HasMediaPool}"
+            OpenMediaPoolsCommand="{CompiledBinding OpenMediaPoolsCommand}" />
+
+        <!--  One tab per media pool; each reuses the shared scan panel. The scan-wide state (progress,
+              start/cancel) binds to this view-model via the TabControl, so it reads the same on every
+              tab — only the found-list differs per pool.  -->
+        <TabControl
+            Grid.Row="0"
+            IsVisible="{CompiledBinding HasMediaPool}"
+            ItemsSource="{CompiledBinding Pools}"
+            SelectedItem="{CompiledBinding SelectedPool}">
+            <TabControl.ItemTemplate>
+                <DataTemplate x:DataType="scan:PoolScanTabViewModel">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{CompiledBinding Name}" VerticalAlignment="Center" />
+                        <Border
+                            Background="{DynamicResource IconBarBackgroundBrush}"
+                            CornerRadius="8"
+                            IsVisible="{CompiledBinding HasResults}"
+                            Padding="6,1"
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                Classes="subtle"
+                                FontSize="{StaticResource Caption11}"
+                                Text="{CompiledBinding FoundCount}" />
+                        </Border>
+                    </StackPanel>
+                </DataTemplate>
+            </TabControl.ItemTemplate>
+            <TabControl.ContentTemplate>
+                <DataTemplate x:DataType="scan:PoolScanTabViewModel">
+                    <common:MediaScanPanel
+                        CancelCommand="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).CancelScanCommand}"
+                        ErrorMessage="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).ErrorMessage}"
+                        HasResults="{CompiledBinding HasResults}"
+                        IsCancelling="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).IsCancelling}"
+                        IsScanning="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).IsScanning}"
+                        Processed="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).Processed}"
+                        ResultsSource="{CompiledBinding Items}"
+                        ScanTooltip="Scan every media pool for new and changed media"
+                        StartCommand="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).StartScanCommand}"
+                        SummarySource="{CompiledBinding SourceCounts}"
+                        Total="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).Total}">
+
+                        <common:MediaScanPanel.SummaryItemTemplate>
+                            <DataTemplate x:DataType="scan:PoolSourceCount">
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock
+                                        FontSize="{StaticResource Caption11}"
+                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                        Text="{CompiledBinding Label}"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        FontFamily="{DynamicResource AurenaMonoFont}"
+                                        FontSize="{StaticResource Caption11}"
+                                        Text="{CompiledBinding Count}"
+                                        VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </common:MediaScanPanel.SummaryItemTemplate>
+
+                        <common:MediaScanPanel.ResultsHeader>
+                            <Grid ColumnDefinitions="70,1*,2*,1.5*,2*">
+                                <TextBlock Classes="column-header" Grid.Column="1" Margin="0,0,8,0" Text="Source" />
+                                <TextBlock Classes="column-header" Grid.Column="2" Margin="0,0,8,0" Text="Name" />
+                                <TextBlock Classes="column-header" Grid.Column="3" Margin="0,0,8,0" Text="Details" />
+                                <TextBlock Classes="column-header" Grid.Column="4" Text="Path" />
+                            </Grid>
+                        </common:MediaScanPanel.ResultsHeader>
+
+                        <common:MediaScanPanel.ItemTemplate>
+                            <DataTemplate x:DataType="scan:ScannedItem">
+                                <Panel>
+                                    <Rectangle Fill="{DynamicResource AurenaTrackRowAlternateBrush}" IsVisible="{CompiledBinding IsAlternate}" />
+                                    <Grid ColumnDefinitions="70,1*,2*,1.5*,2*" Margin="4,7" VerticalAlignment="Center">
+                                        <common:MediaScanStatusBadge
+                                            Grid.Column="0"
+                                            HorizontalAlignment="Left"
+                                            Status="{CompiledBinding Status}" />
+                                        <TextBlock
+                                            Classes="subtle"
+                                            FontSize="{StaticResource CaptionFontSize}"
+                                            Grid.Column="1"
+                                            Margin="0,0,8,0"
+                                            Text="{CompiledBinding Source}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            FontSize="{StaticResource CaptionFontSize}"
+                                            Foreground="{DynamicResource SemiColorPrimary}"
+                                            Grid.Column="2"
+                                            Margin="0,0,8,0"
+                                            Text="{CompiledBinding Name}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            FontSize="{StaticResource CaptionFontSize}"
+                                            Foreground="{DynamicResource SemiColorPrimary}"
+                                            Grid.Column="3"
+                                            Margin="0,0,8,0"
+                                            Text="{CompiledBinding Subtitle}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            FontSize="{StaticResource CaptionFontSize}"
+                                            Foreground="{DynamicResource SemiColorPrimary}"
+                                            Grid.Column="4"
+                                            Text="{CompiledBinding RelativePath}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </Panel>
+                            </DataTemplate>
+                        </common:MediaScanPanel.ItemTemplate>
+                    </common:MediaScanPanel>
+                </DataTemplate>
+            </TabControl.ContentTemplate>
+        </TabControl>
+
+        <!--  Post-scan finalising phase (e.g. album artwork download), shown below the tabs.  -->
+        <Border
+            Background="{DynamicResource IconBarBackgroundBrush}"
+            CornerRadius="4"
+            Grid.Row="1"
+            IsVisible="{CompiledBinding IsFinalising}"
+            Margin="0,8,0,8"
+            Padding="10,6">
+            <StackPanel Orientation="Vertical" Spacing="3">
+                <TextBlock Classes="subtle" Text="{CompiledBinding FinaliseLabel}" TextTrimming="CharacterEllipsis" />
+                <ProgressBar
+                    Foreground="{DynamicResource SemiColorPrimary}"
+                    Maximum="{CompiledBinding FinaliseTotal}"
+                    Minimum="0"
+                    Value="{CompiledBinding FinaliseCurrent}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

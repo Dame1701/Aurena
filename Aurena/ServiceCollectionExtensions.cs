@@ -4,7 +4,9 @@
 
 using Aurena.Appliance;
 using Aurena.Core.Remote;
+using Aurena.Hosts.Scan;
 using Aurena.Themes;
+using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.Editors;
 using Avalonia.Threading;
@@ -47,5 +49,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<WifiSettingsViewModel>();
         services.AddSingleton<AudioOutputViewModel>();
         services.AddSingleton<ApplianceControlsViewModel>();
+
+        // The unified Scan tab: a host-owned MediaPluginViewModel (so it appears as a top-level tab)
+        // that drives every plugin's scan through one shared directory walk.
+        services.AddSingleton<MediaScanCoordinator>();
+        services.AddSingleton<ScanHubViewModel>();
+        services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<ScanHubViewModel>());
     }
 }

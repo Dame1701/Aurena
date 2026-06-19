@@ -19,17 +19,20 @@ using Aurena.Core.Models;
 using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
+using Aurena.UI;
+using Aurena.UI.Icons;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using IconPacks.Avalonia.PhosphorIcons;
 using Models = Album.Plugin.Data.Models;
 using TrackSearchResult = Album.Plugin.Search.TrackSearchResult;
 
 namespace Album.Plugin.Albums;
 
-internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder
+internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder, IMediaScanConsumer
 {
     // Albums stream into the grid in batches; each batch is one UI-thread post + one ItemsRepeater
     // update, so a tiny batch means thousands of posts at large library sizes. Kept large enough to
@@ -46,10 +49,23 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly IAlbumTagWriter _tagWriter;
-    private CancellationTokenSource _scanCts = new();
     private volatile bool _isRebuilding;
     private volatile SortPreferences _sortPreferences;
     private volatile ScannerState _state = ScannerState.Idle;
+
+    // Per-scan session state, held between BeginScanAsync and CompleteScanAsync. The scan coordinator
+    // runs one scan at a time, so a single set of fields is safe (no concurrent scans).
+    private IServiceScope? _scanScope;
+    private IAlbumRepository? _scanRepository;
+    private IUnitOfWork<AlbumContext>? _scanUnitOfWork;
+    private List<Models.Album> _scanNewAlbums = [];
+    private List<string> _scanErrors = [];
+    private int _scanItemsChanged;
+    private bool _scanSkipped;
+
+    // The pools whose root exists on disk this scan — the only pools in scope for orphan pruning, so an
+    // unmounted/inaccessible pool is never mistaken for "all its albums were deleted".
+    private List<MediaPool> _scanPools = [];
 
     public AlbumMediaLibrary(
         IServiceScopeFactory serviceScopeFactory,
@@ -77,7 +93,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder
 
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
-        _messageBus.Subscribe<MediaLibraryScanItemsEvent>(ScanItems);
         _messageBus.SubscribeAsync<MediaLibrarySearchItemsEvent>(SearchItemsAsync);
 
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
@@ -88,13 +103,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder
         _messageBus.Subscribe<AlbumAddedEvent>(OnAlbumAdded);
         _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
         _messageBus.Subscribe<AlbumSortChangedEvent>(OnSortChanged);
-        _messageBus.Subscribe<CancelLibraryScanEvent>(e =>
-        {
-            if (e.Id == Id)
-            {
-                Stop();
-            }
-        });
     }
 
     public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
@@ -106,8 +114,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder
         get => _state;
         set => _state = value;
     }
-
-    public IReadOnlyList<string> Errors { get; private set; } = [];
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -133,8 +139,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder
 
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(Id));
     }
-
-    public string Label => "Music library";
 
     // Force a full re-index: wipe the persisted index, then run the same resumable build StartAsync
     // uses — which now finds every album absent and re-indexes it from the current database and current
@@ -172,7 +176,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        _scanCts.Cancel();
         return Task.CompletedTask;
     }
 
@@ -223,121 +226,196 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder
         }
     }
 
-    public void Stop()
+    // --- IMediaScanConsumer ---
+    // The album library is a ByDirectory consumer: the scan coordinator owns the single directory
+    // walk across all plugins and hands this library each directory's audio files; the library scans
+    // them into one album, commits, and reports each added/updated album back to the hub.
+
+    public ScanMode Mode => ScanMode.ByDirectory;
+
+    public IconDescriptor Icon => PackIconPhosphorIconsKind.VinylRecord;
+
+    public string Label => "Albums";
+
+    // Matches AlbumsPluginViewModel.PluginName so the Scan hub can order tallies by the tab order.
+    public string PluginName => "Albums";
+
+    public IReadOnlySet<string> FileExtensions => FileTypes.MusicExtensions;
+
+    public async Task BeginScanAsync(CancellationToken ct)
     {
-        if (State == ScannerState.Stopping || State == ScannerState.Idle)
-        {
-            return;
-        }
-
-        State = ScannerState.Stopping;
-        _scanCts.Cancel();
-    }
-
-    private void ScanItems(MediaLibraryScanItemsEvent e)
-    {
-        if (e.Id != Id)
-        {
-            return;
-        }
-
-        CancellationToken token;
         lock (_scanLock)
         {
-            if (State != ScannerState.Idle || _isRebuilding)
+            // A search-index rebuild owns the index; skip this scan rather than corrupt it. The
+            // coordinator still calls Consume/Complete, which no-op while skipped.
+            _scanSkipped = _isRebuilding;
+            if (!_scanSkipped)
             {
-                return;
+                State = ScannerState.ScanningMusic;
             }
-
-            State = ScannerState.ScanningMusic;
-            _scanCts = new CancellationTokenSource();
-            token = _scanCts.Token;
         }
 
-        var errors = new List<string>();
-
-        Task.Run(async () =>
+        if (_scanSkipped)
         {
-            try
+            return;
+        }
+
+        _scanScope = _serviceScopeFactory.CreateScope();
+        _scanRepository = _scanScope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        _scanUnitOfWork = _scanScope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
+        _scanNewAlbums = [];
+        _scanErrors = [];
+        _scanItemsChanged = 0;
+        _scanPools = (await _mediaPoolService.GetAllAsync())
+            .Where(p => Directory.Exists(p.RootPath))
+            .ToList();
+    }
+
+    public async Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
+    {
+        if (_scanSkipped || _scanRepository is null || _scanUnitOfWork is null)
+        {
+            return;
+        }
+
+        // Tick the hub's progress per file, and surface each added/updated album to the right pool
+        // tab; itemsChanged tallies them so completion can gate the artwork sweep.
+        var reporter = new ScanProgressReporter(
+            () => progress.Report(1),
+            (album, status) =>
             {
-                using var scope = _serviceScopeFactory.CreateScope();
-                var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-                var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
+                _scanItemsChanged++;
+                _messageBus.Publish(new MediaScanItemFoundEvent(
+                    Id, album.MediaPoolId, album.Name, album.Artist, album.DirectoryPath, status));
+            });
 
-                var pools = await _mediaPoolService.GetAllAsync();
+        await _scanner.ScanDirectoryFilesAsync(
+            _scanRepository, _scanUnitOfWork, unit.Pool, unit.Directory, unit.Files,
+            _scanNewAlbums, _scanErrors, reporter, ct);
+    }
 
-                if (pools.Count == 0)
-                {
-                    errors.Add("No media pools configured. Add a media pool in the Media Pools editor.");
-                    return;
-                }
+    public async Task CompleteScanAsync(CancellationToken ct)
+    {
+        if (_scanSkipped)
+        {
+            _scanSkipped = false;
+            return;
+        }
 
-                // Collect only newly-added albums so the search index receives only new entries —
-                // avoids allocating a copy of the full Albums dictionary and adding duplicate
-                // Lucene documents on rescan.
-                var newAlbums = new List<Models.Album>();
-
-                foreach (var pool in pools)
-                {
-                    if (token.IsCancellationRequested)
-                    {
-                        break;
-                    }
-
-                    if (!Directory.Exists(pool.RootPath))
-                    {
-                        errors.Add($"Media pool '{pool.Name}': directory not found at '{pool.RootPath}'");
-                        continue;
-                    }
-
-                    // Scope the catch per-pool so an inaccessible pool root (permissions, an unmounted
-                    // network share) is recorded and skipped instead of aborting the whole scan — and
-                    // never escapes to leave the scan without its completion signal.
-                    try
-                    {
-                        await _scanner.ScanDirectoryAsync(
-                            albumRepository, unitOfWork, pool, pool.RootPath, newAlbums, errors, token);
-                    }
-                    catch (Exception ex) when (ex is not OperationCanceledException)
-                    {
-                        errors.Add($"Media pool '{pool.Name}': {ex.Message}");
-                        _logger.LogError(ex, "Media scan failed for pool {PoolName}", pool.Name);
-                    }
-                }
-
-                if (errors.Count > 0)
-                {
-                    _logger.LogWarning("Scan completed with {ErrorCount} error(s)", errors.Count);
-                }
-                else
-                {
-                    _logger.LogInformation("Scan completed — {AlbumCount} new album(s) added", newAlbums.Count);
-                }
-
-                IndexAlbums(newAlbums);
-
-                if (!token.IsCancellationRequested)
-                {
-                    _messageBus.Publish(new MediaLibraryScanCompletedEvent(Id));
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+        try
+        {
+            // Prune albums/tracks no longer on disk. Only on a full, non-cancelled run — a cancelled
+            // scan never visited every directory, so pruning then would delete things it simply hadn't
+            // reached yet.
+            if (!ct.IsCancellationRequested)
             {
-                errors.Add($"Media scan failed unexpectedly: {ex.Message}");
-                _logger.LogError(ex, "Media scan failed unexpectedly");
+                await PruneOrphansAsync();
             }
-            finally
-            {
-                Errors = errors;
-                State = ScannerState.Idle;
 
-                // The completion signal (null FilePath) must fire on every exit path — success, error,
-                // or cancellation — otherwise the scan view's IsScanning never clears and the UI looks
-                // frozen with no way to cancel. Errors ride along so the view can surface them.
-                _messageBus.Publish(new MediaEngineFileScannedEvent(
-                    null, errors.Count > 0 ? errors.ToArray() : null));
+            _logger.LogInformation("Album scan completed — {AlbumCount} new album(s) added", _scanNewAlbums.Count);
+            IndexAlbums(_scanNewAlbums);
+
+            // ItemsChanged gates post-scan work (the artwork sweep) and errors ride along so the hub
+            // can surface them.
+            _messageBus.Publish(new MediaLibraryScanCompletedEvent(Id, _scanItemsChanged, [.. _scanErrors]));
+        }
+        finally
+        {
+            _scanScope?.Dispose();
+            _scanScope = null;
+            _scanRepository = null;
+            _scanUnitOfWork = null;
+            _scanNewAlbums = [];
+            _scanErrors = [];
+            _scanPools = [];
+            State = ScannerState.Idle;
+        }
+    }
+
+    // Reconciles the database against disk after a full scan: any track whose file is gone is removed,
+    // and an album left with no tracks (its folder deleted or emptied) is removed entirely. Scoped to
+    // pools whose root exists, so an unmounted pool can never be read as "everything deleted". Per-track
+    // existence (not per-directory) keeps multi-disc albums safe when only one disc is removed.
+    private async Task PruneOrphansAsync()
+    {
+        if (_scanRepository is null || _scanUnitOfWork is null || _scanPools.Count == 0)
+        {
+            return;
+        }
+
+        var poolsById = _scanPools.ToDictionary(p => p.Id);
+
+        // Read-only pass first: decide what to prune without issuing writes while the stream's reader is
+        // still open (one active reader per SQLite connection).
+        var albumsToDelete = new List<Models.Album>();
+        var staleByAlbum = new List<(AlbumId AlbumId, HashSet<string> Keep)>();
+
+        await foreach (var album in _scanRepository.GetAllAlbumsWithTracksAsyncEnumerable())
+        {
+            if (!poolsById.TryGetValue(album.MediaPoolId, out var pool))
+            {
+                // Pool not in scope this scan (unmounted, or removed from config) — leave it untouched.
+                continue;
             }
-        }, token);
+
+            var keep = album.Tracks
+                .Where(t => File.Exists(pool.ToAbsolute(t.FilePath)))
+                .Select(t => t.FilePath)
+                .ToHashSet();
+
+            if (keep.Count == album.Tracks.Count)
+            {
+                continue;
+            }
+
+            if (keep.Count == 0)
+            {
+                albumsToDelete.Add(album);
+            }
+            else
+            {
+                staleByAlbum.Add((album.Id, keep));
+            }
+        }
+
+        if (albumsToDelete.Count == 0 && staleByAlbum.Count == 0)
+        {
+            return;
+        }
+
+        var removedTrackIds = new List<TrackId>();
+        foreach (var album in albumsToDelete)
+        {
+            removedTrackIds.AddRange(await _scanRepository.DeleteAlbumAsync(album.Id));
+        }
+
+        foreach (var (albumId, keep) in staleByAlbum)
+        {
+            removedTrackIds.AddRange(await _scanRepository.RemoveStaleTracksAsync(albumId, keep));
+        }
+
+        await _scanUnitOfWork.SaveChangesAsync(CancellationToken.None);
+
+        // Keep the in-memory cache, search index and grid in step with the prune.
+        if (albumsToDelete.Count > 0)
+        {
+            _searchService.RemoveAlbumsFromSearchIndex(albumsToDelete);
+            foreach (var album in albumsToDelete)
+            {
+                Albums.TryRemove(album.Id, out _);
+                _messageBus.Publish(new AlbumRemovedEvent(album.Id));
+            }
+        }
+
+        if (removedTrackIds.Count > 0)
+        {
+            _searchService.RemoveTracksFromSearchIndex(removedTrackIds);
+            _messageBus.Publish(new TracksRemovedEvent(removedTrackIds.ToImmutableArray()));
+        }
+
+        _logger.LogInformation(
+            "Album scan pruned {AlbumCount} removed album(s) and {TrackCount} orphaned track(s)",
+            albumsToDelete.Count, removedTrackIds.Count);
     }
 
     private async Task RequestItemsAsync(MediaLibraryRequestItemsEvent e)

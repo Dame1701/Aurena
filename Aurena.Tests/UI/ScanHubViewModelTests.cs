@@ -1,0 +1,213 @@
+using Aurena.Core;
+using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using Aurena.Hosts.Scan;
+using Aurena.Testing;
+using Aurena.UI;
+using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
+using Microsoft.Extensions.Configuration;
+using NSubstitute;
+
+namespace Aurena.Tests.UI;
+
+// The Scan hub renders one tab per media pool and reacts to the coordinator's scan events, marshalled
+// onto the UI thread via IDispatcher (ImmediateDispatcher runs them inline). These tests drive it
+// through a synchronous bus and assert the observable routing: found items land in the right pool tab
+// tagged by source + status, progress aggregates, and the finalising region tracks post-scan work.
+public sealed class ScanHubViewModelTests
+{
+    private readonly SyncBus _bus = new();
+    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly MediaPool _poolA = new() { Id = MediaPoolId.Generate(), Name = "Pool A", RootPath = "/a" };
+    private readonly MediaPool _poolB = new() { Id = MediaPoolId.Generate(), Name = "Pool B", RootPath = "/b" };
+
+    private ScanHubViewModel CreateViewModel(string? tabOrder = null)
+    {
+        _mediaPool.GetAllAsync().Returns([_poolA, _poolB]);
+        var consumers = new IMediaScanConsumer[]
+        {
+            new StubConsumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums"),
+            new StubConsumer(MediaLibraryIds.RetroMediaLibraryId, "Retro")
+        };
+        return new ScanHubViewModel(
+            new MediaScanCoordinator([], _mediaPool, _bus),
+            consumers, _mediaPool, _bus, Config(tabOrder), new ImmediateDispatcher());
+    }
+
+    private static IConfiguration Config(string? tabOrder)
+    {
+        var config = Substitute.For<IConfiguration>();
+        config["Shell:PluginTabOrder"].Returns(tabOrder);
+        return config;
+    }
+
+    // The hub builds its pool tabs when a scan starts; this mirrors that without running a real walk.
+    private void StartScan(ScanHubViewModel vm)
+    {
+        vm.StartScanCommand.Execute().Subscribe();
+    }
+
+    [Fact]
+    public void ScanStarted_SetsTotal_AndResetsProcessed()
+    {
+        var vm = CreateViewModel();
+
+        _bus.Publish(new MediaScanStartedEvent(57));
+
+        Assert.Equal(57, vm.Total);
+        Assert.Equal(0, vm.Processed);
+    }
+
+    [Fact]
+    public void ProgressEvents_IncrementProcessed()
+    {
+        var vm = CreateViewModel();
+
+        _bus.Publish(new MediaScanProgressEvent());
+        _bus.Publish(new MediaScanProgressEvent());
+
+        Assert.Equal(2, vm.Processed);
+    }
+
+    [Fact]
+    public void ItemFound_LandsInTheMatchingPoolTab_TaggedBySourceAndStatus()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+
+        _bus.Publish(new MediaScanItemFoundEvent(
+            MediaLibraryIds.AlbumMediaLibraryId, _poolB.Id, "DSOTM", "Pink Floyd", "Floyd/DSOTM",
+            MediaScanItemStatus.Added));
+
+        var tabA = vm.Pools.Single(p => p.PoolId == _poolA.Id);
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+        Assert.Empty(tabA.Items);
+        var item = Assert.Single(tabB.Items);
+        Assert.Equal("Albums", item.Source);
+        Assert.Equal("DSOTM", item.Name);
+        Assert.Equal(MediaScanItemStatus.Added, item.Status);
+        Assert.Equal(1, tabB.FoundCount);
+
+        // The per-source tally for that pool reflects the find; the other source stays at zero.
+        Assert.Equal(1, tabB.SourceCounts.Single(s => s.Label == "Albums").Count);
+        Assert.Equal(0, tabB.SourceCounts.Single(s => s.Label == "Retro").Count);
+        Assert.Equal(0, tabA.SourceCounts.Single(s => s.Label == "Albums").Count);
+    }
+
+    [Fact]
+    public void EachPoolTab_SeedsOneTallyPerRegisteredSource()
+    {
+        var vm = CreateViewModel();
+
+        StartScan(vm);
+
+        // Two consumers registered → every pool tab carries both tallies, in registration order, so a
+        // new scanning plugin would surface its own tally automatically.
+        Assert.All(vm.Pools, tab =>
+            Assert.Equal(["Albums", "Retro"], tab.SourceCounts.Select(s => s.Label)));
+    }
+
+    [Fact]
+    public void ItemFound_ForUnknownPool_IsIgnored()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+
+        _bus.Publish(new MediaScanItemFoundEvent(
+            MediaLibraryIds.RetroMediaLibraryId, MediaPoolId.Generate(), "Ghost", "", "x",
+            MediaScanItemStatus.Updated));
+
+        Assert.All(vm.Pools, tab => Assert.Empty(tab.Items));
+    }
+
+    [Fact]
+    public void StartMediaScanRequested_BuildsPoolTabs_WhenIdle()
+    {
+        // Arrange — the library empty-state "scan now" prompt fires this after navigating here.
+        var vm = CreateViewModel();
+
+        // Act
+        _bus.Publish(new StartMediaScanRequestedEvent());
+
+        // Assert — the request kicked off a scan, which loads the pools into tabs.
+        Assert.True(vm.HasMediaPool);
+        Assert.Equal([_poolA.Id, _poolB.Id], vm.Pools.Select(p => p.PoolId));
+    }
+
+    [Fact]
+    public void PostProcess_DrivesFinalisingRegion_AndClearsOnComplete()
+    {
+        var vm = CreateViewModel();
+
+        _bus.Publish(new MediaScanPostProcessProgressEvent("Downloading artwork", 3, 10, false));
+        Assert.True(vm.IsFinalising);
+        Assert.Equal("Downloading artwork", vm.FinaliseLabel);
+        Assert.Equal(3, vm.FinaliseCurrent);
+        Assert.Equal(10, vm.FinaliseTotal);
+
+        _bus.Publish(new MediaScanPostProcessProgressEvent("Artwork up to date", 0, 0, true));
+        Assert.False(vm.IsFinalising);
+    }
+
+    [Fact]
+    public void Start_BuildsOnePoolTabPerPool_AndFlagsMediaPoolPresent()
+    {
+        var vm = CreateViewModel();
+
+        StartScan(vm);
+
+        Assert.Equal([_poolA.Id, _poolB.Id], vm.Pools.Select(p => p.PoolId));
+        Assert.Equal(vm.Pools[0], vm.SelectedPool);
+        Assert.True(vm.HasMediaPool);
+    }
+
+    [Fact]
+    public void NoMediaPools_LeavesHasMediaPoolFalse_AndBuildsNoTabs()
+    {
+        // Arrange — a configuration with no pools.
+        _mediaPool.GetAllAsync().Returns([]);
+        var vm = new ScanHubViewModel(
+            new MediaScanCoordinator([], _mediaPool, _bus),
+            [new StubConsumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums")],
+            _mediaPool, _bus, Config(null), new ImmediateDispatcher());
+
+        // Act — pressing scan with no pools must not build tabs or claim a pool exists.
+        vm.StartScanCommand.Execute().Subscribe();
+
+        // Assert
+        Assert.False(vm.HasMediaPool);
+        Assert.Empty(vm.Pools);
+    }
+
+    [Fact]
+    public void SourceTallies_FollowPluginTabOrder()
+    {
+        // Arrange — consumers registered Albums-then-Retro, but the tab order lists Retro first.
+        var vm = CreateViewModel(tabOrder: "Podcasts,Retro,Albums");
+
+        // Act
+        StartScan(vm);
+
+        // Assert — the tallies are reordered to match the tab order (unlisted "Podcasts" is ignored).
+        Assert.All(vm.Pools, tab =>
+            Assert.Equal(["Retro", "Albums"], tab.SourceCounts.Select(s => s.Label)));
+    }
+
+    // A consumer the hub only reads metadata from (id → label/plugin-name drive routing + ordering).
+    private sealed class StubConsumer(MediaLibraryId id, string label, string? pluginName = null)
+        : IMediaScanConsumer
+    {
+        public MediaLibraryId Id => id;
+        public string Label => label;
+        public string PluginName => pluginName ?? label;
+        public IconDescriptor Icon => PackIconPhosphorIconsKind.File;
+        public ScanMode Mode => ScanMode.ByDirectory;
+        public IReadOnlySet<string> FileExtensions => new HashSet<string>();
+        public Task BeginScanAsync(CancellationToken ct) => Task.CompletedTask;
+        public Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct) => Task.CompletedTask;
+        public Task CompleteScanAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+}

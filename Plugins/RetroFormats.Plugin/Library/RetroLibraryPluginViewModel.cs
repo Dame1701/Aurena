@@ -35,10 +35,12 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     private readonly RetroTrackListViewModel _trackListViewModel;
     private readonly IDispatcher _dispatcher;
 
+    // The unified Scan tab's PluginName, used to navigate there from the empty-state scan prompt.
+    private const string ScanPluginName = "Scan";
+
     public RetroLibraryPluginViewModel(
         IMemoryMessageBus messageBus,
         RetroCollectionLoader collectionLoader,
-        RetroScanViewModel scanViewModel,
         RetroTrackListViewModel trackListViewModel,
         RetroSearchResultsViewModel searchResults,
         RetroFormatsSettings settings,
@@ -52,7 +54,6 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         _trackListViewModel = trackListViewModel;
         _searchResults = searchResults;
         _dispatcher = dispatcher;
-        ScanViewModel = scanViewModel;
 
         _collections = new VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>(
             CreateCollectionViewModel, summary => summary.Id);
@@ -72,32 +73,18 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<RetroSettingsChangedEvent>(OnSettingsChanged);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
 
-        ShowScannerCommand = ReactiveCommand.Create(() => { ShowScanner = true; });
-        BackCommand = ReactiveCommand.Create(() => { ShowScanner = false; });
-        // Empty-state shortcut: open the scanner and kick the scan off in one click, so the user
-        // doesn't have to find and press Start inside the scanner panel.
-        StartScanCommand = ReactiveCommand.Create(() =>
-        {
-            ShowScanner = true;
-            ScanViewModel.StartScanCommand.Execute().Subscribe();
-        });
+        // Empty-state shortcut: jump to the unified Scan tab and start scanning every media pool in
+        // one click.
+        StartScanCommand = ReactiveCommand.Create(GoToScannerAndScan);
         OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
             _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
     }
-
-    public RetroScanViewModel ScanViewModel { get; }
 
     // Exposed as IList for the grid's ItemsSource binding; the concrete virtualizing collection is
     // held in _collections for the typed mutator calls.
     public IList Collections => _collections;
 
     public override IPluginDetailsViewModel DetailsViewModel => _trackListViewModel;
-
-    public bool ShowScanner
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
 
     public bool HasCollections => _collections.Count > 0;
     public int CollectionCount => _collections.Count;
@@ -112,8 +99,6 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public ReactiveCommand<Unit, Unit> ShowScannerCommand { get; }
-    public ReactiveCommand<Unit, Unit> BackCommand { get; }
     public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
 
@@ -131,7 +116,14 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 
     protected override void ScanForMedia()
     {
-        _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.RetroMediaLibraryId));
+        GoToScannerAndScan();
+    }
+
+    // Scanning is centralised in the Scan tab: navigate there and ask it to start straight away.
+    private void GoToScannerAndScan()
+    {
+        _messageBus.Publish(new RequestPluginTabChangeEvent(ScanPluginName));
+        _messageBus.Publish(new StartMediaScanRequestedEvent());
     }
 
     protected override async Task InitialiseAsync()

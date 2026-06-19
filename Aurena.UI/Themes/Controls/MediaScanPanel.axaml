@@ -54,7 +54,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="4">
                                 <TextBlock
                                     FontSize="{DynamicResource CaptionFontSize}"
-                                    Foreground="{DynamicResource SemiColorSecondary}"
+                                    Foreground="{DynamicResource SemiColorPrimary}"
                                     Text="Scanned"
                                     VerticalAlignment="Center" />
                                 <StackPanel
@@ -74,18 +74,19 @@
                                         Text="{TemplateBinding Total}" />
                                 </StackPanel>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock
-                                    FontSize="{DynamicResource CaptionFontSize}"
-                                    Foreground="{DynamicResource SemiColorSecondary}"
-                                    Text="{TemplateBinding FoundCountLabel}"
-                                    VerticalAlignment="Center" />
-                                <TextBlock
-                                    FontFamily="{DynamicResource AurenaMonoFont}"
-                                    FontSize="{DynamicResource CaptionFontSize}"
-                                    Text="{TemplateBinding FoundCount}"
-                                    VerticalAlignment="Center" />
-                            </StackPanel>
+                            <!--  Per-source tallies (Albums 12, Retro Tracks 4, …): one entry per
+                                  scanning source, supplied via SummarySource + SummaryItemTemplate so a
+                                  new scanning plugin appears here automatically.  -->
+                            <ItemsControl
+                                ItemTemplate="{TemplateBinding SummaryItemTemplate}"
+                                ItemsSource="{TemplateBinding SummarySource}"
+                                VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="16" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
                         </StackPanel>
 
                         <StackPanel

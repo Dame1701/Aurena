@@ -4,6 +4,8 @@
 
 using System.Runtime.CompilerServices;
 using Aurena.Core;
+using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -32,58 +34,112 @@ internal sealed class RetroScanService(
     // HVSC ingest keeps a small tracked graph instead of accumulating ~58k entities for one final save.
     private const int FlushInterval = 500;
 
-    public async Task ScanAllPoolsAsync(IProgress<int>? progress, CancellationToken ct)
+    // Per-scan session state, held between BeginScanAsync and CompleteScanAsync. The scan coordinator
+    // runs one scan at a time, so a single set of fields is safe.
+    private IServiceScope? _scanScope;
+    private RetroRepository? _scanRepo;
+    private RetroContext? _scanContext;
+    private IUnitOfWork<RetroContext>? _scanUnitOfWork;
+    private ScanState? _scanState;
+    private List<MediaPool> _scanPools = [];
+    private HashSet<MediaPoolId> _scanPoolsWithTracks = [];
+
+    // The retro file extensions, exposed as this consumer's file-type filter for the scan coordinator.
+    public IReadOnlySet<string> Extensions => registry.Extensions;
+
+    // Opens the scan scope and loads the find-or-update caches. The coordinator owns the directory
+    // walk and feeds files in via ScanFileAsync.
+    public async Task BeginScanAsync(CancellationToken ct)
     {
-        using var scope = serviceScopeFactory.CreateScope();
-        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
-        var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
-        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<RetroContext>>();
+        _scanScope = serviceScopeFactory.CreateScope();
+        _scanRepo = _scanScope.ServiceProvider.GetRequiredService<RetroRepository>();
+        _scanContext = _scanScope.ServiceProvider.GetRequiredService<RetroContext>();
+        _scanUnitOfWork = _scanScope.ServiceProvider.GetRequiredService<IUnitOfWork<RetroContext>>();
 
         // Bulk-ingest tuning: detect changes manually right before each flush rather than on every Add,
         // so a 58k-subsong scan doesn't re-scan a growing graph per entity.
-        context.ChangeTracker.AutoDetectChangesEnabled = false;
+        _scanContext.ChangeTracker.AutoDetectChangesEnabled = false;
 
-        var pools = (await mediaPoolService.GetAllAsync()).ToList();
+        _scanPools = (await mediaPoolService.GetAllAsync()).ToList();
 
-        var total = pools
-            .Where(p => Directory.Exists(p.RootPath))
-            .Sum(p => Directory.EnumerateFiles(p.RootPath, "*", SearchOption.AllDirectories)
-                .Count(f => registry.Extensions.Contains(Path.GetExtension(f).TrimStart('.'))));
-        messageBus.Publish(new RetroScanStartedEvent(total));
-
-        var existing = await repo.GetAllCollectionsAsync(ct);
+        var existing = await _scanRepo.GetAllCollectionsAsync(ct);
         var collectionCache = existing
             .GroupBy(c => (c.DirectoryPath, c.MediaPoolId))
             .ToDictionary(g => g.Key, g => g.First());
 
         // A pool with no track rows yet is a first scan, so we can skip the per-subsong existence
         // lookup for it entirely; pools that already have rows still need find-or-update.
-        var poolsWithTracks = await repo.GetPoolIdsWithTracksAsync(ct);
+        _scanPoolsWithTracks = await _scanRepo.GetPoolIdsWithTracksAsync(ct);
 
-        var state = new ScanState(collectionCache, context, unitOfWork);
+        _scanState = new ScanState(collectionCache, _scanContext, _scanUnitOfWork);
 
-        foreach (var pool in pools)
+        // The coordinator walks every pool, so every pool is in scope for orphan reconciliation —
+        // including one that is now empty (its stale collections must still be pruned). A pool with no
+        // retro files never reaches ScanFileAsync, so record the scanned set here, not per file.
+        foreach (var pool in _scanPools)
         {
-            if (ct.IsCancellationRequested)
-            {
-                break;
-            }
+            _scanState.ScannedPoolIds.Add(pool.Id);
+        }
+    }
 
-            if (!Directory.Exists(pool.RootPath))
-            {
-                logger.LogWarning("Media pool '{Name}': directory not found at '{Path}'", pool.Name, pool.RootPath);
-                continue;
-            }
-
-            state.ScannedPoolIds.Add(pool.Id);
-            state.SkipFindForCurrentPool = !poolsWithTracks.Contains(pool.Id);
-            await ScanPoolAsync(repo, pool, pool.RootPath, progress, ct, state);
+    // Scans one file into its collection, flushing the staged graph every FlushInterval files.
+    public async Task ScanFileAsync(MediaPool pool, string absolutePath, CancellationToken ct)
+    {
+        if (_scanRepo is null || _scanState is null)
+        {
+            return;
         }
 
-        await RemoveOrphanedTracksAsync(repo, pools, ct);
-        await RemoveOrphanedCollectionsAsync(repo, state, ct);
-        context.ChangeTracker.DetectChanges();
-        await unitOfWork.SaveChangesAsync(ct);
+        var state = _scanState;
+
+        // First scan of a pool (no track rows yet) can skip the per-subsong existence lookup. Cheap to
+        // re-set per file, and avoids tracking pool transitions in the per-file walk.
+        state.SkipFindForCurrentPool = !_scanPoolsWithTracks.Contains(pool.Id);
+
+        await ScanFileIntoCollectionAsync(_scanRepo, pool, absolutePath, ct, state);
+
+        if (++state.FilesSinceFlush >= FlushInterval)
+        {
+            await FlushAsync(state, ct);
+        }
+    }
+
+    // Prunes orphans, saves, and returns the number of collections added or genuinely changed.
+    public async Task<int> CompleteScanAsync(CancellationToken ct)
+    {
+        if (_scanRepo is null || _scanState is null || _scanContext is null || _scanUnitOfWork is null)
+        {
+            return 0;
+        }
+
+        try
+        {
+            // A cancelled scan never visited every file, so its touched-collection set is incomplete —
+            // pruning then would delete collections that were simply not reached yet. Only prune on a
+            // full run; either way, persist what was staged (with None, so a cancelled token can't abort
+            // the save of work already done).
+            if (!ct.IsCancellationRequested)
+            {
+                await RemoveOrphanedTracksAsync(_scanRepo, _scanPools, ct);
+                await RemoveOrphanedCollectionsAsync(_scanRepo, _scanState, ct);
+            }
+
+            _scanContext.ChangeTracker.DetectChanges();
+            await _scanUnitOfWork.SaveChangesAsync(CancellationToken.None);
+
+            return _scanState.NewlyCreatedCollectionIds.Count + _scanState.ReportedUpdatedCollectionIds.Count;
+        }
+        finally
+        {
+            _scanScope?.Dispose();
+            _scanScope = null;
+            _scanRepo = null;
+            _scanContext = null;
+            _scanUnitOfWork = null;
+            _scanState = null;
+            _scanPools = [];
+            _scanPoolsWithTracks = [];
+        }
     }
 
     // Persist what's been staged since the last flush, then detach it so the tracked graph (and thus
@@ -126,51 +182,7 @@ internal sealed class RetroScanService(
         repo.RemoveCollections(orphaned);
     }
 
-    private async Task ScanPoolAsync(RetroRepository repo, MediaPool pool, string directory,
-        IProgress<int>? progress, CancellationToken ct, ScanState state)
-    {
-        foreach (var filePath in Directory.EnumerateFiles(directory))
-        {
-            if (ct.IsCancellationRequested)
-            {
-                return;
-            }
-
-            var ext = Path.GetExtension(filePath).TrimStart('.');
-            if (!registry.Extensions.Contains(ext))
-            {
-                continue;
-            }
-
-            try
-            {
-                await ScanFileAsync(repo, pool, filePath, ct, state);
-                progress?.Report(1);
-                messageBus.Publish(new RetroFileScannedEvent());
-
-                if (++state.FilesSinceFlush >= FlushInterval)
-                {
-                    await FlushAsync(state, ct);
-                }
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Retro scan failed for {FilePath}", filePath);
-            }
-        }
-
-        foreach (var subDir in Directory.EnumerateDirectories(directory))
-        {
-            if (ct.IsCancellationRequested)
-            {
-                return;
-            }
-
-            await ScanPoolAsync(repo, pool, subDir, progress, ct, state);
-        }
-    }
-
-    private async Task ScanFileAsync(RetroRepository repo, MediaPool pool, string absolutePath,
+    private async Task ScanFileIntoCollectionAsync(RetroRepository repo, MediaPool pool, string absolutePath,
         CancellationToken ct, ScanState state)
     {
         var normalizedRoot = Path.GetFullPath(pool.RootPath).TrimEnd(Path.DirectorySeparatorChar) +
@@ -323,7 +335,9 @@ internal sealed class RetroScanService(
             repo.AddCollection(collection);
             state.CollectionCache[key] = collection;
             state.NewlyCreatedCollectionIds.Add(collection.Id);
-            messageBus.Publish(new RetroCollectionFoundEvent(collection.Name, pool.Name, dirPath));
+            messageBus.Publish(new MediaScanItemFoundEvent(
+                MediaLibraryIds.RetroMediaLibraryId, pool.Id, collection.Name, string.Empty, dirPath,
+                MediaScanItemStatus.Added));
         }
 
         state.TouchedCollectionIds.Add(collection.Id);
@@ -341,7 +355,9 @@ internal sealed class RetroScanService(
             return;
         }
 
-        messageBus.Publish(new RetroCollectionUpdatedEvent(collection.Name, pool.Name, collection.DirectoryPath));
+        messageBus.Publish(new MediaScanItemFoundEvent(
+            MediaLibraryIds.RetroMediaLibraryId, pool.Id, collection.Name, string.Empty,
+            collection.DirectoryPath, MediaScanItemStatus.Updated));
     }
 
     // Streams track-less grid summaries (no pool lookup needed — summaries carry no file paths).

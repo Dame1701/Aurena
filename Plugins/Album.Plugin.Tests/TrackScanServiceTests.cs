@@ -1,4 +1,5 @@
 using Album.Plugin.Events;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
@@ -12,6 +13,7 @@ using AlbumRepository = Album.Plugin.Data.Repository.AlbumRepository;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using AlbumSidecar = Album.Plugin.Data.Models.AlbumSidecar;
 using ISidecarService = Album.Plugin.Metadata.ISidecarService;
+using ScanProgressReporter = Album.Plugin.MediaScan.ScanProgressReporter;
 using TrackScanService = Album.Plugin.MediaScan.TrackScanService;
 
 namespace Album.Plugin.Tests;
@@ -28,6 +30,11 @@ public sealed class TrackScanServiceTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly List<string> _errors = [];
     private readonly List<AlbumEntity> _newAlbums = [];
+
+    // Stand-ins for what the scan coordinator wires up in production: the per-file progress tick and
+    // the per-album found callback.
+    private int _filesProcessed;
+    private readonly List<(string Name, MediaScanItemStatus Status)> _found = [];
     private readonly DbContextOptions<AlbumContext> _options;
     private readonly MediaPool _pool;
     private readonly string _root;
@@ -78,8 +85,11 @@ public sealed class TrackScanServiceTests : IDisposable
         // a single DI scope wires them in production.
         await using var context = new AlbumContext(_options);
         var repo = new AlbumRepository(context);
+        var reporter = new ScanProgressReporter(
+            () => _filesProcessed++,
+            (album, status) => _found.Add((album.Name, status)));
         await NewService().ScanDirectoryAsync(
-            repo, new TestUnitOfWork(context), _pool, _root, _newAlbums, _errors);
+            repo, new TestUnitOfWork(context), _pool, _root, _newAlbums, _errors, reporter);
     }
 
     private async Task<List<AlbumEntity>> AlbumsInDbAsync()
@@ -113,7 +123,9 @@ public sealed class TrackScanServiceTests : IDisposable
         // The directory resolves to one album, saved once: a single Added event, no per-track Updated.
         Assert.Single(_bus.Published.OfType<AlbumAddedEvent>());
         Assert.Empty(_bus.Published.OfType<AlbumUpdatedEvent>());
-        Assert.Equal(2, _bus.Published.OfType<MediaEngineFileScannedEvent>().Count());
+        // Two files processed → two progress ticks; one album found, reported Added.
+        Assert.Equal(2, _filesProcessed);
+        Assert.Equal([("The Dark Side of the Moon", MediaScanItemStatus.Added)], _found);
     }
 
     [Fact]
