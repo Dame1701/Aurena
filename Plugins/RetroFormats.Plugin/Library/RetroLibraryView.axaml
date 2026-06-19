@@ -48,16 +48,13 @@
                         </DataTemplate>
                     </common:CollectionGrid.ItemTemplate>
                 </common:CollectionGrid>
-                <common:EmptyState
-                    Heading="No retro modules found"
-                    Icon="{icons:Phosphor Cpu}"
-                    IsVisible="{CompiledBinding !HasCollections}">
-                    <Button
-                        Classes="Primary"
-                        Command="{CompiledBinding ShowScannerCommand}"
-                        Content="Scan Media Pools"
-                        HorizontalAlignment="Center" />
-                </common:EmptyState>
+                <common:LibraryEmptyState
+                    ContentHeading="No retro modules found"
+                    ContentIcon="{icons:Phosphor Cpu}"
+                    HasContent="{CompiledBinding HasCollections}"
+                    HasMediaPool="{CompiledBinding HasMediaPool}"
+                    OpenMediaPoolsCommand="{CompiledBinding OpenMediaPoolsCommand}"
+                    ScanCommand="{CompiledBinding StartScanCommand}" />
             </Panel>
 
         </Panel>
@@ -88,6 +85,7 @@
                 Command="{CompiledBinding ShowScannerCommand}"
                 Grid.Column="0"
                 Height="{StaticResource StandardControlHeight}"
+                IsEnabled="{CompiledBinding HasMediaPool}"
                 IsVisible="{CompiledBinding !ShowScanner}"
                 Width="35">
                 <ToolTip.Tip>
