@@ -1,0 +1,189 @@
+using Aurena.Core;
+using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using Aurena.Testing;
+using Aurena.UI;
+using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
+using NSubstitute;
+
+namespace Aurena.Tests.UI;
+
+// The scan coordinator walks every media pool's directory tree once and dispatches each directory to
+// the consumers that claim files in it — ByDirectory consumers get one call per directory, ByFile one
+// per file. These tests drive it over a real temp pool tree with fake consumers and assert the
+// dispatch, the aggregate total/progress events, and the begin/complete bracketing.
+public sealed class MediaScanCoordinatorTests : IDisposable
+{
+    private readonly SyncBus _bus = new();
+    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly List<string> _tempDirs = [];
+
+    public void Dispose()
+    {
+        foreach (var dir in _tempDirs.Where(Directory.Exists))
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    private MediaPool PoolWith(params (string RelativeDir, string FileName)[] files)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"aurena-coord-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        _tempDirs.Add(root);
+        foreach (var (relativeDir, fileName) in files)
+        {
+            var dir = Path.Combine(root, relativeDir);
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, fileName), "x");
+        }
+
+        return new MediaPool { Id = MediaPoolId.Generate(), Name = "Pool", RootPath = root };
+    }
+
+    private MediaScanCoordinator CreateCoordinator(params IMediaScanConsumer[] consumers)
+    {
+        return new MediaScanCoordinator(consumers, _mediaPool, _bus);
+    }
+
+    [Fact]
+    public async Task DispatchesEachFile_ToTheConsumerWhoseExtensionClaimsIt()
+    {
+        // Arrange — one pool holding a .flac (album) and a .mod (retro) in different directories.
+        var pool = PoolWith(("Album", "track.flac"), ("Retro", "tune.mod"));
+        _mediaPool.GetAllAsync().Returns([pool]);
+
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, ["flac"]);
+        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, ScanMode.ByFile, ["mod"]);
+
+        // Act
+        await CreateCoordinator(album, retro).ScanAsync();
+
+        // Assert — each consumer only ever saw its own file.
+        Assert.Equal(["track.flac"], album.ConsumedFiles.Select(Path.GetFileName));
+        Assert.Equal(["tune.mod"], retro.ConsumedFiles.Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public async Task ByDirectory_GetsOneCallPerDirectory_ByFile_OnePerFile()
+    {
+        // Arrange — one directory with two album files and two retro files.
+        var pool = PoolWith(
+            ("Mixed", "a.flac"), ("Mixed", "b.flac"),
+            ("Mixed", "x.mod"), ("Mixed", "y.mod"));
+        _mediaPool.GetAllAsync().Returns([pool]);
+
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, ["flac"]);
+        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, ScanMode.ByFile, ["mod"]);
+
+        // Act
+        await CreateCoordinator(album, retro).ScanAsync();
+
+        // Assert — album: one ConsumeAsync carrying both files; retro: one per file.
+        Assert.Equal(1, album.ConsumeCalls);
+        Assert.Equal(2, album.ConsumedFiles.Count);
+        Assert.Equal(2, retro.ConsumeCalls);
+    }
+
+    [Fact]
+    public async Task PublishesAggregateTotal_AndOneProgressTickPerProcessedFile()
+    {
+        // Arrange — three claimed files across the pool (a fourth is unclaimed and ignored).
+        var pool = PoolWith(("D", "a.flac"), ("D", "b.flac"), ("D", "c.mod"), ("D", "notes.txt"));
+        _mediaPool.GetAllAsync().Returns([pool]);
+
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, ["flac"]);
+        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, ScanMode.ByFile, ["mod"]);
+
+        // Act
+        await CreateCoordinator(album, retro).ScanAsync();
+
+        // Assert — total counts only claimed files; one progress event per file the consumers ticked.
+        Assert.Equal(3, _bus.Published.OfType<MediaScanStartedEvent>().Single().Total);
+        Assert.Equal(3, _bus.Published.OfType<MediaScanProgressEvent>().Count());
+    }
+
+    [Fact]
+    public async Task BracketsTheWalk_WithBeginAndComplete()
+    {
+        // Arrange
+        var pool = PoolWith(("D", "a.flac"));
+        _mediaPool.GetAllAsync().Returns([pool]);
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, ["flac"]);
+
+        // Act
+        await CreateCoordinator(album).ScanAsync();
+
+        // Assert — Begin ran before any Consume, Complete ran after.
+        Assert.True(album.BeganBeforeFirstConsume);
+        Assert.True(album.Completed);
+    }
+
+    [Fact]
+    public async Task NoPools_PublishesZeroTotal_AndConsumesNothing()
+    {
+        // Arrange — no accessible pools.
+        _mediaPool.GetAllAsync().Returns([]);
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, ["flac"]);
+
+        // Act
+        var errors = await CreateCoordinator(album).ScanAsync();
+
+        // Assert — a clean, empty run: zero total, nothing consumed.
+        Assert.Empty(errors);
+        Assert.Equal(0, _bus.Published.OfType<MediaScanStartedEvent>().Single().Total);
+        Assert.Equal(0, album.ConsumeCalls);
+    }
+
+    // A scriptable consumer that records how the coordinator fed it.
+    private sealed class FakeConsumer(MediaLibraryId id, ScanMode mode, params string[] extensions)
+        : IMediaScanConsumer
+    {
+        private readonly IReadOnlySet<string> _extensions = new HashSet<string>(extensions, StringComparer.OrdinalIgnoreCase);
+        private bool _began;
+
+        public MediaLibraryId Id => id;
+        public string Label => "Fake";
+        public string PluginName => "Fake";
+        public IconDescriptor Icon => PackIconPhosphorIconsKind.File;
+        public ScanMode Mode => mode;
+        public IReadOnlySet<string> FileExtensions => _extensions;
+
+        public List<string> ConsumedFiles { get; } = [];
+        public int ConsumeCalls { get; private set; }
+        public bool Completed { get; private set; }
+        public bool BeganBeforeFirstConsume { get; private set; } = true;
+
+        public Task BeginScanAsync(CancellationToken ct)
+        {
+            _began = true;
+            return Task.CompletedTask;
+        }
+
+        public Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
+        {
+            if (!_began)
+            {
+                BeganBeforeFirstConsume = false;
+            }
+
+            ConsumeCalls++;
+            foreach (var file in unit.Files)
+            {
+                ConsumedFiles.Add(file);
+                progress.Report(1);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task CompleteScanAsync(CancellationToken ct)
+        {
+            Completed = true;
+            return Task.CompletedTask;
+        }
+    }
+}

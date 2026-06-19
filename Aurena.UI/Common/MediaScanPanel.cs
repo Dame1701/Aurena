@@ -21,9 +21,10 @@ namespace Aurena.UI.Common;
 /// </summary>
 /// <remarks>
 ///     Each scanner binds its view-model state (<see cref="Total" />, <see cref="Processed" />,
-///     <see cref="FoundCount" />, <see cref="IsScanning" /> …) and supplies only the bits that
-///     genuinely differ between media types: the column-header row (<see cref="ResultsHeader" />)
-///     and the row <see cref="ItemTemplate" /> for <see cref="ResultsSource" />.  The found-list
+///     <see cref="IsScanning" /> …) and supplies only the bits that genuinely differ between media
+///     types: the per-source tallies (<see cref="SummarySource" />), the column-header row
+///     (<see cref="ResultsHeader" />) and the row <see cref="ItemTemplate" /> for
+///     <see cref="ResultsSource" />.  The found-list
 ///     uses an <c>ItemsRepeater</c> inside a <c>ScrollViewer</c>, so it is UI-virtualised — a scan
 ///     that turns up tens of thousands of items only ever realises the rows in view.
 /// </remarks>
@@ -37,12 +38,6 @@ public class MediaScanPanel : TemplatedControl
 
     public static readonly StyledProperty<int> ProcessedProperty =
         AvaloniaProperty.Register<MediaScanPanel, int>(nameof(Processed));
-
-    public static readonly StyledProperty<int> FoundCountProperty =
-        AvaloniaProperty.Register<MediaScanPanel, int>(nameof(FoundCount));
-
-    public static readonly StyledProperty<string> FoundCountLabelProperty =
-        AvaloniaProperty.Register<MediaScanPanel, string>(nameof(FoundCountLabel), "Found");
 
     public static readonly StyledProperty<bool> HasResultsProperty =
         AvaloniaProperty.Register<MediaScanPanel, bool>(nameof(HasResults));
@@ -71,6 +66,12 @@ public class MediaScanPanel : TemplatedControl
     public static readonly StyledProperty<IDataTemplate?> ItemTemplateProperty =
         AvaloniaProperty.Register<MediaScanPanel, IDataTemplate?>(nameof(ItemTemplate));
 
+    public static readonly StyledProperty<IEnumerable?> SummarySourceProperty =
+        AvaloniaProperty.Register<MediaScanPanel, IEnumerable?>(nameof(SummarySource));
+
+    public static readonly StyledProperty<IDataTemplate?> SummaryItemTemplateProperty =
+        AvaloniaProperty.Register<MediaScanPanel, IDataTemplate?>(nameof(SummaryItemTemplate));
+
     public string ErrorMessage
     {
         get => GetValue(ErrorMessageProperty);
@@ -87,18 +88,6 @@ public class MediaScanPanel : TemplatedControl
     {
         get => GetValue(ProcessedProperty);
         set => SetValue(ProcessedProperty, value);
-    }
-
-    public int FoundCount
-    {
-        get => GetValue(FoundCountProperty);
-        set => SetValue(FoundCountProperty, value);
-    }
-
-    public string FoundCountLabel
-    {
-        get => GetValue(FoundCountLabelProperty);
-        set => SetValue(FoundCountLabelProperty, value);
     }
 
     public bool HasResults
@@ -153,6 +142,21 @@ public class MediaScanPanel : TemplatedControl
     {
         get => GetValue(ItemTemplateProperty);
         set => SetValue(ItemTemplateProperty, value);
+    }
+
+    // The per-source tallies shown in the stats row (e.g. "Albums 12   Retro Tracks 4"), rendered with
+    // <see cref="SummaryItemTemplate" />. Generic so each scanner supplies its own summary shape and a
+    // new scanning source appears automatically.
+    public IEnumerable? SummarySource
+    {
+        get => GetValue(SummarySourceProperty);
+        set => SetValue(SummarySourceProperty, value);
+    }
+
+    public IDataTemplate? SummaryItemTemplate
+    {
+        get => GetValue(SummaryItemTemplateProperty);
+        set => SetValue(SummaryItemTemplateProperty, value);
     }
 
     private ScrollViewer? _resultsScroller;

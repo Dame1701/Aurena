@@ -10,7 +10,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
-using RetroFormats.Plugin.Library;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
 
@@ -19,9 +18,9 @@ namespace RetroFormats.Plugin.Tests;
 // RetroScanService scans media-pool directories for retro module files and reconciles them against the
 // DB. The module-parsing path needs real tracker/SID files, so these tests focus on the parts that are
 // behaviourally observable without them: the grid summary stream + on-demand single-collection
-// hydrate (DB read + ordering + path resolution + duration filtering) and ScanAllPoolsAsync's orphan
-// reconciliation + scan-started count, driven against an in-memory RetroContext with empty or
-// non-retro pool directories (nothing to parse).
+// hydrate (DB read + ordering + path resolution + duration filtering) and the Begin/Complete scan
+// lifecycle's orphan reconciliation, driven against an in-memory RetroContext with empty or non-retro
+// pool directories (nothing to parse).
 public sealed class RetroScanServiceTests : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -183,43 +182,19 @@ public sealed class RetroScanServiceTests : IDisposable
         Assert.Equal(["Long", "Unknown"], loaded!.Tracks.Select(t => t.Name));
     }
 
-    // ── ScanAllPoolsAsync: scan-started count ────────────────────────────────────
+    // ── Begin/Complete scan: orphan reconciliation ───────────────────────────────
+    // The scan coordinator owns the directory walk; here we exercise the service's own lifecycle
+    // (BeginScanAsync loads the caches and the scanned-pool set, CompleteScanAsync prunes and saves)
+    // with no retro files on disk, so reconciliation runs with nothing freshly scanned.
 
-    [Fact]
-    public async Task ScanAllPools_EmptyPool_PublishesScanStartedWithZeroTotal()
+    private static async Task ReconcileAsync(RetroScanService service)
     {
-        // Arrange
-        var pool = PoolWithDirectory();
-        _mediaPool.GetAllAsync().Returns([pool]);
-
-        // Act
-        await CreateService().ScanAllPoolsAsync(null, CancellationToken.None);
-
-        // Assert
-        var started = Assert.Single(_bus.Published.OfType<RetroScanStartedEvent>());
-        Assert.Equal(0, started.Total);
+        await service.BeginScanAsync(CancellationToken.None);
+        await service.CompleteScanAsync(CancellationToken.None);
     }
 
     [Fact]
-    public async Task ScanAllPools_NonRetroFiles_AreNotCounted()
-    {
-        // Arrange — a directory of non-retro files contributes nothing to the scan total.
-        var pool = PoolWithDirectory();
-        File.WriteAllText(Path.Combine(pool.RootPath, "readme.txt"), "x");
-        File.WriteAllText(Path.Combine(pool.RootPath, "cover.jpg"), "x");
-        _mediaPool.GetAllAsync().Returns([pool]);
-
-        // Act
-        await CreateService().ScanAllPoolsAsync(null, CancellationToken.None);
-
-        // Assert
-        Assert.Equal(0, _bus.Published.OfType<RetroScanStartedEvent>().Single().Total);
-    }
-
-    // ── ScanAllPoolsAsync: orphan reconciliation ─────────────────────────────────
-
-    [Fact]
-    public async Task ScanAllPools_RemovesTrack_WhoseFileNoLongerExists()
+    public async Task Scan_RemovesTrack_WhoseFileNoLongerExists()
     {
         // Arrange — a track in a scanned pool whose backing file is gone.
         var pool = PoolWithDirectory();
@@ -229,7 +204,7 @@ public sealed class RetroScanServiceTests : IDisposable
         _mediaPool.GetAllAsync().Returns([pool]);
 
         // Act
-        await CreateService().ScanAllPoolsAsync(null, CancellationToken.None);
+        await ReconcileAsync(CreateService());
 
         // Assert
         await using var verify = NewContext();
@@ -237,7 +212,7 @@ public sealed class RetroScanServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ScanAllPools_RemovesTrack_WhosePoolNoLongerExists()
+    public async Task Scan_RemovesTrack_WhosePoolNoLongerExists()
     {
         // Arrange — a track whose pool id is not among the current pools.
         var scannedPool = PoolWithDirectory();
@@ -248,7 +223,7 @@ public sealed class RetroScanServiceTests : IDisposable
         _mediaPool.GetAllAsync().Returns([scannedPool]);
 
         // Act
-        await CreateService().ScanAllPoolsAsync(null, CancellationToken.None);
+        await ReconcileAsync(CreateService());
 
         // Assert
         await using var verify = NewContext();
@@ -256,7 +231,7 @@ public sealed class RetroScanServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ScanAllPools_RemovesCollection_InScannedPoolThatWasNotTouched()
+    public async Task Scan_RemovesCollection_InScannedPoolThatWasNotTouched()
     {
         // Arrange — an empty scanned pool means its stale collection is no longer present on disk.
         var pool = PoolWithDirectory();
@@ -264,7 +239,7 @@ public sealed class RetroScanServiceTests : IDisposable
         _mediaPool.GetAllAsync().Returns([pool]);
 
         // Act
-        await CreateService().ScanAllPoolsAsync(null, CancellationToken.None);
+        await ReconcileAsync(CreateService());
 
         // Assert
         await using var verify = NewContext();
@@ -272,7 +247,7 @@ public sealed class RetroScanServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ScanAllPools_KeepsCollection_InAPoolThatWasNotScanned()
+    public async Task Scan_KeepsCollection_InAPoolThatWasNotScanned()
     {
         // Arrange — a collection in a pool that isn't part of this scan must be left alone.
         var scannedPool = PoolWithDirectory();
@@ -281,7 +256,7 @@ public sealed class RetroScanServiceTests : IDisposable
         _mediaPool.GetAllAsync().Returns([scannedPool]);
 
         // Act
-        await CreateService().ScanAllPoolsAsync(null, CancellationToken.None);
+        await ReconcileAsync(CreateService());
 
         // Assert — only collections in a scanned pool are reconciled, so this one survives.
         await using var verify = NewContext();
