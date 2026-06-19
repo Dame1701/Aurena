@@ -118,9 +118,6 @@ namespace Podcast.Plugin.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<uint>("Year")
-                        .HasColumnType("INTEGER");
-
                     b.HasKey("CollectionId");
 
                     b.ToTable("Pod_Feed", (string)null);
