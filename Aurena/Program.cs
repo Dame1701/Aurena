@@ -19,6 +19,10 @@ namespace Aurena;
 
 internal sealed class Program
 {
+    // Held for the whole process lifetime to enforce single-instance — see TryAcquireSingleInstanceLock.
+    // Kept in a static field so the GC does not finalize the mutex (releasing it) while the app runs.
+    private static Mutex? singleInstanceMutex;
+
     [STAThread]
     public static void Main(string[] args)
     {
@@ -69,8 +73,28 @@ internal sealed class Program
             }
         };
 
+        if (!TryAcquireSingleInstanceLock())
+        {
+            Log.Information("Another instance of Aurena is already running — exiting.");
+            Log.CloseAndFlush();
+            Console.Error.WriteLine("[Aurena] Another instance is already running — exiting.");
+            Environment.Exit(0);
+            return;
+        }
+
         BuildAvaloniaApp()
             .StartWithClassicDesktopLifetime(args);
+    }
+
+    // Single-instance guard: acquire a named mutex and hold it for the process lifetime. The first
+    // launch creates it; a second launch sees createdNew == false and bows out. The OS releases the
+    // mutex when the process exits or crashes, so the next launch always succeeds — no stale-state
+    // cleanup needed. Runs after the macOS GStreamer re-exec so the mutex belongs to the final process
+    // image, not the one that is about to be replaced.
+    private static bool TryAcquireSingleInstanceLock()
+    {
+        singleInstanceMutex = new Mutex(initiallyOwned: true, "Aurena.SingleInstance", out var createdNew);
+        return createdNew;
     }
 
     // macOS playback uses the system (Homebrew) GStreamer, the same model as Linux. gstreamer-sharp

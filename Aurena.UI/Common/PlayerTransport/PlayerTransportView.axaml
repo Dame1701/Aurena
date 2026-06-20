@@ -377,7 +377,7 @@
                     Value="{CompiledBinding Volume,
                                             Mode=TwoWay}"
                     VerticalAlignment="Center"
-                    Width="180" />
+                    Width="270" />
             </StackPanel>
             <!--
                 Always formatted as "hh:mm:ss / hh:mm:ss" (see ToFormattedTime(alwaysShowHours: true)),
