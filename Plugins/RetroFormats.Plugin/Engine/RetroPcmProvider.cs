@@ -317,6 +317,12 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     {
         StopRendering();
 
+        // Suppress position reporting for the whole seek, not just once the render thread reaches
+        // its fast-forward loop (see CanReportPosition). A position poll firing in that gap would
+        // otherwise leak the pre-seek position, and on a quick reseek the UI snaps back to it. The
+        // fast-forward clears this when it completes; seeks with no fast-forward clear it below.
+        _isFastForwarding = true;
+
         TimeSpan actualTime;
         lock (_lock)
         {
@@ -341,6 +347,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             else if (_durationInfo == null || _subsongIndex >= _durationInfo.Length)
             {
                 actualTime = TimeSpan.Zero;
+                _isFastForwarding = false;
             }
             else
             {
@@ -348,6 +355,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                 if (snapshots == null || snapshots.Length == 0)
                 {
                     actualTime = TimeSpan.Zero;
+                    _isFastForwarding = false;
                 }
                 else
                 {
@@ -383,6 +391,9 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                     // — the seek ends up sample-accurate rather than on the grid.
                     _pendingFastForwardFrames = PcmTiming.FramesBetween(nearest.Time, targetTime, SampleRate);
                     actualTime = targetTime;
+
+                    // Landed exactly on the grid — no fast-forward to run, so stop suppressing reports.
+                    _isFastForwarding = _pendingFastForwardFrames > 0;
                 }
             }
         }
@@ -405,7 +416,6 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         {
             var target = _pendingFastForward;
             _pendingFastForward = TimeSpan.MinValue;
-            _isFastForwarding = true;
 
             var targetSamples = (long)(target.TotalSeconds * SampleRate);
             long rendered = 0;
@@ -448,7 +458,6 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             // fast-forward above. Position is held steady (IsFastForwarding) while it runs.
             var budget = _pendingFastForwardFrames;
             _pendingFastForwardFrames = 0;
-            _isFastForwarding = true;
 
             long rendered = 0;
             while (rendered < budget && _renderRunning && !_isDisposed)
