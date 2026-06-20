@@ -118,6 +118,8 @@ internal class AudioPlayService : IAudioPlayService
 
     public PlayerState State => _playerEngine.State;
 
+    public bool IsSeeking => _playerEngine.IsSeeking;
+
     public float Position
     {
         get => _playerEngine.Position;
