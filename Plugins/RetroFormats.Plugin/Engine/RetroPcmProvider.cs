@@ -60,6 +60,9 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private volatile bool _suppressOneEnd;
     private volatile bool _isFastForwarding;
     private long _pendingFastForwardFrames;
+    // Absolute target for a pending silent fast-forward (ISilentSeek agents only); TimeSpan.MinValue
+    // when none is pending. Lets the render thread advance the emulator without synthesising audio.
+    private TimeSpan _pendingSilentSeekTo = TimeSpan.MinValue;
     // The agent's true emulation position in per-channel frames since the last InitSound. SID has no
     // random access, so a forward seek fast-forwards the delta from here and only a backward seek pays
     // for a reset-to-zero. Tracked on the direct path only (the mixer path seeks off its snapshot grid).
@@ -365,6 +368,14 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
                 actualTime = targetTime;
                 _isFastForwarding = _pendingFastForwardFrames > 0;
+
+                // SID can advance the emulator silently, far cheaper than rendering-and-discarding the
+                // skipped audio. Hand the render thread the absolute target; it supersedes the frame
+                // budget above. Only meaningful while there's actually a gap to cover.
+                if (_pendingFastForwardFrames > 0 && _agent is ISilentSeek)
+                {
+                    _pendingSilentSeekTo = targetTime;
+                }
             }
             else if (_durationInfo == null || _subsongIndex >= _durationInfo.Length)
             {
@@ -434,7 +445,26 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
     private void RenderLoop()
     {
-        if (_pendingFastForwardFrames > 0)
+        if (_pendingSilentSeekTo != TimeSpan.MinValue && _agent is ISilentSeek silentSeek)
+        {
+            // Cheapest fast-forward: let the agent advance its emulation to the target without
+            // synthesising audio at all (SID). Supersedes the render-and-discard budget below.
+            var target = _pendingSilentSeekTo;
+            _pendingSilentSeekTo = TimeSpan.MinValue;
+            _pendingFastForwardFrames = 0;
+
+            lock (_lock)
+            {
+                if (_renderRunning && !_isDisposed)
+                {
+                    silentSeek.SeekSilent(target);
+                }
+            }
+
+            _emulatorFrames = PcmTiming.FramesBetween(TimeSpan.Zero, target, SampleRate);
+            _isFastForwarding = false;
+        }
+        else if (_pendingFastForwardFrames > 0)
         {
             // Render-and-discard from where the emulator sits up to the exact click. The direct (SID)
             // path lands there by fast-forwarding the gap from the current position; the mixer path
