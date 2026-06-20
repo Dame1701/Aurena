@@ -17,6 +17,12 @@ public interface IAudioPlayService
 
     public PlayerState State { get; }
 
+    /// <summary>
+    ///     True while the engine is servicing a slow seek (e.g. a SID seek that re-runs emulation
+    ///     up to the target). Lets the UI show a "calculating" affordance and hold the position bar.
+    /// </summary>
+    public bool IsSeeking { get; }
+
     public float Position { get; set; }
 
     public float Volume { get; set; }

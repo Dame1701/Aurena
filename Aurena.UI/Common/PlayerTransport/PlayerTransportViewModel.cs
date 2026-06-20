@@ -49,6 +49,20 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private DateTime _lastSeekTime = DateTime.MinValue;
     private float _lastSeekUiPosition;
     private bool _pauseSmoothUpdates;
+
+    // True from a seek until the first engine position event confirms it. While set, the bar
+    // holds at the seek target instead of extrapolating forward — engines that seek slowly
+    // (e.g. SID, which re-runs emulation up to the target) emit no position events during the
+    // calculation, so extrapolating would run the bar ahead and then snap it back on confirmation.
+    private bool _awaitingSeekConfirmation;
+
+    // Mirrors the engine's IsSeeking, polled on the interpolation tick, to drive the "calculating"
+    // animation on the transport. Only true for genuinely slow seeks, so instant seeks don't flash it.
+    private bool _isSeeking;
+
+    // A position report this far (in UI %) from the just-requested seek target, arriving inside the
+    // settle window, is a stale pre-seek leak rather than a confirmation — hold rather than jump to it.
+    private const float SeekStaleForwardThreshold = 5f;
     private float _smoothPosition; // current displayed position (UI space)
 
     public PlayerTransportViewModel(
@@ -98,6 +112,13 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     }
 
     public bool IsEnabled => _audioPlayService.State != PlayerState.NoMedia;
+
+    /// <summary>True while the engine is running a slow seek calculation — drives the transport's seeking animation.</summary>
+    public bool IsSeeking => _isSeeking;
+
+    // Null when idle so no tooltip shows on hover; set only while seeking so hovering the bar
+    // explains why it's paused.
+    public string? SeekTooltip => _isSeeking ? "Calculating seek position…" : null;
 
     public string? AlbumTrackName { get; private set; }
 
@@ -174,6 +195,12 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             _anchorPosition = value;
             _anchorTime = DateTime.UtcNow;
             _smoothPosition = value;
+
+            // Hold the bar (and label) at the target until the engine confirms the seek. A reseek
+            // simply re-enters here with a new target and the engine cancels the in-flight calc.
+            _awaitingSeekConfirmation = true;
+            UpdateTrackPlayedDuration(value, _currentTrackDuration);
+
             this.RaisePropertyChanged();
         }
     }
@@ -355,6 +382,9 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     {
         _dispatcher.Post(() =>
         {
+            // A new track invalidates any seek awaiting confirmation on the previous one.
+            _awaitingSeekConfirmation = false;
+
             var track = _audioPlayService.GetTrackFromIndex(e.TrackIndex);
             if (track is null)
             {
@@ -413,15 +443,22 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
                 ? (float)(uiTime / uiDuration.TotalSeconds * 100.0)
                 : 0f;
 
-            // Prevent the slider snapping backwards when the engine reports its first
-            // post-seek position, which may be slightly behind the user's target due to
-            // keyframe or snapshot snapping (e.g. MP3 keyframes, MOD pattern positions).
+            // Within the settle window, hold the bar rather than jump to a position that snaps away
+            // from the just-requested target: backward (the engine's first post-seek position may be
+            // slightly behind due to keyframe/snapshot snapping — MP3 keyframes, MOD pattern positions),
+            // or a large forward jump (a stale pre-seek position that raced the engine's seek flag on a
+            // quick reseek). A genuine slow-seek confirmation lands after the window, so it isn't caught.
             var postSeek = (DateTime.UtcNow - _lastSeekTime).TotalMilliseconds < 600;
-            if (postSeek && uiPosition < _lastSeekUiPosition)
+            if (postSeek &&
+                (uiPosition < _lastSeekUiPosition || uiPosition - _lastSeekUiPosition > SeekStaleForwardThreshold))
             {
                 UpdateTrackPlayedDuration(_smoothPosition, uiDuration);
                 return;
             }
+
+            // A real position for the current track confirms any pending seek; the bar may now
+            // resume extrapolating from this anchor.
+            _awaitingSeekConfirmation = false;
 
             _anchorPosition = uiPosition;
             _anchorTime = DateTime.UtcNow;
@@ -509,6 +546,19 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _interpolationSubscription = null;
     }
 
+    private void UpdateSeekingState()
+    {
+        var seeking = _audioPlayService.IsSeeking;
+        if (seeking == _isSeeking)
+        {
+            return;
+        }
+
+        _isSeeking = seeking;
+        this.RaisePropertyChanged(nameof(IsSeeking));
+        this.RaisePropertyChanged(nameof(SeekTooltip));
+    }
+
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
     {
         TrackPlayedDuration =
@@ -519,7 +569,17 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void UpdateSmoothPosition()
     {
+        // Poll the engine's seeking state every tick so the transport animation tracks it. Done
+        // before the early-returns below because the bar is frozen (not advancing) during a seek.
+        UpdateSeekingState();
+
         if (_pauseSmoothUpdates)
+        {
+            return;
+        }
+
+        // Freeze at the seek target until the engine confirms it (see _awaitingSeekConfirmation).
+        if (_awaitingSeekConfirmation)
         {
             return;
         }

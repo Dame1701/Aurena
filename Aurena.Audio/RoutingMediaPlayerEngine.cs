@@ -115,6 +115,17 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
     }
 
+    public bool IsSeeking
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _activeEngine?.IsSeeking ?? false;
+            }
+        }
+    }
+
     public float Position
     {
         get
