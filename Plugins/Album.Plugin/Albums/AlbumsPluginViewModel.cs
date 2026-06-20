@@ -246,7 +246,12 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     public override void PerformSearch(string searchterms)
     {
-        _albums.ResetTo([]);
+        // The grid (MediaPanels) is hidden behind the search-results overlay while a search is active,
+        // and search matches surface separately via AlbumSearchResultsEvent — so the grid must keep its
+        // full contents, not be emptied here. Emptying it left the grid blank when navigation returned
+        // to MediaPanels before the async empty-search refill ran (e.g. the transport "back to album"
+        // button clears the search text, and a back-press inside that throttle window lands on an empty
+        // grid showing the "No albums found" empty state despite a populated library).
         _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
     }
 
