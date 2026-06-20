@@ -53,23 +53,22 @@
         <!--  Footer: the count spans the full width and centres on the panel, so it stays in the same
               place across tabs regardless of the side controls; those controls sit in their columns,
               overlaid on top.  -->
-        <Grid
-            ColumnDefinitions="Auto,*,Auto"
-            Grid.Row="2"
-            Margin="0,8,0,0">
-            <TextBlock
-                Grid.Column="0"
-                Grid.ColumnSpan="3"
-                HorizontalAlignment="Center"
-                IsVisible="{CompiledBinding ShowPlaylistCount}"
-                Classes="subtle"
-                Text="{CompiledBinding PlaylistCountLabel}"
-                VerticalAlignment="Center" />
-            <common:SortOptionsControl
-                Grid.Column="2"
-                SortDescending="{CompiledBinding SortDescending}"
-                SortOptions="{CompiledBinding SortOptions}"
-                ToggleSortDirectionCommand="{CompiledBinding ToggleSortDirectionCommand}" />
-        </Grid>
+        <Border Classes="footer-bar" Grid.Row="2">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <TextBlock
+                    Grid.Column="0"
+                    Grid.ColumnSpan="3"
+                    HorizontalAlignment="Center"
+                    IsVisible="{CompiledBinding ShowPlaylistCount}"
+                    Classes="subtle"
+                    Text="{CompiledBinding PlaylistCountLabel}"
+                    VerticalAlignment="Center" />
+                <common:SortOptionsControl
+                    Grid.Column="2"
+                    SortDescending="{CompiledBinding SortDescending}"
+                    SortOptions="{CompiledBinding SortOptions}"
+                    ToggleSortDirectionCommand="{CompiledBinding ToggleSortDirectionCommand}" />
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

@@ -59,8 +59,14 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     // that one spurious end is swallowed rather than permanently terminating playback.
     private volatile bool _suppressOneEnd;
     private volatile bool _isFastForwarding;
-    private TimeSpan _pendingFastForward = TimeSpan.MinValue;
     private long _pendingFastForwardFrames;
+    // Absolute target for a pending silent fast-forward (ISilentSeek agents only); TimeSpan.MinValue
+    // when none is pending. Lets the render thread advance the emulator without synthesising audio.
+    private TimeSpan _pendingSilentSeekTo = TimeSpan.MinValue;
+    // The agent's true emulation position in per-channel frames since the last InitSound. SID has no
+    // random access, so a forward seek fast-forwards the delta from here and only a backward seek pays
+    // for a reset-to-zero. Tracked on the direct path only (the mixer path seeks off its snapshot grid).
+    private long _emulatorFrames;
     private volatile bool _renderRunning;
     private Thread? _renderThread;
     private volatile bool _streamEnded;
@@ -300,6 +306,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             _agent.InitSound(subsongIndex, out _);
             _agent.HasEndReached = false;
             _mixer?.ClearVoices();
+            _emulatorFrames = 0;
         }
 
         lock (_bufferLock)
@@ -328,21 +335,47 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         {
             if (_isBufferDirect)
             {
-                _agent.CleanupSound();
-                _agent.InitSound(_subsongIndex, out _);
+                var targetFrames = PcmTiming.FramesBetween(TimeSpan.Zero, targetTime, SampleRate);
 
-                var directVirtual = new IChannel[MaxChannels];
-                for (var i = 0; i < MaxChannels; i++)
+                if (targetFrames >= _emulatorFrames)
                 {
-                    directVirtual[i] = _directChannels![i];
+                    // Seeking at or ahead of where the emulator already is: leave its state intact and
+                    // only fast-forward the gap. This is the common case (scrubbing forward, resuming)
+                    // and avoids re-emulating everything up to the click from the song start.
+                    _agent.HasEndReached = false;
+                    _pendingFastForwardFrames = targetFrames - _emulatorFrames;
+                }
+                else
+                {
+                    // Seeking behind the emulator. SID has no random access, so the only way back is to
+                    // reset to the song start and fast-forward from zero.
+                    _agent.CleanupSound();
+                    _agent.InitSound(_subsongIndex, out _);
+
+                    var directVirtual = new IChannel[MaxChannels];
+                    for (var i = 0; i < MaxChannels; i++)
+                    {
+                        directVirtual[i] = _directChannels![i];
+                    }
+
+                    _agent.VirtualChannels = directVirtual;
+
+                    _agent.SetOutputFormat((uint)SampleRate, ChannelCount);
+                    _agent.HasEndReached = false;
+                    _emulatorFrames = 0;
+                    _pendingFastForwardFrames = targetFrames;
                 }
 
-                _agent.VirtualChannels = directVirtual;
-
-                _agent.SetOutputFormat((uint)SampleRate, ChannelCount);
-                _agent.HasEndReached = false;
-                _pendingFastForward = targetTime;
                 actualTime = targetTime;
+                _isFastForwarding = _pendingFastForwardFrames > 0;
+
+                // SID can advance the emulator silently, far cheaper than rendering-and-discarding the
+                // skipped audio. Hand the render thread the absolute target; it supersedes the frame
+                // budget above. Only meaningful while there's actually a gap to cover.
+                if (_pendingFastForwardFrames > 0 && _agent is ISilentSeek)
+                {
+                    _pendingSilentSeekTo = targetTime;
+                }
             }
             else if (_durationInfo == null || _subsongIndex >= _durationInfo.Length)
             {
@@ -412,50 +445,31 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
     private void RenderLoop()
     {
-        if (_isBufferDirect && _pendingFastForward != TimeSpan.MinValue)
+        if (_pendingSilentSeekTo != TimeSpan.MinValue && _agent is ISilentSeek silentSeek)
         {
-            var target = _pendingFastForward;
-            _pendingFastForward = TimeSpan.MinValue;
+            // Cheapest fast-forward: let the agent advance its emulation to the target without
+            // synthesising audio at all (SID). Supersedes the render-and-discard budget below.
+            var target = _pendingSilentSeekTo;
+            _pendingSilentSeekTo = TimeSpan.MinValue;
+            _pendingFastForwardFrames = 0;
 
-            var targetSamples = (long)(target.TotalSeconds * SampleRate);
-            long rendered = 0;
-            while (rendered < targetSamples && _renderRunning && !_isDisposed)
+            lock (_lock)
             {
-                lock (_lock)
+                if (_renderRunning && !_isDisposed)
                 {
-                    if (!_renderRunning || _isDisposed)
-                    {
-                        break;
-                    }
-
-                    _agent.Play();
-                }
-
-                var tick = _directChannels![0].GetLatestBuffer().Length;
-                if (tick == 0)
-                {
-                    break;
-                }
-
-                rendered += tick;
-                if (_agent.HasEndReached)
-                {
-                    break;
+                    silentSeek.SeekSilent(target);
                 }
             }
 
-            if (_agent.HasEndReached)
-            {
-                _agent.HasEndReached = false;
-            }
-
+            _emulatorFrames = PcmTiming.FramesBetween(TimeSpan.Zero, target, SampleRate);
             _isFastForwarding = false;
         }
-        else if (!_isBufferDirect && _pendingFastForwardFrames > 0)
+        else if (_pendingFastForwardFrames > 0)
         {
-            // Mixer agents only seek to the coarse position grid, so render-and-discard from the
-            // landed snapshot up to the exact click — the mixer-path counterpart of the direct
-            // fast-forward above. Position is held steady (IsFastForwarding) while it runs.
+            // Render-and-discard from where the emulator sits up to the exact click. The direct (SID)
+            // path lands there by fast-forwarding the gap from the current position; the mixer path
+            // lands on its coarse snapshot grid first and discards the remainder. Position is held
+            // steady (IsFastForwarding) while this runs.
             var budget = _pendingFastForwardFrames;
             _pendingFastForwardFrames = 0;
 
@@ -471,7 +485,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                         break;
                     }
 
-                    (data, ended) = FillNpMixerBatched();
+                    (data, ended) = _isBufferDirect ? FillDirectBatched() : FillNpMixerBatched();
                 }
 
                 if (data.Length == 0)
@@ -600,6 +614,10 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         {
             return ([], false);
         }
+
+        // totalSamples is per-channel frames; track the emulator's true position so a later seek can
+        // fast-forward only the gap rather than re-emulate from the song start.
+        _emulatorFrames += totalSamples;
 
         if (ChannelCount == 1)
         {
