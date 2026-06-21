@@ -32,120 +32,65 @@ internal sealed class RetroScanService(
 {
     // Flush the staged tracks to disk and clear the change tracker this often (in files), so a full
     // HVSC ingest keeps a small tracked graph instead of accumulating ~58k entities for one final save.
-    private const int FlushInterval = 500;
-
-    // Per-scan session state, held between BeginScanAsync and CompleteScanAsync. The scan coordinator
-    // runs one scan at a time, so a single set of fields is safe.
-    private IServiceScope? _scanScope;
-    private RetroRepository? _scanRepo;
-    private RetroContext? _scanContext;
-    private IUnitOfWork<RetroContext>? _scanUnitOfWork;
-    private ScanState? _scanState;
-    private List<MediaPool> _scanPools = [];
-    private HashSet<MediaPoolId> _scanPoolsWithTracks = [];
+    internal const int FlushInterval = 500;
 
     // The retro file extensions, exposed as this consumer's file-type filter for the scan coordinator.
     public IReadOnlySet<string> Extensions => registry.Extensions;
 
-    // Opens the scan scope and loads the find-or-update caches. The coordinator owns the directory
-    // walk and feeds files in via ScanFileAsync.
-    public async Task BeginScanAsync(CancellationToken ct)
+    // Opens the scan scope, loads the find-or-update caches and snapshots the pools, and returns the
+    // session that carries that state. The caller (the coordinator, via the library) owns the returned
+    // session and disposes it; the scope is freed even if the scan never completes. <paramref
+    // name="buildIndex" /> re-indexes the newly-scanned collections on a full run; <paramref
+    // name="onDisposed" /> runs when the session is disposed (the library clears its scanning flag).
+    public async Task<RetroScanSession> BeginScanAsync(
+        Func<CancellationToken, Task> buildIndex, Action onDisposed, CancellationToken ct)
     {
-        _scanScope = serviceScopeFactory.CreateScope();
-        _scanRepo = _scanScope.ServiceProvider.GetRequiredService<RetroRepository>();
-        _scanContext = _scanScope.ServiceProvider.GetRequiredService<RetroContext>();
-        _scanUnitOfWork = _scanScope.ServiceProvider.GetRequiredService<IUnitOfWork<RetroContext>>();
-
-        // Bulk-ingest tuning: detect changes manually right before each flush rather than on every Add,
-        // so a 58k-subsong scan doesn't re-scan a growing graph per entity.
-        _scanContext.ChangeTracker.AutoDetectChangesEnabled = false;
-
-        _scanPools = (await mediaPoolService.GetAllAsync()).ToList();
-
-        var existing = await _scanRepo.GetAllCollectionsAsync(ct);
-        var collectionCache = existing
-            .GroupBy(c => (c.DirectoryPath, c.MediaPoolId))
-            .ToDictionary(g => g.Key, g => g.First());
-
-        // A pool with no track rows yet is a first scan, so we can skip the per-subsong existence
-        // lookup for it entirely; pools that already have rows still need find-or-update.
-        _scanPoolsWithTracks = await _scanRepo.GetPoolIdsWithTracksAsync(ct);
-
-        _scanState = new ScanState(collectionCache, _scanContext, _scanUnitOfWork);
-
-        // The coordinator walks every pool, so every pool is in scope for orphan reconciliation —
-        // including one that is now empty (its stale collections must still be pruned). A pool with no
-        // retro files never reaches ScanFileAsync, so record the scanned set here, not per file.
-        foreach (var pool in _scanPools)
-        {
-            _scanState.ScannedPoolIds.Add(pool.Id);
-        }
-    }
-
-    // Scans one file into its collection, flushing the staged graph every FlushInterval files.
-    public async Task ScanFileAsync(MediaPool pool, string absolutePath, CancellationToken ct)
-    {
-        if (_scanRepo is null || _scanState is null)
-        {
-            return;
-        }
-
-        var state = _scanState;
-
-        // First scan of a pool (no track rows yet) can skip the per-subsong existence lookup. Cheap to
-        // re-set per file, and avoids tracking pool transitions in the per-file walk.
-        state.SkipFindForCurrentPool = !_scanPoolsWithTracks.Contains(pool.Id);
-
-        await ScanFileIntoCollectionAsync(_scanRepo, pool, absolutePath, ct, state);
-
-        if (++state.FilesSinceFlush >= FlushInterval)
-        {
-            await FlushAsync(state, ct);
-        }
-    }
-
-    // Prunes orphans, saves, and returns the number of collections added or genuinely changed.
-    public async Task<int> CompleteScanAsync(CancellationToken ct)
-    {
-        if (_scanRepo is null || _scanState is null || _scanContext is null || _scanUnitOfWork is null)
-        {
-            return 0;
-        }
-
+        var scope = ScanScope<RetroContext>.Open(serviceScopeFactory);
         try
         {
-            // A cancelled scan never visited every file, so its touched-collection set is incomplete —
-            // pruning then would delete collections that were simply not reached yet. Only prune on a
-            // full run; either way, persist what was staged (with None, so a cancelled token can't abort
-            // the save of work already done).
-            if (!ct.IsCancellationRequested)
+            var repo = scope.Services.GetRequiredService<RetroRepository>();
+            var context = scope.Services.GetRequiredService<RetroContext>();
+
+            // Bulk-ingest tuning: detect changes manually right before each flush rather than on every
+            // Add, so a 58k-subsong scan doesn't re-scan a growing graph per entity.
+            context.ChangeTracker.AutoDetectChangesEnabled = false;
+
+            var pools = (await mediaPoolService.GetAllAsync()).ToList();
+
+            var existing = await repo.GetAllCollectionsAsync(ct);
+            var collectionCache = existing
+                .GroupBy(c => (c.DirectoryPath, c.MediaPoolId))
+                .ToDictionary(g => g.Key, g => g.First());
+
+            // A pool with no track rows yet is a first scan, so we can skip the per-subsong existence
+            // lookup for it entirely; pools that already have rows still need find-or-update.
+            var poolsWithTracks = await repo.GetPoolIdsWithTracksAsync(ct);
+
+            var state = new RetroScanState(collectionCache, context, scope.UnitOfWork);
+
+            // Only pools whose root exists on disk are in scope for collection pruning — including one
+            // that is now empty (its stale collections must still be pruned). An unmounted/inaccessible
+            // pool is left out so its untouched collections are never mistaken for "all deleted". A pool
+            // with no retro files never reaches ConsumeAsync, so record the scanned set here, not per file.
+            foreach (var pool in pools.Where(p => Directory.Exists(p.RootPath)))
             {
-                await RemoveOrphanedTracksAsync(_scanRepo, _scanPools, ct);
-                await RemoveOrphanedCollectionsAsync(_scanRepo, _scanState, ct);
+                state.ScannedPoolIds.Add(pool.Id);
             }
 
-            _scanContext.ChangeTracker.DetectChanges();
-            await _scanUnitOfWork.SaveChangesAsync(CancellationToken.None);
-
-            return _scanState.NewlyCreatedCollectionIds.Count + _scanState.ReportedUpdatedCollectionIds.Count;
+            return new RetroScanSession(
+                this, scope, repo, state, pools, poolsWithTracks, messageBus, logger, buildIndex, onDisposed);
         }
-        finally
+        catch
         {
-            _scanScope?.Dispose();
-            _scanScope = null;
-            _scanRepo = null;
-            _scanContext = null;
-            _scanUnitOfWork = null;
-            _scanState = null;
-            _scanPools = [];
-            _scanPoolsWithTracks = [];
+            await scope.DisposeAsync();
+            throw;
         }
     }
 
     // Persist what's been staged since the last flush, then detach it so the tracked graph (and thus
     // the cost of the next DetectChanges) stays bounded. New collections are saved before they are
     // detached, so later tracks in the same directory still reference them by id from the cache.
-    private static async Task FlushAsync(ScanState state, CancellationToken ct)
+    internal static async Task FlushAsync(RetroScanState state, CancellationToken ct)
     {
         state.FilesSinceFlush = 0;
         state.Context.ChangeTracker.DetectChanges();
@@ -153,17 +98,20 @@ internal sealed class RetroScanService(
         state.Context.ChangeTracker.Clear();
     }
 
-    private static async Task RemoveOrphanedTracksAsync(RetroRepository repo, List<MediaPool> pools,
+    internal static async Task RemoveOrphanedTracksAsync(RetroRepository repo, List<MediaPool> pools,
         CancellationToken ct)
     {
-        var poolLookup = pools.ToDictionary(p => p.Id);
+        // Only pools whose root exists on disk are reconciled. A track whose pool is gone from config
+        // (removed, perhaps by mistake) or unmounted this scan is left alone — a config edit or an
+        // ejected drive must not delete a library. Such a track can't be resolved to a path, so it won't
+        // play until its pool returns; a future pass may surface these as offline rather than missing.
+        var poolLookup = pools.Where(p => Directory.Exists(p.RootPath)).ToDictionary(p => p.Id);
         var allTracks = await repo.GetAllTracksAsync(ct);
 
         foreach (var track in allTracks)
         {
             if (!track.MediaPoolId.HasValue || !poolLookup.TryGetValue(track.MediaPoolId.Value, out var pool))
             {
-                repo.RemoveTrack(track);
                 continue;
             }
 
@@ -175,15 +123,15 @@ internal sealed class RetroScanService(
         }
     }
 
-    private static async Task RemoveOrphanedCollectionsAsync(RetroRepository repo, ScanState state,
+    internal static async Task RemoveOrphanedCollectionsAsync(RetroRepository repo, RetroScanState state,
         CancellationToken ct)
     {
         var orphaned = await repo.GetOrphanedCollectionsAsync(state.ScannedPoolIds, state.TouchedCollectionIds, ct);
         repo.RemoveCollections(orphaned);
     }
 
-    private async Task ScanFileIntoCollectionAsync(RetroRepository repo, MediaPool pool, string absolutePath,
-        CancellationToken ct, ScanState state)
+    internal async Task ScanFileIntoCollectionAsync(RetroRepository repo, MediaPool pool, string absolutePath,
+        CancellationToken ct, RetroScanState state)
     {
         var normalizedRoot = Path.GetFullPath(pool.RootPath).TrimEnd(Path.DirectorySeparatorChar) +
                              Path.DirectorySeparatorChar;
@@ -315,7 +263,7 @@ internal sealed class RetroScanService(
     }
 
     private RetroCollection GetOrCreateCollection(RetroRepository repo, MediaPool pool,
-        string relativePath, ScanState state)
+        string relativePath, RetroScanState state)
     {
         var rawDir = Path.GetDirectoryName(relativePath) ?? string.Empty;
         var dirPath = rawDir.Replace('\\', '/');
@@ -347,7 +295,7 @@ internal sealed class RetroScanService(
     // Surface a pre-existing collection the scan changed (subsong added or name/duration changed),
     // at most once per scan. Collections created this scan are already reported as "found" (New), so
     // they're skipped here; an unchanged re-scan reports nothing.
-    private void ReportCollectionChange(RetroCollection collection, MediaPool pool, ScanState state)
+    private void ReportCollectionChange(RetroCollection collection, MediaPool pool, RetroScanState state)
     {
         if (state.NewlyCreatedCollectionIds.Contains(collection.Id) ||
             !state.ReportedUpdatedCollectionIds.Add(collection.Id))
@@ -408,28 +356,5 @@ internal sealed class RetroScanService(
             : [.. ordered];
 
         return collection;
-    }
-
-    private sealed class ScanState(
-        Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> collectionCache,
-        RetroContext context,
-        IUnitOfWork<RetroContext> unitOfWork)
-    {
-        public Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> CollectionCache => collectionCache;
-        public HashSet<RetroCollectionId> TouchedCollectionIds { get; } = [];
-        public HashSet<MediaPoolId> ScannedPoolIds { get; } = [];
-
-        // Collections created during this scan (reported as "found"/New) and pre-existing collections
-        // already reported as "updated" — together they keep each collection to one found-list row.
-        public HashSet<RetroCollectionId> NewlyCreatedCollectionIds { get; } = [];
-        public HashSet<RetroCollectionId> ReportedUpdatedCollectionIds { get; } = [];
-        public RetroContext Context => context;
-        public IUnitOfWork<RetroContext> UnitOfWork => unitOfWork;
-
-        // Set per pool: true while scanning a pool that has no existing track rows (first scan).
-        public bool SkipFindForCurrentPool { get; set; }
-
-        // Files processed since the last flush; drives the periodic SaveChanges + ChangeTracker.Clear.
-        public int FilesSinceFlush { get; set; }
     }
 }

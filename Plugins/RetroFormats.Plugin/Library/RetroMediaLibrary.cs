@@ -92,54 +92,31 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
             return NoOpMediaScanSession.Instance;
         }
 
-        await _scanService.BeginScanAsync(ct);
-        return new Session(this);
-    }
-
-    private async Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
-    {
-        foreach (var file in unit.Files)
-        {
-            ct.ThrowIfCancellationRequested();
-            try
-            {
-                await _scanService.ScanFileAsync(unit.Pool, file, ct);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Retro scan failed for {FilePath}", file);
-            }
-
-            progress.Report(1);
-        }
-    }
-
-    private async Task CompleteScanAsync(CancellationToken ct)
-    {
         try
         {
-            var changed = await _scanService.CompleteScanAsync(ct);
-
-            // Index the newly-scanned collections off the same resumable diff (cheap — only the missing
-            // ids are indexed). Skipped on cancellation; the partial work was still saved.
-            if (!ct.IsCancellationRequested)
-            {
-                await BuildIndexAsync(ct);
-            }
-
-            _messageBus.Publish(new RetroLibraryLoadedEvent());
-            _messageBus.Publish(new MediaLibraryScanCompletedEvent(Id, changed, []));
+            // The session owns the scan scope for the whole run; the coordinator disposes it in a
+            // finally, which clears the scanning flag (onDisposed) even if the scan never completes.
+            return await _scanService.BeginScanAsync(
+                BuildIndexAsync,
+                onDisposed: () =>
+                {
+                    lock (_scanLock)
+                    {
+                        _isScanning = false;
+                    }
+                },
+                ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch
         {
-            _logger.LogError(ex, "Retro scan completion failed");
-        }
-        finally
-        {
+            // The session never came into existence, so the coordinator can't dispose it back to idle —
+            // unwind the scanning flag we just set ourselves.
             lock (_scanLock)
             {
                 _isScanning = false;
             }
+
+            throw;
         }
     }
 
@@ -352,26 +329,5 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         }
 
         _messageBus.Publish(new RetroTrackSearchResultsEvent(trackResults));
-    }
-
-    // Forwards the coordinator's per-scan calls back to the library, which holds the scan state. The
-    // RetroScanService owns and disposes its own scope inside CompleteScanAsync, so DisposeAsync is a
-    // no-op — the unified session contract is satisfied without disturbing that flow.
-    private sealed class Session(RetroMediaLibrary library) : IMediaScanSession
-    {
-        public Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
-        {
-            return library.ConsumeAsync(unit, progress, ct);
-        }
-
-        public Task CompleteScanAsync(CancellationToken ct)
-        {
-            return library.CompleteScanAsync(ct);
-        }
-
-        public ValueTask DisposeAsync()
-        {
-            return ValueTask.CompletedTask;
-        }
     }
 }
