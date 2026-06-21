@@ -151,7 +151,10 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             _bridge.PrepareSeek();
             engine.Position = value;
             _bridge.NotifySeek();
-            _lastSeekUtc = _utcNow();
+            lock (_lock)
+            {
+                _lastSeekUtc = _utcNow();
+            }
         }
     }
 
@@ -517,7 +520,13 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         // A flushing seek can momentarily surface an end-of-stream before playback resumes at
         // the new position; treating that as a real finish advances the track (and, back-to-back,
         // wedges the pipeline). Ignore any finish that lands within the seek-settle window.
-        if ((_utcNow() - _lastSeekUtc).TotalMilliseconds < SeekSettleMs)
+        DateTime lastSeekUtc;
+        lock (_lock)
+        {
+            lastSeekUtc = _lastSeekUtc;
+        }
+
+        if ((_utcNow() - lastSeekUtc).TotalMilliseconds < SeekSettleMs)
         {
             _logger.LogInformation("Routing: ignoring PlaybackFinished within seek-settle window");
             return;

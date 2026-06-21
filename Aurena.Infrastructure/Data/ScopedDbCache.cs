@@ -2,7 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure.Data;
 
@@ -17,7 +19,8 @@ namespace Aurena.Infrastructure.Data;
 // e.g. a ConcurrentDictionary — or replace it wholesale via ReloadAsync after a separate write path.
 internal sealed class ScopedDbCache<TValue>(
     IServiceScopeFactory scopeFactory,
-    Func<IServiceProvider, Task<TValue>> load)
+    Func<IServiceProvider, Task<TValue>> load,
+    ILogger logger)
     where TValue : class
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -35,7 +38,14 @@ internal sealed class ScopedDbCache<TValue>(
         _gate.Wait();
         try
         {
-            return _cache ??= LoadInScopeAsync().GetAwaiter().GetResult();
+            if (_cache is not null)
+            {
+                // Primed by a startup initializer (or another caller) while we waited on the gate.
+                return _cache;
+            }
+
+            WarnUnprimed();
+            return _cache = LoadInScopeAsync().GetAwaiter().GetResult();
         }
         finally
         {
@@ -98,5 +108,21 @@ internal sealed class ScopedDbCache<TValue>(
     {
         using var scope = scopeFactory.CreateScope();
         return await load(scope.ServiceProvider).ConfigureAwait(false);
+    }
+
+    // Reaching the synchronous blocking load means no startup initializer primed this cache before a
+    // sync read — a registration/ordering bug, not a runtime condition. Fail loud in Debug/CI; in
+    // Release log it (visible when Error logging is on) but still fall through to the self-healing lazy
+    // load, so a transient prime failure recovers rather than wedging sync readers. In the common
+    // missing-initializer case this fires exactly once: the load below primes the cache, after which
+    // every read takes the lock-free fast path.
+    private void WarnUnprimed()
+    {
+        logger.LogError(
+            "ScopedDbCache<{Cache}> was read synchronously before being primed — add a startup " +
+            "initializer that calls GetAsync/LoadAsync for it. Falling back to a blocking load.",
+            typeof(TValue).Name);
+        Debug.Assert(false,
+            $"ScopedDbCache<{typeof(TValue).Name}> read before priming — add a startup initializer for it.");
     }
 }

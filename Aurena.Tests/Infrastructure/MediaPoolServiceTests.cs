@@ -9,6 +9,7 @@ using Aurena.Infrastructure.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Aurena.Tests.Infrastructure;
@@ -45,7 +46,8 @@ public sealed class MediaPoolServiceTests : IDisposable
 
     private MediaPoolService CreateService()
     {
-        return new MediaPoolService(_provider.GetRequiredService<IServiceScopeFactory>(), _bus);
+        return new MediaPoolService(
+            _provider.GetRequiredService<IServiceScopeFactory>(), _bus, NullLogger<MediaPoolService>.Instance);
     }
 
     private bool PublishedChange()
@@ -138,10 +140,15 @@ public sealed class MediaPoolServiceTests : IDisposable
     }
 
     [Fact]
-    public void Resolve_UnknownPool_ReturnsPathUnchanged()
+    public async Task Resolve_UnknownPool_ReturnsPathUnchanged()
     {
-        // Arrange / Act / Assert — with no matching pool the relative path is returned as-is.
-        Assert.Equal("rel/path.flac", CreateService().Resolve(MediaPoolId.Generate(), "rel/path.flac"));
+        // Arrange — prime the (empty) cache as the startup initializer would, so the synchronous
+        // Resolve below hits the lock-free fast path rather than the assert-guarded blocking load.
+        var service = CreateService();
+        await service.GetAllAsync();
+
+        // Act / Assert — with no matching pool the relative path is returned as-is.
+        Assert.Equal("rel/path.flac", service.Resolve(MediaPoolId.Generate(), "rel/path.flac"));
     }
 
     [Fact]
