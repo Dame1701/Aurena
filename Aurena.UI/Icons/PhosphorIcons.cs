@@ -18,6 +18,11 @@ namespace Aurena.UI.Icons;
 // pass a weight-agnostic base glyph and AppIcon picks the weight (per-Size styles in Themes/Controls/AppIcon.axaml).
 public static class PhosphorIcons
 {
+    // Every Phosphor glyph is authored on a 256x256 viewBox. Parsed path geometry only carries the
+    // tight ink bounds, so callers that need a constant scale across glyphs of differing ink width
+    // (e.g. the volume button swapping SpeakerNone/Low/High) size against this canvas instead.
+    public const double DesignCanvas = 256;
+
     private static readonly ConcurrentDictionary<PackIconPhosphorIconsKind, Geometry> Cache = new();
 
     private static readonly (PhosphorWeight Weight, string Suffix)[] Suffixes =

@@ -363,7 +363,8 @@
                     <Grid>
                         <common:AppIcon
                             IsVisible="{CompiledBinding IsNotMuted}"
-                            Kind="{icons:Phosphor SpeakerHigh}"
+                            Kind="{CompiledBinding VolumeIcon}"
+                            NormalizeScale="True"
                             Size="Medium" />
                         <common:AppIcon
                             IsVisible="{CompiledBinding IsMuted}"
