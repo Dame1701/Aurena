@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- .NET (CoreCLR) JITs managed code, so the hardened runtime must allow JIT and the
+         writable+executable pages it uses. -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <!-- The bundled GStreamer dylibs + plugins (and plugins loaded by gst-plugin-scanner) are not
+         signed by this team's identity, so library validation must be relaxed to load them. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <!-- Program.EnsureBundledGStreamer sets DYLD_FALLBACK_LIBRARY_PATH + the GST_* vars and re-execs
+         so gstreamer-sharp resolves the bundled framework by leaf name. The hardened runtime strips
+         DYLD_* unless this entitlement is granted — without it the bundled framework would not load. -->
+    <key>com.apple.security.cs.allow-dyld-environment-variables</key>
+    <true/>
+</dict>
+</plist>
