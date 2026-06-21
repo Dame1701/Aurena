@@ -24,9 +24,30 @@ Linux (Flatpak/distro) manifests can all be built from one source of truth.
   elements resolve**. Output: `Aurena/macOS/GStreamer.framework`, **63 MB** (from ~600 MB installed).
   Relocation works purely via the locator's env (absolute install names fall back by leaf name when
   `/Library/Frameworks/GStreamer.framework` is absent) — no `install_name_tool` rewrite needed.
-- **Phase 4 — DMG + signing: TODO.** `hdiutil` DMG; Developer ID `codesign` (inside-out:
-  Frameworks first) + `xcrun notarytool`, gated on an identity being present (ad-hoc/unsigned DMG
-  with the quarantine note otherwise — no signing identity on the dev machine yet).
+- **Phase 4 — DMG: ad-hoc done; notarization blocked on a layout change.**
+  `scripts/macos/build-dmg.sh` publishes the self-contained bundled `.app`, strips `.pdb`s, signs
+  every Mach-O + the framework, and builds a drag-to-Applications `hdiutil` DMG. With no
+  `CODESIGN_IDENTITY` it produces a working **ad-hoc** DMG (`Aurena-1.0.0-arm64.dmg`, ~139 MB) that
+  runs locally — verified to mount, launch, and load the bundled framework. Entitlements live in
+  `Aurena/macOS/Aurena.entitlements` (JIT + unsigned-exec-memory for CoreCLR, disable-library-
+  validation for the unsigned GStreamer dylibs, **allow-dyld-environment-variables** — the hardened
+  runtime would otherwise strip the `DYLD_*` the locator sets). Developer ID signing + `notarytool`
+  are wired but gated (no identity on the dev machine) **and** blocked by the signing issue below.
+
+### macOS signing — the Contents/MacOS layout problem (notarization blocker)
+
+`codesign` treats **every file in `Contents/MacOS` as nested code**, but the `CreateMacAppBundle`
+task puts the whole self-contained payload there: ~600 managed PE assemblies (codesign *can* sign
+these), **plus** non-code files (`appsettings.json`, `*.runtimeconfig.json`) and **code-bearing
+subdirectories** (`Plugins/<X>.Plugin/`, `wwwroot/`) that it *cannot*. So a notarization-grade
+whole-bundle seal fails ("code object is not signed at all" on a `.json`; "bundle format
+unrecognized" on a `.Plugin` dir — the `.plugin` suffix also collides with the macOS bundle
+extension). Ad-hoc local execution doesn't need that seal, so the ad-hoc DMG ships today; but
+notarization does. The fix is a **bundle-layout change**: relocate the non-code payload + plugin
+folders into `Contents/Resources` (sealed as resources, not code) — likely via symlinks from
+`Contents/MacOS` or by teaching the runtime (`App.axaml.cs` plugin path; the `wwwroot` content
+root; `AppContext.BaseDirectory` probing) to find them there — and must be iterated against a real
+Developer ID. Until then, leave `CODESIGN_IDENTITY` unset.
 
 ## Goal
 

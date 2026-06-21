@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+#
+# Build a distributable macOS .app + .dmg for Aurena (Phase 4).
+#
+# Publishes a self-contained osx-arm64 bundle with the trimmed GStreamer.framework staged inside
+# (Phase 2/3), code-signs the native code, and wraps it in a drag-to-Applications DMG.
+#
+# Signing is gated on a Developer ID:
+#   * CODESIGN_IDENTITY empty (default) -> ad-hoc signature. The app runs locally; a *downloaded*
+#     copy is quarantined by Gatekeeper until the user clears it (see the printed note). No
+#     hardened runtime, so the DYLD re-exec that loads the bundled framework still works.
+#   * CODESIGN_IDENTITY set (e.g. "Developer ID Application: Name (TEAMID)") -> hardened-runtime
+#     Developer ID signature on all Mach-O + the framework, with macOS/Aurena.entitlements, then
+#     (if NOTARY_PROFILE is set) submit to the notary service + staple.
+#
+#     ⚠️ NOTARIZATION CAVEAT — not yet validated. Apple's codesign treats every file in
+#     Contents/MacOS as nested code, but a self-contained .NET bundle puts ~600 managed assemblies
+#     + appsettings.json + wwwroot/ + Plugins/ there. The managed dlls are signable, but the
+#     non-code files and code-bearing subdirectories make a notarization-grade *whole-bundle* seal
+#     fail. Solving it needs a bundle-layout change (relocate non-code payload to Contents/Resources
+#     with the runtime taught to find it) that must be iterated against a real Developer ID. Until
+#     then this script signs the Mach-O/framework correctly but the full-bundle seal + notarize
+#     steps are best-effort. See docs/multi-platform-bundling.md "macOS signing".
+#
+# Env: CODESIGN_IDENTITY, NOTARY_PROFILE, CONFIGURATION (Release), PUBLISH_READY_TO_RUN (true),
+#      GST_FRAMEWORK (path; auto-fetched if absent).
+
+set -euo pipefail
+
+RID="osx-arm64"
+APP_NAME="Aurena"
+CONFIGURATION="${CONFIGURATION:-Release}"
+PUBLISH_READY_TO_RUN="${PUBLISH_READY_TO_RUN:-true}"
+IDENTITY="${CODESIGN_IDENTITY:-}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+CSPROJ="$REPO_ROOT/Aurena/Aurena.csproj"
+ENTITLEMENTS="$REPO_ROOT/Aurena/macOS/Aurena.entitlements"
+GST_FRAMEWORK="${GST_FRAMEWORK:-$REPO_ROOT/Aurena/macOS/GStreamer.framework}"
+DIST="$REPO_ROOT/dist/macos"
+PUBLISH_DIR="$DIST/publish"
+
+log()  { printf '\033[1;34m[build-dmg]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[build-dmg] WARN:\033[0m %s\n' "$*" >&2; }
+die()  { printf '\033[1;31m[build-dmg] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
+
+[[ "$(uname -s)" == "Darwin" ]] || die "macOS only."
+
+# --- 1. Ensure the bundled framework exists -------------------------------------------------------
+if [[ ! -d "$GST_FRAMEWORK" ]]; then
+    log "GStreamer.framework not found — running fetch-gstreamer-framework.sh…"
+    "$SCRIPT_DIR/fetch-gstreamer-framework.sh"
+fi
+
+# --- 2. Publish the self-contained, bundled .app --------------------------------------------------
+log "Publishing $APP_NAME ($CONFIGURATION, $RID, R2R=$PUBLISH_READY_TO_RUN)…"
+rm -rf "$PUBLISH_DIR"
+dotnet publish "$CSPROJ" \
+    -c "$CONFIGURATION" -r "$RID" --self-contained true \
+    -p:PublishReadyToRun="$PUBLISH_READY_TO_RUN" \
+    -p:UseBundledGStreamer=true \
+    -p:GStreamerFrameworkPath="$GST_FRAMEWORK" \
+    -p:PublishDir="$PUBLISH_DIR/" \
+    --nologo -v m
+
+APP="$PUBLISH_DIR/$APP_NAME.app"
+[[ -d "$APP" ]] || die "Publish did not produce $APP."
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist" 2>/dev/null || echo 0.0.0)"
+FW="$APP/Contents/Frameworks/GStreamer.framework"
+
+# --- 3. Bundle hygiene ----------------------------------------------------------------------------
+# Debug symbols never belong in a release bundle (and they confuse codesign's nested-code scan).
+find "$APP" -name '*.pdb' -delete
+# The framework ships a stray .gitignore in its root that breaks "embedded framework" signing.
+rm -f "$FW/.gitignore"
+
+# --- 4. Code-sign ---------------------------------------------------------------------------------
+sign() {  # sign <path> [extra codesign args…]
+    local f="$1"; shift
+    if [[ -n "$IDENTITY" ]]; then
+        codesign --force --timestamp --options runtime "$@" --sign "$IDENTITY" "$f"
+    else
+        codesign --force "$@" --sign - "$f"   # ad-hoc: no hardened runtime, no timestamp
+    fi
+}
+
+if [[ -n "$IDENTITY" ]]; then
+    log "Signing with Developer ID: $IDENTITY"
+else
+    log "No CODESIGN_IDENTITY — ad-hoc signing (runs locally; not notarizable)."
+fi
+
+# Every Mach-O (the .NET runtime dylibs, the bundled GStreamer dylibs/plugins).
+log "Signing Mach-O…"
+while IFS= read -r -d '' f; do
+    sign "$f"
+done < <(find "$APP/Contents" \( -name '*.dylib' -o -name '*.so' \) -type f -print0)
+# The plugin scanner is re-exec'd as its own (hardened) process and needs the entitlements.
+[[ -f "$FW/Versions/1.0/libexec/gstreamer-1.0/gst-plugin-scanner" ]] \
+    && sign "$FW/Versions/1.0/libexec/gstreamer-1.0/gst-plugin-scanner" --entitlements "$ENTITLEMENTS"
+sign "$FW"                                              # re-seal the framework bundle
+
+# The app's main executable is signed by sealing the bundle. For ad-hoc that seal isn't needed for
+# local execution (and fails on the Contents/MacOS layout — see CAVEAT), so it's only done for the
+# Developer ID path. The apphost keeps its SDK ad-hoc signature in the ad-hoc case.
+if [[ -n "$IDENTITY" ]]; then
+    log "Sealing app bundle…"
+    if ! sign "$APP" --entitlements "$ENTITLEMENTS" 2>/dev/null; then
+        warn "Whole-bundle seal failed — Contents/MacOS layout needs the Resources restructure"
+        warn "before notarization can pass. Mach-O are signed; continuing to DMG."
+    fi
+fi
+
+# --- 5. Build the DMG -----------------------------------------------------------------------------
+DMG="$DIST/${APP_NAME}-${VERSION}-arm64.dmg"
+log "Building DMG…"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+ditto "$APP" "$STAGE/$APP_NAME.app"
+ln -s /Applications "$STAGE/Applications"      # drag-to-install affordance
+# Ad-hoc builds need the quarantine workaround — ship the instructions in the DMG. A notarized
+# build opens cleanly, so the Read Me would only confuse; include it only when unsigned.
+[[ -z "$IDENTITY" && -f "$REPO_ROOT/Aurena/macOS/DMG-ReadMe.txt" ]] \
+    && cp "$REPO_ROOT/Aurena/macOS/DMG-ReadMe.txt" "$STAGE/Read Me - First Launch.txt"
+rm -f "$DMG"
+hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+[[ -n "$IDENTITY" ]] && sign "$DMG"
+
+# --- 6. Notarize + staple (gated on credentials) --------------------------------------------------
+if [[ -n "$IDENTITY" && -n "$NOTARY_PROFILE" ]]; then
+    log "Submitting to notary service (profile: $NOTARY_PROFILE)…"
+    xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$DMG" && xcrun stapler validate "$DMG" && log "Notarized + stapled."
+elif [[ -n "$IDENTITY" ]]; then
+    warn "Signed but NOT notarized (NOTARY_PROFILE unset)."
+fi
+
+# --- 7. Report ------------------------------------------------------------------------------------
+log "Done: $DMG ($(du -sh "$DMG" | cut -f1))"
+if [[ -z "$IDENTITY" ]]; then
+    cat >&2 <<'NOTE'
+
+  Ad-hoc signed (no Apple Developer ID on this machine). Runs locally, but a copy downloaded by
+  another user is quarantined by Gatekeeper. To open it there: right-click the app > Open, or:
+
+      xattr -dr com.apple.quarantine /Applications/Aurena.app
+
+  For a distributable build, set CODESIGN_IDENTITY (+ NOTARY_PROFILE) — see the script header's
+  NOTARIZATION CAVEAT first.
+NOTE
+fi
