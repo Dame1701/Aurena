@@ -11,17 +11,19 @@ using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.Repository;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure.Services;
 
 // Singleton cache + write-through over the (internal) IMediaPoolRepository. Reads are lock-free against
 // an immutable snapshot; the snapshot is replaced wholesale on mutation (the ScopedDbCache reloads it).
 // First read primes the cache once (call GetAllAsync at startup to avoid the blocking path).
-internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory, IMemoryMessageBus messageBus)
+internal sealed class MediaPoolService(
+    IServiceScopeFactory scopeFactory, IMemoryMessageBus messageBus, ILogger<MediaPoolService> logger)
     : IMediaPoolService
 {
     private readonly ScopedDbCache<Dictionary<MediaPoolId, MediaPool>> _cache =
-        new(scopeFactory, LoadFromDbAsync);
+        new(scopeFactory, LoadFromDbAsync, logger);
 
     public async Task<IReadOnlyList<MediaPool>> GetAllAsync()
     {

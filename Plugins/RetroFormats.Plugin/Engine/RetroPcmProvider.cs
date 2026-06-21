@@ -67,6 +67,11 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     // random access, so a forward seek fast-forwards the delta from here and only a backward seek pays
     // for a reset-to-zero. Tracked on the direct path only (the mixer path seeks off its snapshot grid).
     private long _emulatorFrames;
+    // Bumped on every StartRendering; each render thread captures its value and stops the instant the
+    // field no longer matches. Guards against a StopRendering whose Join times out: the orphaned thread
+    // can't resurrect itself when the next StartRendering re-raises _renderRunning — it sees a stale
+    // epoch and exits, so two render threads can never drive the one agent at once.
+    private volatile int _renderEpoch;
     private volatile bool _renderRunning;
     private Thread? _renderThread;
     private volatile bool _streamEnded;
@@ -266,6 +271,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
     public void StartRendering()
     {
+        int epoch;
         lock (_lock)
         {
             if (_renderRunning || _isDisposed)
@@ -274,6 +280,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             }
 
             _renderRunning = true;
+            epoch = ++_renderEpoch;
         }
 
         _renderThread = new Thread(RenderLoop)
@@ -282,7 +289,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             Priority = ThreadPriority.AboveNormal,
             Name = "RetroAudioRender"
         };
-        _renderThread.Start();
+        _renderThread.Start(epoch);
     }
 
     public void StopRendering()
@@ -443,8 +450,18 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         StartRendering();
     }
 
-    private void RenderLoop()
+    // True while this render thread is still the current generation, playback is live and the provider
+    // is not disposed. A thread whose epoch has been superseded stops even if _renderRunning is set
+    // again by a later StartRendering.
+    private bool RenderActive(int epoch)
     {
+        return _renderRunning && !_isDisposed && _renderEpoch == epoch;
+    }
+
+    private void RenderLoop(object? state)
+    {
+        var epoch = (int)state!;
+
         if (_pendingSilentSeekTo != TimeSpan.MinValue && _agent is ISilentSeek silentSeek)
         {
             // Cheapest fast-forward: let the agent advance its emulation to the target without
@@ -455,7 +472,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
             lock (_lock)
             {
-                if (_renderRunning && !_isDisposed)
+                if (RenderActive(epoch))
                 {
                     silentSeek.SeekSilent(target);
                 }
@@ -474,13 +491,13 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             _pendingFastForwardFrames = 0;
 
             long rendered = 0;
-            while (rendered < budget && _renderRunning && !_isDisposed)
+            while (rendered < budget && RenderActive(epoch))
             {
                 byte[] data;
                 bool ended;
                 lock (_lock)
                 {
-                    if (!_renderRunning || _isDisposed)
+                    if (!RenderActive(epoch))
                     {
                         break;
                     }
@@ -503,7 +520,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             _isFastForwarding = false;
         }
 
-        while (_renderRunning && !_isDisposed)
+        while (RenderActive(epoch))
         {
             bool shouldRender;
             lock (_bufferLock)
@@ -521,7 +538,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             bool ended;
             lock (_lock)
             {
-                if (_isDisposed || !_renderRunning)
+                if (!RenderActive(epoch))
                 {
                     break;
                 }

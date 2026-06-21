@@ -5,6 +5,7 @@ using Aurena.Infrastructure.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.Services;
 
@@ -37,7 +38,8 @@ public sealed class RatingServiceTests : IDisposable
 
     private RatingService NewService()
     {
-        return new RatingService(_provider.GetRequiredService<IServiceScopeFactory>(), _bus);
+        return new RatingService(
+            _provider.GetRequiredService<IServiceScopeFactory>(), _bus, NullLogger<RatingService>.Instance);
     }
 
     [Fact]
@@ -134,10 +136,12 @@ public sealed class RatingServiceTests : IDisposable
     }
 
     [Fact]
-    public void GetRating_returns_zero_for_an_unrated_track()
+    public async Task GetRating_returns_zero_for_an_unrated_track()
     {
-        // Arrange
+        // Arrange — prime the (empty) cache as RatingServiceInitializer would, so the synchronous
+        // GetRating below takes the lock-free fast path rather than the assert-guarded blocking load.
         var service = NewService();
+        await service.LoadAsync();
 
         // Act
         var rating = service.GetRating(Source, TrackId.Generate());

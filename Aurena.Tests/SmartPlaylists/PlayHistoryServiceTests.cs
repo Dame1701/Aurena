@@ -5,6 +5,7 @@ using Aurena.Infrastructure.SmartPlaylists;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.SmartPlaylists;
 
@@ -36,7 +37,8 @@ public sealed class PlayHistoryServiceTests : IDisposable
 
     private IPlayHistoryService NewService()
     {
-        return new PlayHistoryService(_provider.GetRequiredService<IServiceScopeFactory>());
+        return new PlayHistoryService(
+            _provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<PlayHistoryService>.Instance);
     }
 
     [Fact]
@@ -63,9 +65,12 @@ public sealed class PlayHistoryServiceTests : IDisposable
     }
 
     [Fact]
-    public void Unplayed_track_has_zero_count_and_null_last_played()
+    public async Task Unplayed_track_has_zero_count_and_null_last_played()
     {
+        // Prime the (empty) cache first, as a startup initializer would, so the synchronous reads
+        // below take the lock-free fast path rather than the assert-guarded blocking load.
         var service = NewService();
+        await service.LoadAsync();
         var id = TrackId.Generate();
 
         Assert.Equal(0, service.GetPlayCount(Source, id));

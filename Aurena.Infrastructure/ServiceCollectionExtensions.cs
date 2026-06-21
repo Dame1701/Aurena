@@ -99,6 +99,7 @@ public static class ServiceCollectionExtensions
                 .AddSingleton<IReconciliationQueue, ReconciliationQueue>()
                 .AddSingleton<ReconciliationProcessor>()
                 .AddHostedService(sp => sp.GetRequiredService<ReconciliationProcessor>())
+                .AddHostedService<MediaPoolServiceInitializer>()
                 .AddHostedService<RatingServiceInitializer>();
         }
 
