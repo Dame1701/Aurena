@@ -4,6 +4,9 @@ Status: **in progress (macOS).** This document captures the strategy and the
 foundational GStreamer plugin inventory so the macOS bundle, the Windows bundle, and the
 Linux (Flatpak/distro) manifests can all be built from one source of truth.
 
+> **Just want to build the macOS app/DMG?** See [building-macos.md](building-macos.md) for the
+> practical how-to (running the scripts, bumping the GStreamer version). This doc is the design.
+
 ### Implementation progress — macOS
 
 - **Phase 1 — startup locator: done.** `Program.EnsureBundledGStreamer` (was

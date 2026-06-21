@@ -46,11 +46,32 @@ KEEP_PLUGINS=(
     libav                                           # avenc_aac encode + broad avdec_* decode coverage
 )
 
-# Shared libs to keep even though no kept plugin *links* them — they are dlopen'd at runtime, so the
-# otool-based orphan prune below can't see them. The soup plugin g_module_open()s libsoup-3.0 (lets it
-# bind libsoup 2.4 or 3.0), so it never shows up in libgstsoup's link deps. Seeded into the closure so
-# the dlopen'd lib's own transitive deps (libpsl, libnghttp2, …) are retained too.
+# Shared libs to keep even though no kept *plugin* links them — so the otool-based orphan prune below
+# can't reach them from a plugin. Two reasons a lib lands here:
+#
+#  1. The gstreamer-sharp-netcore managed binding P/Invokes a fixed set of core GStreamer libraries
+#     by leaf name (e.g. gstwebrtc-1.0-0.dll -> libgstwebrtc-1.0.0.dylib) and loads them eagerly in
+#     the Gst.Application static constructor — BEFORE any plugin/element is touched. None of our kept
+#     plugins link gstcontroller/gstnet/gstrtsp/gstsdp/gstwebrtc, so the prune dropped them and
+#     Application.Init() died with a DllNotFoundException. This is the binding's full DllImport set
+#     (discover it with: strings gstreamer-sharp-netcore.dll | grep -oE '[a-z]+-1\.0-0\.dll').
+#  2. The lib is dlopen'd at runtime, invisible to otool -L — e.g. the soup plugin g_module_open()s
+#     libsoup, so it never appears in libgstsoup's link deps.
+#
+# Each entry is matched as a prefix and seeded into the closure, so the kept lib's own transitive
+# deps are retained too.
+# The gstreamer-sharp-netcore P/Invoke set — its own list so the verify step can assert all of it
+# survived the prune (a missing one is a DllNotFoundException at Application.Init, not a missing
+# element, so the element check below would not catch it).
+BINDING_LIBS=(
+    libgstreamer-1.0 libgstbase-1.0 libgstapp-1.0 libgstaudio-1.0 libgstvideo-1.0
+    libgstpbutils-1.0 libgsttag-1.0 libgstfft-1.0 libgstrtp-1.0
+    libgstcontroller-1.0 libgstnet-1.0 libgstrtsp-1.0 libgstsdp-1.0 libgstwebrtc-1.0
+)
+
 KEEP_LIBS=(
+    "${BINDING_LIBS[@]}"
+    # dlopen'd at runtime (not in any plugin's link deps)
     libsoup     # dlopen'd by the soup plugin (souphttpsrc)
 )
 
@@ -211,7 +232,18 @@ while IFS= read -r -d '' f; do
     fi
 done < <(find "$VER" -type f \( -name '*.dylib' -o -name '*.so' -o -perm -u+x \) -print0)
 
-# --- 6. Verify required elements resolve ----------------------------------------------------------
+# --- 6. Verify the binding's P/Invoke libs survived, then that required elements resolve -----------
+# The binding libs are loaded by Gst.Application's static ctor before any element exists, so a
+# missing one is a DllNotFoundException at startup — invisible to the element check below.
+log "Verifying ${#BINDING_LIBS[@]} gstreamer-sharp P/Invoke libs…"
+missing_libs=()
+for lib in "${BINDING_LIBS[@]}"; do
+    ls "$VER/lib/${lib}"*.dylib >/dev/null 2>&1 || missing_libs+=("$lib")
+done
+if [[ ${#missing_libs[@]} -gt 0 ]]; then
+    die "Prune removed binding libs: ${missing_libs[*]} — these are P/Invoked by gstreamer-sharp at init."
+fi
+
 SCANNER="$VER/libexec/gstreamer-1.0/gst-plugin-scanner"
 INSPECT="$VER/bin/gst-inspect-1.0"
 [[ -x "$INSPECT" ]] || die "gst-inspect-1.0 missing from framework — cannot verify."
