@@ -49,6 +49,7 @@ public static class PlaylistsRegistration
             })
             .AddDbContext<PlaylistContext>()
             .AddUnitOfWork<PlaylistContext>()
+            .AddDatabaseMigrator<PlaylistContext>(PlaylistMigrationsHistory.RenameLegacyTableAsync)
             .AddScoped<PlaylistRepository>()
             .AddSingleton<PlaylistsViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsViewModel>())

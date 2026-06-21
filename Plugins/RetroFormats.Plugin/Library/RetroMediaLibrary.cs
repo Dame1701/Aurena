@@ -10,7 +10,6 @@ using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Icons;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -147,10 +146,6 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         NostalgicPlayerBootstrap.Initialize(_settings);
-
-        using var scope = _serviceScopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
-        await context.Database.MigrateAsync(cancellationToken);
 
         // Build the search index before the grid loads. Awaited here so the startup splash stays up
         // (showing progress) until it finishes; a fast no-op when the persisted index is already

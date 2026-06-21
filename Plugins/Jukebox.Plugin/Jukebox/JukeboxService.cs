@@ -77,8 +77,6 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        await _persister.EnsureSchemaAsync(cancellationToken);
-
         // Restore is best-effort: a failure here (DB not ready, a store throwing) must never stop the
         // app launching — worst case the jukebox starts with an empty queue.
         try

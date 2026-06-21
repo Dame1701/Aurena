@@ -62,16 +62,12 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
 
     private ConcurrentDictionary<PlaylistId, Playlist> Playlists { get; } = new();
 
-    public async Task StartAsync(CancellationToken cancellationToken)
+    public Task StartAsync(CancellationToken cancellationToken)
     {
-        using var scope = _serviceScopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
-        await PlaylistMigrationsHistory.RenameLegacyTableAsync(context, cancellationToken);
-        await context.Database.MigrateAsync(cancellationToken);
-
         // One-time fill of the denormalised display columns for rows created before they existed. Runs in
         // the background so it never blocks host startup; ongoing adds populate the columns at write time.
         _ = Task.Run(() => BackfillDisplayColumnsAsync(cancellationToken), CancellationToken.None);
+        return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

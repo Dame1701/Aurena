@@ -5,7 +5,6 @@
 using Aurena.Core.Jukebox;
 using Aurena.Infrastructure.Data;
 using Jukebox.Plugin.Data.Repository;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -26,13 +25,6 @@ internal sealed class JukeboxQueuePersister(
     // latest snapshot.
     private readonly SemaphoreSlim _signal = new(0, 1);
     private Task? _worker;
-
-    public async Task EnsureSchemaAsync(CancellationToken cancellationToken)
-    {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<JukeboxContext>();
-        await context.Database.MigrateAsync(cancellationToken);
-    }
 
     public async Task<IReadOnlyList<JukeboxEntry>> LoadAsync()
     {

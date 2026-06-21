@@ -15,6 +15,7 @@ internal static class ServiceCollectionExtensions
         services
             .AddDbContext<AlbumContext>()
             .AddScoped<IAlbumRepository, AlbumRepository>()
-            .AddUnitOfWork<AlbumContext>();
+            .AddUnitOfWork<AlbumContext>()
+            .AddDatabaseMigrator<AlbumContext>();
     }
 }

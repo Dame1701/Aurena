@@ -77,8 +77,7 @@ public class RegisterPlugin : IPluginRegistration
         services
             .AddDbContext<EncodingProfileContext>()
             .AddUnitOfWork<EncodingProfileContext>()
-            .AddSingleton<RipperHostedService>()
-            .AddHostedService<RipperHostedService>(sp => sp.GetRequiredService<RipperHostedService>())
+            .AddDatabaseMigrator<EncodingProfileContext>(EncodingProfileMigrationsHistory.RenameLegacyTableAsync)
             .AddScoped<EncodingProfileRepository>()
             .AddSingleton<EncodingProfileService>()
             .AddSingleton<IEncodingProfileService>(sp => sp.GetRequiredService<EncodingProfileService>())

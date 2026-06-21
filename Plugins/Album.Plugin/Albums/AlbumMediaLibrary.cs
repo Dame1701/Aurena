@@ -20,7 +20,6 @@ using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
 using Aurena.UI.Icons;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -95,9 +94,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         using var scope = _serviceScopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
-        await context.Database.MigrateAsync(cancellationToken);
-
         var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
         await albumRepository.BackfillSortKeysAsync();
