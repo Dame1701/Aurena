@@ -144,8 +144,10 @@ internal sealed class MergeAlbumAction(
             trackItems.AddRange(targetTracks);
         }
 
+        var baseName = !string.IsNullOrEmpty(albumSidecar?.ReleaseName) ? albumSidecar!.ReleaseName : source.Name;
+
         var mergeVm = new MergeAlbumViewModel(
-            !string.IsNullOrEmpty(albumSidecar?.ReleaseName) ? albumSidecar!.ReleaseName : source.Name,
+            $"{baseName} (merged)",
             !string.IsNullOrEmpty(albumSidecar?.ArtistName) ? albumSidecar!.ArtistName : source.Artist,
             !string.IsNullOrEmpty(albumSidecar?.ReleaseDate)
                 ? albumSidecar.ReleaseDate

@@ -36,6 +36,12 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
+        <!-- Force patched SQLitePCLRaw 3.x over the vulnerable 2.1.11 the SQLite provider pulls
+             transitively (GHSA-2m69-gcr7-jv3q); native excluded as the host supplies it. -->
+        <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="SQLitePCLRaw.core"/>
         <PackageReference Include="Microsoft.Extensions.Hosting">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
