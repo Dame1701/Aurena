@@ -8,17 +8,19 @@ using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure.SmartPlaylists;
 
 // Singleton in-memory cache + write-through over Aur_TrackPlayHistory, keyed by (SourceId, TrackId).
 // Mirrors RatingService: a ConcurrentDictionary lock-free read path, safe against in-place mutations
 // made under the ScopedDbCache gate which serialises the DB read-modify-write and the one-time lazy load.
-internal sealed class PlayHistoryService(IServiceScopeFactory scopeFactory) : IPlayHistoryService
+internal sealed class PlayHistoryService(
+    IServiceScopeFactory scopeFactory, ILogger<PlayHistoryService> logger) : IPlayHistoryService
 {
     private readonly ScopedDbCache<
         ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>> _cache =
-        new(scopeFactory, LoadFromDbAsync);
+        new(scopeFactory, LoadFromDbAsync, logger);
 
     public int GetPlayCount(string sourceId, TrackId trackId)
     {

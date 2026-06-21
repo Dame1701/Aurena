@@ -11,6 +11,7 @@ using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure.Services;
 
@@ -21,10 +22,11 @@ namespace Aurena.Infrastructure.Services;
 // The cache is a ConcurrentDictionary so the lock-free GetRating read path is safe against the in-place
 // mutations made under the ScopedDbCache gate, which serialises the DB read-modify-write and the
 // one-time lazy load.
-internal sealed class RatingService(IServiceScopeFactory scopeFactory, IMemoryMessageBus messageBus) : IRatingService
+internal sealed class RatingService(
+    IServiceScopeFactory scopeFactory, IMemoryMessageBus messageBus, ILogger<RatingService> logger) : IRatingService
 {
     private readonly ScopedDbCache<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> _cache =
-        new(scopeFactory, LoadFromDbAsync);
+        new(scopeFactory, LoadFromDbAsync, logger);
 
     public int GetRating(string sourceId, TrackId trackId)
     {

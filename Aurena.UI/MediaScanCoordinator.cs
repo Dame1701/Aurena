@@ -22,9 +22,15 @@ public sealed class MediaScanCoordinator(
     IMediaPoolService mediaPoolService,
     IMemoryMessageBus messageBus)
 {
+    // Guards the _cts handle against the dispose/null in ScanAsync's finally racing Cancel().
+    private readonly Lock _ctsGate = new();
     private CancellationTokenSource? _cts;
 
-    public bool IsScanning { get; private set; }
+    // 0 = idle, 1 = scanning. An int (not a bool) so the start gate is a single atomic
+    // compare-and-swap — two concurrent ScanAsync calls can't both pass a check-then-set.
+    private int _scanning;
+
+    public bool IsScanning => Volatile.Read(ref _scanning) == 1;
 
     /// <summary>
     ///     Runs one full scan: a count pass for the total, then the single walk. Returns the problems
@@ -33,26 +39,36 @@ public sealed class MediaScanCoordinator(
     public async Task<IReadOnlyList<string>> ScanAsync(CancellationToken externalCt = default)
     {
         var scanConsumers = consumers.ToList();
-        if (IsScanning || scanConsumers.Count == 0)
+
+        // Atomic start gate: claim the idle->scanning transition, or bail if a scan is already running.
+        if (scanConsumers.Count == 0 || Interlocked.CompareExchange(ref _scanning, 1, 0) != 0)
         {
             return [];
         }
 
-        IsScanning = true;
-        _cts = CancellationTokenSource.CreateLinkedTokenSource(externalCt);
-        var ct = _cts.Token;
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(externalCt);
+        lock (_ctsGate)
+        {
+            _cts = cts;
+        }
 
         try
         {
             // Offload the whole walk (synchronous directory enumeration + per-file consumer work) to a
             // background thread so a caller on the UI thread never blocks.
-            return await Task.Run(() => RunScanAsync(scanConsumers, ct), ct);
+            return await Task.Run(() => RunScanAsync(scanConsumers, cts.Token), cts.Token);
         }
         finally
         {
-            IsScanning = false;
-            _cts.Dispose();
-            _cts = null;
+            // Null the shared handle under the gate before disposing the local, so a concurrent Cancel()
+            // either cancels the still-live source or sees null — never touches a disposed one.
+            lock (_ctsGate)
+            {
+                _cts = null;
+            }
+
+            cts.Dispose();
+            Volatile.Write(ref _scanning, 0);
         }
     }
 
@@ -141,7 +157,10 @@ public sealed class MediaScanCoordinator(
 
     public void Cancel()
     {
-        _cts?.Cancel();
+        lock (_ctsGate)
+        {
+            _cts?.Cancel();
+        }
     }
 
     private async Task ScanTreeAsync(MediaPool pool, string directory, IReadOnlyList<ScanParticipant> participants,

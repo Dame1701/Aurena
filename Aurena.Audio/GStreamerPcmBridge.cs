@@ -29,7 +29,12 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private readonly Element _sinkSource = null!;
     private readonly GStreamerSpectrumProcessor _spectrumProcessor;
     private Element _audioSink = null!;
-    private volatile bool _discont;
+
+    // Pending-discontinuity flag (0/1, not bool so it can be Interlocked). Writers on the control
+    // thread publish 1 via Volatile.Write; the streaming thread consumes it with an atomic
+    // read-and-clear (Interlocked.Exchange to 0) so a marker set between the read and the clear of a
+    // plain read/modify/write can't be lost — the next buffer would otherwise miss its Discont flag.
+    private int _discont;
     private float _fadeFactor;
     private byte[] _fadeLeftover = [];
     private IPcmSampleProvider? _fadeProvider;
@@ -48,6 +53,10 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private bool _recovering;
     private Timer? _recoveryRetryTimer;
     private bool _retryPending;
+
+    // Running PTS sample counter. Incremented on the GStreamer streaming thread (OnNeedData /
+    // PushSilence) and zeroed by Flush / RebuildPipeline on the control thread, so every access goes
+    // through Interlocked — a plain read/modify here would lose an increment against a concurrent reset.
     private long _samplesWritten;
     private volatile bool _seekPending;
     private GstState _targetState = GstState.Paused;
@@ -220,7 +229,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             _primaryLeftover = [];
             if (provider != null)
             {
-                _discont = true;
+                Volatile.Write(ref _discont, 1);
             }
         }
     }
@@ -233,7 +242,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             _fadeLeftover = [];
             if (provider != null)
             {
-                _discont = true;
+                Volatile.Write(ref _discont, 1);
             }
         }
     }
@@ -278,8 +287,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _pipeline.SendEvent(Event.NewFlushStop(true));
         lock (_lock)
         {
-            _samplesWritten = 0;
-            _discont = true;
+            Interlocked.Exchange(ref _samplesWritten, 0);
+            Volatile.Write(ref _discont, 1);
             _primaryLeftover = [];
             _fadeLeftover = [];
         }
@@ -292,7 +301,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 
     public void NotifySeek()
     {
-        _discont = true;
+        Volatile.Write(ref _discont, 1);
         _seekPending = false;
     }
 
@@ -316,11 +325,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             fadeLeftover = _fadeLeftover;
         }
 
-        var isDiscont = _discont;
-        if (isDiscont)
-        {
-            _discont = false;
-        }
+        var isDiscont = Interlocked.Exchange(ref _discont, 0) != 0;
 
         if (primary is null && fade is null)
         {
@@ -380,14 +385,14 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             var samples = output.Length / (_channelCount * 2);
             PcmMix.ApplySoftwareVolume(output, volume, muted);
             using var buffer = new Buffer(output);
-            buffer.Pts = SamplesToNs(_samplesWritten);
+            buffer.Pts = SamplesToNs(Interlocked.Read(ref _samplesWritten));
             buffer.Duration = SamplesToNs(samples);
             if (isDiscont)
             {
                 buffer.SetFlags(BufferFlags.Discont);
             }
 
-            _samplesWritten += samples;
+            Interlocked.Add(ref _samplesWritten, samples);
             var flow = _appSrc.PushBuffer(buffer);
             WarnOnFlow(flow);
         }
@@ -416,14 +421,14 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         var silenceSamples = _sampleRate / 50;
         var silenceBytes = silenceSamples * _channelCount * 2;
         using var silence = new Buffer(new byte[silenceBytes]);
-        silence.Pts = SamplesToNs(_samplesWritten);
+        silence.Pts = SamplesToNs(Interlocked.Read(ref _samplesWritten));
         silence.Duration = SamplesToNs(silenceSamples);
         if (isDiscont)
         {
             silence.SetFlags(BufferFlags.Discont);
         }
 
-        _samplesWritten += silenceSamples;
+        Interlocked.Add(ref _samplesWritten, silenceSamples);
         return _appSrc.PushBuffer(silence);
     }
 
@@ -559,8 +564,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
                 _audioSink = CreateAudioSink(device);
                 _pipeline.Add(_audioSink);
                 _sinkSource.Link(_audioSink);
-                _samplesWritten = 0;
-                _discont = true;
+                Interlocked.Exchange(ref _samplesWritten, 0);
+                Volatile.Write(ref _discont, 1);
                 _pipeline.SetState(target);
 
                 lock (_lock)
