@@ -49,18 +49,10 @@ namespace Aurena;
 
 public class App : Application
 {
-    // Strong references that prevent hosted services from being GC'd.
-    // The message bus uses WeakReferences, so without this the services
-    // would be collected and their event handlers would silently stop firing.
-    private readonly List<IHostedService> _hostedServices = [];
-
-    // The message bus holds subscribers by weak reference, so this field keeps the splash
-    // indexing-progress handler alive for the duration of startup.
-    private Action<LibraryIndexingProgressEvent>? _indexingProgressHandler;
-
-    // Keeps the ServiceProvider alive for the application lifetime so that
-    // singletons not reachable via the UI object graph (e.g. SettingsPersistenceService)
-    // are not collected and lose their bus subscriptions.
+    // Keeps the ServiceProvider — and therefore every singleton it owns — alive for the application
+    // lifetime. Singletons not otherwise reachable through the UI object graph (the message bus, its
+    // bus-only subscribers such as SettingsPersistenceService, and the hosted services) are rooted only
+    // by the container, so dropping this reference would let them be collected and silently stop working.
     private IServiceProvider? _services;
 
     public override void Initialize()
@@ -240,9 +232,11 @@ public class App : Application
 
                     // Show search-index build progress on the splash. The index is built inside a
                     // hosted service's StartAsync (below), which is awaited, so the splash stays up
-                    // until indexing finishes. Subscribe before starting hosted services; the bus
-                    // holds subscribers weakly, hence the field to keep the handler alive.
-                    _indexingProgressHandler = progress => Dispatcher.UIThread.Post(() =>
+                    // until indexing finishes. Subscribe before starting hosted services so the first
+                    // progress events aren't missed; the bus holds the handler strongly for the life of
+                    // the subscription (which is the container's lifetime), so a local is enough.
+                    Action<LibraryIndexingProgressEvent> indexingProgressHandler = progress =>
+                        Dispatcher.UIThread.Post(() =>
                     {
                         if (dataContext is null)
                         {
@@ -260,7 +254,7 @@ public class App : Application
                                 $"Indexing library {percent}% ({progress.Current:N0} of {progress.Total:N0})";
                         }
                     });
-                    services.GetRequiredService<IMemoryMessageBus>().Subscribe(_indexingProgressHandler);
+                    services.GetRequiredService<IMemoryMessageBus>().Subscribe(indexingProgressHandler);
 
                     var hostedServices = services.GetServices<IHostedService>().ToList();
 
@@ -279,7 +273,6 @@ public class App : Application
                             }
 
                             await hostedService.StartAsync(CancellationToken.None);
-                            _hostedServices.Add(hostedService);
                             Log.Logger.Debug("Hosted service started: {Name}", serviceName);
                         }
                         catch (Exception ex)

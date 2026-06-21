@@ -52,7 +52,7 @@ plugins, and the test projects.
 | Project | Role | Notable contents |
 |---|---|---|
 | **`Aurena.Core`** | The contract layer. Interfaces, abstractions, models, events, typed IDs. Depends on almost nothing (DI + logging abstractions only). Everything else depends on it. | `ITrack`/`ITrackSource`/`ITrackStore`, `IMediaPlayerEngine`, `IEngineContributor`, `AppEvent` + `IDomainEvent`/`IIntegrationEvent`/`IAppCommand`, `Events/Integration/*`, `Models/` (`TrackCollection`, `MediaPool`), `TypedIds/`, `Reconciliation/` contracts, `AurenaPaths`. |
-| **`Aurena.Infrastructure`** | Concrete cross-cutting infrastructure. EF Core, repositories, the message bus implementation, reconciliation engine, search primitives, settings persistence. | `AurenaContext`, `AurenaSqliteOptions`, `UnitOfWork<TContext>`, `WeakMemoryMessageBus`, `ReconciliationProcessor`, `LuceneTextIndex`, `SettingsPersistenceService`. |
+| **`Aurena.Infrastructure`** | Concrete cross-cutting infrastructure. EF Core, repositories, the message bus implementation, reconciliation engine, search primitives, settings persistence. | `AurenaContext`, `AurenaSqliteOptions`, `UnitOfWork<TContext>`, `MemoryMessageBus`, `ReconciliationProcessor`, `LuceneTextIndex`, `SettingsPersistenceService`. |
 | **`Aurena.UI`** | Shared UI building blocks and the **plugin contract**. Avalonia/ReactiveUI base classes, value converters, behaviours, the editors framework. | `IPluginRegistration`, `MediaPluginViewModel`, `ISearchResultsViewModel`, `DataTemplates`, `Editors/`, icon system. |
 | **`Aurena.Audio`** | The GStreamer-backed playback engine and its routing/mixing/EQ/crossfade machinery. | `RoutingMediaPlayerEngine`, `GStreamerPcmBridge`, `CrossfadeOrchestrator`, `AutoEqualizerCoordinator`. |
 | **`Aurena.Remote`** | The embedded HTTP/SSE server that serves the web client and the real-time desktop⇄web sync. | `RemoteApiService` (hosted service), `Sse/`, `Dtos/`, bundled `wwwroot/` (built Angular app). |
@@ -258,17 +258,18 @@ Two conventions keep transaction boundaries explicit and prevent partial writes:
 
 ### GC subtlety
 
-The message bus holds subscribers by **weak reference** (§7). That means singletons whose only job is
-to react to bus events — and which aren't reachable through the UI object graph — would otherwise be
-collected and silently stop working. The host therefore keeps explicit strong references: the
-`ServiceProvider` itself, the list of hosted services, and the splash's indexing-progress handler are
-all pinned in `App` fields. This is a real, documented hazard, not incidental.
+The message bus holds subscribers **strongly** (§7), so a subscriber lives as long as its subscription
+is undisposed — which, for the singletons that make up almost every subscriber, means as long as the
+container does. The host therefore pins the **`ServiceProvider` itself** in an `App` field: singletons
+whose only job is to react to bus events (e.g. `SettingsPersistenceService`, the hosted services) aren't
+reachable through the UI object graph, so the container is their sole root. Drop that reference and they
+would be collected and silently stop working. This is a real, documented hazard, not incidental.
 
 ---
 
 ## 7. Eventing: the in-process message bus
 
-`IMemoryMessageBus` (implemented by `WeakMemoryMessageBus` in `Aurena.Infrastructure`) is the
+`IMemoryMessageBus` (implemented by `MemoryMessageBus` in `Aurena.Infrastructure`) is the
 publish/subscribe backbone that lets the host and plugins stay decoupled. The full contract is in
 [`message-bus.md`](message-bus.md); the load-bearing, compiler-unenforced invariant is:
 
@@ -440,7 +441,7 @@ what makes the HVSC-scale (~58k subsong) retro library tractable.
 | **Strategy / composite engine** | `RoutingMediaPlayerEngine` | Per-format playback behind one engine contract. |
 | **Repository + Unit of Work** | `IUnitOfWork<TContext>` | Explicit transaction boundaries; repositories stage, owner commits once. |
 | **Database-per-module on one file** | `AurenaSqliteOptions` + per-context history tables | Module isolation without distributed-data complexity. |
-| **Mediator / in-process pub-sub** | `WeakMemoryMessageBus` | Decouples modules; serial per-subscriber dispatch removes most locking. |
+| **Mediator / in-process pub-sub** | `MemoryMessageBus` | Decouples modules; serial per-subscriber dispatch removes most locking. |
 | **Domain vs integration events (enforced)** | `Events/`, `Events/Integration/`, `EventClassificationAssert` | Keeps `internal` boundaries meaningful and cross-module contracts explicit. |
 | **Reconcile-over-outbox** | `ReconciliationProcessor` + retry queue | Eventual consistency without durable messaging machinery. |
 | **VM→View via DataTemplates** | `DataTemplates` registry | Plugins own their UI; host never names plugin view types. |
