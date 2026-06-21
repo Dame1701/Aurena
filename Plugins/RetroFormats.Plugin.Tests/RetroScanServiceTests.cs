@@ -189,8 +189,9 @@ public sealed class RetroScanServiceTests : IDisposable
 
     private static async Task ReconcileAsync(RetroScanService service)
     {
-        await service.BeginScanAsync(CancellationToken.None);
-        await service.CompleteScanAsync(CancellationToken.None);
+        await using var session = await service.BeginScanAsync(
+            buildIndex: _ => Task.CompletedTask, onDisposed: () => { }, CancellationToken.None);
+        await session.CompleteScanAsync(CancellationToken.None);
     }
 
     [Fact]
@@ -212,9 +213,11 @@ public sealed class RetroScanServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Scan_RemovesTrack_WhosePoolNoLongerExists()
+    public async Task Scan_KeepsTrack_WhosePoolWasRemovedFromConfig()
     {
-        // Arrange — a track whose pool id is not among the current pools.
+        // Arrange — a track whose pool id is not among the current pools (the pool was removed, perhaps
+        // by mistake). A config edit must not delete a library, so the track is kept; it simply can't be
+        // resolved to a path until the pool returns.
         var scannedPool = PoolWithDirectory();
         var orphanPoolId = MediaPoolId.Generate();
         var collection = new RetroCollection { Name = "C", MediaPoolId = orphanPoolId };
@@ -225,9 +228,10 @@ public sealed class RetroScanServiceTests : IDisposable
         // Act
         await ReconcileAsync(CreateService());
 
-        // Assert
+        // Assert — the track (and its collection) survive untouched.
         await using var verify = NewContext();
-        Assert.Empty(verify.Tracks);
+        Assert.Single(verify.Tracks);
+        Assert.Single(verify.Collections);
     }
 
     [Fact]
@@ -260,6 +264,31 @@ public sealed class RetroScanServiceTests : IDisposable
 
         // Assert — only collections in a scanned pool are reconciled, so this one survives.
         await using var verify = NewContext();
+        Assert.Single(verify.Collections);
+    }
+
+    [Fact]
+    public async Task Scan_KeepsTracksAndCollection_WhenPoolRootIsUnmounted()
+    {
+        // Arrange — a pool that is still configured but whose root is absent this scan (unmounted share,
+        // ejected drive). File.Exists would report every file gone, but the library must NOT be wiped.
+        var pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Unmounted",
+            RootPath = Path.Combine(Path.GetTempPath(), $"aurena-missing-{Guid.NewGuid():N}")
+        };
+        var collection = new RetroCollection { Name = "C", DirectoryPath = "tunes", MediaPoolId = pool.Id };
+        collection.Tracks.Add(new RetroTrack("tunes/song.mod") { Name = "Song", Index = 1, MediaPoolId = pool.Id });
+        await SeedAsync(collection);
+        _mediaPool.GetAllAsync().Returns([pool]);
+
+        // Act
+        await ReconcileAsync(CreateService());
+
+        // Assert — both the track and its collection survive untouched.
+        await using var verify = NewContext();
+        Assert.Single(verify.Tracks);
         Assert.Single(verify.Collections);
     }
 }
