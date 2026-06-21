@@ -56,12 +56,54 @@ public interface IMediaScanConsumer
     /// <summary>File extensions this consumer claims, lower-case and without the leading dot.</summary>
     IReadOnlySet<string> FileExtensions { get; }
 
-    /// <summary>Open the scope / load caches / tune the change tracker for a scan run.</summary>
-    Task BeginScanAsync(CancellationToken ct);
+    /// <summary>
+    ///     Opens the scope / loads caches / tunes the change tracker, and returns the session that
+    ///     carries that per-scan state. The coordinator owns the returned session for the whole run and
+    ///     disposes it in a <c>finally</c>, so the consumer's scope is freed even if the walk faults or
+    ///     <see cref="IMediaScanSession.CompleteScanAsync" /> is never reached.
+    /// </summary>
+    Task<IMediaScanSession> BeginScanAsync(CancellationToken ct);
+}
 
+/// <summary>
+///     The per-scan state a consumer opens in <see cref="IMediaScanConsumer.BeginScanAsync" /> — its
+///     DI scope, repository, unit of work, and accumulated results. The coordinator drives one session
+///     per consumer through the walk and disposes it once the run ends, which is what makes the scope's
+///     lifetime structurally bounded rather than convention-bound.
+/// </summary>
+public interface IMediaScanSession : IAsyncDisposable
+{
     /// <summary>Process one unit; report one tick of <paramref name="progress" /> per file handled.</summary>
     Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct);
 
     /// <summary>Flush, prune orphans, save, and run any post-scan work; always called once per run.</summary>
     Task CompleteScanAsync(CancellationToken ct);
+}
+
+/// <summary>
+///     A session that does nothing — returned by a consumer that opts out of a run (e.g. its index is
+///     mid-rebuild), so the coordinator can drive and dispose it uniformly without a null check.
+/// </summary>
+public sealed class NoOpMediaScanSession : IMediaScanSession
+{
+    public static readonly NoOpMediaScanSession Instance = new();
+
+    private NoOpMediaScanSession()
+    {
+    }
+
+    public Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task CompleteScanAsync(CancellationToken ct)
+    {
+        return Task.CompletedTask;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        return ValueTask.CompletedTask;
+    }
 }
