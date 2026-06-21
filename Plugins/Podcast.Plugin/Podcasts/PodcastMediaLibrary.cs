@@ -4,7 +4,6 @@
 
 using Aurena.Core.MessageBus;
 using Aurena.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -41,16 +40,11 @@ internal sealed class PodcastMediaLibrary : IHostedService
         _messageBus.SubscribeAsync<RefreshPodcastsRequestedEvent>(_ => RefreshAllAsync(CancellationToken.None));
     }
 
-    public async Task StartAsync(CancellationToken cancellationToken)
+    public Task StartAsync(CancellationToken cancellationToken)
     {
-        await using (var scope = _scopeFactory.CreateAsyncScope())
-        {
-            var context = scope.ServiceProvider.GetRequiredService<PodcastContext>();
-            await context.Database.MigrateAsync(cancellationToken);
-        }
-
         _cts = new CancellationTokenSource();
         _loop = RunRefreshLoopAsync(_cts.Token);
+        return Task.CompletedTask;
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)

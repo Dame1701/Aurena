@@ -33,6 +33,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddDbContext<JukeboxContext>()
             .AddScoped<IJukeboxRepository, JukeboxRepository>()
             .AddUnitOfWork<JukeboxContext>()
+            .AddDatabaseMigrator<JukeboxContext>()
             .AddSingleton<JukeboxService>()
             .AddSingleton<IJukeboxService>(sp => sp.GetRequiredService<JukeboxService>())
             .AddHostedService(sp => sp.GetRequiredService<JukeboxService>())

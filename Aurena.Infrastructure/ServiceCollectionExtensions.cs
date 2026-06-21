@@ -89,6 +89,9 @@ public static class ServiceCollectionExtensions
                 .AddHttpClient()
                 .AddDbContext<AurenaContext>()
                 .AddUnitOfWork<AurenaContext>()
+                .AddDatabaseMigrator<AurenaContext>()
+                // First hosted service: migrate every module's schema before any module's data work runs.
+                .AddHostedService<SchemaMigrationInitializer>()
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
                 .AddSingleton<IRatingService, RatingService>()
@@ -96,8 +99,7 @@ public static class ServiceCollectionExtensions
                 .AddSingleton<IReconciliationQueue, ReconciliationQueue>()
                 .AddSingleton<ReconciliationProcessor>()
                 .AddHostedService(sp => sp.GetRequiredService<ReconciliationProcessor>())
-                .AddSingleton<AurenaDbInitializer>()
-                .AddHostedService<AurenaDbInitializer>(sp => sp.GetRequiredService<AurenaDbInitializer>());
+                .AddHostedService<RatingServiceInitializer>();
         }
 
         public void AddServices(IConfiguration configuration)

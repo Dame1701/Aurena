@@ -124,6 +124,14 @@ internal sealed class StartupOrchestrator
             catch (Exception ex)
             {
                 Log.Logger.Error(ex, "Hosted service failed to start: {Name}", serviceName);
+
+                // A critical service (e.g. schema migration) leaves the app unable to run correctly, so its
+                // failure aborts startup. Optional plugin work is logged above and skipped — the app carries
+                // on in a degraded state rather than refusing to open.
+                if (hostedService is ICriticalStartupService)
+                {
+                    throw;
+                }
             }
         }
 

@@ -51,6 +51,7 @@ public class RegisterPlugin : IPluginRegistration
         services.AddDbContext<RetroContext>();
         services.AddScoped<RetroRepository>();
         services.AddUnitOfWork<RetroContext>();
+        services.AddDatabaseMigrator<RetroContext>();
 
         services.AddSingleton<ITrackSource, RetroTrackSource>();
 

@@ -15,6 +15,7 @@ internal static class ServiceCollectionExtensions
         return services
             .AddDbContext<PodcastContext>()
             .AddScoped<IPodcastRepository, PodcastRepository>()
-            .AddUnitOfWork<PodcastContext>();
+            .AddUnitOfWork<PodcastContext>()
+            .AddDatabaseMigrator<PodcastContext>();
     }
 }
