@@ -11,17 +11,20 @@ namespace RetroFormats.Plugin.Search;
 
 // Retro's own search index — two LuceneTextIndex instances under retro-collections/ and retro-tracks/,
 // fully separate from album's albums/ and tracks/. Retro queries never touch the album index and
-// vice-versa. internal sealed, DI singleton.
-internal sealed class RetroSearchService : IDisposable
+// vice-versa. The shared two-index search/diff/clear/dispose plumbing lives in EntitySearchService;
+// this adds only retro's staging (subsong-aware indexing with its commit ordering) and removal.
+// internal sealed, DI singleton.
+internal sealed class RetroSearchService : EntitySearchService<RetroCollectionId, TrackId>
 {
-    private const string CollectionIdField = "CollectionId";
-    private const string TrackIdField = "TrackId";
-
-    private static readonly string[] CollectionSearchFields = ["Name", "CustomName", "CustomArtist"];
-    private static readonly string[] TrackSearchFields = ["Name", "Collection"];
-
-    private readonly LuceneTextIndex _collectionIndex;
-    private readonly LuceneTextIndex _trackIndex;
+    private static readonly EntitySearchConfig<RetroCollectionId, TrackId> Config = new(
+        CollectionIndexName: "retro-collections",
+        CollectionIdField: "CollectionId",
+        CollectionSearchFields: ["Name", "CustomName", "CustomArtist"],
+        ParseCollectionId: RetroCollectionId.Parse,
+        TrackIndexName: "retro-tracks",
+        TrackIdField: "TrackId",
+        TrackSearchFields: ["Name", "Collection"],
+        ParseTrackId: TrackId.Parse);
 
     public RetroSearchService() : this(AurenaPaths.SearchIndexDirectory)
     {
@@ -29,10 +32,8 @@ internal sealed class RetroSearchService : IDisposable
 
     // The index-root overload exists so tests can point at a temp directory. DI uses the parameterless
     // constructor.
-    internal RetroSearchService(string indexRoot)
+    internal RetroSearchService(string indexRoot) : base(indexRoot, Config)
     {
-        _collectionIndex = new LuceneTextIndex(indexRoot, "retro-collections");
-        _trackIndex = new LuceneTextIndex(indexRoot, "retro-tracks");
     }
 
     // Indexes a batch of collections and their subsongs in two commits total (not two per collection):
@@ -54,8 +55,8 @@ internal sealed class RetroSearchService : IDisposable
             StageCollection(collection);
         }
 
-        _trackIndex.Commit();
-        _collectionIndex.Commit();
+        TrackIndex.Commit();
+        CollectionIndex.Commit();
     }
 
     // Convenience for single-collection callers (tests, future inline indexing). Same two-commit
@@ -63,6 +64,19 @@ internal sealed class RetroSearchService : IDisposable
     public void IndexCollection(RetroCollection collection)
     {
         IndexCollections([collection]);
+    }
+
+    public void RemoveCollection(RetroCollectionId id, IEnumerable<TrackId> trackIds)
+    {
+        foreach (var trackId in trackIds)
+        {
+            TrackIndex.Delete(TrackIdField, trackId.ToString());
+        }
+
+        TrackIndex.Commit();
+
+        CollectionIndex.Delete(CollectionIdField, id.ToString());
+        CollectionIndex.Commit();
     }
 
     private void StageCollection(RetroCollection collection)
@@ -90,7 +104,7 @@ internal sealed class RetroSearchService : IDisposable
                 trackFields.Add(new LuceneField("Name", track.CustomName, Tokenized: true));
             }
 
-            _trackIndex.Upsert(TrackIdField, track.Id.ToString(), trackFields);
+            TrackIndex.Upsert(TrackIdField, track.Id.ToString(), trackFields);
         }
 
         var fields = new List<LuceneField>
@@ -107,55 +121,6 @@ internal sealed class RetroSearchService : IDisposable
             fields.Add(new LuceneField("CustomArtist", collection.CustomArtist, Tokenized: true));
         }
 
-        _collectionIndex.Upsert(CollectionIdField, collection.Id.ToString(), fields);
-    }
-
-    // Empties both sub-indexes so a subsequent full build re-indexes every collection and subsong from
-    // the database, rather than skipping those already present.
-    public void ClearIndex()
-    {
-        _collectionIndex.Clear();
-        _trackIndex.Clear();
-    }
-
-    public void RemoveCollection(RetroCollectionId id, IEnumerable<TrackId> trackIds)
-    {
-        foreach (var trackId in trackIds)
-        {
-            _trackIndex.Delete(TrackIdField, trackId.ToString());
-        }
-
-        _trackIndex.Commit();
-
-        _collectionIndex.Delete(CollectionIdField, id.ToString());
-        _collectionIndex.Commit();
-    }
-
-    public List<RetroCollectionId> SearchCollections(string searchTerms)
-    {
-        return _collectionIndex.Search(searchTerms, CollectionSearchFields)
-            .Select(doc => RetroCollectionId.Parse(doc[CollectionIdField]))
-            .ToList();
-    }
-
-    public List<(TrackId TrackId, RetroCollectionId CollectionId)> SearchTracks(string searchTerms)
-    {
-        return _trackIndex.Search(searchTerms, TrackSearchFields)
-            .Select(doc => (TrackId.Parse(doc[TrackIdField]), RetroCollectionId.Parse(doc[CollectionIdField])))
-            .ToList();
-    }
-
-    public IReadOnlySet<RetroCollectionId> GetIndexedCollectionIds(
-        IReadOnlyCollection<RetroCollectionId> candidates)
-    {
-        var present = _collectionIndex.GetIndexedIds(
-            CollectionIdField, candidates.Select(id => id.ToString()).ToList());
-        return candidates.Where(id => present.Contains(id.ToString())).ToHashSet();
-    }
-
-    public void Dispose()
-    {
-        _collectionIndex.Dispose();
-        _trackIndex.Dispose();
+        CollectionIndex.Upsert(CollectionIdField, collection.Id.ToString(), fields);
     }
 }

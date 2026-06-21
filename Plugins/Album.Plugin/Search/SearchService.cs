@@ -9,19 +9,20 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;
 
-// Thin album-typed wrapper over two generic LuceneTextIndex instances (one for albums, one for
-// tracks). All Lucene plumbing lives in LuceneTextIndex; this just maps album entities/ids to the
-// string-keyed primitive and back.
-internal sealed class SearchService : ISearchService
+// Album-typed search service over two LuceneTextIndex instances (albums, tracks). The two-index
+// search/diff/clear/dispose plumbing lives in EntitySearchService; this only adds the album staging
+// (mapping album/track entities into index docs) and the album-named search aliases.
+internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISearchService
 {
-    private const string AlbumIdField = "AlbumId";
-    private const string TrackIdField = "TrackId";
-
-    private static readonly string[] AlbumSearchFields = ["Name", "Artist"];
-    private static readonly string[] TrackSearchFields = ["Name", "Album", "Artist"];
-
-    private readonly LuceneTextIndex _albumIndex;
-    private readonly LuceneTextIndex _trackIndex;
+    private static readonly EntitySearchConfig<AlbumId, TrackId> Config = new(
+        CollectionIndexName: "albums",
+        CollectionIdField: "AlbumId",
+        CollectionSearchFields: ["Name", "Artist"],
+        ParseCollectionId: AlbumId.Parse,
+        TrackIndexName: "tracks",
+        TrackIdField: "TrackId",
+        TrackSearchFields: ["Name", "Album", "Artist"],
+        ParseTrackId: TrackId.Parse);
 
     public SearchService() : this(AurenaPaths.SearchIndexDirectory)
     {
@@ -29,42 +30,14 @@ internal sealed class SearchService : ISearchService
 
     // The index-root overload exists so tests can point at a temp directory instead of the real
     // persisted index. DI uses the parameterless constructor.
-    internal SearchService(string indexRoot)
+    internal SearchService(string indexRoot) : base(indexRoot, Config)
     {
-        _albumIndex = new LuceneTextIndex(indexRoot, "albums");
-        _trackIndex = new LuceneTextIndex(indexRoot, "tracks");
     }
 
-    // The set of album ids currently present in the persisted index. The index build diffs this
-    // against the DB to index only what's missing (resumable after a crash) and remove what's stale,
-    // rather than wiping and rebuilding from scratch.
     public IReadOnlySet<AlbumId> GetIndexedAlbumIds(IReadOnlyCollection<AlbumId> candidates)
-    {
-        var present = _albumIndex.GetIndexedIds(AlbumIdField, candidates.Select(id => id.ToString()).ToList());
-        return candidates.Where(id => present.Contains(id.ToString())).ToHashSet();
-    }
+        => GetIndexedCollectionIds(candidates);
 
-    public List<AlbumId> SearchAlbums(string searchTerms)
-    {
-        return _albumIndex.Search(searchTerms, AlbumSearchFields)
-            .Select(doc => AlbumId.Parse(doc[AlbumIdField]))
-            .ToList();
-    }
-
-    public List<(TrackId TrackId, AlbumId AlbumId)> SearchTracks(string searchTerms)
-    {
-        return _trackIndex.Search(searchTerms, TrackSearchFields)
-            .Select(doc => (TrackId.Parse(doc[TrackIdField]), AlbumId.Parse(doc[AlbumIdField])))
-            .ToList();
-    }
-
-    // Empties both sub-indexes so a subsequent full build re-indexes every album and track from the
-    // database, rather than skipping those already present.
-    public void ClearIndex()
-    {
-        _albumIndex.Clear();
-        _trackIndex.Clear();
-    }
+    public List<AlbumId> SearchAlbums(string searchTerms) => SearchCollections(searchTerms);
 
     public void AddAlbumsToSearchIndex(params List<Models.Album> albums)
     {
@@ -76,20 +49,20 @@ internal sealed class SearchService : ISearchService
                 fields.Add(new LuceneField("Artist", album.Artist, Tokenized: true));
             }
 
-            _albumIndex.Upsert(AlbumIdField, album.Id.ToString(), fields);
+            CollectionIndex.Upsert(CollectionIdField, album.Id.ToString(), fields);
         }
 
-        _albumIndex.Commit();
+        CollectionIndex.Commit();
     }
 
     public void RemoveAlbumsFromSearchIndex(params List<Models.Album> albums)
     {
         foreach (var album in albums)
         {
-            _albumIndex.Delete(AlbumIdField, album.Id.ToString());
+            CollectionIndex.Delete(CollectionIdField, album.Id.ToString());
         }
 
-        _albumIndex.Commit();
+        CollectionIndex.Commit();
     }
 
     public void AddTracksToSearchIndex(IEnumerable<(Models.AlbumTrack track, Models.Album album)> tracks)
@@ -104,7 +77,7 @@ internal sealed class SearchService : ISearchService
 
             var fields = new List<LuceneField>
             {
-                new(AlbumIdField, album.Id.ToString(), Tokenized: false),
+                new(CollectionIdField, album.Id.ToString(), Tokenized: false),
                 new("Name", trackName, Tokenized: true)
             };
 
@@ -118,25 +91,19 @@ internal sealed class SearchService : ISearchService
                 fields.Add(new LuceneField("Artist", album.Artist, Tokenized: true));
             }
 
-            _trackIndex.Upsert(TrackIdField, track.Id.ToString(), fields);
+            TrackIndex.Upsert(TrackIdField, track.Id.ToString(), fields);
         }
 
-        _trackIndex.Commit();
+        TrackIndex.Commit();
     }
 
     public void RemoveTracksFromSearchIndex(IEnumerable<TrackId> trackIds)
     {
         foreach (var trackId in trackIds)
         {
-            _trackIndex.Delete(TrackIdField, trackId.ToString());
+            TrackIndex.Delete(TrackIdField, trackId.ToString());
         }
 
-        _trackIndex.Commit();
-    }
-
-    public void Dispose()
-    {
-        _albumIndex.Dispose();
-        _trackIndex.Dispose();
+        TrackIndex.Commit();
     }
 }

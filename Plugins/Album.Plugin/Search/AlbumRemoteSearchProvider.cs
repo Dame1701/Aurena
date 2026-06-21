@@ -42,7 +42,7 @@ internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IS
                 null));
         }
 
-        var distinctAlbumIds = trackResults.Select(r => r.AlbumId).Distinct().ToList();
+        var distinctAlbumIds = trackResults.Select(r => r.CollectionId).Distinct().ToList();
         var albumCache = new Dictionary<AlbumId, Models.Album>();
         foreach (var albumId in distinctAlbumIds)
         {
