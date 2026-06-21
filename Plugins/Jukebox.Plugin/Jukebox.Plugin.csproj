@@ -42,9 +42,6 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.Extensions.Hosting">
-            <ExcludeAssets>runtime;native</ExcludeAssets>
-        </PackageReference>
     </ItemGroup>
 
     <ItemGroup>
