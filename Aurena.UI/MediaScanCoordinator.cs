@@ -62,6 +62,11 @@ public sealed class MediaScanCoordinator(
         var errors = new List<string>();
         var progress = new ScanProgress(messageBus);
 
+        // Each consumer's session is owned here for the whole run: the outer finally disposes every
+        // session that was opened — even if the walk faults or CompleteScanAsync is never reached — so a
+        // begun-but-unfinished scan can never leak its DI scope.
+        var participants = new List<ScanParticipant>();
+
         try
         {
             var pools = (await mediaPoolService.GetAllAsync())
@@ -72,7 +77,7 @@ public sealed class MediaScanCoordinator(
 
             foreach (var consumer in scanConsumers)
             {
-                await consumer.BeginScanAsync(ct);
+                participants.Add(new ScanParticipant(consumer, await consumer.BeginScanAsync(ct)));
             }
 
             try
@@ -80,23 +85,24 @@ public sealed class MediaScanCoordinator(
                 foreach (var pool in pools)
                 {
                     ct.ThrowIfCancellationRequested();
-                    await ScanTreeAsync(pool, pool.RootPath, scanConsumers, progress, errors, ct);
+                    await ScanTreeAsync(pool, pool.RootPath, participants, progress, errors, ct);
                 }
             }
             finally
             {
                 // Always let every consumer flush and prune, even on cancellation or a mid-walk fault,
                 // so partial work is persisted rather than abandoned in the change tracker.
-                foreach (var consumer in scanConsumers)
+                foreach (var participant in participants)
                 {
                     try
                     {
-                        await consumer.CompleteScanAsync(ct);
+                        await participant.Session.CompleteScanAsync(ct);
                     }
                     catch (Exception ex)
                     {
-                        errors.Add($"{consumer.Label}: finalising the scan failed — {ex.Message}");
-                        Log.Logger.Error(ex, "Scan consumer {Consumer} failed to complete", consumer.Label);
+                        errors.Add($"{participant.Consumer.Label}: finalising the scan failed — {ex.Message}");
+                        Log.Logger.Error(ex, "Scan consumer {Consumer} failed to complete",
+                            participant.Consumer.Label);
                     }
                 }
             }
@@ -110,6 +116,22 @@ public sealed class MediaScanCoordinator(
             errors.Add($"The scan failed unexpectedly: {ex.Message}");
             Log.Logger.Error(ex, "Media scan failed unexpectedly");
         }
+        finally
+        {
+            // Structural disposal of every opened session, regardless of how the run ended.
+            foreach (var participant in participants)
+            {
+                try
+                {
+                    await participant.Session.DisposeAsync();
+                }
+                catch (Exception ex)
+                {
+                    Log.Logger.Error(ex, "Scan consumer {Consumer} failed to dispose its session",
+                        participant.Consumer.Label);
+                }
+            }
+        }
 
         // The same unreadable directory can be reported by both the count pass and the walk (and by the
         // walk's separate files/sub-directory reads); collapse identical messages so the banner lists
@@ -122,7 +144,7 @@ public sealed class MediaScanCoordinator(
         _cts?.Cancel();
     }
 
-    private async Task ScanTreeAsync(MediaPool pool, string directory, IReadOnlyList<IMediaScanConsumer> scanConsumers,
+    private async Task ScanTreeAsync(MediaPool pool, string directory, IReadOnlyList<ScanParticipant> participants,
         IProgress<int> progress, List<string> errors, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -130,7 +152,7 @@ public sealed class MediaScanCoordinator(
         var files = SafeEnumerate(() => Directory.GetFiles(directory), directory, errors);
         if (files.Length > 0)
         {
-            foreach (var consumer in scanConsumers)
+            foreach (var (consumer, session) in participants)
             {
                 var claimed = files.Where(f => Claims(consumer, f)).ToList();
                 if (claimed.Count == 0)
@@ -142,14 +164,14 @@ public sealed class MediaScanCoordinator(
                 {
                     if (consumer.Mode == ScanMode.ByDirectory)
                     {
-                        await consumer.ConsumeAsync(new ScanUnit(pool, directory, claimed), progress, ct);
+                        await session.ConsumeAsync(new ScanUnit(pool, directory, claimed), progress, ct);
                     }
                     else
                     {
                         foreach (var file in claimed)
                         {
                             ct.ThrowIfCancellationRequested();
-                            await consumer.ConsumeAsync(new ScanUnit(pool, directory, [file]), progress, ct);
+                            await session.ConsumeAsync(new ScanUnit(pool, directory, [file]), progress, ct);
                         }
                     }
                 }
@@ -168,9 +190,13 @@ public sealed class MediaScanCoordinator(
         foreach (var subDirectory in SafeEnumerate(() => Directory.GetDirectories(directory), directory, errors))
         {
             ct.ThrowIfCancellationRequested();
-            await ScanTreeAsync(pool, subDirectory, scanConsumers, progress, errors, ct);
+            await ScanTreeAsync(pool, subDirectory, participants, progress, errors, ct);
         }
     }
+
+    // One consumer paired with the session it opened for this run; the consumer supplies the dispatch
+    // metadata (Mode / claimed extensions) while the session does the work and owns the scope.
+    private readonly record struct ScanParticipant(IMediaScanConsumer Consumer, IMediaScanSession Session);
 
     // The total counts each file once per consumer that claims it, matching the per-file progress
     // ticks (a file claimed by two consumers is processed — and ticked — twice). An unreadable pool

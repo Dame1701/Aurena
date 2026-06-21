@@ -290,8 +290,8 @@ public sealed class ScanHubViewModelTests
         public IconDescriptor Icon => PackIconPhosphorIconsKind.File;
         public ScanMode Mode => ScanMode.ByDirectory;
         public IReadOnlySet<string> FileExtensions => new HashSet<string>();
-        public Task BeginScanAsync(CancellationToken ct) => Task.CompletedTask;
-        public Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct) => Task.CompletedTask;
-        public Task CompleteScanAsync(CancellationToken ct) => Task.CompletedTask;
+
+        public Task<IMediaScanSession> BeginScanAsync(CancellationToken ct) =>
+            Task.FromResult<IMediaScanSession>(NoOpMediaScanSession.Instance);
     }
 }
