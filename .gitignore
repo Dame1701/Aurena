@@ -365,6 +365,17 @@ healthchecksdb
 *.db
 *.db-shm
 *.db-wal
+# Stray SQLite scratch DBs (e.g. JetBrains DB tooling drops identifier.sqlite at the repo root)
+*.sqlite
+
+# macOS Finder metadata
+.DS_Store
+
+# JetBrains database tooling (data source defs + scratch config; local/machine-specific)
+.idea/**/dataSources.xml
+.idea/**/dataSources.local.xml
+.idea/**/dataSources/
+.idea/**/db-forest-config.xml
 
 # Backup folder for Package Reference Convert tool in Visual Studio 2017
 MigrationBackup/
