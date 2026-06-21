@@ -21,4 +21,12 @@
 
     <!-- Fail the build on any bare `{Binding}` in .axaml; enforces the compiled-binding convention. -->
     <Import Project="$(MSBuildThisFileDirectory)..\build\CompiledBindingsGuard.targets"/>
+
+    <!-- Force the patched SQLitePCLRaw 3.x over the vulnerable 2.1.11 the SQLite provider pulls
+         transitively (GHSA-2m69-gcr7-jv3q). Versions come from Directory.Packages.props; every plugin
+         here references the SQLite provider, so the override belongs on all of them. -->
+    <ItemGroup>
+        <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3"/>
+        <PackageReference Include="SQLitePCLRaw.core"/>
+    </ItemGroup>
 </Project>

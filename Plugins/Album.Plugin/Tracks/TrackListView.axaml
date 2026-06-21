@@ -205,11 +205,22 @@
                         <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
                         <Setter Property="Padding" Value="0" />
                     </Style>
+                    <!--  Group headers: non-focusable and never highlighted, but kept enabled so the
+                          accent foreground isn't overridden by Semi's disabled-item styling.  -->
                     <Style Selector="ListBoxItem.group-header">
-                        <Setter Property="IsEnabled" Value="False" />
+                        <Setter Property="Focusable" Value="False" />
                     </Style>
-                    <Style Selector="ListBoxItem.group-header:disabled">
-                        <Setter Property="Opacity" Value="1" />
+                    <Style Selector="ListBoxItem.group-header /template/ ContentPresenter">
+                        <Setter Property="Background" Value="Transparent" />
+                    </Style>
+                    <Style Selector="ListBoxItem.group-header:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="Transparent" />
+                    </Style>
+                    <Style Selector="ListBoxItem.group-header:selected /template/ ContentPresenter">
+                        <Setter Property="Background" Value="Transparent" />
+                    </Style>
+                    <Style Selector="ListBoxItem.group-header:selected:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="Transparent" />
                     </Style>
                     <!--  editMode selection/hover suppression is centralised in Aurena.axaml (.track-list.editMode)  -->
                 </ListBox.Styles>
@@ -219,7 +230,7 @@
                             <TextBlock
                                 FontSize="{StaticResource BodyFontSize}"
                                 FontWeight="SemiBold"
-                                Classes="muted"
+                                Foreground="{DynamicResource SemiColorPrimary}"
                                 Text="{CompiledBinding Label}" />
                         </Border>
                     </DataTemplate>
