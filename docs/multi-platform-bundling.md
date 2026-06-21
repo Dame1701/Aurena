@@ -16,9 +16,14 @@ Linux (Flatpak/distro) manifests can all be built from one source of truth.
   `Contents/Frameworks` via `ditto` (preserves the framework's symlinks). Off by default — the
   unbundled "depend on system GStreamer" path is unchanged. Errors clearly if the switch is on but
   the framework is absent.
-- **Phase 3 — framework fetch/trim: TODO.** `scripts/macos/fetch-gstreamer-framework.sh` to
-  download the official relocatable framework, trim to the module set below (core+base+good+libav;
-  skip ugly/fdkaac), and verify relocatability.
+- **Phase 3 — framework fetch/trim: done.** `scripts/macos/fetch-gstreamer-framework.sh` downloads
+  the official 1.28.4 universal `.pkg` (cached), assembles the framework from its component payloads
+  (skipping the GPL/patent-restricted and non-audio components), trims plugins to a 24-module
+  allowlist, prunes orphan shared libs via an `otool -L` dependency closure (keeping dlopen'd libs
+  like `libsoup` explicitly), thins to arm64, ad-hoc re-signs, and **verifies all 38 required
+  elements resolve**. Output: `Aurena/macOS/GStreamer.framework`, **63 MB** (from ~600 MB installed).
+  Relocation works purely via the locator's env (absolute install names fall back by leaf name when
+  `/Library/Frameworks/GStreamer.framework` is absent) — no `install_name_tool` rewrite needed.
 - **Phase 4 — DMG + signing: TODO.** `hdiutil` DMG; Developer ID `codesign` (inside-out:
   Frameworks first) + `xcrun notarytool`, gated on an identity being present (ad-hoc/unsigned DMG
   with the quarantine note otherwise — no signing identity on the dev machine yet).
