@@ -14,24 +14,24 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Aurena.Infrastructure.Services;
 
-// Singleton cache + write-through over the (internal) IMediaPoolRepository. Reads are
-// lock-free against an immutable snapshot; the snapshot is swapped wholesale on mutation.
+// Singleton cache + write-through over the (internal) IMediaPoolRepository. Reads are lock-free against
+// an immutable snapshot; the snapshot is replaced wholesale on mutation (the ScopedDbCache reloads it).
 // First read primes the cache once (call GetAllAsync at startup to avoid the blocking path).
 internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory, IMemoryMessageBus messageBus)
     : IMediaPoolService
 {
-    private readonly SemaphoreSlim _gate = new(1, 1);
-    private volatile Dictionary<MediaPoolId, MediaPool>? _cache;
+    private readonly ScopedDbCache<Dictionary<MediaPoolId, MediaPool>> _cache =
+        new(scopeFactory, LoadFromDbAsync);
 
     public async Task<IReadOnlyList<MediaPool>> GetAllAsync()
     {
-        await EnsureLoadedAsync().ConfigureAwait(false);
-        return _cache!.Values.InDisplayOrder().ToList();
+        var pools = await _cache.GetAsync().ConfigureAwait(false);
+        return pools.Values.InDisplayOrder().ToList();
     }
 
     public MediaPool? GetById(MediaPoolId id)
     {
-        return EnsureLoaded().GetValueOrDefault(id);
+        return _cache.Get().GetValueOrDefault(id);
     }
 
     public string ResolvePath(ITrack track)
@@ -62,7 +62,7 @@ internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory, IMemor
 
             repo.Add(pool);
         }).ConfigureAwait(false);
-        await ReloadAsync().ConfigureAwait(false);
+        await ReloadAndAnnounceAsync().ConfigureAwait(false);
         return pool;
     }
 
@@ -77,77 +77,31 @@ internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory, IMemor
 
             await repo.UpdateAsync(pool).ConfigureAwait(false);
         }).ConfigureAwait(false);
-        await ReloadAsync().ConfigureAwait(false);
+        await ReloadAndAnnounceAsync().ConfigureAwait(false);
     }
 
     public async Task DeleteAsync(MediaPoolId id)
     {
         await WithRepositoryAsync(repo => repo.DeleteAsync(id)).ConfigureAwait(false);
-        await ReloadAsync().ConfigureAwait(false);
+        await ReloadAndAnnounceAsync().ConfigureAwait(false);
     }
 
     public async Task SetDefaultAsync(MediaPoolId id)
     {
         await WithRepositoryAsync(repo => repo.SetDefaultAsync(id)).ConfigureAwait(false);
-        await ReloadAsync().ConfigureAwait(false);
-    }
-
-    private Dictionary<MediaPoolId, MediaPool> EnsureLoaded()
-    {
-        if (_cache is not null)
-        {
-            return _cache;
-        }
-
-        _gate.Wait();
-        try
-        {
-            return _cache ??= LoadAsync().GetAwaiter().GetResult();
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    private async Task EnsureLoadedAsync()
-    {
-        if (_cache is not null)
-        {
-            return;
-        }
-
-        await _gate.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            _cache ??= await LoadAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        await ReloadAndAnnounceAsync().ConfigureAwait(false);
     }
 
     // Only ever called after a mutation, so this is the single place to announce the change.
-    private async Task ReloadAsync()
+    private async Task ReloadAndAnnounceAsync()
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            _cache = await LoadAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
-        }
-
+        await _cache.ReloadAsync().ConfigureAwait(false);
         messageBus.Publish(new MediaPoolsChangedEvent());
     }
 
-    private async Task<Dictionary<MediaPoolId, MediaPool>> LoadAsync()
+    private static async Task<Dictionary<MediaPoolId, MediaPool>> LoadFromDbAsync(IServiceProvider scope)
     {
-        using var scope = scopeFactory.CreateScope();
-        var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
+        var repo = scope.GetRequiredService<IMediaPoolRepository>();
         var pools = await repo.GetAllAsync().ConfigureAwait(false);
         return pools.ToDictionary(p => p.Id);
     }

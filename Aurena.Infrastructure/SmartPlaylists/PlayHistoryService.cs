@@ -5,41 +5,38 @@
 using System.Collections.Concurrent;
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Aurena.Infrastructure.SmartPlaylists;
 
 // Singleton in-memory cache + write-through over Aur_TrackPlayHistory, keyed by (SourceId, TrackId).
-// Mirrors RatingService: the lock-free read path is safe against in-place mutations made under _gate,
-// which serialises the DB read-modify-write and the one-time lazy load.
+// Mirrors RatingService: a ConcurrentDictionary lock-free read path, safe against in-place mutations
+// made under the ScopedDbCache gate which serialises the DB read-modify-write and the one-time lazy load.
 internal sealed class PlayHistoryService(IServiceScopeFactory scopeFactory) : IPlayHistoryService
 {
-    private readonly SemaphoreSlim _gate = new(1, 1);
-
-    private volatile ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>?
-        _cache;
+    private readonly ScopedDbCache<
+        ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>> _cache =
+        new(scopeFactory, LoadFromDbAsync);
 
     public int GetPlayCount(string sourceId, TrackId trackId)
     {
-        return EnsureLoaded().TryGetValue((sourceId, trackId), out var entry) ? entry.PlayCount : 0;
+        return _cache.Get().TryGetValue((sourceId, trackId), out var entry) ? entry.PlayCount : 0;
     }
 
     public DateTime? GetLastPlayed(string sourceId, TrackId trackId)
     {
-        return EnsureLoaded().TryGetValue((sourceId, trackId), out var entry) ? entry.LastPlayedUtc : null;
+        return _cache.Get().TryGetValue((sourceId, trackId), out var entry) ? entry.LastPlayedUtc : null;
     }
 
-    public async Task RecordPlayAsync(string sourceId, TrackId trackId)
+    public Task RecordPlayAsync(string sourceId, TrackId trackId)
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
-        try
+        return _cache.MutateAsync(async (cache, scope) =>
         {
-            var cache = _cache ??= await LoadFromDbAsync().ConfigureAwait(false);
             var now = DateTime.UtcNow;
 
-            using var scope = scopeFactory.CreateScope();
-            var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
+            var context = scope.GetRequiredService<AurenaContext>();
             var existing = await context.TrackPlayHistory
                 .FindAsync(sourceId, trackId)
                 .ConfigureAwait(false);
@@ -63,51 +60,19 @@ internal sealed class PlayHistoryService(IServiceScopeFactory scopeFactory) : IP
             }
 
             await context.SaveChangesAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        });
     }
 
-    public async Task LoadAsync()
+    public Task LoadAsync()
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            _cache = await LoadFromDbAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        return _cache.ReloadAsync();
     }
 
-    private ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>
-        EnsureLoaded()
+    private static async Task<
+        ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>>
+        LoadFromDbAsync(IServiceProvider scope)
     {
-        if (_cache is not null)
-        {
-            return _cache;
-        }
-
-        _gate.Wait();
-        try
-        {
-            return _cache ??= LoadFromDbAsync().GetAwaiter().GetResult();
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    private async
-        Task<ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>>
-        LoadFromDbAsync()
-    {
-        using var scope = scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
+        var context = scope.GetRequiredService<AurenaContext>();
         var rows = await context.TrackPlayHistory.AsNoTracking().ToListAsync().ConfigureAwait(false);
         return new ConcurrentDictionary<(string, TrackId), (int PlayCount, DateTime LastPlayedUtc)>(
             rows.Select(r => new KeyValuePair<(string, TrackId), (int PlayCount, DateTime LastPlayedUtc)>(

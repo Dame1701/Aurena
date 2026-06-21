@@ -8,6 +8,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,30 +18,26 @@ namespace Aurena.Infrastructure.Services;
 // "unrated" and is stored as the absence of a row, so clearing a rating deletes it.
 // Mutations publish a TrackRatingChangedEvent so open views refresh in place.
 //
-// The cache is a ConcurrentDictionary so the lock-free GetRating read path is safe against
-// the in-place mutations made under _gate. _gate still serialises the DB read-modify-write
-// and the one-time lazy load.
+// The cache is a ConcurrentDictionary so the lock-free GetRating read path is safe against the in-place
+// mutations made under the ScopedDbCache gate, which serialises the DB read-modify-write and the
+// one-time lazy load.
 internal sealed class RatingService(IServiceScopeFactory scopeFactory, IMemoryMessageBus messageBus) : IRatingService
 {
-    private readonly SemaphoreSlim _gate = new(1, 1);
-    private volatile ConcurrentDictionary<(string SourceId, TrackId TrackId), int>? _cache;
+    private readonly ScopedDbCache<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> _cache =
+        new(scopeFactory, LoadFromDbAsync);
 
     public int GetRating(string sourceId, TrackId trackId)
     {
-        return EnsureLoaded().GetValueOrDefault((sourceId, trackId));
+        return _cache.Get().GetValueOrDefault((sourceId, trackId));
     }
 
     public async Task SetRatingAsync(string sourceId, TrackId trackId, int rating)
     {
         rating = Math.Clamp(rating, 0, 5);
 
-        await _gate.WaitAsync().ConfigureAwait(false);
-        try
+        await _cache.MutateAsync(async (cache, scope) =>
         {
-            var cache = _cache ??= await LoadFromDbAsync().ConfigureAwait(false);
-
-            using var scope = scopeFactory.CreateScope();
-            var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
+            var context = scope.GetRequiredService<AurenaContext>();
             var existing = await context.TrackRatings
                 .FindAsync(sourceId, trackId)
                 .ConfigureAwait(false);
@@ -73,50 +70,20 @@ internal sealed class RatingService(IServiceScopeFactory scopeFactory, IMemoryMe
             }
 
             await context.SaveChangesAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        }).ConfigureAwait(false);
 
         messageBus.Publish(new TrackRatingChangedEvent(sourceId, trackId, rating));
     }
 
-    public async Task LoadAsync()
+    public Task LoadAsync()
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            _cache = await LoadFromDbAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        return _cache.ReloadAsync();
     }
 
-    private ConcurrentDictionary<(string SourceId, TrackId TrackId), int> EnsureLoaded()
+    private static async Task<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> LoadFromDbAsync(
+        IServiceProvider scope)
     {
-        if (_cache is not null)
-        {
-            return _cache;
-        }
-
-        _gate.Wait();
-        try
-        {
-            return _cache ??= LoadFromDbAsync().GetAwaiter().GetResult();
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    private async Task<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> LoadFromDbAsync()
-    {
-        using var scope = scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
+        var context = scope.GetRequiredService<AurenaContext>();
         var ratings = await context.TrackRatings.AsNoTracking().ToListAsync().ConfigureAwait(false);
         return new ConcurrentDictionary<(string SourceId, TrackId TrackId), int>(
             ratings.Select(r => new KeyValuePair<(string, TrackId), int>((r.SourceId, r.TrackId), r.Rating)));
