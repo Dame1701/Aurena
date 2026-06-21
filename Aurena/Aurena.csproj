@@ -372,5 +372,25 @@
     <Target Name="CreateMacAppBundle" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;CopyAngularOutputToAppPublishDir" Condition="$(RuntimeIdentifier.StartsWith('osx'))">
         <BundleMacApp PublishDir="$(PublishDir)" AppName="$(AssemblyName)" PlistSource="$(MSBuildProjectDirectory)/macOS/Info.plist" IconSource="$(MSBuildProjectDirectory)/Assets/Aurena.icns"/>
         <Message Importance="high" Text="Created macOS app bundle: $(PublishDir)$(AssemblyName).app"/>
+        <CallTarget Targets="StageBundledGStreamerFramework"/>
+    </Target>
+
+    <!-- macOS, opt-in (UseBundledGStreamer=true): stage the relocatable GStreamer.framework into the
+         .app so the release is self-contained (no brew/apt step for the user). $(GStreamerFrameworkPath)
+         is a trimmed framework produced by the Phase-3 fetch/trim script (default: macOS/GStreamer.framework,
+         git-ignored — too large to check in). The bundled startup locator (Program.EnsureBundledGStreamer)
+         finds it at Contents/Frameworks and points DYLD + the GST_* vars at it. Off by default, so the
+         unbundled "depend on system GStreamer" path (same model as Linux) is unaffected. -->
+    <PropertyGroup Condition="'$(GStreamerFrameworkPath)' == ''">
+        <GStreamerFrameworkPath>$(MSBuildProjectDirectory)/macOS/GStreamer.framework</GStreamerFrameworkPath>
+    </PropertyGroup>
+
+    <Target Name="StageBundledGStreamerFramework" Condition="'$(UseBundledGStreamer)' == 'true' and $(RuntimeIdentifier.StartsWith('osx'))">
+        <Error Condition="!Exists('$(GStreamerFrameworkPath)')"
+               Text="UseBundledGStreamer=true but no GStreamer.framework at '$(GStreamerFrameworkPath)'. Produce it with scripts/macos/fetch-gstreamer-framework.sh (Phase 3) or set GStreamerFrameworkPath."/>
+        <!-- ditto preserves the framework's internal symlinks (Versions/Current, the top-level dylib
+             alias) and permissions — a plain MSBuild Copy would flatten them and break load + signing. -->
+        <Exec Command="ditto &quot;$(GStreamerFrameworkPath)&quot; &quot;$(PublishDir)$(AssemblyName).app/Contents/Frameworks/GStreamer.framework&quot;"/>
+        <Message Importance="high" Text="Bundled GStreamer.framework into $(AssemblyName).app/Contents/Frameworks"/>
     </Target>
 </Project>
