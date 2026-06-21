@@ -37,7 +37,6 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
     private readonly RetroFormatsSettings _settings;
     private bool _isRebuilding;
     private bool _isScanning;
-    private bool _scanSkipped;
 
     public RetroMediaLibrary(
         RetroScanService scanService,
@@ -76,33 +75,30 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
 
     public IReadOnlySet<string> FileExtensions => _scanService.Extensions;
 
-    public async Task BeginScanAsync(CancellationToken ct)
+    public async Task<IMediaScanSession> BeginScanAsync(CancellationToken ct)
     {
+        bool skip;
         lock (_scanLock)
         {
-            // A search-index rebuild owns the index; skip this scan rather than corrupt it.
-            _scanSkipped = _isRebuilding;
-            if (!_scanSkipped)
+            // A search-index rebuild owns the index; opt out of this scan rather than corrupt it.
+            skip = _isRebuilding;
+            if (!skip)
             {
                 _isScanning = true;
             }
         }
 
-        if (_scanSkipped)
+        if (skip)
         {
-            return;
+            return NoOpMediaScanSession.Instance;
         }
 
         await _scanService.BeginScanAsync(ct);
+        return new Session(this);
     }
 
-    public async Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
+    private async Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
     {
-        if (_scanSkipped)
-        {
-            return;
-        }
-
         foreach (var file in unit.Files)
         {
             ct.ThrowIfCancellationRequested();
@@ -119,14 +115,8 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         }
     }
 
-    public async Task CompleteScanAsync(CancellationToken ct)
+    private async Task CompleteScanAsync(CancellationToken ct)
     {
-        if (_scanSkipped)
-        {
-            _scanSkipped = false;
-            return;
-        }
-
         try
         {
             var changed = await _scanService.CompleteScanAsync(ct);
@@ -367,5 +357,26 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         }
 
         _messageBus.Publish(new RetroTrackSearchResultsEvent(trackResults));
+    }
+
+    // Forwards the coordinator's per-scan calls back to the library, which holds the scan state. The
+    // RetroScanService owns and disposes its own scope inside CompleteScanAsync, so DisposeAsync is a
+    // no-op — the unified session contract is satisfied without disturbing that flow.
+    private sealed class Session(RetroMediaLibrary library) : IMediaScanSession
+    {
+        public Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
+        {
+            return library.ConsumeAsync(unit, progress, ct);
+        }
+
+        public Task CompleteScanAsync(CancellationToken ct)
+        {
+            return library.CompleteScanAsync(ct);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            return ValueTask.CompletedTask;
+        }
     }
 }
