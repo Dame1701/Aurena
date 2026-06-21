@@ -213,9 +213,11 @@ public sealed class RetroScanServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Scan_RemovesTrack_WhosePoolNoLongerExists()
+    public async Task Scan_KeepsTrack_WhosePoolWasRemovedFromConfig()
     {
-        // Arrange — a track whose pool id is not among the current pools.
+        // Arrange — a track whose pool id is not among the current pools (the pool was removed, perhaps
+        // by mistake). A config edit must not delete a library, so the track is kept; it simply can't be
+        // resolved to a path until the pool returns.
         var scannedPool = PoolWithDirectory();
         var orphanPoolId = MediaPoolId.Generate();
         var collection = new RetroCollection { Name = "C", MediaPoolId = orphanPoolId };
@@ -226,9 +228,10 @@ public sealed class RetroScanServiceTests : IDisposable
         // Act
         await ReconcileAsync(CreateService());
 
-        // Assert
+        // Assert — the track (and its collection) survive untouched.
         await using var verify = NewContext();
-        Assert.Empty(verify.Tracks);
+        Assert.Single(verify.Tracks);
+        Assert.Single(verify.Collections);
     }
 
     [Fact]

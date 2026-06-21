@@ -101,22 +101,17 @@ internal sealed class RetroScanService(
     internal static async Task RemoveOrphanedTracksAsync(RetroRepository repo, List<MediaPool> pools,
         CancellationToken ct)
     {
-        var poolLookup = pools.ToDictionary(p => p.Id);
+        // Only pools whose root exists on disk are reconciled. A track whose pool is gone from config
+        // (removed, perhaps by mistake) or unmounted this scan is left alone — a config edit or an
+        // ejected drive must not delete a library. Such a track can't be resolved to a path, so it won't
+        // play until its pool returns; a future pass may surface these as offline rather than missing.
+        var poolLookup = pools.Where(p => Directory.Exists(p.RootPath)).ToDictionary(p => p.Id);
         var allTracks = await repo.GetAllTracksAsync(ct);
 
         foreach (var track in allTracks)
         {
             if (!track.MediaPoolId.HasValue || !poolLookup.TryGetValue(track.MediaPoolId.Value, out var pool))
             {
-                // The track's pool was removed from config entirely — it has no home, so drop it.
-                repo.RemoveTrack(track);
-                continue;
-            }
-
-            if (!Directory.Exists(pool.RootPath))
-            {
-                // Pool is configured but unmounted/inaccessible this scan — File.Exists would report
-                // every file gone, so leave its tracks untouched rather than wipe a whole library.
                 continue;
             }
 
