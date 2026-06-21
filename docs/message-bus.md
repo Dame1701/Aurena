@@ -1,6 +1,6 @@
 # The in-process message bus
 
-`IMemoryMessageBus` (implemented by `WeakMemoryMessageBus` in `Aurena.Infrastructure`) is the
+`IMemoryMessageBus` (implemented by `MemoryMessageBus` in `Aurena.Infrastructure`) is the
 in-process publish/subscribe backbone that the host and plugins use to stay decoupled. Most of it is
 unremarkable pub/sub; this note exists for the one property that is **load-bearing and not enforced by
 the compiler**, so it is easy to break by accident.

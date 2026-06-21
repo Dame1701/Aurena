@@ -25,7 +25,6 @@ public class MediaPluginsHostViewModel : ReactiveObject
 {
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly ObservableAsPropertyHelper<string> _selectedPluginFriendlyName;
 
     private readonly ObservableAsPropertyHelper<bool> _showMediaPanels;
     private readonly ObservableAsPropertyHelper<bool> _showSearch;
