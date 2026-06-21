@@ -143,14 +143,29 @@ public sealed class RetroSearchServiceTests : IDisposable
         Assert.Contains((track.Id, collection.Id), _search.SearchTracks("Hubbard"));
     }
 
+    // A subsong is indexed under its file-name label — SID subsongs are themselves unnamed, so a blank
+    // Name is normal and must still be searchable by file name. The only subsong that gets skipped is one
+    // whose path yields no usable file name at all: it has nothing searchable, so it is dropped entirely
+    // even though its collection name ("Findable") would otherwise match.
     [Fact]
-    public void SearchTracks_SkipsBlankNamedSubsongs()
+    public void SearchTracks_SkipsSubsongsWithNoUsableFileName()
     {
         var collection = new RetroCollection { Name = "Findable" };
-        collection.Tracks.Add(new RetroTrack("Findable/blank.sid") { Name = "", CollectionId = collection.Id });
+        collection.Tracks.Add(new RetroTrack("Findable/.sid") { Name = "", CollectionId = collection.Id });
         _search.IndexCollection(collection);
 
         Assert.Empty(_search.SearchTracks("Findable"));
+    }
+
+    [Fact]
+    public void SearchTracks_FindsUnnamedSubsongByFileName()
+    {
+        var collection = new RetroCollection { Name = "Hubbard_Rob" };
+        var track = new RetroTrack("Hubbard_Rob/Commando.sid") { Name = "", CollectionId = collection.Id };
+        collection.Tracks.Add(track);
+        _search.IndexCollection(collection);
+
+        Assert.Contains((track.Id, collection.Id), _search.SearchTracks("Commando"));
     }
 
     [Theory]
