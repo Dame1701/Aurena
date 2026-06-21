@@ -30,6 +30,13 @@ public class AppIcon : ContentControl
     public static readonly StyledProperty<PhosphorWeight> WeightProperty =
         AvaloniaProperty.Register<AppIcon, PhosphorWeight>(nameof(Weight));
 
+    // When true, a Phosphor glyph is scaled by its 256x256 design canvas rather than its tight ink
+    // bounds, so swapping between glyphs of differing ink width (e.g. the volume button's
+    // SpeakerNone/Low/High) keeps the shared shape a constant size instead of jumping. No effect on
+    // Material/Geometry kinds, which carry no such canvas.
+    public static readonly StyledProperty<bool> NormalizeScaleProperty =
+        AvaloniaProperty.Register<AppIcon, bool>(nameof(NormalizeScale));
+
     public AppIcon()
     {
         Padding = new Thickness(0);
@@ -55,11 +62,18 @@ public class AppIcon : ContentControl
         set => SetValue(WeightProperty, value);
     }
 
+    public bool NormalizeScale
+    {
+        get => GetValue(NormalizeScaleProperty);
+        set => SetValue(NormalizeScaleProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == KindProperty
             || change.Property == WeightProperty
+            || change.Property == NormalizeScaleProperty
             || change.Property == WidthProperty
             || change.Property == HeightProperty)
         {
@@ -77,17 +91,24 @@ public class AppIcon : ContentControl
 
         if (ResolveGeometry(descriptor) is { } geo)
         {
-            var path = new AvaloniaPath
+            if (NormalizeScale && descriptor.PhosphorKind is not null)
             {
-                Data = geo,
-                Width = width,
-                Height = height,
-                Stretch = Stretch.Uniform,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            path.Bind(Shape.FillProperty, this.GetObservable(ForegroundProperty));
-            Content = path;
+                Content = BuildCanvasScaledContent(geo, width, height);
+            }
+            else
+            {
+                var path = new AvaloniaPath
+                {
+                    Data = geo,
+                    Width = width,
+                    Height = height,
+                    Stretch = Stretch.Uniform,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                path.Bind(Shape.FillProperty, this.GetObservable(ForegroundProperty));
+                Content = path;
+            }
         }
         else
         {
@@ -98,6 +119,38 @@ public class AppIcon : ContentControl
                 Height = height
             };
         }
+    }
+
+    // Draws the glyph at its native coordinates inside the fixed 256x256 design canvas, then scales
+    // that whole canvas (layout-affecting) down to the requested width/height. Because the scale is
+    // tied to the canvas rather than each glyph's ink bounds, glyphs that share a shape but differ in
+    // ink width render at a constant size — the volume button's speaker cone stays put while only the
+    // sound waves grow.
+    private Control BuildCanvasScaledContent(Geometry geo, double width, double height)
+    {
+        var path = new AvaloniaPath
+        {
+            Data = geo,
+            Stretch = Stretch.None
+        };
+        path.Bind(Shape.FillProperty, this.GetObservable(ForegroundProperty));
+
+        var canvas = new Canvas
+        {
+            Width = PhosphorIcons.DesignCanvas,
+            Height = PhosphorIcons.DesignCanvas
+        };
+        canvas.Children.Add(path);
+
+        return new LayoutTransformControl
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            LayoutTransform = new ScaleTransform(
+                width / PhosphorIcons.DesignCanvas,
+                height / PhosphorIcons.DesignCanvas),
+            Child = canvas
+        };
     }
 
     // Phosphor glyphs are weighted here (deferred from XAML) using the resolved size/weight; plain

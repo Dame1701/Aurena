@@ -13,7 +13,9 @@ using Aurena.Core.Extensions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.UI.Icons;
 using Avalonia.Threading;
+using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 
@@ -158,9 +160,19 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         {
             _audioPlayService.Volume = value / 100f;
             this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(VolumeIcon));
             _messageBus.Publish(new VolumeChangedEvent(_audioPlayService.Volume, _audioPlayService.IsMuted));
         }
     }
+
+    // Speaker glyph reflecting the current level: silent → none, up to half → low, above → high.
+    // The muted state shows its own icon (see the view), so this only drives the un-muted button.
+    public IconDescriptor VolumeIcon => Volume switch
+    {
+        <= 0f => PackIconPhosphorIconsKind.SpeakerNone,
+        < 50f => PackIconPhosphorIconsKind.SpeakerLow,
+        _ => PackIconPhosphorIconsKind.SpeakerHigh
+    };
 
     public bool IsMuted
     {
@@ -497,6 +509,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _dispatcher.Post(() =>
         {
             this.RaisePropertyChanged(nameof(Volume));
+            this.RaisePropertyChanged(nameof(VolumeIcon));
             this.RaisePropertyChanged(nameof(IsMuted));
             this.RaisePropertyChanged(nameof(IsNotMuted));
         });
