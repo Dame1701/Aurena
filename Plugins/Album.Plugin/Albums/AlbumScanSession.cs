@@ -40,9 +40,8 @@ internal sealed class AlbumScanSession : IMediaScanSession
     private readonly List<MediaPool> _pools;
     private readonly IAlbumRepository _repository;
     private readonly ITrackScanService _scanner;
-    private readonly IServiceScope _scope;
+    private readonly ScanScope<AlbumContext> _scope;
     private readonly ISearchService _searchService;
-    private readonly IUnitOfWork<AlbumContext> _unitOfWork;
 
     private readonly List<Models.Album> _newAlbums = [];
     private readonly List<string> _errors = [];
@@ -50,9 +49,8 @@ internal sealed class AlbumScanSession : IMediaScanSession
     private bool _disposed;
 
     private AlbumScanSession(
-        IServiceScope scope,
+        ScanScope<AlbumContext> scope,
         IAlbumRepository repository,
-        IUnitOfWork<AlbumContext> unitOfWork,
         List<MediaPool> pools,
         ITrackScanService scanner,
         ISearchService searchService,
@@ -63,7 +61,6 @@ internal sealed class AlbumScanSession : IMediaScanSession
     {
         _scope = scope;
         _repository = repository;
-        _unitOfWork = unitOfWork;
         _pools = pools;
         _scanner = scanner;
         _searchService = searchService;
@@ -86,21 +83,20 @@ internal sealed class AlbumScanSession : IMediaScanSession
         ILogger logger,
         Action onCompleted)
     {
-        var scope = scopeFactory.CreateScope();
+        var scope = ScanScope<AlbumContext>.Open(scopeFactory);
         try
         {
-            var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
+            var repository = scope.Services.GetRequiredService<IAlbumRepository>();
             var pools = (await mediaPoolService.GetAllAsync())
                 .Where(p => Directory.Exists(p.RootPath))
                 .ToList();
 
             return new AlbumScanSession(
-                scope, repository, unitOfWork, pools, scanner, searchService, messageBus, cache, logger, onCompleted);
+                scope, repository, pools, scanner, searchService, messageBus, cache, logger, onCompleted);
         }
         catch
         {
-            scope.Dispose();
+            await scope.DisposeAsync();
             throw;
         }
     }
@@ -119,7 +115,7 @@ internal sealed class AlbumScanSession : IMediaScanSession
             });
 
         await _scanner.ScanDirectoryFilesAsync(
-            _repository, _unitOfWork, unit.Pool, unit.Directory, unit.Files,
+            _repository, _scope.UnitOfWork, unit.Pool, unit.Directory, unit.Files,
             _newAlbums, _errors, reporter, ct);
     }
 
@@ -141,17 +137,16 @@ internal sealed class AlbumScanSession : IMediaScanSession
         _messageBus.Publish(new MediaLibraryScanCompletedEvent(LibraryId, _itemsChanged, [.. _errors]));
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (_disposed)
         {
-            return ValueTask.CompletedTask;
+            return;
         }
 
         _disposed = true;
-        _scope.Dispose();
+        await _scope.DisposeAsync();
         _onCompleted();
-        return ValueTask.CompletedTask;
     }
 
     // Reconciles the database against disk after a full scan: any track whose file is gone is removed,
@@ -216,7 +211,7 @@ internal sealed class AlbumScanSession : IMediaScanSession
             removedTrackIds.AddRange(await _repository.RemoveStaleTracksAsync(albumId, keep));
         }
 
-        await _unitOfWork.SaveChangesAsync(CancellationToken.None);
+        await _scope.UnitOfWork.SaveChangesAsync(CancellationToken.None);
 
         // Keep the in-memory cache, search index and grid in step with the prune.
         if (albumsToDelete.Count > 0)
