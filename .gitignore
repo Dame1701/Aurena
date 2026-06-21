@@ -376,3 +376,6 @@ MigrationBackup/
 # Pi 5 deployment: published app + assembled tarball are build artifacts
 deploy/pi5/app/
 deploy/pi5/*.tar.gz
+
+# macOS bundling: the trimmed GStreamer.framework is fetched by scripts/macos (too large to check in)
+Aurena/macOS/GStreamer.framework/
