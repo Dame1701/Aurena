@@ -151,3 +151,9 @@ if [[ -z "$IDENTITY" ]]; then
   NOTARIZATION CAVEAT first.
 NOTE
 fi
+
+# Mount the DMG and show its window in Finder (what a user double-clicking it sees). Skip with
+# OPEN_DMG=0 — e.g. on a headless CI runner where there is no Finder.
+if [[ "${OPEN_DMG:-1}" != "0" ]]; then
+    open "$DMG"
+fi
