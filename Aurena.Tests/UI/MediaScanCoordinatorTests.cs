@@ -117,9 +117,12 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         // Act
         await CreateCoordinator(album).ScanAsync();
 
-        // Assert — Begin ran before any Consume, Complete ran after.
+        // Assert — Begin ran before any Consume, Complete ran after, and the session was disposed last
+        // (the coordinator owns the session's lifetime, so the scope is always released).
         Assert.True(album.BeganBeforeFirstConsume);
         Assert.True(album.Completed);
+        Assert.True(album.Disposed);
+        Assert.True(album.DisposedAfterComplete);
     }
 
     [Fact]
@@ -177,9 +180,11 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         }
     }
 
-    // A scriptable consumer that records how the coordinator fed it.
+    // A scriptable consumer that records how the coordinator fed it. It doubles as its own session
+    // (BeginScanAsync returns itself) so a single object captures the whole begin → consume → complete →
+    // dispose lifecycle the coordinator drives.
     private sealed class FakeConsumer(MediaLibraryId id, ScanMode mode, params string[] extensions)
-        : IMediaScanConsumer
+        : IMediaScanConsumer, IMediaScanSession
     {
         private readonly IReadOnlySet<string> _extensions = new HashSet<string>(extensions, StringComparer.OrdinalIgnoreCase);
         private bool _began;
@@ -194,12 +199,14 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         public List<string> ConsumedFiles { get; } = [];
         public int ConsumeCalls { get; private set; }
         public bool Completed { get; private set; }
+        public bool Disposed { get; private set; }
+        public bool DisposedAfterComplete { get; private set; } = true;
         public bool BeganBeforeFirstConsume { get; private set; } = true;
 
-        public Task BeginScanAsync(CancellationToken ct)
+        public Task<IMediaScanSession> BeginScanAsync(CancellationToken ct)
         {
             _began = true;
-            return Task.CompletedTask;
+            return Task.FromResult<IMediaScanSession>(this);
         }
 
         public Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
@@ -223,6 +230,17 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         {
             Completed = true;
             return Task.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            if (!Completed)
+            {
+                DisposedAfterComplete = false;
+            }
+
+            Disposed = true;
+            return ValueTask.CompletedTask;
         }
     }
 }
