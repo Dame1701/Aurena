@@ -74,8 +74,8 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
         _messageBus.SubscribeAsync<MediaLibrarySearchItemsEvent>(SearchItemsAsync);
 
-        _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
-        _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum);
+        _messageBus.SubscribeAsync<RescanAlbumRequestEvent>(RescanAlbumAsync);
+        _messageBus.SubscribeAsync<DeleteAlbumRequestEvent>(DeleteAlbumAsync);
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync);
         _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(OnAlbumMergeCompletedAsync);
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync);
@@ -327,7 +327,10 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         await WithRepositoryAsync((repo, unitOfWork) => _tagWriter.SaveTagsAsync(e, repo, unitOfWork));
     }
 
-    private void RescanAlbum(RescanAlbumRequestEvent e)
+    // Runs inline (not Task.Run): the bus serialises this on the album subscriber's queue alongside the
+    // rip/merge/tag/scan mutations that share this DB and cache, so they never overlap and race. The
+    // publisher already returns immediately (Publish is non-blocking), so inline costs the caller nothing.
+    private async Task RescanAlbumAsync(RescanAlbumRequestEvent e)
     {
         if (!_cache.TryGet(e.Id, out var albumToRescan))
         {
@@ -335,71 +338,70 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
             return;
         }
 
-        Task.Run(async () =>
+        using var scope = _serviceScopeFactory.CreateScope();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
+
+        var pool = _mediaPoolService.GetById(albumToRescan.MediaPoolId);
+        if (pool is null)
         {
-            using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
+            return;
+        }
 
-            var pool = _mediaPoolService.GetById(albumToRescan.MediaPoolId);
-            if (pool is null)
+        // Resident albums are track-less, so reload the full album to discover its track
+        // directories (a multi-disc album can span sub-directories under DirectoryPath).
+        var fullAlbum = await albumRepository.GetAlbumByIdAsync(albumToRescan.Id);
+        if (fullAlbum is null)
+        {
+            return;
+        }
+
+        var trackDirs = fullAlbum.Tracks
+            .Select(t => pool.ToAbsolute(Path.GetDirectoryName(t.FilePath)!))
+            .Distinct()
+            .ToList();
+
+        var currentRelativePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dir in trackDirs)
+        {
+            if (!Directory.Exists(dir))
             {
-                return;
+                continue;
             }
 
-            // Resident albums are track-less, so reload the full album to discover its track
-            // directories (a multi-disc album can span sub-directories under DirectoryPath).
-            var fullAlbum = await albumRepository.GetAlbumByIdAsync(albumToRescan.Id);
-            if (fullAlbum is null)
+            foreach (var f in Directory.GetFiles(dir))
             {
-                return;
-            }
-
-            var trackDirs = fullAlbum.Tracks
-                .Select(t => pool.ToAbsolute(Path.GetDirectoryName(t.FilePath)!))
-                .Distinct()
-                .ToList();
-
-            var currentRelativePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var dir in trackDirs)
-            {
-                if (!Directory.Exists(dir))
+                if (FileTypes.IsSupportedFile(f) && !FileTypes.IsArtworkFile(f))
                 {
-                    continue;
-                }
-
-                foreach (var f in Directory.GetFiles(dir))
-                {
-                    if (FileTypes.IsSupportedFile(f) && !FileTypes.IsArtworkFile(f))
-                    {
-                        currentRelativePaths.Add(pool.ToRelative(f));
-                    }
+                    currentRelativePaths.Add(pool.ToRelative(f));
                 }
             }
+        }
 
-            // Scan/add before pruning stale tracks so live tracks are never transiently missing
-            // if the scan fails partway; the two sets are disjoint (gone vs present on disk).
-            var newAlbums = new List<Models.Album>();
-            var errors = new List<string>();
-            foreach (var dir in trackDirs.Where(Directory.Exists))
-            {
-                await _scanner.ScanDirectoryAsync(albumRepository, unitOfWork, pool, dir, newAlbums, errors);
-            }
+        // Scan/add before pruning stale tracks so live tracks are never transiently missing
+        // if the scan fails partway; the two sets are disjoint (gone vs present on disk).
+        var newAlbums = new List<Models.Album>();
+        var errors = new List<string>();
+        foreach (var dir in trackDirs.Where(Directory.Exists))
+        {
+            await _scanner.ScanDirectoryAsync(albumRepository, unitOfWork, pool, dir, newAlbums, errors);
+        }
 
-            LogScanErrors(errors, albumToRescan.DirectoryPath);
-            AlbumSearchIndexing.Index(_searchService, newAlbums);
+        LogScanErrors(errors, albumToRescan.DirectoryPath);
+        AlbumSearchIndexing.Index(_searchService, newAlbums);
 
-            var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
-            await unitOfWork.SaveChangesAsync();
-            if (removedIds.Count > 0)
-            {
-                _searchService.RemoveTracksFromSearchIndex(removedIds);
-                _messageBus.Publish(new TracksRemovedEvent(removedIds.ToImmutableArray()));
-            }
-        });
+        var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
+        await unitOfWork.SaveChangesAsync();
+        if (removedIds.Count > 0)
+        {
+            _searchService.RemoveTracksFromSearchIndex(removedIds);
+            _messageBus.Publish(new TracksRemovedEvent(removedIds.ToImmutableArray()));
+        }
     }
 
-    private void DeleteAlbum(DeleteAlbumRequestEvent e)
+    // Runs inline (not Task.Run): see RescanAlbumAsync — the bus's serial queue is the concurrency guard
+    // for the shared album DB and cache, and the publisher never blocks on us.
+    private async Task DeleteAlbumAsync(DeleteAlbumRequestEvent e)
     {
         if (!_cache.TryGet(e.Id, out var albumToDelete))
         {
@@ -407,44 +409,41 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
             return;
         }
 
-        Task.Run(async () =>
+        // DB-first: removing the library entry is the atomic step. If the optional file
+        // delete then fails we are left with orphaned files (harmless, recoverable) rather
+        // than a ghost album row pointing at missing files.
+        var removedTrackIds = await WithRepositoryAsync(async (repo, unitOfWork) =>
         {
-            // DB-first: removing the library entry is the atomic step. If the optional file
-            // delete then fails we are left with orphaned files (harmless, recoverable) rather
-            // than a ghost album row pointing at missing files.
-            var removedTrackIds = await WithRepositoryAsync(async (repo, unitOfWork) =>
-            {
-                var ids = await repo.DeleteAlbumAsync(albumToDelete.Id);
-                await unitOfWork.SaveChangesAsync();
-                return ids;
-            });
-            _cache.Remove(e.Id);
-
-            // Keep the persisted index in step with the delete; otherwise the stale album doc would
-            // force a full re-index on the next launch (the album-count freshness check would fail).
-            _searchService.RemoveAlbumsFromSearchIndex(albumToDelete);
-            _searchService.RemoveTracksFromSearchIndex(removedTrackIds);
-
-            _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
-
-            var albumDir = _mediaPoolService.Resolve(albumToDelete.MediaPoolId, albumToDelete.DirectoryPath);
-
-            // Safety: only ever delete a fully-resolved absolute path. A relative path here
-            // would mean resolution failed, and deleting it would target the process CWD.
-            if (e.DeleteFiles && Path.IsPathRooted(albumDir) && Directory.Exists(albumDir))
-            {
-                try
-                {
-                    Directory.Delete(albumDir, true);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "DeleteAlbum: failed to delete directory '{Path}'", albumDir);
-                    _messageBus.Publish(new AlbumDeleteFailedEvent(albumToDelete.Id,
-                        $"The album was removed from your library, but its files could not be deleted: {ex.Message}"));
-                }
-            }
+            var ids = await repo.DeleteAlbumAsync(albumToDelete.Id);
+            await unitOfWork.SaveChangesAsync();
+            return ids;
         });
+        _cache.Remove(e.Id);
+
+        // Keep the persisted index in step with the delete; otherwise the stale album doc would
+        // force a full re-index on the next launch (the album-count freshness check would fail).
+        _searchService.RemoveAlbumsFromSearchIndex(albumToDelete);
+        _searchService.RemoveTracksFromSearchIndex(removedTrackIds);
+
+        _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
+
+        var albumDir = _mediaPoolService.Resolve(albumToDelete.MediaPoolId, albumToDelete.DirectoryPath);
+
+        // Safety: only ever delete a fully-resolved absolute path. A relative path here
+        // would mean resolution failed, and deleting it would target the process CWD.
+        if (e.DeleteFiles && Path.IsPathRooted(albumDir) && Directory.Exists(albumDir))
+        {
+            try
+            {
+                Directory.Delete(albumDir, true);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "DeleteAlbum: failed to delete directory '{Path}'", albumDir);
+                _messageBus.Publish(new AlbumDeleteFailedEvent(albumToDelete.Id,
+                    $"The album was removed from your library, but its files could not be deleted: {ex.Message}"));
+            }
+        }
     }
 
     private void LogScanErrors(IReadOnlyCollection<string> errors, string context)
