@@ -20,7 +20,8 @@ public sealed class PlayerTransportEqualizerLabelTests
         return new PlayerTransportViewModel(
             _bus, audio, new ImmediateDispatcher(),
             new CrossfadeSettings(), new RemoteApiSettings(),
-            new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()));
+            new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
+            new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()));
     }
 
     [Fact]

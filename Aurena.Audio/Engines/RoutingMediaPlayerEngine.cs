@@ -237,6 +237,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
         _orchestrator.SetCurrent(newEngine);
         newEngine.Load(Resolve(track));
+        PublishDummyState(newEngine, track);
 
         if (newEngine is IPcmProviderEngine pce)
         {
@@ -313,6 +314,8 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
             Teardown(e);
         }
+
+        PublishDummyState(null, null);
     }
 
     public void PreloadNextTrack(ITrack? track)
@@ -372,6 +375,19 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     {
         var absolutePath = _mediaPoolService.ResolvePath(track);
         return absolutePath == track.FilePath ? track : new ResolvedTrack(track, absolutePath);
+    }
+
+    // Reports whether the engine that just became active is the silent dummy fallback (no engine
+    // registered for the track's type), so the transport can warn the user and clear the warning the
+    // instant a real engine takes over. PublishSync keeps these state changes ordered on the audio
+    // thread, so a rapid unsupported->supported switch can't leave a stale warning showing.
+    private void PublishDummyState(IMediaPlayerEngine? engine, ITrack? track)
+    {
+        var isFallback = engine is DummyMediaPlayerEngine;
+        var trackType = isFallback && track is not null
+            ? GetPlaybackExtension(track.FilePath).ToLowerInvariant()
+            : string.Empty;
+        _messageBus.PublishSync(new DummyPlaybackChangedEvent(isFallback, trackType));
     }
 
     private IMediaPlayerEngine CreateEngineFor(string filePath)
@@ -489,6 +505,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     private void OnFadeStarted(IMediaPlayerEngine incomingEngine)
     {
+        ITrack? incomingTrack;
         lock (_lock)
         {
             _logger.LogInformation(
@@ -497,7 +514,10 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
                 _pendingNextTrack?.Name ?? "none");
             _activeEngine = incomingEngine;
             _activeTrack = _pendingNextTrack;
+            incomingTrack = _pendingNextTrack;
         }
+
+        PublishDummyState(incomingEngine, incomingTrack);
     }
 
     private void OnFadeCompleted(IMediaPlayerEngine outgoingEngine)
