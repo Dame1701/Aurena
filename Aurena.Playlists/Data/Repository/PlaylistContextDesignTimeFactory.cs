@@ -4,7 +4,7 @@
 
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace Aurena.Playlists.Repository;
+namespace Aurena.Playlists.Data.Repository;
 
 public class PlaylistContextDesignTimeFactory : IDesignTimeDbContextFactory<PlaylistContext>
 {

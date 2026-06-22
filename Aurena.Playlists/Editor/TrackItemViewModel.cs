@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
 using ReactiveUI;
 
 namespace Aurena.Playlists.Editor;

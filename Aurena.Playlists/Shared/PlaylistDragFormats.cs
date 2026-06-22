@@ -6,7 +6,7 @@ using Aurena.Playlists.Editor;
 using Aurena.Playlists.TrackList;
 using Avalonia.Input;
 
-namespace Aurena.Playlists;
+namespace Aurena.Playlists.Shared;
 
 internal static class PlaylistDragFormats
 {

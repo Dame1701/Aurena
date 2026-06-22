@@ -7,7 +7,7 @@ using Aurena.Infrastructure.Data;
 using Aurena.Playlists.CompiledModels;
 using Microsoft.EntityFrameworkCore;
 
-namespace Aurena.Playlists.Repository;
+namespace Aurena.Playlists.Data.Repository;
 
 public class PlaylistContext : DbContext
 {

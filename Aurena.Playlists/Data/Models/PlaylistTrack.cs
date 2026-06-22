@@ -6,7 +6,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 
-namespace Aurena.Playlists.Models;
+namespace Aurena.Playlists.Data.Models;
 
 public sealed class PlaylistTrack
 {

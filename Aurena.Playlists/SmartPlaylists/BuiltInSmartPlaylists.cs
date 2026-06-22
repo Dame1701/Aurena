@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
 
 namespace Aurena.Playlists.SmartPlaylists;
 

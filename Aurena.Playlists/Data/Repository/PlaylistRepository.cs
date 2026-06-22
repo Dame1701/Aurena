@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.TypedIds;
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Aurena.Playlists.Repository;
+namespace Aurena.Playlists.Data.Repository;
 
 // Write methods stage; the caller commits via IUnitOfWork<PlaylistContext>.
 internal class PlaylistRepository
