@@ -99,6 +99,34 @@ public class RoutingMediaPlayerEngineTests
     }
 
     [Fact]
+    public void PreloadNextTrack_ReplacingThePrerolledNext_TearsDownTheDisplacedEngine()
+    {
+        // Switching play mode mid-track re-preloads the next slot. The engine it displaces must be
+        // torn down — left subscribed, a stray PlaybackFinished from it reaches the unfiltered handler
+        // and triggers a spurious swap/stop that silences the live track until the next manual change.
+        var activeEngine = Substitute.For<IMediaPlayerEngine>();
+        var displacedNext = Substitute.For<IMediaPlayerEngine>();
+        var newNext = Substitute.For<IMediaPlayerEngine>();
+        var engines = new Queue<IMediaPlayerEngine>([activeEngine, displacedNext, newNext]);
+        _mediaPool.ResolvePath(Arg.Any<ITrack>()).Returns(ci => ((ITrack)ci[0]).FilePath);
+        var routing = new RoutingMediaPlayerEngine(
+            [TestData.Contributor("mp3", () => engines.Dequeue())],
+            new CrossfadeOrchestrator(_bus, _bridge),
+            new CrossfadeSettings(),
+            _bus,
+            _bridge,
+            _mediaPool,
+            NullLogger<RoutingMediaPlayerEngine>.Instance,
+            () => _now);
+
+        routing.Load(CreateTrack()); // activeEngine
+        routing.PreloadNextTrack(CreateTrack()); // prerolls displacedNext
+        routing.PreloadNextTrack(CreateTrack()); // re-preroll under a new play mode → newNext
+
+        displacedNext.Received().Stop();
+    }
+
+    [Fact]
     public void Duration_WithNoActiveEngine_IsZero()
     {
         // Arrange

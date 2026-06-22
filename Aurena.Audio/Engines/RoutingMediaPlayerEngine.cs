@@ -320,6 +320,15 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     public void PreloadNextTrack(ITrack? track)
     {
+        // A crossfade in flight owns the next slot (it's the engine fading in) and _pendingNextTrack
+        // (the track being advanced to). Re-pointing either now — e.g. the user toggled play mode
+        // mid-fade — would swap the fade provider out from under the ramp and silence the mix. Leave
+        // it; the service re-preloads via OnTransitionCompleted once the fade finishes.
+        if (_orchestrator.IsActive)
+        {
+            return;
+        }
+
         // Always preroll the next track — a gapless advance is an instant (zero-length) swap
         // to this prerolled engine, so the slot must be populated whether or not crossfade is on.
         if (track == null)
@@ -345,6 +354,14 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             _pendingNextTrack = track;
         }
 
+        // The engine this preroll displaces (the previous next, populated under the old play mode when
+        // the user just switched mode mid-track). It must be torn down: left subscribed, a stray
+        // PlaybackFinished from it reaches OnEnginePlaybackFinished — which doesn't filter by sender —
+        // and triggers a spurious swap/stop that silences the live track until the next manual change.
+        // Outside an active fade (guarded above) NextEngine never aliases the active engine, so this is
+        // always safe to tear down.
+        var displacedNext = _orchestrator.NextEngine;
+
         var engine = CreateEngineFor(track.FilePath);
         Subscribe(engine);
         engine.Load(Resolve(track));
@@ -355,6 +372,11 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
 
         _orchestrator.SetNext(engine);
+
+        if (displacedNext != null)
+        {
+            Teardown(displacedNext);
+        }
     }
 
     public void CommitCrossfade()

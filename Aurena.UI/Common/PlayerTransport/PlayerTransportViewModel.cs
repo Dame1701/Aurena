@@ -101,6 +101,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
         BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
         MuteToggleCommand = ReactiveCommand.Create(MuteToggle);
+        ToggleModeCommand = ReactiveCommand.Create<TrackPlayMode>(ToggleMode);
     }
 
     public VuMeterViewModel VuMeter { get; }
@@ -146,6 +147,11 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     public ICommand BackToAlbumCommand { get; }
 
     public ICommand MuteToggleCommand { get; }
+
+    // Clicking a mode toggle issues this command rather than two-way-binding the toggle's IsChecked.
+    // The toggles display the active mode one-way, so at most one is ever checked — making "both on"
+    // structurally impossible regardless of click order. Clicking the active mode again clears to Normal.
+    public ICommand ToggleModeCommand { get; }
 
     public bool IsBackButtonVisible => _appMode == AppMode.Player;
 
@@ -322,6 +328,13 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private void MuteToggle()
     {
         IsMuted = !IsMuted;
+    }
+
+    // Toggling the active mode turns it off (back to Normal); toggling the other mode swaps to it.
+    // Either way exactly one enum value is set, so the two toggles can never both read as checked.
+    private void ToggleMode(TrackPlayMode mode)
+    {
+        TrackPlayMode = TrackPlayMode == mode ? TrackPlayMode.Normal : mode;
     }
 
     private void BackToAlbum()
