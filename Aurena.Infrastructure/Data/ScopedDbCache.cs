@@ -17,7 +17,7 @@ namespace Aurena.Infrastructure.Data;
 // TValue is the whole snapshot (e.g. a Dictionary the caller reads lock-free). Callers either mutate
 // it in place under MutateAsync — safe only if TValue tolerates concurrent reads during the mutation,
 // e.g. a ConcurrentDictionary — or replace it wholesale via ReloadAsync after a separate write path.
-internal sealed class ScopedDbCache<TValue>(
+public sealed class ScopedDbCache<TValue>(
     IServiceScopeFactory scopeFactory,
     Func<IServiceProvider, Task<TValue>> load,
     ILogger logger)

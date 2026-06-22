@@ -2,19 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Text.Json;
-using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Equalizer;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Reconciliation;
 using Aurena.Core.Services;
-using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.MessageBus;
-using Aurena.Infrastructure.Repository;
-using Aurena.Infrastructure.Reconciliation;
 using Aurena.Infrastructure.Services;
-using Aurena.Infrastructure.SmartPlaylists;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -79,30 +72,6 @@ public static class ServiceCollectionExtensions
 
     extension(IServiceCollection services)
     {
-        public void AddInfrastructure()
-        {
-            services
-                .AddSingleton(new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                })
-                .AddHttpClient()
-                .AddDbContext<AurenaContext>()
-                .AddUnitOfWork<AurenaContext>()
-                .AddDatabaseMigrator<AurenaContext>()
-                // First hosted service: migrate every module's schema before any module's data work runs.
-                .AddHostedService<SchemaMigrationInitializer>()
-                .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
-                .AddSingleton<IMediaPoolService, MediaPoolService>()
-                .AddSingleton<IRatingService, RatingService>()
-                .AddSmartPlaylists()
-                .AddSingleton<IReconciliationQueue, ReconciliationQueue>()
-                .AddSingleton<ReconciliationProcessor>()
-                .AddHostedService(sp => sp.GetRequiredService<ReconciliationProcessor>())
-                .AddHostedService<MediaPoolServiceInitializer>()
-                .AddHostedService<RatingServiceInitializer>();
-        }
-
         public void AddServices(IConfiguration configuration)
         {
             RegisterMessagingAndSettingsServices(services);

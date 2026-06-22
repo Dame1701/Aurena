@@ -4,6 +4,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Aurena.Infrastructure.Data;
 
@@ -50,5 +51,13 @@ public static class DatabaseMigratorServiceCollectionExtensions
     {
         return services.AddSingleton<IDatabaseMigrator>(sp =>
             new DbContextMigrator<TContext>(sp.GetRequiredService<IServiceScopeFactory>(), beforeMigrate));
+    }
+
+    // Registers the startup phase that runs every module's migrator before any module's data work. The
+    // host calls this once; the IDatabaseMigrator seam stays internal (modules contribute via
+    // AddDatabaseMigrator, never by implementing the orchestration themselves).
+    public static IServiceCollection AddSchemaMigrations(this IServiceCollection services)
+    {
+        return services.AddHostedService<SchemaMigrationInitializer>();
     }
 }

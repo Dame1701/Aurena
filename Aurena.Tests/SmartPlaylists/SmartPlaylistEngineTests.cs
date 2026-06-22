@@ -1,5 +1,5 @@
 using Aurena.Core.SmartPlaylists;
-using Aurena.Infrastructure.SmartPlaylists;
+using Aurena.Data.SmartPlaylists;
 
 namespace Aurena.Tests.SmartPlaylists;
 
