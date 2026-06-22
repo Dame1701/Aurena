@@ -11,7 +11,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 
-namespace AudioTransformation.Plugin.TrackSplitter.Controls;
+namespace AudioTransformation.Plugin.TrackSplitter;
 
 /// <summary>
 ///     Custom control that renders an audio waveform with draggable split-point markers.

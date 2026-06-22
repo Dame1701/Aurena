@@ -7,7 +7,6 @@ using System.Reactive;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
-using AudioTransformation.Plugin.TrackSplitter.Services;
 using Aurena.Core;
 using Aurena.UI;
 using Aurena.UI.Threading;

@@ -1,6 +1,6 @@
 <UserControl
     mc:Ignorable="d"
-    x:Class="AudioTransformation.Plugin.CdRipper.Settings.CdRipperSettingsEditorView"
+    x:Class="AudioTransformation.Plugin.CdRipper.CdRipperSettingsEditorView"
     x:DataType="settings:CdRipperSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:icons="using:Aurena.UI.Icons"
@@ -8,7 +8,7 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:settings="using:AudioTransformation.Plugin.CdRipper.Settings"
+    xmlns:settings="using:AudioTransformation.Plugin.CdRipper"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer>
         <StackPanel Spacing="12">

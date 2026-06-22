@@ -9,6 +9,7 @@ using AudioTransformation.Plugin.Encoding.Formats.Aac;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using AudioTransformation.Plugin.Encoding.Formats.Mp3;
 using AudioTransformation.Plugin.Encoding.Formats.Ogg;
+using AudioTransformation.Plugin.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
 using Aurena.UI.Editors;

@@ -8,7 +8,7 @@ using Application = Gst.Application;
 using Constants = Gst.Constants;
 using Task = System.Threading.Tasks.Task;
 
-namespace AudioTransformation.Plugin.TrackSplitter.Services;
+namespace AudioTransformation.Plugin.TrackSplitter;
 
 /// <summary>
 ///     Decodes an audio file and computes peak amplitude over 100 ms windows,

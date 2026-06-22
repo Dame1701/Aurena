@@ -7,7 +7,6 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Encoding;
 using Aurena.Core.Services.RateLimiting;

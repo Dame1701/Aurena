@@ -8,7 +8,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
 
-namespace AudioTransformation.Plugin.TrackSplitter.Actions;
+namespace AudioTransformation.Plugin.TrackSplitter;
 
 internal class ExtractTracksAction : ITrackContextAction
 {

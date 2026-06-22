@@ -8,7 +8,7 @@ using Gst.App;
 using Constants = Gst.Constants;
 using Task = System.Threading.Tasks.Task;
 
-namespace AudioTransformation.Plugin.TrackSplitter.Services;
+namespace AudioTransformation.Plugin.TrackSplitter;
 
 /// <summary>
 ///     Detects silence regions in an audio file by decoding to raw F32LE audio and
