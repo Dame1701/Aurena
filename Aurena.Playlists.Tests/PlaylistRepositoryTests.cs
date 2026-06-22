@@ -1,6 +1,6 @@
 using Aurena.Core.TypedIds;
-using Aurena.Playlists.Models;
-using Aurena.Playlists.Repository;
+using Aurena.Playlists.Data.Models;
+using Aurena.Playlists.Data.Repository;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 

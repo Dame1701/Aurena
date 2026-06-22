@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Events;
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
 
 namespace Aurena.Playlists.Events;
 

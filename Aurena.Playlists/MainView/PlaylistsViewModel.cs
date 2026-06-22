@@ -7,7 +7,8 @@ using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Playlists.Events;
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
+using Aurena.Playlists.Shared;
 using Aurena.Playlists.TrackList;
 using Aurena.UI;
 using Aurena.UI.Extensions;
@@ -18,7 +19,7 @@ using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
 
-namespace Aurena.Playlists;
+namespace Aurena.Playlists.MainView;
 
 public class PlaylistsViewModel : MediaPluginViewModel
 {

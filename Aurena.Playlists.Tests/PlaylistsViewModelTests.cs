@@ -1,7 +1,9 @@
 using Aurena.Core;
 using Aurena.Playlists.Events;
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
+using Aurena.Playlists.MainView;
 using Aurena.Playlists.Services;
+using Aurena.Playlists.Shared;
 using Aurena.Playlists.TrackList;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;

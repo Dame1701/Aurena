@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
 
 namespace Aurena.Playlists.Services;
 

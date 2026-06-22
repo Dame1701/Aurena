@@ -2,11 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Aurena.Playlists.Repository;
+namespace Aurena.Playlists.Data.Repository;
 
 internal class PlaylistEntityConfiguration : IEntityTypeConfiguration<Playlist>
 {

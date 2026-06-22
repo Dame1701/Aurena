@@ -5,7 +5,7 @@
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 
-namespace Aurena.Playlists.Models;
+namespace Aurena.Playlists.Data.Models;
 
 // The playable/display projection of a PlaylistTrack: identity plus display facts read straight from the
 // row's denormalised columns, with FilePath filled in lazily at playback. Replaces the old per-row

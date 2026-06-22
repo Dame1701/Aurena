@@ -3,7 +3,7 @@ using System;
 using System.Reflection;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -18,7 +18,7 @@ namespace Aurena.Playlists.CompiledModels
         public static RuntimeEntityType Create(RuntimeModel model, RuntimeEntityType baseEntityType = null)
         {
             var runtimeEntityType = model.AddEntityType(
-                "Aurena.Playlists.Models.Playlist",
+                "Aurena.Playlists.Data.Models.Playlist",
                 typeof(Playlist),
                 baseEntityType,
                 propertyCount: 5,

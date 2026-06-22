@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Abstractions;
+using Aurena.Playlists.Shared;
 using Aurena.UI.Input;
 using Avalonia;
 using Avalonia.Controls;

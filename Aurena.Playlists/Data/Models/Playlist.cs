@@ -7,7 +7,7 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 
-namespace Aurena.Playlists.Models;
+namespace Aurena.Playlists.Data.Models;
 
 public sealed class Playlist : TrackCollection, IArtworkCollection
 {

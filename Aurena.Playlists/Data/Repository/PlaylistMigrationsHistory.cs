@@ -4,7 +4,7 @@
 
 using Microsoft.EntityFrameworkCore;
 
-namespace Aurena.Playlists.Repository;
+namespace Aurena.Playlists.Data.Repository;
 
 /// <summary>
 ///     Playlists once shipped as a plugin, so its EF migrations-history table was named
