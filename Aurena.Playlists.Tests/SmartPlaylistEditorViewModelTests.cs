@@ -2,6 +2,7 @@ using Aurena.Core.SmartPlaylists;
 using Aurena.Playlists.SmartPlaylists;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Aurena.Playlists.Tests;
 
@@ -12,7 +13,7 @@ public sealed class SmartPlaylistEditorViewModelTests
         var catalog = new TrackPropertyCatalog();
         return new SmartPlaylistEditorViewModel(
             catalog,
-            new StubEngine(),
+            TestData.Engine(),
             new SmartPlaylistValidator(catalog),
             new ImmediateDispatcher(),
             NullLogger<SmartPlaylistEditorViewModel>.Instance);
@@ -86,28 +87,19 @@ public sealed class SmartPlaylistEditorViewModelTests
         Assert.Equal(LogicalOperator.Or, definition!.Root.Operator);
     }
 
-    private sealed class StubEngine : ISmartPlaylistEngine
+    private static class TestData
     {
-        public Task<int> CountAsync(SmartPlaylistDefinition definition, CancellationToken cancellationToken = default)
+        // A smart-playlist engine offering a fixed genre vocabulary and otherwise yielding no rows —
+        // enough for the editor to build and validate rules without a real query backend.
+        public static ISmartPlaylistEngine Engine()
         {
-            return Task.FromResult(0);
-        }
-
-        public Task<IReadOnlyList<SmartTrackRow>> ExecuteAsync(
-            SmartPlaylistDefinition definition, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult<IReadOnlyList<SmartTrackRow>>([]);
-        }
-
-        public Task<IReadOnlyList<SmartPreviewRow>> PreviewAsync(
-            SmartPlaylistDefinition definition, int take, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult<IReadOnlyList<SmartPreviewRow>>([]);
-        }
-
-        public Task<IReadOnlyList<string>> GetGenresAsync(CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult<IReadOnlyList<string>>(["Rock", "Metal", "Jazz"]);
+            var engine = Substitute.For<ISmartPlaylistEngine>();
+            engine.GetGenresAsync().Returns<IReadOnlyList<string>>(["Rock", "Metal", "Jazz"]);
+            engine.ExecuteAsync(Arg.Any<SmartPlaylistDefinition>())
+                .Returns<IReadOnlyList<SmartTrackRow>>([]);
+            engine.PreviewAsync(Arg.Any<SmartPlaylistDefinition>(), Arg.Any<int>())
+                .Returns<IReadOnlyList<SmartPreviewRow>>([]);
+            return engine;
         }
     }
 }

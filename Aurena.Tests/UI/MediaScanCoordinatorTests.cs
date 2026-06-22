@@ -180,6 +180,64 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task ScanAsync_WhileAlreadyScanning_IsRejectedSynchronously()
+    {
+        // Arrange — hold the first scan in-flight by gating the pool fetch it runs on, so a second
+        // call arrives while the first is still scanning.
+        var poolFetchGate = new TaskCompletionSource<IReadOnlyList<MediaPool>>();
+        _mediaPool.GetAllAsync().Returns(poolFetchGate.Task);
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, ["flac"]);
+        var coordinator = CreateCoordinator(album);
+
+        // Act — start one scan, wait until it is genuinely running, then attempt a second.
+        var first = coordinator.ScanAsync();
+        await WaitUntilAsync(() => coordinator.IsScanning);
+        var second = coordinator.ScanAsync();
+
+        // Assert — the re-entrant call short-circuited synchronously (the atomic start gate rejected it
+        // before any await) rather than starting a second walk on the same gated pool fetch.
+        Assert.True(second.IsCompleted);
+        Assert.Empty(await second);
+        Assert.True(coordinator.IsScanning);
+        Assert.Equal(0, album.ConsumeCalls);
+
+        // Cleanup — release the first scan and let it finish.
+        poolFetchGate.SetResult([]);
+        await first;
+    }
+
+    [Fact]
+    public async Task Cancel_DuringScanAndAfterItEnds_DoesNotThrow()
+    {
+        // Arrange — gate the pool fetch so the scan is in-flight when the first Cancel lands.
+        var poolFetchGate = new TaskCompletionSource<IReadOnlyList<MediaPool>>();
+        _mediaPool.GetAllAsync().Returns(poolFetchGate.Task);
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, ["flac"]);
+        var coordinator = CreateCoordinator(album);
+
+        // Act — cancel a live scan (reads the live linked source), let it finish, then cancel again once
+        // the source has been disposed and nulled in ScanAsync's finally.
+        var first = coordinator.ScanAsync();
+        await WaitUntilAsync(() => coordinator.IsScanning);
+        coordinator.Cancel();
+        poolFetchGate.SetResult([]);
+        await first;
+        coordinator.Cancel();
+
+        // Assert — neither cancel threw (a disposed-source race would surface as ObjectDisposedException),
+        // and the coordinator settled back to idle.
+        Assert.False(coordinator.IsScanning);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 500 && !condition(); i++)
+        {
+            await Task.Delay(10);
+        }
+    }
+
     // A scriptable consumer that records how the coordinator fed it. It doubles as its own session
     // (BeginScanAsync returns itself) so a single object captures the whole begin → consume → complete →
     // dispose lifecycle the coordinator drives.

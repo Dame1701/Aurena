@@ -5,6 +5,7 @@ using Aurena.Core.Models;
 using Aurena.Core.Remote;
 using Aurena.Remote.Dtos;
 using Aurena.Remote.Sse;
+using Aurena.Testing;
 using NSubstitute;
 
 namespace Aurena.Remote.Tests;
@@ -85,13 +86,13 @@ public class SseConnectionManagerTests
         _settings.Mode = AppMode.Player;
         _accent.GetAccentHex().Returns("#123456");
         var manager = CreateManager();
-        var sink = new RecordingSink();
+        var (sink, sent) = TestData.RecordingSink();
 
         // Act
         await manager.SendSnapshotAsync(sink);
 
         // Assert
-        var events = sink.Sent.Select(s => s.EventName).ToList();
+        var events = sent.Select(s => s.EventName).ToList();
         Assert.Equal(
             [SseEvents.PlaybackStateChanged, SseEvents.VolumeChanged, SseEvents.AppModeChanged, SseEvents.ThemeChanged],
             events);
@@ -105,13 +106,13 @@ public class SseConnectionManagerTests
         _audio.PlayingTrackCollection.Returns((TrackCollection?)null);
         _audio.Volume.Returns(0.736f);
         var manager = CreateManager();
-        var sink = new RecordingSink();
+        var (sink, sent) = TestData.RecordingSink();
 
         // Act
         await manager.SendSnapshotAsync(sink);
 
         // Assert
-        var volumeJson = sink.Sent.Single(s => s.EventName == SseEvents.VolumeChanged).Json;
+        var volumeJson = sent.Single(s => s.EventName == SseEvents.VolumeChanged).Json;
         var dto = RemoteJson.Deserialize<VolumeStateDto>(volumeJson);
         Assert.Equal(74, dto.Volume); // 0.736 * 100 → 74
     }
@@ -120,17 +121,17 @@ public class SseConnectionManagerTests
     public async Task SendSnapshot_WithPlayingCollection_EmitsTrackChangedFirst()
     {
         // Arrange
-        var collection = FakeCollection.With(tracks: [new FakeTrack(), new FakeTrack()]);
+        var collection = SharedTestData.Album(tracks: [SharedTestData.Track(), SharedTestData.Track()]);
         _audio.PlayingTrackCollection.Returns(collection);
         _audio.PlayingTrackIndex.Returns(1);
         var manager = CreateManager(); // no stores → RefreshAsync returns the same collection
-        var sink = new RecordingSink();
+        var (sink, sent) = TestData.RecordingSink();
 
         // Act
         await manager.SendSnapshotAsync(sink);
 
         // Assert
-        Assert.Equal(SseEvents.TrackChanged, sink.Sent[0].EventName);
+        Assert.Equal(SseEvents.TrackChanged, sent[0].EventName);
     }
 
     // ── Hydration ────────────────────────────────────────────────────────────────
@@ -139,8 +140,8 @@ public class SseConnectionManagerTests
     public async Task Refresh_ReturnsHydratedCollectionFromStore()
     {
         // Arrange
-        var summary = FakeCollection.With("Summary");
-        var hydrated = FakeCollection.With("Hydrated", tracks: [new FakeTrack()]);
+        var summary = SharedTestData.Album("Summary");
+        var hydrated = SharedTestData.Album("Hydrated", tracks: [SharedTestData.Track()]);
         var store = Substitute.For<ITrackStore>();
         store.GetHydratedItemAsync(summary.CollectionId).Returns(hydrated);
         var manager = CreateManager(store);
@@ -156,9 +157,9 @@ public class SseConnectionManagerTests
     public async Task Refresh_FallsBackToOriginalWhenNoStoreOwnsIt()
     {
         // Arrange
-        var collection = FakeCollection.With();
+        var collection = SharedTestData.Album();
         var store = Substitute.For<ITrackStore>();
-        store.GetHydratedItemAsync(Arg.Any<Guid>()).Returns((TrackCollection?)null);
+        store.GetHydratedItemAsync(collection.CollectionId).Returns((TrackCollection?)null);
         var manager = CreateManager(store);
 
         // Act
@@ -166,5 +167,19 @@ public class SseConnectionManagerTests
 
         // Assert
         Assert.Same(collection, result);
+    }
+
+    private static class TestData
+    {
+        // A substitute sink paired with the ordered list of (event, json) pairs it receives, so the
+        // snapshot output can be asserted by index/projection without HTTP.
+        public static (IRemoteEventSink Sink, List<(string EventName, string Json)> Sent) RecordingSink()
+        {
+            var sent = new List<(string EventName, string Json)>();
+            var sink = Substitute.For<IRemoteEventSink>();
+            sink.WhenForAnyArgs(s => s.SendAsync(default!, default!))
+                .Do(ci => sent.Add((ci.ArgAt<string>(0), ci.ArgAt<string>(1))));
+            return (sink, sent);
+        }
     }
 }

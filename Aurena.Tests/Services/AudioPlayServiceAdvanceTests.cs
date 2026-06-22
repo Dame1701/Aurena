@@ -4,7 +4,7 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.Services;
-using Aurena.Core.TypedIds;
+using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -25,15 +25,15 @@ public class AudioPlayServiceAdvanceTests
         return new AudioPlayService(_bus, _engine, [], _crossfade, NullLogger<AudioPlayService>.Instance, random);
     }
 
-    private static (TrackCollection Collection, FakeTrack[] Tracks) Collection(int count = 3)
+    private static (TrackCollection Collection, ITrack[] Tracks) Collection(int count = 3)
     {
         var tracks = Enumerable.Range(0, count)
-            .Select(i => new FakeTrack { Index = i, Name = $"t{i}" })
+            .Select(i => SharedTestData.Track(index: i, name: $"t{i}"))
             .ToArray();
         var collection = new TrackCollection
         {
             CollectionId = Guid.NewGuid(),
-            OrderedTracks = tracks.Cast<ITrack>().ToList()
+            OrderedTracks = tracks.ToList()
         };
         return (collection, tracks);
     }
@@ -325,18 +325,6 @@ public class AudioPlayServiceAdvanceTests
     }
 
     // ── Test doubles ────────────────────────────────────────────────────────
-
-    private sealed class FakeTrack : ITrack
-    {
-        public TrackId Id { get; } = TrackId.Generate();
-        public string SourceId => "test";
-        public string Name { get; init; } = string.Empty;
-        public int Index { get; init; }
-        public int DiscNumber => 1;
-        public TimeSpan Duration => TimeSpan.FromMinutes(3);
-        public string FilePath => "/x.flac";
-        public int SubsongIndex => 0;
-    }
 
     // Synchronous, single-threaded bus so the (re-entrant) event chains are deterministic.
     // The production MemoryMessageBus is async per-subscriber; here every handler runs
