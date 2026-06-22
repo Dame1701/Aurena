@@ -1,0 +1,18 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Aurena.Playlists.Services;
+
+internal static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddPlaylistLibrary(this IServiceCollection services)
+    {
+        return services
+            .AddSingleton<PlaylistMediaLibrary>()
+            .AddHostedService<PlaylistMediaLibrary>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
+            .AddSingleton<ISmartPlaylistRefresher>(sp => sp.GetRequiredService<PlaylistMediaLibrary>());
+    }
+}

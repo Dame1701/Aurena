@@ -2,6 +2,7 @@ using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using RetroFormats.Plugin.Data.Models;
+using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Search;
 
 namespace RetroFormats.Plugin.Tests;

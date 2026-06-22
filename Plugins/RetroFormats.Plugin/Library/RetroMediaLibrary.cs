@@ -16,6 +16,8 @@ using Microsoft.Extensions.Logging;
 using IconPacks.Avalonia.PhosphorIcons;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
+using RetroFormats.Plugin.Engine;
+using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Scan;
 using RetroFormats.Plugin.Search;
 using RetroFormats.Plugin.Settings;

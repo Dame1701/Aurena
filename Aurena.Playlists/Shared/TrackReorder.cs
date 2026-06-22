@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Aurena.Playlists;
+namespace Aurena.Playlists.Shared;
 
 // The drag-and-drop reorder maths shared by the two track lists (the editor's and the detail view's).
 // Both lists drop a row relative to a target row; only how they apply the result differs, so the

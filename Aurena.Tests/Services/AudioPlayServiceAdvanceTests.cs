@@ -1,4 +1,5 @@
 using Aurena.Audio;
+using Aurena.Audio.Events;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
