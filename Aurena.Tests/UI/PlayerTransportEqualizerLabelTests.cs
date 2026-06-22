@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
@@ -12,6 +13,9 @@ namespace Aurena.Tests.UI;
 public sealed class PlayerTransportEqualizerLabelTests
 {
     private readonly SyncBus _bus = new();
+
+    // These tests only assert the derived caption, so the actual band gains don't matter — a flat curve.
+    private static readonly ImmutableArray<double> Flat = ImmutableArray.Create(new double[10]);
 
     private PlayerTransportViewModel CreateViewModel()
     {
@@ -29,7 +33,7 @@ public sealed class PlayerTransportEqualizerLabelTests
     {
         var vm = CreateViewModel();
 
-        _bus.Publish(new EqualizerGainsChangedEvent(new double[10], "Auto: Rock + Jazz"));
+        _bus.Publish(new EqualizerGainsChangedEvent(Flat, "Auto: Rock + Jazz"));
 
         Assert.Equal("EQ: Rock + Jazz", vm.EqualizerLabel);
     }
@@ -39,7 +43,7 @@ public sealed class PlayerTransportEqualizerLabelTests
     {
         var vm = CreateViewModel();
 
-        _bus.Publish(new EqualizerGainsChangedEvent(new double[10], "Rock"));
+        _bus.Publish(new EqualizerGainsChangedEvent(Flat, "Rock"));
 
         Assert.Equal("EQ: Rock", vm.EqualizerLabel);
     }
@@ -49,7 +53,7 @@ public sealed class PlayerTransportEqualizerLabelTests
     {
         var vm = CreateViewModel();
 
-        _bus.Publish(new EqualizerGainsChangedEvent(new double[10], null));
+        _bus.Publish(new EqualizerGainsChangedEvent(Flat, null));
 
         Assert.Equal("EQ: Custom", vm.EqualizerLabel);
     }
@@ -60,8 +64,8 @@ public sealed class PlayerTransportEqualizerLabelTests
         var vm = CreateViewModel();
 
         // First show something, then bypass.
-        _bus.Publish(new EqualizerGainsChangedEvent(new double[10], "Rock"));
-        _bus.Publish(new EqualizerGainsChangedEvent(new double[10], "Off"));
+        _bus.Publish(new EqualizerGainsChangedEvent(Flat, "Rock"));
+        _bus.Publish(new EqualizerGainsChangedEvent(Flat, "Off"));
 
         Assert.True(string.IsNullOrEmpty(vm.EqualizerLabel));
     }

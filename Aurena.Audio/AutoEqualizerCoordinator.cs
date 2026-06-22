@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
 using Aurena.Core.Equalizer;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Models;
 using Microsoft.Extensions.Logging;
 
 namespace Aurena.Audio;
@@ -26,7 +27,12 @@ internal sealed class AutoEqualizerCoordinator
     private readonly IGenrePresetResolver _resolver;
     private GenreBlendStrategy _autoStrategy;
     private bool _bypassed;
-    private TrackCollection? _currentCollection;
+
+    // Genres of the playing collection, snapshotted at the moment each is distributed — the coordinator
+    // holds these values rather than the live aggregate, so it never re-reads mutated state. _currentId
+    // is null until the first track plays; a genres-changed event only matters when it names this id.
+    private ImmutableArray<string> _currentGenres = [];
+    private Guid? _currentId;
     private string? _lastLabel;
     private EqualizerMode _mode;
 
@@ -53,25 +59,30 @@ internal sealed class AutoEqualizerCoordinator
 
     private void OnGenresChanged(PlayingCollectionGenresChangedEvent e)
     {
-        TrackCollection? collection;
         bool shouldApply;
         lock (_lock)
         {
-            collection = _currentCollection;
-            // The genres were mutated in place on this same instance, so re-resolving picks them up.
-            // The de-dupe in Apply absorbs the no-op case where the resolved curve is unchanged.
-            shouldApply = IsEffectivelyAuto && collection?.CollectionId == e.CollectionId;
+            // A genre edit on any album other than the one playing is noise.
+            if (_currentId != e.CollectionId)
+            {
+                return;
+            }
+
+            // Adopt the announced genres and re-resolve. The de-dupe in Apply absorbs the no-op case
+            // where the resolved curve is unchanged.
+            _currentGenres = e.Genres;
+            shouldApply = IsEffectivelyAuto;
         }
 
         if (shouldApply)
         {
-            Apply(collection!, false);
+            Apply(e.Genres, false);
         }
     }
 
     private void OnSettingsChanged(EqualizerSettingsChangedEvent e)
     {
-        TrackCollection? collection;
+        ImmutableArray<string> genres;
         bool shouldApply;
         lock (_lock)
         {
@@ -86,34 +97,38 @@ internal sealed class AutoEqualizerCoordinator
             _mode = e.Mode;
             _bypassed = e.Bypassed;
             _autoStrategy = e.AutoStrategy;
-            collection = _currentCollection;
-            shouldApply = (enteringAuto || strategyChangedInAuto) && collection is not null;
+            genres = _currentGenres;
+            shouldApply = (enteringAuto || strategyChangedInAuto) && _currentId is not null;
         }
 
         if (shouldApply)
         {
             // Force past the de-dupe: the engine is currently on a non-auto curve (or a different
             // strategy's curve), so even an identical label must be re-published.
-            Apply(collection!, true);
+            Apply(genres, true);
         }
     }
 
     private void OnTrackChanged(MediaEngineTrackChangedEvent e)
     {
+        // Snapshot the genres as the collection is distributed; from here on the coordinator works off
+        // these values, never the live aggregate.
+        var genres = e.TrackCollection is IGenredCollection g ? [..g.Genres] : ImmutableArray<string>.Empty;
         bool isAuto;
         lock (_lock)
         {
-            _currentCollection = e.TrackCollection;
+            _currentId = e.TrackCollection.CollectionId;
+            _currentGenres = genres;
             isAuto = IsEffectivelyAuto;
         }
 
         if (isAuto)
         {
-            Apply(e.TrackCollection, false);
+            Apply(genres, false);
         }
     }
 
-    private void Apply(TrackCollection collection, bool force)
+    private void Apply(ImmutableArray<string> genres, bool force)
     {
         GenreBlendStrategy strategy;
         lock (_lock)
@@ -121,7 +136,6 @@ internal sealed class AutoEqualizerCoordinator
             strategy = _autoStrategy;
         }
 
-        var genres = (collection as IGenredCollection)?.Genres ?? [];
         var result = _resolver.Resolve(genres, strategy);
         var label = $"Auto: {result.Label}";
 
@@ -138,6 +152,9 @@ internal sealed class AutoEqualizerCoordinator
         }
 
         _logger.LogDebug("[EQ] Auto-applying {Label}", label);
-        _messageBus.Publish(new EqualizerGainsChangedEvent(result.Gains, label));
+        // result.Gains is freshly built per Resolve call (Blend/FlatGains both allocate) and not aliased
+        // after this, so hand it straight to the immutable wrapper — no copy.
+        _messageBus.Publish(
+            new EqualizerGainsChangedEvent(ImmutableCollectionsMarshal.AsImmutableArray(result.Gains), label));
     }
 }

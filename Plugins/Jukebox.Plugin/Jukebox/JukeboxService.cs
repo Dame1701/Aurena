@@ -527,7 +527,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         _logger.LogDebug(
             "Jukebox playing entry {EntryId} '{TrackTitle}' (collection {CollectionId}, track index {TrackIndex})",
             entry.EntryId, entry.TrackTitle, collection.CollectionId, entry.TrackIndex);
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(collection, entry.TrackIndex));
+        _messageBus.PublishTrackChange(collection, entry.TrackIndex);
     }
 
     private void PublishState()

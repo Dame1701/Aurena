@@ -354,7 +354,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             return;
         }
 
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, selectedTrackIndex));
+        _messageBus.PublishTrackChange(SelectedTrackCollection, selectedTrackIndex);
     }
 
     // Hydrates the album's tracks on demand from the shared store and fades them in. Runs after the
@@ -500,7 +500,8 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
                 if (!current.Genres.SequenceEqual(e.Album.Genres, StringComparer.OrdinalIgnoreCase))
                 {
                     current.Genres = [..e.Album.Genres];
-                    _messageBus.Publish(new PlayingCollectionGenresChangedEvent(current.CollectionId));
+                    _messageBus.Publish(
+                        new PlayingCollectionGenresChangedEvent(current.CollectionId, [..current.Genres]));
                 }
             }
 

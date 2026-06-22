@@ -167,7 +167,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             return;
         }
 
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, selectedTrackIndex));
+        _messageBus.PublishTrackChange(SelectedTrackCollection, selectedTrackIndex);
     }
 
     public void AddTrack(ITrack track)
