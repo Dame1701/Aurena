@@ -1,4 +1,4 @@
-using AudioTransformation.Plugin.TrackSplitter.Services;
+using AudioTransformation.Plugin.TrackSplitter;
 
 namespace AudioTransformation.Plugin.Tests;
 

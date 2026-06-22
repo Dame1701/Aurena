@@ -7,7 +7,7 @@ using Application = Gst.Application;
 using Constants = Gst.Constants;
 using Task = System.Threading.Tasks.Task;
 
-namespace AudioTransformation.Plugin.TrackSplitter.Services;
+namespace AudioTransformation.Plugin.TrackSplitter;
 
 /// <summary>
 ///     Plays a segment of an audio file (from <c>start</c> to <c>end</c>) via GStreamer's

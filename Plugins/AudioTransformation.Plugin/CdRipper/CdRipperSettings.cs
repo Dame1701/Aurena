@@ -2,7 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace AudioTransformation.Plugin.CdRipper.Settings;
+namespace AudioTransformation.Plugin.CdRipper;
 
 internal enum ParanoiaMode
 {

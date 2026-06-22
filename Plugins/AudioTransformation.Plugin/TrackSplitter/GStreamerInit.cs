@@ -4,7 +4,7 @@
 
 using Application = Gst.Application;
 
-namespace AudioTransformation.Plugin.TrackSplitter.Services;
+namespace AudioTransformation.Plugin.TrackSplitter;
 
 /// <summary>
 ///     Ensures GStreamer is initialised exactly once per process.

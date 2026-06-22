@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace AudioTransformation.Plugin.TrackSplitter.Services;
+namespace AudioTransformation.Plugin.TrackSplitter;
 
 // The pure DSP behind silence detection, lifted out of SilenceDetectionService's GStreamer pull loop
 // so the windowing math is unit-testable without a pipeline. Mono F32 PCM samples are pushed in via

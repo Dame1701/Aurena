@@ -8,7 +8,7 @@ using Aurena.UI;
 using Gst;
 using Task = System.Threading.Tasks.Task;
 
-namespace AudioTransformation.Plugin.TrackSplitter.Services;
+namespace AudioTransformation.Plugin.TrackSplitter;
 
 /// <summary>
 ///     Extracts individual track segments from a source audio file using GStreamer.

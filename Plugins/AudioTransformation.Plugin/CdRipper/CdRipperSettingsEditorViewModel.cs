@@ -9,7 +9,7 @@ using Aurena.UI.Editors;
 using Aurena.UI.Icons;
 using ReactiveUI;
 
-namespace AudioTransformation.Plugin.CdRipper.Settings;
+namespace AudioTransformation.Plugin.CdRipper;
 
 internal class CdRipperSettingsEditorViewModel : EditorViewModel
 {

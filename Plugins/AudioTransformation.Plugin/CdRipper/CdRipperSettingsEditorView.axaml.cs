@@ -4,7 +4,7 @@
 
 using ReactiveUI.Avalonia;
 
-namespace AudioTransformation.Plugin.CdRipper.Settings;
+namespace AudioTransformation.Plugin.CdRipper;
 
 internal partial class CdRipperSettingsEditorView : ReactiveUserControl<CdRipperSettingsEditorViewModel>
 {

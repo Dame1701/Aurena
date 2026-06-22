@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Disposables;
-using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Data.Models;
 using Aurena.Core;
 using Aurena.Core.Abstractions;

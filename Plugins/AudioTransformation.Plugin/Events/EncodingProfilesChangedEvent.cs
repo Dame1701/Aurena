@@ -4,6 +4,6 @@
 
 using Aurena.Core.Events;
 
-namespace AudioTransformation.Plugin.Encoding;
+namespace AudioTransformation.Plugin.Events;
 
 internal sealed record EncodingProfilesChangedEvent : AppEvent, IDomainEvent;
