@@ -14,7 +14,8 @@ namespace Aurena.Tests.Services;
 // Pins the track-advance behaviour of AudioPlayService under the single-transition model:
 // every advance flows through one path — the service preloads the next track, then commits the
 // logical advance when the engine publishes TransitionStartedEvent (gapless = a 0-second fade).
-// PlaybackEndedEvent is the "nothing prerolled" signal (Repeat → loop, provider dry → stop).
+// Repeat preloads the current track again so it loops through that same path; PlaybackEndedEvent
+// is the "nothing prerolled" signal, reached only when an external provider has run dry (stop).
 public class AudioPlayServiceAdvanceTests
 {
     private readonly SyncBus _bus = new();
@@ -100,18 +101,33 @@ public class AudioPlayServiceAdvanceTests
     }
 
     [Fact]
-    public void PlaybackEnded_Repeat_StaysOnTrackAndDoesNotReload()
+    public void Repeat_PreloadsCurrentTrackAsNext()
+    {
+        // Arrange — Repeat must queue the current track as "next" so the engine can loop it through
+        // the normal transition path (a crossfade when enabled, otherwise a gapless instant swap).
+        var (collection, tracks) = Collection();
+        var service = CreateService();
+        service.TrackPlayMode = TrackPlayMode.Repeat;
+
+        // Act
+        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 1));
+
+        // Assert
+        _engine.Received().PreloadNextTrack(tracks[1]);
+    }
+
+    [Fact]
+    public void Transition_Repeat_StaysOnSameTrack()
     {
         // Arrange
         var (collection, _) = Collection();
         var service = StartPlaying(collection, 1, TrackPlayMode.Repeat);
 
         // Act
-        _bus.Publish(new PlaybackEndedEvent());
+        _bus.Publish(new TransitionStartedEvent(0));
 
-        // Assert
+        // Assert — looping is a transition back to the same index, not an advance.
         Assert.Equal(1, service.PlayingTrackIndex);
-        _engine.DidNotReceive().Load(Arg.Any<ITrack>());
         Assert.True(PublishedTrackChanged(1));
     }
 
