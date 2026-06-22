@@ -203,7 +203,7 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
             _pendingResume = (row.Episode.Id, row.ResumeSeconds);
         }
 
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(_feed, row.Episode.Index));
+        _messageBus.PublishTrackChange(_feed, row.Episode.Index);
     }
 
     private void TogglePlayed(PodcastEpisodeViewModel row)

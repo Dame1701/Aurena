@@ -3,6 +3,7 @@ using Aurena.Audio.Events;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Services;
 using Aurena.Testing;
@@ -49,7 +50,7 @@ public class AudioPlayServiceAdvanceTests
     {
         var service = CreateService(random);
         service.TrackPlayMode = mode;
-        _bus.Publish(new MediaEngineTrackChangedEvent(collection, index));
+        _bus.PublishTrackChange(collection, index);
         _engine.ClearReceivedCalls();
         _bus.Published.Clear();
         return service;
@@ -110,7 +111,7 @@ public class AudioPlayServiceAdvanceTests
         service.TrackPlayMode = TrackPlayMode.Repeat;
 
         // Act
-        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 1));
+        _bus.PublishTrackChange(collection, 1);
 
         // Assert
         _engine.Received().PreloadNextTrack(tracks[1]);
@@ -198,7 +199,7 @@ public class AudioPlayServiceAdvanceTests
         service.TrackPlayMode = TrackPlayMode.Normal;
 
         // Act
-        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0));
+        _bus.PublishTrackChange(collection, 0);
 
         // Assert — even with crossfade off the engine must hold a prerolled next for the instant swap.
         _engine.Received().PreloadNextTrack(tracks[1]);
@@ -216,7 +217,7 @@ public class AudioPlayServiceAdvanceTests
         service.TrackAdvancedByProvider = () => advanced++;
         service.NextTrackProvider = () => tracks[2];
 
-        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0)); // preloads the provider track
+        _bus.PublishTrackChange(collection, 0); // preloads the provider track
         _bus.Published.Clear();
 
         // Act
@@ -238,7 +239,7 @@ public class AudioPlayServiceAdvanceTests
         service.TrackAdvancedByProvider = () => advanced++;
         service.NextTrackProvider = () => null;
 
-        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0)); // preloads nothing
+        _bus.PublishTrackChange(collection, 0); // preloads nothing
         _bus.Published.Clear();
 
         // Act
@@ -280,7 +281,7 @@ public class AudioPlayServiceAdvanceTests
         var advanced = 0;
         service.TrackAdvancedByProvider = () => advanced++;
 
-        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0)); // preloads the provider track
+        _bus.PublishTrackChange(collection, 0); // preloads the provider track
         _bus.Published.Clear();
 
         // Act

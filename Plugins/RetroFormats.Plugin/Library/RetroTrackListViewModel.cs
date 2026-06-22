@@ -266,7 +266,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             OrderedTracks = _orderedTracks.Cast<ITrack>().ToList(),
             SourceCollection = _collection
         };
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(trackCollection, trackIndex));
+        _messageBus.PublishTrackChange(trackCollection, trackIndex);
     }
 
     private int TrackIndexToListIndex(int trackIndex)

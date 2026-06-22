@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.UI.Common;
@@ -19,11 +21,11 @@ public sealed class VuMeterViewModelTests
     }
 
     // A 10-band level array (matches the view model's band count) with one band raised.
-    private static float[] Levels(int band, float level)
+    private static ImmutableArray<float> Levels(int band, float level)
     {
         var levels = new float[10];
         levels[band] = level;
-        return levels;
+        return ImmutableCollectionsMarshal.AsImmutableArray(levels);
     }
 
     [Fact]

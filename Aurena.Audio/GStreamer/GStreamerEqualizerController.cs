@@ -80,7 +80,7 @@ internal sealed class GStreamerEqualizerController
         List<Element> targets;
         lock (_lock)
         {
-            CopyGains(e.Gains);
+            CopyGains(e.Gains.AsSpan());
             targets = [.. _registered];
         }
 
@@ -96,7 +96,7 @@ internal sealed class GStreamerEqualizerController
         CopyGains(gains);
     }
 
-    private void CopyGains(double[] gains)
+    private void CopyGains(ReadOnlySpan<double> gains)
     {
         var count = Math.Min(gains.Length, _gains.Length);
         for (var i = 0; i < count; i++)

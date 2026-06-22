@@ -3,6 +3,7 @@ using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Enums;
 using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
 using Aurena.Core.Remote;
 using Aurena.Remote.Dtos;
 using Aurena.Remote.Sse;
@@ -95,7 +96,7 @@ public class SseEventRelayTests
         var collection = SharedTestData.Album(tracks: [SharedTestData.Track(), SharedTestData.Track()]);
 
         // Act
-        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 1));
+        _bus.PublishTrackChange(collection, 1);
 
         // Assert
         Assert.True(connection.Reader.TryRead(out var message));

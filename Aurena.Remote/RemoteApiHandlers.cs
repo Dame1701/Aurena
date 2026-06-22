@@ -93,7 +93,7 @@ internal static class RemoteApiHandlers
         }
 
         PublishBrowse(messageBus, collection);
-        messageBus.Publish(new MediaEngineTrackChangedEvent(collection, 0));
+        messageBus.PublishTrackChange(collection, 0);
         return TypedResults.Ok();
     }
 
@@ -128,7 +128,7 @@ internal static class RemoteApiHandlers
         }
 
         PublishBrowse(messageBus, collection);
-        messageBus.Publish(new MediaEngineTrackChangedEvent(collection, trackIndex));
+        messageBus.PublishTrackChange(collection, trackIndex);
         return TypedResults.Ok();
     }
 
