@@ -73,11 +73,13 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         IDispatcher dispatcher,
         CrossfadeSettings crossfadeSettings,
         RemoteApiSettings remoteApiSettings,
-        VuMeterViewModel vuMeterViewModel)
+        VuMeterViewModel vuMeterViewModel,
+        PlaybackWarningViewModel playbackWarningViewModel)
     {
         _audioPlayService = audioPlayService;
         _dispatcher = dispatcher;
         VuMeter = vuMeterViewModel;
+        PlaybackWarning = playbackWarningViewModel;
 
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
@@ -102,6 +104,9 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     }
 
     public VuMeterViewModel VuMeter { get; }
+
+    /// <summary>The unsupported-track-type warning banner overlaid on the transport.</summary>
+    public PlaybackWarningViewModel PlaybackWarning { get; }
 
     public TrackPlayMode TrackPlayMode
     {
@@ -223,6 +228,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     {
         _busSubscriptions.Dispose();
         _interpolationSubscription?.Dispose();
+        PlaybackWarning.Dispose();
     }
 
     /// <summary>
