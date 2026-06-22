@@ -11,6 +11,7 @@ using Aurena.Appliance;
 using Aurena.Audio;
 using Aurena.Core;
 using Aurena.Core.Services;
+using Aurena.Data;
 using Aurena.Infrastructure;
 using Aurena.Infrastructure.Services;
 using Aurena.Playlists;
@@ -137,7 +138,7 @@ public class App : Application
             logging.AddSerilog(dispose: true);
         });
 
-        collection.AddInfrastructure();
+        collection.AddHostData();
         collection.AddServices(configuration);
         collection.AddAudioEngine();
         collection.AddUiServices(testMode);
