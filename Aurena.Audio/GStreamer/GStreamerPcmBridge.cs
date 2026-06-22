@@ -27,9 +27,9 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private readonly ILogger<GStreamerPcmBridge> _logger;
     private readonly Pipeline _pipeline;
     private readonly int _sampleRate;
-    private readonly Element _sinkSource = null!;
+    private readonly Element _sinkSource;
     private readonly GStreamerSpectrumProcessor _spectrumProcessor;
-    private Element _audioSink = null!;
+    private Element _audioSink;
 
     // Pending-discontinuity flag (0/1, not bool so it can be Interlocked). Writers on the control
     // thread publish 1 via Volatile.Write; the streaming thread consumes it with an atomic
