@@ -31,11 +31,10 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private readonly GStreamerSpectrumProcessor _spectrumProcessor;
     private Element _audioSink;
 
-    // Pending-discontinuity flag (0/1, not bool so it can be Interlocked). Writers on the control
-    // thread publish 1 via Volatile.Write; the streaming thread consumes it with an atomic
-    // read-and-clear (Interlocked.Exchange to 0) so a marker set between the read and the clear of a
-    // plain read/modify/write can't be lost — the next buffer would otherwise miss its Discont flag.
-    private int _discont;
+    // Pending-discontinuity signal: control-thread writers raise it, the streaming thread drains it once
+    // per OnNeedData to decide whether the next buffer gets BufferFlags.Discont. See AtomicFlag for why
+    // the read-and-clear must be atomic.
+    private AtomicFlag _discont;
     private float _fadeFactor;
     private byte[] _fadeLeftover = [];
     private IPcmSampleProvider? _fadeProvider;
@@ -230,7 +229,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             _primaryLeftover = [];
             if (provider != null)
             {
-                Volatile.Write(ref _discont, 1);
+                _discont.Set();
             }
         }
     }
@@ -243,7 +242,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             _fadeLeftover = [];
             if (provider != null)
             {
-                Volatile.Write(ref _discont, 1);
+                _discont.Set();
             }
         }
     }
@@ -289,7 +288,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         lock (_lock)
         {
             Interlocked.Exchange(ref _samplesWritten, 0);
-            Volatile.Write(ref _discont, 1);
+            _discont.Set();
             _primaryLeftover = [];
             _fadeLeftover = [];
         }
@@ -302,7 +301,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 
     public void NotifySeek()
     {
-        Volatile.Write(ref _discont, 1);
+        _discont.Set();
         _seekPending = false;
     }
 
@@ -326,7 +325,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             fadeLeftover = _fadeLeftover;
         }
 
-        var isDiscont = Interlocked.Exchange(ref _discont, 0) != 0;
+        var isDiscont = _discont.Consume();
 
         if (primary is null && fade is null)
         {
@@ -566,7 +565,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
                 _pipeline.Add(_audioSink);
                 _sinkSource.Link(_audioSink);
                 Interlocked.Exchange(ref _samplesWritten, 0);
-                Volatile.Write(ref _discont, 1);
+                _discont.Set();
                 _pipeline.SetState(target);
 
                 lock (_lock)
