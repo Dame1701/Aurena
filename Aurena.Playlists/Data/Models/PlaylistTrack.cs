@@ -49,14 +49,12 @@ public sealed class PlaylistTrack
     // The track's number on its own album (the "(7)" in a "3 (7)" row label); 0 when unknown.
     public int TrackNumber { get; set; }
 
-    // The playable/display view of this row: display straight from the columns above, with FilePath filled
-    // in lazily at the load/preroll boundary when the playlist is about to play
-    // (AudioPlayService.EnsurePlayableAsync). One stable instance per row, so a resolved FilePath sticks
-    // across OrderedTracks reads. Transient.
+    // The playable/display view of this row: display straight from the columns above. Its FilePath is
+    // always empty, so playback resolves the path lazily through the owning source at the load/preroll
+    // boundary (AudioPlayService.EnsurePlayableAsync). One stable instance per row. Transient.
     [NotMapped] public PlaylistRowTrack RowTrack => _rowTrack ??= new PlaylistRowTrack(this);
 
     // Builds a row from a freshly resolved track, capturing its display facts and its already-known
-    // FilePath so a just-added track is immediately playable.
     public static PlaylistTrack Describing(ITrack track)
     {
         var row = new PlaylistTrack(track.SourceId, track.Id.ToString());
@@ -64,8 +62,11 @@ public sealed class PlaylistTrack
         return row;
     }
 
-    // Copies the display facts (and known FilePath) off a resolved track onto this row. Used when adding a
-    // track and when back-filling rows that pre-date the denormalised columns.
+    // Copies the display facts off a resolved track onto this row. Used when adding a track and when
+    // back-filling rows that pre-date the denormalised columns. The FilePath is deliberately not captured:
+    // an album track's in-memory path is pool-relative, and the row cannot later resolve it (it carries no
+    // MediaPoolId), so playback resolves the path lazily through the owning source instead — see
+    // AudioPlayService.EnsurePlayableAsync.
     public void ApplyDisplay(ITrack track)
     {
         Name = track.Name;
@@ -73,7 +74,6 @@ public sealed class PlaylistTrack
         AlbumName = (track as IDescribedTrack)?.AlbumName ?? string.Empty;
         DurationTicks = track.Duration.Ticks;
         TrackNumber = track.Index;
-        RowTrack.FilePath = track.FilePath;
     }
 
     // A fresh copy of this row (new identity, same keys + display facts), for duplicating a playlist.

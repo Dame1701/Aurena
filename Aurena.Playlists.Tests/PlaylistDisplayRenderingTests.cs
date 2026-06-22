@@ -52,7 +52,7 @@ public sealed class PlaylistDisplayRenderingTests
     }
 
     [Fact]
-    public void Describing_captures_display_facts_and_filepath_from_a_resolved_track()
+    public void Describing_captures_display_facts_but_not_the_filepath()
     {
         var resolved = TestData.ResolvedTrack();
 
@@ -63,8 +63,9 @@ public sealed class PlaylistDisplayRenderingTests
         Assert.Equal("Black Sabbath", row.ArtistName);
         Assert.Equal("Paranoid", row.AlbumName);
         Assert.Equal(4, row.TrackNumber);
-        // The known path comes across so a just-added track is immediately playable.
-        Assert.Equal("/music/war-pigs.flac", row.RowTrack.FilePath);
+        // The path is deliberately not captured: an album track's in-memory path is pool-relative and the
+        // row can't resolve it, so playback resolves it lazily through the owning source instead.
+        Assert.Equal(string.Empty, row.RowTrack.FilePath);
     }
 
     private static class TestData
