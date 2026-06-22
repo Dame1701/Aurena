@@ -7,7 +7,7 @@ using Album.Plugin.Artwork;
 using Album.Plugin.Data;
 using Album.Plugin.Engine;
 using Album.Plugin.Events;
-using Album.Plugin.Integrations.Subsonic;
+using Album.Plugin.Integrations.Library;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
@@ -52,7 +52,7 @@ public class RegisterPlugin : IPluginRegistration
         services.AddSearchServices();
         services.AddDurationFixServices();
         services.AddMergeAlbumServices();
-        services.AddSubsonicIntegration();
+        services.AddLibrarySource();
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)

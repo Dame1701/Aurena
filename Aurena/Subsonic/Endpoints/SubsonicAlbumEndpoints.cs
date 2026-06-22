@@ -2,8 +2,10 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Aurena.Core.MediaLibrary;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using static Aurena.Subsonic.SubsonicFormat;
@@ -45,8 +47,35 @@ internal static class SubsonicAlbumEndpoints
         int? fromYear = int.TryParse(q["fromYear"], out var fy) ? fy : null;
         int? toYear = int.TryParse(q["toYear"], out var ty) ? ty : null;
 
-        var albums = await ctx.Library().GetAlbumListAsync(type, size, offset, genre, fromYear, toYear);
+        var library = ctx.Library();
+
+        // The Subsonic ordering vocabulary is translated to the neutral library seam here — byGenre and
+        // random are distinct operations (a filter and a sample), not sorts.
+        var albums = type switch
+        {
+            "byGenre" => genre is null
+                ? []
+                : await library.GetAlbumsByGenreAsync(genre, size, offset),
+            "random" => await library.GetRandomAlbumsAsync(size),
+            _ => await QuerySortedAsync(library, type, size, offset, fromYear, toYear)
+        };
+
         return albums.Select(MapAlbum).ToArray();
+    }
+
+    private static Task<IReadOnlyList<LibraryAlbum>> QuerySortedAsync(
+        ILibrarySource library, string type, int size, int offset, int? fromYear, int? toYear)
+    {
+        var (sort, descending) = type switch
+        {
+            "alphabeticalByArtist" => (AlbumSortMode.Artist, false),
+            "newest" or "recent" => (AlbumSortMode.DateAdded, true),
+            // Subsonic convention: fromYear > toYear requests descending.
+            "byYear" => (AlbumSortMode.Year, fromYear > toYear),
+            _ => (AlbumSortMode.Album, false)
+        };
+
+        return library.GetAlbumListAsync(sort, descending, size, offset, fromYear, toYear);
     }
 
     private static async Task GetAlbumAsync(HttpContext ctx)

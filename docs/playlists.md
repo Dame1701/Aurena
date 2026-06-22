@@ -65,9 +65,9 @@ Key registrations (`PlaylistsRegistration.AddPlaylists`):
 - `PlaylistMediaLibrary` registered **once** and surfaced under three faces:
   `IHostedService` (startup/migrations), `ISmartPlaylistRefresher` (re-run a smart query),
   and as the in-memory media library that answers load requests.
-- `ISubsonicPlaylistService` and `IRemoteSearchProvider` for the embedded server / remote UI.
+- `IPlaylistSource` and `IRemoteSearchProvider` for the embedded server / remote UI.
 
-`PlaylistMediaLibrary`, `SubsonicPlaylistService` and `PlaylistsEditorViewModel` each take
+`PlaylistMediaLibrary`, `PlaylistSource` and `PlaylistsEditorViewModel` each take
 `IEnumerable<ITrackSource>` and index it by `SourceId` — that is the only coupling to the
 track-owning plugins, and it is through Core interfaces only.
 
@@ -168,7 +168,7 @@ TrackId)` back to a playable `ITrack` (with a live `FilePath`). `ResolveManyAsyn
 default-interface-method override so building a large list is one query, not N.
 
 Playlists consume `ITrackSource` in three places: `AudioPlayService` (lazy path at playback),
-`SubsonicPlaylistService` (resolve added song ids), and the background back-fill of legacy
+`PlaylistSource` (resolve added song ids), and the background back-fill of legacy
 display columns.
 
 ---
@@ -300,7 +300,7 @@ bounded by the retry queue and the scan reconcile.
 
 ### 6.6 External writers (Subsonic / remote) and cache reconciliation
 
-The embedded Subsonic server writes playlists **directly** through `SubsonicPlaylistService`
+The embedded Subsonic server writes playlists **directly** through `PlaylistSource`
 (stage-only repo + `IUnitOfWork` commit, same as desktop) — but it bypasses the in-memory
 cache in `PlaylistMediaLibrary`. To reconcile, after each write it publishes
 `PlaylistChangedExternallyEvent(id)`. `PlaylistMediaLibrary.OnPlaylistChangedExternallyAsync`
