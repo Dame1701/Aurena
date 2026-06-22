@@ -19,8 +19,8 @@ namespace Album.Plugin.Tests;
 // folder move, DB, deletion) are covered by AlbumSaveCoordinatorTests.
 public sealed class AlbumSaveWorkflowTests : IDisposable
 {
-    private readonly FakeEditorHost _host = new();
-    private readonly FakeEditorDialogs _dialogs = new();
+    private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
+    private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
     private readonly TrackEditSession _session;
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly IAlbumSaveCoordinator _coordinator = Substitute.For<IAlbumSaveCoordinator>();
@@ -64,7 +64,7 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
         var track = new TrackEntity($"{directoryPath}/01.flac") { Name = "One", Index = 1, MediaPoolId = _pool.Id };
         album.Tracks.Add(track);
         _host.Tracks.Add(new TrackViewModel(track));
-        _host.SelectedTrackCollection = album;
+        _host.SelectedTrackCollection.Returns(album);
 
         _session.IsActive = true;
         _session.EditCollectionName = "Album";
@@ -88,7 +88,7 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
     public async Task Execute_NoCollection_ReturnsAborted_AndDoesNotSave()
     {
         // Arrange — nothing open.
-        _host.SelectedTrackCollection = null;
+        _host.SelectedTrackCollection.Returns((TrackCollection?)null);
 
         // Act
         var outcome = await CreateWorkflow().ExecuteAsync();
@@ -124,7 +124,9 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
         OpenAlbum();
         _session.EditCollectionArtist = "New Artist";
         _mediaPool.Resolve(_pool.Id, "Artist/Album").Returns(string.Empty); // unresolvable → folder missing
-        _dialogs.OnConfirm = (title, _, _) => Task.FromResult(title != "Album Folder Not Found");
+        // Decline the "folder not found" warning specifically (matched by its title + button); the
+        // factory default accepts any other prompt.
+        _dialogs.ConfirmAsync("Album Folder Not Found", Arg.Any<string>(), "Update Anyway").Returns(false);
 
         // Act
         var outcome = await CreateWorkflow().ExecuteAsync();

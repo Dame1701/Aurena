@@ -92,7 +92,7 @@ public class SseEventRelayTests
     {
         // Arrange
         var connection = await StartRelayWithConnectionAsync();
-        var collection = FakeCollection.With(tracks: [new FakeTrack(), new FakeTrack()]);
+        var collection = SharedTestData.Album(tracks: [SharedTestData.Track(), SharedTestData.Track()]);
 
         // Act
         _bus.Publish(new MediaEngineTrackChangedEvent(collection, 1));

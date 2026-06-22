@@ -2,6 +2,7 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using Aurena.Playlists.Editor;
 using Aurena.Playlists.Models;
+using NSubstitute;
 
 namespace Aurena.Playlists.Tests;
 
@@ -53,7 +54,7 @@ public sealed class PlaylistDisplayRenderingTests
     [Fact]
     public void Describing_captures_display_facts_and_filepath_from_a_resolved_track()
     {
-        var resolved = new FakeResolvedTrack();
+        var resolved = TestData.ResolvedTrack();
 
         var row = PlaylistTrack.Describing(resolved);
 
@@ -66,17 +67,23 @@ public sealed class PlaylistDisplayRenderingTests
         Assert.Equal("/music/war-pigs.flac", row.RowTrack.FilePath);
     }
 
-    private sealed class FakeResolvedTrack : IDescribedTrack
+    private static class TestData
     {
-        public TrackId Id { get; } = TrackId.Generate();
-        public string SourceId => "album";
-        public string Name => "War Pigs";
-        public int Index => 4;
-        public int DiscNumber => 1;
-        public TimeSpan Duration => TimeSpan.FromMinutes(7);
-        public string FilePath => "/music/war-pigs.flac";
-        public int SubsongIndex => 0;
-        public string AlbumName => "Paranoid";
-        public string ArtistName => "Black Sabbath";
+        // A fully resolved album track — the kind PlaylistTrack.Describing() snapshots into a row's columns.
+        public static IDescribedTrack ResolvedTrack()
+        {
+            var track = Substitute.For<IDescribedTrack>();
+            track.Id.Returns(TrackId.Generate());
+            track.SourceId.Returns("album");
+            track.Name.Returns("War Pigs");
+            track.Index.Returns(4);
+            track.DiscNumber.Returns(1);
+            track.Duration.Returns(TimeSpan.FromMinutes(7));
+            track.FilePath.Returns("/music/war-pigs.flac");
+            track.SubsongIndex.Returns(0);
+            track.AlbumName.Returns("Paranoid");
+            track.ArtistName.Returns("Black Sabbath");
+            return track;
+        }
     }
 }

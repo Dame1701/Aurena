@@ -1,72 +1,35 @@
 using System.Collections.ObjectModel;
 using Album.Plugin.Tracks;
-using Aurena.Core.Models;
+using NSubstitute;
 
 namespace Album.Plugin.Tests;
 
-// A stand-in for the track list the editor workflows reach back into. Holds the tracks and the selected
-// collection; the rebuild/sort/move callbacks are no-ops the workflows simply invoke.
-internal sealed class FakeEditorHost : IAlbumEditorHost
+// Configured NSubstitute doubles shared by the editor-workflow tests: a host whose Tracks list is a real
+// mutable collection the workflow edits, and dialogs that confirm by default and run their staged work
+// inline with a throwaway progress sink.
+internal static class EditorWorkflowTestDoubles
 {
-    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
-
-    public TrackCollection? SelectedTrackCollection { get; set; }
-
-    public void RebuildItems()
+    public static IAlbumEditorHost Host()
     {
+        var host = Substitute.For<IAlbumEditorHost>();
+        host.Tracks.Returns(new ObservableCollection<TrackViewModel>());
+        return host;
     }
 
-    public void SyncCollectionHeader()
+    public static IEditorDialogs Dialogs()
     {
-    }
-
-    public void ResortTracks()
-    {
-    }
-
-    public void UpdateMoveability()
-    {
-    }
-}
-
-// A scriptable stand-in for the editor's dialogs. ConfirmAsync returns whatever OnConfirm decides (accept
-// by default); the progress runners just invoke the supplied work synchronously with throwaway sinks.
-internal sealed class FakeEditorDialogs : IEditorDialogs
-{
-    public Func<string, string, string, Task<bool>> OnConfirm { get; set; } = (_, _, _) => Task.FromResult(true);
-
-    public Task<bool> ConfirmAsync(string title, string message, string confirmText)
-    {
-        return OnConfirm(title, message, confirmText);
-    }
-
-    public Task RunSaveAsync(bool includesFolderMove, Func<ISaveAlbumProgressReporter, Task> work)
-    {
-        return work(new NoopReporter());
-    }
-
-    public Task RunWriteTagsAsync(
-        int total, Func<IProgress<(int Current, string TrackName)>, CancellationToken, Task> work)
-    {
-        return work(new Progress<(int, string)>(), CancellationToken.None);
-    }
-
-    private sealed class NoopReporter : ISaveAlbumProgressReporter
-    {
-        public void BeginStage(SaveAlbumStage stage)
-        {
-        }
-
-        public void CompleteStage(SaveAlbumStage stage)
-        {
-        }
-
-        public void FailStage(SaveAlbumStage stage, string error)
-        {
-        }
-
-        public void ReportMoveProgress(int current, int total, string fileName)
-        {
-        }
+        var dialogs = Substitute.For<IEditorDialogs>();
+        // Accept prompts by default; a test overrides ConfirmAsync(...).Returns(...) when it needs a refusal.
+        dialogs.ConfirmAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        // The progress runners invoke the supplied work synchronously with throwaway sinks.
+        dialogs.RunSaveAsync(Arg.Any<bool>(), Arg.Any<Func<ISaveAlbumProgressReporter, Task>>())
+            .Returns(ci => ci.Arg<Func<ISaveAlbumProgressReporter, Task>>()(
+                Substitute.For<ISaveAlbumProgressReporter>()));
+        dialogs.RunWriteTagsAsync(
+                Arg.Any<int>(),
+                Arg.Any<Func<IProgress<(int Current, string TrackName)>, CancellationToken, Task>>())
+            .Returns(ci => ci.Arg<Func<IProgress<(int Current, string TrackName)>, CancellationToken, Task>>()(
+                new Progress<(int, string)>(), CancellationToken.None));
+        return dialogs;
     }
 }
