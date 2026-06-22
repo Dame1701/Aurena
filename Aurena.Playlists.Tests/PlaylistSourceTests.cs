@@ -5,7 +5,7 @@ using Aurena.Infrastructure.Data;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Data.Models;
 using Aurena.Playlists.Data.Repository;
-using Aurena.Playlists.Subsonic;
+using Aurena.Playlists.Library;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,11 +13,11 @@ using NSubstitute;
 
 namespace Aurena.Playlists.Tests;
 
-// SubsonicPlaylistService is the embedded Subsonic server's playlist CRUD. It persists through the
-// real (in-memory) PlaylistRepository and resolves incoming Subsonic song ids to tracks via the
-// registered "album" ITrackSource (substituted here). These tests pin the create/append/delete
-// behaviour and the id-parse guards the Subsonic endpoints rely on.
-public sealed class SubsonicPlaylistServiceTests : IDisposable
+// PlaylistSource is the playlists plugin's IPlaylistSource — the playlist CRUD seam (consumed today by
+// the embedded Subsonic server). It persists through the real (in-memory) PlaylistRepository and resolves
+// incoming song ids to tracks via the registered "album" ITrackSource (substituted here). These tests pin
+// the create/append/delete behaviour and the id-parse guards consumers rely on.
+public sealed class PlaylistSourceTests : IDisposable
 {
     private readonly ITrackSource _albumSource = Substitute.For<ITrackSource>();
     private readonly SqliteConnection _connection;
@@ -26,7 +26,7 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
 
     private readonly Dictionary<string, ITrack> _resolvable = new();
 
-    public SubsonicPlaylistServiceTests()
+    public PlaylistSourceTests()
     {
         _connection = new SqliteConnection("DataSource=:memory:;Foreign Keys=False");
         _connection.Open();
@@ -49,9 +49,9 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private SubsonicPlaylistService CreateService()
+    private PlaylistSource CreateService()
     {
-        return new SubsonicPlaylistService(
+        return new PlaylistSource(
             _provider.GetRequiredService<IServiceScopeFactory>(), [_albumSource], _messageBus);
     }
 

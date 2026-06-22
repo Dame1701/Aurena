@@ -10,7 +10,7 @@ using Aurena.Playlists.Remote;
 using Aurena.Playlists.Services;
 using Aurena.Playlists.Shared;
 using Aurena.Playlists.SmartPlaylists;
-using Aurena.Playlists.Subsonic;
+using Aurena.Playlists.Library;
 using Aurena.Playlists.TrackList;
 using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
@@ -31,7 +31,7 @@ public static class PlaylistsRegistration
             .AddSmartPlaylists()
             .AddPlaylistShared()
             .AddAudioMuse()
-            .AddPlaylistSubsonic()
+            .AddPlaylistSource()
             .AddPlaylistRemote();
     }
 

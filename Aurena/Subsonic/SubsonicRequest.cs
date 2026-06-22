@@ -4,7 +4,7 @@
 
 using Aurena.Core;
 using Aurena.Core.Configuration;
-using Aurena.Core.Subsonic;
+using Aurena.Core.MediaLibrary;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,14 +14,14 @@ namespace Aurena.Subsonic;
 // snapshot the server was built with). Lets every handler stay a free function.
 internal static class SubsonicRequest
 {
-    public static ISubsonicLibraryService Library(this HttpContext ctx)
+    public static ILibrarySource Library(this HttpContext ctx)
     {
-        return ctx.RequestServices.GetRequiredService<ISubsonicLibraryService>();
+        return ctx.RequestServices.GetRequiredService<ILibrarySource>();
     }
 
-    public static ISubsonicPlaylistService Playlists(this HttpContext ctx)
+    public static IPlaylistSource Playlists(this HttpContext ctx)
     {
-        return ctx.RequestServices.GetRequiredService<ISubsonicPlaylistService>();
+        return ctx.RequestServices.GetRequiredService<IPlaylistSource>();
     }
 
     public static IRatingService Ratings(this HttpContext ctx)
