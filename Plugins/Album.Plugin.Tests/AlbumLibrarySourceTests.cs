@@ -1,6 +1,7 @@
-using Album.Plugin.Integrations.Subsonic;
+using Album.Plugin.Integrations.Library;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
+using Aurena.Core.MediaLibrary;
 using Aurena.Infrastructure.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -14,17 +15,18 @@ using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
 namespace Album.Plugin.Tests;
 
-// SubsonicAlbumService is the protocol-compatibility surface the embedded Subsonic server exposes to
-// clients like AudioMuse-AI. It maps the album library into Subsonic DTOs over the real (in-memory)
-// AlbumContext/IAlbumRepository, so these tests pin the paging, ordering and field mapping that those
-// clients depend on. The file path is supplied by IMediaPoolService.ResolvePath (substituted).
-public sealed class SubsonicAlbumServiceTests : IDisposable
+// AlbumLibrarySource is the album plugin's ILibrarySource — the read seam over the album library
+// (consumed today by the embedded Subsonic server for clients like AudioMuse-AI). It maps the library
+// into the neutral Library* DTOs over the real (in-memory) AlbumContext/IAlbumRepository, so these tests
+// pin the paging, ordering and field mapping consumers depend on. The file path is supplied by
+// IMediaPoolService.ResolvePath (substituted).
+public sealed class AlbumLibrarySourceTests : IDisposable
 {
     private readonly SqliteConnection _connection;
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly ServiceProvider _provider;
 
-    public SubsonicAlbumServiceTests()
+    public AlbumLibrarySourceTests()
     {
         _connection = new SqliteConnection("DataSource=:memory:;Foreign Keys=False");
         _connection.Open();
@@ -47,9 +49,9 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private SubsonicAlbumService CreateService()
+    private AlbumLibrarySource CreateService()
     {
-        return new SubsonicAlbumService(_provider.GetRequiredService<IServiceScopeFactory>(), _mediaPool);
+        return new AlbumLibrarySource(_provider.GetRequiredService<IServiceScopeFactory>(), _mediaPool);
     }
 
     private async Task<AlbumEntity> SeedAlbumAsync(string name, string artist, uint year = 2000,
@@ -116,7 +118,7 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
         await SeedAlbumAsync("Alpha", "Anna Artist", 1999, ("t1", 60), ("t2", 90));
 
         // Act
-        var albums = await CreateService().GetAlbumListAsync("alphabeticalByArtist", 50, 0);
+        var albums = await CreateService().GetAlbumListAsync(AlbumSortMode.Artist, false, 50, 0);
 
         // Assert — ordered by artist (Anna before Zed); fields mapped from the album + its tracks.
         Assert.Equal(["Alpha", "Bravo"], albums.Select(a => a.Name).ToList());
@@ -136,7 +138,7 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
         await SeedAlbumAsync("A3", "Artist");
 
         // Act — skip the first, take one.
-        var page = await CreateService().GetAlbumListAsync("alphabeticalByName", 1, 1);
+        var page = await CreateService().GetAlbumListAsync(AlbumSortMode.Album, false, 1, 1);
 
         // Assert
         Assert.Single(page);
@@ -339,7 +341,7 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
         await SeedAlbumWithGenresAsync("J1", "B", ["Jazz"], ("t", 60));
 
         // Act
-        var albums = await CreateService().GetAlbumListAsync("byGenre", 50, 0, "Rock");
+        var albums = await CreateService().GetAlbumsByGenreAsync("Rock", 50, 0);
 
         // Assert
         Assert.Single(albums);
@@ -433,7 +435,7 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
         await SeedAlbumWithDateAsync("Newer", "B", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Act
-        var albums = await CreateService().GetAlbumListAsync("newest", 50, 0);
+        var albums = await CreateService().GetAlbumListAsync(AlbumSortMode.DateAdded, true, 50, 0);
 
         // Assert — most recently added first.
         Assert.Equal(["Newer", "Older"], albums.Select(a => a.Name).ToList());
@@ -455,7 +457,7 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
         var svc = CreateService();
         for (var offset = 0;; offset += 2)
         {
-            var page = await svc.GetAlbumListAsync("alphabeticalByName", 2, offset);
+            var page = await svc.GetAlbumListAsync(AlbumSortMode.Album, false, 2, offset);
             if (page.Count == 0)
             {
                 break;

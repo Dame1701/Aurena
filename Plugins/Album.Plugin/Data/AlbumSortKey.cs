@@ -4,6 +4,7 @@
 
 using Aurena.Core;
 using Aurena.Core.Extensions;
+using Aurena.Core.MediaLibrary;
 
 namespace Album.Plugin.Data;
 

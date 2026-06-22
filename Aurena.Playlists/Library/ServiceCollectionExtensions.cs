@@ -2,15 +2,15 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Core.Subsonic;
+using Aurena.Core.MediaLibrary;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Album.Plugin.Integrations.Subsonic;
+namespace Aurena.Playlists.Library;
 
 internal static class ServiceCollectionExtensions
 {
-    public static void AddSubsonicIntegration(this IServiceCollection services)
+    public static IServiceCollection AddPlaylistSource(this IServiceCollection services)
     {
-        services.AddSingleton<ISubsonicLibraryService, SubsonicAlbumService>();
+        return services.AddSingleton<IPlaylistSource, PlaylistSource>();
     }
 }

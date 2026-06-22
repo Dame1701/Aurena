@@ -6,7 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Aurena.Core.Subsonic;
+using Aurena.Core.MediaLibrary;
 using static Aurena.Subsonic.SubsonicFormat;
 
 namespace Aurena.Subsonic;
@@ -15,7 +15,7 @@ namespace Aurena.Subsonic;
 // just the shape translation the handlers share.
 internal static class SubsonicMappers
 {
-    public static SubsonicAlbumDto MapAlbum(SubsonicAlbumSummary a)
+    public static SubsonicAlbumDto MapAlbum(LibraryAlbum a)
     {
         return new SubsonicAlbumDto
         {
@@ -34,7 +34,7 @@ internal static class SubsonicMappers
         };
     }
 
-    public static SubsonicSongDto MapSong(SubsonicSong s)
+    public static SubsonicSongDto MapSong(LibrarySong s)
     {
         var suffix = Path.GetExtension(s.FilePath).TrimStart('.').ToLowerInvariant();
         return new SubsonicSongDto
@@ -65,17 +65,17 @@ internal static class SubsonicMappers
         };
     }
 
-    public static SubsonicArtistEntry MapArtistEntry(SubsonicArtist a)
+    public static SubsonicArtistEntry MapArtistEntry(LibraryArtist a)
     {
         return new SubsonicArtistEntry { Id = a.Id, Name = a.Name, CoverArt = a.Id, AlbumCount = a.AlbumCount };
     }
 
-    public static SubsonicPlaylistDto MapPlaylistSummary(SubsonicPlaylistSummary p)
+    public static SubsonicPlaylistDto MapPlaylistSummary(PlaylistSummary p)
     {
         return new SubsonicPlaylistDto { Id = p.Id, Name = p.Name, SongCount = p.SongCount };
     }
 
-    public static List<SubsonicIndexEntry> BuildIndex(IReadOnlyList<SubsonicArtist> artists)
+    public static List<SubsonicIndexEntry> BuildIndex(IReadOnlyList<LibraryArtist> artists)
     {
         return artists
             .GroupBy(a => IndexKeyFor(a.Name))
