@@ -31,14 +31,6 @@ internal class AudioPlayService : IAudioPlayService
     // engine loads or prerolls it. An album track already carries a rooted path, so this is a no-op for
     // it; a playlist row arrives path-less and is resolved here — see EnsurePlayableAsync.
     private readonly Dictionary<string, ITrackSource> _trackSources;
-    private IReadOnlyList<ITrack> _orderedTracks = [];
-
-    // TrackCollection.OrderedTracks sorts and allocates a fresh list on every read, and the
-    // navigation/preload paths read it several times per operation. The playing collection is
-    // immutable while it plays — edits reload it as a new instance and republish via
-    // MediaEngineTrackChangedEvent — so we cache the snapshot and refresh only when the collection
-    // instance changes. Keeps the hot PlayingTrackIndex and next-track reads allocation-free.
-    private TrackCollection? _orderedTracksSource;
 
     // Track that will become current after the next crossfade or provider-based advancement.
     private volatile ITrack? _pendingNextTrack;
@@ -72,23 +64,10 @@ internal class AudioPlayService : IAudioPlayService
         _messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
     }
 
-    // The playing collection's ordered tracks, snapshotted once per collection instance. Refreshes
-    // automatically when PlayingTrackCollection is swapped (including a reload with the same id, via
-    // reference comparison); empty when nothing is playing.
-    private IReadOnlyList<ITrack> OrderedTracks
-    {
-        get
-        {
-            var collection = PlayingTrackCollection;
-            if (!ReferenceEquals(collection, _orderedTracksSource))
-            {
-                _orderedTracksSource = collection;
-                _orderedTracks = collection?.OrderedTracks ?? [];
-            }
-
-            return _orderedTracks;
-        }
-    }
+    // The playing collection's ordered tracks. PlayingTrackCollection is a TrackCollectionSnapshot whose
+    // OrderedTracks is a frozen, non-reallocating list, so this reads straight through; empty when nothing
+    // is playing.
+    private IReadOnlyList<ITrack> OrderedTracks => PlayingTrackCollection?.OrderedTracks ?? [];
 
     public void UpdateNextTrack()
     {
@@ -207,7 +186,7 @@ internal class AudioPlayService : IAudioPlayService
             ? OrderedTracks.Count - 1
             : currentIndex - 1;
         _logger.LogDebug("User skip-previous: track index {From} -> {To}", currentIndex, newIndex);
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
+        _messageBus.PublishTrackChange(PlayingTrackCollection, newIndex);
     }
 
     public void SkipNextTrack()
@@ -222,7 +201,7 @@ internal class AudioPlayService : IAudioPlayService
             ? 0
             : currentIndex + 1;
         _logger.LogDebug("User skip-next: track index {From} -> {To}", currentIndex, newIndex);
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
+        _messageBus.PublishTrackChange(PlayingTrackCollection, newIndex);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -404,6 +383,8 @@ internal class AudioPlayService : IAudioPlayService
         // handler on this instance through one queue, so these can no longer overlap.
         if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
         {
+            // The payload is already an immutable snapshot (the publish helper froze it), so it can be
+            // adopted directly as the shareable playing collection.
             PlayingTrackCollection = e.TrackCollection;
         }
 
