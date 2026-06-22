@@ -46,6 +46,7 @@ internal class AudioPlayService : IAudioPlayService
 
     private volatile int _playingTrackIndex;
     private Queue<int> _shuffleQueue = new();
+    private TrackPlayMode _trackPlayMode;
 
     public AudioPlayService(
         IMemoryMessageBus messageBus,
@@ -98,7 +99,25 @@ internal class AudioPlayService : IAudioPlayService
 
     public Action? TrackAdvancedByProvider { get; set; }
 
-    public TrackPlayMode TrackPlayMode { get; set; }
+    // Changing the play mode mid-track must re-evaluate the prerolled next track: the engine always
+    // keeps a "next" slot populated for the gapless/crossfade swap, so a stale slot chosen under the
+    // previous mode would otherwise play through. Most visibly, toggling Repeat while a track is
+    // playing has to re-point the prerolled next track at the current track so the engine loops it
+    // instead of advancing. Re-preloading is a no-op when nothing is playing.
+    public TrackPlayMode TrackPlayMode
+    {
+        get => _trackPlayMode;
+        set
+        {
+            if (_trackPlayMode == value)
+            {
+                return;
+            }
+
+            _trackPlayMode = value;
+            _ = PreloadNextAsync();
+        }
+    }
 
     public int PlayingTrackIndex
     {
@@ -207,16 +226,6 @@ internal class AudioPlayService : IAudioPlayService
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    //  Internal track-advance helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private void RepeatTrack()
-    {
-        Position = 0;
-        _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
     //  Next-index computation (used for crossfade pre-loading)
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -294,20 +303,14 @@ internal class AudioPlayService : IAudioPlayService
     }
 
     // Pre-loads the track that should play next so the engine can transition to it (faded or
-    // instant). In Repeat mode with no external provider there is no "next" — we preload nothing
-    // and let the engine's PlaybackEndedEvent drive a seek-to-zero loop, avoiding a needless
-    // pipeline rebuild. The next track is whatever the active play mode chose (sequential, shuffle or
-    // an external provider); its FilePath is resolved here, one track ahead, before it is handed to
-    // the engine — so a path-less playlist row is made playable without resolving the whole list.
+    // instant). The next track is whatever the active play mode chose: sequential, shuffle, an
+    // external provider, or — in Repeat mode — the current track again, so the engine loops it
+    // through the same transition path (a crossfade when enabled, otherwise a gapless instant swap)
+    // rather than stopping at end-of-stream. Its FilePath is resolved here, one track ahead, before
+    // it is handed to the engine — so a path-less playlist row is made playable without resolving
+    // the whole list.
     private async Task PreloadNextAsync()
     {
-        if (NextTrackProvider is null && TrackPlayMode == TrackPlayMode.Repeat)
-        {
-            _pendingNextTrack = null;
-            _playerEngine.PreloadNextTrack(null);
-            return;
-        }
-
         var next = NextTrackProvider is not null ? NextTrackProvider() : BuiltInNextTrack();
         _pendingNextTrack = next;
         _playerEngine.PreloadNextTrack(await EnsurePlayableAsync(next));
@@ -421,18 +424,11 @@ internal class AudioPlayService : IAudioPlayService
         await PreloadNextAsync();
     }
 
-    // Fired when the stream ended and the engine had nothing prerolled to transition to.
-    // That only happens when we deliberately preloaded nothing: Repeat (loop the current
-    // track) or an external provider that has run dry (stop).
+    // Fired when the stream ended and the engine had nothing prerolled to transition to. Every play
+    // mode (including Repeat, which preloads the current track again) keeps the next slot populated,
+    // so this is reached only when there genuinely is no next track: an external provider has run dry.
     private void OnPlaybackEnded(PlaybackEndedEvent e)
     {
-        if (NextTrackProvider is null && TrackPlayMode == TrackPlayMode.Repeat)
-        {
-            _logger.LogDebug("Playback ended, repeating current track");
-            RepeatTrack();
-            return;
-        }
-
         _logger.LogDebug("Playback ended with nothing queued, stopping");
         TrackAdvancedByProvider?.Invoke();
         Stop();
