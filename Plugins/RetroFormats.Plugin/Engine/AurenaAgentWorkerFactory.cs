@@ -5,7 +5,7 @@
 using Polycode.NostalgicPlayer.Kit.Interfaces;
 using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
 
-namespace RetroFormats.Plugin;
+namespace RetroFormats.Plugin.Engine;
 
 /// <summary>
 /// Minimal <see cref="IAgentWorkerFactory"/> for the NostalgicPlayer agents the

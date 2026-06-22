@@ -11,7 +11,7 @@ using Aurena.Infrastructure.Data;
 using Aurena.UI;
 using Microsoft.Extensions.Logging;
 using RetroFormats.Plugin.Data.Repository;
-using RetroFormats.Plugin.Library;
+using RetroFormats.Plugin.Events;
 
 namespace RetroFormats.Plugin.Scan;
 
