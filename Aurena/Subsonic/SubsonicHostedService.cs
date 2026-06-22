@@ -9,7 +9,7 @@ using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Subsonic;
+using Aurena.Core.MediaLibrary;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -139,8 +139,8 @@ internal sealed class SubsonicHostedService : IHostedService
 
         // Bridge the plugin singletons from the main app container into the web app's container, plus the
         // settings snapshot this server was built with — handlers and auth resolve all of these per request.
-        builder.Services.AddSingleton(_serviceProvider.GetRequiredService<ISubsonicLibraryService>());
-        builder.Services.AddSingleton(_serviceProvider.GetRequiredService<ISubsonicPlaylistService>());
+        builder.Services.AddSingleton(_serviceProvider.GetRequiredService<ILibrarySource>());
+        builder.Services.AddSingleton(_serviceProvider.GetRequiredService<IPlaylistSource>());
         builder.Services.AddSingleton(_serviceProvider.GetRequiredService<IRatingService>());
         builder.Services.AddSingleton(_settings);
 

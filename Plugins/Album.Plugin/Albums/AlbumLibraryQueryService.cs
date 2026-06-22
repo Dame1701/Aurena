@@ -7,6 +7,7 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Search;
 using Aurena.Core;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;

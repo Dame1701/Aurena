@@ -4,6 +4,7 @@
 
 using System.Linq.Expressions;
 using Album.Plugin.Data.Models;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
