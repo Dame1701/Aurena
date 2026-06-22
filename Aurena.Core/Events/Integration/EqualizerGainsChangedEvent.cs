@@ -3,6 +3,8 @@
 // --------------------------------------------------------------
 
 
+using System.Collections.Immutable;
+
 namespace Aurena.Core.Events;
 
 /// <summary>
@@ -11,4 +13,5 @@ namespace Aurena.Core.Events;
 ///     and <see cref="SourceLabel" /> drives the "now-applying" displays (e.g. "Rock + Electronic").
 ///     Not persisted; see <c>EqualizerSettingsChangedEvent</c> for that.
 /// </summary>
-public sealed record EqualizerGainsChangedEvent(double[] Gains, string? SourceLabel) : AppEvent, IIntegrationEvent;
+public sealed record EqualizerGainsChangedEvent(ImmutableArray<double> Gains, string? SourceLabel)
+    : AppEvent, IIntegrationEvent;

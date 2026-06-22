@@ -3,6 +3,7 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
 using Aurena.Core.Equalizer;
 using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -30,7 +31,7 @@ public sealed class AutoEqualizerCoordinatorTests
 
     private void ChangeTrack(TrackCollection collection)
     {
-        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0));
+        _bus.PublishTrackChange(collection, 0);
     }
 
     [Fact]
@@ -161,13 +162,12 @@ public sealed class AutoEqualizerCoordinatorTests
     {
         // Arrange — playing in Auto with no genres yet (e.g. before a scan), so the curve is flat.
         _ = CreateCoordinator(new EqualizerSettings { Mode = EqualizerMode.Auto });
-        var collection = new MutableGenredCollection { CollectionId = Guid.NewGuid() };
+        var collection = new GenredCollection([]) { CollectionId = Guid.NewGuid() };
         ChangeTrack(collection);
         Assert.Equal("Auto: Flat", _bus.Published.OfType<EqualizerGainsChangedEvent>().Single().SourceLabel);
 
-        // Act — a scan fills the genres in on the same instance and announces it.
-        collection.Genres = ["Rock"];
-        _bus.Publish(new PlayingCollectionGenresChangedEvent(collection.CollectionId));
+        // Act — a scan fills the genres in and announces them.
+        _bus.Publish(new PlayingCollectionGenresChangedEvent(collection.CollectionId, ["Rock"]));
 
         // Assert — the curve is re-resolved without a track change.
         var applied = _bus.Published.OfType<EqualizerGainsChangedEvent>().Last();
@@ -180,12 +180,12 @@ public sealed class AutoEqualizerCoordinatorTests
     {
         // Arrange
         _ = CreateCoordinator(new EqualizerSettings { Mode = EqualizerMode.Auto });
-        var playing = new MutableGenredCollection { CollectionId = Guid.NewGuid() };
+        var playing = new GenredCollection([]) { CollectionId = Guid.NewGuid() };
         ChangeTrack(playing);
         var before = _bus.Published.OfType<EqualizerGainsChangedEvent>().Count();
 
         // Act — genres changed on some other album, not the one playing.
-        _bus.Publish(new PlayingCollectionGenresChangedEvent(Guid.NewGuid()));
+        _bus.Publish(new PlayingCollectionGenresChangedEvent(Guid.NewGuid(), ["Rock"]));
 
         // Assert
         Assert.Equal(before, _bus.Published.OfType<EqualizerGainsChangedEvent>().Count());
@@ -226,12 +226,11 @@ public sealed class AutoEqualizerCoordinatorTests
     {
         // Arrange
         _ = CreateCoordinator(new EqualizerSettings { Mode = EqualizerMode.Manual });
-        var collection = new MutableGenredCollection { CollectionId = Guid.NewGuid() };
+        var collection = new GenredCollection([]) { CollectionId = Guid.NewGuid() };
         ChangeTrack(collection);
 
         // Act
-        collection.Genres = ["Rock"];
-        _bus.Publish(new PlayingCollectionGenresChangedEvent(collection.CollectionId));
+        _bus.Publish(new PlayingCollectionGenresChangedEvent(collection.CollectionId, ["Rock"]));
 
         // Assert — auto-mode is off, so nothing is applied.
         Assert.Empty(_bus.Published.OfType<EqualizerGainsChangedEvent>());
@@ -241,12 +240,5 @@ public sealed class AutoEqualizerCoordinatorTests
     private sealed class GenredCollection(IReadOnlyList<string> genres) : TrackCollection, IGenredCollection
     {
         public IReadOnlyList<string> Genres { get; } = genres;
-    }
-
-    // A genred collection whose genres can be refreshed in place, mirroring how an open album's
-    // genres are filled in after a scan-and-save.
-    private sealed class MutableGenredCollection : TrackCollection, IGenredCollection
-    {
-        public IReadOnlyList<string> Genres { get; set; } = [];
     }
 }

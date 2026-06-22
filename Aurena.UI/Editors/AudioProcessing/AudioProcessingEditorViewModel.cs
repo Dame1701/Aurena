@@ -256,7 +256,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         }
     }
 
-    private static double GainAt(double[] gains, int index)
+    private static double GainAt(ReadOnlySpan<double> gains, int index)
     {
         return index >= 0 && index < gains.Length ? gains[index] : 0;
     }
@@ -297,7 +297,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         // subscription moves the sliders), then persist the new state.
         _equalizerSettings.Mode = EqualizerMode.Manual;
         _equalizerSettings.SelectedPresetName = name;
-        _messageBus.Publish(new EqualizerGainsChangedEvent((double[])preset.Gains.Clone(), name));
+        _messageBus.Publish(new EqualizerGainsChangedEvent([..preset.Gains], name));
         _equalizerSettings.ManualGains = (double[])preset.Gains.Clone();
         PublishEqualizerSettings();
     }
@@ -317,7 +317,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     {
         if (_bypassed)
         {
-            _messageBus.Publish(new EqualizerGainsChangedEvent(new double[EqualizerSettings.BandCount], "Bypass"));
+            _messageBus.Publish(new EqualizerGainsChangedEvent([..new double[EqualizerSettings.BandCount]], "Bypass"));
         }
         else
         {
@@ -338,7 +338,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         {
             case EqualizerMode.Manual:
                 _messageBus.Publish(new EqualizerGainsChangedEvent(
-                    (double[])_equalizerSettings.ManualGains.Clone(), _selectedPresetName));
+                    [.._equalizerSettings.ManualGains], _selectedPresetName));
                 break;
             case EqualizerMode.Auto:
                 break;
@@ -352,7 +352,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         {
             foreach (var band in Bands)
             {
-                band.SetGainSilent(GainAt(e.Gains, band.BandIndex));
+                band.SetGainSilent(GainAt(e.Gains.AsSpan(), band.BandIndex));
             }
         });
     }

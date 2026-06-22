@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -11,9 +12,7 @@ namespace Aurena.Audio.GStreamer;
 
 internal sealed partial class GStreamerSpectrumProcessor
 {
-    private readonly Lock _lock = new();
     private readonly IMemoryMessageBus _messageBus;
-    private float[] _levels = new float[10];
 
     public GStreamerSpectrumProcessor(IMemoryMessageBus messageBus)
     {
@@ -42,12 +41,10 @@ internal sealed partial class GStreamerSpectrumProcessor
                 }
             }
 
-            lock (_lock)
-            {
-                _levels = levels;
-            }
-
-            _messageBus.PublishSync(new SpectrumLevelChangedEvent(levels));
+            // Hand the freshly-allocated array straight to the immutable wrapper — no copy, since
+            // this method owns it and keeps no reference after publishing.
+            _messageBus.PublishSync(
+                new SpectrumLevelChangedEvent(ImmutableCollectionsMarshal.AsImmutableArray(levels)));
         }
         catch
         {
