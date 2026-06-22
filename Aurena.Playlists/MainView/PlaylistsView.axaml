@@ -9,7 +9,8 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:plugin="using:Aurena.Playlists"
+    xmlns:plugin="using:Aurena.Playlists.MainView"
+    xmlns:shared="using:Aurena.Playlists.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="Auto,*,Auto">
         <common:CollectionGrid
@@ -17,7 +18,7 @@
             ItemsSource="{CompiledBinding Playlists}"
             Margin="10,10,10,0">
             <common:CollectionGrid.ItemTemplate>
-                <DataTemplate x:DataType="plugin:PlaylistViewModel">
+                <DataTemplate x:DataType="shared:PlaylistViewModel">
                     <common:CollectionTile Command="{CompiledBinding PlaylistSelectedCommand}">
                         <common:CollectionTile.Artwork>
                             <Viewbox Margin="24" Stretch="Uniform">

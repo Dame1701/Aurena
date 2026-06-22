@@ -1,3 +1,4 @@
+
 # Aurena — Architectural Overview
 
 > Audience: a senior developer or architect seeing this codebase for the first time.
