@@ -43,6 +43,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();
+        services.AddSingleton<PlaybackWarningViewModel>();
         services.AddSingleton<VuMeterViewModel>();
         services.AddSingleton<EditorsHostViewModel>();
         services.AddSingleton<MediaPluginsHostViewModel>();

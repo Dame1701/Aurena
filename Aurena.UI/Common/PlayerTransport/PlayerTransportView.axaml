@@ -395,5 +395,19 @@
                 TextAlignment="Right"
                 VerticalAlignment="Center" />
         </Grid>
+
+        <!--
+            Unsupported-track-type warning banner. Spans the whole grid and aligns bottom-left so it
+            sits in the corner above all other controls; collapses (reserving no space) when inactive.
+        -->
+        <common:PlaybackWarningView
+            DataContext="{CompiledBinding PlaybackWarning}"
+            Grid.Column="0"
+            Grid.ColumnSpan="3"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            HorizontalAlignment="Left"
+            Margin="2"
+            VerticalAlignment="Bottom" />
     </Grid>
 </UserControl>
