@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Globalization;
-using Avalonia.Data;
 using Avalonia.Data.Converters;
 
 namespace Aurena.UI.ValueConverters;
@@ -27,6 +26,9 @@ internal abstract class EnumToBoolConverter<TEnum> : IValueConverter where TEnum
             return parameter;
         }
 
-        return BindingValue<TEnum>.Unset;
+        // Unchecking a toggle reverts to the enum's default (zero) member — e.g. turning off the
+        // Shuffle or Repeat toggle returns playback to Normal. Returning Unset here would write
+        // nothing back, leaving the source stuck on the previously-checked member.
+        return default(TEnum);
     }
 }
