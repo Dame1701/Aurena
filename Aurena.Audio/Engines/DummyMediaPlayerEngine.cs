@@ -7,7 +7,7 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.Engines;
 
 public sealed class DummyMediaPlayerEngine : IMediaPlayerEngine
 {

@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.GStreamer;
 
 internal sealed partial class GStreamerSpectrumProcessor
 {

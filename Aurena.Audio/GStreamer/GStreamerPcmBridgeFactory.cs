@@ -4,7 +4,7 @@
 
 using Microsoft.Extensions.Logging;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.GStreamer;
 
 public sealed class GStreamerPcmBridgeFactory
 {

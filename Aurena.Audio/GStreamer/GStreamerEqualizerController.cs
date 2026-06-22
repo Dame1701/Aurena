@@ -8,7 +8,7 @@ using Aurena.Core.MessageBus;
 using Gst;
 using Microsoft.Extensions.Logging;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.GStreamer;
 
 internal sealed class GStreamerEqualizerController
 {

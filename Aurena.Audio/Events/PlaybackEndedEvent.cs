@@ -5,7 +5,7 @@
 
 using Aurena.Core.Events;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.Events;
 
 /// <summary>
 ///     Published by the media engine when the current stream ends and there is no prerolled

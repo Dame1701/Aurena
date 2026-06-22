@@ -5,7 +5,7 @@
 
 using Aurena.Core.Events;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.Events;
 
 /// <summary>
 ///     Published when a track transition has fully completed and the outgoing pipeline has

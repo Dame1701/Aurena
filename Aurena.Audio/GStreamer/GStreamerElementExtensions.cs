@@ -4,7 +4,7 @@
 
 using Gst;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.GStreamer;
 
 internal static class GStreamerElementExtensions
 {
