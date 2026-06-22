@@ -19,6 +19,9 @@
         <PackageReference Include="Avalonia">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
+        <!-- Lets the shared helpers (SharedTestData, AddSubstitute) build NSubstitute test doubles for
+             the focused test projects, the same way an earlier project's shared test library does. -->
+        <PackageReference Include="NSubstitute"/>
     </ItemGroup>
 
 </Project>

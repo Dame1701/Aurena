@@ -27,7 +27,8 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     private readonly string _indexRoot;
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _pool;
-    private readonly RecordingReporter _reporter = new();
+    private readonly ISaveAlbumProgressReporter _reporter = Substitute.For<ISaveAlbumProgressReporter>();
+    private readonly List<string> _events = [];
     private readonly string _root;
     private readonly SearchService _search;
     private readonly SidecarService _sidecar = new(NullLogger<SidecarService>.Instance);
@@ -41,6 +42,14 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         _mediaPool.GetAllAsync().Returns([_pool]);
         _indexRoot = Path.Combine(Path.GetTempPath(), $"aurena-save-idx-{Guid.NewGuid():N}");
         _search = new SearchService(_indexRoot);
+
+        // Capture the reporter's stage transitions as a flat, assertable sequence (begin/complete/fail).
+        _reporter.When(r => r.BeginStage(Arg.Any<SaveAlbumStage>()))
+            .Do(ci => _events.Add($"begin:{ci.Arg<SaveAlbumStage>()}"));
+        _reporter.When(r => r.CompleteStage(Arg.Any<SaveAlbumStage>()))
+            .Do(ci => _events.Add($"complete:{ci.Arg<SaveAlbumStage>()}"));
+        _reporter.When(r => r.FailStage(Arg.Any<SaveAlbumStage>(), Arg.Any<string>()))
+            .Do(ci => _events.Add($"fail:{ci.ArgAt<SaveAlbumStage>(0)}:{ci.ArgAt<string>(1)}"));
     }
 
     public void Dispose()
@@ -136,12 +145,12 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
 
         // Assert — the consolidated album save carried the sidecar's recording id on the track's update.
         await _trackId.Received(1).SaveAlbumEditAsync(
-            album.Id, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<uint>(), Arg.Any<IReadOnlyList<string>>(),
+            album.Id, "Album", "Artist", 2000u, Arg.Any<IReadOnlyList<string>>(),
             Arg.Is<IReadOnlyList<TrackDetailUpdate>>(updates =>
                 updates.Any(u => u.TrackId == snap.Id && u.Name == "New Title" && u.Index == 1
                                  && u.DiscNumber == snap.DiscNumber && u.MbRecordingId == "rec-99")),
-            Arg.Any<IReadOnlyDictionary<TrackId, string>?>(), Arg.Any<Guid>(), Arg.Any<string?>(),
-            Arg.Any<CancellationToken>());
+            Arg.Any<IReadOnlyDictionary<TrackId, string>?>(), album.Version, Arg.Any<string?>(),
+            CancellationToken.None);
     }
 
     [Fact]
@@ -243,7 +252,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
                 "begin:WritingMetadata", "complete:WritingMetadata",
                 "begin:UpdatingDatabase", "complete:UpdatingDatabase"
             ],
-            _reporter.Events);
+            _events);
     }
 
     // ── Search re-index ──────────────────────────────────────────────────────────
@@ -300,7 +309,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
             new TrackSidecar { DiscNumber = 1 });
         var newRelative = new Dictionary<TrackId, string> { [track.Id] = "New Artist/New Album/01.flac" };
         _folderSync.SyncFolderAsync(album, "New Artist", "Album",
-                Arg.Any<IProgress<(int, string)>>(), Arg.Any<CancellationToken>())
+                Arg.Any<IProgress<(int, string)>>(), CancellationToken.None)
             .Returns(new AlbumFolderSyncResult(true, Path.Combine(_root, "New Artist/New Album"),
                 newRelative, Path.Combine(_root, "Artist/Album")));
 
@@ -316,15 +325,15 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         // ...the moved paths reached the DB through the single consolidated save (one transaction, not a
         // separate file-path commit)...
         await _trackId.Received(1).SaveAlbumEditAsync(
-            album.Id, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<uint>(), Arg.Any<IReadOnlyList<string>>(),
+            album.Id, "Album", "New Artist", 2000u, Arg.Any<IReadOnlyList<string>>(),
             Arg.Any<IReadOnlyList<TrackDetailUpdate>>(),
             Arg.Is<IReadOnlyDictionary<TrackId, string>?>(paths =>
                 paths != null && paths[track.Id] == "New Artist/New Album/01.flac"),
-            Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            album.Version, Arg.Any<string?>(), CancellationToken.None);
         // ...and the old folder was queued for deletion (a real, queued side effect of the move).
         await _folderSync.Received(1).QueueFolderDeletionAsync(Path.Combine(_root, "Artist/Album"), _root);
-        Assert.Contains("begin:MovingFiles", _reporter.Events);
-        Assert.Contains("begin:RemovingOldFolder", _reporter.Events);
+        Assert.Contains("begin:MovingFiles", _events);
+        Assert.Contains("begin:RemovingOldFolder", _events);
     }
 
     [Fact]
@@ -346,8 +355,8 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         // Arrange — the sync returns an error, which must abort the save before the DB stage.
         var album = new AlbumEntity("Album", "Artist", 2000);
         var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
-        _folderSync.SyncFolderAsync(Arg.Any<AlbumEntity>(), Arg.Any<string>(), Arg.Any<string>(),
-                Arg.Any<IProgress<(int, string)>>(), Arg.Any<CancellationToken>())
+        _folderSync.SyncFolderAsync(album, "Artist", "Album",
+                Arg.Any<IProgress<(int, string)>>(), CancellationToken.None)
             .Returns(new AlbumFolderSyncResult(false, null, null, Error: "disk full"));
 
         // Act
@@ -355,32 +364,8 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
             _reporter, Request([snap], hasFolderMove: true, album: album));
 
         // Assert — the move stage failed and the save aborted (no database stage was entered).
-        Assert.Contains("fail:MovingFiles:disk full", _reporter.Events);
-        Assert.DoesNotContain("begin:UpdatingDatabase", _reporter.Events);
+        Assert.Contains("fail:MovingFiles:disk full", _events);
+        Assert.DoesNotContain("begin:UpdatingDatabase", _events);
     }
 
-    // Records the reporter's stage transitions as a flat, assertable sequence.
-    private sealed class RecordingReporter : ISaveAlbumProgressReporter
-    {
-        public List<string> Events { get; } = [];
-
-        public void BeginStage(SaveAlbumStage stage)
-        {
-            Events.Add($"begin:{stage}");
-        }
-
-        public void CompleteStage(SaveAlbumStage stage)
-        {
-            Events.Add($"complete:{stage}");
-        }
-
-        public void FailStage(SaveAlbumStage stage, string error)
-        {
-            Events.Add($"fail:{stage}:{error}");
-        }
-
-        public void ReportMoveProgress(int current, int total, string fileName)
-        {
-        }
-    }
 }

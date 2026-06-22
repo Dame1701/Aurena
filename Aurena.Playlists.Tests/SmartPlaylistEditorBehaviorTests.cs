@@ -1,14 +1,15 @@
 using System.Reactive.Concurrency;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
-using Aurena.Core.TypedIds;
 using Aurena.Playlists.AudioMuse;
 using Aurena.Playlists.Editor;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
+using Aurena.Playlists.Services;
 using Aurena.Playlists.SmartPlaylists;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Aurena.Playlists.Tests;
 
@@ -19,22 +20,22 @@ public sealed class SmartPlaylistEditorBehaviorTests
     private const string SmartDefinition = "{\"Root\":{\"kind\":\"group\",\"Operator\":0,\"Children\":[]}," +
                                            "\"Sorts\":[],\"MaxTracks\":null}";
 
-    private static (PlaylistsEditorViewModel Vm, SyncBus Bus) CreateEditor()
+    private static (PlaylistsEditorViewModel Vm, SyncBus Bus, ISmartPlaylistRefresher Refresher) CreateEditor()
     {
         var bus = new SyncBus();
-        var refresher = new StubSmartPlaylistRefresher();
+        var refresher = Substitute.For<ISmartPlaylistRefresher>();
         var audioMuse = new AudioMuseClient(new AudioMuseSettings(), bus, NullLogger<AudioMuseClient>.Instance);
         var vm = new PlaylistsEditorViewModel(
             bus,
             NullLogger<PlaylistsEditorViewModel>.Instance,
             audioMuse,
-            [new StubTrackSource()],
-            new StubSmartPlaylistEditorLauncher(),
+            [TestData.TrackSource()],
+            Substitute.For<ISmartPlaylistEditorLauncher>(),
             refresher,
             p => new PlaylistViewModel(bus, refresher, p),
             new ImmediateDispatcher(),
             CurrentThreadScheduler.Instance);
-        return (vm, bus);
+        return (vm, bus, refresher);
     }
 
     private static Playlist SmartPlaylistWithTracks(int trackCount)
@@ -53,7 +54,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
     [Fact]
     public void Selecting_a_smart_playlist_is_not_editable()
     {
-        var (vm, bus) = CreateEditor();
+        var (vm, bus, _) = CreateEditor();
         bus.Publish(new PlaylistAddedEvent(SmartPlaylistWithTracks(2)));
 
         vm.SelectedPlaylist = vm.Playlists.Single();
@@ -65,7 +66,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
     [Fact]
     public void Selecting_a_manual_playlist_is_editable()
     {
-        var (vm, bus) = CreateEditor();
+        var (vm, bus, _) = CreateEditor();
         bus.Publish(new PlaylistAddedEvent(new Playlist("Manual")));
 
         vm.SelectedPlaylist = vm.Playlists.Single();
@@ -76,7 +77,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
     [Fact]
     public void Smart_playlist_track_rows_are_read_only()
     {
-        var (vm, bus) = CreateEditor();
+        var (vm, bus, _) = CreateEditor();
         bus.Publish(new PlaylistAddedEvent(SmartPlaylistWithTracks(3)));
 
         vm.SelectedPlaylist = vm.Playlists.Single();
@@ -88,7 +89,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
     [Fact]
     public void Convert_to_static_publishes_a_manual_snapshot_of_the_tracks()
     {
-        var (vm, bus) = CreateEditor();
+        var (vm, bus, _) = CreateEditor();
         bus.Publish(new PlaylistAddedEvent(SmartPlaylistWithTracks(3)));
         vm.SelectedPlaylist = vm.Playlists.Single();
 
@@ -104,31 +105,19 @@ public sealed class SmartPlaylistEditorBehaviorTests
     [Fact]
     public void Selecting_a_smart_playlist_re_runs_its_query()
     {
-        var bus = new SyncBus();
-        var refresher = new StubSmartPlaylistRefresher();
-        var audioMuse = new AudioMuseClient(new AudioMuseSettings(), bus, NullLogger<AudioMuseClient>.Instance);
-        var vm = new PlaylistsEditorViewModel(
-            bus,
-            NullLogger<PlaylistsEditorViewModel>.Instance,
-            audioMuse,
-            [new StubTrackSource()],
-            new StubSmartPlaylistEditorLauncher(),
-            refresher,
-            p => new PlaylistViewModel(bus, refresher, p),
-            new ImmediateDispatcher(),
-            CurrentThreadScheduler.Instance);
+        var (vm, bus, refresher) = CreateEditor();
         bus.Publish(new PlaylistAddedEvent(SmartPlaylistWithTracks(2)));
 
         vm.SelectedPlaylist = vm.Playlists.Single();
 
         // Selecting the smart playlist re-runs its query (refreshes in place) before the track list loads.
-        Assert.Contains(refresher.RefreshedPlaylists, p => p.IsSmart);
+        refresher.Received().RefreshAsync(Arg.Is<Playlist>(p => p.IsSmart));
     }
 
     [Fact]
     public void Convert_to_static_does_nothing_for_a_manual_playlist()
     {
-        var (vm, bus) = CreateEditor();
+        var (vm, bus, _) = CreateEditor();
         bus.Publish(new PlaylistAddedEvent(new Playlist("Manual")));
         vm.SelectedPlaylist = vm.Playlists.Single();
 
@@ -137,33 +126,17 @@ public sealed class SmartPlaylistEditorBehaviorTests
         Assert.Empty(bus.Published.OfType<AddPlaylistEvent>());
     }
 
-    private sealed class StubTrackSource : ITrackSource
+    private static class TestData
     {
-        public string SourceId => "album";
-
-        public Task<ITrack?> ResolveAsync(string trackId)
+        // An "album" track source that resolves any stored track id to a named track, so the editor can
+        // hydrate a smart playlist's rows.
+        public static ITrackSource TrackSource()
         {
-            return Task.FromResult<ITrack?>(new StubTrack(trackId));
-        }
-    }
-
-    private sealed class StubTrack(string name) : ITrack
-    {
-        public TrackId Id { get; } = TrackId.Generate();
-        public string SourceId => "album";
-        public string Name { get; } = name;
-        public int Index => 0;
-        public int DiscNumber => 0;
-        public TimeSpan Duration => TimeSpan.FromMinutes(1);
-        public string FilePath => string.Empty;
-        public int SubsongIndex => 0;
-    }
-
-    private sealed class StubSmartPlaylistEditorLauncher : ISmartPlaylistEditorLauncher
-    {
-        public Task<SmartPlaylistEditResult?> LaunchAsync(string name, string? definitionJson)
-        {
-            return Task.FromResult<SmartPlaylistEditResult?>(null);
+            var source = Substitute.For<ITrackSource>();
+            source.SourceId.Returns("album");
+            source.ResolveAsync(Arg.Any<string>())
+                .Returns(ci => SharedTestData.Track(name: ci.Arg<string>(), sourceId: "album"));
+            return source;
         }
     }
 }

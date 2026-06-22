@@ -32,8 +32,8 @@ public sealed class ScanHubViewModelTests
         _mediaPool.GetAllAsync().Returns([_poolA, _poolB]);
         var consumers = new IMediaScanConsumer[]
         {
-            new StubConsumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums"),
-            new StubConsumer(MediaLibraryIds.RetroMediaLibraryId, "Retro")
+            TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums"),
+            TestData.Consumer(MediaLibraryIds.RetroMediaLibraryId, "Retro")
         };
         return new ScanHubViewModel(
             new MediaScanCoordinator([], _mediaPool, _bus),
@@ -174,7 +174,7 @@ public sealed class ScanHubViewModelTests
         _mediaPool.GetAllAsync().Returns([]);
         var vm = new ScanHubViewModel(
             new MediaScanCoordinator([], _mediaPool, _bus),
-            [new StubConsumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums")],
+            [TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums")],
             _mediaPool, _bus, Config(null), new ImmediateDispatcher());
 
         // Act — pressing scan with no pools must not build tabs or claim a pool exists.
@@ -253,7 +253,7 @@ public sealed class ScanHubViewModelTests
         _mediaPool.GetAllAsync().Returns([_poolA]);
         var vm = new ScanHubViewModel(
             new MediaScanCoordinator(new ThrowingConsumers(), _mediaPool, _bus),
-            [new StubConsumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums")],
+            [TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums")],
             _mediaPool, _bus, Config(null), new ImmediateDispatcher());
 
         using var thrown = vm.StartScanCommand.ThrownExceptions.Subscribe(_ => { });
@@ -280,18 +280,22 @@ public sealed class ScanHubViewModelTests
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
-    // A consumer the hub only reads metadata from (id → label/plugin-name drive routing + ordering).
-    private sealed class StubConsumer(MediaLibraryId id, string label, string? pluginName = null)
-        : IMediaScanConsumer
+    private static class TestData
     {
-        public MediaLibraryId Id => id;
-        public string Label => label;
-        public string PluginName => pluginName ?? label;
-        public IconDescriptor Icon => PackIconPhosphorIconsKind.File;
-        public ScanMode Mode => ScanMode.ByDirectory;
-        public IReadOnlySet<string> FileExtensions => new HashSet<string>();
-
-        public Task<IMediaScanSession> BeginScanAsync(CancellationToken ct) =>
-            Task.FromResult<IMediaScanSession>(NoOpMediaScanSession.Instance);
+        // A consumer the hub only reads metadata from (id → label/plugin-name drive routing + ordering);
+        // its session begins as a no-op.
+        public static IMediaScanConsumer Consumer(MediaLibraryId id, string label, string? pluginName = null)
+        {
+            var consumer = Substitute.For<IMediaScanConsumer>();
+            consumer.Id.Returns(id);
+            consumer.Label.Returns(label);
+            consumer.PluginName.Returns(pluginName ?? label);
+            consumer.Icon.Returns(PackIconPhosphorIconsKind.File);
+            consumer.Mode.Returns(ScanMode.ByDirectory);
+            consumer.FileExtensions.Returns(new HashSet<string>());
+            consumer.BeginScanAsync(Arg.Any<CancellationToken>())
+                .Returns<IMediaScanSession>(NoOpMediaScanSession.Instance);
+            return consumer;
+        }
     }
 }

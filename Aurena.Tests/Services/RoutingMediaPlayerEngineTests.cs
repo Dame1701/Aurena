@@ -28,7 +28,7 @@ public class RoutingMediaPlayerEngineTests
         _mediaPool.ResolvePath(Arg.Any<ITrack>()).Returns(ci => ((ITrack)ci[0]).FilePath);
         var orchestrator = new CrossfadeOrchestrator(_bus, _bridge);
         return new RoutingMediaPlayerEngine(
-            [new FakeContributor("mp3", () => _engine)],
+            [TestData.Contributor("mp3", () => _engine)],
             orchestrator,
             new CrossfadeSettings(),
             _bus,
@@ -127,7 +127,7 @@ public class RoutingMediaPlayerEngineTests
         var bus = new SyncBus();
         _mediaPool.ResolvePath(Arg.Any<ITrack>()).Returns(ci => ((ITrack)ci[0]).FilePath);
         using var routing = new RoutingMediaPlayerEngine(
-            [new FakeContributor("mp3", () => _engine)],
+            [TestData.Contributor("mp3", () => _engine)],
             new CrossfadeOrchestrator(bus, _bridge),
             new CrossfadeSettings(),
             bus,
@@ -189,14 +189,15 @@ public class RoutingMediaPlayerEngineTests
         _bridge.DidNotReceive().Volume = 0.5f;
     }
 
-    private sealed class FakeContributor(string extension, Func<IMediaPlayerEngine> factory) : IEngineContributor
+    private static class TestData
     {
-        public IReadOnlySet<string> Extensions { get; } =
-            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { extension };
-
-        public IMediaPlayerEngine CreateEngine()
+        // An engine contributor that claims one extension and hands out the engine the factory yields.
+        public static IEngineContributor Contributor(string extension, Func<IMediaPlayerEngine> factory)
         {
-            return factory();
+            var contributor = Substitute.For<IEngineContributor>();
+            contributor.Extensions.Returns(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { extension });
+            contributor.CreateEngine().Returns(_ => factory());
+            return contributor;
         }
     }
 }

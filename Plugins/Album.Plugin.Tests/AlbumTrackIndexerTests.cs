@@ -8,6 +8,8 @@ using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using AlbumModel = Album.Plugin.Data.Models.Album;
 using AlbumTrack = Album.Plugin.Data.Models.AlbumTrack;
 
@@ -17,14 +19,32 @@ public sealed class AlbumTrackIndexerTests
 {
     private static readonly ArtistId SabbathId = ArtistId.Generate();
     private readonly SyncBus _bus = new();
-    private readonly FakeTrackIndex _index = new();
-    private readonly FakeReconciliationQueue _reconciliationQueue = new();
+    private readonly ITrackIndex _index = Substitute.For<ITrackIndex>();
+    private readonly IReconciliationQueue _reconciliationQueue = Substitute.For<IReconciliationQueue>();
+    private readonly List<TrackFacets> _upserted = [];
+    private readonly List<(string Source, IReadOnlyList<TrackId> Ids)> _removed = [];
+
+    public AlbumTrackIndexerTests()
+    {
+        _index.UpsertAsync(Arg.Any<IReadOnlyList<TrackFacets>>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                _upserted.AddRange(ci.Arg<IReadOnlyList<TrackFacets>>());
+                return Task.CompletedTask;
+            });
+        _index.RemoveAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<TrackId>>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                _removed.Add((ci.ArgAt<string>(0), ci.ArgAt<IReadOnlyList<TrackId>>(1)));
+                return Task.CompletedTask;
+            });
+        // Report the index as warm so the background startup back-fill no-ops — these tests exercise the
+        // event-driven push path, and a racing reconcile would otherwise touch the (empty) scope factory.
+        _index.CountAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(1);
+    }
 
     private AlbumTrackIndexer NewIndexer()
     {
-        // Mark the index warm so the background startup back-fill no-ops — these tests exercise the
-        // event-driven push path, and a racing reconcile would otherwise touch the (empty) scope factory.
-        _index.Count = 1;
         var scopeFactory = new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
         var indexer = new AlbumTrackIndexer(
             _bus, _index, _reconciliationQueue, scopeFactory, NullLogger<AlbumTrackIndexer>.Instance);
@@ -53,7 +73,7 @@ public sealed class AlbumTrackIndexerTests
 
         _bus.Publish(new AlbumAddedEvent(album));
 
-        var facet = Assert.Single(_index.Upserted);
+        var facet = Assert.Single(_upserted);
         Assert.Equal("album", facet.SourceId);
         Assert.Equal(track.Id, facet.TrackId);
         Assert.Equal("War Pigs", facet.Name);
@@ -73,7 +93,7 @@ public sealed class AlbumTrackIndexerTests
 
         _bus.Publish(new AlbumUpdatedEvent(album));
 
-        Assert.Single(_index.Upserted);
+        Assert.Single(_upserted);
     }
 
     [Fact]
@@ -84,7 +104,7 @@ public sealed class AlbumTrackIndexerTests
 
         _bus.Publish(new TracksRemovedEvent(ids.ToImmutableArray()));
 
-        var (source, removed) = Assert.Single(_index.Removed);
+        var (source, removed) = Assert.Single(_removed);
         Assert.Equal("album", source);
         Assert.Equal(ids, removed);
     }
@@ -92,61 +112,16 @@ public sealed class AlbumTrackIndexerTests
     [Fact]
     public async Task A_failed_push_queues_the_album_for_retry()
     {
-        _index.FailOnUpsert = true;
+        _index.UpsertAsync(Arg.Any<IReadOnlyList<TrackFacets>>(), Arg.Any<CancellationToken>())
+            .Throws(new InvalidOperationException("simulated index failure"));
         NewIndexer();
         var album = AlbumWithTrack(out _);
 
         _bus.Publish(new AlbumAddedEvent(album));
 
-        var (kind, targetId) = Assert.Single(_reconciliationQueue.Enqueued);
-        Assert.Equal("AlbumIndex", kind);
-        Assert.Equal(album.Id.ToString(), targetId);
+        // The failure reason is carried through to the retry queue (the message thrown above).
+        await _reconciliationQueue.Received(1)
+            .EnqueueAsync("AlbumIndex", album.Id.ToString(), "simulated index failure", Arg.Any<CancellationToken>());
     }
 
-    private sealed class FakeTrackIndex : ITrackIndex
-    {
-        public List<TrackFacets> Upserted { get; } = [];
-        public List<(string Source, IReadOnlyList<TrackId> Ids)> Removed { get; } = [];
-
-        // Reported by CountAsync so a test can pretend the index is already warm (skip the startup backfill).
-        public int Count { get; set; }
-
-        // When set, UpsertAsync throws so a test can exercise the failure → retry-queue path.
-        public bool FailOnUpsert { get; set; }
-
-        public Task UpsertAsync(IReadOnlyList<TrackFacets> facets, CancellationToken cancellationToken = default)
-        {
-            if (FailOnUpsert)
-            {
-                throw new InvalidOperationException("simulated index failure");
-            }
-
-            Upserted.AddRange(facets);
-            return Task.CompletedTask;
-        }
-
-        public Task RemoveAsync(
-            string sourceId, IReadOnlyList<TrackId> trackIds, CancellationToken cancellationToken = default)
-        {
-            Removed.Add((sourceId, trackIds));
-            return Task.CompletedTask;
-        }
-
-        public Task<int> CountAsync(string sourceId, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(Count);
-        }
-    }
-
-    private sealed class FakeReconciliationQueue : IReconciliationQueue
-    {
-        public List<(string Kind, string TargetId)> Enqueued { get; } = [];
-
-        public Task EnqueueAsync(
-            string kind, string targetId, string? error = null, CancellationToken cancellationToken = default)
-        {
-            Enqueued.Add((kind, targetId));
-            return Task.CompletedTask;
-        }
-    }
 }

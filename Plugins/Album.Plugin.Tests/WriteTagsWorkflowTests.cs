@@ -16,8 +16,8 @@ namespace Album.Plugin.Tests;
 // conflict notice — the orchestration lifted out of the view model.
 public sealed class WriteTagsWorkflowTests
 {
-    private readonly FakeEditorHost _host = new();
-    private readonly FakeEditorDialogs _dialogs = new();
+    private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
+    private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
     private readonly TrackEditSession _session;
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly ISidecarTagWriter _tagWriter = Substitute.For<ISidecarTagWriter>();
@@ -47,7 +47,7 @@ public sealed class WriteTagsWorkflowTests
         };
         var vm = new TrackViewModel(track) { OriginalSidecar = new Models.TrackSidecar { Title = "One", TrackNumber = 1, DiscNumber = 1 } };
         _host.Tracks.Add(vm);
-        _host.SelectedTrackCollection = album;
+        _host.SelectedTrackCollection.Returns(album);
         return album;
     }
 
@@ -56,7 +56,8 @@ public sealed class WriteTagsWorkflowTests
     {
         // Arrange
         OpenAlbumWithTrack();
-        _dialogs.OnConfirm = (_, _, _) => Task.FromResult(false);
+        // Decline the specific write-tags prompt the workflow raises (matched by its title + button).
+        _dialogs.ConfirmAsync("Write Tags from Sidecars", Arg.Any<string>(), "Write Tags").Returns(false);
 
         // Act
         await CreateWorkflow().ExecuteAsync();

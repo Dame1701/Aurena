@@ -18,8 +18,8 @@ namespace Album.Plugin.Tests;
 // AlbumFolderSyncServiceTests.
 public sealed class SyncFilenamesWorkflowTests
 {
-    private readonly FakeEditorHost _host = new();
-    private readonly FakeEditorDialogs _dialogs = new();
+    private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
+    private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
     private readonly TrackEditSession _session;
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly IAlbumFolderSyncService _folderSync = Substitute.For<IAlbumFolderSyncService>();
@@ -46,7 +46,7 @@ public sealed class SyncFilenamesWorkflowTests
         var track = new TrackEntity("Artist/Album/track.flac") { Name = "One", Index = 1, MediaPoolId = _pool.Id };
         album.Tracks.Add(track);
         _host.Tracks.Add(new TrackViewModel(track));
-        _host.SelectedTrackCollection = album;
+        _host.SelectedTrackCollection.Returns(album);
         return track;
     }
 
