@@ -1,4 +1,5 @@
 using Aurena.Remote.Dtos;
+using Aurena.Testing;
 
 namespace Aurena.Remote.Tests;
 
@@ -10,7 +11,7 @@ public class TrackCollectionMapperTests
     public void ToDto_MapsHeaderFieldsAndArtworkUrl()
     {
         // Arrange
-        var collection = FakeCollection.With("Rumours", "Fleetwood Mac", 1977);
+        var collection = SharedTestData.Album("Rumours", "Fleetwood Mac", 1977);
 
         // Act
         var dto = TrackCollectionMapper.ToDto(collection);
@@ -27,9 +28,9 @@ public class TrackCollectionMapperTests
     public void ToDto_MapsTracksInCollectionOrderWithAllFields()
     {
         // Arrange
-        var t1 = new FakeTrack { Name = "The Chain", Index = 0, DiscNumber = 1, Duration = TimeSpan.FromSeconds(270) };
-        var t2 = new FakeTrack { Name = "Dreams", Index = 1, DiscNumber = 1, Duration = TimeSpan.FromSeconds(257) };
-        var collection = FakeCollection.With(tracks: [t1, t2]);
+        var t1 = SharedTestData.Track(name: "The Chain", index: 0, discNumber: 1, duration: TimeSpan.FromSeconds(270));
+        var t2 = SharedTestData.Track(name: "Dreams", index: 1, discNumber: 1, duration: TimeSpan.FromSeconds(257));
+        var collection = SharedTestData.Album(tracks: [t1, t2]);
 
         // Act
         var dto = TrackCollectionMapper.ToDto(collection);
@@ -47,7 +48,7 @@ public class TrackCollectionMapperTests
     public void ToTrackChangedDto_WrapsCollectionWithIndex()
     {
         // Arrange
-        var collection = FakeCollection.With(tracks: [new FakeTrack(), new FakeTrack()]);
+        var collection = SharedTestData.Album(tracks: [SharedTestData.Track(), SharedTestData.Track()]);
 
         // Act
         var dto = TrackCollectionMapper.ToTrackChangedDto(collection, 1);

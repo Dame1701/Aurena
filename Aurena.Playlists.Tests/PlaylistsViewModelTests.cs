@@ -1,6 +1,7 @@
 using Aurena.Core;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
+using Aurena.Playlists.Services;
 using Aurena.Playlists.TrackList;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -20,7 +21,7 @@ public sealed class PlaylistsViewModelTests
     {
         var trackList = new PlaylistTrackListViewModel(
             _bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher());
-        var refresher = new StubSmartPlaylistRefresher();
+        var refresher = Substitute.For<ISmartPlaylistRefresher>();
         return new PlaylistsViewModel(
             _bus, trackList, p => new PlaylistViewModel(_bus, refresher, p), new ImmediateDispatcher(),
             NullLogger<PlaylistsViewModel>.Instance);

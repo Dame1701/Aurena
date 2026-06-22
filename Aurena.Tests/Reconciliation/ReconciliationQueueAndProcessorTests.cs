@@ -5,6 +5,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace Aurena.Tests.Reconciliation;
 
@@ -93,11 +95,11 @@ public sealed class ReconciliationQueueAndProcessorTests : IDisposable
     public async Task Drain_runs_the_handler_and_removes_the_entry_on_success()
     {
         await NewQueue().EnqueueAsync(Kind, "target-1");
-        var handler = new RecordingHandler(Kind);
+        var handler = TestData.RecordingHandler();
 
         await NewProcessor(handler).DrainAsync();
 
-        Assert.Equal(["target-1"], handler.Handled);
+        await handler.Received(1).ReconcileAsync("target-1", Arg.Any<CancellationToken>());
         Assert.Equal(0, await PendingCountAsync());
     }
 
@@ -106,7 +108,7 @@ public sealed class ReconciliationQueueAndProcessorTests : IDisposable
     {
         await NewQueue().EnqueueAsync(Kind, "target-1");
 
-        await NewProcessor(new ThrowingHandler(Kind)).DrainAsync();
+        await NewProcessor(TestData.ThrowingHandler()).DrainAsync();
 
         await using var ctx = new AurenaContext(
             new DbContextOptionsBuilder<AurenaContext>().UseSqlite(_connection).Options);
@@ -119,7 +121,7 @@ public sealed class ReconciliationQueueAndProcessorTests : IDisposable
     public async Task Drain_parks_an_entry_after_the_attempt_cap()
     {
         await NewQueue().EnqueueAsync(Kind, "target-1");
-        var processor = NewProcessor(new ThrowingHandler(Kind));
+        var processor = NewProcessor(TestData.ThrowingHandler());
 
         // Five attempts reach the cap; a sixth drain must not retry it again.
         for (var i = 0; i < 6; i++)
@@ -137,7 +139,7 @@ public sealed class ReconciliationQueueAndProcessorTests : IDisposable
     public async Task Drain_logs_an_error_naming_the_entry_when_it_parks_at_the_cap()
     {
         await NewQueue().EnqueueAsync(Kind, "target-1");
-        var processor = NewProcessor(new ThrowingHandler(Kind));
+        var processor = NewProcessor(TestData.ThrowingHandler());
 
         // Five failures reach the cap; the fifth is the one that parks it.
         for (var i = 0; i < 5; i++)
@@ -157,7 +159,7 @@ public sealed class ReconciliationQueueAndProcessorTests : IDisposable
     public async Task ParkedSummary_warns_with_a_per_kind_count_when_entries_are_parked()
     {
         await NewQueue().EnqueueAsync(Kind, "target-1");
-        var processor = NewProcessor(new ThrowingHandler(Kind));
+        var processor = NewProcessor(TestData.ThrowingHandler());
         for (var i = 0; i < 5; i++)
         {
             await processor.DrainAsync();
@@ -175,7 +177,7 @@ public sealed class ReconciliationQueueAndProcessorTests : IDisposable
     {
         await NewQueue().EnqueueAsync(Kind, "target-1");
 
-        await NewProcessor(new RecordingHandler(Kind)).LogParkedSummaryAsync();
+        await NewProcessor(TestData.RecordingHandler()).LogParkedSummaryAsync();
 
         Assert.Empty(ParkedMessages());
     }
@@ -185,30 +187,29 @@ public sealed class ReconciliationQueueAndProcessorTests : IDisposable
     {
         await NewQueue().EnqueueAsync("UnknownKind", "target-1");
 
-        await NewProcessor(new RecordingHandler(Kind)).DrainAsync();
+        await NewProcessor(TestData.RecordingHandler()).DrainAsync();
 
         Assert.Equal(1, await PendingCountAsync());
     }
 
-    private sealed class RecordingHandler(string kind) : IReconciliationHandler
+    private static class TestData
     {
-        public List<string> Handled { get; } = [];
-        public string Kind { get; } = kind;
-
-        public Task ReconcileAsync(string targetId, CancellationToken cancellationToken = default)
+        // A handler for the test Kind that succeeds (records nothing of its own — assert via Received()).
+        public static IReconciliationHandler RecordingHandler(string kind = Kind)
         {
-            Handled.Add(targetId);
-            return Task.CompletedTask;
+            var handler = Substitute.For<IReconciliationHandler>();
+            handler.Kind.Returns(kind);
+            return handler;
         }
-    }
 
-    private sealed class ThrowingHandler(string kind) : IReconciliationHandler
-    {
-        public string Kind { get; } = kind;
-
-        public Task ReconcileAsync(string targetId, CancellationToken cancellationToken = default)
+        // A handler for the test Kind whose ReconcileAsync always throws, to drive the retry/park path.
+        public static IReconciliationHandler ThrowingHandler(string kind = Kind)
         {
-            throw new InvalidOperationException("retry failed");
+            var handler = Substitute.For<IReconciliationHandler>();
+            handler.Kind.Returns(kind);
+            handler.ReconcileAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Throws(new InvalidOperationException("retry failed"));
+            return handler;
         }
     }
 

@@ -25,8 +25,8 @@ public sealed class RemoteApiHandlersTests
     public void GetPlaybackState_BuildsDtoFromAudioService()
     {
         // Arrange
-        var collection = FakeCollection.With("Rumours", "Fleetwood Mac");
-        var track = new FakeTrack { Name = "The Chain", Duration = TimeSpan.FromSeconds(270) };
+        var collection = SharedTestData.Album("Rumours", "Fleetwood Mac");
+        var track = SharedTestData.Track(name: "The Chain", duration: TimeSpan.FromSeconds(270));
         _audio.PlayingTrackCollection.Returns(collection);
         _audio.PlayingTrackIndex.Returns(3);
         _audio.State.Returns(PlayerState.Playing);
@@ -61,7 +61,7 @@ public sealed class RemoteApiHandlersTests
     public void GetPlaybackCollection_MapsCollectionWithArtworkUrl()
     {
         // Arrange
-        var collection = FakeCollection.With(tracks: new FakeTrack { Name = "T1" });
+        var collection = SharedTestData.Album(tracks: SharedTestData.Track(name: "T1"));
         _audio.PlayingTrackCollection.Returns(collection);
 
         // Act
@@ -153,7 +153,7 @@ public sealed class RemoteApiHandlersTests
     public async Task PlayCollection_Resolves_PublishesBrowseAndTrackChange()
     {
         // Arrange
-        var collection = FakeCollection.With(tracks: new FakeTrack());
+        var collection = SharedTestData.Album(tracks: SharedTestData.Track());
         var store = Substitute.For<ITrackStore>();
         store.GetHydratedItemAsync(collection.CollectionId).Returns(collection);
 
@@ -173,9 +173,9 @@ public sealed class RemoteApiHandlersTests
     public async Task PlayCollectionTrack_PlaysAtTheTrackIndex()
     {
         // Arrange — a two-track collection; request the second track.
-        var t1 = new FakeTrack();
-        var t2 = new FakeTrack();
-        var collection = FakeCollection.With(tracks: new[] { t1, t2 });
+        var t1 = SharedTestData.Track();
+        var t2 = SharedTestData.Track();
+        var collection = SharedTestData.Album(tracks: new[] { t1, t2 });
         var store = Substitute.For<ITrackStore>();
         store.GetHydratedItemAsync(collection.CollectionId).Returns(collection);
 
@@ -192,7 +192,7 @@ public sealed class RemoteApiHandlersTests
     public async Task PlayCollectionTrack_UnknownTrack_ReturnsNotFound()
     {
         // Arrange — the collection resolves but the track id isn't in it.
-        var collection = FakeCollection.With(tracks: new FakeTrack());
+        var collection = SharedTestData.Album(tracks: SharedTestData.Track());
         var store = Substitute.For<ITrackStore>();
         store.GetHydratedItemAsync(collection.CollectionId).Returns(collection);
 
@@ -208,7 +208,7 @@ public sealed class RemoteApiHandlersTests
     public async Task BrowseCollection_Resolves_PublishesBrowseOnly()
     {
         // Arrange
-        var collection = FakeCollection.With(tracks: new FakeTrack());
+        var collection = SharedTestData.Album(tracks: SharedTestData.Track());
         var store = Substitute.For<ITrackStore>();
         store.GetHydratedItemAsync(collection.CollectionId).Returns(collection);
 
@@ -289,7 +289,7 @@ public sealed class RemoteApiHandlersTests
     public async Task GetArtwork_NoArtwork_ReturnsNotFound()
     {
         // Arrange — the collection resolves but has no artwork file.
-        var collection = FakeCollection.With();
+        var collection = SharedTestData.Album();
         var store = Substitute.For<ITrackStore>();
         store.GetItem(collection.CollectionId).Returns(collection);
 

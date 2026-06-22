@@ -1,7 +1,11 @@
+using System.Collections.Concurrent;
 using Aurena.Audio;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
+using Aurena.Core.TypedIds;
 using NSubstitute;
 
 namespace Aurena.Tests.Services;
@@ -165,4 +169,169 @@ public class CrossfadeOrchestratorTests
         Assert.False(orchestrator.HasNext);
         Assert.Null(orchestrator.NextEngine);
     }
+
+    [Fact]
+    public async Task ConcurrentBeginCancelComplete_NeverThrows_AndEndsInactive()
+    {
+        // Arrange — hand-rolled thread-safe fakes (NSubstitute is not safe under concurrent
+        // invocation). The positive-fade Begin arms a real Timer, so this drives the
+        // dispose-the-timer-outside-the-lock path that guards against a Cancel/Tick deadlock.
+        var orchestrator = new CrossfadeOrchestrator(new NoOpBus(), new FakeBridge());
+        orchestrator.SetCurrent(new FakeEngine());
+        var failures = new ConcurrentQueue<Exception>();
+
+        // Act — many threads churn the transition state machine at once.
+        var workers = Enumerable.Range(0, ThreadCount).Select(_ => Task.Run(() =>
+        {
+            try
+            {
+                for (var i = 0; i < IterationsPerThread; i++)
+                {
+                    orchestrator.SetNext(new FakeEngine());
+                    orchestrator.Begin(1f, 0.05);
+                    if (i % 2 == 0)
+                    {
+                        orchestrator.Cancel();
+                    }
+                    else
+                    {
+                        orchestrator.ForceComplete();
+                    }
+
+                    orchestrator.ClearNext();
+                }
+            }
+            catch (Exception ex)
+            {
+                failures.Enqueue(ex);
+            }
+        })).ToArray();
+        await Task.WhenAll(workers);
+
+        // Assert — no thread observed an exception or deadlock, and a final cancel settles the machine.
+        Assert.Empty(failures);
+        orchestrator.Cancel();
+        Assert.False(orchestrator.IsActive);
+
+        // Cleanup
+        orchestrator.Dispose();
+    }
+
+    private const int ThreadCount = 8;
+    private const int IterationsPerThread = 500;
+
+    private sealed class NoOpBus : IMemoryMessageBus
+    {
+        public IDisposable Subscribe<T>(Action<T> handler)
+        {
+            return new Noop();
+        }
+
+        public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
+        {
+            return new Noop();
+        }
+
+        public void Publish<T>(T domainEvent) where T : class
+        {
+        }
+
+        public void PublishSync<T>(T domainEvent) where T : class
+        {
+        }
+
+        private sealed class Noop : IDisposable
+        {
+            public void Dispose()
+            {
+            }
+        }
+    }
+
+    private sealed class FakeBridge : IPcmBridge
+    {
+        public float Volume { get; set; } = 1f;
+
+        public void SetPrimary(IPcmSampleProvider? provider)
+        {
+        }
+
+        public void SetFade(IPcmSampleProvider? provider)
+        {
+        }
+
+        public void ClearFade()
+        {
+        }
+
+        public void Play()
+        {
+        }
+
+        public void Pause()
+        {
+        }
+
+        public void Flush()
+        {
+        }
+
+        public void PrepareSeek()
+        {
+        }
+
+        public void NotifySeek()
+        {
+        }
+
+        public void SetFactors(float primary, float fade)
+        {
+        }
+
+        public void PromoteFade()
+        {
+        }
+
+        public void SetOutputDevice(string? deviceName)
+        {
+        }
+    }
+
+#pragma warning disable CS0067 // events satisfy the interface but are never raised by this fake
+    private sealed class FakeEngine : IMediaPlayerEngine
+    {
+        public PlayerState State => PlayerState.Playing;
+        public float Position { get; set; }
+        public float Volume { get; set; } = 1f;
+        public bool IsMuted { get; set; }
+
+        public event EventHandler<TrackId>? PlaybackFinished;
+        public event EventHandler<PlayerState>? StateChanged;
+        public event EventHandler<(float Position, TimeSpan Duration)>? PositionChanged;
+
+        public void Load(ITrack track)
+        {
+        }
+
+        public void Play()
+        {
+        }
+
+        public void Pause()
+        {
+        }
+
+        public void Stop()
+        {
+        }
+
+        public void PreloadNextTrack(ITrack? track)
+        {
+        }
+
+        public void CommitCrossfade()
+        {
+        }
+    }
+#pragma warning restore CS0067
 }
