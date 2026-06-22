@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Audio.Events;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;

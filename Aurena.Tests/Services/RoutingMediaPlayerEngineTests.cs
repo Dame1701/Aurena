@@ -1,4 +1,7 @@
 using Aurena.Audio;
+using Aurena.Audio.Events;
+using Aurena.Audio.Engines;
+using Aurena.Audio.Pcm;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;

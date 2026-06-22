@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 using Application = Gst.Application;
 using Thread = System.Threading.Thread;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.GStreamer;
 
 public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
 {

@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Audio;
+using Aurena.Audio.Pcm;
 using Aurena.Core;
 
 namespace Aurena.Tests.Services;

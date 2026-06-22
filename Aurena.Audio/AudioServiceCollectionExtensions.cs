@@ -2,6 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Audio.Engines;
+using Aurena.Audio.GStreamer;
+using Aurena.Audio.Pcm;
 using Aurena.Core;
 using Aurena.Core.Services;
 using Microsoft.Extensions.DependencyInjection;

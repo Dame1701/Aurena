@@ -5,7 +5,7 @@
 using Aurena.Core;
 using Array = System.Array;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.Pcm;
 
 // Stateless S16LE sample math driving the PCM bridge's crossfade path: aligning two co-playing
 // streams to a common block, mixing them, and applying software volume. Pulled out of

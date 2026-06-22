@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Audio.Pcm;
 using Aurena.Core;
 using Gst;
 using Gst.App;
@@ -11,7 +12,7 @@ using DateTime = System.DateTime;
 using GstState = Gst.State;
 using Timer = System.Threading.Timer;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.GStreamer;
 
 public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 {

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Aurena.Audio;
+using Aurena.Audio.Pcm;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;

@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Audio.Events;
+using Aurena.Audio.Pcm;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
@@ -11,7 +13,7 @@ using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging;
 
-namespace Aurena.Audio;
+namespace Aurena.Audio.Engines;
 
 internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
