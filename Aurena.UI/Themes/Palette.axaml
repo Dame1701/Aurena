@@ -40,6 +40,14 @@
                     <SolidColorBrush Color="#C0392B" x:Key="AurenaErrorForegroundBrush" />
                     <SolidColorBrush Color="#8A6D00" x:Key="AurenaWarningForegroundBrush" />
                     <SolidColorBrush Color="#21689A" x:Key="AurenaInfoForegroundBrush" />
+
+                    <!--  ── Playback warning banner ──────────────────────────────────────
+                          The flashing transport banner shown when a track type has no engine and
+                          fell back to silent dummy playback. Deliberately a bold attention-orange
+                          (shared across Light/Dark so it pops on any surface), with a translucent
+                          fill of the same hue behind it.  -->
+                    <SolidColorBrush Color="#FF8C00" x:Key="AurenaPlaybackWarningBrush" />
+                    <SolidColorBrush Color="#33FF8C00" x:Key="AurenaPlaybackWarningBackgroundBrush" />
                     <SolidColorBrush Color="#1E8449" x:Key="AurenaSuccessForegroundBrush" />
 
                     <!--  ── Muted / secondary text ───────────────────────────────────────  -->
@@ -135,6 +143,14 @@
                     <SolidColorBrush Color="#CC4444" x:Key="AurenaErrorForegroundBrush" />
                     <SolidColorBrush Color="#E6AC00" x:Key="AurenaWarningForegroundBrush" />
                     <SolidColorBrush Color="#4A9EFF" x:Key="AurenaInfoForegroundBrush" />
+
+                    <!--  ── Playback warning banner ──────────────────────────────────────
+                          The flashing transport banner shown when a track type has no engine and
+                          fell back to silent dummy playback. Deliberately a bold attention-orange
+                          (shared across Light/Dark so it pops on any surface), with a translucent
+                          fill of the same hue behind it.  -->
+                    <SolidColorBrush Color="#FF8C00" x:Key="AurenaPlaybackWarningBrush" />
+                    <SolidColorBrush Color="#33FF8C00" x:Key="AurenaPlaybackWarningBackgroundBrush" />
                     <SolidColorBrush Color="#44BB44" x:Key="AurenaSuccessForegroundBrush" />
 
                     <!--  ── Muted / secondary text ───────────────────────────────────────  -->
