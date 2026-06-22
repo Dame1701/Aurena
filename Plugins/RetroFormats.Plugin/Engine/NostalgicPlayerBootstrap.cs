@@ -5,7 +5,7 @@
 using Polycode.NostalgicPlayer.Kit.Interfaces;
 using RetroFormats.Plugin.Settings;
 
-namespace RetroFormats.Plugin;
+namespace RetroFormats.Plugin.Engine;
 
 internal static class NostalgicPlayerBootstrap
 {

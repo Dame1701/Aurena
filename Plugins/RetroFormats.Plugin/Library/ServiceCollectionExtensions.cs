@@ -1,0 +1,29 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.Core.Abstractions;
+using Aurena.Core.Services;
+using Aurena.UI;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace RetroFormats.Plugin.Library;
+
+internal static class ServiceCollectionExtensions
+{
+    public static void AddLibraryServices(this IServiceCollection services)
+    {
+        services.AddSingleton<ITrackSource, RetroTrackSource>();
+        services.AddSingleton<RetroCollectionLoader>();
+
+        services.AddSingleton<RetroTrackListViewModel>();
+        services.AddSingleton<RetroLibraryPluginViewModel>();
+        services.AddSingleton<MediaPluginViewModel>(
+            sp => sp.GetRequiredService<RetroLibraryPluginViewModel>());
+
+        services.AddSingleton<RetroMediaLibrary>();
+        services.AddHostedService<RetroMediaLibrary>(sp => sp.GetRequiredService<RetroMediaLibrary>());
+        services.AddSingleton<ISearchIndexRebuilder>(sp => sp.GetRequiredService<RetroMediaLibrary>());
+        services.AddSingleton<IMediaScanConsumer>(sp => sp.GetRequiredService<RetroMediaLibrary>());
+    }
+}

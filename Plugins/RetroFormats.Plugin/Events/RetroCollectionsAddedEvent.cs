@@ -5,9 +5,7 @@
 using Aurena.Core.Events;
 using RetroFormats.Plugin.Data.Models;
 
-namespace RetroFormats.Plugin.Library;
-
-internal sealed record RetroLibraryLoadedEvent : AppEvent, IDomainEvent;
+namespace RetroFormats.Plugin.Events;
 
 // One streamed batch of track-less grid summaries. IsInitialBatch resets the grid (first batch of a
 // load); later batches append. Domain event — carries a plugin-private summary type, consumed only
