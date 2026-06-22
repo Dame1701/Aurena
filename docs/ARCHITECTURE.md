@@ -69,35 +69,49 @@ plugins, and the test projects.
 ### Dynamically-loaded plugins (`Plugins/`)
 
 Each is a self-contained feature module with its own `DbContext`, entities, view models, views and
-an `IPluginRegistration`. They reference `Aurena.Core` / `Aurena.Infrastructure` / `Aurena.UI` with
-`Private="false"` — the host already ships those assemblies, so plugins bind to the host's copies
-rather than duplicating them.
+an `IPluginRegistration`. They reference `Aurena.Infrastructure` / `Aurena.UI` (and usually
+`Aurena.Core`, though some pick it up transitively) with `Private="false"` — the host already ships
+those assemblies, so plugins bind to the host's copies rather than duplicating them.
+
+Crucially, **the host references the plugins with `ReferenceOutputAssembly="false"`** (see
+`Aurena/Aurena.csproj`): the `ProjectReference` exists only to force build ordering and copy each
+plugin's output into the host's `Plugins/` directory — it creates **no compile-time link**. The host
+cannot name a plugin type; discovery is purely reflective at runtime (§4). This is the mechanical fact
+behind the micro-kernel claim.
 
 - **`Album.Plugin`** — the primary music library: media-pool scanning, fingerprinting/metadata,
   album grid, track lists, search, duration-fix and merge tools, Subsonic integration.
 - **`RetroFormats.Plugin`** — SID/chiptune/tracker playback at HVSC scale (~58k subsongs); its own
   Lucene search and on-demand collection hydration (see [`retro-search-plan.md`](retro-search-plan.md)).
+  (References `Aurena.Infrastructure` / `Aurena.UI` plus its vendored playback libs; `Aurena.Core`
+  comes in transitively.)
 - **`Podcast.Plugin`** — discovery, RSS subscriptions, offline episode downloads.
-- **`Jukebox.Plugin`** — guest request queue with per-user cooldowns.
+- **`Jukebox.Plugin`** — guest request queue with per-user cooldowns. The one plugin that also
+  references **`Aurena.Remote`**, since the jukebox is guest-facing over the web server.
 - **`AudioTransformation.Plugin`** — CD ripping and FLAC/MP3/AAC/OGG encoding profiles.
 
 ### Dependency direction
 
 ```
                  Aurena (host / composition root)
-                 │  loads ▼ at runtime
-   ┌─────────────┴──────────────┐        Plugins/*  (Album, Retro, Podcast, …)
+                 │  loads ▼ at runtime (ReferenceOutputAssembly="false")
+   ┌─────────────┴──────────────┐        Plugins/*  (Album, Retro, Podcast, Jukebox, …)
    │                            │              │
    ▼                            ▼              ▼
-Aurena.Audio   Aurena.Remote   Aurena.Playlists  ──┐
-   │                │                │             │  all reference ▼
-   └────────────────┴────────────────┴─────────────┘
-                 Aurena.UI ──► Aurena.Infrastructure ──► Aurena.Core ◄── (analyzer) Aurena.CodeGeneration
+Aurena.Audio   Aurena.Remote   Aurena.Playlists       (Jukebox.Plugin also ──► Aurena.Remote)
+   │                │                │
+   │                │                ├──► Aurena.UI ──┐
+   │                │                │                ├──► Aurena.Core ◄── (analyzer) Aurena.CodeGeneration
+   │                │                └──► Aurena.Infrastructure ──┘
+   └────────────────┴───────────────────────────────────────────► Aurena.Core
 ```
 
-`Aurena.Core` is the sink everything points at; it points at nothing application-specific. Plugins
-never reference each other — the only ways one module affects another are (a) shared `Aurena.Core`
-contracts and (b) integration events on the bus.
+`Aurena.UI` and `Aurena.Infrastructure` are **siblings**: both point straight at `Aurena.Core`, and
+`Aurena.UI` does **not** depend on `Aurena.Infrastructure`. So UI building blocks see only Core
+contracts — never EF, repositories, or the bus *implementation*. `Aurena.Core` is the sink everything
+points at; it points at nothing application-specific. Plugins never reference each other — the only
+ways one module affects another are (a) shared `Aurena.Core` contracts and (b) integration events on
+the bus.
 
 ---
 
@@ -116,8 +130,13 @@ sees progress while plugins load and the search index warms up.
   runs).
 - Picks an X11 rendering backend (GLX → EGL → software) — relevant to the Raspberry Pi kiosk target.
 
-`App.OnFrameworkInitializationCompleted` (`Aurena/App.axaml.cs`) is the real composition root and runs
-roughly this sequence:
+The composition root is split across two types. `App.OnFrameworkInitializationCompleted`
+(`Aurena/App.axaml.cs`) handles the early, UI-bound steps and then hands the rest to a
+`StartupOrchestrator` (`Aurena/StartupOrchestrator.cs`), which it drives through an `IStartupView`
+abstraction it implements (so the orchestrator reports status and reveals the main window without
+depending on Avalonia types). Together they run roughly this sequence:
+
+*In `App.axaml.cs`:*
 
 1. **Configuration.** Seeds a user-editable `appsettings.json` into the shared data directory on first
    launch, then builds `IConfiguration` from it (+ environment variable overrides).
@@ -126,23 +145,27 @@ roughly this sequence:
    else on a background thread so the splash stays responsive.
 4. **Register host services** into a fresh `ServiceCollection` via a series of extension methods —
    `AddInfrastructure()`, `AddServices(config)`, `AddAudioEngine()`, `AddUiServices()`,
-   `AddViewModels()`, `AddEditors()`, `AddSubsonicServer()`, `AddRemoteApi()`, `AddPlaylists()`.
+   `AddViewModels()`, `AddEditors()`, `AddSubsonicServer()`, `AddRemoteApi()`, `AddPlaylists()`. It
+   then constructs the `StartupOrchestrator` and `await`s its `RunAsync()`.
+
+*In `StartupOrchestrator.RunAsync()`:*
+
 5. **Discover and register plugins** (`PluginManager.ScanAndRegister`, see §4) into the *same*
    collection.
 6. **Build the provider** (`collection.BuildServiceProvider()`). This is the single container for the
-   whole process. It is held in a field for the app lifetime (see the GC note in §6).
+   whole process. It is held in a field on `App` for the app lifetime (see the GC note in §6).
 7. **Start hosted services.** All `IHostedService` registrations (DB initializer, reconciliation
    processor, remote API, Subsonic server, search-index builders) are started in turn. The splash is
    **gated** on these — e.g. the search index is built inside a hosted service's `StartAsync`, so the
    splash shows real indexing progress and the main window only opens once they complete.
-8. **Construct the media engine eagerly** so a native GStreamer failure surfaces here (logged) rather
-   than crashing the UI thread later.
-9. **Open the main window**, fade out the splash.
+8. **Construct the media engine eagerly** (and sync audio output to the bridge) so a native GStreamer
+   failure surfaces here (logged) rather than crashing the UI thread later.
+9. **Open the main window** (via `IStartupView.ShowMainWindowAsync`, back on `App`), fade out the splash.
 
 This ordering is intentional and tightly coupled — several steps must precede others for correctness
 (theme/resolution before the splash, config before the configured logger, the indexing handler
-subscribed before hosted services start). The inline comments in `App.axaml.cs` are the canonical
-explanation for each constraint.
+subscribed before hosted services start). The inline comments in `App.axaml.cs` and
+`StartupOrchestrator.cs` are the canonical explanation for each constraint.
 
 ---
 
@@ -279,6 +302,13 @@ publish/subscribe backbone that lets the host and plugins stay decoupled. The fu
 
 The practical payoff: a stateful subscriber can do a read-modify-write **without its own lock**,
 because the bus guarantees its handlers never overlap.
+
+The default publish path, `Publish<T>`, is fire-and-forget — it enqueues to each subscriber's serial
+queue and returns without awaiting the handlers. The bus also exposes a `PublishSync<T>` that runs
+*synchronous* handlers inline on the calling thread (for high-frequency producers such as audio
+callbacks), while async handlers still go through their serial queues. Because inline sync handlers
+bypass the queues, `PublishSync` gives **no ordering guarantee relative to `Publish`** — it is only for
+subscribers that share no state with `Publish` handlers.
 
 ### Event taxonomy (two orthogonal axes)
 

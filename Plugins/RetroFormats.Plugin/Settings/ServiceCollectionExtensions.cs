@@ -1,0 +1,42 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.Core.MessageBus;
+using Aurena.Infrastructure.Services;
+using Aurena.UI.Editors;
+using Microsoft.Extensions.DependencyInjection;
+using RetroFormats.Plugin.Events;
+
+namespace RetroFormats.Plugin.Settings;
+
+internal static class ServiceCollectionExtensions
+{
+    public static void AddSettingsServices(this IServiceCollection services)
+    {
+        services.AddPluginSettings<RetroFormatsSettings>(RetroFormatsSettings.SectionName);
+        services.AddSettingsPersistence<RetroSettingsChangedEvent>(RetroFormatsSettings.SectionName, (e, s) =>
+        {
+            s["CiaModel"] = e.CiaModel;
+            s["ClockSpeed"] = e.ClockSpeed;
+            s["ClockSpeedOption"] = e.ClockSpeedOption;
+            s["SidModel"] = e.SidModel;
+            s["SidModelOption"] = e.SidModelOption;
+            s["FilterEnabled"] = e.FilterEnabled;
+            s["DigiBoostEnabled"] = e.DigiBoostEnabled;
+            s["Mixer"] = e.Mixer;
+            s["StereoSeparation"] = e.StereoSeparation;
+            s["HvscPath"] = e.HvscPath;
+            s["StilEnabled"] = e.StilEnabled;
+            s["BugListEnabled"] = e.BugListEnabled;
+            s["SongLengthEnabled"] = e.SongLengthEnabled;
+            s["MinSubsongDurationSeconds"] = e.MinSubsongDurationSeconds;
+        });
+
+        services.AddSingleton<RetroSettingsEditorViewModel>(sp =>
+            new RetroSettingsEditorViewModel(
+                sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<RetroFormatsSettings>()));
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<RetroSettingsEditorViewModel>());
+    }
+}

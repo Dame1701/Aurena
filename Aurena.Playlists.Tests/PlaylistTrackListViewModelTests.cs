@@ -1,7 +1,7 @@
 using Aurena.Core;
 using Aurena.Core.TypedIds;
 using Aurena.Playlists.Events;
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
 using Aurena.Playlists.TrackList;
 using Aurena.Testing;
 using NSubstitute;

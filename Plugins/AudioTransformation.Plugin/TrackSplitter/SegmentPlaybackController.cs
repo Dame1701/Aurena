@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using AudioTransformation.Plugin.TrackSplitter.Services;
 using Avalonia.Threading;
 using ReactiveUI;
 

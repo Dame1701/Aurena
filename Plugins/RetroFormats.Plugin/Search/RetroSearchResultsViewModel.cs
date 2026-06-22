@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using DynamicData;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
+using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Library;
 
 namespace RetroFormats.Plugin.Search;

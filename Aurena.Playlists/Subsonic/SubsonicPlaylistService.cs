@@ -8,8 +8,8 @@ using Aurena.Core.Subsonic;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.Playlists.Events;
-using Aurena.Playlists.Models;
-using Aurena.Playlists.Repository;
+using Aurena.Playlists.Data.Models;
+using Aurena.Playlists.Data.Repository;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Aurena.Playlists.Subsonic;

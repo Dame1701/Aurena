@@ -1,7 +1,7 @@
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using Aurena.Playlists.Editor;
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
 using NSubstitute;
 
 namespace Aurena.Playlists.Tests;

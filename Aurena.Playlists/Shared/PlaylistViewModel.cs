@@ -8,13 +8,13 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Playlists.Editor;
 using Aurena.Playlists.Events;
-using Aurena.Playlists.Models;
+using Aurena.Playlists.Data.Models;
 using Aurena.Playlists.Services;
 using Aurena.UI.Icons;
 using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
 
-namespace Aurena.Playlists;
+namespace Aurena.Playlists.Shared;
 
 public class PlaylistViewModel : ReactiveObject
 {

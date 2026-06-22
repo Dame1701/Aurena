@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Playlists.Shared;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using ReactiveUI.Avalonia;
 
-namespace Aurena.Playlists;
+namespace Aurena.Playlists.MainView;
 
 public partial class PlaylistsView : ReactiveUserControl<PlaylistsViewModel>
 {

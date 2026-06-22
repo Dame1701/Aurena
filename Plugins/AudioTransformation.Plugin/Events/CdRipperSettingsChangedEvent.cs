@@ -2,7 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using AudioTransformation.Plugin.CdRipper.Settings;
+using AudioTransformation.Plugin.CdRipper;
 using Aurena.Core.Events;
 
 namespace AudioTransformation.Plugin.Events;
