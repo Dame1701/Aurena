@@ -1,6 +1,6 @@
 using Aurena.Core.Models;
-using Aurena.Infrastructure;
-using Aurena.Infrastructure.Repository;
+using Aurena.Data;
+using Aurena.Data.Repository;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 

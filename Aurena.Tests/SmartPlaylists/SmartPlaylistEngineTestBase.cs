@@ -1,8 +1,8 @@
 using Aurena.Core.Models;
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
-using Aurena.Infrastructure;
-using Aurena.Infrastructure.SmartPlaylists;
+using Aurena.Data;
+using Aurena.Data.SmartPlaylists;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
