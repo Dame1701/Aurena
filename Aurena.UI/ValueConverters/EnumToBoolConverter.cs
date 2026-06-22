@@ -19,16 +19,12 @@ internal abstract class EnumToBoolConverter<TEnum> : IValueConverter where TEnum
         return false;
     }
 
+    // Display-only: the enum is selected through a command, never written back from the toggle, so two
+    // mutually-exclusive toggles can never both read as checked. A two-way binding here was the source of
+    // that race (one toggle's write-back failing to un-check the other), so the binding is one-way and
+    // this never runs.
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is true && parameter is TEnum)
-        {
-            return parameter;
-        }
-
-        // Unchecking a toggle reverts to the enum's default (zero) member — e.g. turning off the
-        // Shuffle or Repeat toggle returns playback to Normal. Returning Unset here would write
-        // nothing back, leaving the source stuck on the previously-checked member.
-        return default(TEnum);
+        throw new NotSupportedException($"{nameof(EnumToBoolConverter<TEnum>)} is a one-way (display-only) converter.");
     }
 }
