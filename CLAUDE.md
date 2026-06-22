@@ -29,3 +29,11 @@ C#/.NET app: host + plugins sharing one DI container, EF Core per-plugin context
 - Repository write methods **stage only**; the caller that owns the scope commits once via `IUnitOfWork<TContext>`.
 
 > Fuller rationale and worked examples live in the `writing-clean-code` skill (local sessions only).
+
+## Project context & decisions
+
+Durable design decisions, deferrals, constraints, and status that aren't derivable from the code live in
+`.claude/memory/` (indexed by `.claude/memory/MEMORY.md`) — read it for the *why* behind deferred work
+(library export, playlist delta-save, SID seek snapshots), the platform-support and macOS-bundling status,
+the planned node-based workflow-system V2, the vendored-NostalgicPlayer constraint, and the refactoring
+backlog. Project-scoped Claude skills live in `.claude/skills/`.
