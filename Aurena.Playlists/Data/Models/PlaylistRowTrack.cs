@@ -28,10 +28,11 @@ public sealed class PlaylistRowTrack : IDescribedTrack
     public int DiscNumber => 0;
     public TimeSpan Duration => TimeSpan.FromTicks(_row.DurationTicks);
 
-    // Captured at add time for a row created this session (PlaylistTrack.Describing); empty for a row
-    // loaded from the database or produced by a smart-playlist query. AudioPlayService resolves an empty
-    // path on demand at the load/preroll boundary, so a playlist need not resolve its tracks up front.
-    public string FilePath { get; set; } = string.Empty;
+    // Always empty: a playlist row never carries its own path. An album track's in-memory path is
+    // pool-relative and this row has no MediaPoolId to resolve it, so AudioPlayService resolves the path
+    // on demand through the owning source at the load/preroll boundary — a playlist resolves no paths up
+    // front. Kept as a member to satisfy ITrack; the empty value is what signals "resolve me".
+    public string FilePath => string.Empty;
 
     public int SubsongIndex => 0;
 
