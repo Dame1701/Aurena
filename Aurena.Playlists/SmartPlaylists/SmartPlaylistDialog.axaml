@@ -1,5 +1,5 @@
 <common:WindowDialog
-    Height="860"
+    Height="1000"
     SizeToContent="Manual"
     Title="Smart Playlist"
     Width="720"
@@ -43,9 +43,10 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <!--  Rules / Sorting fill and scroll, sharing the space equally; min heights keep their chrome on screen  -->
-            <RowDefinition Height="*" MinHeight="120" />
-            <RowDefinition Height="*" MinHeight="120" />
+            <!--  Rules / Sorting fill and scroll; min heights guarantee ~3 rule rows and ~2 sort rows
+                  on top of each section's title + footer chrome, and the 3:2 weights keep Rules larger  -->
+            <RowDefinition Height="3*" MinHeight="240" />
+            <RowDefinition Height="2*" MinHeight="180" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -324,7 +325,7 @@
                     </StackPanel>
                     <Button
                         Command="{CompiledBinding TestCommand}"
-                        Content="Preview"
+                        Content="{CompiledBinding PreviewButtonText}"
                         Grid.Column="1" />
                 </Grid>
             </StackPanel>

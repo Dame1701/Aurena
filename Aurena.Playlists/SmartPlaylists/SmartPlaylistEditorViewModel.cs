@@ -47,7 +47,7 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
 
         AddRuleCommand = ReactiveCommand.Create(AddRule);
         AddSortCommand = ReactiveCommand.Create(AddSort);
-        TestCommand = ReactiveCommand.CreateFromTask(TestAsync);
+        TestCommand = ReactiveCommand.CreateFromTask(PreviewOrClearAsync);
         SaveCommand = ReactiveCommand.Create(Save);
         CancelCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke());
 
@@ -125,8 +125,18 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
     public string? MatchCountText
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(PreviewButtonText));
+        }
     }
+
+    // Results are showing once a preview has run; the button then offers to clear them.
+    private bool HasPreview => !string.IsNullOrEmpty(MatchCountText);
+
+    // The preview/clear toggle's caption, flipped by MatchCountText changing.
+    public string PreviewButtonText => HasPreview ? "Clear" : "Preview";
 
     public string? ValidationError
     {
@@ -221,6 +231,19 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
     private void RemoveSort(SortRowViewModel row)
     {
         Sorts.Remove(row);
+    }
+
+    // The Preview button toggles: run the query when no results are shown, clear them when they are.
+    private async Task PreviewOrClearAsync()
+    {
+        if (HasPreview)
+        {
+            MatchCountText = null;
+            PreviewRows.Clear();
+            return;
+        }
+
+        await TestAsync();
     }
 
     private async Task TestAsync()
