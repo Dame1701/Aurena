@@ -74,7 +74,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         NewSmartPlaylistCommand = ReactiveCommand.CreateFromTask(NewSmartPlaylistAsync);
-        CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
+        // Built-in (system-generated) playlists are re-seeded on every launch, so duplicating one is
+        // pointless — gate the command so the button disables for them.
+        var canCopy = this.WhenAnyValue(x => x.SelectedPlaylist).Select(p => p is { IsBuiltIn: false });
+        CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist, canCopy);
         // Built-in (system-generated) playlists are re-seeded on every launch, so deleting one is
         // pointless — it reappears next start. Gate the command so they can't be removed.
         var canRemove = this.WhenAnyValue(x => x.SelectedPlaylist).Select(p => p is { IsBuiltIn: false });
@@ -533,8 +536,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         var source = SelectedPlaylist.Playlist;
 
-        // A smart playlist (including a built-in) copies its query; a manual playlist copies its tracks.
-        // Either way the copy is a fresh, editable, non-built-in playlist.
+        // A (user) smart playlist copies its query; a manual playlist copies its tracks. Either way the
+        // copy is a fresh, editable, non-built-in playlist. Built-ins are gated out of the command.
         var copy = new Playlist($"{source.Name} (copy)") { DefinitionJson = source.DefinitionJson };
         if (!source.IsSmart)
         {

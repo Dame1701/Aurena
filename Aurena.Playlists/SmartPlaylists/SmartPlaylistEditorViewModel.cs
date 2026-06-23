@@ -51,6 +51,24 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
         SaveCommand = ReactiveCommand.Create(Save);
         CancelCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke());
 
+        // The match-all/any choice only matters with two or more rules; below that there is nothing
+        // to combine, so the dropdown hides and the mode falls back to "match all".
+        Rules.CollectionChanged += (_, _) =>
+        {
+            if (Rules.Count <= 1)
+            {
+                MatchModeIndex = 0;
+            }
+
+            // A smart playlist must keep at least one rule, so the sole remaining rule can't be removed.
+            foreach (var rule in Rules)
+            {
+                rule.CanRemove = Rules.Count > 1;
+            }
+
+            this.RaisePropertyChanged(nameof(ShowMatchMode));
+        };
+
         SelectedLimit = Limits[1];
     }
 
@@ -94,6 +112,9 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    // Only shown with more than one rule — a single rule has no combinator to pick.
+    public bool ShowMatchMode => Rules.Count > 1;
 
     public LimitOption SelectedLimit
     {
@@ -140,7 +161,6 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
             return;
         }
 
-        MatchModeIndex = definition.Root.Operator == LogicalOperator.Or ? 1 : 0;
         foreach (var node in definition.Root.Children.OfType<Rule>())
         {
             var row = NewRuleRow();
@@ -152,6 +172,10 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
         {
             AddRule();
         }
+
+        // Applied after the rules are loaded: adding them resets the mode to "match all" while the
+        // count is ≤ 1, so set the persisted mode last to preserve it for multi-rule definitions.
+        MatchModeIndex = definition.Root.Operator == LogicalOperator.Or ? 1 : 0;
 
         foreach (var sort in definition.Sorts)
         {

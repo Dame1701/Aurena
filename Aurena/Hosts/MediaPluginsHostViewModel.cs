@@ -297,8 +297,6 @@ public class MediaPluginsHostViewModel : ReactiveObject
             _appMode = isJukebox ? AppMode.Jukebox : AppMode.Player;
             _messageBus.Publish(new AppModeChangedEvent(_appMode));
         }
-
-        _messageBus.Publish(new SelectedPluginChangedEvent(mediaPlugin.PluginName));
     }
 
     private ObservableCollection<MediaPluginViewModel> SetupPlugins(List<MediaPluginViewModel> plugins,
@@ -347,6 +345,8 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     private void SelectPlugin(MediaPluginViewModel? selectedPlugin)
     {
+        var changed = !ReferenceEquals(SelectedMediaPlugin, selectedPlugin);
+
         SelectedMediaPlugin = selectedPlugin;
         if (selectedPlugin is not null)
         {
@@ -367,6 +367,15 @@ public class MediaPluginsHostViewModel : ReactiveObject
             {
                 plugin.IsSelected = false;
             }
+        }
+
+        // Announce a real change in the front tab from the single choke point all paths funnel through —
+        // user tab clicks *and* programmatic switches (opening a collection in another tab, transport
+        // "back to album", remote browse). Keeps tab trackers (last-tab persistence, the editors'
+        // active-tab gate that drives auto-open) in sync, not just on manual clicks.
+        if (changed && selectedPlugin is not null)
+        {
+            _messageBus.Publish(new SelectedPluginChangedEvent(selectedPlugin.PluginName));
         }
     }
 }

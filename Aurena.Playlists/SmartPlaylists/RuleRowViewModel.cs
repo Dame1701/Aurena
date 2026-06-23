@@ -42,6 +42,14 @@ internal sealed class RuleRowViewModel : ReactiveObject
 
     public ICommand RemoveCommand { get; }
 
+    // False for the sole remaining rule — a smart playlist must keep at least one. Set by the editor
+    // as rules are added and removed.
+    public bool CanRemove
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
+
     public PropertyDescriptor SelectedProperty
     {
         get => _selectedProperty;
