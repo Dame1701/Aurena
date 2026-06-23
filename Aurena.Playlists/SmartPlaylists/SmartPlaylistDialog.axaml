@@ -243,38 +243,65 @@
                 </Grid>
             </common:SectionPanel>
 
-            <!--  Results — match count + preview, shown after a test  -->
-            <StackPanel IsVisible="{CompiledBinding MatchCountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Spacing="6">
-                <TextBlock FontWeight="SemiBold" Text="{CompiledBinding MatchCountText}" />
-                <Border
-                    BorderBrush="{DynamicResource AurenaWindowDialogBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="6"
-                    MaxHeight="170">
-                    <ScrollViewer>
-                        <ItemsControl ItemsSource="{CompiledBinding PreviewRows}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="core:SmartPreviewRow">
-                                    <Grid ColumnDefinitions="*,*,*" Margin="8,4">
-                                        <TextBlock
-                                            Grid.Column="0"
-                                            Text="{CompiledBinding Name}"
-                                            TextTrimming="CharacterEllipsis" />
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            Text="{CompiledBinding ArtistName}"
-                                            TextTrimming="CharacterEllipsis" />
-                                        <TextBlock
-                                            Grid.Column="2"
-                                            Text="{CompiledBinding AlbumName}"
-                                            TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Border>
-            </StackPanel>
+            <!--  Preview — match count + Preview button share a row; results list below  -->
+            <common:SectionPanel IsExpandable="False" Title="Preview">
+                <StackPanel Spacing="8">
+                    <ListBox
+                        IsVisible="{CompiledBinding MatchCountText,
+                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        ItemsSource="{CompiledBinding PreviewRows}"
+                        MaxHeight="170">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="core:SmartPreviewRow">
+                                <Grid ColumnDefinitions="*,*,*">
+                                    <TextBlock
+                                        Grid.Column="0"
+                                        Text="{CompiledBinding Name}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="{CompiledBinding ArtistName}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Grid.Column="2"
+                                        Text="{CompiledBinding AlbumName}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!--  Match count (left) + Preview button (right) on one row  -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel
+                            Grid.Column="0"
+                            Orientation="Horizontal"
+                            Spacing="10"
+                            VerticalAlignment="Center">
+                            <!--  Match count and empty-state share the slot — exactly one shows  -->
+                            <TextBlock
+                                FontWeight="SemiBold"
+                                Text="{CompiledBinding MatchCountText}"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                                IsVisible="{CompiledBinding MatchCountText,
+                                                            Converter={x:Static StringConverters.IsNullOrEmpty}}"
+                                Text="Run a preview to see matching tracks."
+                                VerticalAlignment="Center" />
+                            <ProgressBar
+                                IsIndeterminate="True"
+                                IsVisible="{CompiledBinding IsTesting}"
+                                VerticalAlignment="Center"
+                                Width="100" />
+                        </StackPanel>
+                        <Button
+                            Command="{CompiledBinding TestCommand}"
+                            Content="Preview"
+                            Grid.Column="1" />
+                    </Grid>
+                </StackPanel>
+            </common:SectionPanel>
 
             <TextBlock
                 Foreground="{DynamicResource AurenaErrorForegroundBrush}"
@@ -285,28 +312,16 @@
         </StackPanel>
 
         <!--  Footer buttons  -->
-        <Grid ColumnDefinitions="Auto,*,Auto" Grid.Row="1">
-            <StackPanel
-                Grid.Column="0"
-                Orientation="Horizontal"
-                Spacing="10">
-                <Button Command="{CompiledBinding TestCommand}" Content="Test" />
-                <ProgressBar
-                    IsIndeterminate="True"
-                    IsVisible="{CompiledBinding IsTesting}"
-                    VerticalAlignment="Center"
-                    Width="100" />
-            </StackPanel>
-            <StackPanel
-                Grid.Column="2"
-                Orientation="Horizontal"
-                Spacing="10">
-                <Button Command="{CompiledBinding CancelCommand}" Content="Cancel" />
-                <Button
-                    Command="{CompiledBinding SaveCommand}"
-                    Content="Save"
-                    IsDefault="True" />
-            </StackPanel>
-        </Grid>
+        <StackPanel
+            Grid.Row="1"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="10">
+            <Button Command="{CompiledBinding CancelCommand}" Content="Cancel" />
+            <Button
+                Command="{CompiledBinding SaveCommand}"
+                Content="Save"
+                IsDefault="True" />
+        </StackPanel>
     </Grid>
 </common:WindowDialog>

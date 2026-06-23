@@ -31,13 +31,20 @@ public class AnimatedHeightContentControl : ContentControl
 
     private double? _animatedHeight; // non-null only while an animation is running
     private bool _animationPending; // a within-content post is queued
+    private bool _constrained; // host offered less height than natural — fill it, let content scroll
     private CancellationTokenSource? _cts;
     private double _displayedHeight; // height last committed to the screen
+    private double _lastNatural = -1; // natural height at the previous measure (-1 = never measured)
     private double _naturalHeight; // most recent unconstrained natural height
 
     public AnimatedHeightContentControl()
     {
         ClipToBounds = true;
+
+        // Stretch the content to whatever height we arrange the presenter at. Without this the
+        // inner ContentPresenter re-expands the content to its natural height even when we give it
+        // a smaller (host-constrained) rect, so a tall list pushes an Auto footer past the clip.
+        VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch;
     }
 
     public bool IsOpen
@@ -48,29 +55,44 @@ public class AnimatedHeightContentControl : ContentControl
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        // Always measure content at infinite height so _naturalHeight is the true
-        // unconstrained size regardless of any active animation clamp.
-        var natural = base.MeasureOverride(new Size(availableSize.Width, double.PositiveInfinity));
-        _naturalHeight = natural.Height;
+        _constrained = false;
 
-        // While an animation runs, honour its transient clamp.
+        // First measure at infinite height so _naturalHeight is the true unconstrained size —
+        // this drives the within-content growth animation regardless of the host's constraint.
+        var natural = base.MeasureOverride(new Size(availableSize.Width, double.PositiveInfinity));
+        var previousNatural = _lastNatural;
+        _naturalHeight = natural.Height;
+        _lastNatural = natural.Height;
+
+        // Decide the height to report to the host.
+        double reported;
+
         if (_animatedHeight.HasValue)
         {
+            // Animating: honour the transient clamp. Leave the content measured at its natural
+            // height (above) so it isn't squished as the clip slides — ArrangeOverride lays it
+            // out full-height and ClipToBounds hides the overflow.
             return natural.WithHeight(_animatedHeight.Value);
         }
 
-        // Closed steady state: report zero. (ClipToBounds hides the content.)
         if (!IsOpen)
         {
-            return natural.WithHeight(0);
+            reported = 0;
         }
-
-        // Open and idle: detect height changes that originate inside the current content
-        // (e.g. CBR ↔ VBR toggling IsVisible on rows) and animate to the new natural height.
-        // Only after the initial load when we have a meaningful displayed height.
-        if (!_animationPending && IsLoaded &&
-            _displayedHeight > 1 && Math.Abs(_naturalHeight - _displayedHeight) > 1)
+        else if (!double.IsInfinity(availableSize.Height) && _naturalHeight > availableSize.Height)
         {
+            // Host offers less than our content wants (e.g. a * grid row of a shrinking window).
+            // Fill exactly what's offered; the shortfall must not be mistaken for within-content
+            // growth to animate, so skip the detection below.
+            _constrained = true;
+            reported = availableSize.Height;
+        }
+        else if (!_animationPending && IsLoaded && _displayedHeight > 1 &&
+                 previousNatural >= 0 && Math.Abs(_naturalHeight - previousNatural) > 1)
+        {
+            // Open, fits, and the content's own natural height changed between measures (e.g.
+            // CBR ↔ VBR toggling rows): animate to it. Compared against the *previous natural*,
+            // never the displayed height, so a constraining host never re-triggers this forever.
             _animationPending = true;
             var startH = _displayedHeight;
             _animatedHeight = startH; // pin layout at current height; no visual flash
@@ -90,26 +112,41 @@ public class AnimatedHeightContentControl : ContentControl
 
             return natural.WithHeight(startH);
         }
+        else
+        {
+            reported = _naturalHeight;
+        }
 
-        return natural;
+        // Re-measure the content at the height we're about to report. The infinite measure above
+        // left a tall * child (e.g. a list) sized for natural height, which would overflow and
+        // push an Auto footer past the clip. Measuring at the real height makes the * child shrink
+        // (and scroll) while the Auto footer keeps its height — so the footer stays on-screen.
+        base.MeasureOverride(new Size(availableSize.Width, reported));
+        return natural.WithHeight(reported);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
         // Track what height is actually being shown so within-content detection has a
-        // reliable baseline.  Only update while not animating (during animation finalSize
-        // is the clamped value, not the natural height we want to animate toward).
-        if (!_animatedHeight.HasValue)
+        // reliable baseline.  Skip while animating (finalSize is the transient clamp) and
+        // while constrained (finalSize is the clamped fit, not our natural height — recording
+        // it would make a later return to a roomy host look like content growth and animate).
+        if (!_animatedHeight.HasValue && !_constrained)
         {
             _displayedHeight = finalSize.Height;
         }
 
-        // Arrange the content presenter at its full natural height so controls are not
-        // squished during the animation — ClipToBounds handles hiding the overflow.
         if (Presenter is { } p)
         {
-            var naturalHeight = Math.Max(p.DesiredSize.Height, finalSize.Height);
-            p.Arrange(new Rect(0, 0, finalSize.Width, naturalHeight));
+            // While animating, arrange the content at its full natural height so controls are
+            // not squished as the clip height slides — ClipToBounds hides the overflow.  When
+            // idle, arrange at the final size so a host that constrains us lays the content out
+            // within the available height (Auto footer stays visible, * list scrolls) instead
+            // of overflowing past the bottom edge.
+            var height = _animatedHeight.HasValue
+                ? Math.Max(p.DesiredSize.Height, finalSize.Height)
+                : finalSize.Height;
+            p.Arrange(new Rect(0, 0, finalSize.Width, height));
             return finalSize;
         }
 

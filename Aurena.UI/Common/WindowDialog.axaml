@@ -4,7 +4,7 @@
     Padding="0"
     SizeToContent="Height"
     TransparencyLevelHint="Transparent"
-    WindowDecorations="BorderOnly"
+    WindowDecorations="None"
     WindowStartupLocation="CenterOwner"
     x:Class="Aurena.UI.Common.WindowDialog"
     xmlns="https://github.com/avaloniaui"
