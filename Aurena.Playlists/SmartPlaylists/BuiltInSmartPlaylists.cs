@@ -16,6 +16,14 @@ namespace Aurena.Playlists.SmartPlaylists;
 // sessions.
 internal sealed class BuiltInSmartPlaylists
 {
+    // The stable ids of every built-in, derived once. Used to recognise a built-in by id even when its
+    // transient IsBuiltIn flag was lost — a built-in that was once persisted (e.g. an older build saved
+    // one) comes back from the database as an ordinary row, and matching on id re-establishes that it is
+    // system-generated so it can't be renamed or deleted.
+    private HashSet<PlaylistId>? _ids;
+
+    public bool IsBuiltIn(PlaylistId id) => (_ids ??= CreateAll().Select(p => p.Id).ToHashSet()).Contains(id);
+
     // Fresh instances each call: materialisation mutates PlaylistTracks, so built-ins must not share state.
     public IReadOnlyList<Playlist> CreateAll()
     {

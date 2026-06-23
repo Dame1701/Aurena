@@ -45,6 +45,11 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
 
+    // The media tab currently in front, tracked off SelectedPluginChangedEvent. When it's the Playlists
+    // tab, changing the selection — or the tab itself becoming active — opens the selected playlist in
+    // the tab automatically. A BehaviorSubject so the auto-open pipeline sees the latest tab on subscribe.
+    private readonly BehaviorSubject<string?> _activePluginName = new(null);
+
     private PlaylistViewModel? _selectedPlaylist;
 
     public PlaylistsEditorViewModel(
@@ -70,7 +75,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         NewSmartPlaylistCommand = ReactiveCommand.CreateFromTask(NewSmartPlaylistAsync);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
-        RemovePlaylistCommand = ReactiveCommand.CreateFromTask(RemovePlaylistAsync);
+        // Built-in (system-generated) playlists are re-seeded on every launch, so deleting one is
+        // pointless — it reappears next start. Gate the command so they can't be removed.
+        var canRemove = this.WhenAnyValue(x => x.SelectedPlaylist).Select(p => p is { IsBuiltIn: false });
+        RemovePlaylistCommand = ReactiveCommand.CreateFromTask(RemovePlaylistAsync, canRemove);
         ToggleAiPanelCommand = ReactiveCommand.Create(ToggleAiPanel);
 
         var canEditSmart = this.WhenAnyValue(x => x.SelectedPlaylist)
@@ -79,6 +87,9 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         var isSmartSelected = this.WhenAnyValue(x => x.SelectedPlaylist).Select(p => p?.IsSmart ?? false);
         ConvertToStaticPlaylistCommand = ReactiveCommand.Create(ConvertToStaticPlaylist, isSmartSelected);
+
+        var hasSelection = this.WhenAnyValue(x => x.SelectedPlaylist).Select(p => p is not null);
+        OpenInPlaylistsTabCommand = ReactiveCommand.CreateFromTask(OpenInPlaylistsTabAsync, hasSelection);
 
         var canGenerate = this.WhenAnyValue(
             x => x.AiPrompt,
@@ -91,6 +102,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
+        _messageBus.Subscribe<SelectedPluginChangedEvent>(e => _activePluginName.OnNext(e.PluginName));
 
         // Drive the bottom track list off selection changes and explicit reloads (PlaylistUpdated).
         // Switch() cancels the in-flight load when a newer one arrives, so a slow resolve can't write
@@ -110,6 +122,25 @@ public class PlaylistsEditorViewModel : EditorViewModel
                         _logger.LogError(ex, "Failed to load tracks for the selected playlist");
                     }
 
+                    return Observable.Empty<Unit>();
+                }))
+            .Switch()
+            .Subscribe();
+
+        // Keep the Playlists tab in step with the editor's selection when that tab is the one in front —
+        // matching the explicit "Open in Playlists Tab" button. CombineLatest fires on either input, so it
+        // covers both directions: picking a different playlist while the tab is showing, and the tab
+        // becoming active (on launch or a tab switch), which re-opens the already-selected playlist.
+        // DistinctUntilChanged collapses a repeated tab broadcast so the same tab isn't re-opened twice.
+        this.WhenAnyValue(x => x.SelectedPlaylist)
+            .CombineLatest(_activePluginName.DistinctUntilChanged(), (playlist, activePlugin) => (playlist, activePlugin))
+            .ObserveOn(uiScheduler)
+            .Where(x => x.playlist is not null && x.activePlugin == x.playlist.Playlist.SourcePluginName)
+            .Select(x => Observable
+                .FromAsync(() => OpenPlaylistInTabAsync(x.playlist!))
+                .Catch((Exception ex) =>
+                {
+                    _logger.LogError(ex, "Failed to open the selected playlist in the Playlists tab");
                     return Observable.Empty<Unit>();
                 }))
             .Switch()
@@ -203,6 +234,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     public ICommand ConvertToStaticPlaylistCommand { get; }
 
+    public ICommand OpenInPlaylistsTabCommand { get; }
+
     public ICommand CopyPlaylistCommand { get; }
 
     public ICommand RemovePlaylistCommand { get; }
@@ -216,6 +249,11 @@ public class PlaylistsEditorViewModel : EditorViewModel
     public override Task InitialiseAsync()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
+
+        // Ask the host which tab is in front: at launch the SelectedPluginChangedEvent may have been
+        // published before this editor subscribed (or not at all for the default tab), so without this
+        // the auto-open wouldn't know the Playlists tab is already showing.
+        _messageBus.Publish(new SelectedPluginRequestedEvent());
         return Task.CompletedTask;
     }
 
@@ -464,6 +502,26 @@ public class PlaylistsEditorViewModel : EditorViewModel
             .ToList());
 
         _messageBus.Publish(new AddPlaylistEvent(copy));
+    }
+
+    // Opens the selected playlist in the Playlists media tab so the user can view it alongside the
+    // editor. Unlike the in-grid open (PlaylistViewModel), the Playlists tab may not be the selected
+    // media tab here, so the owning plugin is named explicitly for the host to switch to it first.
+    private async Task OpenInPlaylistsTabAsync()
+    {
+        if (SelectedPlaylist is { } selected)
+        {
+            await OpenPlaylistInTabAsync(selected);
+        }
+    }
+
+    private async Task OpenPlaylistInTabAsync(PlaylistViewModel playlist)
+    {
+        // Re-run a smart playlist's query so the opened tab reflects the current library; a no-op for
+        // manual playlists.
+        await _refresher.RefreshAsync(playlist.Playlist);
+
+        _messageBus.Publish(new OpenCollectionEvent(playlist.Playlist, PluginName: playlist.Playlist.SourcePluginName));
     }
 
     private void CopyPlaylist()

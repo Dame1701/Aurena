@@ -191,6 +191,14 @@
         <Setter Property="MinHeight" Value="53" />
     </Style>
 
+    <!--  ── Button-bar group gap ────────────────────────────────────────────────  -->
+    <!--  Adds a small fixed gap to the left of an icon button so that groups of buttons sharing one
+          evenly-spaced toolbar/StackPanel read as distinct clusters. Apply Classes="ButtonBarGap" to
+          the first button of the group that should sit apart from the one before it.  -->
+    <Style Selector="Button.ButtonBarGap">
+        <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+
     <!--  ── Global ComboBox item highlight ──────────────────────────────────────  -->
     <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AurenaListBoxHoverBrush}" />
