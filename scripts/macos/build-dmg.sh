@@ -22,8 +22,12 @@
 #     then this script signs the Mach-O/framework correctly but the full-bundle seal + notarize
 #     steps are best-effort. See docs/multi-platform-bundling.md "macOS signing".
 #
+# The DMG window is styled (background, icon layout, volume icon) via create-dmg
+# (`brew install create-dmg`), which drives Finder and so needs a GUI session — set STYLED=0 on a
+# headless runner to fall back to a plain hdiutil image. Re-tune the layout with dmg-arrange.sh.
+#
 # Env: CODESIGN_IDENTITY, NOTARY_PROFILE, CONFIGURATION (Release), PUBLISH_READY_TO_RUN (true),
-#      GST_FRAMEWORK (path; auto-fetched if absent).
+#      GST_FRAMEWORK (path; auto-fetched if absent), STYLED (1), BACKGROUND (path to @2x png).
 
 set -euo pipefail
 
@@ -115,17 +119,62 @@ fi
 
 # --- 5. Build the DMG -----------------------------------------------------------------------------
 DMG="$DIST/${APP_NAME}-${VERSION}-arm64.dmg"
-log "Building DMG…"
-STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
+VOLICON="$REPO_ROOT/Aurena/Assets/Aurena.icns"
+BACKGROUND="${BACKGROUND:-$REPO_ROOT/Aurena/macOS/aurena-dmg-background@2x.png}"
+README_SRC="$REPO_ROOT/Aurena/macOS/DMG-ReadMe.txt"
+README_NAME="Read Me - First Launch.txt"
+
+# Stage what should land in the window: the app + (ad-hoc only) the first-launch note. The styled
+# path lets create-dmg add the Applications drop-link; the plain path adds a symlink itself.
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+STAGE="$WORK/stage"
+mkdir -p "$STAGE"
 ditto "$APP" "$STAGE/$APP_NAME.app"
-ln -s /Applications "$STAGE/Applications"      # drag-to-install affordance
 # Ad-hoc builds need the quarantine workaround — ship the instructions in the DMG. A notarized
 # build opens cleanly, so the Read Me would only confuse; include it only when unsigned.
-[[ -z "$IDENTITY" && -f "$REPO_ROOT/Aurena/macOS/DMG-ReadMe.txt" ]] \
-    && cp "$REPO_ROOT/Aurena/macOS/DMG-ReadMe.txt" "$STAGE/Read Me - First Launch.txt"
+[[ -z "$IDENTITY" && -f "$README_SRC" ]] && cp "$README_SRC" "$STAGE/$README_NAME"
 rm -f "$DMG"
-hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+
+if [[ "${STYLED:-1}" != "0" ]]; then
+    command -v create-dmg >/dev/null || die "create-dmg not found — brew install create-dmg (or STYLED=0 for a plain image)."
+    log "Building styled DMG…"
+
+    # Window/icon layout captured from a hand-arranged window via dmg-arrange.sh — re-capture and
+    # update these if the background art changes.
+    WIN_W=987; WIN_H=458; ICON=128
+    APP_X=92;     APP_Y=269
+    APPS_X=508;   APPS_Y=268
+    README_X=848; README_Y=268
+
+    # Tag the @2x background 144 dpi so Finder draws it at point (window) size, retina-crisp,
+    # instead of full 1974x916. Work on a copy so the committed asset is left untouched.
+    BG_TAGGED=""
+    if [[ -f "$BACKGROUND" ]]; then
+        BG_TAGGED="$WORK/background.png"
+        cp "$BACKGROUND" "$BG_TAGGED"
+        sips -s dpiHeight 144 -s dpiWidth 144 "$BG_TAGGED" >/dev/null
+    fi
+
+    args=(
+        --volname "$APP_NAME"
+        --window-pos 200 120
+        --window-size "$WIN_W" "$WIN_H"
+        --icon-size "$ICON"
+        --icon "$APP_NAME.app" "$APP_X" "$APP_Y"
+        --app-drop-link "$APPS_X" "$APPS_Y"
+        --hide-extension "$APP_NAME.app"
+    )
+    [[ -f "$VOLICON" ]]            && args+=(--volicon "$VOLICON")
+    [[ -n "$BG_TAGGED" ]]         && args+=(--background "$BG_TAGGED")
+    [[ -f "$STAGE/$README_NAME" ]] && args+=(--icon "$README_NAME" "$README_X" "$README_Y")
+
+    create-dmg "${args[@]}" "$DMG" "$STAGE"
+else
+    log "Building plain DMG (STYLED=0)…"
+    ln -s /Applications "$STAGE/Applications"      # drag-to-install affordance
+    hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+fi
 [[ -n "$IDENTITY" ]] && sign "$DMG"
 
 # --- 6. Notarize + staple (gated on credentials) --------------------------------------------------
