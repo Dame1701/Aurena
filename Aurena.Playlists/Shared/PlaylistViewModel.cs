@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -30,7 +31,11 @@ public class PlaylistViewModel : ReactiveObject
 
         _playlist = playlist;
         PlaylistSelectedCommand = ReactiveCommand.CreateFromTask(PlaylistSelectedAsync);
-        BeginRenameCommand = ReactiveCommand.Create(BeginRename);
+
+        // Built-in (system-generated) playlists are re-seeded on every launch, so renaming one doesn't
+        // stick — block the double-click rename for them. Delete is gated the same way in the editor.
+        var canRename = this.WhenAnyValue(x => x.IsBuiltIn).Select(b => !b);
+        BeginRenameCommand = ReactiveCommand.Create(BeginRename, canRename);
         CommitRenameCommand = ReactiveCommand.Create(CommitRename);
         CancelRenameCommand = ReactiveCommand.Create(CancelRename);
     }

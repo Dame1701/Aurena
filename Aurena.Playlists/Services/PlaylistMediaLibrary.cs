@@ -381,6 +381,11 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     // yields an empty list rather than breaking the load.
     private async Task MaterializeSmartPlaylistAsync(Playlist playlist)
     {
+        // Every load/refresh path funnels through here, so this is the one place to re-establish the
+        // built-in flag by id — a built-in that was persisted in an older build returns from the database
+        // without it, and the editor would otherwise let the user rename or delete it.
+        playlist.IsBuiltIn = _builtIns.IsBuiltIn(playlist.Id);
+
         var definition = SmartPlaylistSerializer.Deserialize(playlist.DefinitionJson);
         if (definition is null)
         {

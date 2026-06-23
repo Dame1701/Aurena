@@ -97,6 +97,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
         messageBus.Subscribe<OpenCollectionEvent>(OpenCollection);
         messageBus.Subscribe<RequestPluginTabChangeEvent>(RequestPluginTabChange);
         messageBus.Subscribe<NavigateToPlayingCollectionEvent>(NavigateToPlayingCollection);
+        messageBus.Subscribe<SelectedPluginRequestedEvent>(_ => PublishSelectedPlugin());
     }
 
     public MediaPluginViewModel? SelectedMediaPlugin
@@ -332,6 +333,16 @@ public class MediaPluginsHostViewModel : ReactiveObject
         }
 
         return sortedPlugins;
+    }
+
+    // Answers a SelectedPluginRequestedEvent: re-broadcasts the current tab so a late-constructed
+    // subscriber (e.g. an editor restored after this host) can learn which tab is in front.
+    private void PublishSelectedPlugin()
+    {
+        if (SelectedMediaPlugin is { } plugin)
+        {
+            _messageBus.Publish(new SelectedPluginChangedEvent(plugin.PluginName));
+        }
     }
 
     private void SelectPlugin(MediaPluginViewModel? selectedPlugin)

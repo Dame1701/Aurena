@@ -55,7 +55,15 @@ public class EditorsHostViewModel : ReactiveObject
         IsCollapsed = expandedRaw is not null && bool.TryParse(expandedRaw, out var expanded) && !expanded;
 
         AvailableEditors = SetupEditors(editors.ToList(), configuration["Shell:EditorTabOrder"]);
-        SelectEditor(AvailableEditors.FirstOrDefault());
+
+        var lastEditorName = configuration["Shell:LastSelectedEditorTab"];
+        var restoredEditor = !string.IsNullOrEmpty(lastEditorName)
+            ? AvailableEditors.FirstOrDefault(e => e.EditorName == lastEditorName)
+            : null;
+
+        // Restore via SelectEditor (not ChangeSelectedEditor) so reopening the app doesn't re-publish a
+        // selection change — the persisted value is already what we're restoring to.
+        SelectEditor(restoredEditor ?? AvailableEditors.FirstOrDefault());
 
         // Plugins (e.g. an empty library tab) can ask the host to surface a specific editor so
         // the user can act on it — bus handlers run off the UI thread, so marshal the selection.
@@ -98,6 +106,8 @@ public class EditorsHostViewModel : ReactiveObject
         {
             IsCollapsed = false;
         }
+
+        _messageBus.Publish(new SelectedEditorChangedEvent(editor.EditorName));
     }
 
     private void OpenEditorByName(string editorName)

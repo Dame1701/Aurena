@@ -148,6 +148,7 @@ public class SettingsPersistenceService : ISettingsPersistenceService
         });
 
         Register<SelectedPluginChangedEvent>("Shell", (e, s) => s["LastSelectedPluginTab"] = e.PluginName);
+        Register<SelectedEditorChangedEvent>("Shell", (e, s) => s["LastSelectedEditorTab"] = e.EditorName);
         Register<EditorPanelExpandedChangedEvent>("Shell", (e, s) => s["EditorPanelExpanded"] = e.IsExpanded);
 
         foreach (var contributor in contributors)
