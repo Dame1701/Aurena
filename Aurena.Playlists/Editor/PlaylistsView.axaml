@@ -54,7 +54,7 @@
 
         <common:SectionPanel.Footer>
             <StackPanel>
-                <Grid ColumnDefinitions="*,*">
+                <Grid ColumnDefinitions="Auto,*">
                     <StackPanel
                         Grid.Column="0"
                         HorizontalAlignment="Left"

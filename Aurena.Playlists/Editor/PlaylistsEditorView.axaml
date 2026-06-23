@@ -10,7 +10,15 @@
     xmlns:editor="using:Aurena.Playlists.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="*,5,*">
+    <!--  Min row heights keep each panel's fixed chrome (title + the top panel's toolbar) on
+          screen as the window shrinks: the lists give up their space first, and only once a panel
+          is at its minimum does further shrinking overflow.  -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" MinHeight="120" />
+            <RowDefinition Height="5" />
+            <RowDefinition Height="*" MinHeight="70" />
+        </Grid.RowDefinitions>
         <!--  PlaylistsView is a self-contained section panel (title + list + toolbar)  -->
         <editor:PlaylistsView Grid.Row="0" />
         <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" />
