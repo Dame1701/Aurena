@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -75,13 +76,26 @@ internal static class CertificateGenerator
         return new Result(caCertPath, pfxPath);
     }
 
+    // Read the LAN address straight off the network interfaces. Resolving Dns.GetHostName()
+    // via Dns.GetHostEntry throws "nodename nor servname provided or not known" on macOS when
+    // the host isn't in /etc/hosts, and the SAN IP is optional anyway, so never let it fault.
     private static IPAddress? GetLocalIpAddress()
     {
-        return Dns.GetHostEntry(Dns.GetHostName())
-            .AddressList
-            .FirstOrDefault(ip =>
-                ip.AddressFamily == AddressFamily.InterNetwork &&
-                !IPAddress.IsLoopback(ip));
+        return NetworkInterface.GetAllNetworkInterfaces()
+            .Where(ni => ni.OperationalStatus == OperationalStatus.Up &&
+                         ni.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .SelectMany(ni => ni.GetIPProperties().UnicastAddresses)
+            .Select(ua => ua.Address)
+            .FirstOrDefault(ip => ip.AddressFamily == AddressFamily.InterNetwork &&
+                                  !IPAddress.IsLoopback(ip) &&
+                                  !IsLinkLocal(ip));
+    }
+
+    // 169.254.0.0/16 — APIPA link-local; not useful in a certificate SAN.
+    private static bool IsLinkLocal(IPAddress ip)
+    {
+        var bytes = ip.GetAddressBytes();
+        return bytes[0] == 169 && bytes[1] == 254;
     }
 
     internal record Result(string CaCertPath, string ServerPfxPath);

@@ -10,12 +10,26 @@ namespace Aurena.UI.Common;
 
 /// <summary>
 ///     A <see cref="ContentControl" /> that smoothly animates its height when
-///     <see cref="ContentControl.Content" /> changes, or when anything inside the
-///     current content changes its own height (e.g. toggling visible rows).
+///     <see cref="ContentControl.Content" /> changes, when anything inside the
+///     current content changes its own height (e.g. toggling visible rows), or
+///     when <see cref="IsOpen" /> is toggled to expand/collapse the content.
 /// </summary>
+/// <remarks>
+///     Height is always derived from a live measure of the content: while open and
+///     idle the control reports its natural height, so content that grows afterwards
+///     simply reflows — there is no cached height cap to leave stale.  While closed it
+///     reports zero.  Animations only ever clamp height transiently, never permanently.
+/// </remarks>
 public class AnimatedHeightContentControl : ContentControl
 {
-    private double? _animatedHeight; // null = free layout; set = clamp to this value
+    /// <summary>
+    ///     Whether the content is expanded.  Defaults to <c>true</c>.  Toggling this
+    ///     animates the content open (to its natural height) or closed (to zero).
+    /// </summary>
+    public static readonly StyledProperty<bool> IsOpenProperty =
+        AvaloniaProperty.Register<AnimatedHeightContentControl, bool>(nameof(IsOpen), true);
+
+    private double? _animatedHeight; // non-null only while an animation is running
     private bool _animationPending; // a within-content post is queued
     private CancellationTokenSource? _cts;
     private double _displayedHeight; // height last committed to the screen
@@ -26,6 +40,12 @@ public class AnimatedHeightContentControl : ContentControl
         ClipToBounds = true;
     }
 
+    public bool IsOpen
+    {
+        get => GetValue(IsOpenProperty);
+        set => SetValue(IsOpenProperty, value);
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         // Always measure content at infinite height so _naturalHeight is the true
@@ -33,11 +53,22 @@ public class AnimatedHeightContentControl : ContentControl
         var natural = base.MeasureOverride(new Size(availableSize.Width, double.PositiveInfinity));
         _naturalHeight = natural.Height;
 
-        // Detect height changes that originate inside the current content
-        // (e.g. CBR ↔ VBR toggling IsVisible on rows within the settings view).
-        // We only need to do this when we are not already animating or have a post queued,
-        // and only after the initial load when we have a meaningful displayed height.
-        if (!_animatedHeight.HasValue && !_animationPending && IsLoaded &&
+        // While an animation runs, honour its transient clamp.
+        if (_animatedHeight.HasValue)
+        {
+            return natural.WithHeight(_animatedHeight.Value);
+        }
+
+        // Closed steady state: report zero. (ClipToBounds hides the content.)
+        if (!IsOpen)
+        {
+            return natural.WithHeight(0);
+        }
+
+        // Open and idle: detect height changes that originate inside the current content
+        // (e.g. CBR ↔ VBR toggling IsVisible on rows) and animate to the new natural height.
+        // Only after the initial load when we have a meaningful displayed height.
+        if (!_animationPending && IsLoaded &&
             _displayedHeight > 1 && Math.Abs(_naturalHeight - _displayedHeight) > 1)
         {
             _animationPending = true;
@@ -46,9 +77,8 @@ public class AnimatedHeightContentControl : ContentControl
 
             Dispatcher.UIThread.Post(() =>
             {
-                // If a content swap fired between the MeasureOverride detection and now,
-                // OnPropertyChanged will have reset _animationPending to false — bail out
-                // so the content-swap animation takes over cleanly.
+                // If a content swap or open/close fired between detection and now, _animationPending
+                // will have been reset — bail out so that animation takes over cleanly.
                 if (!_animationPending)
                 {
                     return;
@@ -57,11 +87,11 @@ public class AnimatedHeightContentControl : ContentControl
                 _animationPending = false;
                 StartAnimation(startH, _naturalHeight);
             }, DispatcherPriority.Background);
+
+            return natural.WithHeight(startH);
         }
 
-        return _animatedHeight.HasValue
-            ? natural.WithHeight(_animatedHeight.Value)
-            : natural;
+        return natural;
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -90,7 +120,13 @@ public class AnimatedHeightContentControl : ContentControl
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == ContentProperty && IsLoaded && Bounds.Height > 0)
+        if (change.Property == IsOpenProperty)
+        {
+            AnimateOpenState((bool)change.NewValue!);
+            return;
+        }
+
+        if (change.Property == ContentProperty && IsOpen && IsLoaded && Bounds.Height > 0)
         {
             var startHeight = Bounds.Height;
 
@@ -109,6 +145,36 @@ public class AnimatedHeightContentControl : ContentControl
         }
     }
 
+    private void AnimateOpenState(bool open)
+    {
+        // Cancel any queued within-content animation; the open/close takes precedence.
+        _animationPending = false;
+
+        if (!IsLoaded)
+        {
+            // No animation before the first layout — MeasureOverride derives height from IsOpen.
+            _animatedHeight = null;
+            InvalidateMeasure();
+            return;
+        }
+
+        var startHeight = Bounds.Height;
+        if (open)
+        {
+            // Pin at the current height, then start once a measure pass has refreshed
+            // _naturalHeight so we animate toward the real expanded height.
+            _animatedHeight = startHeight;
+            InvalidateMeasure();
+            Dispatcher.UIThread.Post(
+                () => StartAnimation(startHeight, _naturalHeight),
+                DispatcherPriority.Background);
+        }
+        else
+        {
+            StartAnimation(startHeight, 0);
+        }
+    }
+
     private void StartAnimation(double startHeight, double endHeight)
     {
         _cts?.Cancel();
@@ -117,6 +183,8 @@ public class AnimatedHeightContentControl : ContentControl
 
         if (Math.Abs(endHeight - startHeight) < 1)
         {
+            // Nothing to animate — release the clamp; MeasureOverride derives the resting
+            // height from IsOpen (natural when open, zero when closed).
             _animatedHeight = null;
             _displayedHeight = endHeight;
             InvalidateMeasure();
@@ -142,7 +210,8 @@ public class AnimatedHeightContentControl : ContentControl
 
             if (t >= 1.0)
             {
-                // Normal completion — release the clamp and let layout settle naturally.
+                // Normal completion — release the clamp and let MeasureOverride settle to the
+                // resting height for the current IsOpen state.
                 timer.Stop();
                 _animatedHeight = null;
                 _displayedHeight = endHeight;

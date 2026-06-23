@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using Aurena.Core;
 using Aurena.Core.Configuration;
@@ -135,16 +136,22 @@ public sealed class RemoteApiService : IHostedService
         var builder = WebApplication.CreateBuilder();
         builder.Services.Configure<KestrelServerOptions>(options =>
         {
+            // Bind IPv4 (0.0.0.0) explicitly rather than ListenAnyIP, which listens on IPv6 `::`
+            // in dual-stack mode. On macOS, accepting an IPv4 connection on a dual-stack socket
+            // yields an IPv4-mapped peer address whose sockaddr size trips a runtime bug
+            // (IPEndPoint.Create throws "invalid size" inside the accept completion callback, on a
+            // threadpool thread below Kestrel — uncatchable, so it aborts the process). Loopback is
+            // unaffected; a phone connecting over IPv4 hit it. Remote control is LAN-only (IPv4).
             if (_settings.HttpsEnabled
                 && !string.IsNullOrWhiteSpace(_settings.CertificatePath)
                 && File.Exists(_settings.CertificatePath))
             {
-                options.ListenAnyIP(port, listenOptions =>
+                options.Listen(IPAddress.Any, port, listenOptions =>
                     listenOptions.UseHttps(_settings.CertificatePath, _settings.CertificatePassword));
             }
             else
             {
-                options.ListenAnyIP(port);
+                options.Listen(IPAddress.Any, port);
             }
         });
         builder.Logging.ClearProviders();
