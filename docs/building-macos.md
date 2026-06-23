@@ -10,6 +10,9 @@ app so users need **no `brew install`** step. For the strategy and design behind
 - The **.NET SDK** (version per `global.json` / the repo's target framework).
 - Xcode Command Line Tools (`xcode-select --install`) — provides `codesign`, `hdiutil`, `lipo`,
   `pkgutil`, `ditto`.
+- **`create-dmg`** (`brew install create-dmg`) — styles the DMG window. Only needed for the default
+  styled build; set `STYLED=0` to fall back to a plain image without it (e.g. on headless CI, where
+  create-dmg's Finder scripting can't run).
 - ~1 GB free disk for the GStreamer download + cache + publish output.
 - No Apple Developer ID is required for a local build (it ad-hoc signs). See
   [Signing & notarization](#signing--notarization) for distribution.
@@ -28,7 +31,8 @@ That's it. The script:
    `fetch-gstreamer-framework.sh` for you the first time).
 2. Publishes a self-contained `osx-arm64` build with the framework bundled inside the `.app`.
 3. Ad-hoc signs every native binary.
-4. Builds `dist/macos/Aurena-<version>-arm64.dmg` and opens it in Finder.
+4. Builds `dist/macos/Aurena-<version>-arm64.dmg` — a styled window (background art, laid-out icons,
+   volume icon) via `create-dmg` — and opens it in Finder.
 
 The first run downloads ~146 MB of GStreamer (cached afterwards), so it takes a few minutes;
 later runs are much faster.
@@ -52,20 +56,28 @@ PUBLISH_READY_TO_RUN=false ./scripts/macos/build-dmg.sh
 | `CODESIGN_IDENTITY` | _(empty)_ | Developer ID for a distributable signed build — see below. |
 | `NOTARY_PROFILE` | _(empty)_ | `notarytool` keychain profile to notarize after signing. |
 | `GST_FRAMEWORK` | `Aurena/macOS/GStreamer.framework` | Path to the bundled framework. |
+| `STYLED` | `1` | Set `0` to build a plain (unstyled) DMG without `create-dmg` (headless CI). |
+| `BACKGROUND` | `Aurena/macOS/aurena-dmg-background@2x.png` | DMG window background (authored @2x). |
 
-## The two scripts
+## The scripts
 
-Both live in `scripts/macos/`.
+All live in `scripts/macos/`.
 
 - **`fetch-gstreamer-framework.sh`** — downloads the official GStreamer macOS `.pkg`, assembles a
   relocatable `GStreamer.framework` from its component payloads, trims it to just the plugins and
   libraries Aurena needs (~64 MB, down from ~600 MB installed), ad-hoc signs it, and verifies it.
   Output: `Aurena/macOS/GStreamer.framework` (git-ignored — too large to check in).
 - **`build-dmg.sh`** — publishes the app, stages the framework into `Aurena.app/Contents/Frameworks`,
-  signs, and packages the DMG. Calls the fetch script automatically if the framework is missing.
+  signs, and packages the styled DMG. Calls the fetch script automatically if the framework is
+  missing.
+- **`dmg-arrange.sh`** — helper for re-tuning the DMG window layout when the background art changes.
+  `build` mounts a writable scratch volume so you can drag the icons / resize the window in Finder,
+  `capture` reads the new window size + icon positions back out (paste them into `build-dmg.sh`'s
+  layout block), and `clean` unmounts + deletes the scratch image.
 
 You normally only run `build-dmg.sh`. Run `fetch-gstreamer-framework.sh` directly only when bumping
-the GStreamer version (below) or to force a clean re-fetch.
+the GStreamer version (below) or to force a clean re-fetch, and `dmg-arrange.sh` only when reworking
+the window styling.
 
 ## Bumping the GStreamer version
 

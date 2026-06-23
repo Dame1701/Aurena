@@ -29,8 +29,12 @@ Linux (Flatpak/distro) manifests can all be built from one source of truth.
   `/Library/Frameworks/GStreamer.framework` is absent) — no `install_name_tool` rewrite needed.
 - **Phase 4 — DMG: ad-hoc done; notarization blocked on a layout change.**
   `scripts/macos/build-dmg.sh` publishes the self-contained bundled `.app`, strips `.pdb`s, signs
-  every Mach-O + the framework, and builds a drag-to-Applications `hdiutil` DMG. With no
-  `CODESIGN_IDENTITY` it produces a working **ad-hoc** DMG (`Aurena-1.0.0-arm64.dmg`, ~139 MB) that
+  every Mach-O + the framework, and builds a styled drag-to-Applications DMG. The window styling
+  (background art, icon layout, volume icon) is applied with `create-dmg` — a `brew` dependency that
+  drives Finder, so `STYLED=0` falls back to a plain `hdiutil` image for headless CI. The background
+  is authored @2x (`Aurena/macOS/aurena-dmg-background@2x.png`) and DPI-tagged to 144 at build time
+  so it renders at the window's point size; re-tune the layout with `scripts/macos/dmg-arrange.sh`.
+  With no `CODESIGN_IDENTITY` it produces a working **ad-hoc** DMG (`Aurena-1.0.0-arm64.dmg`) that
   runs locally — verified to mount, launch, and load the bundled framework. Entitlements live in
   `Aurena/macOS/Aurena.entitlements` (JIT + unsigned-exec-memory for CoreCLR, disable-library-
   validation for the unsigned GStreamer dylibs, **allow-dyld-environment-variables** — the hardened
