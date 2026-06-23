@@ -16,8 +16,8 @@
                     border takes the remaining height (*).  In a * Grid row this
                     causes the border to stretch; in a StackPanel / Auto row the
                     * row collapses to its content height — both behaviours correct.
-                    ClipToBounds on the Border ensures content is hidden during the
-                    MaxHeight collapse animation.
+                    The expand/collapse animation lives in the AnimatedHeightContentControl
+                    hosting the content below.
                 -->
                 <Grid Name="PART_RootGrid" RowDefinitions="Auto,*">
 
@@ -92,47 +92,44 @@
                         </Grid>
                     </Panel>
 
-                    <!--  Content border — collapses via MaxHeight slide animation.
-                          Padding 0 so an optional Footer's divider runs edge-to-edge; the
-                          content inset lives on the inner ContentPresenter instead.  -->
-                    <Border
-                        Background="{DynamicResource IconBarBackgroundBrush}"
-                        BorderBrush="{DynamicResource DividerForegroundBrush}"
-                        BorderThickness="1"
-                        ClipToBounds="True"
-                        CornerRadius="5"
-                        Grid.Row="1"
-                        Height="{TemplateBinding ContentHeight}"
-                        Name="PART_ContentBorder"
-                        Padding="0">
-                        <Grid RowDefinitions="*,Auto">
-                            <ContentPresenter
-                                Content="{TemplateBinding Content}"
-                                ContentTemplate="{TemplateBinding ContentTemplate}"
-                                Grid.Row="0"
-                                Margin="{TemplateBinding Padding}" />
+                    <!--  AnimatedHeightContentControl is the clipper: it animates the
+                          expand/collapse (driven by IsExpanded) and grows with its content while
+                          open.  The visible card border lives inside it, so a collapsed panel
+                          (height 0) shows nothing below the header.  Padding 0 on the border so an
+                          optional Footer's divider runs edge-to-edge; the content inset lives on
+                          the inner ContentPresenter instead.  -->
+                    <common:AnimatedHeightContentControl Grid.Row="1" IsOpen="{TemplateBinding IsExpanded}">
+                        <Border
+                            Background="{DynamicResource IconBarBackgroundBrush}"
+                            BorderBrush="{DynamicResource DividerForegroundBrush}"
+                            BorderThickness="1"
+                            CornerRadius="5"
+                            Name="PART_ContentBorder"
+                            Padding="0">
+                            <Grid RowDefinitions="*,Auto">
+                                <ContentPresenter
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    Grid.Row="0"
+                                    Margin="{TemplateBinding Padding}" />
 
-                            <!--  Footer / toolbar — only present when Footer is set; divider above it  -->
-                            <Border
-                                BorderBrush="{DynamicResource DividerForegroundBrush}"
-                                BorderThickness="0,1,0,0"
-                                Grid.Row="1"
-                                IsVisible="{TemplateBinding Footer,
-                                                            Converter={x:Static ObjectConverters.IsNotNull}}"
-                                Padding="10">
-                                <ContentPresenter Content="{TemplateBinding Footer}" />
-                            </Border>
-                        </Grid>
-                    </Border>
+                                <!--  Footer / toolbar — only present when Footer is set; divider above it  -->
+                                <Border
+                                    BorderBrush="{DynamicResource DividerForegroundBrush}"
+                                    BorderThickness="0,1,0,0"
+                                    Grid.Row="1"
+                                    IsVisible="{TemplateBinding Footer,
+                                                                Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    Padding="10">
+                                    <ContentPresenter Content="{TemplateBinding Footer}" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </common:AnimatedHeightContentControl>
 
                 </Grid>
             </ControlTemplate>
         </Setter>
-    </Style>
-
-    <!--  Collapsed by default; code-behind drives MaxHeight for expandable panels  -->
-    <Style Selector="common|SectionPanel /template/ Border#PART_ContentBorder">
-        <Setter Property="MaxHeight" Value="0" />
     </Style>
 
     <!--  Bottom margin: absent when collapsed, animates in/out with the expand transition  -->
@@ -183,12 +180,10 @@
         <Setter Property="Opacity" Value="0" />
     </Style>
 
-    <!--  IsExpandable=False — hide the button, header border, and lock the panel open immediately  -->
+    <!--  IsExpandable=False — hide the button and header border; SectionPanel forces IsExpanded=true
+          so the content host stays open.  -->
     <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Button#PART_ToggleButton">
         <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Border#PART_ContentBorder">
-        <Setter Property="MaxHeight" Value="5000" />
     </Style>
     <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Border#PART_HeaderBorder">
         <Setter Property="Opacity" Value="0" />
