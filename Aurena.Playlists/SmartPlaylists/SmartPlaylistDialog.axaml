@@ -1,6 +1,6 @@
 <common:WindowDialog
-    MaxHeight="1000"
-    SizeToContent="Height"
+    Height="860"
+    SizeToContent="Manual"
     Title="Smart Playlist"
     Width="720"
     x:Class="Aurena.Playlists.SmartPlaylists.SmartPlaylistDialog"
@@ -34,286 +34,313 @@
     </common:WindowDialog.Styles>
 
     <!--
-        No outer ScrollViewer: under SizeToContent="Height" a ScrollViewer reports a near-zero desired
-        height, which collapses the dialog. The content sizes the dialog directly (as the other
-        WindowDialogs do); the window MaxHeight caps it, and the only long sub-list (the preview) has its
-        own bounded ScrollViewer.
+        Fixed-height dialog (not SizeToContent): the Rules and Sorting sections sit in * rows so
+        they fill the available space and their row lists scroll inside (the SectionPanel keeps its
+        footer pinned, the same pattern the Playlists editor uses).  Each section's add/match
+        controls live in the SectionPanel.Footer, so they stay at the bottom of the section
+        regardless of how many rows are present.  The remaining sections size to their content.
     -->
-    <Grid RowDefinitions="Auto,Auto">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <!--  Rules / Sorting fill and scroll, sharing the space equally; min heights keep their chrome on screen  -->
+            <RowDefinition Height="*" MinHeight="120" />
+            <RowDefinition Height="*" MinHeight="120" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Spacing="0">
+        <!--  Playlist name  -->
+        <TextBox
+            FontSize="{StaticResource BodyFontSize}"
+            Grid.Row="0"
+            Height="38"
+            Margin="0,0,0,16"
+            PlaceholderText="Playlist name"
+            Text="{CompiledBinding Name,
+                                   Mode=TwoWay}" />
 
-            <!--  Playlist name  -->
-            <TextBox
-                FontSize="{StaticResource BodyFontSize}"
-                Height="38"
-                Margin="0,0,0,16"
-                PlaceholderText="Playlist name"
-                Text="{CompiledBinding Name,
-                                       Mode=TwoWay}" />
-
-            <!--  Rules  -->
-            <common:SectionPanel IsExpandable="False" Title="Rules">
-                <StackPanel Spacing="8">
-                    <ItemsControl ItemsSource="{CompiledBinding Rules}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="sp:RuleRowViewModel">
-                                <Grid ColumnDefinitions="1.1*,1*,1.6*,Auto" Margin="0,0,0,8">
-                                    <ComboBox
-                                        DisplayMemberBinding="{CompiledBinding DisplayName}"
-                                        Grid.Column="0"
-                                        HorizontalAlignment="Stretch"
-                                        ItemsSource="{CompiledBinding Properties}"
-                                        Margin="0,2,0,0"
-                                        SelectedItem="{CompiledBinding SelectedProperty,
-                                                                       Mode=TwoWay}" />
-                                    <ComboBox
-                                        DisplayMemberBinding="{CompiledBinding Label}"
-                                        Grid.Column="1"
-                                        HorizontalAlignment="Stretch"
-                                        ItemsSource="{CompiledBinding Filters}"
-                                        Margin="8,2,0,0"
-                                        SelectedItem="{CompiledBinding SelectedFilter,
-                                                                       Mode=TwoWay}" />
-
-                                    <!--  Value editor — exactly one shows for the chosen property  -->
-                                    <Panel Grid.Column="2" Margin="8,0,0,0">
-                                        <TextBox
-                                            IsVisible="{CompiledBinding IsText}"
-                                            Margin="0"
-                                            PlaceholderText="value"
-                                            Text="{CompiledBinding TextInput,
+        <!--  Rules — list scrolls; Add Rule + match mode pinned in the footer  -->
+        <common:SectionPanel
+            Grid.Row="1"
+            IsExpandable="False"
+            Title="Rules">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{CompiledBinding Rules}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="sp:RuleRowViewModel">
+                            <Grid ColumnDefinitions="1.1*,1*,1.6*,Auto" Margin="0,0,0,8">
+                                <ComboBox
+                                    DisplayMemberBinding="{CompiledBinding DisplayName}"
+                                    Grid.Column="0"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{CompiledBinding Properties}"
+                                    Margin="0,2,0,0"
+                                    SelectedItem="{CompiledBinding SelectedProperty,
                                                                    Mode=TwoWay}" />
-                                        <ComboBox
-                                            HorizontalAlignment="Stretch"
-                                            IsVisible="{CompiledBinding IsGenre}"
-                                            ItemsSource="{CompiledBinding Genres}"
-                                            Margin="0"
-                                            SelectedItem="{CompiledBinding SelectedGenre,
-                                                                           Mode=TwoWay}" />
-                                        <NumericUpDown
-                                            FormatString="0"
-                                            IsVisible="{CompiledBinding IsRating}"
-                                            Margin="0"
-                                            Maximum="5"
-                                            Minimum="0"
-                                            Value="{CompiledBinding RatingValue,
-                                                                    Mode=TwoWay}" />
-                                        <StackPanel
-                                            IsVisible="{CompiledBinding IsDuration}"
-                                            Margin="0"
-                                            Orientation="Horizontal"
-                                            Spacing="6">
-                                            <NumericUpDown
-                                                FormatString="0.0"
-                                                Minimum="0"
-                                                Value="{CompiledBinding DurationMinutes,
-                                                                        Mode=TwoWay}"
-                                                Width="120" />
-                                            <TextBlock Text="minutes" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <NumericUpDown
-                                            FormatString="0"
-                                            IsVisible="{CompiledBinding IsNumber}"
-                                            Margin="0"
-                                            Minimum="0"
-                                            Value="{CompiledBinding NumberInput,
-                                                                    Mode=TwoWay}" />
-                                        <StackPanel
-                                            IsVisible="{CompiledBinding IsRelativeDate}"
-                                            Margin="0"
-                                            Orientation="Horizontal"
-                                            Spacing="6">
-                                            <NumericUpDown
-                                                FormatString="0"
-                                                Minimum="1"
-                                                Value="{CompiledBinding RelativeAmount,
-                                                                        Mode=TwoWay}"
-                                                Width="100" />
-                                            <ComboBox ItemsSource="{CompiledBinding Units}" SelectedItem="{CompiledBinding SelectedUnit, Mode=TwoWay}" />
-                                        </StackPanel>
-                                    </Panel>
+                                <ComboBox
+                                    DisplayMemberBinding="{CompiledBinding Label}"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{CompiledBinding Filters}"
+                                    Margin="8,2,0,0"
+                                    SelectedItem="{CompiledBinding SelectedFilter,
+                                                                   Mode=TwoWay}" />
 
-                                    <Button
-                                        Classes="ghost"
-                                        Command="{CompiledBinding RemoveCommand}"
-                                        Grid.Column="3"
-                                        Margin="8,0,0,0"
-                                        ToolTip.Tip="Remove rule">
-                                        <common:AppIcon
-                                            Kind="{icons:Phosphor X}"
-                                            Size="Small" />
-                                    </Button>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <!--  Add Rule (left) and the match-mode selector (right) share one row  -->
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Button
-                            Classes="add"
-                            Command="{CompiledBinding AddRuleCommand}"
-                            Content="+  Add Rule"
-                            Grid.Column="0" />
-                        <ComboBox
-                            Grid.Column="2"
-                            MinWidth="170"
-                            SelectedIndex="{CompiledBinding MatchModeIndex,
-                                                            Mode=TwoWay}">
-                            <ComboBoxItem>Match all rules</ComboBoxItem>
-                            <ComboBoxItem>Match any rule</ComboBoxItem>
-                        </ComboBox>
-                    </Grid>
-                </StackPanel>
-            </common:SectionPanel>
-
-            <!--  Sorting  -->
-            <common:SectionPanel IsExpandable="False" Title="Sorting">
-                <StackPanel Spacing="8">
-
-                    <ItemsControl ItemsSource="{CompiledBinding Sorts}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="sp:SortRowViewModel">
-                                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+                                <!--  Value editor — exactly one shows for the chosen property  -->
+                                <Panel Grid.Column="2" Margin="8,0,0,0">
+                                    <TextBox
+                                        IsVisible="{CompiledBinding IsText}"
+                                        Margin="0"
+                                        PlaceholderText="value"
+                                        Text="{CompiledBinding TextInput,
+                                                               Mode=TwoWay}" />
                                     <ComboBox
-                                        DisplayMemberBinding="{CompiledBinding DisplayName}"
-                                        Grid.Column="0"
                                         HorizontalAlignment="Stretch"
-                                        ItemsSource="{CompiledBinding Properties}"
-                                        Margin="0,2,0,0"
-                                        SelectedItem="{CompiledBinding SelectedProperty,
+                                        IsVisible="{CompiledBinding IsGenre}"
+                                        ItemsSource="{CompiledBinding Genres}"
+                                        Margin="0"
+                                        SelectedItem="{CompiledBinding SelectedGenre,
                                                                        Mode=TwoWay}" />
-
-                                    <!--  Segmented direction control — exactly one active  -->
+                                    <NumericUpDown
+                                        FormatString="0"
+                                        IsVisible="{CompiledBinding IsRating}"
+                                        Margin="0"
+                                        Maximum="5"
+                                        Minimum="0"
+                                        Value="{CompiledBinding RatingValue,
+                                                                Mode=TwoWay}" />
                                     <StackPanel
-                                        Grid.Column="1"
-                                        Margin="8,0,0,0"
+                                        IsVisible="{CompiledBinding IsDuration}"
+                                        Margin="0"
                                         Orientation="Horizontal"
-                                        Spacing="8">
-                                        <ToggleButton
-                                            Content="Ascending"
-                                            IsChecked="{CompiledBinding Ascending,
-                                                                        Mode=TwoWay}"
-                                            MinWidth="118" />
-                                        <ToggleButton
-                                            Content="Descending"
-                                            IsChecked="{CompiledBinding Descending,
-                                                                        Mode=TwoWay}"
-                                            MinWidth="118" />
+                                        Spacing="6">
+                                        <NumericUpDown
+                                            FormatString="0.0"
+                                            Minimum="0"
+                                            Value="{CompiledBinding DurationMinutes,
+                                                                    Mode=TwoWay}"
+                                            Width="120" />
+                                        <TextBlock Text="minutes" VerticalAlignment="Center" />
                                     </StackPanel>
+                                    <NumericUpDown
+                                        FormatString="0"
+                                        IsVisible="{CompiledBinding IsNumber}"
+                                        Margin="0"
+                                        Minimum="0"
+                                        Value="{CompiledBinding NumberInput,
+                                                                Mode=TwoWay}" />
+                                    <StackPanel
+                                        IsVisible="{CompiledBinding IsRelativeDate}"
+                                        Margin="0"
+                                        Orientation="Horizontal"
+                                        Spacing="6">
+                                        <NumericUpDown
+                                            FormatString="0"
+                                            Minimum="1"
+                                            Value="{CompiledBinding RelativeAmount,
+                                                                    Mode=TwoWay}"
+                                            Width="100" />
+                                        <ComboBox ItemsSource="{CompiledBinding Units}" SelectedItem="{CompiledBinding SelectedUnit, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Panel>
 
-                                    <Button
-                                        Classes="ghost"
-                                        Command="{CompiledBinding RemoveCommand}"
-                                        Grid.Column="2"
-                                        Margin="8,0,0,0"
-                                        ToolTip.Tip="Remove sort">
-                                        <common:AppIcon
-                                            Kind="{icons:Phosphor X}"
-                                            Size="Small" />
-                                    </Button>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                <Button
+                                    Classes="ghost"
+                                    Command="{CompiledBinding RemoveCommand}"
+                                    Grid.Column="3"
+                                    IsEnabled="{CompiledBinding CanRemove}"
+                                    Margin="8,0,0,0"
+                                    ToolTip.Tip="Remove rule">
+                                    <common:AppIcon
+                                        Kind="{icons:Phosphor Trash}"
+                                        Size="Small" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
 
+            <!--  Add Rule (left) and the match-mode selector (right) — pinned at the section's foot  -->
+            <common:SectionPanel.Footer>
+                <Grid ColumnDefinitions="Auto,*,Auto">
                     <Button
                         Classes="add"
-                        Command="{CompiledBinding AddSortCommand}"
-                        Content="+  Add Sort" />
-                </StackPanel>
-            </common:SectionPanel>
-
-            <!--  Limit  -->
-            <common:SectionPanel IsExpandable="False" Title="Limit">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Grid.Column="0"
-                        Text="Maximum tracks"
-                        VerticalAlignment="Center" />
+                        Command="{CompiledBinding AddRuleCommand}"
+                        Content="+  Add Rule"
+                        Grid.Column="0" />
                     <ComboBox
-                        DisplayMemberBinding="{CompiledBinding Label}"
-                        Grid.Column="1"
-                        ItemsSource="{CompiledBinding Limits}"
-                        MinWidth="160"
-                        SelectedItem="{CompiledBinding SelectedLimit,
-                                                       Mode=TwoWay}" />
+                        Grid.Column="2"
+                        IsVisible="{CompiledBinding ShowMatchMode}"
+                        MinWidth="170"
+                        SelectedIndex="{CompiledBinding MatchModeIndex,
+                                                        Mode=TwoWay}">
+                        <ComboBoxItem>Match all rules</ComboBoxItem>
+                        <ComboBoxItem>Match any rule</ComboBoxItem>
+                    </ComboBox>
                 </Grid>
-            </common:SectionPanel>
+            </common:SectionPanel.Footer>
+        </common:SectionPanel>
 
-            <!--  Preview — match count + Preview button share a row; results list below  -->
-            <common:SectionPanel IsExpandable="False" Title="Preview">
-                <StackPanel Spacing="8">
-                    <ListBox
-                        IsVisible="{CompiledBinding MatchCountText,
-                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                        ItemsSource="{CompiledBinding PreviewRows}"
-                        MaxHeight="170">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="core:SmartPreviewRow">
-                                <Grid ColumnDefinitions="*,*,*">
-                                    <TextBlock
-                                        Grid.Column="0"
-                                        Text="{CompiledBinding Name}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        Text="{CompiledBinding ArtistName}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        Grid.Column="2"
-                                        Text="{CompiledBinding AlbumName}"
-                                        TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+        <!--  Sorting — list scrolls; Add Sort pinned in the footer  -->
+        <common:SectionPanel
+            Grid.Row="2"
+            IsExpandable="False"
+            Title="Sorting">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{CompiledBinding Sorts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="sp:SortRowViewModel">
+                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+                                <ComboBox
+                                    DisplayMemberBinding="{CompiledBinding DisplayName}"
+                                    Grid.Column="0"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{CompiledBinding Properties}"
+                                    Margin="0,2,0,0"
+                                    SelectedItem="{CompiledBinding SelectedProperty,
+                                                                   Mode=TwoWay}" />
 
-                    <!--  Match count (left) + Preview button (right) on one row  -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel
-                            Grid.Column="0"
-                            Orientation="Horizontal"
-                            Spacing="10"
-                            VerticalAlignment="Center">
-                            <!--  Match count and empty-state share the slot — exactly one shows  -->
-                            <TextBlock
-                                FontWeight="SemiBold"
-                                Text="{CompiledBinding MatchCountText}"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                Foreground="{DynamicResource AurenaMutedForegroundBrush}"
-                                IsVisible="{CompiledBinding MatchCountText,
-                                                            Converter={x:Static StringConverters.IsNullOrEmpty}}"
-                                Text="Run a preview to see matching tracks."
-                                VerticalAlignment="Center" />
-                            <ProgressBar
-                                IsIndeterminate="True"
-                                IsVisible="{CompiledBinding IsTesting}"
-                                VerticalAlignment="Center"
-                                Width="100" />
-                        </StackPanel>
-                        <Button
-                            Command="{CompiledBinding TestCommand}"
-                            Content="Preview"
-                            Grid.Column="1" />
-                    </Grid>
-                </StackPanel>
-            </common:SectionPanel>
+                                <!--  Segmented direction control — exactly one active  -->
+                                <StackPanel
+                                    Grid.Column="1"
+                                    Margin="8,0,0,0"
+                                    Orientation="Horizontal"
+                                    Spacing="8">
+                                    <ToggleButton
+                                        Content="Ascending"
+                                        IsChecked="{CompiledBinding Ascending,
+                                                                    Mode=TwoWay}"
+                                        MinWidth="118" />
+                                    <ToggleButton
+                                        Content="Descending"
+                                        IsChecked="{CompiledBinding Descending,
+                                                                    Mode=TwoWay}"
+                                        MinWidth="118" />
+                                </StackPanel>
 
-            <TextBlock
-                Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-                IsVisible="{CompiledBinding ValidationError,
-                                            Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                Text="{CompiledBinding ValidationError}"
-                TextWrapping="Wrap" />
-        </StackPanel>
+                                <Button
+                                    Classes="ghost"
+                                    Command="{CompiledBinding RemoveCommand}"
+                                    Grid.Column="2"
+                                    Margin="8,0,0,0"
+                                    ToolTip.Tip="Remove sort">
+                                    <common:AppIcon
+                                        Kind="{icons:Phosphor Trash}"
+                                        Size="Small" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <common:SectionPanel.Footer>
+                <Button
+                    Classes="add"
+                    Command="{CompiledBinding AddSortCommand}"
+                    Content="+  Add Sort" />
+            </common:SectionPanel.Footer>
+        </common:SectionPanel>
+
+        <!--  Limit  -->
+        <common:SectionPanel
+            Grid.Row="3"
+            IsExpandable="False"
+            Title="Limit">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Grid.Column="0"
+                    Text="Maximum tracks"
+                    VerticalAlignment="Center" />
+                <ComboBox
+                    DisplayMemberBinding="{CompiledBinding Label}"
+                    Grid.Column="1"
+                    ItemsSource="{CompiledBinding Limits}"
+                    MinWidth="160"
+                    SelectedItem="{CompiledBinding SelectedLimit,
+                                                   Mode=TwoWay}" />
+            </Grid>
+        </common:SectionPanel>
+
+        <!--  Preview — match count + Preview button share a row; results list below  -->
+        <common:SectionPanel
+            Grid.Row="4"
+            IsExpandable="False"
+            Title="Preview">
+            <StackPanel Spacing="8">
+                <ListBox
+                    IsVisible="{CompiledBinding MatchCountText,
+                                                Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    ItemsSource="{CompiledBinding PreviewRows}"
+                    MaxHeight="170">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="core:SmartPreviewRow">
+                            <Grid ColumnDefinitions="*,*,*">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Text="{CompiledBinding Name}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="{CompiledBinding ArtistName}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="{CompiledBinding AlbumName}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!--  Match count (left) + Preview button (right) on one row  -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel
+                        Grid.Column="0"
+                        Orientation="Horizontal"
+                        Spacing="10"
+                        VerticalAlignment="Center">
+                        <!--  Match count and empty-state share the slot — exactly one shows  -->
+                        <TextBlock
+                            FontWeight="SemiBold"
+                            Text="{CompiledBinding MatchCountText}"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                            IsVisible="{CompiledBinding MatchCountText,
+                                                        Converter={x:Static StringConverters.IsNullOrEmpty}}"
+                            Text="Run a preview to see matching tracks."
+                            VerticalAlignment="Center" />
+                        <ProgressBar
+                            IsIndeterminate="True"
+                            IsVisible="{CompiledBinding IsTesting}"
+                            VerticalAlignment="Center"
+                            Width="100" />
+                    </StackPanel>
+                    <Button
+                        Command="{CompiledBinding TestCommand}"
+                        Content="Preview"
+                        Grid.Column="1" />
+                </Grid>
+            </StackPanel>
+        </common:SectionPanel>
+
+        <TextBlock
+            Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+            Grid.Row="5"
+            IsVisible="{CompiledBinding ValidationError,
+                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+            Text="{CompiledBinding ValidationError}"
+            TextWrapping="Wrap" />
 
         <!--  Footer buttons  -->
         <StackPanel
-            Grid.Row="1"
+            Grid.Row="6"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
             Spacing="10">
