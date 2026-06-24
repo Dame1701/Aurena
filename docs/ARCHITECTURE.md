@@ -56,8 +56,8 @@ plugins, and the test projects.
 | **`Aurena.Infrastructure`** | Concrete cross-cutting infrastructure. EF Core, repositories, the message bus implementation, reconciliation engine, search primitives, settings persistence. | `AurenaContext`, `AurenaSqliteOptions`, `UnitOfWork<TContext>`, `MemoryMessageBus`, `ReconciliationProcessor`, `LuceneTextIndex`, `SettingsPersistenceService`. |
 | **`Aurena.UI`** | Shared UI building blocks and the **plugin contract**. Avalonia/ReactiveUI base classes, value converters, behaviours, the editors framework. | `IPluginRegistration`, `MediaPluginViewModel`, `ISearchResultsViewModel`, `DataTemplates`, `Editors/`, icon system. |
 | **`Aurena.Audio`** | The GStreamer-backed playback engine and its routing/mixing/EQ/crossfade machinery. | `RoutingMediaPlayerEngine`, `GStreamerPcmBridge`, `CrossfadeOrchestrator`, `AutoEqualizerCoordinator`. |
-| **`Aurena.Remote`** | The embedded HTTP/SSE server that serves the web client and the real-time desktop⇄web sync. | `RemoteApiService` (hosted service), `Sse/`, `Dtos/`, bundled `wwwroot/` (built Angular app). |
-| **`Aurena.Playlists`** | The playlists module (manual + smart playlists). Compiled into the host rather than dynamically loaded, but structured like a plugin (own context, own registration). | `PlaylistContext`, `PlaylistsRegistration.AddPlaylists()`. See [`playlists.md`](playlists.md). |
+| **`RemoteWeb.Plugin`** | The embedded HTTP/SSE server that serves the web client and the real-time desktop⇄web sync. A loader-discovered Core plugin. | `RemoteWebService` (hosted service), `Sse/`, `Dtos/`, bundled `wwwroot/` (built Angular app). |
+| **`Playlists.Plugin`** | The playlists module (manual + smart playlists). A loader-discovered Core plugin with its own EF context and registration. | `PlaylistContext`, `RegisterPlugin`. See [`playlists.md`](playlists.md). |
 | **`Aurena.CodeGeneration`** | Roslyn **source generator** (referenced as an analyzer, no runtime assembly). Generates the strongly-typed ID structs. | `PrefixedGuidIdSourceGenerator`. |
 | **`Aurena.Testing`** | Shared test infrastructure used by every test project. | `EventClassificationAssert` (build-checks the domain/integration event rules), `SyncBus`, `ImmediateDispatcher`. |
 
@@ -88,7 +88,7 @@ behind the micro-kernel claim.
   comes in transitively.)
 - **`Podcast.Plugin`** — discovery, RSS subscriptions, offline episode downloads.
 - **`Jukebox.Plugin`** — guest request queue with per-user cooldowns. The one plugin that also
-  references **`Aurena.Remote`**, since the jukebox is guest-facing over the web server.
+  references the **`Aurena.Remote.Abstractions`** contract, since the jukebox is guest-facing over the web server.
 - **`AudioTransformation.Plugin`** — CD ripping and FLAC/MP3/AAC/OGG encoding profiles.
 
 ### Dependency direction
@@ -99,7 +99,7 @@ behind the micro-kernel claim.
    ┌─────────────┴──────────────┐        Plugins/*  (Album, Retro, Podcast, Jukebox, …)
    │                            │              │
    ▼                            ▼              ▼
-Aurena.Audio   Aurena.Remote   Aurena.Playlists       (Jukebox.Plugin also ──► Aurena.Remote)
+Aurena.Audio   RemoteWeb.Plugin   Playlists.Plugin    (Jukebox.Plugin also ──► RemoteWeb.Plugin)
    │                │                │
    │                │                ├──► Aurena.UI ──┐
    │                │                │                ├──► Aurena.Core ◄── (analyzer) Aurena.CodeGeneration
@@ -146,8 +146,9 @@ depending on Avalonia types). Together they run roughly this sequence:
    else on a background thread so the splash stays responsive.
 4. **Register host services** into a fresh `ServiceCollection` via a series of extension methods —
    `AddInfrastructure()`, `AddServices(config)`, `AddAudioEngine()`, `AddUiServices()`,
-   `AddViewModels()`, `AddEditors()`, `AddSubsonicServer()`, `AddRemoteApi()`, `AddPlaylists()`. It
-   then constructs the `StartupOrchestrator` and `await`s its `RunAsync()`.
+   `AddViewModels()`, `AddEditors()`. Plugin services (Subsonic, RemoteWeb, Playlists, …) are *not*
+   registered here — each plugin contributes its own via `IPluginRegistration` when the loader scans
+   them in `RunAsync()`. The host then constructs the `StartupOrchestrator` and `await`s its `RunAsync()`.
 
 *In `StartupOrchestrator.RunAsync()`:*
 
@@ -401,7 +402,7 @@ engine is `RoutingMediaPlayerEngine`, a **composite/strategy** that owns no code
 
 Aurena serves its library to the rest of the LAN while the desktop app runs:
 
-- **`Aurena.Remote`** hosts an embedded ASP.NET Core server as a hosted service (`RemoteApiService`),
+- **`RemoteWeb.Plugin`** hosts an embedded ASP.NET Core server as a hosted service (`RemoteWebService`),
   serving the built Angular app from `wwwroot/` and exposing a JSON API plus **Server-Sent Events**
   (`Sse/`) for real-time desktop⇄web state sync. The Angular source lives in **`Aurena.Web/ClientApp`**
   and is built into the Remote project's `wwwroot`. See `Aurena/REMOTE-UI.md`.
@@ -457,8 +458,8 @@ what makes the HVSC-scale (~58k subsong) retro library tractable.
   publish occurred, or that a guard *prevented* one) are used only when there is no observable state
   change to assert against. The bus's deterministic test doubles (`SyncBus`, `ImmediateDispatcher`)
   exist precisely to make those state changes observable synchronously.
-- Each module has a matching test project (`Album.Plugin.Tests`, `Aurena.Playlists.Tests`,
-  `Aurena.Remote.Tests`, `Aurena.Tests`, …), mirroring the module boundaries.
+- Each module has a matching test project (`Album.Plugin.Tests`, `Playlists.Plugin.Tests`,
+  `RemoteWeb.Plugin.Tests`, `Aurena.Tests`, …), mirroring the module boundaries.
 
 ---
 

@@ -1,0 +1,668 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Collections.ObjectModel;
+using System.Net;
+using System.Reactive;
+using System.Reactive.Concurrency;
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
+using System.Windows.Input;
+using Aurena.Core.Abstractions;
+using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
+using Aurena.Core.MessageBus;
+using Aurena.Core.TypedIds;
+using Playlists.Plugin.AudioMuse;
+using Playlists.Plugin.Events;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Services;
+using Playlists.Plugin.SmartPlaylists;
+using Playlists.Plugin.Shared;
+using Aurena.UI.Editors;
+using Aurena.UI.Extensions;
+using Aurena.UI.Icons;
+using Aurena.UI.Threading;
+using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
+using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
+
+namespace Playlists.Plugin.Editor;
+
+public class PlaylistsEditorViewModel : EditorViewModel
+{
+    private readonly AudioMuseClient _audioMuseClient;
+    private readonly IDispatcher _dispatcher;
+    private readonly ILogger<PlaylistsEditorViewModel> _logger;
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly Func<Playlist, PlaylistViewModel> _playlistFactory;
+    private readonly ISmartPlaylistRefresher _refresher;
+    private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
+    private readonly ISmartPlaylistEditorLauncher _smartEditorLauncher;
+    private readonly Dictionary<string, ITrackSource> _trackSources;
+    private CancellationTokenSource? _generateCts;
+    private bool _isAiPanelOpen;
+
+    // The media tab currently in front, tracked off SelectedPluginChangedEvent. When it's the Playlists
+    // tab, changing the selection — or the tab itself becoming active — opens the selected playlist in
+    // the tab automatically. A BehaviorSubject so the auto-open pipeline sees the latest tab on subscribe.
+    private readonly BehaviorSubject<string?> _activePluginName = new(null);
+
+    private PlaylistViewModel? _selectedPlaylist;
+
+    public PlaylistsEditorViewModel(
+        IMemoryMessageBus messageBus,
+        ILogger<PlaylistsEditorViewModel> logger,
+        AudioMuseClient audioMuseClient,
+        IEnumerable<ITrackSource> trackSources,
+        ISmartPlaylistEditorLauncher smartEditorLauncher,
+        ISmartPlaylistRefresher refresher,
+        Func<Playlist, PlaylistViewModel> playlistFactory,
+        IDispatcher dispatcher,
+        IScheduler uiScheduler)
+    {
+        _logger = logger;
+        _messageBus = messageBus;
+        _audioMuseClient = audioMuseClient;
+        _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
+        _smartEditorLauncher = smartEditorLauncher;
+        _refresher = refresher;
+        _playlistFactory = playlistFactory;
+        _dispatcher = dispatcher;
+
+        NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
+        NewSmartPlaylistCommand = ReactiveCommand.CreateFromTask(NewSmartPlaylistAsync);
+        // Built-in (system-generated) playlists are re-seeded on every launch, so duplicating one is
+        // pointless — gate the command so the button disables for them.
+        var canCopy = this.WhenAnyValue(x => x.SelectedPlaylist).Select(p => p is { IsBuiltIn: false });
+        CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist, canCopy);
+        // Built-in (system-generated) playlists are re-seeded on every launch, so deleting one is
+        // pointless — it reappears next start. Gate the command so they can't be removed.
+        var canRemove = this.WhenAnyValue(x => x.SelectedPlaylist).Select(p => p is { IsBuiltIn: false });
+        RemovePlaylistCommand = ReactiveCommand.CreateFromTask(RemovePlaylistAsync, canRemove);
+        ToggleAiPanelCommand = ReactiveCommand.Create(ToggleAiPanel);
+
+        var canEditSmart = this.WhenAnyValue(x => x.SelectedPlaylist)
+            .Select(p => p?.CanEditDefinition ?? false);
+        EditSmartPlaylistCommand = ReactiveCommand.CreateFromTask(EditSmartPlaylistAsync, canEditSmart);
+
+        var isSmartSelected = this.WhenAnyValue(x => x.SelectedPlaylist).Select(p => p?.IsSmart ?? false);
+        ConvertToStaticPlaylistCommand = ReactiveCommand.Create(ConvertToStaticPlaylist, isSmartSelected);
+
+        var hasSelection = this.WhenAnyValue(x => x.SelectedPlaylist).Select(p => p is not null);
+        OpenInPlaylistsTabCommand = ReactiveCommand.CreateFromTask(OpenInPlaylistsTabAsync, hasSelection);
+
+        var canGenerate = this.WhenAnyValue(
+            x => x.AiPrompt,
+            x => x.IsGenerating,
+            (prompt, generating) => !string.IsNullOrWhiteSpace(prompt) && !generating);
+        GeneratePlaylistCommand = ReactiveCommand.CreateFromTask(GeneratePlaylistAsync, canGenerate);
+        CancelGenerateCommand = ReactiveCommand.Create(CancelGenerate);
+
+        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
+        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
+        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
+        _messageBus.Subscribe<SelectedPluginChangedEvent>(e => _activePluginName.OnNext(e.PluginName));
+
+        // Drive the bottom track list off selection changes and explicit reloads (PlaylistUpdated).
+        // Switch() cancels the in-flight load when a newer one arrives, so a slow resolve can't write
+        // stale rows into the list the newer load owns — no manual generation/lock needed.
+        this.WhenAnyValue(x => x.SelectedPlaylist)
+            .Merge(_reloadSelectedTracks)
+            .ObserveOn(uiScheduler)
+            .Select(playlist => Observable
+                .FromAsync(token => LoadSelectedTracksAsync(playlist, token))
+                .Catch((Exception ex) =>
+                {
+                    // Handle the failure of a single load here so it never reaches the outer Subscribe —
+                    // an OnError there is terminal and would tear the whole pipeline down. Cancellation
+                    // (a superseded load) is expected and stays quiet.
+                    if (ex is not OperationCanceledException)
+                    {
+                        _logger.LogError(ex, "Failed to load tracks for the selected playlist");
+                    }
+
+                    return Observable.Empty<Unit>();
+                }))
+            .Switch()
+            .Subscribe();
+
+        // Keep the Playlists tab in step with the editor's selection when that tab is the one in front —
+        // matching the explicit "Open in Playlists Tab" button. CombineLatest fires on either input, so it
+        // covers both directions: picking a different playlist while the tab is showing, and the tab
+        // becoming active (on launch or a tab switch), which re-opens the already-selected playlist.
+        // DistinctUntilChanged collapses a repeated tab broadcast so the same tab isn't re-opened twice.
+        this.WhenAnyValue(x => x.SelectedPlaylist)
+            .CombineLatest(_activePluginName.DistinctUntilChanged(), (playlist, activePlugin) => (playlist, activePlugin))
+            .ObserveOn(uiScheduler)
+            .Where(x => x.playlist is not null && x.activePlugin == x.playlist.Playlist.SourcePluginName)
+            .Select(x => Observable
+                .FromAsync(() => OpenPlaylistInTabAsync(x.playlist!))
+                .Catch((Exception ex) =>
+                {
+                    _logger.LogError(ex, "Failed to open the selected playlist in the Playlists tab");
+                    return Observable.Empty<Unit>();
+                }))
+            .Switch()
+            .Subscribe();
+    }
+
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.Playlist;
+
+    public override string FriendlyName => "Playlists";
+
+    public override string EditorName => "Playlists";
+
+    public override bool Resizable => true;
+
+    public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
+
+    public PlaylistViewModel? SelectedPlaylist
+    {
+        get => _selectedPlaylist;
+        // RaiseAndSetIfChanged ignores no-op writes (the ListBox re-asserts SelectedItem while recycling
+        // containers during a scroll), so the load pipeline driven off this property only fires on a
+        // genuine selection change.
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedPlaylist, value);
+            this.RaisePropertyChanged(nameof(IsSelectedPlaylistEditable));
+        }
+    }
+
+    // A manual playlist accepts track edits (add/remove/reorder); a smart playlist's tracks come from its
+    // query, so its track list is read-only. Drives the drop target and the per-track delete button.
+    public bool IsSelectedPlaylistEditable => _selectedPlaylist is { IsSmart: false };
+
+    public ObservableCollection<TrackItemViewModel> PlaylistTracks { get; } = [];
+
+    /// <summary>
+    ///     Set by the View so the ViewModel can request confirmation without taking a UI dependency.
+    ///     Returns true if the user confirmed, false otherwise.
+    /// </summary>
+    public Func<Task<bool>>? ConfirmDeletePlaylist { get; set; }
+
+    /// <summary>
+    ///     Set by the View to scroll a playlist into view in the ListBox when it is selected.
+    /// </summary>
+    public Action<PlaylistViewModel>? ScrollPlaylistIntoView { get; set; }
+
+    /// <summary>
+    ///     Set by the View to focus the AI prompt TextBox when the panel opens.
+    /// </summary>
+    public Action? FocusAiPrompt { get; set; }
+
+
+    // Internal panel-open state. The view doesn't bind this directly — it binds AiPanelMaxHeight, which
+    // this setter notifies — so it stays private.
+    private bool IsAiPanelOpen
+    {
+        get => _isAiPanelOpen;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _isAiPanelOpen, value);
+            this.RaisePropertyChanged(nameof(AiPanelMaxHeight));
+        }
+    }
+
+    // Drives the MaxHeight animation in the view — 0 collapses, 160 expands (fits TextBox + controls row + error label).
+    public double AiPanelMaxHeight => _isAiPanelOpen ? 160 : 0;
+
+    public string? AiError
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string AiPrompt
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public bool IsGenerating
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public ICommand NewPlaylistCommand { get; }
+
+    public ICommand NewSmartPlaylistCommand { get; }
+
+    public ICommand EditSmartPlaylistCommand { get; }
+
+    public ICommand ConvertToStaticPlaylistCommand { get; }
+
+    public ICommand OpenInPlaylistsTabCommand { get; }
+
+    public ICommand CopyPlaylistCommand { get; }
+
+    public ICommand RemovePlaylistCommand { get; }
+
+    public ICommand ToggleAiPanelCommand { get; }
+
+    public ICommand GeneratePlaylistCommand { get; }
+
+    public ICommand CancelGenerateCommand { get; }
+
+    public override Task InitialiseAsync()
+    {
+        _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
+
+        // Ask the host which tab is in front: at launch the SelectedPluginChangedEvent may have been
+        // published before this editor subscribed (or not at all for the default tab), so without this
+        // the auto-open wouldn't know the Playlists tab is already showing.
+        _messageBus.Publish(new SelectedPluginRequestedEvent());
+        return Task.CompletedTask;
+    }
+
+    // Builds the bottom track list from resolved tracks. Resolving here (not just relying on the
+    // media library having pre-resolved) makes the display correct regardless of load timing: a row
+    // is only created once its ITrack is in hand, so the non-reactive TrackItemViewModel.Name never
+    // shows a raw id. Driven on the UI scheduler by the Switch() pipeline, which cancels this token when
+    // a newer load supersedes it — so a stale, slow resolve stops before writing into the new list.
+    private async Task LoadSelectedTracksAsync(PlaylistViewModel? playlist, CancellationToken token)
+    {
+        PlaylistTracks.Clear();
+
+        if (playlist is null)
+        {
+            return;
+        }
+
+        // Re-run a smart playlist's query each time it's selected so the track list reflects the current
+        // library; a no-op for manual playlists. Display comes from each row's denormalised columns, so no
+        // per-track resolution is needed here — the refresher also makes the rows playable.
+        await _refresher.RefreshAsync(playlist.Playlist);
+        token.ThrowIfCancellationRequested();
+
+        // Smart-playlist rows are read-only (no delete, no drag): their membership comes from the query.
+        var editable = !playlist.IsSmart;
+
+        foreach (var track in playlist.Playlist.PlaylistTracks.OrderBy(x => x.Index))
+        {
+            token.ThrowIfCancellationRequested();
+            PlaylistTracks.Add(new TrackItemViewModel(track, DeleteTrack, editable));
+        }
+    }
+
+    public void AddTrack(PlaylistTrack track, int? position = null)
+    {
+        if (_selectedPlaylist is null)
+        {
+            return;
+        }
+
+        if (position.HasValue)
+        {
+            PlaylistTracks.Insert(position.Value, new TrackItemViewModel(track, DeleteTrack));
+        }
+        else
+        {
+            PlaylistTracks.Add(new TrackItemViewModel(track, DeleteTrack));
+        }
+
+        _selectedPlaylist.SyncTracks(PlaylistTracks);
+
+        _messageBus.Publish(new SavePlaylistEvent(_selectedPlaylist.Playlist));
+    }
+
+    public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition, bool insertBefore)
+    {
+        if (TrackReorder.Plan(PlaylistTracks, oldTrackPosition, newTrackPosition, insertBefore) is not { } move)
+        {
+            return;
+        }
+
+        PlaylistTracks.Move(move.OldIndex, move.NewIndex);
+
+        if (_selectedPlaylist is not null)
+        {
+            _selectedPlaylist.SyncTracks(PlaylistTracks);
+            _messageBus.Publish(new SavePlaylistEvent(_selectedPlaylist.Playlist));
+        }
+    }
+
+    private void ToggleAiPanel()
+    {
+        IsAiPanelOpen = !IsAiPanelOpen;
+        if (IsAiPanelOpen)
+        {
+            FocusAiPrompt?.Invoke();
+        }
+    }
+
+    private void CancelGenerate()
+    {
+        _generateCts?.Cancel();
+    }
+
+    private async Task GeneratePlaylistAsync(CancellationToken ct)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _generateCts = cts;
+
+        IsGenerating = true;
+        AiError = null;
+        try
+        {
+            var songs = await _audioMuseClient.GeneratePlaylistAsync(AiPrompt, cts.Token);
+            _logger.LogInformation("AudioMuse returned {Count} songs", songs.Count);
+            if (songs.Count == 0)
+            {
+                AiError =
+                    "AudioMuse returned no songs. Check that the library has been analysed and an AI provider is configured.";
+                return;
+            }
+
+            var songIds = songs.Select(s => s.ItemId).ToList();
+            _logger.LogDebug("First 3 item_ids from AudioMuse: {Ids}", string.Join(", ", songIds.Take(3)));
+
+            var trackIds = songIds
+                .Select(s => TrackId.TryParse(s, out var tid) ? (TrackId?)tid : null)
+                .Where(t => t.HasValue)
+                .Select(t => t!.Value)
+                .ToList();
+
+            _logger.LogInformation("Parsed {Parsed}/{Total} AudioMuse IDs as Aurena TrackIds", trackIds.Count,
+                songIds.Count);
+
+            if (trackIds.Count == 0)
+            {
+                AiError =
+                    $"AudioMuse returned songs but their IDs don't match Aurena's format. First ID received: '{songIds.FirstOrDefault()}'. Make sure Aurena's Subsonic server is enabled so AudioMuse enumerates this library.";
+                return;
+            }
+
+            if (!_trackSources.TryGetValue("album", out var albumSource))
+            {
+                AiError = "Album track source is not available.";
+                return;
+            }
+
+            var resolvedTracks = await albumSource.ResolveManyAsync(trackIds.ConvertAll(id => id.ToString()));
+
+            var trackMap = resolvedTracks.ToDictionary(t => t.Id.ToString());
+
+            _logger.LogInformation("Resolved {Found}/{Requested} tracks from database",
+                trackMap.Count, trackIds.Count);
+
+            var playlistTracks = songIds
+                .Select((id, i) =>
+                {
+                    if (!trackMap.TryGetValue(id, out var t))
+                    {
+                        return null;
+                    }
+
+                    var row = PlaylistTrack.Describing(t);
+                    row.Index = i;
+                    return row;
+                })
+                .Where(pt => pt is not null)
+                .Cast<PlaylistTrack>()
+                .ToList();
+
+            if (playlistTracks.Count == 0)
+            {
+                AiError = "Songs were returned but none matched tracks in Aurena's library.";
+                return;
+            }
+
+            var name = AiPrompt.Length > 50 ? AiPrompt[..50] + "…" : AiPrompt;
+            var playlist = new Playlist(name);
+            playlist.SyncTracks(playlistTracks);
+
+            _messageBus.Publish(new AddPlaylistEvent(playlist));
+
+            AiPrompt = string.Empty;
+            IsAiPanelOpen = false;
+        }
+        catch (OperationCanceledException)
+        {
+            // User cancelled — no action needed.
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            AiError = "Authentication failed — check your AudioMuse API token in appsettings.json.";
+            _logger.LogWarning("AudioMuse returned 401 Unauthorized");
+        }
+        catch (HttpRequestException ex)
+        {
+            AiError = ex.StatusCode.HasValue
+                ? $"AudioMuse returned HTTP {(int)ex.StatusCode} ({ex.StatusCode})."
+                : "Could not connect to AudioMuse — check the URL in appsettings.json.";
+            _logger.LogError(ex, "AudioMuse request failed");
+        }
+        catch (Exception ex)
+        {
+            AiError = "Generation failed — see logs for details.";
+            _logger.LogError(ex, "AudioMuse playlist generation failed");
+        }
+        finally
+        {
+            _generateCts = null;
+            IsGenerating = false;
+        }
+    }
+
+    private void NewPlaylist()
+    {
+        var playlist = new Playlist("New Playlist");
+        _messageBus.Publish(new AddPlaylistEvent(playlist));
+    }
+
+    private async Task NewSmartPlaylistAsync()
+    {
+        var result = await _smartEditorLauncher.LaunchAsync("New Smart Playlist", null);
+        if (result is null)
+        {
+            return;
+        }
+
+        var playlist = new Playlist(result.Name) { DefinitionJson = result.DefinitionJson };
+        _messageBus.Publish(new AddPlaylistEvent(playlist));
+    }
+
+    private async Task EditSmartPlaylistAsync()
+    {
+        if (SelectedPlaylist is not { CanEditDefinition: true } selected)
+        {
+            return;
+        }
+
+        var playlist = selected.Playlist;
+        var result = await _smartEditorLauncher.LaunchAsync(playlist.Name, playlist.DefinitionJson);
+        if (result is null)
+        {
+            return;
+        }
+
+        playlist.Name = result.Name;
+        playlist.DefinitionJson = result.DefinitionJson;
+        _messageBus.Publish(new SavePlaylistEvent(playlist));
+    }
+
+    // Snapshots a smart (or built-in) playlist's current tracks into a new manual playlist, giving the
+    // user an editable starting point they can reorder and prune. The copy has no definition, so it is
+    // an ordinary static playlist.
+    private void ConvertToStaticPlaylist()
+    {
+        if (SelectedPlaylist is not { IsSmart: true } selected)
+        {
+            return;
+        }
+
+        var source = selected.Playlist;
+        var copy = new Playlist($"{source.Name} (static)");
+        copy.SyncTracks(source.PlaylistTracks
+            .OrderBy(x => x.Index)
+            .Select(x => x.CloneRow())
+            .ToList());
+
+        _messageBus.Publish(new AddPlaylistEvent(copy));
+    }
+
+    // Opens the selected playlist in the Playlists media tab so the user can view it alongside the
+    // editor. Unlike the in-grid open (PlaylistViewModel), the Playlists tab may not be the selected
+    // media tab here, so the owning plugin is named explicitly for the host to switch to it first.
+    private async Task OpenInPlaylistsTabAsync()
+    {
+        if (SelectedPlaylist is { } selected)
+        {
+            await OpenPlaylistInTabAsync(selected);
+        }
+    }
+
+    private async Task OpenPlaylistInTabAsync(PlaylistViewModel playlist)
+    {
+        // Re-run a smart playlist's query so the opened tab reflects the current library; a no-op for
+        // manual playlists.
+        await _refresher.RefreshAsync(playlist.Playlist);
+
+        _messageBus.Publish(new OpenCollectionEvent(playlist.Playlist, PluginName: playlist.Playlist.SourcePluginName));
+    }
+
+    private void CopyPlaylist()
+    {
+        if (SelectedPlaylist is null)
+        {
+            return;
+        }
+
+        var source = SelectedPlaylist.Playlist;
+
+        // A (user) smart playlist copies its query; a manual playlist copies its tracks. Either way the
+        // copy is a fresh, editable, non-built-in playlist. Built-ins are gated out of the command.
+        var copy = new Playlist($"{source.Name} (copy)") { DefinitionJson = source.DefinitionJson };
+        if (!source.IsSmart)
+        {
+            copy.SyncTracks(source.PlaylistTracks
+                .OrderBy(x => x.Index)
+                .Select(x => x.CloneRow())
+                .ToList());
+        }
+
+        _messageBus.Publish(new AddPlaylistEvent(copy));
+    }
+
+    private async Task RemovePlaylistAsync()
+    {
+        if (SelectedPlaylist is null)
+        {
+            return;
+        }
+
+        if (ConfirmDeletePlaylist is not null)
+        {
+            var confirmed = await ConfirmDeletePlaylist();
+            if (!confirmed)
+            {
+                return;
+            }
+        }
+
+        _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Playlist.Id));
+    }
+
+    private void PlaylistsAdded(PlaylistsAddedEvent e)
+    {
+        _dispatcher.InvokeAsync(() =>
+        {
+            try
+            {
+                Playlists.AddRange(e.Playlists
+                    .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
+                    .Select(a => _playlistFactory(a)));
+
+                if (SelectedPlaylist is null)
+                {
+                    SelectedPlaylist = Playlists.FirstOrDefault();
+                }
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Failed to load playlists into editor");
+            }
+        });
+    }
+
+    private void PlaylistAdded(PlaylistAddedEvent e)
+    {
+        _dispatcher.InvokeAsync(() =>
+        {
+            var playlistVm = _playlistFactory(e.Playlist);
+            Playlists.Add(playlistVm);
+
+            SelectedPlaylist = playlistVm;
+            ScrollPlaylistIntoView?.Invoke(playlistVm);
+        });
+    }
+
+    private void PlaylistUpdated(PlaylistUpdatedEvent e)
+    {
+        if (_selectedPlaylist is null || e.Playlist.Id != _selectedPlaylist.Playlist.Id)
+        {
+            return;
+        }
+
+        _dispatcher.InvokeAsync(() =>
+        {
+            // The selection may have moved between the guard above and this dispatch; only refresh if
+            // the updated playlist is still the one on screen.
+            var selected = _selectedPlaylist;
+            if (selected is null || e.Playlist.Id != selected.Playlist.Id)
+            {
+                return;
+            }
+
+            // Adopt the refreshed instance as the live snapshot so the next save carries its current
+            // concurrency version, not the stale one this editor loaded. For this editor's own saves
+            // it's the same reference and a no-op; for an external (Subsonic) change it swaps in the
+            // reloaded, re-resolved copy.
+            selected.Playlist = e.Playlist;
+
+            // Same selection, new content — push it through the load pipeline so it goes through the
+            // same Switch()/cancellation path as a selection change.
+            _reloadSelectedTracks.OnNext(selected);
+        });
+    }
+
+    private void PlaylistRemoved(PlaylistRemovedEvent e)
+    {
+        _dispatcher.InvokeAsync(() =>
+        {
+            var playlist = Playlists.FirstOrDefault(p => p.Playlist.Id == e.Id);
+            if (playlist is null)
+            {
+                return;
+            }
+
+            var index = Playlists.IndexOf(playlist);
+            Playlists.Remove(playlist);
+
+            if (SelectedPlaylist == playlist)
+            {
+                SelectedPlaylist = Playlists.Count > 0
+                    ? Playlists[Math.Max(0, index - 1)]
+                    : null;
+            }
+        });
+    }
+
+    private void DeleteTrack(TrackItemViewModel track)
+    {
+        if (SelectedPlaylist is null)
+        {
+            return;
+        }
+
+        PlaylistTracks.Remove(track);
+        SelectedPlaylist.SyncTracks(PlaylistTracks);
+        _messageBus.Publish(new SavePlaylistEvent(SelectedPlaylist.Playlist));
+    }
+}

@@ -71,15 +71,6 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["ShowEqVuMeter"] = e.ShowEqVuMeter;
         });
 
-        Register<SubsonicServerSettingsChangedEvent>("SubsonicServer", (e, s) =>
-        {
-            s["Enabled"] = e.Enabled;
-            s["Port"] = e.Port;
-            s["Username"] = e.Username;
-            s["Password"] = e.Password;
-            s["ApiKey"] = e.ApiKey;
-        });
-
         Register<AudioMuseSettingsChangedEvent>("AudioMuse", (e, s) =>
         {
             s["Url"] = e.Url;
@@ -87,30 +78,6 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["AiProvider"] = e.AiProvider;
             s["AiModel"] = e.AiModel;
             s["OllamaServerUrl"] = e.OllamaServerUrl;
-        });
-
-        Register<RemoteApiSettingsChangedEvent>("RemoteApi", (e, s) =>
-        {
-            s["Enabled"] = e.Enabled;
-            s["Port"] = e.Port;
-            s["HttpsEnabled"] = e.HttpsEnabled;
-            if (e.CertificatePath is not null)
-            {
-                s["CertificatePath"] = e.CertificatePath;
-            }
-            else
-            {
-                s.Remove("CertificatePath");
-            }
-
-            if (e.CertificatePassword is not null)
-            {
-                s["CertificatePassword"] = e.CertificatePassword;
-            }
-            else
-            {
-                s.Remove("CertificatePassword");
-            }
         });
 
         Register<SmtpSettingsChangedEvent>("Smtp", (e, s) =>

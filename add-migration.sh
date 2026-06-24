@@ -8,7 +8,7 @@
 # That lets every context build with its OWN project as the EF startup, so there's no copying plugin
 # DLLs into the host bin, and the Aurena build (AurenaContext's migrations assembly) skips the Angular
 # ng build (guarded by EfTooling in Aurena.Web.csproj). See the EfTooling switch in
-# Plugins/Directory.Build.{props,targets} and Aurena.Playlists.csproj.
+# Plugins/Directory.Build.{props,targets} and Playlists.Plugin.csproj.
 
 set -euo pipefail
 
@@ -121,8 +121,8 @@ run_migration "AurenaContext" "Aurena/Data/Migrations" \
     --context AurenaContext \
     --output-dir Data/Migrations
 
-run_migration "PlaylistContext" "Plugins/Core/Aurena.Playlists/Data/Migrations" \
-    --project Plugins/Core/Aurena.Playlists \
+run_migration "PlaylistContext" "Plugins/Core/Playlists.Plugin/Data/Migrations" \
+    --project Plugins/Core/Playlists.Plugin \
     --context PlaylistContext \
     --output-dir Data/Migrations
 
