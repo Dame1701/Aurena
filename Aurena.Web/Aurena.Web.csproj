@@ -14,7 +14,7 @@
     <Target Name="BuildAngular" BeforeTargets="Build" Condition="'$(EfTooling)' != 'true'">
         <Exec Command="npm install" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"
               Condition="!Exists('$(MSBuildThisFileDirectory)ClientApp/node_modules')"/>
-        <Exec Command="npx ng build --output-path=../../Plugins/Core/Aurena.Remote/wwwroot --base-href=/" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"/>
+        <Exec Command="npx ng build --output-path=../../Plugins/Core/RemoteWeb.Plugin/wwwroot --base-href=/" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"/>
     </Target>
 
 </Project>

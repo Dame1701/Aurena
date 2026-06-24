@@ -13,7 +13,7 @@ namespace Aurena.Themes;
 /// <summary>
 ///     Host-side <see cref="IAccentColorResolver" /> that mirrors the desktop accent for the
 ///     Remote web UI. Tracks the live theme choice via <see cref="ThemeSettingsChangedEvent" />
-///     and republishes a resolved <see cref="RemoteAccentChangedEvent" /> so the SSE relay can
+///     and republishes a resolved <see cref="AccentColorChangedEvent" /> so the SSE relay can
 ///     push the new colour to connected clients without needing any platform-accent logic.
 /// </summary>
 public sealed class AppAccentColorResolver : IAccentColorResolver
@@ -49,6 +49,6 @@ public sealed class AppAccentColorResolver : IAccentColorResolver
     {
         _accentSource = e.AccentSource;
         _customAccentHex = e.CustomAccentColour;
-        _messageBus.Publish(new RemoteAccentChangedEvent(GetAccentHex()));
+        _messageBus.Publish(new AccentColorChangedEvent(GetAccentHex()));
     }
 }

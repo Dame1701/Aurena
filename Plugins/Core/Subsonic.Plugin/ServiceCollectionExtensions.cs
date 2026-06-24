@@ -2,10 +2,11 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Core.Configuration;
+using Aurena.Infrastructure.Services;
 using Aurena.UI.Editors;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Subsonic.Plugin.Events;
 
 namespace Subsonic.Plugin;
 
@@ -13,13 +14,19 @@ internal static class ServiceCollectionExtensions
 {
     public static void AddSubsonicServer(this IServiceCollection services)
     {
-        // The host registers IConfiguration as a singleton, so settings bind lazily from the container
-        // rather than needing configuration handed in at registration time. The raw snapshot feeds the
-        // settings view-model; IOptions feeds the hosted service.
-        services.AddSingleton(sp =>
-            sp.GetRequiredService<IConfiguration>()
-                .GetSection(SubsonicSettings.SectionName)
-                .Get<SubsonicSettings>() ?? new SubsonicSettings());
+        // Bind settings from appsettings.json and persist the plugin's own settings-changed event back to
+        // the same section — the generic host persistence pipeline keeps the event a plugin-internal domain
+        // event. The raw snapshot feeds the settings view-model; IOptions feeds the hosted service.
+        services
+            .AddPluginSettings<SubsonicSettings>(SubsonicSettings.SectionName)
+            .AddSettingsPersistence<SubsonicServerSettingsChangedEvent>(SubsonicSettings.SectionName, (e, s) =>
+            {
+                s["Enabled"] = e.Enabled;
+                s["Port"] = e.Port;
+                s["Username"] = e.Username;
+                s["Password"] = e.Password;
+                s["ApiKey"] = e.ApiKey;
+            });
         services.AddOptions<SubsonicSettings>()
             .Configure<IConfiguration>((settings, configuration) =>
                 configuration.GetSection(SubsonicSettings.SectionName).Bind(settings));
