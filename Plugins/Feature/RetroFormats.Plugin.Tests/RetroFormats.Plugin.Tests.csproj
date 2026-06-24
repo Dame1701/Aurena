@@ -28,7 +28,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Aurena.Testing\Aurena.Testing.csproj"/>
+        <ProjectReference Include="..\..\..\Aurena.Testing\Aurena.Testing.csproj"/>
         <ProjectReference Include="..\RetroFormats.Plugin\RetroFormats.Plugin.csproj"/>
     </ItemGroup>
 
