@@ -45,6 +45,7 @@
         <ProjectReference Include="..\..\..\Aurena.Core\Aurena.Core.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Remote.Abstractions\Aurena.Remote.Abstractions.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
         <!-- Build-only: triggers the Angular build (BuildAngular target) which emits into this plugin's
              wwwroot/ before staging. No assembly reference. -->

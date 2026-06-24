@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Aurena.Plugins.Abstractions;
 using Aurena.UI;
 using Avalonia.Controls.Templates;
 using Microsoft.Extensions.DependencyInjection;
@@ -101,7 +102,13 @@ internal static class PluginManager
                 }
 
                 registration.RegisterServices(services);
-                registration.RegisterDataTemplates(dataTemplates);
+
+                // The view half is optional: a service-only plugin (e.g. a future headless build)
+                // skips Avalonia entirely and never implements IPluginViewRegistration.
+                if (registration is IPluginViewRegistration viewRegistration)
+                {
+                    viewRegistration.RegisterDataTemplates(dataTemplates);
+                }
 
                 logger.LogInformation("Plugin registered: {Plugin}", pluginAssemblyFile.Name);
             }

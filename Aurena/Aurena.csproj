@@ -67,6 +67,7 @@
         <ProjectReference Include="..\Aurena.Audio\Aurena.Audio.csproj"/>
         <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
         <ProjectReference Include="..\Aurena.Infrastructure\Aurena.Infrastructure.csproj"/>
+        <ProjectReference Include="..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj"/>
         <!-- Not used by the host directly; referenced so the shared remote-plugin contract assembly lands
              in the host load context, where the Remote and Jukebox plugins resolve it (Private=false). -->
         <ProjectReference Include="..\Aurena.Remote.Abstractions\Aurena.Remote.Abstractions.csproj"/>
