@@ -41,6 +41,12 @@ internal class MediaScanSettingsViewModel : ReactiveObject, ISettingsSection
 
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
 
+    // State is fully established from the injected settings in the constructor, so there is nothing to
+    // refresh when the Settings editor opens.
+    public void Initialise()
+    {
+    }
+
     private void Apply()
     {
         _settings.ApiKey = ApiKey;
