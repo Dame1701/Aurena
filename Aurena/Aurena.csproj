@@ -106,7 +106,7 @@
         <ProjectReference Include="..\Plugins\Feature\Jukebox.Plugin\Jukebox.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Feature\RetroFormats.Plugin\RetroFormats.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Core\Subsonic.Plugin\Subsonic.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
-        <ProjectReference Include="..\Plugins\Core\Aurena.Playlists\Aurena.Playlists.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Core\Playlists.Plugin\Playlists.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Core\Kiosk.Plugin\Kiosk.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
     </ItemGroup>
 

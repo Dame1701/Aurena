@@ -1,0 +1,73 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.ComponentModel.DataAnnotations.Schema;
+using Aurena.Core.Abstractions;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+
+namespace Playlists.Plugin.Data.Models;
+
+public sealed class Playlist : TrackCollection, IArtworkCollection
+{
+    public Playlist(string name)
+    {
+        Id = PlaylistId.Generate();
+        Name = name;
+    }
+
+    // Required for EF core
+#pragma warning disable CS8618
+    private Playlist()
+    {
+    }
+#pragma warning restore CS8618
+
+    [NotMapped] public override Guid CollectionId => (Guid)Id;
+
+    public PlaylistId Id { get; init; }
+
+    // Optimistic-concurrency token. Travels with the loaded playlist (and round-trips through the
+    // editor and remote serialization), so a save can tell whether another writer changed
+    // the row since this copy was read. Bumped on every persist in PlaylistRepository.AddOrUpdateAsync;
+    // configured as the concurrency token in PlaylistEntityConfiguration.
+    public Guid Version { get; set; }
+
+    // Non-null marks a smart playlist: its tracks are computed from this serialised SmartPlaylistDefinition
+    // rather than stored as PlaylistTracks rows. Null for ordinary manual playlists.
+    public string? DefinitionJson { get; set; }
+
+    // True for the code-defined built-in smart playlists, which are surfaced read-only and never
+    // persisted. Transient; not a database column.
+    [NotMapped] public bool IsBuiltIn { get; set; }
+
+    [NotMapped] public bool IsSmart => DefinitionJson is not null;
+
+    public override string Name { get; set; }
+
+    public override List<ITrack> OrderedTracks =>
+        PlaylistTracks
+            .OrderBy(x => x.Index)
+            .Select(x => (ITrack)x.RowTrack)
+            .ToList();
+
+    public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
+
+    public override string SourcePluginName => "Playlists";
+
+    // Carried for future playlist cover art (IArtworkCollection); persisted, unlike artist/year which
+    // playlists genuinely don't have and so are no longer on the base.
+    public string? ArtworkPath { get; set; }
+
+    public void SyncTracks(List<PlaylistTrack> playlistTracks)
+    {
+        PlaylistTracks.Clear();
+        for (var i = 0; i < playlistTracks.Count; i++)
+        {
+            playlistTracks[i].Index = i;
+        }
+
+        PlaylistTracks.AddRange(playlistTracks);
+    }
+}
