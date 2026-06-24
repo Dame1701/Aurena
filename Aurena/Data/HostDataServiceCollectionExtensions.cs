@@ -8,16 +8,14 @@ using Aurena.Core.Reconciliation;
 using Aurena.Data.Reconciliation;
 using Aurena.Data.Repository;
 using Aurena.Data.Services;
-using Aurena.Data.SmartPlaylists;
 using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Aurena.Data;
 
-// Registers the host's own data module: the AurenaContext (MediaPools, ratings, the smart-playlist track
-// index, play history, the reconciliation queue) and the services over it. These are host-owned, not the
-// shared infrastructure seam, so they live here in the host rather than in Aurena.Infrastructure where
-// every plugin would see them.
+// Registers the host's own data module: the AurenaContext (MediaPools, ratings, the reconciliation queue)
+// and the services over it. These are host-owned, not the shared infrastructure seam, so they live here in
+// the host rather than in Aurena.Infrastructure where every plugin would see them.
 public static class HostDataServiceCollectionExtensions
 {
     extension(IServiceCollection services)
@@ -38,7 +36,6 @@ public static class HostDataServiceCollectionExtensions
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
                 .AddSingleton<IRatingService, RatingService>()
-                .AddSmartPlaylists()
                 .AddSingleton<IReconciliationQueue, ReconciliationQueue>()
                 .AddSingleton<ReconciliationProcessor>()
                 .AddHostedService(sp => sp.GetRequiredService<ReconciliationProcessor>())

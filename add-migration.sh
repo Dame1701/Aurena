@@ -121,9 +121,10 @@ run_migration "AurenaContext" "Aurena/Data/Migrations" \
     --context AurenaContext \
     --output-dir Data/Migrations
 
-run_migration "PlaylistContext" "Aurena.Playlists/Migrations" \
-    --project Aurena.Playlists \
-    --context PlaylistContext
+run_migration "PlaylistContext" "Plugins/Core/Aurena.Playlists/Data/Migrations" \
+    --project Plugins/Core/Aurena.Playlists \
+    --context PlaylistContext \
+    --output-dir Data/Migrations
 
 run_migration "AlbumContext" "Plugins/Feature/Album.Plugin/Data/Migrations" \
     --project Plugins/Feature/Album.Plugin \

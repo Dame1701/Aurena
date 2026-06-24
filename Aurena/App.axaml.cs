@@ -14,7 +14,6 @@ using Aurena.Core.Services;
 using Aurena.Data;
 using Aurena.Infrastructure;
 using Aurena.Infrastructure.Services;
-using Aurena.Playlists;
 using Aurena.Themes;
 using Aurena.UI;
 using Aurena.UI.Common;
@@ -142,7 +141,6 @@ public class App : Application
         collection.AddUiServices(testMode);
         collection.AddViewModels();
         collection.AddEditors();
-        collection.AddPlaylists();
 
         collection.AddSingleton<IConfiguration>(configuration);
         collection.AddSingleton(new AppEnvironment(kioskMode));
