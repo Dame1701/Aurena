@@ -47,7 +47,8 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
 
         AddRuleCommand = ReactiveCommand.Create(AddRule);
         AddSortCommand = ReactiveCommand.Create(AddSort);
-        TestCommand = ReactiveCommand.CreateFromTask(PreviewOrClearAsync);
+        PreviewCommand = ReactiveCommand.CreateFromTask(TestAsync);
+        ClearCommand = ReactiveCommand.Create(ClearPreview);
         SaveCommand = ReactiveCommand.Create(Save);
         CancelCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke());
 
@@ -90,7 +91,8 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
 
     public ICommand AddRuleCommand { get; }
     public ICommand AddSortCommand { get; }
-    public ReactiveCommand<Unit, Unit> TestCommand { get; }
+    public ReactiveCommand<Unit, Unit> PreviewCommand { get; }
+    public ReactiveCommand<Unit, Unit> ClearCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand CancelCommand { get; }
 
@@ -128,15 +130,12 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
         private set
         {
             this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(PreviewButtonText));
+            this.RaisePropertyChanged(nameof(HasPreview));
         }
     }
 
-    // Results are showing once a preview has run; the button then offers to clear them.
-    private bool HasPreview => !string.IsNullOrEmpty(MatchCountText);
-
-    // The preview/clear toggle's caption, flipped by MatchCountText changing.
-    public string PreviewButtonText => HasPreview ? "Clear" : "Preview";
+    // Results are showing once a preview has run; the Clear button appears only then.
+    public bool HasPreview => !string.IsNullOrEmpty(MatchCountText);
 
     public string? ValidationError
     {
@@ -233,17 +232,10 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
         Sorts.Remove(row);
     }
 
-    // The Preview button toggles: run the query when no results are shown, clear them when they are.
-    private async Task PreviewOrClearAsync()
+    private void ClearPreview()
     {
-        if (HasPreview)
-        {
-            MatchCountText = null;
-            PreviewRows.Clear();
-            return;
-        }
-
-        await TestAsync();
+        MatchCountText = null;
+        PreviewRows.Clear();
     }
 
     private async Task TestAsync()

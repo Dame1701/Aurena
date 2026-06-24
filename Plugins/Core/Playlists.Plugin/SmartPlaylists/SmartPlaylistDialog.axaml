@@ -299,7 +299,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <!--  Match count (left) + Preview button (right) on one row  -->
+                <!--  Match count (left) + Clear/Preview buttons (right) on one row  -->
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel
                         Grid.Column="0"
@@ -323,10 +323,19 @@
                             VerticalAlignment="Center"
                             Width="100" />
                     </StackPanel>
-                    <Button
-                        Command="{CompiledBinding TestCommand}"
-                        Content="{CompiledBinding PreviewButtonText}"
-                        Grid.Column="1" />
+                    <StackPanel
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <!--  Clear only shows once a preview has produced results  -->
+                        <Button
+                            Command="{CompiledBinding ClearCommand}"
+                            Content="Clear"
+                            IsVisible="{CompiledBinding HasPreview}" />
+                        <Button
+                            Command="{CompiledBinding PreviewCommand}"
+                            Content="Preview" />
+                    </StackPanel>
                 </Grid>
             </StackPanel>
         </common:SectionPanel>
