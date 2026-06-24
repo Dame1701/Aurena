@@ -18,7 +18,7 @@ namespace Aurena.Remote.Sse;
 ///     current-state snapshot to a newly connected client (the work the old SignalR hub did on
 ///     <c>OnConnectedAsync</c>).
 /// </summary>
-internal sealed class SseConnectionManager
+internal sealed class SseConnectionManager : IRemoteBroadcaster
 {
     private readonly IAccentColorResolver _accentResolver;
     private readonly IAudioPlayService _audioService;

@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Core.Jukebox;
+using Jukebox.Plugin.Jukebox;
 using Jukebox.Plugin.Data.Models;
 using Microsoft.EntityFrameworkCore;
 

@@ -2,8 +2,12 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Core.Jukebox;
 
-namespace Aurena.Core.Events;
+using System.Collections.Immutable;
 
-public sealed record JukeboxQueueChangedEvent(JukeboxState State) : AppEvent, IIntegrationEvent;
+namespace Jukebox.Plugin.Jukebox;
+
+internal record JukeboxState(
+    bool IsActive,
+    JukeboxEntry? NowPlaying,
+    ImmutableArray<JukeboxEntry> Queue);

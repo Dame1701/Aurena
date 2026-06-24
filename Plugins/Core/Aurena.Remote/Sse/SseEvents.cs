@@ -6,7 +6,6 @@ namespace Aurena.Remote.Sse;
 
 internal static class SseEvents
 {
-    public const string JukeboxQueueChanged = "jukebox-queue-changed";
     public const string AppModeChanged = "app-mode-changed";
     public const string PlaybackStateChanged = "playback-state-changed";
     public const string TrackChanged = "track-changed";
