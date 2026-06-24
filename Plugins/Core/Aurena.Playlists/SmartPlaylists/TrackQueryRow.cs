@@ -1,0 +1,27 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.Core.SmartPlaylists;
+using Aurena.Core.TypedIds;
+
+namespace Aurena.Playlists.SmartPlaylists;
+
+// The flat row the engine projects each candidate track into: the index columns (Rating is now one of
+// them) plus the play-history facet pulled in by LEFT JOIN. Rules and sorts are expressed over this
+// shape. Genres are not a column here — a Genre rule is an EXISTS subquery over Pls_TrackGenre keyed by
+// (SourceId, TrackId).
+internal sealed class TrackQueryRow
+{
+    public string SourceId { get; set; } = string.Empty;
+    public TrackId TrackId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string AlbumName { get; set; } = string.Empty;
+    public string ArtistName { get; set; } = string.Empty;
+    public long DurationTicks { get; set; }
+    public DateTime DateAddedUtc { get; set; }
+    public TrackType TrackType { get; set; }
+    public int Rating { get; set; }
+    public int PlayCount { get; set; }
+    public DateTime? LastPlayedUtc { get; set; }
+}

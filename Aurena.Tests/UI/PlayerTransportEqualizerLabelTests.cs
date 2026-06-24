@@ -23,7 +23,7 @@ public sealed class PlayerTransportEqualizerLabelTests
         audio.State.Returns(PlayerState.NoMedia);
         return new PlayerTransportViewModel(
             _bus, audio, new ImmediateDispatcher(),
-            new CrossfadeSettings(), new RemoteApiSettings(),
+            new CrossfadeSettings(),
             new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
             new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()));
     }

@@ -7,11 +7,11 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Configuration;
-using Aurena.Core.Enums;
 using Aurena.Core.Events;
 using Aurena.Core.Extensions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.Shell;
 using Aurena.Core.TypedIds;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
@@ -32,7 +32,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     // This gives frame-rate independent, perfectly smooth playback progress with no lerp lag.
     private float _anchorPosition; // last confirmed position (0–100 in UI space)
     private DateTime _anchorTime; // when _anchorPosition was confirmed
-    private AppMode _appMode;
+    private ShellMode? _shellMode; // null = standard player shell
     private int _crossfadeDurationSeconds;
 
     // Crossfade settings — kept in sync via CrossfadeSettingsChangedEvent
@@ -47,7 +47,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private TrackId _currentTrackId;
     private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
     private IDisposable? _interpolationSubscription;
-    private bool _jukeboxHasNext;
     private DateTime _lastSeekTime = DateTime.MinValue;
     private float _lastSeekUiPosition;
     private bool _pauseSmoothUpdates;
@@ -72,7 +71,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
         CrossfadeSettings crossfadeSettings,
-        RemoteApiSettings remoteApiSettings,
         VuMeterViewModel vuMeterViewModel,
         PlaybackWarningViewModel playbackWarningViewModel)
     {
@@ -83,7 +81,8 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
-        _appMode = remoteApiSettings.Mode;
+        // Starts in the standard player shell (null); the host publishes ShellModeChangedEvent on every
+        // change (including the initial active-plugin selection), so the shell syncs without any setting.
 
         _messageBus = messageBus;
         _busSubscriptions.Add(_messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged));
@@ -92,8 +91,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _busSubscriptions.Add(_messageBus.Subscribe<TransitionStartedEvent>(OnTransitionStarted));
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
-        _busSubscriptions.Add(_messageBus.Subscribe<AppModeChangedEvent>(OnAppModeChanged));
-        _busSubscriptions.Add(_messageBus.Subscribe<JukeboxQueueChangedEvent>(OnJukeboxQueueChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<ShellModeChangedEvent>(OnShellModeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<EqualizerGainsChangedEvent>(OnEqualizerGainsChanged));
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
@@ -153,14 +151,14 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     // structurally impossible regardless of click order. Clicking the active mode again clears to Normal.
     public ICommand ToggleModeCommand { get; }
 
-    public bool IsBackButtonVisible => _appMode == AppMode.Player;
+    public bool IsBackButtonVisible => _shellMode?.ShowBackButton ?? true;
 
-    // Previous has no meaning in Jukebox mode (the queue is forward-only). Next becomes "skip to the
-    // next queue item", so it's enabled only while the queue has a next entry. Both still require
-    // media to be loaded (IsEnabled).
-    public bool IsSkipPreviousEnabled => IsEnabled && _appMode == AppMode.Player;
+    // A shell mode can disable Previous (e.g. a forward-only queue) and gate Next on its own condition
+    // (e.g. whether a next queue item exists). The standard player shell (null) allows both. Both still
+    // require media to be loaded (IsEnabled).
+    public bool IsSkipPreviousEnabled => IsEnabled && (_shellMode?.AllowSkipPrevious ?? true);
 
-    public bool IsSkipNextEnabled => IsEnabled && (_appMode == AppMode.Player || _jukeboxHasNext);
+    public bool IsSkipNextEnabled => IsEnabled && (_shellMode?.AllowSkipNext ?? true);
 
     public PlayerState State => _audioPlayService.State;
 
@@ -314,11 +312,11 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void SkipNext()
     {
-        // In Jukebox mode, Next means "skip to the next queue item" — the jukebox owns that advance.
-        // In Player mode it's ordinary in-collection navigation.
-        if (_appMode == AppMode.Jukebox)
+        // A delegating shell mode (e.g. a jukebox queue) owns the advance — hand it off generically.
+        // Otherwise Next is ordinary in-collection navigation.
+        if (_shellMode is { DelegatesSkipNext: true } mode)
         {
-            _messageBus.Publish(new JukeboxSkipNextRequestedEvent());
+            _messageBus.Publish(new ShellActionRequestedEvent(mode.Id, ShellAction.SkipNext));
             return;
         }
 
@@ -534,22 +532,13 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         });
     }
 
-    private void OnAppModeChanged(AppModeChangedEvent e)
+    private void OnShellModeChanged(ShellModeChangedEvent e)
     {
         _dispatcher.Post(() =>
         {
-            _appMode = e.Mode;
+            _shellMode = e.Mode;
             this.RaisePropertyChanged(nameof(IsBackButtonVisible));
             this.RaisePropertyChanged(nameof(IsSkipPreviousEnabled));
-            this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
-        });
-    }
-
-    private void OnJukeboxQueueChanged(JukeboxQueueChangedEvent e)
-    {
-        _dispatcher.Post(() =>
-        {
-            _jukeboxHasNext = e.State.Queue.Length > 0;
             this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
         });
     }

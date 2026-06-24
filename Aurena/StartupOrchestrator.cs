@@ -7,12 +7,9 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using Aurena.Appliance;
-using Aurena.Audio;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
-using Aurena.Playlists;
 using Aurena.Plugins;
 using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
@@ -44,20 +41,17 @@ internal sealed class StartupOrchestrator
     private readonly ServiceCollection _services;
     private readonly DataTemplates _dataTemplates;
     private readonly string _pluginsPath;
-    private readonly bool _kioskMode;
     private readonly IStartupView _view;
 
     public StartupOrchestrator(
         ServiceCollection services,
         DataTemplates dataTemplates,
         string pluginsPath,
-        bool kioskMode,
         IStartupView view)
     {
         _services = services;
         _dataTemplates = dataTemplates;
         _pluginsPath = pluginsPath;
-        _kioskMode = kioskMode;
         _view = view;
     }
 
@@ -68,7 +62,6 @@ internal sealed class StartupOrchestrator
 
         Log.Logger.Debug("Scanning plugins from '{Path}'", _pluginsPath);
 
-        _dataTemplates.RegisterPlaylistTemplates();
         _dataTemplates.RegisterTemplate(typeof(Hosts.Scan.ScanHubViewModel), typeof(Hosts.Scan.ScanHubView));
 
         await PluginManager.ScanAndRegister(
@@ -146,34 +139,9 @@ internal sealed class StartupOrchestrator
         _ = services.GetRequiredService<IMediaPlayerEngine>();
         Log.Logger.Debug("Media engine ready — opening main window");
 
-        if (_kioskMode)
-        {
-            await SyncAudioOutputToBridgeAsync(services);
-        }
-
         await _view.ShowMainWindowAsync(services);
 
         return services;
-    }
-
-    // Tell the PCM bridge which sink to target from boot. aurena-run has already set the default sink,
-    // but the bridge has to be born routing there explicitly — pipewire won't default-route to an
-    // unavailable (no-ELD) HDMI sink. Runs after the engine is constructed (so it's subscribed) and
-    // kiosk-only.
-    private static async Task SyncAudioOutputToBridgeAsync(IServiceProvider services)
-    {
-        try
-        {
-            var outputs = await services.GetRequiredService<IAudioOutputService>().GetOutputsAsync();
-            if (outputs.FirstOrDefault(o => o.IsDefault) is { } active)
-            {
-                services.GetRequiredService<IMemoryMessageBus>().Publish(new AudioOutputDeviceChangedEvent(active.Id));
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Logger.Warning(ex, "Failed to sync initial audio output to the bridge");
-        }
     }
 
     private static string ToDisplayName(string typeName)

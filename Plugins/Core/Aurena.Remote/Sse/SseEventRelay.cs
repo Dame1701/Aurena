@@ -1,0 +1,95 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Text.Json;
+using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
+using Aurena.Remote.Dtos;
+using Microsoft.Extensions.Hosting;
+
+namespace Aurena.Remote.Sse;
+
+/// <summary>
+///     Subscribes to the in-app message bus and fans each domain event out to all connected
+///     SSE clients via the <see cref="SseConnectionManager" />.
+/// </summary>
+internal sealed class SseEventRelay : BackgroundService
+{
+    private readonly SseConnectionManager _manager;
+    private readonly IMemoryMessageBus _messageBus;
+
+    public SseEventRelay(SseConnectionManager manager, IMemoryMessageBus messageBus)
+    {
+        _manager = manager;
+        _messageBus = messageBus;
+    }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        _messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync);
+        _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
+        _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
+        _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
+        _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
+        _messageBus.SubscribeAsync<ShellModeChangedEvent>(OnShellModeChangedAsync);
+        _messageBus.SubscribeAsync<RemoteAccentChangedEvent>(OnAccentChangedAsync);
+
+        return Task.CompletedTask;
+    }
+
+    private Task OnAccentChangedAsync(RemoteAccentChangedEvent e)
+    {
+        return _manager.BroadcastAsync(SseEvents.ThemeChanged,
+            JsonSerializer.Serialize(new ThemeStateDto(e.AccentHex),
+                SseJsonContext.Default.ThemeStateDto));
+    }
+
+    private Task OnShellModeChangedAsync(ShellModeChangedEvent e)
+    {
+        return _manager.BroadcastAsync(SseEvents.AppModeChanged,
+            JsonSerializer.Serialize(new AppModeChangedDto(e.Mode?.Id ?? "player"),
+                SseJsonContext.Default.AppModeChangedDto));
+    }
+
+    private Task OnStateChangedAsync(MediaPlayerStateChangedEvent e)
+    {
+        return _manager.BroadcastAsync(SseEvents.PlaybackStateChanged,
+            JsonSerializer.Serialize(new PlaybackStateChangedDto(e.State.ToString()),
+                SseJsonContext.Default.PlaybackStateChangedDto));
+    }
+
+    private async Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
+    {
+        var dto = TrackCollectionMapper.ToTrackChangedDto(
+            await _manager.RefreshAsync(e.TrackCollection), e.NewTrackIndex);
+        await _manager.BroadcastAsync(SseEvents.TrackChanged,
+            JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackChangedDto));
+    }
+
+    private Task OnPositionChangedAsync(MediaEngineTrackPositionChangedEvent e)
+    {
+        return _manager.BroadcastAsync(SseEvents.PositionChanged,
+            JsonSerializer.Serialize(new PositionChangedDto(e.Position, e.Duration.TotalSeconds),
+                SseJsonContext.Default.PositionChangedDto));
+    }
+
+    private Task OnVolumeChangedAsync(VolumeChangedEvent e)
+    {
+        return _manager.BroadcastAsync(SseEvents.VolumeChanged,
+            JsonSerializer.Serialize(new VolumeStateDto((int)Math.Round(e.Volume * 100), e.IsMuted),
+                SseJsonContext.Default.VolumeStateDto));
+    }
+
+    private async Task OnCollectionBrowsedAsync(MediaBrowserTrackCollectionChangedEvent e)
+    {
+        if (e.TrackCollection is null)
+        {
+            return;
+        }
+
+        var dto = TrackCollectionMapper.ToDto(await _manager.RefreshAsync(e.TrackCollection));
+        await _manager.BroadcastAsync(SseEvents.CollectionBrowsed,
+            JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackCollectionDto));
+    }
+}

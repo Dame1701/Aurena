@@ -2,7 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Appliance;
+using System.Collections.Generic;
+using System.Linq;
+using Aurena.UI;
 using Aurena.UI.Common;
 using ReactiveUI;
 
@@ -13,7 +15,7 @@ public class MainWindowViewModel(
     VuMeterViewModel vuMeterViewModel,
     MediaPluginsHostViewModel mediaPluginsHostViewModel,
     EditorsHostViewModel editorsHostViewModel,
-    ApplianceControlsViewModel applianceControlsViewModel) : ReactiveObject
+    IEnumerable<IShellOverlay> shellOverlays) : ReactiveObject
 {
     public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
 
@@ -23,5 +25,7 @@ public class MainWindowViewModel(
 
     public MediaPluginsHostViewModel MediaPluginsHostViewModel { get; } = mediaPluginsHostViewModel;
 
-    public ApplianceControlsViewModel ApplianceControlsViewModel { get; } = applianceControlsViewModel;
+    // Full-window overlay layers contributed by plugins (e.g. the kiosk system controls). Rendered
+    // stacked above the main grid; empty when no plugin contributes one.
+    public IReadOnlyList<IShellOverlay> ShellOverlays { get; } = shellOverlays.ToArray();
 }
