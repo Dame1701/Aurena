@@ -107,7 +107,7 @@
         <ProjectReference Include="..\Plugins\Feature\RetroFormats.Plugin\RetroFormats.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Core\Subsonic.Plugin\Subsonic.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Core\Aurena.Playlists\Aurena.Playlists.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
-        <ProjectReference Include="..\Plugins\Core\Aurena.Appliance\Aurena.Appliance.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Core\Kiosk.Plugin\Kiosk.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -220,7 +220,7 @@
     <!-- $(ExcludedPlugins) is a semicolon-separated list of plugin folder names (= each plugin's
          AssemblyName) to leave OUT of the published output — e.g. the Pi kiosk profile drops
          AudioTransformation.Plugin (CD ripping/encoding) which makes no sense on the appliance.
-         The Kiosk (Aurena.Appliance) plugin is the inverse: it is a Pi-appliance-only feature, so it is
+         The Kiosk (Kiosk.Plugin) plugin is the inverse: it is a Pi-appliance-only feature, so it is
          excluded from EVERY publish by default and a profile opts back in with IncludeKioskPlugin=true
          (only the Pi5 profile does). Default-out means a new desktop profile can never accidentally ship
          it. The effective set is computed here, at target-execution time, so it doesn't depend on whether
@@ -229,7 +229,7 @@
         <PropertyGroup>
             <_PluginsSourceDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/$(TargetFramework)/Plugins</_PluginsSourceDir>
             <_EffectiveExcludedPlugins Condition="'$(IncludeKioskPlugin)' == 'true'">$(ExcludedPlugins)</_EffectiveExcludedPlugins>
-            <_EffectiveExcludedPlugins Condition="'$(IncludeKioskPlugin)' != 'true'">$(ExcludedPlugins);Aurena.Appliance</_EffectiveExcludedPlugins>
+            <_EffectiveExcludedPlugins Condition="'$(IncludeKioskPlugin)' != 'true'">$(ExcludedPlugins);Kiosk.Plugin</_EffectiveExcludedPlugins>
         </PropertyGroup>
         <ItemGroup>
             <_ExcludedPlugin Include="$(_EffectiveExcludedPlugins)"/>
