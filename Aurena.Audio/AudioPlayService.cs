@@ -56,6 +56,7 @@ internal class AudioPlayService : IAudioPlayService
         _random = random ?? new Random((int)DateTime.Now.Ticks);
 
         _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged);
+        _messageBus.SubscribeAsync<PlayingCollectionRefreshedEvent>(OnPlayingCollectionRefreshed);
         _messageBus.Subscribe<PlaybackEndedEvent>(OnPlaybackEnded);
         _messageBus.SubscribeAsync<TransitionStartedEvent>(OnTransitionStarted);
         // Preloading the next track resolves its path on demand, so these advance/settings handlers are
@@ -386,6 +387,15 @@ internal class AudioPlayService : IAudioPlayService
             // The payload is already an immutable snapshot (the publish helper froze it), so it can be
             // adopted directly as the shareable playing collection.
             PlayingTrackCollection = e.TrackCollection;
+
+            // Drop any shuffle queue left over from the previous collection: its indices are positions
+            // into that collection, so against a shorter one the peeked entry is out of range, preloads
+            // nothing, and playback stops dead at end-of-track. Cleared here so the next peek repopulates
+            // against the new collection's size.
+            lock (_shuffleLock)
+            {
+                _shuffleQueue.Clear();
+            }
         }
 
         // Set _playingTrack before _playingTrackIndex so that PlayingTrackIndex (which
@@ -402,6 +412,28 @@ internal class AudioPlayService : IAudioPlayService
         _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
 
         // Pre-load the following track so the engine is ready to transition (fade or instant).
+        await PreloadNextAsync();
+    }
+
+    // The playing collection's contents changed in place (same id) — e.g. the retro min-subsong-duration
+    // filter dropped or restored subsongs. Adopt the refreshed immutable snapshot for that same collection
+    // without reloading the current track (it keeps playing), and reset the shuffle queue so its next pick
+    // is drawn from the new set rather than from now-stale indices. A refresh for any other collection (not
+    // the one playing) is ignored. Re-preloads the next track so an already-chosen, now-filtered-out next is
+    // replaced before the engine transitions to it.
+    private async Task OnPlayingCollectionRefreshed(PlayingCollectionRefreshedEvent e)
+    {
+        if (PlayingTrackCollection is null || e.Collection.CollectionId != PlayingTrackCollection.CollectionId)
+        {
+            return;
+        }
+
+        PlayingTrackCollection = e.Collection;
+        lock (_shuffleLock)
+        {
+            _shuffleQueue.Clear();
+        }
+
         await PreloadNextAsync();
     }
 

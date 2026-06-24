@@ -25,6 +25,7 @@ namespace RetroFormats.Plugin.Library;
 
 internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 {
+    private readonly IAudioPlayService _audioPlayService;
     private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
         _collections;
     private readonly RetroCollectionLoader _collectionLoader;
@@ -45,10 +46,12 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         RetroSearchResultsViewModel searchResults,
         RetroFormatsSettings settings,
         IMediaPoolService mediaPoolService,
+        IAudioPlayService audioPlayService,
         IDispatcher dispatcher)
     {
         _messageBus = messageBus;
         _collectionLoader = collectionLoader;
+        _audioPlayService = audioPlayService;
         _mediaPoolService = mediaPoolService;
         _settings = settings;
         _trackListViewModel = trackListViewModel;
@@ -191,5 +194,26 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     {
         _settings.MinSubsongDurationSeconds = e.MinSubsongDurationSeconds;
         RequestCollections();
+        _ = RefreshPlayingCollectionForFilterAsync();
+    }
+
+    // The min-subsong-duration filter changed: the collection currently playing (if it is a retro one)
+    // must be re-hydrated through the new filter and handed back to the audio service, or shuffle / natural
+    // advancement keeps drawing next tracks from the stale, unfiltered set. Reloads off the playing
+    // collection's id — not the open track-list view — so it works even when that view isn't on screen
+    // (the user is typically in the settings editor when they change this). _settings is updated above, so
+    // the loader applies the new minimum. A non-retro id (e.g. an album is playing) loads nothing — no-op.
+    private async Task RefreshPlayingCollectionForFilterAsync()
+    {
+        if (_audioPlayService.PlayingTrackCollection is not { } playing)
+        {
+            return;
+        }
+
+        var reloaded = await _collectionLoader.LoadAsync((RetroCollectionId)playing.CollectionId);
+        if (reloaded is not null)
+        {
+            _messageBus.PublishCollectionRefresh(reloaded);
+        }
     }
 }

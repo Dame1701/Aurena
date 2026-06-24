@@ -187,6 +187,102 @@ public class AudioPlayServiceAdvanceTests
         Assert.True(PublishedTrackChanged(expected));
     }
 
+    [Fact]
+    public void Shuffle_SwitchingToSmallerCollection_PreloadsValidNextNotNull()
+    {
+        // Arrange — playing a large collection in shuffle leaves a queue of indices into THAT
+        // collection. Switching to a shorter one must drop that queue: a stale index past the new
+        // collection's end resolves to no track, preloads nothing, and playback stops dead at
+        // end-of-track (the queue entry is never dequeued, so every subsequent track wedges too).
+        const int seed = 2;
+        var (large, _) = Collection(8);
+        Assert.True(SeededShuffleOrder(seed, 8)[0] >= 2,
+            "seed must leave the shuffle queue fronted by an index out of range for the smaller collection");
+        var service = StartPlaying(large, 0, TrackPlayMode.Shuffle, new Random(seed));
+
+        var (small, smallTracks) = Collection(2);
+        _engine.ClearReceivedCalls();
+
+        // Act
+        _bus.PublishTrackChange(small, 0);
+
+        // Assert — the prerolled next is a real track from the new collection, never null.
+        _engine.Received().PreloadNextTrack(Arg.Is<ITrack?>(t => t != null && smallTracks.Contains(t)));
+        _engine.DidNotReceive().PreloadNextTrack(null);
+        Assert.NotNull(service.PlayingTrackCollection);
+    }
+
+    // ── In-place collection refresh (live filter change) ─────────────────────
+
+    [Fact]
+    public void Refresh_SameCollectionFilteredSmaller_AdoptsNewSetAndPreloadsFromIt()
+    {
+        // Arrange — a live filter change (e.g. retro min-subsong-duration) shrinks the playing collection
+        // in place, keeping its id. The service must adopt the smaller set so the next preloaded track is
+        // drawn from it, not from the stale, unfiltered tracks.
+        var (full, _) = Collection(6);
+        var service = StartPlaying(full, 0);
+
+        var filtered = new TrackCollection
+        {
+            CollectionId = full.CollectionId, // same identity, fewer tracks
+            OrderedTracks = full.OrderedTracks.Take(2).ToList()
+        };
+        _engine.ClearReceivedCalls();
+
+        // Act
+        _bus.PublishCollectionRefresh(filtered);
+
+        // Assert
+        Assert.Equal(2, service.PlayingTrackCollection!.OrderedTracks.Count);
+        _engine.Received().PreloadNextTrack(Arg.Is<ITrack?>(t => t != null && filtered.OrderedTracks.Contains(t)));
+    }
+
+    [Fact]
+    public void Refresh_Shuffle_FilteredSmaller_DropsStaleQueueAndPreloadsValid()
+    {
+        // Arrange — same shrink, but in shuffle: the queue holds indices into the old (larger) set, so
+        // without dropping it the peeked entry is out of range, preloads nothing, and playback stops dead.
+        const int seed = 2;
+        var (full, _) = Collection(8);
+        Assert.True(SeededShuffleOrder(seed, 8)[0] >= 2,
+            "seed must leave the shuffle queue fronted by an index out of range for the filtered collection");
+        var service = StartPlaying(full, 0, TrackPlayMode.Shuffle, new Random(seed));
+
+        var filtered = new TrackCollection
+        {
+            CollectionId = full.CollectionId,
+            OrderedTracks = full.OrderedTracks.Take(2).ToList()
+        };
+        _engine.ClearReceivedCalls();
+
+        // Act
+        _bus.PublishCollectionRefresh(filtered);
+
+        // Assert
+        _engine.Received().PreloadNextTrack(Arg.Is<ITrack?>(t => t != null && filtered.OrderedTracks.Contains(t)));
+        _engine.DidNotReceive().PreloadNextTrack(null);
+    }
+
+    [Fact]
+    public void Refresh_DifferentCollection_IsIgnored()
+    {
+        // Arrange — a refresh for a collection that isn't the one playing must not touch playback.
+        var (playing, _) = Collection(3);
+        var service = StartPlaying(playing, 0);
+
+        var (other, _) = Collection(2); // different id
+        _engine.ClearReceivedCalls();
+
+        // Act
+        _bus.PublishCollectionRefresh(other);
+
+        // Assert
+        Assert.Equal(playing.CollectionId, service.PlayingTrackCollection!.CollectionId);
+        Assert.Equal(3, service.PlayingTrackCollection.OrderedTracks.Count);
+        _engine.DidNotReceive().PreloadNextTrack(Arg.Any<ITrack?>());
+    }
+
     // ── Always-preload (the key new behaviour) ───────────────────────────────
 
     [Fact]
