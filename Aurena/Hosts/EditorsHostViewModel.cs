@@ -69,6 +69,11 @@ public class EditorsHostViewModel : ReactiveObject
         // the user can act on it — bus handlers run off the UI thread, so marshal the selection.
         _messageBus.Subscribe<OpenEditorRequestedEvent>(e =>
             _dispatcher.Post(() => OpenEditorByName(e.EditorName)));
+
+        // Answer a state request by re-broadcasting the current expand state, so a late-constructed
+        // subscriber can learn the collapse state the host restored silently from config at startup.
+        _messageBus.Subscribe<EditorPanelStateRequestedEvent>(_ =>
+            _messageBus.Publish(new EditorPanelExpandedChangedEvent(!IsCollapsed)));
     }
 
     public EditorViewModel? SelectedEditor

@@ -82,22 +82,6 @@
                         Orientation="Horizontal"
                         Spacing="5">
                         <Button
-                            Command="{CompiledBinding OpenInPlaylistsTabCommand}"
-                            Height="{StaticResource StandardControlHeight}"
-                            HorizontalAlignment="Left"
-                            Width="35">
-                            <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Open in Playlists Tab" />
-                                    <TextBlock Text="Open the selected playlist in the Playlists tab" />
-                                </StackPanel>
-                            </ToolTip.Tip>
-                            <common:AppIcon
-                                Kind="{icons:Phosphor ArrowSquareOut}"
-                                Size="Large" />
-                        </Button>
-                        <Button
-                            Classes="ButtonBarGap"
                             Command="{CompiledBinding CopyPlaylistCommand}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
