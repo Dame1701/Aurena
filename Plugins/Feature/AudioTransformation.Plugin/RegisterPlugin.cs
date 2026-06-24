@@ -10,6 +10,7 @@ using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using AudioTransformation.Plugin.Encoding.Formats.Mp3;
 using AudioTransformation.Plugin.Encoding.Formats.Ogg;
 using AudioTransformation.Plugin.TrackSplitter;
+using Aurena.Plugins.Abstractions;
 using Aurena.UI;
 using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
@@ -19,9 +20,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AudioTransformation.Plugin;
 
 [UsedImplicitly]
-public class RegisterPlugin : IPluginRegistration
+public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
 {
-    public void RegisterServices(ServiceCollection services)
+    public void RegisterServices(IServiceCollection services)
     {
         services.AddDataServices();
         services.AddEncodingServices();
@@ -48,7 +49,7 @@ public class RegisterPlugin : IPluginRegistration
 
     // Register every IEncodingFormatDescriptor explicitly (alphabetical) so the
     // trimmer/AOT can see each concrete type. Add a new format here when you implement one.
-    private static void RegisterEncodingFormats(ServiceCollection services)
+    private static void RegisterEncodingFormats(IServiceCollection services)
     {
         services.AddSingleton<IEncodingFormatDescriptor, AacFormatDescriptor>();
         services.AddSingleton<IEncodingFormatDescriptor, FlacFormatDescriptor>();
