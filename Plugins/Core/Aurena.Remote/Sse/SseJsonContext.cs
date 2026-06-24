@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Text.Json.Serialization;
-using Aurena.Core.Jukebox;
 using Aurena.Remote.Dtos;
 
 namespace Aurena.Remote.Sse;
@@ -22,6 +21,5 @@ public record PositionChangedDto(float Position, double DurationSeconds);
 [JsonSerializable(typeof(TrackChangedDto))]
 [JsonSerializable(typeof(TrackCollectionDto))]
 [JsonSerializable(typeof(TrackDto))]
-[JsonSerializable(typeof(JukeboxState))]
 [JsonSerializable(typeof(ThemeStateDto))]
 public partial class SseJsonContext : JsonSerializerContext;

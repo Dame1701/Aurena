@@ -7,7 +7,6 @@ using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.Shell;
-using Aurena.Core.Jukebox;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Jukebox.Plugin.Events;

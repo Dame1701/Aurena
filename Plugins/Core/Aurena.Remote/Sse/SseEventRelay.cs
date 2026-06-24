@@ -32,7 +32,6 @@ internal sealed class SseEventRelay : BackgroundService
         _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
         _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
         _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
-        _messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnJukeboxQueueChangedAsync);
         _messageBus.SubscribeAsync<ShellModeChangedEvent>(OnShellModeChangedAsync);
         _messageBus.SubscribeAsync<RemoteAccentChangedEvent>(OnAccentChangedAsync);
 
@@ -44,12 +43,6 @@ internal sealed class SseEventRelay : BackgroundService
         return _manager.BroadcastAsync(SseEvents.ThemeChanged,
             JsonSerializer.Serialize(new ThemeStateDto(e.AccentHex),
                 SseJsonContext.Default.ThemeStateDto));
-    }
-
-    private Task OnJukeboxQueueChangedAsync(JukeboxQueueChangedEvent e)
-    {
-        return _manager.BroadcastAsync(SseEvents.JukeboxQueueChanged,
-            JsonSerializer.Serialize(e.State, SseJsonContext.Default.JukeboxState));
     }
 
     private Task OnShellModeChangedAsync(ShellModeChangedEvent e)

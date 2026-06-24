@@ -7,7 +7,6 @@ using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
-using Aurena.Core.Jukebox;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Shell;
@@ -16,6 +15,7 @@ using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Jukebox.Plugin.Events;
 using ReactiveUI;
 
 namespace Jukebox.Plugin.Jukebox;

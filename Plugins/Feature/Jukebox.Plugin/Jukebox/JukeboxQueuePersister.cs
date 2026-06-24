@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Core.Jukebox;
 using Aurena.Infrastructure.Data;
 using Jukebox.Plugin.Data.Repository;
 using Microsoft.Extensions.DependencyInjection;

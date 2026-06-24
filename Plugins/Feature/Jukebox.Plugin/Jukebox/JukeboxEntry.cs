@@ -3,9 +3,9 @@
 // --------------------------------------------------------------
 
 
-namespace Aurena.Core.Jukebox;
+namespace Jukebox.Plugin.Jukebox;
 
-public record JukeboxEntry(
+internal record JukeboxEntry(
     Guid EntryId,
     string UserId,
     string Username,

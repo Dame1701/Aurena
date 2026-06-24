@@ -1,4 +1,4 @@
-using Aurena.Core.Jukebox;
+using Jukebox.Plugin.Jukebox;
 using Jukebox.Plugin.Jukebox;
 
 namespace Jukebox.Plugin.Tests;

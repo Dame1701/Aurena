@@ -29,6 +29,8 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
         services.AddDbContext<JukeboxContext>();
         services.AddScoped<IJukeboxRepository, JukeboxRepository>();
         services.AddUnitOfWork<JukeboxContext>();
+        // Broadcast queue changes to web clients from within the server, via the generic broadcaster.
+        services.AddHostedService<JukeboxSseRelay>();
     }
 
     public Task OnClientConnectedAsync(IRemoteEventSink sink)
@@ -38,7 +40,7 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
             return Task.CompletedTask;
         }
 
-        return sink.SendAsync("jukebox-queue-changed",
+        return sink.SendAsync(JukeboxSseRelay.QueueChangedEventName,
             JsonSerializer.Serialize(_jukebox.GetState(), JukeboxSseJsonContext.Default.JukeboxState));
     }
 

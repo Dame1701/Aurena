@@ -177,6 +177,9 @@ public sealed class RemoteApiService : IHostedService
         }
 
         builder.Services.AddSingleton<SseConnectionManager>();
+        // Expose the connection manager generically so plugins (in their ConfigureKestrelServices) can
+        // broadcast their own SSE events without referencing the server's internals.
+        builder.Services.AddSingleton<IRemoteBroadcaster>(sp => sp.GetRequiredService<SseConnectionManager>());
         builder.Services.AddHostedService<SseEventRelay>();
 
         foreach (var plugin in _parentServices.GetServices<IRemoteApiPlugin>())
