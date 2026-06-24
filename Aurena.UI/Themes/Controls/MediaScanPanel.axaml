@@ -44,7 +44,7 @@
                         RowDefinitions="Auto,Auto,*">
 
                         <!--
-                            Per-source tallies (Albums 12, Retro Tracks 4, …): one entry per scanning
+                            Per-source tallies (Albums 12, Retro Collections 4, …): one entry per scanning
                             source, supplied via SummarySource + SummaryItemTemplate so a new scanning
                             plugin appears here automatically.
                         -->

@@ -11,7 +11,7 @@ using ReactiveUI;
 
 namespace Aurena.Hosts.Scan;
 
-// One found row in a pool's scan tab. Source is the scanning plugin's label (Albums, Retro Tracks, …)
+// One found row in a pool's scan tab. Source is the scanning plugin's label (Albums, Retro Collections, …)
 // so a pool that holds both kinds of media reads clearly; IsAlternate drives the striping.
 internal sealed record ScannedItem(
     string Source,

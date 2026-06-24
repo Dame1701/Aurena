@@ -79,7 +79,7 @@ public class MediaScanPanel : TemplatedControl
         set => SetValue(ItemTemplateProperty, value);
     }
 
-    // The per-source tallies shown in the stats row (e.g. "Albums 12   Retro Tracks 4"), rendered with
+    // The per-source tallies shown in the stats row (e.g. "Albums 12   Retro Collections 4"), rendered with
     // <see cref="SummaryItemTemplate" />. Generic so each scanner supplies its own summary shape and a
     // new scanning source appears automatically.
     public IEnumerable? SummarySource

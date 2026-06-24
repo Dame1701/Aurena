@@ -39,7 +39,7 @@ public interface IMediaScanConsumer
 {
     MediaLibraryId Id { get; }
 
-    /// <summary>The display name for this source's found-rows and tally (e.g. "Retro Tracks").</summary>
+    /// <summary>The display name for this source's found-rows and tally (e.g. "Retro Collections").</summary>
     string Label { get; }
 
     /// <summary>
