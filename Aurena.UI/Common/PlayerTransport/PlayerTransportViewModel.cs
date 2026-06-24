@@ -256,13 +256,15 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     /// </summary>
     private TimeSpan ComputeUiDuration(TimeSpan realDuration)
     {
-        if (!_crossfadeEnabled)
+        // Only reserve the fade window on the bar when the engine will actually crossfade this track
+        // (the same eligibility rule it uses). Shortening it for a track the engine advances gaplessly
+        // instead would leave the bar stuck at 100% from the shortened end until the real end.
+        if (!CrossfadeSettings.WillCrossfade(_crossfadeEnabled, _crossfadeDurationSeconds, realDuration))
         {
             return realDuration;
         }
 
-        var uiDuration = realDuration - TimeSpan.FromSeconds(_crossfadeDurationSeconds);
-        return uiDuration > TimeSpan.Zero ? uiDuration : realDuration;
+        return realDuration - TimeSpan.FromSeconds(_crossfadeDurationSeconds);
     }
 
     /// <summary>
