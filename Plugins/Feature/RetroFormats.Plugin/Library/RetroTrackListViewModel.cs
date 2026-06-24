@@ -60,7 +60,10 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
         // The min-subsong-duration filter changed: refilter the open collection in place so subsongs
         // appear/disappear live, matching the grid's tile counts (which refresh off the same event).
-        messageBus.Subscribe<RetroSettingsChangedEvent>(e => { _ = ReloadOpenCollectionForFilterAsync(); });
+        // SubscribeAsync (not a fire-and-forget Subscribe) so the bus serialises reloads — two rapid
+        // settings changes can't run concurrent LoadAsync calls. The reload re-validates and mutates
+        // on the UI thread, so the dispatcher, not the bus queue, is what guards this VM's state.
+        messageBus.SubscribeAsync<RetroSettingsChangedEvent>(_ => ReloadOpenCollectionForFilterAsync());
 
         messageBus.Subscribe<TrackChangedEvent>(e =>
                 _dispatcher.Post(() =>

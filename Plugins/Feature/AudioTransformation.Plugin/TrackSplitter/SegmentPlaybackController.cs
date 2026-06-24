@@ -108,9 +108,8 @@ internal sealed class SegmentPlaybackController : ReactiveObject
             return;
         }
 
-        var hasPendingSeekForSegment = _pendingSeekTrackNumber == segment.TrackNumber && _pendingSeekOffset.HasValue;
-        var startFrom = hasPendingSeekForSegment
-            ? _pendingSeekOffset.Value
+        var startFrom = _pendingSeekTrackNumber == segment.TrackNumber && _pendingSeekOffset is { } pendingOffset
+            ? pendingOffset
             : segment.Start;
 
         PlaySegmentFrom(segment, startFrom);
