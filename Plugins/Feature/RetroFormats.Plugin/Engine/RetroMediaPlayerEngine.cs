@@ -110,9 +110,8 @@ internal sealed class RetroMediaPlayerEngine : PcmProviderEngineBase
         return (Provider as RetroPcmProvider)?.IsFastForwarding != true;
     }
 
-    protected override void OnProviderEndReached()
-    {
-        UpdateState(PlayerState.NoMedia);
-        base.OnProviderEndReached();
-    }
+    // No OnProviderEndReached override: end-of-stream must NOT declare PlayerState.NoMedia. The base
+    // raises PlaybackFinished and the routing engine drives the swap/stop. Setting NoMedia here (while
+    // this is still the active engine) leaked a "transport disabled / VU + position frozen" state to the
+    // UI on a gapless or repeat advance — the album engine never did this, which is why only retro broke.
 }

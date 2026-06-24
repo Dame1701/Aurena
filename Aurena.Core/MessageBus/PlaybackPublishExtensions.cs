@@ -17,4 +17,13 @@ public static class PlaybackPublishExtensions
 {
     public static void PublishTrackChange(this IMemoryMessageBus bus, TrackCollection collection, int trackIndex)
         => bus.Publish(new MediaEngineTrackChangedEvent(TrackCollectionSnapshot.From(collection), trackIndex));
+
+    /// <summary>
+    ///     Announces that the already-playing collection's track set has changed in place (same identity,
+    ///     different contents — e.g. a live filter change). Freezes the collection the same way as
+    ///     <see cref="PublishTrackChange" /> and publishes a <see cref="PlayingCollectionRefreshedEvent" />.
+    ///     A no-op for the audio service unless this collection is the one currently playing.
+    /// </summary>
+    public static void PublishCollectionRefresh(this IMemoryMessageBus bus, TrackCollection collection)
+        => bus.Publish(new PlayingCollectionRefreshedEvent(TrackCollectionSnapshot.From(collection)));
 }
