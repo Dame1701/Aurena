@@ -3,6 +3,7 @@
     <!--  Shared control styles/templates, one file per control under Themes/Controls/.
           Order is preserved from the original single file; keep it if a later style is
           meant to win over an earlier one.  -->
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/WindowDialog.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/AppIcon.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/SectionPanel.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/SettingRow.axaml" />

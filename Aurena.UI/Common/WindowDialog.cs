@@ -8,12 +8,13 @@ using Avalonia.Controls.Primitives;
 
 namespace Aurena.UI.Common;
 
-public partial class WindowDialog : Window
+// Chrome (borderless window, drop shadow, title bar, resize grip) lives in the
+// shared style at Themes/Controls/WindowDialog.axaml; this type only wires up the
+// drag/resize behaviour that the template's named parts expose.
+public class WindowDialog : Window
 {
     public WindowDialog()
     {
-        InitializeComponent();
-
         this.GetObservable(WindowStateProperty).Subscribe(state =>
         {
             if (state == WindowState.Minimized)
