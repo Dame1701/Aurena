@@ -14,7 +14,7 @@ namespace Aurena.Appliance;
 // The kiosk Wi-Fi panel: scans visible networks, connects (with an on-screen-keyboard password prompt
 // for secured ones), and manages saved networks (disconnect / forget). Lives on its own rather than
 // inside ApplianceControlsViewModel so the network flow stays single-responsibility.
-public sealed class WifiSettingsViewModel : ReactiveObject
+internal sealed class WifiSettingsViewModel : ReactiveObject
 {
     private readonly IWifiService _wifiService;
     private string _connectTargetSsid = string.Empty;

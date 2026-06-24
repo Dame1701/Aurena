@@ -14,7 +14,7 @@ namespace Aurena.Appliance;
 // One Wi-Fi network row in the kiosk Wi-Fi panel. The toggle action connects (or prompts for a
 // password) when disconnected and disconnects when this is the active network; saved networks expose a
 // Forget action. Toggle/Forget call back into WifiSettingsViewModel.
-public sealed class WifiNetworkViewModel : ReactiveObject
+internal sealed class WifiNetworkViewModel : ReactiveObject
 {
     public WifiNetworkViewModel(
         WifiNetwork network,

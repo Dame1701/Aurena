@@ -7,16 +7,18 @@ using System.Collections.Generic;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using Aurena.Core;
+using Aurena.UI;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using ReactiveUI;
 
 namespace Aurena.Appliance;
 
-// Hidden appliance controls (power + display resolution) for the Pi kiosk. Surfaced via an
-// invisible top-left corner tap-zone in the main window, and only when running as the kiosk
-// (IsKiosk) — on a normal desktop launch the whole control is collapsed.
-public sealed class ApplianceControlsViewModel : ReactiveObject
+// Hidden appliance controls (power + display resolution) for the Pi kiosk. Surfaced as a full-window
+// shell overlay (IShellOverlay) via an invisible top-left corner tap-zone, and only when running as the
+// kiosk (IsKiosk) — on a normal desktop launch the whole control is collapsed.
+internal sealed class ApplianceControlsViewModel : ReactiveObject, IShellOverlay
 {
     private readonly IDisplayService _displayService;
     private readonly IPowerService _powerService;

@@ -1,8 +1,9 @@
-using Aurena.Appliance;
+using Aurena.Core;
 using Aurena.Core.Events;
+using Aurena.Testing;
 using NSubstitute;
 
-namespace Aurena.Tests.Appliance;
+namespace Aurena.Appliance.Tests;
 
 // The kiosk audio menu must hand the PCM bridge the active sink so it routes there explicitly (pipewire
 // won't default-route to a no-ELD HDMI sink). Desktop must NOT — its bridge stays on autoaudiosink.
@@ -23,7 +24,7 @@ public class AudioOutputViewModelTests
             AudioServiceWithDefault("sink.hdmi"),
             Substitute.For<IBluetoothService>(),
             bus,
-            new AppEnvironment(isKiosk));
+            new AppEnvironment(isKiosk, isTestMode: false));
     }
 
     [Fact]

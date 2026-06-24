@@ -12,7 +12,7 @@ using IconPacks.Avalonia.PhosphorIcons;
 namespace Aurena.Appliance;
 
 // One selectable audio output row in the kiosk system menu. Tapping it makes this the default output.
-public sealed class AudioDeviceViewModel : ReactiveObject
+internal sealed class AudioDeviceViewModel : ReactiveObject
 {
     public AudioDeviceViewModel(AudioOutput output, Func<AudioDeviceViewModel, Task> select)
     {

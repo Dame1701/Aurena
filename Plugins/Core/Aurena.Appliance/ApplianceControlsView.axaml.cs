@@ -6,7 +6,7 @@ using Avalonia.Controls;
 
 namespace Aurena.Appliance;
 
-public partial class ApplianceControlsView : UserControl
+internal partial class ApplianceControlsView : UserControl
 {
     public ApplianceControlsView()
     {

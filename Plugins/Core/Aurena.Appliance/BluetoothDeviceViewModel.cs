@@ -11,7 +11,7 @@ namespace Aurena.Appliance;
 
 // One discovered, not-yet-connected Bluetooth device in the kiosk audio section. Tapping it pairs and
 // connects; IsConnecting drives a per-row spinner while that runs.
-public sealed class BluetoothDeviceViewModel : ReactiveObject
+internal sealed class BluetoothDeviceViewModel : ReactiveObject
 {
     private bool _isConnecting;
 

@@ -13,7 +13,7 @@ namespace Aurena.Appliance;
 // In-memory stand-in for the pactl + bluetoothctl services used under --testmode, so the audio-output
 // section can be exercised on a dev box. Implements both interfaces over one shared state so the demo
 // flow is coherent: scan finds speakers, connecting one adds it as an output and makes it the default.
-public sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
+internal sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
 {
     private readonly HashSet<string> _connected = [];
 

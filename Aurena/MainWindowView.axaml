@@ -12,7 +12,6 @@
     x:Class="Aurena.MainWindowView"
     x:DataType="aurena:MainWindowViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:appliance="using:Aurena.Appliance"
     xmlns:aurena="using:Aurena"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -58,9 +57,20 @@
                 Margin="10,0,0,0"
                 x:Name="MediaPluginsPanelView" />
         </Grid>
-        <appliance:ApplianceControlsView
-            DataContext="{CompiledBinding ApplianceControlsViewModel}"
+        <!--
+            Full-window overlay layers contributed by plugins (e.g. the kiosk system controls). Each
+            item fills the window and is responsible for its own click-through behaviour; the single-cell
+            Grid panel stacks them in the same space rather than the default vertical stack.
+        -->
+        <ItemsControl
             Grid.Row="0"
-            Grid.RowSpan="2" />
+            Grid.RowSpan="2"
+            ItemsSource="{CompiledBinding ShellOverlays}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Grid />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
     </Grid>
 </Window>

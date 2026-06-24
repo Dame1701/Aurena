@@ -8,7 +8,7 @@ namespace Aurena.Appliance;
 
 // Fixed resolution tiers the kiosk exposes. Native = the display's preferred mode (always
 // available); the rest map to a target pixel size and are offered only if the screen lists it.
-public enum ResolutionTier
+internal enum ResolutionTier
 {
     Native,
     UltraHd4K,
@@ -17,19 +17,19 @@ public enum ResolutionTier
     Hd720
 }
 
-public sealed record DisplayResolutionState(ResolutionTier? Current, IReadOnlySet<ResolutionTier> Supported);
+internal sealed record DisplayResolutionState(ResolutionTier? Current, IReadOnlySet<ResolutionTier> Supported);
 
 // Outcome of applying a tier. RestartRequired means the change enlarges the framebuffer, which the
 // Pi's KMS driver rejects at runtime — the caller must restart the kiosk session so the new mode is
 // established from native (see KscreenDisplayService.Apply).
-public enum ApplyResult
+internal enum ApplyResult
 {
     AppliedLive,
     RestartRequired,
     Failed
 }
 
-public interface IDisplayService
+internal interface IDisplayService
 {
     DisplayResolutionState GetState();
     ApplyResult Apply(ResolutionTier tier);

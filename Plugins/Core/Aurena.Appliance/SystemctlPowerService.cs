@@ -10,7 +10,7 @@ namespace Aurena.Appliance;
 
 // Reboots / shuts down the host via logind (systemctl). On the Pi kiosk a polkit rule grants the
 // kiosk user these actions without a password (deploy/pi5/aurena-power.rules).
-public sealed class SystemctlPowerService(ILogger<SystemctlPowerService> logger) : IPowerService
+internal sealed class SystemctlPowerService(ILogger<SystemctlPowerService> logger) : IPowerService
 {
     public void Reboot()
     {

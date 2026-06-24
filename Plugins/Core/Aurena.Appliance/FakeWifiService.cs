@@ -13,7 +13,7 @@ namespace Aurena.Appliance;
 // In-memory stand-in for NmcliWifiService used under --testmode so the kiosk Wi-Fi panel can be
 // exercised on a dev box with no Wi-Fi radio. Holds mutable network state so connect/disconnect/forget
 // visibly update the list, and adds small delays so the scan and connect spinners actually show.
-public sealed class FakeWifiService : IWifiService
+internal sealed class FakeWifiService : IWifiService
 {
     private readonly List<WifiNetwork> _networks =
     [

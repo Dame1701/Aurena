@@ -4,7 +4,7 @@
 
 namespace Aurena.Appliance;
 
-public interface IPowerService
+internal interface IPowerService
 {
     void Reboot();
     void Shutdown();

@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Aurena.Appliance;
 
-public interface IBluetoothService
+internal interface IBluetoothService
 {
     Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<BluetoothDevice>> ScanAsync(CancellationToken cancellationToken = default);
@@ -25,7 +25,7 @@ public interface IBluetoothService
 /// device as a sink (then selectable via IAudioOutputService).
 /// </summary>
 /// <param name="logger"></param>
-public sealed class BluetoothService(ILogger<BluetoothService> logger) : IBluetoothService
+internal sealed class BluetoothService(ILogger<BluetoothService> logger) : IBluetoothService
 {
     private const int ScanSeconds = 8;
 
@@ -109,6 +109,6 @@ public sealed class BluetoothService(ILogger<BluetoothService> logger) : IBlueto
 /// <param name="Mac"></param>
 /// <param name="Name"></param>
 /// <param name="Connected"></param>
-public sealed record BluetoothDevice(string Mac, string Name, bool Connected);
+internal sealed record BluetoothDevice(string Mac, string Name, bool Connected);
 
-public sealed record BluetoothActionResult(bool Success, string? Error);
+internal sealed record BluetoothActionResult(bool Success, string? Error);
