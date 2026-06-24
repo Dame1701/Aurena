@@ -53,6 +53,11 @@ public class SettingsEditorViewModel : EditorViewModel
         Subsonic.Initialise();
         RemoteApi.Initialise();
         Smtp.Initialise();
+        foreach (var section in PluginSections)
+        {
+            section.Initialise();
+        }
+
         return Task.CompletedTask;
     }
 }
