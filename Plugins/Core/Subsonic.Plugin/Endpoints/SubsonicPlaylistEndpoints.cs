@@ -7,10 +7,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using static Aurena.Subsonic.SubsonicMappers;
-using static Aurena.Subsonic.SubsonicResponseWriter;
+using static Subsonic.Plugin.SubsonicMappers;
+using static Subsonic.Plugin.SubsonicResponseWriter;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // Playlist CRUD. Reads resolve song ids back through the library so a playlist renders full song detail;
 // ids from another source (or since-deleted tracks) simply drop out.

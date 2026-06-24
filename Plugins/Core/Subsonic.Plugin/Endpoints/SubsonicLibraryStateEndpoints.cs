@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 using Aurena.Core.TypedIds;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using static Aurena.Subsonic.SubsonicResponseWriter;
+using static Subsonic.Plugin.SubsonicResponseWriter;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // Per-user library state: favourites, ratings, scrobbles and the now-playing / videos / bookmarks
 // endpoints clients poll. Most are stubbed (Aurena tracks none of them server-side) except setRating,

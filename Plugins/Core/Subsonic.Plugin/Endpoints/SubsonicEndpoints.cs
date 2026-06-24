@@ -5,7 +5,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // Wires the Subsonic surface onto the web app by delegating to one module per logical group. The route
 // table itself lives in each group; this just composes them and provides the twin-route helper they share.

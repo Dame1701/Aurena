@@ -1,12 +1,12 @@
 <UserControl
     mc:Ignorable="d"
-    x:Class="Aurena.UI.Editors.SubsonicServerSettingsView"
-    x:DataType="editors:SubsonicSettingsViewModel"
+    x:Class="Subsonic.Plugin.SubsonicServerSettingsView"
+    x:DataType="plugin:SubsonicSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:plugin="using:Subsonic.Plugin"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 

@@ -16,7 +16,6 @@ using Aurena.Infrastructure;
 using Aurena.Infrastructure.Services;
 using Aurena.Playlists;
 using Aurena.Remote;
-using Aurena.Subsonic;
 using Aurena.Themes;
 using Aurena.UI;
 using Aurena.UI.Common;
@@ -144,7 +143,6 @@ public class App : Application
         collection.AddUiServices(testMode);
         collection.AddViewModels();
         collection.AddEditors();
-        collection.AddSubsonicServer(configuration);
         collection.AddRemoteApi(configuration);
         collection.AddPlaylists();
 

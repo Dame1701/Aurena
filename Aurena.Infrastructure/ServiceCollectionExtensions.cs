@@ -44,10 +44,6 @@ public static class ServiceCollectionExtensions
             .GetSection(VuMeterSettings.SectionName)
             .Get<VuMeterSettings>() ?? new VuMeterSettings();
 
-        var subsonicSettings = configuration
-            .GetSection(SubsonicSettings.SectionName)
-            .Get<SubsonicSettings>() ?? new SubsonicSettings();
-
         var audioMuseSettings = configuration
             .GetSection(AudioMuseSettings.SectionName)
             .Get<AudioMuseSettings>() ?? new AudioMuseSettings();
@@ -64,7 +60,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(crossfadeSettings);
         services.AddSingleton(themeSettings);
         services.AddSingleton(vuMeterSettings);
-        services.AddSingleton(subsonicSettings);
         services.AddSingleton(audioMuseSettings);
         services.AddSingleton(smtpSettings);
         services.AddSingleton(equalizerSettings);

@@ -8,10 +8,10 @@ using System.Threading.Tasks;
 using Aurena.Core.TypedIds;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using static Aurena.Subsonic.SubsonicMappers;
-using static Aurena.Subsonic.SubsonicResponseWriter;
+using static Subsonic.Plugin.SubsonicMappers;
+using static Subsonic.Plugin.SubsonicResponseWriter;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // ID3 + folder browsing: the artist index, an artist's albums, and the getMusicDirectory tree a pure
 // folder-mode client walks.

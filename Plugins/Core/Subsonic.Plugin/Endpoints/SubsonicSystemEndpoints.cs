@@ -5,9 +5,9 @@
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using static Aurena.Subsonic.SubsonicResponseWriter;
+using static Subsonic.Plugin.SubsonicResponseWriter;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // System / capability endpoints: liveness, license, who-am-I, folder layout and the scan-status handshake
 // clients gate sync on.

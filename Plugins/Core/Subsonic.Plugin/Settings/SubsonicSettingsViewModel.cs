@@ -6,11 +6,12 @@ using System.Reactive;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.UI.Editors;
 using ReactiveUI;
 
-namespace Aurena.UI.Editors;
+namespace Subsonic.Plugin;
 
-internal class SubsonicSettingsViewModel : ReactiveObject
+internal class SubsonicSettingsViewModel : ReactiveObject, ISettingsSection
 {
     private readonly IMemoryMessageBus _messageBus;
     private string _subsonicApiKey;
@@ -19,10 +20,6 @@ internal class SubsonicSettingsViewModel : ReactiveObject
     private int _subsonicPort;
     private string _subsonicStatus = string.Empty;
     private string _subsonicUsername;
-
-    public SubsonicSettingsViewModel() : this(DesignStubs.MessageBus, new SubsonicSettings())
-    {
-    }
 
     public SubsonicSettingsViewModel(IMemoryMessageBus messageBus, SubsonicSettings settings)
     {

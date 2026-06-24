@@ -16,7 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // Lifecycle owner for the embedded Subsonic/OpenSubsonic server: starts and stops the Kestrel app in
 // step with the configured Enabled flag, reacts to settings changes by rebuilding it, and reports state

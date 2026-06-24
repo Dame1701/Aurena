@@ -7,7 +7,7 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.Extensions.Primitives;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // Stateless protocol formatting: query parsing and the date / content-type conventions Subsonic
 // clients expect. Shared by the endpoint handlers and the DTO mappers.

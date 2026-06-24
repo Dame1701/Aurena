@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // Owns the Subsonic response envelope: the protocol/server version stamps and the JSON serialization
 // every handler funnels through. Kept separate so handlers depend only on "write this payload", not on
