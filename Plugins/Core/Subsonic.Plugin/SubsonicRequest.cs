@@ -8,7 +8,7 @@ using Aurena.Core.MediaLibrary;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // Per-request access to the singletons bridged into the web app's container (plus the immutable settings
 // snapshot the server was built with). Lets every handler stay a free function.

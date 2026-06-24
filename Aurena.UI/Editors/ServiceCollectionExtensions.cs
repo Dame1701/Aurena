@@ -33,10 +33,6 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMediaPoolService>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
 
-        services.AddSingleton<SubsonicSettingsViewModel>(sp =>
-            new SubsonicSettingsViewModel(
-                sp.GetRequiredService<IMemoryMessageBus>(),
-                sp.GetRequiredService<SubsonicSettings>()));
         services.AddSingleton<AudioMuseSettingsViewModel>(sp =>
             new AudioMuseSettingsViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
@@ -59,7 +55,6 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IDispatcher>()));
         services.AddSingleton<SettingsEditorViewModel>(sp =>
             new SettingsEditorViewModel(
-                sp.GetRequiredService<SubsonicSettingsViewModel>(),
                 sp.GetRequiredService<AudioMuseSettingsViewModel>(),
                 sp.GetRequiredService<RemoteApiSettingsViewModel>(),
                 sp.GetRequiredService<SmtpSettingsViewModel>(),

@@ -5,7 +5,7 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 internal sealed record SubsonicEnvelope(
     [property: JsonPropertyName("subsonic-response")]

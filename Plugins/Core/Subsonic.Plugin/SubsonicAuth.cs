@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // The request pipeline that fronts every /rest call: structured logging of what a client asks for, then
 // Subsonic / OpenSubsonic credential checking. The crypto helpers live here because nothing else needs

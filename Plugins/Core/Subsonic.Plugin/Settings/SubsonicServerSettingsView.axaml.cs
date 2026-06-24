@@ -4,7 +4,7 @@
 
 using ReactiveUI.Avalonia;
 
-namespace Aurena.UI.Editors;
+namespace Subsonic.Plugin;
 
 internal partial class SubsonicServerSettingsView : ReactiveUserControl<SubsonicSettingsViewModel>
 {

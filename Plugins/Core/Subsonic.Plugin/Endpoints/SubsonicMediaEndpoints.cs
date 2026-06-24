@@ -7,9 +7,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using static Aurena.Subsonic.SubsonicFormat;
+using static Subsonic.Plugin.SubsonicFormat;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // Binary delivery: streaming/downloading a track file and serving cover art. These bypass the JSON
 // envelope and write the file directly.

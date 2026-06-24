@@ -8,11 +8,11 @@ using System.Threading.Tasks;
 using Aurena.Core.MediaLibrary;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using static Aurena.Subsonic.SubsonicFormat;
-using static Aurena.Subsonic.SubsonicMappers;
-using static Aurena.Subsonic.SubsonicResponseWriter;
+using static Subsonic.Plugin.SubsonicFormat;
+using static Subsonic.Plugin.SubsonicMappers;
+using static Subsonic.Plugin.SubsonicResponseWriter;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // Album / song retrieval: the various list flavours plus single-album and single-song lookups.
 internal static class SubsonicAlbumEndpoints

@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Aurena.Subsonic;
+using Subsonic.Plugin;
 
-namespace Aurena.Tests.Subsonic;
+namespace Subsonic.Plugin.Tests;
 
 // Pins the on-the-wire JSON shape that strict OpenSubsonic clients (e.g. Symfonium) parse. Two fields
 // previously broke album/song deserialization: genres emitted as bare strings instead of {name} objects,

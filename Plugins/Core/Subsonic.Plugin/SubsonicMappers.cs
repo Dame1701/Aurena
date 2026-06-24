@@ -7,9 +7,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Aurena.Core.MediaLibrary;
-using static Aurena.Subsonic.SubsonicFormat;
+using static Subsonic.Plugin.SubsonicFormat;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // Pure projections from the library service's summaries onto the Subsonic wire DTOs. No I/O, no state —
 // just the shape translation the handlers share.

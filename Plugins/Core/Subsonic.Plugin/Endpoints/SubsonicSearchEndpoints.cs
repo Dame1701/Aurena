@@ -6,11 +6,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using static Aurena.Subsonic.SubsonicFormat;
-using static Aurena.Subsonic.SubsonicMappers;
-using static Aurena.Subsonic.SubsonicResponseWriter;
+using static Subsonic.Plugin.SubsonicFormat;
+using static Subsonic.Plugin.SubsonicMappers;
+using static Subsonic.Plugin.SubsonicResponseWriter;
 
-namespace Aurena.Subsonic;
+namespace Subsonic.Plugin;
 
 // search2 / search3 — same query against artists, albums and songs, differing only in the result wrapper.
 internal static class SubsonicSearchEndpoints
