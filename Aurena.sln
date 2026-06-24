@@ -32,7 +32,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Frontend", "Frontend", "{CE
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Web", "Aurena.Web\Aurena.Web.csproj", "{631BABFC-1E78-4F5F-A54D-158661BC5679}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Playlists", "Plugins\Core\Aurena.Playlists\Aurena.Playlists.csproj", "{A7C83E52-1F4B-4D2A-B8E1-3F9076C4A501}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playlists.Plugin", "Plugins\Core\Playlists.Plugin\Playlists.Plugin.csproj", "{A7C83E52-1F4B-4D2A-B8E1-3F9076C4A501}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Avalonia", "Avalonia", "{2C584E43-60E0-455C-A909-D29767ABCFFC}"
 EndProject
@@ -74,7 +74,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibTfmxAudioDecoder", "..\N
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Audio", "Aurena.Audio\Aurena.Audio.csproj", "{1895A1E2-CA36-4031-B49D-B01C47D3AAFE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Playlists.Tests", "Plugins\Core\Aurena.Playlists.Tests\Aurena.Playlists.Tests.csproj", "{72F8D343-49E8-4B1B-816B-C5E95C0C6F7A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playlists.Plugin.Tests", "Plugins\Core\Playlists.Plugin.Tests\Playlists.Plugin.Tests.csproj", "{72F8D343-49E8-4B1B-816B-C5E95C0C6F7A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RemoteWeb.Plugin.Tests", "Plugins\Core\RemoteWeb.Plugin.Tests\RemoteWeb.Plugin.Tests.csproj", "{71E3089A-BAF5-4B06-8E0C-CAE6E549CB25}"
 EndProject

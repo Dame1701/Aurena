@@ -1,0 +1,44 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Windows.Input;
+using Playlists.Plugin.Data.Models;
+using ReactiveUI;
+
+namespace Playlists.Plugin.Editor;
+
+public class TrackItemViewModel : ReactiveObject
+{
+    public TrackItemViewModel(PlaylistTrack playlistTrack, Action<TrackItemViewModel> onDelete, bool isEditable = true)
+    {
+        PlaylistTrack = playlistTrack;
+        IsEditable = isEditable;
+        DeleteTrackCommand = ReactiveCommand.Create(() => onDelete(this));
+    }
+
+    // False for tracks of a smart playlist: membership and order come from the query, so the row hides
+    // its delete button and can't be dragged or reordered.
+    public bool IsEditable { get; }
+
+    // Display reads straight from the row's denormalised columns — no resolution needed. Name falls back
+    // to the raw id only if the columns were never populated.
+    public string Name => string.IsNullOrEmpty(PlaylistTrack.Name) ? PlaylistTrack.TrackId : PlaylistTrack.Name;
+
+    public string ArtistName => PlaylistTrack.ArtistName;
+
+    public string AlbumName => PlaylistTrack.AlbumName;
+
+    // "Artist — Album" for the row's second line, collapsing gracefully when one or both are missing.
+    public string Subtitle => string.Join(
+        " — ", new[] { ArtistName, AlbumName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    public TimeSpan Duration => TimeSpan.FromTicks(PlaylistTrack.DurationTicks);
+
+    // The track's position within the playlist (1-based).
+    public int Position => PlaylistTrack.Index + 1;
+
+    public PlaylistTrack PlaylistTrack { get; }
+
+    public ICommand DeleteTrackCommand { get; }
+}
