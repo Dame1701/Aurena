@@ -37,7 +37,6 @@
                 </Transitions>
             </StackPanel.Transitions>
             <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />
-            <settings:RemoteApiSettingsView DataContext="{CompiledBinding RemoteApi}" />
             <settings:SmtpSettingsView DataContext="{CompiledBinding Smtp}" />
             <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
             <!--  Plugin-contributed sections (each rendered via its global DataTemplate)  -->

@@ -30,8 +30,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Aurena.Testing\Aurena.Testing.csproj"/>
-        <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
+        <ProjectReference Include="..\..\..\Aurena.Testing\Aurena.Testing.csproj"/>
+        <ProjectReference Include="..\..\..\Aurena.Core\Aurena.Core.csproj"/>
         <ProjectReference Include="..\Aurena.Remote\Aurena.Remote.csproj"/>
     </ItemGroup>
 

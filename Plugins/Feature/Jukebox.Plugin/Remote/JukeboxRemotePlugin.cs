@@ -39,7 +39,7 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
         }
 
         return sink.SendAsync("jukebox-queue-changed",
-            JsonSerializer.Serialize(_jukebox.GetState(), SseJsonContext.Default.JukeboxState));
+            JsonSerializer.Serialize(_jukebox.GetState(), JukeboxSseJsonContext.Default.JukeboxState));
     }
 
     public void MapEndpoints(WebApplication app, IServiceProvider parentServices)

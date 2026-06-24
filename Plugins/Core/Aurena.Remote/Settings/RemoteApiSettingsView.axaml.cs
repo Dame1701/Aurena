@@ -11,7 +11,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using ReactiveUI;
 
-namespace Aurena.UI.Editors.Settings;
+namespace Aurena.Remote;
 
 internal partial class RemoteApiSettingsView : UserControl
 {

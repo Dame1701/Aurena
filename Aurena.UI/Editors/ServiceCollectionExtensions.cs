@@ -38,11 +38,6 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<AudioMuseSettings>(),
                 sp.GetRequiredService<IDispatcher>()));
-        services.AddSingleton<RemoteApiSettingsViewModel>(sp =>
-            new RemoteApiSettingsViewModel(
-                sp.GetRequiredService<IMemoryMessageBus>(),
-                sp.GetRequiredService<RemoteApiSettings>(),
-                sp.GetRequiredService<IEmailService>()));
         services.AddSingleton<SmtpSettingsViewModel>(sp =>
             new SmtpSettingsViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
@@ -56,7 +51,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<SettingsEditorViewModel>(sp =>
             new SettingsEditorViewModel(
                 sp.GetRequiredService<AudioMuseSettingsViewModel>(),
-                sp.GetRequiredService<RemoteApiSettingsViewModel>(),
                 sp.GetRequiredService<SmtpSettingsViewModel>(),
                 sp.GetRequiredService<IndexingSettingsViewModel>(),
                 sp.GetServices<ISettingsSection>()));

@@ -187,8 +187,11 @@ public sealed class RemoteApiService : IHostedService
 
         app.UseCors();
 
-        // Angular 19 ng build places output under a browser/ subdirectory.
-        var wwwrootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot", "browser");
+        // Angular 19 ng build places output under a browser/ subdirectory. Resolve it relative to this
+        // assembly's own location (the plugin folder) rather than the app base dir, so the web UI ships
+        // self-contained inside the plugin and is gone if the plugin DLL is omitted.
+        var pluginDir = Path.GetDirectoryName(typeof(RemoteApiService).Assembly.Location) ?? AppContext.BaseDirectory;
+        var wwwrootPath = Path.Combine(pluginDir, "wwwroot", "browser");
         if (Directory.Exists(wwwrootPath))
         {
             var fileProvider = new PhysicalFileProvider(wwwrootPath);

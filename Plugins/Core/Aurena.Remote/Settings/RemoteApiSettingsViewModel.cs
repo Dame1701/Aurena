@@ -11,14 +11,15 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
-using Aurena.UI.Certificates;
+using Aurena.Remote.Certificates;
+using Aurena.UI.Editors;
 using Aurena.UI.Icons;
 using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
 
-namespace Aurena.UI.Editors;
+namespace Aurena.Remote;
 
-internal class RemoteApiSettingsViewModel : ReactiveObject
+internal class RemoteApiSettingsViewModel : ReactiveObject, ISettingsSection
 {
     private readonly IEmailService _emailService;
     private readonly IMemoryMessageBus _messageBus;
@@ -32,11 +33,6 @@ internal class RemoteApiSettingsViewModel : ReactiveObject
     private int _remoteApiPort;
     private string _remoteApiStatus = string.Empty;
     private bool _remoteApiStatusIsError;
-
-    public RemoteApiSettingsViewModel() : this(DesignStubs.MessageBus, new RemoteApiSettings(),
-        DesignStubs.EmailService)
-    {
-    }
 
     public RemoteApiSettingsViewModel(IMemoryMessageBus messageBus, RemoteApiSettings settings,
         IEmailService emailService)

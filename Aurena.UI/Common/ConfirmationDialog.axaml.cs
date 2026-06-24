@@ -6,7 +6,9 @@ using Avalonia.Interactivity;
 
 namespace Aurena.UI.Common;
 
-internal sealed partial class ConfirmationDialog : WindowDialog
+// Public: a generic confirm/cancel dialog reused out-of-assembly by plugins (e.g. the Remote plugin's
+// certificate-overwrite prompt), alongside the public WindowDialog base.
+public sealed partial class ConfirmationDialog : WindowDialog
 {
     public ConfirmationDialog() : this("Message text goes here")
     {
