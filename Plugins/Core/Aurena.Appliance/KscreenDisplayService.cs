@@ -16,7 +16,7 @@ namespace Aurena.Appliance;
 // Reads and sets the KWin output resolution via `kscreen-doctor`. The chosen tier is persisted to
 // the data dir and re-applied on startup so it survives reboots regardless of whether KWin's own
 // config daemon is running on the minimal kiosk session.
-public sealed class KscreenDisplayService(ILogger<KscreenDisplayService> logger) : IDisplayService
+internal sealed class KscreenDisplayService(ILogger<KscreenDisplayService> logger) : IDisplayService
 {
     private static readonly IReadOnlyDictionary<ResolutionTier, (int Width, int Height)> TierSizes =
         new Dictionary<ResolutionTier, (int, int)>

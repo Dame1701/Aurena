@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Aurena.Appliance;
 
-public enum AudioOutputKind
+internal enum AudioOutputKind
 {
     Speaker,
     Hdmi,
@@ -18,11 +18,11 @@ public enum AudioOutputKind
 
 // One audio output the kiosk can route to. Id is the PipeWire/Pulse sink name (stable handle used to set
 // the default); Name is the friendly description shown to the user; IsDefault marks the active output.
-public sealed record AudioOutput(string Id, string Name, bool IsDefault, AudioOutputKind Kind);
+internal sealed record AudioOutput(string Id, string Name, bool IsDefault, AudioOutputKind Kind);
 
 // Lists and switches the system audio output. On switch the PCM bridge re-targets the chosen sink
 // explicitly (via AudioOutputDeviceChangedEvent); setting the default also points volume/mute at it.
-public interface IAudioOutputService
+internal interface IAudioOutputService
 {
     Task<IReadOnlyList<AudioOutput>> GetOutputsAsync(CancellationToken cancellationToken = default);
     Task SetDefaultAsync(string id, CancellationToken cancellationToken = default);

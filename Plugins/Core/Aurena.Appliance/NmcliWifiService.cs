@@ -15,7 +15,7 @@ namespace Aurena.Appliance;
 
 // Drives Wi-Fi through NetworkManager's CLI. Arguments are passed via ArgumentList (never a shell
 // string) so SSIDs and passwords with spaces or special characters can't break or inject commands.
-public sealed class NmcliWifiService(ILogger<NmcliWifiService> logger) : IWifiService
+internal sealed class NmcliWifiService(ILogger<NmcliWifiService> logger) : IWifiService
 {
     public async Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default)
     {

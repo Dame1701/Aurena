@@ -13,7 +13,7 @@ namespace Aurena.Appliance;
 // Drives audio output through PipeWire/PulseAudio's CLI (pactl). Enumerates sinks and sets the default
 // sink on switch (so volume/mute, which target @DEFAULT_SINK@, follow). Playback itself follows because
 // the PCM bridge re-targets the chosen sink explicitly — see AudioOutputDeviceChangedEvent.
-public sealed class PactlAudioOutputService(ILogger<PactlAudioOutputService> logger) : IAudioOutputService
+internal sealed class PactlAudioOutputService(ILogger<PactlAudioOutputService> logger) : IAudioOutputService
 {
     public async Task<IReadOnlyList<AudioOutput>> GetOutputsAsync(CancellationToken cancellationToken = default)
     {

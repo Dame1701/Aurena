@@ -11,7 +11,7 @@ namespace Aurena.Appliance;
 
 // One resolution button in the kiosk system menu. Disabled (via SelectCommand canExecute) when the
 // connected screen doesn't support the tier; highlighted when it is the active mode.
-public sealed class ResolutionOptionViewModel : ReactiveObject
+internal sealed class ResolutionOptionViewModel : ReactiveObject
 {
     private bool _isCurrent;
     private bool _isSupported;

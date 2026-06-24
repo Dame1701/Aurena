@@ -7,7 +7,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using Aurena.Appliance;
 using Aurena.Audio;
 using Aurena.Core;
 using Aurena.Core.Services;
@@ -29,7 +28,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Serilog;
-using Serilog.Extensions.Logging;
 
 namespace Aurena;
 
@@ -89,23 +87,6 @@ public class App : Application
         Log.Logger = configuredLogger;
         StartupBootstrap.TryDeleteBootstrapLog();
 
-        // Apply the kiosk's saved display resolution BEFORE the splash appears, so the session is
-        // already at the final mode — otherwise the splash shows at native and ends up off-centre
-        // when the mode switches under it. KWin's own config daemon isn't running on this session.
-        if (kioskMode)
-        {
-            try
-            {
-                using var displayLoggerFactory = new SerilogLoggerFactory(Log.Logger);
-                new KscreenDisplayService(displayLoggerFactory.CreateLogger<KscreenDisplayService>())
-                    .ApplyPersisted();
-            }
-            catch (Exception ex)
-            {
-                Log.Logger.Warning(ex, "Failed to apply persisted display resolution");
-            }
-        }
-
         // Apply the saved light/dark variant from config BEFORE the splash is created, so it opens in
         // the correct theme. Otherwise the splash shows in the App.axaml default (Dark) and visibly
         // flips once ThemesEditorViewModel restores the persisted mode much later in startup.
@@ -138,12 +119,12 @@ public class App : Application
         collection.AddHostData();
         collection.AddServices(configuration);
         collection.AddAudioEngine();
-        collection.AddUiServices(testMode);
+        collection.AddUiServices();
         collection.AddViewModels();
         collection.AddEditors();
 
         collection.AddSingleton<IConfiguration>(configuration);
-        collection.AddSingleton(new AppEnvironment(kioskMode));
+        collection.AddSingleton(new AppEnvironment(kioskMode, testMode));
 
         Log.Logger.Debug("Media engine configured: GStreamer");
 
@@ -152,7 +133,6 @@ public class App : Application
             collection,
             DataTemplates,
             Path.Combine(AppContext.BaseDirectory, "Plugins"),
-            kioskMode,
             view);
 
         // Run the order-dependent startup off the UI thread so plugin scanning, the provider build and

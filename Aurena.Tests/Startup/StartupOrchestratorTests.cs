@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Aurena.Appliance;
-using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.Testing;
@@ -43,7 +41,7 @@ public class StartupOrchestratorTests
 
         var view = new FakeStartupView();
         var orchestrator = new StartupOrchestrator(
-            collection, new DataTemplates(), NoPluginsPath, kioskMode: false, view);
+            collection, new DataTemplates(), NoPluginsPath, view);
 
         var provider = await orchestrator.RunAsync();
 
@@ -59,31 +57,6 @@ public class StartupOrchestratorTests
         Assert.True(
             view.Statuses.IndexOf("Initialising services...")
             < view.Statuses.IndexOf("Starting media engine..."));
-    }
-
-    [Fact]
-    public async Task RunAsync_in_kiosk_mode_syncs_the_default_output_to_the_bridge()
-    {
-        var bus = Substitute.For<IMemoryMessageBus>();
-        var audio = Substitute.For<IAudioOutputService>();
-        audio.GetOutputsAsync().Returns(new List<AudioOutput>
-        {
-            new("sink-other", "HDMI", IsDefault: false, AudioOutputKind.Hdmi),
-            new("sink-default", "Speaker", IsDefault: true, AudioOutputKind.Speaker)
-        });
-
-        var collection = new ServiceCollection();
-        collection.AddSingleton(bus);
-        collection.AddSingleton(audio);
-        collection.AddSubstitute<IMediaPlayerEngine>();
-
-        var view = new FakeStartupView();
-        var orchestrator = new StartupOrchestrator(
-            collection, new DataTemplates(), NoPluginsPath, kioskMode: true, view);
-
-        await orchestrator.RunAsync();
-
-        bus.Received(1).Publish(Arg.Is<AudioOutputDeviceChangedEvent>(e => e.SinkName == "sink-default"));
     }
 
     // The host's IStartupView is internal, so NSubstitute cannot proxy it; this records the reveal.

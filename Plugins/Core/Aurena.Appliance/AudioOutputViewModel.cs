@@ -9,6 +9,7 @@ using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Extensions;
@@ -21,7 +22,7 @@ namespace Aurena.Appliance;
 // The kiosk audio-output section: lists the system outputs (switches the default on tap, so playback
 // follows immediately) and offers a Bluetooth scan that pairs/connects a speaker, which then appears as
 // a selectable output. Lives on its own so the output flow stays single-responsibility.
-public sealed class AudioOutputViewModel : ReactiveObject
+internal sealed class AudioOutputViewModel : ReactiveObject
 {
     private readonly IAudioOutputService _audioService;
     private readonly IBluetoothService _bluetoothService;
