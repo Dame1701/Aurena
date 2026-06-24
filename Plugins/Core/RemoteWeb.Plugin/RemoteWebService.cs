@@ -105,7 +105,7 @@ internal sealed class RemoteWebService : IHostedService
 
         try
         {
-            using var cert = new X509Certificate2(_settings.CertificatePath, _settings.CertificatePassword);
+            using var cert = X509CertificateLoader.LoadPkcs12FromFile(_settings.CertificatePath, _settings.CertificatePassword);
             if (cert.NotAfter < DateTime.UtcNow)
             {
                 return $"Certificate expired on {cert.NotAfter:yyyy-MM-dd}.";
@@ -196,7 +196,10 @@ internal sealed class RemoteWebService : IHostedService
         // Angular 19 ng build places output under a browser/ subdirectory. Resolve it relative to this
         // assembly's own location (the plugin folder) rather than the app base dir, so the web UI ships
         // self-contained inside the plugin and is gone if the plugin DLL is omitted.
-        var pluginDir = Path.GetDirectoryName(typeof(RemoteWebService).Assembly.Location) ?? AppContext.BaseDirectory;
+        // In a single-file publish Assembly.Location returns "" (not null), so GetDirectoryName("")
+        // yields "" and a plain ?? fallback never fires — guard on IsNullOrEmpty, not null.
+        var assemblyDir = Path.GetDirectoryName(typeof(RemoteWebService).Assembly.Location);
+        var pluginDir = string.IsNullOrEmpty(assemblyDir) ? AppContext.BaseDirectory : assemblyDir;
         var wwwrootPath = Path.Combine(pluginDir, "wwwroot", "browser");
         if (Directory.Exists(wwwrootPath))
         {
