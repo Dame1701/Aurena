@@ -28,7 +28,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Aurena.Testing\Aurena.Testing.csproj"/>
+        <ProjectReference Include="..\..\..\Aurena.Testing\Aurena.Testing.csproj"/>
         <ProjectReference Include="..\Podcast.Plugin\Podcast.Plugin.csproj"/>
     </ItemGroup>
 

@@ -18,12 +18,12 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 EfTooling=true dotnet ef dbcontext optimize \
-    --project Plugins/Album.Plugin \
+    --project Plugins/Feature/Album.Plugin \
     --context AlbumContext \
     --output-dir CompiledModels \
     --namespace Album.Plugin.CompiledModels
 
-GEN_DIR="Plugins/Album.Plugin/CompiledModels"
+GEN_DIR="Plugins/Feature/Album.Plugin/CompiledModels"
 sed -i 's/typeof(Album)/typeof(global::Album.Plugin.Data.Models.Album)/g' \
     "$GEN_DIR/AlbumEntityType.cs" \
     "$GEN_DIR/AlbumTrackEntityType.cs"

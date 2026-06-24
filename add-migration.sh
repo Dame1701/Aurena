@@ -125,28 +125,28 @@ run_migration "PlaylistContext" "Aurena.Playlists/Migrations" \
     --project Aurena.Playlists \
     --context PlaylistContext
 
-run_migration "AlbumContext" "Plugins/Album.Plugin/Data/Migrations" \
-    --project Plugins/Album.Plugin \
+run_migration "AlbumContext" "Plugins/Feature/Album.Plugin/Data/Migrations" \
+    --project Plugins/Feature/Album.Plugin \
     --context AlbumContext \
     --output-dir Data/Migrations
 
-run_migration "JukeboxContext" "Plugins/Jukebox.Plugin/Data/Migrations" \
-    --project Plugins/Jukebox.Plugin \
+run_migration "JukeboxContext" "Plugins/Feature/Jukebox.Plugin/Data/Migrations" \
+    --project Plugins/Feature/Jukebox.Plugin \
     --context JukeboxContext \
     --output-dir Data/Migrations
 
-run_migration "EncodingProfileContext" "Plugins/AudioTransformation.Plugin/Data/Migrations" \
-    --project Plugins/AudioTransformation.Plugin \
+run_migration "EncodingProfileContext" "Plugins/Feature/AudioTransformation.Plugin/Data/Migrations" \
+    --project Plugins/Feature/AudioTransformation.Plugin \
     --context EncodingProfileContext \
     --output-dir Data/Migrations
 
-run_migration "RetroContext" "Plugins/RetroFormats.Plugin/Data/Migrations" \
-    --project Plugins/RetroFormats.Plugin \
+run_migration "RetroContext" "Plugins/Feature/RetroFormats.Plugin/Data/Migrations" \
+    --project Plugins/Feature/RetroFormats.Plugin \
     --context RetroContext \
     --output-dir Data/Migrations
 
-run_migration "PodcastContext" "Plugins/Podcast.Plugin/Data/Migrations" \
-    --project Plugins/Podcast.Plugin \
+run_migration "PodcastContext" "Plugins/Feature/Podcast.Plugin/Data/Migrations" \
+    --project Plugins/Feature/Podcast.Plugin \
     --context PodcastContext \
     --output-dir Data/Migrations
 
