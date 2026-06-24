@@ -1,0 +1,80 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsAotCompatible>true</IsAotCompatible>
+        <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+        <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="RemoteWeb.Plugin.Tests"/>
+        <!-- Lets NSubstitute/Castle proxy internal interfaces in tests. -->
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Host-supplied shared assets are excluded (slim plugin output); only this plugin's own
+             private dependency (ImageSharp, for artwork resizing) ships with it — copied explicitly
+             in a target below since slim output otherwise drops NuGet runtime assets. -->
+        <PackageReference Include="SixLabors.ImageSharp" GeneratePathProperty="true"/>
+        <PackageReference Include="Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="ReactiveUI.Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Material.Icons">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Material.Icons.Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="JetBrains.Annotations">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Aurena.Core\Aurena.Core.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.Remote.Abstractions\Aurena.Remote.Abstractions.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
+        <!-- Build-only: triggers the Angular build (BuildAngular target) which emits into this plugin's
+             wwwroot/ before staging. No assembly reference. -->
+        <ProjectReference Include="..\..\..\Aurena.Web\Aurena.Web.csproj" ReferenceOutputAssembly="false" Private="false"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Update="Settings\RemoteWebSettingsView.axaml.cs">
+            <DependentUpon>RemoteWebSettingsView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+    </ItemGroup>
+
+    <!-- Ship the private ImageSharp assembly with the plugin (slim output drops package runtime assets).
+         Runs before the plugin is staged into the host Plugins folder. -->
+    <Target Name="CopyImageSharpToOutput" BeforeTargets="CopyPluginAfterBuild;Build">
+        <ItemGroup>
+            <_ImageSharpDll Include="$(PkgSixLabors_ImageSharp)\lib\net6.0\*.dll"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(_ImageSharpDll)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="'@(_ImageSharpDll)' != ''"/>
+    </Target>
+
+    <!-- Copy the Angular build output (emitted into wwwroot/ by Aurena.Web) into this plugin's output dir
+         before it is staged into the host Plugins folder, so the web UI ships self-contained in the plugin.
+         Lazy glob (inside a Target) so it sees Angular's final hashed filenames. -->
+    <Target Name="CopyAngularOutputToOutputDir" BeforeTargets="CopyPluginAfterBuild;Build">
+        <ItemGroup>
+            <_AngularFiles Include="$(MSBuildThisFileDirectory)wwwroot\**\*"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(_AngularFiles)" DestinationFolder="$(OutputPath)wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" Condition="'@(_AngularFiles)' != ''"/>
+    </Target>
+
+</Project>

@@ -10,7 +10,7 @@ another computer on your network. It provides playback controls, a track list, a
 In `appsettings.json`, set:
 
 ```json
-"RemoteApi": {
+"RemoteWeb.Plugin": {
   "Enabled": true,
   "Port": 8989
 }
