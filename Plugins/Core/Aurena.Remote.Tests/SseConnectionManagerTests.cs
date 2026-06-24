@@ -1,6 +1,4 @@
 using Aurena.Core;
-using Aurena.Core.Configuration;
-using Aurena.Core.Enums;
 using Aurena.Core.Models;
 using Aurena.Core.Remote;
 using Aurena.Remote.Dtos;
@@ -17,11 +15,11 @@ public class SseConnectionManagerTests
 {
     private readonly IAccentColorResolver _accent = Substitute.For<IAccentColorResolver>();
     private readonly IAudioPlayService _audio = Substitute.For<IAudioPlayService>();
-    private readonly RemoteApiSettings _settings = new();
+    private readonly RemoteShellState _shellState = new();
 
     private SseConnectionManager CreateManager(params ITrackStore[] stores)
     {
-        return new SseConnectionManager(_audio, stores, [], _settings, _accent);
+        return new SseConnectionManager(_audio, stores, [], _shellState, _accent);
     }
 
     // ── Broadcast fan-out ────────────────────────────────────────────────────────
@@ -83,7 +81,7 @@ public class SseConnectionManagerTests
         _audio.State.Returns(PlayerState.Paused);
         _audio.Volume.Returns(0.5f);
         _audio.IsMuted.Returns(false);
-        _settings.Mode = AppMode.Player;
+        _shellState.CurrentModeId = "player";
         _accent.GetAccentHex().Returns("#123456");
         var manager = CreateManager();
         var (sink, sent) = TestData.RecordingSink();

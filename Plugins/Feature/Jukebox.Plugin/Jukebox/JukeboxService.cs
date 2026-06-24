@@ -5,8 +5,8 @@
 using System.Collections.Immutable;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
-using Aurena.Core.Enums;
 using Aurena.Core.Events;
+using Aurena.Core.Shell;
 using Aurena.Core.Jukebox;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -58,8 +58,8 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
 
         messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
         messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync);
-        messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
-        messageBus.SubscribeAsync<JukeboxSkipNextRequestedEvent>(OnSkipNextRequestedAsync);
+        messageBus.SubscribeAsync<ShellModeChangedEvent>(OnShellModeChangedAsync);
+        messageBus.SubscribeAsync<ShellActionRequestedEvent>(OnShellActionRequestedAsync);
     }
 
     // Concrete-only (not on IJukeboxService — nothing consumes it polymorphically): the fairness
@@ -356,17 +356,24 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         return Task.CompletedTask;
     }
 
-    private async Task OnAppModeChangedAsync(AppModeChangedEvent e)
+    private async Task OnShellModeChangedAsync(ShellModeChangedEvent e)
     {
-        if (e.Mode == AppMode.Jukebox)
+        // Idempotent: this also fires when the jukebox re-publishes its mode on queue changes (same mode),
+        // so only act on the actual enter/leave transition.
+        if (e.Mode is JukeboxShellMode)
         {
+            if (_isActive)
+            {
+                return;
+            }
+
             _audioService.Stop();
             // Hydrate a restored queue here — by now the album summaries the track stores need are
             // loaded, so the tracks resolve when TakeOver starts playback from the head.
             await EnsureQueueHydratedAsync();
             TakeOver();
         }
-        else
+        else if (_isActive)
         {
             Deactivate();
             _audioService.Stop();
@@ -376,8 +383,13 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
     // Manual "skip to next queue item" from the transport. Advances via the normal play path (which
     // sets the right collection context for the next track's album). No-op when inactive or the queue
     // is empty — the transport disables the button in those cases, this just guards against races.
-    private Task OnSkipNextRequestedAsync(JukeboxSkipNextRequestedEvent e)
+    private Task OnShellActionRequestedAsync(ShellActionRequestedEvent e)
     {
+        if (e is not { ModeId: JukeboxShellMode.ModeId, Action: ShellAction.SkipNext })
+        {
+            return Task.CompletedTask;
+        }
+
         lock (_lock)
         {
             if (_isActive && _queue.Count > 0)

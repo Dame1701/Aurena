@@ -10,6 +10,7 @@ using Aurena.Core.Events;
 using Aurena.Core.Jukebox;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.Shell;
 using Aurena.UI;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
@@ -22,8 +23,10 @@ namespace Jukebox.Plugin.Jukebox;
 internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
 {
     private readonly IDispatcher _dispatcher;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IEnumerable<ITrackStore> _trackStores;
     private Bitmap? _artworkBitmap;
+    private bool _hasQueueNext;
 
     public JukeboxPluginViewModel(
         IMemoryMessageBus messageBus,
@@ -31,6 +34,7 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
         IEnumerable<ITrackStore> trackStores,
         IJukeboxService jukeboxService)
     {
+        _messageBus = messageBus;
         _dispatcher = dispatcher;
         _trackStores = trackStores;
         ClearQueueCommand = ReactiveCommand.Create(jukeboxService.ClearQueue);
@@ -43,7 +47,7 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
     public override string FriendlyName => "Jukebox";
     public override string PluginName => "Jukebox";
     public override bool SupportsSearch => false;
-    public override bool TriggersJukeboxMode => true;
+    public override ShellMode? ShellMode => new JukeboxShellMode(_hasQueueNext);
 
     public string? CollectionName
     {
@@ -93,7 +97,23 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
 
     private Task OnQueueChangedAsync(JukeboxQueueChangedEvent e)
     {
-        _dispatcher.Post(() => UpdateFromState(e.State));
+        _dispatcher.Post(() =>
+        {
+            UpdateFromState(e.State);
+
+            // The transport's Next button is gated on whether a next queue item exists. When that changes
+            // while this tab is the active shell, re-publish our shell mode so the transport updates — this
+            // keeps the kernel free of any queue-specific subscription.
+            var hasQueueNext = e.State.Queue.Length > 0;
+            if (hasQueueNext != _hasQueueNext)
+            {
+                _hasQueueNext = hasQueueNext;
+                if (IsSelected)
+                {
+                    _messageBus.Publish(new ShellModeChangedEvent(ShellMode));
+                }
+            }
+        });
         return Task.CompletedTask;
     }
 

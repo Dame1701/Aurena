@@ -14,7 +14,7 @@ namespace Aurena.Remote.Sse;
 ///     Subscribes to the in-app message bus and fans each domain event out to all connected
 ///     SSE clients via the <see cref="SseConnectionManager" />.
 /// </summary>
-public sealed class SseEventRelay : BackgroundService
+internal sealed class SseEventRelay : BackgroundService
 {
     private readonly SseConnectionManager _manager;
     private readonly IMemoryMessageBus _messageBus;
@@ -33,7 +33,7 @@ public sealed class SseEventRelay : BackgroundService
         _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
         _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
         _messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnJukeboxQueueChangedAsync);
-        _messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
+        _messageBus.SubscribeAsync<ShellModeChangedEvent>(OnShellModeChangedAsync);
         _messageBus.SubscribeAsync<RemoteAccentChangedEvent>(OnAccentChangedAsync);
 
         return Task.CompletedTask;
@@ -52,10 +52,10 @@ public sealed class SseEventRelay : BackgroundService
             JsonSerializer.Serialize(e.State, SseJsonContext.Default.JukeboxState));
     }
 
-    private Task OnAppModeChangedAsync(AppModeChangedEvent e)
+    private Task OnShellModeChangedAsync(ShellModeChangedEvent e)
     {
         return _manager.BroadcastAsync(SseEvents.AppModeChanged,
-            JsonSerializer.Serialize(new AppModeChangedDto(e.Mode.ToString().ToLowerInvariant()),
+            JsonSerializer.Serialize(new AppModeChangedDto(e.Mode?.Id ?? "player"),
                 SseJsonContext.Default.AppModeChangedDto));
     }
 
