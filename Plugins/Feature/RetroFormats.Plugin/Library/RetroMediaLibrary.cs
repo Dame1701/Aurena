@@ -65,7 +65,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
 
     public MediaLibraryId Id => MediaLibraryIds.RetroMediaLibraryId;
 
-    public string Label => "Retro Tracks";
+    public string Label => "Retro Collections";
 
     // Matches RetroLibraryPluginViewModel.PluginName so the Scan hub can order tallies by the tab order.
     public string PluginName => "Retro";
