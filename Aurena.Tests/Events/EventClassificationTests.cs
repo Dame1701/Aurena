@@ -11,7 +11,7 @@ namespace Aurena.Tests.Events;
 ///     Polices the Core + shell assemblies: every <c>AppEvent</c> must be classified as a domain or
 ///     integration event. Each plugin assembly is policed by its own test project (the plugin DLLs are
 ///     build-only references and never land in this project's output) — Playlists included, now that it
-///     is a Core plugin (see Aurena.Playlists.Tests.EventClassificationTests).
+///     is a Core plugin (see Playlists.Plugin.Tests.EventClassificationTests).
 /// </summary>
 public class EventClassificationTests
 {

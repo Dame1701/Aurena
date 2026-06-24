@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- AvaloniaUseCompiledBindingsByDefault, the CompiledBindingsGuard import, the SQLitePCLRaw 3.x pin
+         and the EfTooling copy-local flip are all inherited from Plugins/Directory.Build.{props,targets}. -->
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Kiosk.Plugin.Tests"/>
+        <!-- NSubstitute's Castle DynamicProxy mocks the plugin's now-internal service interfaces. -->
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="ReactiveUI.Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="JetBrains.Annotations">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.Hosting">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Aurena.Core\Aurena.Core.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Update="KioskControlsView.axaml.cs">
+            <DependentUpon>KioskControlsView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+    </ItemGroup>
+
+</Project>

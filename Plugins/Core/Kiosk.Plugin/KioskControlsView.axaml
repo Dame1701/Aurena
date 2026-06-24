@@ -1,0 +1,609 @@
+<UserControl
+    IsVisible="{CompiledBinding IsKiosk}"
+    mc:Ignorable="d"
+    x:Class="Kiosk.Plugin.KioskControlsView"
+    x:DataType="kiosk:KioskControlsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:kiosk="using:Kiosk.Plugin"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:conv="using:Avalonia.Data.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <Style Selector="Button.current">
+            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Button.icon">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="Button.icon:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.icon:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <!--  The hot-corner gear is invisible until the pointer is over the corner, then fades in.  -->
+        <Style Selector="common|AppIcon.hotcorner">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Duration="0:0:0.25" Property="Opacity" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button:pointerover common|AppIcon.hotcorner">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <!--
+            Dim backdrop: a full-screen, click-through-when-closed layer that fades in with the menu.
+            Its background is pinned across pointer states so hovering it doesn't brighten the dim.
+        -->
+        <Style Selector="Button.backdrop">
+            <Setter Property="Background" Value="#80000000" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Duration="0:0:0.2" Property="Opacity" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.backdrop.open">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
+        <Style Selector="Button.backdrop:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#80000000" />
+        </Style>
+        <Style Selector="Button.backdrop:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#80000000" />
+        </Style>
+        <!--  The system flyout fades in/out alongside the backdrop.  -->
+        <Style Selector="Border.flyout">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Duration="0:0:0.2" Property="Opacity" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.flyout.open">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
+    </UserControl.Styles>
+    <!--
+        Root has no Background, so empty areas are click-through to the app underneath. Only the
+        corner tap-zone, the dim backdrop and the flyout capture input.
+    -->
+    <Grid>
+        <!--
+            Invisible top-left hot corner: tap to reveal the system menu. Kept small so it steals
+            as little as possible from the controls underneath it.
+        -->
+        <Button
+            Classes="icon"
+            Command="{CompiledBinding ToggleMenuCommand}"
+            Height="32"
+            HorizontalAlignment="Left"
+            ToolTip.Tip="System menu"
+            VerticalAlignment="Top"
+            Width="32">
+            <common:AppIcon
+                Classes="hotcorner"
+                Kind="{icons:Phosphor GearSix}"
+                Size="Medium" />
+        </Button>
+
+        <!--  Dim backdrop while the menu is open; click anywhere to dismiss.  -->
+        <Button
+            Classes="backdrop"
+            Classes.open="{CompiledBinding IsMenuOpen}"
+            Command="{CompiledBinding CloseMenuCommand}" />
+
+        <!--  The system flyout.  -->
+        <Border
+            Background="{DynamicResource AurenaPanelBackgroundBrush}"
+            BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
+            BorderThickness="1"
+            Classes="flyout"
+            Classes.open="{CompiledBinding IsMenuOpen}"
+            CornerRadius="8"
+            HorizontalAlignment="Left"
+            Margin="12"
+            Padding="8"
+            VerticalAlignment="Top">
+            <StackPanel MinWidth="170" Spacing="4">
+                <TextBlock
+                    FontWeight="Bold"
+                    Margin="6,4,6,8"
+                    Text="System" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                    <Button
+                        Command="{CompiledBinding RebootCommand}"
+                        Grid.Column="0"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <common:AppIcon
+                                Kind="{icons:Phosphor ArrowCounterClockwise}"
+                                Size="Medium" />
+                            <TextBlock Text="Restart" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        Command="{CompiledBinding ShutdownCommand}"
+                        Grid.Column="1"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <common:AppIcon
+                                Kind="{icons:Phosphor Power}"
+                                Size="Medium" />
+                            <TextBlock Text="Shut Down" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Button
+                    Command="{CompiledBinding OpenWifiCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    IsVisible="{CompiledBinding Wifi.IsSupported}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <common:AppIcon
+                            Kind="{icons:Phosphor WifiHigh}"
+                            Size="Medium" />
+                        <TextBlock Text="Wi-Fi" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <StackPanel IsVisible="{CompiledBinding HasResolutionControls}" Spacing="4">
+                    <Separator Margin="0,6,0,2" />
+                    <TextBlock
+                        FontWeight="Bold"
+                        Margin="6,2,6,4"
+                        Text="Resolution" />
+                    <ItemsControl ItemsSource="{CompiledBinding Resolutions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="kiosk:ResolutionOptionViewModel">
+                                <Button
+                                    Classes.current="{CompiledBinding IsCurrent}"
+                                    Command="{CompiledBinding SelectCommand}"
+                                    Content="{CompiledBinding Label}"
+                                    HorizontalContentAlignment="Center"
+                                    Margin="2"
+                                    MinWidth="58" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <StackPanel IsVisible="{CompiledBinding Audio.IsSupported}" Spacing="4">
+                    <Separator Margin="0,6,0,2" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            FontWeight="Bold"
+                            Grid.Column="0"
+                            Margin="6,2,6,4"
+                            Text="Audio Output"
+                            VerticalAlignment="Center" />
+                        <StackPanel
+                            Grid.Column="1"
+                            IsVisible="{CompiledBinding Audio.IsBluetoothSupported}"
+                            Orientation="Horizontal"
+                            Spacing="4">
+                            <ProgressBar
+                                IsIndeterminate="True"
+                                IsVisible="{CompiledBinding Audio.IsScanningBluetooth}"
+                                VerticalAlignment="Center"
+                                Width="40" />
+                            <Button
+                                Classes="icon"
+                                Command="{CompiledBinding Audio.ScanBluetoothCommand}"
+                                ToolTip.Tip="Scan for Bluetooth speakers">
+                                <common:AppIcon
+                                    Kind="{icons:Phosphor Bluetooth}"
+                                    Size="Medium" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <ItemsControl ItemsSource="{CompiledBinding Audio.Outputs}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="kiosk:AudioDeviceViewModel">
+                                <Button
+                                    Classes.current="{CompiledBinding IsCurrent}"
+                                    Command="{CompiledBinding SelectCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch"
+                                    Margin="0,2">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <common:AppIcon
+                                            Grid.Column="0"
+                                            Kind="{CompiledBinding Icon}"
+                                            Size="Medium"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Text="{CompiledBinding Name}"
+                                            TextTrimming="CharacterEllipsis"
+                                            VerticalAlignment="Center" />
+                                        <common:AppIcon
+                                            Foreground="{DynamicResource SemiColorPrimary}"
+                                            Grid.Column="2"
+                                            IsVisible="{CompiledBinding IsCurrent}"
+                                            Kind="{icons:Phosphor CheckCircle}"
+                                            Size="Small"
+                                            VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnDefinitions="Auto,*" Margin="2,4,2,2">
+                        <Button
+                            Classes="icon"
+                            Command="{CompiledBinding Audio.ToggleMuteCommand}"
+                            Grid.Column="0"
+                            Margin="0,0,4,0"
+                            ToolTip.Tip="Mute / unmute"
+                            VerticalAlignment="Center">
+                            <common:AppIcon
+                                Kind="{CompiledBinding Audio.VolumeIcon}"
+                                Size="Small" />
+                        </Button>
+                        <Slider
+                            Grid.Column="1"
+                            Maximum="100"
+                            Minimum="0"
+                            ToolTip.Tip="{CompiledBinding Audio.Volume,
+                                                          StringFormat='Volume: {0:0}%'}"
+                            Value="{CompiledBinding Audio.Volume}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{CompiledBinding Audio.BluetoothDevices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="kiosk:BluetoothDeviceViewModel">
+                                <Button
+                                    Command="{CompiledBinding ConnectCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Margin="0,2">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <common:AppIcon
+                                            Grid.Column="0"
+                                            Kind="{icons:Phosphor BluetoothConnected}"
+                                            Size="Medium"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Text="{CompiledBinding Name}"
+                                            TextTrimming="CharacterEllipsis"
+                                            VerticalAlignment="Center" />
+                                        <ProgressBar
+                                            Grid.Column="2"
+                                            IsIndeterminate="True"
+                                            IsVisible="{CompiledBinding IsConnecting}"
+                                            VerticalAlignment="Center"
+                                            Width="30" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock
+                        FontSize="11"
+                        IsVisible="{CompiledBinding Audio.StatusMessage,
+                                                    Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
+                        Margin="6,2"
+                        Opacity="0.85"
+                        Text="{CompiledBinding Audio.StatusMessage}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+                <Button
+                    Classes="icon"
+                    Command="{CompiledBinding CloseMenuCommand}"
+                    HorizontalAlignment="Right"
+                    Margin="0,4,0,0"
+                    ToolTip.Tip="Back">
+                    <common:AppIcon
+                        Kind="{icons:Phosphor ArrowUUpLeft}"
+                        Size="Medium" />
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!--
+            Wi-Fi panel: scan/connect/disconnect/forget, with an on-screen keyboard for the password
+            (the kiosk is touch-only).
+        -->
+        <Border Background="{DynamicResource AurenaScrimBrush}" IsVisible="{CompiledBinding IsWifiOpen}">
+            <Border
+                Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                HorizontalAlignment="Center"
+                Margin="16"
+                MaxHeight="660"
+                Padding="20"
+                VerticalAlignment="Center"
+                Width="560">
+                <DockPanel>
+                    <Grid ColumnDefinitions="*,Auto" DockPanel.Dock="Top">
+                        <StackPanel
+                            Grid.Column="0"
+                            Orientation="Horizontal"
+                            Spacing="10">
+                            <common:AppIcon
+                                Kind="{icons:Phosphor WifiHigh}"
+                                Size="Medium"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                FontSize="18"
+                                FontWeight="Bold"
+                                Text="Wi-Fi"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="6">
+                            <ProgressBar
+                                IsIndeterminate="True"
+                                IsVisible="{CompiledBinding Wifi.IsScanning}"
+                                VerticalAlignment="Center"
+                                Width="70" />
+                            <Button
+                                Classes="icon"
+                                Command="{CompiledBinding Wifi.ScanCommand}"
+                                ToolTip.Tip="Refresh">
+                                <common:AppIcon
+                                    Kind="{icons:Phosphor ArrowClockwise}"
+                                    Size="Medium" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <Button
+                        Command="{CompiledBinding CloseWifiCommand}"
+                        Content="Close"
+                        DockPanel.Dock="Bottom"
+                        HorizontalAlignment="Right"
+                        Margin="0,12,0,0" />
+
+                    <TextBlock
+                        DockPanel.Dock="Bottom"
+                        IsVisible="{CompiledBinding Wifi.StatusMessage,
+                                                    Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
+                        Margin="0,10,0,0"
+                        Opacity="0.85"
+                        Text="{CompiledBinding Wifi.StatusMessage}"
+                        TextWrapping="Wrap" />
+
+                    <!--
+                        Content area: network list or connect form (only one visible at a time). Wrapped in
+                        a Grid so a single child fills the DockPanel and stretches to the panel width — two
+                        bare StackPanels would each default to Dock=Left and scrunch to their content.
+                    -->
+                    <Grid>
+                        <!--  Network list (hidden while the connect form is up).  -->
+                        <StackPanel IsVisible="{CompiledBinding !Wifi.IsConnectFormVisible}" Spacing="10">
+                            <ScrollViewer Margin="0,12,0,0" MaxHeight="300">
+                                <ItemsControl ItemsSource="{CompiledBinding Wifi.Networks}">
+                                    <ItemsControl.Styles>
+                                        <Style Selector="TextBlock.ssid">
+                                            <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
+                                        </Style>
+                                        <Style Selector="TextBlock.ssid.connected">
+                                            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+                                        </Style>
+                                        <Style Selector="Border.wifiRow">
+                                            <Setter Property="Margin" Value="0,2" />
+                                        </Style>
+                                        <!--
+                                            The active connection sorts to the top; give it extra space below to set it
+                                            apart from the list of available networks.
+                                        -->
+                                        <Style Selector="Border.wifiRow.active">
+                                            <Setter Property="Margin" Value="0,2,0,12" />
+                                        </Style>
+                                    </ItemsControl.Styles>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="kiosk:WifiNetworkViewModel">
+                                            <Border
+                                                Background="{DynamicResource ButtonDefaultBackground}"
+                                                Classes="wifiRow"
+                                                Classes.active="{CompiledBinding IsActive}"
+                                                CornerRadius="6"
+                                                Padding="12,6">
+                                                <!--
+                                                    Fixed-width columns for the padlock/toggle/forget so each icon stays in the
+                                                    same column even when hidden (Auto would collapse the gap and shift the rest).
+                                                -->
+                                                <Grid ColumnDefinitions="Auto,*,28,40,40">
+                                                    <common:AppIcon
+                                                        Grid.Column="0"
+                                                        Kind="{CompiledBinding SignalIcon}"
+                                                        Size="Medium"
+                                                        Margin="0,0,10,0"
+                                                        VerticalAlignment="Center" />
+                                                    <TextBlock
+                                                        Classes="ssid"
+                                                        Classes.connected="{CompiledBinding IsActive}"
+                                                        Grid.Column="1"
+                                                        Text="{CompiledBinding Ssid}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        VerticalAlignment="Center" />
+                                                    <common:AppIcon
+                                                        Grid.Column="2"
+                                                        HorizontalAlignment="Center"
+                                                        IsVisible="{CompiledBinding Secured}"
+                                                        Kind="{CompiledBinding LockIcon}"
+                                                        Size="Small"
+                                                        Opacity="0.7"
+                                                        VerticalAlignment="Center" />
+                                                    <Button
+                                                        Classes="icon"
+                                                        Command="{CompiledBinding ToggleCommand}"
+                                                        Grid.Column="3"
+                                                        HorizontalAlignment="Center"
+                                                        ToolTip.Tip="Connect / Disconnect"
+                                                        VerticalAlignment="Center">
+                                                        <common:AppIcon
+                                                            Kind="{CompiledBinding ToggleIcon}"
+                                                            Size="Medium" />
+                                                    </Button>
+                                                    <Button
+                                                        Classes="icon"
+                                                        Command="{CompiledBinding ForgetCommand}"
+                                                        Grid.Column="4"
+                                                        HorizontalAlignment="Center"
+                                                        IsVisible="{CompiledBinding IsSaved}"
+                                                        ToolTip.Tip="Forget"
+                                                        VerticalAlignment="Center">
+                                                        <common:AppIcon
+                                                            Kind="{icons:Phosphor Trash}"
+                                                            Size="Medium" />
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <Button
+                                Command="{CompiledBinding Wifi.OpenManualCommand}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <common:AppIcon
+                                        Kind="{icons:Phosphor Plus}"
+                                        Size="Medium" />
+                                    <TextBlock Text="Other network…" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <!--  Connect form + on-screen keyboard (shown when joining a secured/hidden network).  -->
+                        <StackPanel IsVisible="{CompiledBinding Wifi.IsConnectFormVisible}" Spacing="10">
+                            <TextBlock
+                                FontWeight="Bold"
+                                IsVisible="{CompiledBinding !Wifi.IsManualEntry}"
+                                Margin="0,12,0,0"
+                                Text="{CompiledBinding Wifi.ConnectTargetSsid,
+                                                       StringFormat='Connect to {0}'}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBox
+                                IsVisible="{CompiledBinding Wifi.IsManualEntry}"
+                                Margin="0,12,0,0"
+                                PlaceholderText="Network name (SSID)"
+                                Text="{CompiledBinding Wifi.ManualSsid}" />
+                            <TextBox
+                                Name="WifiPasswordBox"
+                                PasswordChar="●"
+                                PlaceholderText="Password"
+                                Text="{CompiledBinding Wifi.Password}" />
+                            <CheckBox Content="Show password" IsChecked="{CompiledBinding #WifiPasswordBox.RevealPassword}" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Button
+                                    Command="{CompiledBinding Wifi.CancelConnectCommand}"
+                                    Content="Cancel"
+                                    Grid.Column="0"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" />
+                                <Button
+                                    Classes="current"
+                                    Command="{CompiledBinding Wifi.ConfirmConnectCommand}"
+                                    Content="Connect"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Border>
+
+        <!--
+            Confirmation before a restart-based resolution change: raising the mode restarts Aurena,
+            so give the user a chance to cancel first.
+        -->
+        <Border Background="{DynamicResource AurenaScrimBrush}" IsVisible="{CompiledBinding IsConfirmingRestart}">
+            <Border
+                Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                HorizontalAlignment="Center"
+                MaxWidth="360"
+                Padding="20"
+                VerticalAlignment="Center">
+                <StackPanel Spacing="16">
+                    <TextBlock
+                        FontSize="16"
+                        FontWeight="Bold"
+                        Text="Change resolution?" />
+                    <TextBlock Text="{CompiledBinding PendingResolutionLabel, StringFormat='Switching to {0} restarts Aurena. Playback will stop and the screen will briefly go black.'}" TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button
+                            Command="{CompiledBinding CancelRestartCommand}"
+                            Content="Cancel"
+                            Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                        <Button
+                            Classes="current"
+                            Command="{CompiledBinding ConfirmRestartCommand}"
+                            Content="Switch &amp; Restart"
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!--
+            Shown while the kiosk session restarts to reach a higher resolution (the KMS driver can't
+            enlarge the framebuffer live). The screen blanks during the relaunch, then comes back at
+            the new mode.
+        -->
+        <Border Background="{DynamicResource AurenaScrimStrongBrush}" IsVisible="{CompiledBinding IsRestarting}">
+            <StackPanel
+                HorizontalAlignment="Center"
+                Spacing="20"
+                VerticalAlignment="Center">
+                <TextBlock
+                    FontSize="22"
+                    Foreground="{DynamicResource AurenaOnScrimForegroundBrush}"
+                    HorizontalAlignment="Center"
+                    Text="Switching resolution…" />
+                <ProgressBar
+                    HorizontalAlignment="Center"
+                    IsIndeterminate="True"
+                    Width="180" />
+                <TextBlock
+                    FontSize="13"
+                    Foreground="{DynamicResource AurenaOnScrimMutedForegroundBrush}"
+                    HorizontalAlignment="Center"
+                    Text="The screen will briefly go black." />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

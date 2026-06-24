@@ -19,7 +19,7 @@ lock**, because the bus already guarantees its handlers never overlap.
 
 ## Why it matters — a worked example
 
-`PlaylistMediaLibrary` (`Aurena.Playlists`) handles `AddPlaylistEvent`, `SavePlaylistEvent`,
+`PlaylistMediaLibrary` (`Playlists.Plugin`) handles `AddPlaylistEvent`, `SavePlaylistEvent`,
 `RemovePlaylistEvent`, `TracksRemovedEvent`, … Several of these load a playlist, mutate it, and save it
 back. If two of them ran concurrently for the same playlist, the second read could miss the first
 write (lost update).

@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Aurena.Core;
-using Aurena.Core.Configuration;
 using Aurena.Core.MediaLibrary;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;

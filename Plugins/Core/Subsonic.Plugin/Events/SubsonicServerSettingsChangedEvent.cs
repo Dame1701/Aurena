@@ -1,0 +1,16 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.Core.Events;
+
+namespace Subsonic.Plugin.Events;
+
+// Published by the settings view-model when the user applies Subsonic-server settings; consumed by
+// SubsonicHostedService (to restart the server) and the host's settings persistence. Domain event.
+internal sealed record SubsonicServerSettingsChangedEvent(
+    bool Enabled,
+    int Port,
+    string Username,
+    string Password,
+    string ApiKey) : AppEvent, IDomainEvent;
