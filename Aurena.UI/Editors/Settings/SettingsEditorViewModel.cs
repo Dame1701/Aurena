@@ -12,7 +12,6 @@ public class SettingsEditorViewModel : EditorViewModel
     // Designer constructor
     internal SettingsEditorViewModel() : this(
         new AudioMuseSettingsViewModel(),
-        new RemoteApiSettingsViewModel(),
         new SmtpSettingsViewModel(),
         new IndexingSettingsViewModel(),
         [])
@@ -21,13 +20,11 @@ public class SettingsEditorViewModel : EditorViewModel
 
     internal SettingsEditorViewModel(
         AudioMuseSettingsViewModel audioMuse,
-        RemoteApiSettingsViewModel remoteApi,
         SmtpSettingsViewModel smtp,
         IndexingSettingsViewModel indexing,
         IEnumerable<ISettingsSection> pluginSections)
     {
         AudioMuse = audioMuse;
-        RemoteApi = remoteApi;
         Smtp = smtp;
         Indexing = indexing;
         PluginSections = pluginSections.ToArray();
@@ -38,7 +35,6 @@ public class SettingsEditorViewModel : EditorViewModel
     public override string EditorName => "Settings";
 
     internal AudioMuseSettingsViewModel AudioMuse { get; }
-    internal RemoteApiSettingsViewModel RemoteApi { get; }
     internal SmtpSettingsViewModel Smtp { get; }
     internal IndexingSettingsViewModel Indexing { get; }
     internal IReadOnlyList<ISettingsSection> PluginSections { get; }
@@ -46,7 +42,6 @@ public class SettingsEditorViewModel : EditorViewModel
     public override Task InitialiseAsync()
     {
         AudioMuse.Initialise();
-        RemoteApi.Initialise();
         Smtp.Initialise();
         foreach (var section in PluginSections)
         {

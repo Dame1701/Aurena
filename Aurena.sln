@@ -6,7 +6,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Core", "Aurena.Core\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Infrastructure", "Aurena.Infrastructure\Aurena.Infrastructure.csproj", "{1AD699CB-AF4A-45F3-90D6-513870740F82}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Remote", "Aurena.Remote\Aurena.Remote.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Remote", "Plugins\Core\Aurena.Remote\Aurena.Remote.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.CodeGeneration", "Aurena.CodeGeneration\Aurena.CodeGeneration.csproj", "{898F69F1-2303-412B-991B-1CA78CE4F5D9}"
 EndProject
@@ -76,7 +76,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Audio", "Aurena.Audi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Playlists.Tests", "Aurena.Playlists.Tests\Aurena.Playlists.Tests.csproj", "{72F8D343-49E8-4B1B-816B-C5E95C0C6F7A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Remote.Tests", "Aurena.Remote.Tests\Aurena.Remote.Tests.csproj", "{71E3089A-BAF5-4B06-8E0C-CAE6E549CB25}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Remote.Tests", "Plugins\Core\Aurena.Remote.Tests\Aurena.Remote.Tests.csproj", "{71E3089A-BAF5-4B06-8E0C-CAE6E549CB25}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Jukebox.Plugin.Tests", "Plugins\Feature\Jukebox.Plugin.Tests\Jukebox.Plugin.Tests.csproj", "{FDDDC3E1-4B79-43FD-A909-AF9A4B80587E}"
 EndProject
@@ -97,6 +97,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Subsonic.Plugin", "Plugins\Core\Subsonic.Plugin\Subsonic.Plugin.csproj", "{079663B4-2F97-48B8-A39E-1CB053234136}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Subsonic.Plugin.Tests", "Plugins\Core\Subsonic.Plugin.Tests\Subsonic.Plugin.Tests.csproj", "{95BF4A4D-788D-4F4A-8991-6606C559E0E7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Remote.Abstractions", "Aurena.Remote.Abstractions\Aurena.Remote.Abstractions.csproj", "{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -624,11 +626,25 @@ Global
 		{95BF4A4D-788D-4F4A-8991-6606C559E0E7}.Release|x64.Build.0 = Release|Any CPU
 		{95BF4A4D-788D-4F4A-8991-6606C559E0E7}.Release|x86.ActiveCfg = Release|Any CPU
 		{95BF4A4D-788D-4F4A-8991-6606C559E0E7}.Release|x86.Build.0 = Release|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Debug|x64.Build.0 = Debug|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Debug|x86.Build.0 = Debug|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Release|x64.ActiveCfg = Release|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Release|x64.Build.0 = Release|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Release|x86.ActiveCfg = Release|Any CPU
+		{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890} = {C7B9CFC1-A01D-46D8-BD2A-19EDCBBCF766}
+		{71E3089A-BAF5-4B06-8E0C-CAE6E549CB25} = {C7B9CFC1-A01D-46D8-BD2A-19EDCBBCF766}
 		{079663B4-2F97-48B8-A39E-1CB053234136} = {C7B9CFC1-A01D-46D8-BD2A-19EDCBBCF766}
 		{95BF4A4D-788D-4F4A-8991-6606C559E0E7} = {C7B9CFC1-A01D-46D8-BD2A-19EDCBBCF766}
 		{8F871AF8-1F76-4AE9-91EB-2AAF2805B2ED} = {3850229F-79EA-4AA3-8120-6CF8EE7B4CE8}

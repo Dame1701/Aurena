@@ -72,7 +72,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
         CrossfadeSettings crossfadeSettings,
-        RemoteApiSettings remoteApiSettings,
         VuMeterViewModel vuMeterViewModel,
         PlaybackWarningViewModel playbackWarningViewModel)
     {
@@ -83,7 +82,10 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
-        _appMode = remoteApiSettings.Mode;
+        // Starts in the standard player shell; the host publishes AppModeChangedEvent on every change
+        // (including the initial active-plugin selection), so the mode syncs without reading any setting.
+        // NOTE: interim — this whole AppMode coupling is being replaced by the generic ShellMode hook.
+        _appMode = AppMode.Player;
 
         _messageBus = messageBus;
         _busSubscriptions.Add(_messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged));
