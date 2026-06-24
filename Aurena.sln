@@ -100,9 +100,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Subsonic.Plugin.Tests", "Pl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Remote.Abstractions", "Aurena.Remote.Abstractions\Aurena.Remote.Abstractions.csproj", "{B54296F1-8A08-4E9E-978C-636F2B3DCEAF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Appliance", "Plugins\Core\Aurena.Appliance\Aurena.Appliance.csproj", "{7758F89F-401D-4DA3-97CF-116C46D536E3}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kiosk.Plugin", "Plugins\Core\Kiosk.Plugin\Kiosk.Plugin.csproj", "{7758F89F-401D-4DA3-97CF-116C46D536E3}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Appliance.Tests", "Plugins\Core\Aurena.Appliance.Tests\Aurena.Appliance.Tests.csproj", "{7F95D4C3-B746-40EA-A0DA-81B9ACB0B581}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kiosk.Plugin.Tests", "Plugins\Core\Kiosk.Plugin.Tests\Kiosk.Plugin.Tests.csproj", "{7F95D4C3-B746-40EA-A0DA-81B9ACB0B581}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
