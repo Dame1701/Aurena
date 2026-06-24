@@ -5,14 +5,14 @@ playlist, how they are stored, how they interact with the track-owning plugins, 
 most importantly — the measures taken for eventual consistency and the behaviour when a
 data commit fails.
 
-It is written against the code in `Aurena.Playlists`, `Aurena.Core/SmartPlaylists`,
-`Aurena.Infrastructure/SmartPlaylists`, and the supplier code in `Plugins/Album.Plugin/Tracks`.
+It is written against the code in `Playlists.Plugin` (incl. its `SmartPlaylists/`),
+and the supplier code in `Plugins/Feature/Album.Plugin/Tracks`.
 
 ---
 
 ## 1. The two kinds of playlist
 
-A `Playlist` (`Aurena.Playlists/Models/Playlist.cs`) is one of two things, distinguished by a
+A `Playlist` (`Playlists.Plugin/Data/Models/Playlist.cs`) is one of two things, distinguished by a
 single nullable column, `DefinitionJson`:
 
 | Kind | `DefinitionJson` | Tracks come from | Persisted track rows? |
@@ -37,7 +37,7 @@ Every playlist carries a `Version` GUID, the optimistic-concurrency token (see �
                         │  (one container shared by host + all plugins)           │
                         └─────────────────────────────────────────────────────────┘
 
-  Track-owning plugins                Aurena.Playlists                 Aurena.Infrastructure
+  Track-owning plugins                Playlists.Plugin                 Aurena.Infrastructure
   (suppliers)                         (this feature)                   (shared read model)
 
   AlbumTrackIndexer  ──push facts──►  PlaylistMediaLibrary  ──query──►  SmartPlaylistEngine
