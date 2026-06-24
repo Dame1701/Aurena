@@ -1,0 +1,65 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── WindowDialog ───────────────────────────────────────────────────────────
+          Shared chrome for every modal dialog: borderless, transparent bleed space
+          for the drop shadow, a custom drag title bar and a resize grip. Derived
+          dialogs supply only Title + Content; drag/resize wiring lives in
+          WindowDialog.cs. ':is' so the style reaches every subclass, since the base
+          type itself is never instantiated.  -->
+    <Style Selector=":is(common|WindowDialog)">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CanResize" Value="False" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="SizeToContent" Value="Height" />
+        <Setter Property="TransparencyLevelHint" Value="Transparent" />
+        <Setter Property="WindowDecorations" Value="None" />
+        <Setter Property="WindowStartupLocation" Value="CenterOwner" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <!--  Outer grid provides transparent bleed space for the drop shadow  -->
+                <Grid Margin="4,4,17,17">
+                    <Border
+                        BorderBrush="{DynamicResource AurenaWindowDialogBorderBrush}"
+                        BorderThickness="1"
+                        BoxShadow="{DynamicResource AurenaDialogShadow}"
+                        CornerRadius="5">
+                        <Border
+                            Background="{DynamicResource AurenaWindowDialogBackgroundBrush}"
+                            ClipToBounds="True"
+                            CornerRadius="4">
+                            <Grid RowDefinitions="Auto,*">
+                                <TextBlock
+                                    Background="{DynamicResource AurenaWindowDialogTitleBackgroundBrush}"
+                                    HorizontalAlignment="Stretch"
+                                    Padding="0,6"
+                                    Text="{TemplateBinding Title}"
+                                    TextAlignment="Center"
+                                    x:Name="PART_TitleBar" />
+                                <ContentPresenter
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    Grid.Row="1"
+                                    Padding="20" />
+                                <Border
+                                    Background="Transparent"
+                                    Cursor="BottomRightCorner"
+                                    Grid.Row="0"
+                                    Grid.RowSpan="2"
+                                    Height="16"
+                                    HorizontalAlignment="Right"
+                                    IsVisible="{TemplateBinding CanResize}"
+                                    VerticalAlignment="Bottom"
+                                    Width="16"
+                                    x:Name="PART_ResizeGrip" />
+                            </Grid>
+                        </Border>
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>
