@@ -25,6 +25,7 @@ public sealed class RemoteApiService : IHostedService
     private readonly ILogger<RemoteApiService> _logger;
     private readonly IServiceProvider _parentServices;
     private readonly RemoteApiSettings _settings;
+    private readonly RemoteShellState _shellState = new();
     private WebApplication? _webApp;
 
     public RemoteApiService(
@@ -38,7 +39,7 @@ public sealed class RemoteApiService : IHostedService
 
         var messageBus = parentServices.GetRequiredService<IMemoryMessageBus>();
         messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnSettingsChangedAsync);
-        messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
+        messageBus.SubscribeAsync<ShellModeChangedEvent>(OnShellModeChangedAsync);
         messageBus.Subscribe<RemoteApiStateRequestedEvent>(_ => PublishCurrentState());
     }
 
@@ -76,11 +77,11 @@ public sealed class RemoteApiService : IHostedService
         PublishCurrentState();
     }
 
-    private Task OnAppModeChangedAsync(AppModeChangedEvent e)
+    private Task OnShellModeChangedAsync(ShellModeChangedEvent e)
     {
-        // Keep the shared settings object in sync so the SSE connection snapshot
-        // always reports the current mode to newly connected clients.
-        _settings.Mode = e.Mode;
+        // Track the current mode id so the SSE connection snapshot always reports it to newly connected
+        // clients. Null mode = the standard player shell.
+        _shellState.CurrentModeId = e.Mode?.Id ?? "player";
         return Task.CompletedTask;
     }
 
@@ -169,6 +170,7 @@ public sealed class RemoteApiService : IHostedService
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IAudioPlayService>());
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IAccentColorResolver>());
         builder.Services.AddSingleton(_settings);
+        builder.Services.AddSingleton(_shellState);
         foreach (var store in _parentServices.GetServices<ITrackStore>())
         {
             builder.Services.AddSingleton<ITrackStore>(store);

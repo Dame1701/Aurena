@@ -1,10 +1,9 @@
 using System.Reflection;
 using Aurena.Core;
-using Aurena.Core.Configuration;
-using Aurena.Core.Enums;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Remote;
+using Aurena.Core.Shell;
 using Aurena.Remote.Dtos;
 using Aurena.Remote.Sse;
 using Aurena.Testing;
@@ -31,7 +30,13 @@ public class SseEventRelayTests
     public SseEventRelayTests()
     {
         _manager = new SseConnectionManager(
-            _audio, [], [], new RemoteApiSettings(), Substitute.For<IAccentColorResolver>());
+            _audio, [], [], new RemoteShellState(), Substitute.For<IAccentColorResolver>());
+    }
+
+    // A stand-in shell mode (the test project does not reference any plugin that defines one).
+    private sealed record TestShellMode(string ModeId) : ShellMode
+    {
+        public override string Id => ModeId;
     }
 
     private async Task<SseConnection> StartRelayWithConnectionAsync()
@@ -74,18 +79,18 @@ public class SseEventRelayTests
     }
 
     [Fact]
-    public async Task AppModeChangedEvent_BroadcastsLowercasedMode()
+    public async Task ShellModeChangedEvent_BroadcastsModeId()
     {
         // Arrange
         var connection = await StartRelayWithConnectionAsync();
 
         // Act
-        _bus.Publish(new AppModeChangedEvent(AppMode.Jukebox));
+        _bus.Publish(new ShellModeChangedEvent(new TestShellMode("jukebox")));
 
         // Assert
         Assert.True(connection.Reader.TryRead(out var message));
         Assert.Equal(SseEvents.AppModeChanged, message.EventName);
-        Assert.Contains("jukebox", message.Json); // lowercased for the web client
+        Assert.Contains("jukebox", message.Json); // the opaque mode id sent to the web client
     }
 
     [Fact]

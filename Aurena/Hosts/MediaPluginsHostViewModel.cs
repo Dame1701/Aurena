@@ -8,8 +8,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
-using Aurena.Core.Enums;
 using Aurena.Core.Events;
+using Aurena.Core.Shell;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -30,7 +30,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
     private readonly ObservableAsPropertyHelper<bool> _showSearch;
     private readonly ObservableAsPropertyHelper<bool> _showSearchResults;
     private readonly ObservableAsPropertyHelper<bool> _showTracks;
-    private AppMode _appMode = AppMode.Player;
+    private ShellMode? _currentShellMode; // null = standard player shell
 
     // A remote browse for a collection whose tab isn't open records that tab here, so selecting
     // it later opens straight into the Tracks view showing the now-playing collection.
@@ -192,7 +192,8 @@ public class MediaPluginsHostViewModel : ReactiveObject
     /// </summary>
     private void NavigateToPlayingCollection(NavigateToPlayingCollectionEvent e)
     {
-        if (_appMode == AppMode.Jukebox)
+        // A shell mode without a back button (e.g. jukebox) has no "back to playing collection" concept.
+        if (_currentShellMode is { ShowBackButton: false })
         {
             return;
         }
@@ -287,15 +288,15 @@ public class MediaPluginsHostViewModel : ReactiveObject
             }
         }
 
-        var wasJukebox = _appMode == AppMode.Jukebox;
-        var isJukebox = mediaPlugin.TriggersJukeboxMode;
+        var previousModeId = _currentShellMode?.Id;
+        var newMode = mediaPlugin.ShellMode;
 
         SelectPlugin(mediaPlugin);
 
-        if (isJukebox != wasJukebox)
+        if (newMode?.Id != previousModeId)
         {
-            _appMode = isJukebox ? AppMode.Jukebox : AppMode.Player;
-            _messageBus.Publish(new AppModeChangedEvent(_appMode));
+            _currentShellMode = newMode;
+            _messageBus.Publish(new ShellModeChangedEvent(newMode));
         }
     }
 

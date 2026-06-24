@@ -7,6 +7,7 @@ using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core.Models;
+using Aurena.Core.Shell;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using ReactiveUI;
@@ -57,7 +58,11 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
 
     public virtual bool SupportsSearch => false;
 
-    public virtual bool TriggersJukeboxMode => false;
+    /// <summary>
+    ///     The shell mode this plugin imposes while it is the active tab, or null for the standard player
+    ///     shell. Lets a plugin reshape the transport/navigation without the host knowing the plugin.
+    /// </summary>
+    public virtual ShellMode? ShellMode => null;
 
     public virtual IReadOnlyList<SortOption> SortOptions => [];
 

@@ -18,22 +18,22 @@ namespace Aurena.Remote.Sse;
 ///     current-state snapshot to a newly connected client (the work the old SignalR hub did on
 ///     <c>OnConnectedAsync</c>).
 /// </summary>
-public sealed class SseConnectionManager
+internal sealed class SseConnectionManager
 {
     private readonly IAccentColorResolver _accentResolver;
     private readonly IAudioPlayService _audioService;
     private readonly ConcurrentDictionary<Guid, Channel<SseMessage>> _connections = new();
     private readonly IEnumerable<IRemoteApiPlugin> _plugins;
-    private readonly RemoteApiSettings _settings;
+    private readonly RemoteShellState _shellState;
     private readonly IEnumerable<ITrackStore> _trackStores;
 
     public SseConnectionManager(IAudioPlayService audioService, IEnumerable<ITrackStore> trackStores,
-        IEnumerable<IRemoteApiPlugin> plugins, RemoteApiSettings settings, IAccentColorResolver accentResolver)
+        IEnumerable<IRemoteApiPlugin> plugins, RemoteShellState shellState, IAccentColorResolver accentResolver)
     {
         _audioService = audioService;
         _trackStores = trackStores;
         _plugins = plugins;
-        _settings = settings;
+        _shellState = shellState;
         _accentResolver = accentResolver;
     }
 
@@ -93,7 +93,7 @@ public sealed class SseConnectionManager
                 SseJsonContext.Default.VolumeStateDto));
 
         await sink.SendAsync(SseEvents.AppModeChanged,
-            JsonSerializer.Serialize(new AppModeChangedDto(_settings.Mode.ToString().ToLowerInvariant()),
+            JsonSerializer.Serialize(new AppModeChangedDto(_shellState.CurrentModeId),
                 SseJsonContext.Default.AppModeChangedDto));
 
         await sink.SendAsync(SseEvents.ThemeChanged,
