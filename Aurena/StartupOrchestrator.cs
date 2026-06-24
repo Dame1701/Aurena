@@ -12,7 +12,6 @@ using Aurena.Audio;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
-using Aurena.Playlists;
 using Aurena.Plugins;
 using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
@@ -68,7 +67,6 @@ internal sealed class StartupOrchestrator
 
         Log.Logger.Debug("Scanning plugins from '{Path}'", _pluginsPath);
 
-        _dataTemplates.RegisterPlaylistTemplates();
         _dataTemplates.RegisterTemplate(typeof(Hosts.Scan.ScanHubViewModel), typeof(Hosts.Scan.ScanHubView));
 
         await PluginManager.ScanAndRegister(
