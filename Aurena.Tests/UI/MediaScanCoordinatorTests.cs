@@ -210,16 +210,26 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     [Fact]
     public async Task Cancel_DuringScanAndAfterItEnds_DoesNotThrow()
     {
-        // Arrange — gate the pool fetch so the scan is in-flight when the first Cancel lands.
+        // Arrange — gate the pool fetch so the scan is in-flight when the first Cancel lands, and signal
+        // from inside the stub the instant the background walk enters that fetch. IsScanning flips
+        // synchronously inside ScanAsync — before Task.Run's delegate is even dequeued — so waiting on it
+        // (under a saturated thread pool the delegate sits queued) would let Cancel fire first, cancelling
+        // the token before the task starts; Task.Run would then cancel the task outright and `await first`
+        // would throw. Waiting until GetAllAsync is actually called proves the walk is genuinely running.
+        var enteredFetch = new TaskCompletionSource();
         var poolFetchGate = new TaskCompletionSource<IReadOnlyList<MediaPool>>();
-        _mediaPool.GetAllAsync().Returns(poolFetchGate.Task);
+        _mediaPool.GetAllAsync().Returns(_ =>
+        {
+            enteredFetch.TrySetResult();
+            return poolFetchGate.Task;
+        });
         var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, ["flac"]);
         var coordinator = CreateCoordinator(album);
 
         // Act — cancel a live scan (reads the live linked source), let it finish, then cancel again once
         // the source has been disposed and nulled in ScanAsync's finally.
         var first = coordinator.ScanAsync();
-        await WaitUntilAsync(() => coordinator.IsScanning);
+        await enteredFetch.Task;
         coordinator.Cancel();
         poolFetchGate.SetResult([]);
         await first;
