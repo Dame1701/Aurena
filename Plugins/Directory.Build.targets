@@ -4,12 +4,15 @@
       Copies each plugin's build output into the main app's Plugins folder.
       Runs after every plugin build, whether triggered directly or via Aurena's build-only ProjectReferences.
   
-      Path is computed from $(MSBuildProjectDirectory) so it works both when building via the
-      solution and when building a plugin project standalone ($(SolutionDir) is not always set).
-  
-      Plugin layout:   <solution>/Plugins/<PluginName>/
+      The solution root is computed from $(MSBuildThisFileDirectory) (this targets file always lives at
+      <solution>/Plugins/) rather than the project dir, so it is independent of how deeply the plugin
+      project is nested under Plugins/ — Plugins/Feature/<PluginName>/ and Plugins/Core/<PluginName>/
+      stage identically. Works both when building via the solution and standalone ($(SolutionDir) is not
+      always set).
+
+      Plugin layout:   <solution>/Plugins/{Feature,Core}/<PluginName>/
       App output:      <solution>/Aurena/bin/<Configuration>/<TargetFramework>/
-      Plugins folder:  <solution>/Aurena/bin/<Configuration>/<TargetFramework>/Plugins/<PluginName>/
+      Plugins folder:  <solution>/Aurena/bin/<Configuration>/<TargetFramework>/Plugins/<PluginName>/  (flat)
     -->
     <!-- EfTooling and R2RPluginPublish both force the shared ProjectReferences copy-local so the plugin
          output is a full closure: EfTooling so `dotnet ef` design-time context creation can load
@@ -36,8 +39,9 @@
     <Target Name="CopyPluginAfterBuild" AfterTargets="Build"
             Condition="'$(EfTooling)' != 'true' and '$(R2RPluginPublish)' != 'true' and '$(IsTestProject)' != 'true'">
         <PropertyGroup>
-            <!-- Two levels up from the plugin project dir lands at the solution root -->
-            <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), '..', '..'))</_SolutionRoot>
+            <!-- This targets file lives at <solution>/Plugins/, so one level up is the solution root —
+                 depth-independent, unlike walking up from the (variably-nested) project dir. -->
+            <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildThisFileDirectory), '..'))</_SolutionRoot>
             <PluginsDir>$(_SolutionRoot)Aurena\bin\$(Configuration)\$(TargetFramework)\Plugins</PluginsDir>
         </PropertyGroup>
         <!-- Wipe the staging dir first so removed packages don't leave stale DLLs behind. -->

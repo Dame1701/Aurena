@@ -67,31 +67,11 @@
         <ProjectReference Include="..\Aurena.Audio\Aurena.Audio.csproj"/>
         <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
         <ProjectReference Include="..\Aurena.Infrastructure\Aurena.Infrastructure.csproj"/>
-        <ProjectReference Include="..\Aurena.Remote\Aurena.Remote.csproj"/>
+        <!-- Not used by the host directly; referenced so the shared remote-plugin contract assembly lands
+             in the host load context, where the Remote and Jukebox plugins resolve it (Private=false). -->
+        <ProjectReference Include="..\Aurena.Remote.Abstractions\Aurena.Remote.Abstractions.csproj"/>
         <ProjectReference Include="..\Aurena.UI\Aurena.UI.csproj"/>
-        <ProjectReference Include="..\Aurena.Playlists\Aurena.Playlists.csproj"/>
     </ItemGroup>
-
-    <!-- Build Angular web UI before the main app so wwwroot is populated in Aurena.Remote. -->
-    <ItemGroup Label="Web">
-        <ProjectReference Include="..\Aurena.Web\Aurena.Web.csproj" ReferenceOutputAssembly="false" Private="false"/>
-    </ItemGroup>
-
-    <!-- Copy Angular output to this project's output dir after build.
-         Evaluated lazily (inside Target) so the glob sees Angular's final hashed filenames. -->
-    <Target Name="CopyAngularOutputToAppOutputDir" AfterTargets="Build">
-        <ItemGroup>
-            <_WebFiles Include="$(MSBuildThisFileDirectory)..\Aurena.Remote\wwwroot\**\*"/>
-        </ItemGroup>
-        <Copy SourceFiles="@(_WebFiles)" DestinationFolder="$(OutputPath)wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" Condition="'@(_WebFiles)' != ''"/>
-    </Target>
-
-    <Target Name="CopyAngularOutputToAppPublishDir" AfterTargets="Publish">
-        <ItemGroup>
-            <_WebFilesPublish Include="$(MSBuildThisFileDirectory)..\Aurena.Remote\wwwroot\**\*"/>
-        </ItemGroup>
-        <Copy SourceFiles="@(_WebFilesPublish)" DestinationFolder="$(PublishDir)wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" Condition="'@(_WebFilesPublish)' != ''"/>
-    </Target>
 
     <!-- Defensively prune `*.Tests` directories from the host Plugins output.
          Test projects sit under Plugins/ but are not plugins; the CopyPluginAfterBuild gate
@@ -120,11 +100,14 @@
          R2R crossgen there fails to resolve Avalonia/Core. Plugins build plain here; R2R for them is
          done separately by CrossgenPluginsForPublish. -->
     <ItemGroup Label="Plugins">
-        <ProjectReference Include="..\Plugins\Album.Plugin\Album.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
-        <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
-        <ProjectReference Include="..\Plugins\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
-        <ProjectReference Include="..\Plugins\Jukebox.Plugin\Jukebox.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
-        <ProjectReference Include="..\Plugins\RetroFormats.Plugin\RetroFormats.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Feature\Album.Plugin\Album.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Feature\Podcast.Plugin\Podcast.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Feature\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Feature\Jukebox.Plugin\Jukebox.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Feature\RetroFormats.Plugin\RetroFormats.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Core\Subsonic.Plugin\Subsonic.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Core\Aurena.Playlists\Aurena.Playlists.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Core\Aurena.Appliance\Aurena.Appliance.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -236,17 +219,24 @@
          uses (non-RID output dir). -->
     <!-- $(ExcludedPlugins) is a semicolon-separated list of plugin folder names (= each plugin's
          AssemblyName) to leave OUT of the published output — e.g. the Pi kiosk profile drops
-         AudioTransformation.Plugin (CD ripping/encoding) which makes no sense on the appliance. -->
+         AudioTransformation.Plugin (CD ripping/encoding) which makes no sense on the appliance.
+         The Kiosk (Aurena.Appliance) plugin is the inverse: it is a Pi-appliance-only feature, so it is
+         excluded from EVERY publish by default and a profile opts back in with IncludeKioskPlugin=true
+         (only the Pi5 profile does). Default-out means a new desktop profile can never accidentally ship
+         it. The effective set is computed here, at target-execution time, so it doesn't depend on whether
+         a publish profile's properties were imported before or after the project body. -->
     <Target Name="CopyPluginsToPublishDir" AfterTargets="Publish">
         <PropertyGroup>
             <_PluginsSourceDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/$(TargetFramework)/Plugins</_PluginsSourceDir>
+            <_EffectiveExcludedPlugins Condition="'$(IncludeKioskPlugin)' == 'true'">$(ExcludedPlugins)</_EffectiveExcludedPlugins>
+            <_EffectiveExcludedPlugins Condition="'$(IncludeKioskPlugin)' != 'true'">$(ExcludedPlugins);Aurena.Appliance</_EffectiveExcludedPlugins>
         </PropertyGroup>
         <ItemGroup>
-            <_ExcludedPlugin Include="$(ExcludedPlugins)"/>
+            <_ExcludedPlugin Include="$(_EffectiveExcludedPlugins)"/>
             <_ExcludedPluginFiles Include="@(_ExcludedPlugin->'$(_PluginsSourceDir)/%(Identity)/**/*.*')"/>
             <_PublishPluginFiles Include="$(_PluginsSourceDir)/**/*.*" Exclude="@(_ExcludedPluginFiles)"/>
         </ItemGroup>
-        <Message Condition="'$(ExcludedPlugins)' != ''" Importance="high" Text="Excluding plugins from publish: $(ExcludedPlugins)"/>
+        <Message Condition="'$(_EffectiveExcludedPlugins)' != ''" Importance="high" Text="Excluding plugins from publish: $(_EffectiveExcludedPlugins)"/>
         <Copy SourceFiles="@(_PublishPluginFiles)" DestinationFolder="$(PublishDir)Plugins/%(RecursiveDir)" SkipUnchangedFiles="true"/>
     </Target>
 
@@ -370,7 +360,7 @@
          Aurena.app instead of inside it. AfterTargets ordering between those is unreliable, so depend on
          them explicitly: DependsOnTargets guarantees they have all completed before this body runs (they
          already ran via their own AfterTargets, so this just enforces order, not re-execution). -->
-    <Target Name="CreateMacAppBundle" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;CopyAngularOutputToAppPublishDir" Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+    <Target Name="CreateMacAppBundle" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish" Condition="$(RuntimeIdentifier.StartsWith('osx'))">
         <BundleMacApp PublishDir="$(PublishDir)" AppName="$(AssemblyName)" PlistSource="$(MSBuildProjectDirectory)/macOS/Info.plist" IconSource="$(MSBuildProjectDirectory)/Assets/Aurena.icns"/>
         <Message Importance="high" Text="Created macOS app bundle: $(PublishDir)$(AssemblyName).app"/>
         <CallTarget Targets="StageBundledGStreamerFramework"/>

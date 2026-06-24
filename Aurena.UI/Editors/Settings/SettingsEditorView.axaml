@@ -36,9 +36,7 @@
                     <ThicknessTransition Duration="0:0:0.25" Easing="CubicEaseOut" Property="Margin" />
                 </Transitions>
             </StackPanel.Transitions>
-            <editors:SubsonicServerSettingsView DataContext="{CompiledBinding Subsonic}" />
             <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />
-            <settings:RemoteApiSettingsView DataContext="{CompiledBinding RemoteApi}" />
             <settings:SmtpSettingsView DataContext="{CompiledBinding Smtp}" />
             <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
             <!--  Plugin-contributed sections (each rendered via its global DataTemplate)  -->

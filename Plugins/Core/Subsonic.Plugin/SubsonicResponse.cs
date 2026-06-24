@@ -1,0 +1,225 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
+
+namespace Subsonic.Plugin;
+
+internal sealed record SubsonicEnvelope(
+    [property: JsonPropertyName("subsonic-response")]
+    SubsonicResponse SubsonicResponse);
+
+internal sealed record SubsonicResponse
+{
+    public required string Status { get; init; }
+    public required string Version { get; init; }
+
+    // OpenSubsonic markers. Clients that see openSubsonic=true switch on the richer behaviour
+    // (apiKey auth, extensions discovery, extra song/album fields) that makes fast sync work.
+    public bool OpenSubsonic { get; init; } = true;
+    public string Type { get; init; } = "aurena";
+    public required string ServerVersion { get; init; }
+
+    public SubsonicError? Error { get; init; }
+    public SubsonicLicense? License { get; init; }
+    public IReadOnlyList<SubsonicOpenExtension>? OpenSubsonicExtensions { get; init; }
+    public SubsonicMusicFolders? MusicFolders { get; init; }
+    public SubsonicScanStatus? ScanStatus { get; init; }
+    public SubsonicAlbumList? AlbumList { get; init; }
+    public SubsonicAlbumList2? AlbumList2 { get; init; }
+    public SubsonicAlbumDto? Album { get; init; }
+    public SubsonicSongDto? Song { get; init; }
+    public SubsonicSearchResult2? SearchResult2 { get; init; }
+    public SubsonicSearchResult3? SearchResult3 { get; init; }
+    public SubsonicArtistsIndex? Artists { get; init; }
+    public SubsonicArtistDto? Artist { get; init; }
+    public SubsonicIndexes? Indexes { get; init; }
+    public SubsonicDirectory? Directory { get; init; }
+    public SubsonicGenres? Genres { get; init; }
+    public SubsonicSongsByGenre? SongsByGenre { get; init; }
+    public SubsonicStarred? Starred { get; init; }
+    public SubsonicStarred? Starred2 { get; init; }
+    public SubsonicPlaylists? Playlists { get; init; }
+    public SubsonicPlaylistDto? Playlist { get; init; }
+    public SubsonicUser? User { get; init; }
+    public SubsonicNowPlaying? NowPlaying { get; init; }
+    public SubsonicVideos? Videos { get; init; }
+    public SubsonicBookmarks? Bookmarks { get; init; }
+}
+
+internal sealed record SubsonicError(int Code, string Message);
+
+internal sealed record SubsonicLicense(bool Valid, string Email);
+
+internal sealed record SubsonicOpenExtension(string Name, IReadOnlyList<int> Versions);
+
+internal sealed record SubsonicMusicFolders(IReadOnlyList<SubsonicMusicFolder> MusicFolder);
+
+internal sealed record SubsonicMusicFolder(int Id, string Name);
+
+internal sealed record SubsonicScanStatus(bool Scanning, int? Count);
+
+internal sealed record SubsonicAlbumList(IReadOnlyList<SubsonicAlbumDto> Album);
+
+internal sealed record SubsonicAlbumList2(IReadOnlyList<SubsonicAlbumDto> Album);
+
+internal sealed record SubsonicAlbumDto
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public string Artist { get; init; } = string.Empty;
+    public string ArtistId { get; init; } = string.Empty;
+    public string CoverArt { get; init; } = string.Empty;
+    public int SongCount { get; init; }
+    public int Duration { get; init; }
+    public uint Year { get; init; }
+    public string? Created { get; init; }
+    public IReadOnlyList<SubsonicItemGenre>? Genres { get; init; }
+    public string? Genre { get; init; }
+    public string? MusicBrainzId { get; init; }
+    public IReadOnlyList<SubsonicSongDto>? Song { get; init; }
+}
+
+// OpenSubsonic represents the genres array as objects, not bare strings: [{ "name": "Rock" }].
+internal sealed record SubsonicItemGenre(string Name);
+
+internal sealed record SubsonicSongDto
+{
+    public required string Id { get; init; }
+    public string Parent { get; init; } = string.Empty;
+    public bool IsDir { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public string Artist { get; init; } = string.Empty;
+    public string ArtistId { get; init; } = string.Empty;
+    public string AlbumArtist { get; init; } = string.Empty;
+    public string Album { get; init; } = string.Empty;
+    public string AlbumId { get; init; } = string.Empty;
+    public string CoverArt { get; init; } = string.Empty;
+    public uint Year { get; init; }
+    public int Track { get; init; }
+    public int DiscNumber { get; init; }
+    public int Duration { get; init; }
+    public long Size { get; init; }
+    public string Suffix { get; init; } = string.Empty;
+    public string ContentType { get; init; } = string.Empty;
+    public string Path { get; init; } = string.Empty;
+    public string? Created { get; init; }
+    public string Type { get; init; } = "music";
+    public IReadOnlyList<SubsonicItemGenre>? Genres { get; init; }
+    public string? Genre { get; init; }
+    public string? MusicBrainzId { get; init; }
+    public bool IsVideo { get; init; }
+}
+
+internal sealed record SubsonicSearchResult2
+{
+    public IReadOnlyList<SubsonicArtistEntry> Artist { get; init; } = [];
+    public IReadOnlyList<SubsonicAlbumDto> Album { get; init; } = [];
+    public IReadOnlyList<SubsonicSongDto> Song { get; init; } = [];
+}
+
+internal sealed record SubsonicSearchResult3
+{
+    public IReadOnlyList<SubsonicArtistEntry> Artist { get; init; } = [];
+    public IReadOnlyList<SubsonicAlbumDto> Album { get; init; } = [];
+    public IReadOnlyList<SubsonicSongDto> Song { get; init; } = [];
+}
+
+internal sealed record SubsonicArtistEntry
+{
+    public required string Id { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public string CoverArt { get; init; } = string.Empty;
+    public int AlbumCount { get; init; }
+}
+
+internal sealed record SubsonicArtistsIndex(IReadOnlyList<SubsonicIndexEntry> Index);
+
+internal sealed record SubsonicIndexEntry(string Name, IReadOnlyList<SubsonicArtistEntry> Artist);
+
+internal sealed record SubsonicArtistDto
+{
+    public required string Id { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public string CoverArt { get; init; } = string.Empty;
+    public int AlbumCount { get; init; }
+    public IReadOnlyList<SubsonicAlbumDto> Album { get; init; } = [];
+}
+
+internal sealed record SubsonicIndexes
+{
+    public long LastModified { get; init; }
+    public bool IgnoredArticles { get; init; }
+    public IReadOnlyList<SubsonicIndexEntry> Index { get; init; } = [];
+}
+
+internal sealed record SubsonicDirectory
+{
+    public required string Id { get; init; }
+    public string Parent { get; init; } = string.Empty;
+    public string Name { get; init; } = string.Empty;
+    public IReadOnlyList<SubsonicSongDto> Child { get; init; } = [];
+}
+
+internal sealed record SubsonicGenres(IReadOnlyList<SubsonicGenreDto> Genre);
+
+internal sealed record SubsonicGenreDto
+{
+    public required string Value { get; init; }
+    public int SongCount { get; init; }
+    public int AlbumCount { get; init; }
+}
+
+internal sealed record SubsonicSongsByGenre(IReadOnlyList<SubsonicSongDto> Song);
+
+internal sealed record SubsonicStarred
+{
+    public IReadOnlyList<SubsonicArtistEntry> Artist { get; init; } = [];
+    public IReadOnlyList<SubsonicAlbumDto> Album { get; init; } = [];
+    public IReadOnlyList<SubsonicSongDto> Song { get; init; } = [];
+}
+
+internal sealed record SubsonicPlaylists(IReadOnlyList<SubsonicPlaylistDto> Playlist);
+
+internal sealed record SubsonicPlaylistDto
+{
+    public required string Id { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public int SongCount { get; init; }
+    public int Duration { get; init; }
+    public string Owner { get; init; } = string.Empty;
+    public bool Public { get; init; } = true;
+    public IReadOnlyList<SubsonicSongDto>? Entry { get; init; }
+}
+
+internal sealed record SubsonicUser
+{
+    public required string Username { get; init; }
+    public bool ScrobblingEnabled { get; init; } = true;
+    public bool AdminRole { get; init; }
+    public bool SettingsRole { get; init; } = true;
+    public bool DownloadRole { get; init; } = true;
+    public bool UploadRole { get; init; }
+    public bool PlaylistRole { get; init; } = true;
+    public bool CoverArtRole { get; init; } = true;
+    public bool CommentRole { get; init; }
+    public bool PodcastRole { get; init; }
+    public bool StreamRole { get; init; } = true;
+    public bool JukeboxRole { get; init; }
+    public bool ShareRole { get; init; }
+    public IReadOnlyList<int> Folder { get; init; } = [1];
+}
+
+internal sealed record SubsonicNowPlaying(IReadOnlyList<SubsonicSongDto> Entry);
+
+internal sealed record SubsonicVideos(IReadOnlyList<SubsonicSongDto> Video);
+
+internal sealed record SubsonicBookmarks(IReadOnlyList<SubsonicSongDto> Bookmark);
+
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(SubsonicEnvelope))]
+internal partial class SubsonicJsonContext : JsonSerializerContext;

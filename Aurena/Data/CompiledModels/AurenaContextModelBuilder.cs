@@ -11,7 +11,7 @@ namespace Aurena.Data.CompiledModels
     public partial class AurenaContextModel
     {
         private AurenaContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("82d3d922-63e8-4f4d-a89a-1c6b79e4de54"), entityTypeCount: 6)
+            : base(skipDetectChanges: false, modelId: new Guid("6476fe61-f591-4e04-9931-96777736a8b4"), entityTypeCount: 3)
         {
         }
 
@@ -19,17 +19,11 @@ namespace Aurena.Data.CompiledModels
         {
             var mediaPool = MediaPoolEntityType.Create(this);
             var trackRating = TrackRatingEntityType.Create(this);
-            var pendingRetry = PendingReconciliationEntityType.Create(this);
-            var trackGenreEntity = TrackGenreEntityEntityType.Create(this);
-            var trackIndexEntity = TrackIndexEntityEntityType.Create(this);
-            var trackPlayHistoryEntity = TrackPlayHistoryEntityEntityType.Create(this);
+            var pendingReconciliation = PendingReconciliationEntityType.Create(this);
 
             MediaPoolEntityType.CreateAnnotations(mediaPool);
             TrackRatingEntityType.CreateAnnotations(trackRating);
-            PendingReconciliationEntityType.CreateAnnotations(pendingRetry);
-            TrackGenreEntityEntityType.CreateAnnotations(trackGenreEntity);
-            TrackIndexEntityEntityType.CreateAnnotations(trackIndexEntity);
-            TrackPlayHistoryEntityEntityType.CreateAnnotations(trackPlayHistoryEntity);
+            PendingReconciliationEntityType.CreateAnnotations(pendingReconciliation);
 
             AddAnnotation("ProductVersion", "10.0.6");
         }
