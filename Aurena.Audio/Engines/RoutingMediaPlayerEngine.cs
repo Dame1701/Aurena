@@ -501,18 +501,17 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             return;
         }
 
-        var threshold = Math.Max(_crossfadeSettings.DurationSeconds, 1.0);
-        var durationSeconds = engine.Duration.TotalSeconds;
+        var duration = engine.Duration;
 
-        if (!_crossfadeSettings.Enabled
-            || _orchestrator.IsActive
+        if (_orchestrator.IsActive
             || !_orchestrator.HasNext
-            || durationSeconds <= 0
-            || durationSeconds < threshold * 2)
+            || !_crossfadeSettings.WillCrossfade(duration))
         {
             return;
         }
 
+        var threshold = Math.Max(_crossfadeSettings.DurationSeconds, 1.0);
+        var durationSeconds = duration.TotalSeconds;
         var pos = engine.Position;
         var remainingSeconds = durationSeconds * (1.0 - pos / 100.0);
 
