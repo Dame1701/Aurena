@@ -16,7 +16,7 @@ In `appsettings.json`, set:
 }
 ```
 
-The setting can also be changed at runtime via the Remote API settings editor in Aurena —
+The setting can also be changed at runtime via the Remote Web settings editor in Aurena —
 no restart required.
 
 ---
@@ -153,7 +153,7 @@ openssl pkcs12 -export \
 
 ### Step 2 — Configure Aurena
 
-In the Remote API settings editor, enable HTTPS, browse to `~/aurena-server.pfx`, and enter
+In the Remote Web settings editor, enable HTTPS, browse to `~/aurena-server.pfx`, and enter
 the password you chose above. Hit Apply — Kestrel will restart over HTTPS immediately.
 
 Access the UI using `https://` instead of `http://`:
@@ -182,5 +182,5 @@ To rebuild manually:
 ```bash
 cd Aurena.Web/ClientApp
 npm install
-npx ng build --output-path=../../Aurena.Remote/wwwroot --base-href=/
+npx ng build --output-path=../../Plugins/Core/RemoteWeb.Plugin/wwwroot --base-href=/
 ```

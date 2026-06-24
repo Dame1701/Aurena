@@ -165,7 +165,7 @@ Supported via XMP library:
 
 ---
 
-# Playlists (`Aurena.Playlists`)
+# Playlists (`Playlists.Plugin`)
 
 * Create playlists
 * Rename playlists
