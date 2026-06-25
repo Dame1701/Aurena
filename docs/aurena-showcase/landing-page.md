@@ -22,18 +22,27 @@
 
 ---
 
-## ⚡ Why Aurena is different
+## ⚡ One app that does it all
 
-The 30-second pitch — lead with what nobody else does.
+Plenty of players nail one or two of these. Aurena's pitch is simpler: **you shouldn't
+need five apps to manage one collection.** It pulls the things you'd normally chase across
+a streaming app, a tagger, a chiptune player and a self-hosted server into a single,
+local-first package — and does each one properly.
 
 | | |
 |---|---|
-| 🏠 **Truly local-first** | Your music, your metadata, your machine. No accounts, no cloud lock-in, no subscription. Free to use. |
-| 💿 **Retro formats as first-class citizens** | Cycle-accurate C64 SID *and* 100+ tracker/module formats — scanned, searchable, playlist-able, right alongside your FLACs. |
-| 🛡️ **Metadata that survives** | A sidecar layer means your hard-won corrections **don't get wiped** when tags are rewritten or files re-ripped. |
-| 📱 **The whole app, on every phone in the house** | A built-in web UI and a real **Subsonic-compatible server** — stream your collection anywhere, with the clients you already love. |
-| 🎉 **Turn it into a party jukebox** | Guests queue tracks from their own phones, with per-person cooldowns so nobody hogs the decks. |
+| 💿 **Retro formats as first-class citizens** | This is the one almost nobody does: cycle-accurate C64 SID *and* 100+ tracker/module formats, scanned, searchable and playlist-able right alongside your FLACs — not bolted on as a playback plugin. |
+| 🥧 **A hi-fi appliance on a Raspberry Pi** | Boots a Pi 5 straight into Aurena — no desktop needed — for a dedicated music system you drive from the TV or your phone. The kind of thing you'd normally buy a £500 streamer for. |
+| 🤖 **Playlists from a plain-English vibe** | Describe what you want and Aurena builds it from the *actual sound* of your tracks, not just tags — running fully private on a local Ollama, or on Gemini if you prefer. |
+| 🎚️ **An EQ that drives itself** | A 10-band EQ that reads the *genre* of each track and resolves the curve for you on every change — hundreds of genres mapped to tuned presets. Set it and forget it. |
+| 🛡️ **Metadata that survives** | A sidecar layer keeps your hard-won corrections *next to your files*, so they **don't get wiped** when tags are rewritten or a disc is re-ripped. |
+| 📱 **The whole app, on every screen** | A built-in web UI *plus* a real Subsonic-compatible server, with live desktop ⇄ web sync — stream your collection on any phone, with the clients you already love. |
+| 🎉 **A party jukebox built in** | Guests queue tracks from their own phones, with per-person cooldowns so nobody hogs the decks. |
+| 🏠 **Local-first, no strings** | Your music, your metadata, your machine. No accounts, no cloud lock-in, no subscription — and free to use. |
 | 🧩 **Modular by design** | A lean core that loads features as plugins — so it stays fast and focused instead of bloating. |
+
+**Any one of these you can find elsewhere. All of them, working together, on hardware you
+own? That's Aurena.**
 
 ---
 
@@ -158,6 +167,16 @@ A full podcast client living right next to your music.
 Throwing a party? Let guests queue tracks from their own phones — they sign in with a name, and **per-user cooldowns** stop anyone hogging the queue. There's a dedicated "now playing" view for the room.
 
 `[[ screenshot: jukebox guest request view on a phone ]]`
+
+---
+
+## 🥧 Raspberry Pi ready
+
+**Turn a £60 board into a dedicated music system.**
+
+Built for the Raspberry Pi 5 — turn an affordable single-board computer into a dedicated music system. It boots straight into Aurena, no desktop environment needed. Connect to your amp via HDMI, analogue, or Bluetooth, then drive it from your TV's kiosk interface or remotely from a phone, tablet, or laptop. Living-room centrepiece or fully headless — your call.
+
+`[[ screenshot: Pi 5 hi-fi kiosk on a TV / now-playing on the big screen ]]`
 
 ---
 
