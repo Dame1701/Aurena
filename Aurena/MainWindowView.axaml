@@ -15,6 +15,7 @@
     xmlns:aurena="using:Aurena"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
@@ -72,5 +73,43 @@
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
         </ItemsControl>
+
+        <!--
+            App-level "About" affordance, pinned to the top-right corner (symmetric to the kiosk's
+            top-left hot corner). This is the only way to reach the About window on Windows/Linux,
+            where the macOS application NativeMenu does not render. Small, faint accent glyph that
+            brightens on hover so it sits quietly over the transport corner.
+        -->
+        <Button
+            Background="Transparent"
+            BorderThickness="0"
+            Click="OnAboutClicked"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            Height="28"
+            HorizontalAlignment="Right"
+            Margin="0,4,6,0"
+            Padding="0"
+            ToolTip.Tip="About Aurena"
+            VerticalAlignment="Top"
+            Width="28">
+            <Button.Styles>
+                <Style Selector="Button > common|AppIcon">
+                    <Setter Property="Opacity" Value="0.55" />
+                    <Setter Property="Transitions">
+                        <Transitions>
+                            <DoubleTransition Duration="0:0:0.2" Property="Opacity" />
+                        </Transitions>
+                    </Setter>
+                </Style>
+                <Style Selector="Button:pointerover > common|AppIcon">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+            </Button.Styles>
+            <common:AppIcon
+                Foreground="{DynamicResource SemiColorPrimary}"
+                Kind="{icons:Phosphor Info}"
+                Size="Medium" />
+        </Button>
     </Grid>
 </Window>

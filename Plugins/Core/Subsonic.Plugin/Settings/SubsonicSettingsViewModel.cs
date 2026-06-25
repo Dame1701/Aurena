@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
-using Aurena.Core.Events;
 using Subsonic.Plugin.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;

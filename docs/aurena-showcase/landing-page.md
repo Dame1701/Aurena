@@ -96,7 +96,7 @@ Drag the bands live, pick a preset — or switch on **Auto mode** and let Aurena
 
 `[[ screenshot: metadata editor with MusicBrainz confidence indicator ]]`
 
-> **The killer detail:** every other tagger writes into your files and crosses its fingers. Aurena keeps your corrections in a sidecar so they outlive any future re-tag or re-rip.
+> **The killer detail:** dedicated taggers overwrite your files; library managers bury your edits in their own database. Aurena keeps corrections in a portable sidecar *next to the music* — human-readable, backed up when you back up the folder, and untouched when tags are rewritten.
 
 ---
 

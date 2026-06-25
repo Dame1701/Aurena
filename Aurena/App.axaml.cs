@@ -260,7 +260,12 @@ public class App : Application
     // second click rather than spawning a duplicate, and cleared on close so it can reopen.
     private AboutWindow? _aboutWindow;
 
-    private void OnAboutClicked(object? sender, EventArgs e)
+    private void OnAboutClicked(object? sender, EventArgs e) => ShowAboutWindow();
+
+    // Opens (or re-activates) the About window. Shared by the macOS application menu and the in-app
+    // info button in the main window — the latter is the only way to reach About on Windows/Linux,
+    // where the NativeMenu above does not render.
+    internal void ShowAboutWindow()
     {
         if (_aboutWindow is not null)
         {
