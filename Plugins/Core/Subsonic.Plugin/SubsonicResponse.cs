@@ -4,6 +4,7 @@
 
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using System.Xml.Serialization;
 
 namespace Subsonic.Plugin;
 
@@ -76,6 +77,9 @@ internal sealed record SubsonicAlbumDto
     public int Duration { get; init; }
     public uint Year { get; init; }
     public string? Created { get; init; }
+
+    // Inline OpenSubsonic list: <genres><genre name="Rock"/></genres> in XML, [{name}] in JSON.
+    [XmlArrayItem("genre")]
     public IReadOnlyList<SubsonicItemGenre>? Genres { get; init; }
     public string? Genre { get; init; }
     public string? MusicBrainzId { get; init; }
@@ -107,6 +111,9 @@ internal sealed record SubsonicSongDto
     public string Path { get; init; } = string.Empty;
     public string? Created { get; init; }
     public string Type { get; init; } = "music";
+
+    // Inline OpenSubsonic list: <genres><genre name="Rock"/></genres> in XML, [{name}] in JSON.
+    [XmlArrayItem("genre")]
     public IReadOnlyList<SubsonicItemGenre>? Genres { get; init; }
     public string? Genre { get; init; }
     public string? MusicBrainzId { get; init; }
@@ -167,6 +174,9 @@ internal sealed record SubsonicGenres(IReadOnlyList<SubsonicGenreDto> Genre);
 
 internal sealed record SubsonicGenreDto
 {
+    // Classic Subsonic carries the genre name as the <genre> element's text content, not an attribute:
+    // <genre songCount=".." albumCount="..">Rock</genre>. JSON keeps it as the "value" member.
+    [XmlText]
     public required string Value { get; init; }
     public int SongCount { get; init; }
     public int AlbumCount { get; init; }
