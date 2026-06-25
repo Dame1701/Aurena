@@ -12,14 +12,14 @@ internal static class ServiceCollectionExtensions
 {
     public static void AddKioskControls(this IServiceCollection services)
     {
-        // Power and display are always the real services — they only ever run on user action (and the
-        // overlay that triggers them is kiosk-only), so there's no dev-box hardware to fake.
+        // Power is always the real service — it only ever runs on user action (and the overlay that
+        // triggers it is kiosk-only), so there's no dev-box hardware to fake.
         services.AddSingleton<IPowerService, SystemctlPowerService>();
-        services.AddSingleton<IDisplayService, KscreenDisplayService>();
 
-        // Wi-Fi / audio / Bluetooth touch real hardware, so --testmode swaps them for in-memory fakes to
-        // exercise the controls on a dev box. The choice is made per-resolution from AppEnvironment rather
-        // than at registration so the plugin owns it without the host handing flags into RegisterServices.
+        // Wi-Fi / audio / Bluetooth / display touch real hardware (or kscreen-doctor), so --testmode swaps
+        // them for in-memory fakes to exercise the controls on a dev box. The choice is made per-resolution
+        // from AppEnvironment rather than at registration so the plugin owns it without the host handing
+        // flags into RegisterServices.
         services.AddSingleton<FakeAudioStack>();
         services.AddSingleton<IWifiService>(sp => sp.GetRequiredService<AppEnvironment>().IsTestMode
             ? new FakeWifiService()
@@ -30,6 +30,9 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<IBluetoothService>(sp => sp.GetRequiredService<AppEnvironment>().IsTestMode
             ? sp.GetRequiredService<FakeAudioStack>()
             : ActivatorUtilities.CreateInstance<BluetoothService>(sp));
+        services.AddSingleton<IDisplayService>(sp => sp.GetRequiredService<AppEnvironment>().IsTestMode
+            ? new FakeDisplayService()
+            : ActivatorUtilities.CreateInstance<KscreenDisplayService>(sp));
 
         services.AddSingleton<WifiSettingsViewModel>();
         services.AddSingleton<AudioOutputViewModel>();
