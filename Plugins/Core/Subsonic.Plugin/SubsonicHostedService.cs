@@ -2,11 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Aurena.Core;
-using Aurena.Core.Events;
 using Subsonic.Plugin.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.MediaLibrary;

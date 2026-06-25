@@ -39,6 +39,9 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         set => SetValue(EditorColumnWidthProperty, value);
     }
 
+    private void OnAboutClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        (Application.Current as App)?.ShowAboutWindow();
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);

@@ -199,6 +199,33 @@
         <Setter Property="Margin" Value="4,0,0,0" />
     </Style>
 
+    <!--  ── LinkButton: flat accent-coloured text hyperlink ─────────────────────  -->
+    <!--  Borderless, padding-free button that reads as inline text in the accent colour, underlined
+          on hover. LinkButton reports Button as its StyleKey (so it inherits the Semi Button
+          template) and tags itself with the "link" class — type selectors match on StyleKey, so the
+          class is what these styles target. The background overrides clear the button chrome in
+          every state. Used for external links such as the About box credits.  -->
+    <Style Selector="Button.link">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+    </Style>
+    <Style Selector="Button.link /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+    </Style>
+    <Style Selector="Button.link:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
     <!--  ── Global ComboBox item highlight ──────────────────────────────────────  -->
     <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AurenaListBoxHoverBrush}" />

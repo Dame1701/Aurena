@@ -13,6 +13,7 @@
     x:DataType="aurena:AboutWindowViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:aurena="using:Aurena"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -67,22 +68,54 @@
                     Foreground="{DynamicResource AurenaMutedForegroundBrush}"
                     Margin="0,0,0,8"
                     Text="Credits &amp; licences" />
+
+                <!--
+                    NostalgicPlayer powers Aurena's retro / chiptune playback, so it gets a featured
+                    spot above the general licence list with a link to the project site. The bottom
+                    margin sets it apart from the rest of the list.
+                -->
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14" Spacing="1">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <!--  The project name is itself the link to nostalgicplayer.dk, in the accent colour.  -->
+                        <common:LinkButton
+                            FontSize="{StaticResource DescriptionFontSize}"
+                            FontWeight="SemiBold"
+                            Grid.Column="0"
+                            NavigateUri="https://nostalgicplayer.dk/"
+                            ToolTip.Tip="https://nostalgicplayer.dk/"
+                            Content="NostalgicPlayer" />
+                        <TextBlock
+                            FontSize="{StaticResource DescriptionFontSize}"
+                            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                            Grid.Column="1"
+                            Margin="12,0,0,0"
+                            Text="MIT License"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock
+                        FontSize="{StaticResource DescriptionFontSize}"
+                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                        Text="by Thomas Neumann" />
+                </StackPanel>
+
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl ItemsSource="{CompiledBinding Credits}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="aurena:CreditEntry">
                                 <Grid ColumnDefinitions="*,Auto" Margin="0,2">
-                                    <TextBlock
+                                    <common:LinkButton
+                                        Content="{CompiledBinding Component}"
                                         FontSize="{StaticResource DescriptionFontSize}"
                                         Grid.Column="0"
-                                        Text="{CompiledBinding Component}"
-                                        TextWrapping="NoWrap" />
+                                        NavigateUri="{CompiledBinding Url}"
+                                        ToolTip.Tip="{CompiledBinding Url}" />
                                     <TextBlock
                                         FontSize="{StaticResource DescriptionFontSize}"
                                         Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                                         Grid.Column="1"
                                         Margin="12,0,0,0"
-                                        Text="{CompiledBinding License}" />
+                                        Text="{CompiledBinding License}"
+                                        VerticalAlignment="Center" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

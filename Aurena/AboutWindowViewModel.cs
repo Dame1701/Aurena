@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 
@@ -19,23 +20,24 @@ internal sealed class AboutWindowViewModel
     public string Tagline => "Own your music. Play it anywhere.";
 
     // Major third-party components bundled with Aurena and the licence each is distributed under.
-    // Shown in the About box to satisfy attribution terms (esp. the LGPL/OFL components).
+    // Shown in the About box to satisfy attribution terms (esp. the LGPL/OFL components). Each
+    // component name links to its project repository (NostalgicPlayer to its site, per its credit).
     public IReadOnlyList<CreditEntry> Credits { get; } =
     [
-        new("Avalonia UI", "MIT License"),
-        new("Semi.Avalonia theme", "MIT License"),
-        new("Material.Icons.Avalonia", "MIT License"),
-        new("ReactiveUI", "MIT License"),
-        new("Xaml.Behaviors", "MIT License"),
-        new(".NET & Entity Framework Core", "MIT License"),
-        new("Serilog", "Apache License 2.0"),
-        new("Lucene.NET", "Apache License 2.0"),
-        new("SixLabors.ImageSharp", "Six Labors Split License"),
-        new("TagLib#", "GNU LGPL v2.1"),
-        new("GStreamer / gstreamer-sharp", "GNU LGPL v2.1"),
-        new("Inter font", "SIL Open Font License 1.1"),
-        new("IBM Plex Mono font", "SIL Open Font License 1.1"),
+        new("Avalonia UI", "MIT License", new Uri("https://github.com/AvaloniaUI/Avalonia")),
+        new("Semi.Avalonia theme", "MIT License", new Uri("https://github.com/irihitech/Semi.Avalonia")),
+        new("Material.Icons.Avalonia", "MIT License", new Uri("https://github.com/AvaloniaUtils/Material.Icons.Avalonia")),
+        new("ReactiveUI", "MIT License", new Uri("https://github.com/reactiveui/ReactiveUI")),
+        new("Xaml.Behaviors", "MIT License", new Uri("https://github.com/wieslawsoltes/Xaml.Behaviors")),
+        new(".NET & Entity Framework Core", "MIT License", new Uri("https://github.com/dotnet/efcore")),
+        new("Serilog", "Apache License 2.0", new Uri("https://github.com/serilog/serilog")),
+        new("Lucene.NET", "Apache License 2.0", new Uri("https://github.com/apache/lucenenet")),
+        new("SixLabors.ImageSharp", "Six Labors Split License", new Uri("https://github.com/SixLabors/ImageSharp")),
+        new("TagLib#", "GNU LGPL v2.1", new Uri("https://github.com/mono/taglib-sharp")),
+        new("GStreamer / gstreamer-sharp", "GNU LGPL v2.1", new Uri("https://gstreamer.freedesktop.org/")),
+        new("Inter font", "SIL Open Font License 1.1", new Uri("https://github.com/rsms/inter")),
+        new("IBM Plex Mono font", "SIL Open Font License 1.1", new Uri("https://github.com/IBM/plex")),
     ];
 }
 
-internal sealed record CreditEntry(string Component, string License);
+internal sealed record CreditEntry(string Component, string License, Uri Url);
