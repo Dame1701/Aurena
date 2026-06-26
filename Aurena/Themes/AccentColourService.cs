@@ -3,27 +3,30 @@
 // --------------------------------------------------------------
 
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Semi.Avalonia;
 
 namespace Aurena.Themes;
 
 /// <summary>
 ///     Reads the desktop-environment accent colour (currently KDE/kdeglobals) and
-///     overrides the 11 Semi.Avalonia semantic primary-colour resource keys.
-///     Avalonia's Application.TryGetResource checks Application.Styles BEFORE
-///     Application.Resources, and searches styles in forward order (first match wins).
-///     The override Styles entry must therefore be inserted at position 0, before
-///     SemiTheme, so it is resolved first.
-///     ThemeDictionaries inside the override Styles.Resources handle Light/Dark
-///     automatically — no need to react to theme changes manually.
-///     Call <see cref="TryApplyPlatformAccent" /> or <see cref="ApplyAccentColor" />
-///     once from App.Initialize(), after AvaloniaXamlLoader.Load().
+///     overrides the Semi.Avalonia semantic primary-colour brushes.
+///     Each Semi primary key (SemiColorPrimary and its scale) is a live
+///     <see cref="SolidColorBrush" /> in Semi's token palette; control templates reference
+///     those brush instances directly — some via DynamicResource, some via a one-time
+///     StaticResource alias (e.g. the slider fill's SliderTrackForeground). Mutating each
+///     brush's Color in place — rather than replacing a dictionary entry — is therefore the
+///     only thing that updates every consumer (static aliases included) immediately, with no
+///     restart. <see cref="ApplyAccentColor" /> covers all theme variants in one call.
 /// </summary>
 public static class AccentColourService
 {
+    /// <summary>
+    ///     Accent applied for the "system" source when no platform accent can be read
+    ///     (e.g. on macOS / non-KDE desktops). Matches the swatch default the themes editor shows.
+    /// </summary>
+    public static readonly Color DefaultAccent = Colors.CornflowerBlue;
+
     // ── Public API ────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -43,90 +46,57 @@ public static class AccentColourService
     }
 
     /// <summary>
-    ///     Applies an explicit colour as the application accent by directly mutating
-    ///     SemiTheme's ThemeDictionaries.  Must be called after AvaloniaXamlLoader.Load().
+    ///     Applies an explicit colour as the application accent by mutating the live Semi
+    ///     primary-scale brushes (and Aurena's accent-derived selection brushes) in place,
+    ///     for every theme variant.  Must be called after AvaloniaXamlLoader.Load().
     /// </summary>
     public static void ApplyAccentColor(Application app, Color accent)
     {
-        var lightScale = BuildScale(accent, true);
-        var darkScale = BuildScale(accent, false);
+        // Semi maps ThemeVariant.Default and .Light onto its light palette and .Dark onto its
+        // dark palette — each a distinct set of brush instances, so all three are updated.
+        ApplyScale(app, ThemeVariant.Default, accent, true);
+        ApplyScale(app, ThemeVariant.Light, accent, true);
+        ApplyScale(app, ThemeVariant.Dark, accent, false);
+    }
 
-        var semiTheme = app.Styles.OfType<SemiTheme>().FirstOrDefault();
-        if (semiTheme?.Resources is not ResourceDictionary rd)
-        {
-            return;
-        }
+    private static void ApplyScale(Application app, ThemeVariant variant, Color accent, bool isLight)
+    {
+        var s = BuildScale(accent, isLight);
 
-        // Semi stores LightScheme under ThemeVariant.Default, DarkScheme under ThemeVariant.Dark.
-        ResourceDictionary? darkDict = null;
-        ResourceDictionary? lightDict = null;
+        SetBrush(app, variant, "SemiColorPrimary", s[3]);
+        SetBrush(app, variant, "SemiColorPrimaryPointerover", s[4]);
+        SetBrush(app, variant, "SemiColorPrimaryActive", s[5]);
+        SetBrush(app, variant, "SemiColorPrimaryDisabled", s[2]);
+        SetBrush(app, variant, "SemiColorPrimaryLight", s[0]);
+        SetBrush(app, variant, "SemiColorPrimaryLightPointerover", s[1]);
+        SetBrush(app, variant, "SemiColorPrimaryLightActive", s[2]);
+        SetBrush(app, variant, "SemiColorFocusBorder", s[3]);
+        SetBrush(app, variant, "SemiColorLink", s[3]);
+        SetBrush(app, variant, "SemiColorLinkPointerover", s[4]);
+        SetBrush(app, variant, "SemiColorLinkActive", s[5]);
 
-        if (rd.ThemeDictionaries.TryGetValue(ThemeVariant.Dark, out var darkProvider)
-            && darkProvider is ResourceDictionary dd)
-        {
-            darkDict = dd;
-            ApplyToDictionary(darkDict, darkScale);
-        }
-
-        if (rd.ThemeDictionaries.TryGetValue(ThemeVariant.Default, out var lightProvider)
-            && lightProvider is ResourceDictionary ld)
-        {
-            lightDict = ld;
-            ApplyToDictionary(lightDict, lightScale);
-        }
-
-        // Inject muted accent colours for Aurena's ListBox selection brushes directly
-        // into the Semi dicts (already in hand) so DynamicResource lookup finds them.
-        var (darkSel, darkSelHover) = BuildListBoxSelectionColors(accent, false);
-        var (lightSel, lightSelHover) = BuildListBoxSelectionColors(accent, true);
+        // Aurena's own ListBox selection brushes, derived from the same accent.
+        var (sel, selHover) = BuildListBoxSelectionColors(accent, isLight);
 
         // Hover: the accent itself at ~50% alpha. Translucent so an alternate row's tint
         // shows through, and the same colour reads correctly over both light and dark.
         var hover = Color.FromArgb(0x80, accent.R, accent.G, accent.B);
 
-        if (darkDict is not null)
-        {
-            SetBrush(darkDict, "AurenaListBoxSelectedBrush", darkSel);
-            SetBrush(darkDict, "AurenaListBoxSelectedPointerOverBrush", darkSelHover);
-            SetBrush(darkDict, "AurenaListBoxHoverBrush", hover);
-        }
-
-        if (lightDict is not null)
-        {
-            SetBrush(lightDict, "AurenaListBoxSelectedBrush", lightSel);
-            SetBrush(lightDict, "AurenaListBoxSelectedPointerOverBrush", lightSelHover);
-            SetBrush(lightDict, "AurenaListBoxHoverBrush", hover);
-        }
-    }
-
-    private static void ApplyToDictionary(ResourceDictionary d, Color[] s)
-    {
-        SetBrush(d, "SemiColorPrimary", s[3]);
-        SetBrush(d, "SemiColorPrimaryPointerover", s[4]);
-        SetBrush(d, "SemiColorPrimaryActive", s[5]);
-        SetBrush(d, "SemiColorPrimaryDisabled", s[2]);
-        SetBrush(d, "SemiColorPrimaryLight", s[0]);
-        SetBrush(d, "SemiColorPrimaryLightPointerover", s[1]);
-        SetBrush(d, "SemiColorPrimaryLightActive", s[2]);
-        SetBrush(d, "SemiColorFocusBorder", s[3]);
-        SetBrush(d, "SemiColorLink", s[3]);
-        SetBrush(d, "SemiColorLinkPointerover", s[4]);
-        SetBrush(d, "SemiColorLinkActive", s[5]);
+        SetBrush(app, variant, "AurenaListBoxSelectedBrush", sel);
+        SetBrush(app, variant, "AurenaListBoxSelectedPointerOverBrush", selHover);
+        SetBrush(app, variant, "AurenaListBoxHoverBrush", hover);
     }
 
     /// <summary>
-    ///     Updates an existing SolidColorBrush's Color in-place (so StaticResource references
-    ///     update) or creates a new entry if the key is not yet present.
+    ///     Mutates the live brush registered under <paramref name="key" /> for the given theme
+    ///     variant in place, so StaticResource aliases (e.g. the slider fill) and DynamicResource
+    ///     consumers repaint without a restart. No-op if the key resolves to no SolidColorBrush.
     /// </summary>
-    private static void SetBrush(ResourceDictionary d, string key, Color color)
+    private static void SetBrush(Application app, ThemeVariant variant, string key, Color color)
     {
-        if (d.TryGetResource(key, null, out var existing) && existing is SolidColorBrush brush)
+        if (app.TryGetResource(key, variant, out var existing) && existing is SolidColorBrush brush)
         {
             brush.Color = color;
-        }
-        else
-        {
-            d[key] = new SolidColorBrush(color);
         }
     }
 

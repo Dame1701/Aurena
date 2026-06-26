@@ -188,6 +188,7 @@ public class ThemesEditorViewModel : EditorViewModel
         {
             _customAccentColor = _accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
             _selectedAccentMode = AccentMode.System;
+            _accentService.RevertToSystemAccent();
         }
     }
 
