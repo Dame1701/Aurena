@@ -2,8 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
 using System.Reflection;
 
 namespace Aurena;
@@ -36,7 +34,7 @@ internal sealed class AboutWindowViewModel
         new("TagLib#", "GNU LGPL v2.1", new Uri("https://github.com/mono/taglib-sharp")),
         new("GStreamer / gstreamer-sharp", "GNU LGPL v2.1", new Uri("https://gstreamer.freedesktop.org/")),
         new("Inter font", "SIL Open Font License 1.1", new Uri("https://github.com/rsms/inter")),
-        new("IBM Plex Mono font", "SIL Open Font License 1.1", new Uri("https://github.com/IBM/plex")),
+        new("IBM Plex Mono font", "SIL Open Font License 1.1", new Uri("https://github.com/IBM/plex"))
     ];
 }
 

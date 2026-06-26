@@ -4,10 +4,10 @@ using Aurena.Core.Models;
 using Aurena.Core.Remote;
 using Aurena.Core.Remote.Dtos;
 using Aurena.Core.TypedIds;
-using RemoteWeb.Plugin.Dtos;
 using Aurena.Testing;
 using Microsoft.AspNetCore.Http.HttpResults;
 using NSubstitute;
+using RemoteWeb.Plugin.Dtos;
 
 namespace RemoteWeb.Plugin.Tests;
 
@@ -26,7 +26,7 @@ public sealed class RemoteWebHandlersTests
     {
         // Arrange
         var collection = SharedTestData.Album("Rumours", "Fleetwood Mac");
-        var track = SharedTestData.Track(name: "The Chain", duration: TimeSpan.FromSeconds(270));
+        var track = SharedTestData.Track("The Chain", duration: TimeSpan.FromSeconds(270));
         _audio.PlayingTrackCollection.Returns(collection);
         _audio.PlayingTrackIndex.Returns(3);
         _audio.State.Returns(PlayerState.Playing);
@@ -303,9 +303,7 @@ public sealed class RemoteWebHandlersTests
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
     private static RemoteSearchResult Result(string id, string type)
-    {
-        return new RemoteSearchResult(id, type, "Title", null, null);
-    }
+        => new(id, type, "Title", null, null);
 
     private static IRemoteSearchProvider StubProvider(params RemoteSearchResult[] results)
     {

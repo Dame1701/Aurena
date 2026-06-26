@@ -15,14 +15,14 @@ namespace Album.Plugin.Search;
 internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISearchService
 {
     private static readonly EntitySearchConfig<AlbumId, TrackId> Config = new(
-        CollectionIndexName: "albums",
-        CollectionIdField: "AlbumId",
-        CollectionSearchFields: ["Name", "Artist"],
-        ParseCollectionId: AlbumId.Parse,
-        TrackIndexName: "tracks",
-        TrackIdField: "TrackId",
-        TrackSearchFields: ["Name", "Album", "Artist"],
-        ParseTrackId: TrackId.Parse);
+        "albums",
+        "AlbumId",
+        ["Name", "Artist"],
+        AlbumId.Parse,
+        "tracks",
+        "TrackId",
+        ["Name", "Album", "Artist"],
+        TrackId.Parse);
 
     public SearchService() : this(AurenaPaths.SearchIndexDirectory)
     {
@@ -43,10 +43,10 @@ internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISe
     {
         foreach (var album in albums)
         {
-            var fields = new List<LuceneField> { new("Name", album.Name, Tokenized: true) };
+            var fields = new List<LuceneField> { new("Name", album.Name, true) };
             if (!string.IsNullOrEmpty(album.Artist))
             {
-                fields.Add(new LuceneField("Artist", album.Artist, Tokenized: true));
+                fields.Add(new LuceneField("Artist", album.Artist, true));
             }
 
             CollectionIndex.Upsert(CollectionIdField, album.Id.ToString(), fields);
@@ -77,18 +77,18 @@ internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISe
 
             var fields = new List<LuceneField>
             {
-                new(CollectionIdField, album.Id.ToString(), Tokenized: false),
-                new("Name", trackName, Tokenized: true)
+                new(CollectionIdField, album.Id.ToString(), false),
+                new("Name", trackName, true)
             };
 
             if (!string.IsNullOrEmpty(album.Name))
             {
-                fields.Add(new LuceneField("Album", album.Name, Tokenized: true));
+                fields.Add(new LuceneField("Album", album.Name, true));
             }
 
             if (!string.IsNullOrEmpty(album.Artist))
             {
-                fields.Add(new LuceneField("Artist", album.Artist, Tokenized: true));
+                fields.Add(new LuceneField("Artist", album.Artist, true));
             }
 
             TrackIndex.Upsert(TrackIdField, track.Id.ToString(), fields);

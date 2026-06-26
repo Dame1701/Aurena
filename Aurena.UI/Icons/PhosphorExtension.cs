@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using Avalonia.Markup.Xaml;
 using IconPacks.Avalonia.PhosphorIcons;
 
@@ -28,7 +27,5 @@ public sealed class PhosphorExtension : MarkupExtension
     public PackIconPhosphorIconsKind Kind { get; set; }
 
     public override object ProvideValue(IServiceProvider serviceProvider)
-    {
-        return (IconDescriptor)Kind;
-    }
+        => (IconDescriptor)Kind;
 }

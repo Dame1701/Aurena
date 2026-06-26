@@ -98,7 +98,8 @@
                     </StackPanel>
 
                     <!--  Auto-download  -->
-                    <common:SettingRow Description="Download new episodes automatically as feeds refresh" Title="Auto-download new episodes">
+                    <common:SettingRow Description="Download new episodes automatically as feeds refresh"
+                                       Title="Auto-download new episodes">
                         <ToggleSwitch IsChecked="{CompiledBinding AutoDownload, Mode=TwoWay}" />
                     </common:SettingRow>
 
@@ -107,7 +108,8 @@
 
             <!--  Updates  -->
             <common:SectionPanel IsExpandable="False" Title="Updates">
-                <common:SettingRow Description="How often subscribed feeds are checked for new episodes" Title="Refresh interval (minutes)">
+                <common:SettingRow Description="How often subscribed feeds are checked for new episodes"
+                                   Title="Refresh interval (minutes)">
                     <common:NumericStepper
                         Maximum="1440"
                         Minimum="5"

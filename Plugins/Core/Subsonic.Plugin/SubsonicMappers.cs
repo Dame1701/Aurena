@@ -12,8 +12,7 @@ namespace Subsonic.Plugin;
 internal static class SubsonicMappers
 {
     public static SubsonicAlbumDto MapAlbum(LibraryAlbum a)
-    {
-        return new SubsonicAlbumDto
+        => new()
         {
             Id = a.Id,
             Name = a.Name,
@@ -28,7 +27,6 @@ internal static class SubsonicMappers
             Genre = a.Genres.FirstOrDefault(),
             MusicBrainzId = a.MusicBrainzId
         };
-    }
 
     public static SubsonicSongDto MapSong(LibrarySong s)
     {
@@ -62,14 +60,12 @@ internal static class SubsonicMappers
     }
 
     public static SubsonicArtistEntry MapArtistEntry(LibraryArtist a)
-    {
-        return new SubsonicArtistEntry { Id = a.Id, Name = a.Name, CoverArt = a.Id, AlbumCount = a.AlbumCount };
-    }
+        => new()
+            { Id = a.Id, Name = a.Name, CoverArt = a.Id, AlbumCount = a.AlbumCount };
 
     public static SubsonicPlaylistDto MapPlaylistSummary(PlaylistSummary p)
-    {
-        return new SubsonicPlaylistDto { Id = p.Id, Name = p.Name, SongCount = p.SongCount };
-    }
+        => new()
+            { Id = p.Id, Name = p.Name, SongCount = p.SongCount };
 
     public static List<SubsonicIndexEntry> BuildIndex(IReadOnlyList<LibraryArtist> artists)
     {

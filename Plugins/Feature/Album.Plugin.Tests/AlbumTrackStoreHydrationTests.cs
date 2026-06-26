@@ -108,9 +108,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
     }
 
     private AlbumTrackStore CreateStore()
-    {
-        return new AlbumTrackStore(_bus, _mediaPool, _provider.GetRequiredService<IServiceScopeFactory>());
-    }
+        => new(_bus, _mediaPool, _provider.GetRequiredService<IServiceScopeFactory>());
 
     // Seeds a full album (with tracks) into the DB and returns a TRACK-LESS summary with the same id,
     // mirroring what the resident store actually holds.

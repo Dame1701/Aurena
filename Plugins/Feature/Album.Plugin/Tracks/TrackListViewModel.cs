@@ -248,9 +248,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     }
 
     private int GetEffectiveDiscNumber(TrackViewModel vm)
-    {
-        return Editor.IsActive && int.TryParse(vm.EditDiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
-    }
+        => Editor.IsActive && int.TryParse(vm.EditDiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
 
     private TrackViewModel CreateTrackViewModel(Models.AlbumTrack track)
     {

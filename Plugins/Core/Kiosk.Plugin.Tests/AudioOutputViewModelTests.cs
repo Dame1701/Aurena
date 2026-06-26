@@ -19,13 +19,11 @@ public class AudioOutputViewModelTests
     }
 
     private static AudioOutputViewModel CreateViewModel(SyncBus bus, bool isKiosk)
-    {
-        return new AudioOutputViewModel(
+        => new(
             AudioServiceWithDefault("sink.hdmi"),
             Substitute.For<IBluetoothService>(),
             bus,
-            new AppEnvironment(isKiosk, isTestMode: false));
-    }
+            new AppEnvironment(isKiosk, false));
 
     [Fact]
     public async Task RefreshAsync_InKiosk_PublishesActiveSinkToBridge()

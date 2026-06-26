@@ -15,18 +15,14 @@ public sealed class RetroSearchResultsViewModelTests
     private readonly SyncBus _bus = new();
 
     private RetroSearchResultsViewModel CreateViewModel()
-    {
         // The loader is only exercised on a result click; these tests assert population/clear, which
         // never touches it (RetroCollectionLoader is internal sealed, so it can't be substituted).
-        return new RetroSearchResultsViewModel(
+        => new(
             _bus, null!, new ImmediateDispatcher(), NullLogger<RetroSearchResultsViewModel>.Instance);
-    }
 
     private static RetroCollectionSummary Summary(string name)
-    {
-        return new RetroCollectionSummary(
+        => new(
             RetroCollectionId.Generate(), name, null, null, null, null, 3);
-    }
 
     private static RetroTrackSearchResult TrackResult(RetroCollectionSummary collection, string trackName)
     {

@@ -5,7 +5,6 @@
 using System.Text.Json;
 using Aurena.Core.Services.RateLimiting;
 using Microsoft.Extensions.Logging;
-
 using Podcast.Plugin.Shared;
 
 namespace Podcast.Plugin.Discovery;

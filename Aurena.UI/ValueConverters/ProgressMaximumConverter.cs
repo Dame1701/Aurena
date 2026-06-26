@@ -16,12 +16,8 @@ namespace Aurena.UI.ValueConverters;
 public class ProgressMaximumConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        return value is int total ? Math.Max(1, total) : 1;
-    }
+        => value is int total ? Math.Max(1, total) : 1;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        throw new NotImplementedException();
-    }
+        => throw new NotImplementedException();
 }

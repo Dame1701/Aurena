@@ -86,8 +86,7 @@ public sealed class AudioMuseClient
     }
 
     private ChatPlaylistRequest BuildPayload(string prompt)
-    {
-        return new ChatPlaylistRequest
+        => new()
         {
             UserInput = prompt,
             AiModel = _settings.AiModel.NullIfBlank(),
@@ -96,7 +95,6 @@ public sealed class AudioMuseClient
                 ? null
                 : $"{_settings.OllamaServerUrl}/api/generate"
         };
-    }
 
     private void OnSettingsChanged(AudioMuseSettingsChangedEvent e)
     {

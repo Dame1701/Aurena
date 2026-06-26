@@ -18,7 +18,6 @@ using Polycode.NostalgicPlayer.Kit.Streams;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Engine;
-using RetroFormats.Plugin.Library;
 using RetroFormats.Plugin.Registry;
 
 namespace RetroFormats.Plugin.Scan;

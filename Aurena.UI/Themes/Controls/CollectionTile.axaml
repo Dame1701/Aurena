@@ -1,7 +1,6 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--  ── CollectionTile ──────────────────────────────────────────────────────  -->

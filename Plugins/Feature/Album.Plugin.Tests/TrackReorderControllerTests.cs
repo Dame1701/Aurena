@@ -128,9 +128,11 @@ public class TrackReorderControllerTests
     }
 
     private static TrackViewModel Track(int disc, int index)
-    {
-        return new TrackViewModel(new AlbumTrack($"d{disc}t{index}.flac") { DiscNumber = disc, Index = index });
-    }
+        => new(new AlbumTrack($"d{disc}t{index}.flac")
+        {
+            DiscNumber = disc,
+            Index = index
+        });
 
     private static (ObservableCollection<TrackViewModel> tracks, TrackReorderController reorder) Build(
         params TrackViewModel[] items)

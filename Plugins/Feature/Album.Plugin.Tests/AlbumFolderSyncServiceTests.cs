@@ -33,9 +33,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
     }
 
     private AlbumFolderSyncService CreateService()
-    {
-        return new AlbumFolderSyncService(_pendingDeletes, NullLogger<AlbumFolderSyncService>.Instance);
-    }
+        => new(_pendingDeletes, NullLogger<AlbumFolderSyncService>.Instance);
 
     private static AlbumEntity Album(MediaPool? pool, string directoryPath, params TrackEntity[] tracks)
     {
@@ -54,9 +52,8 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
     }
 
     private MediaPool Pool()
-    {
-        return new MediaPool { Id = MediaPoolId.Generate(), Name = "Main", RootPath = _root };
-    }
+        => new()
+            { Id = MediaPoolId.Generate(), Name = "Main", RootPath = _root };
 
     // ── SyncFolderAsync: guards ──────────────────────────────────────────────────
 

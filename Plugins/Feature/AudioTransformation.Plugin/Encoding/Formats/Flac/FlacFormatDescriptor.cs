@@ -15,9 +15,7 @@ internal class FlacFormatDescriptor : IEncodingFormatDescriptor
     public string FileExtension => "flac";
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
-    {
-        return new FlacSettingsViewModel();
-    }
+        => new FlacSettingsViewModel();
 
     public void PopulateViewModel(IFormatSettingsViewModel vm, string data)
     {
@@ -45,9 +43,7 @@ internal class FlacFormatDescriptor : IEncodingFormatDescriptor
     }
 
     public string CreateDefaultData()
-    {
-        return JsonSerializer.Serialize(new FlacProfileSettings(), EncodingJsonContext.Default.FlacProfileSettings);
-    }
+        => JsonSerializer.Serialize(new FlacProfileSettings(), EncodingJsonContext.Default.FlacProfileSettings);
 
     public Element BuildGStreamerEncoder(string data)
     {

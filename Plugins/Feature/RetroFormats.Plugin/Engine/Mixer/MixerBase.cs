@@ -74,14 +74,10 @@ internal abstract class MixerBase
     }
 
     public VoiceInfo[] GetMixerChannels()
-    {
-        return voiceInfo;
-    }
+        => voiceInfo;
 
     public bool IsActive(int channel)
-    {
-        return voiceInfo[channel].Active;
-    }
+        => voiceInfo[channel].Active;
 
     public void EnableChannel(int channel, bool enable)
     {

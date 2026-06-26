@@ -20,7 +20,6 @@ internal sealed class TrackSegmentCollection : ReactiveObject
     private readonly SegmentPlaybackController _playback;
     private List<TrackSegmentViewModel> _allSegments = [];
     private TimeSpan _duration;
-    private string _filePath = string.Empty;
     private TrackSegmentViewModel? _selectedSegment;
     private int _selectedSplitHandleIndex = -1;
     private bool _syncingSelection;
@@ -38,11 +37,7 @@ internal sealed class TrackSegmentCollection : ReactiveObject
     }
 
     /// <summary>The source file — its name seeds default track names. Set when a file is loaded.</summary>
-    public string FilePath
-    {
-        get => _filePath;
-        set => _filePath = value;
-    }
+    public string FilePath { get; set; } = string.Empty;
 
     /// <summary>Total file duration. Changing it rebuilds every segment.</summary>
     public TimeSpan Duration
@@ -235,7 +230,7 @@ internal sealed class TrackSegmentCollection : ReactiveObject
         }
 
         var editedTrackNames = _allSegments.ToDictionary(s => s.TrackNumber, s => s.TrackName);
-        var baseName = Path.GetFileNameWithoutExtension(_filePath);
+        var baseName = Path.GetFileNameWithoutExtension(FilePath);
 
         // Strip split points at or within one audio frame (23 ms) of the file boundaries.
         // A handle dragged to Duration creates a (Duration, Duration) pair — a zero-duration

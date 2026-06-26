@@ -10,7 +10,5 @@ namespace Playlists.Plugin.Library;
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddPlaylistSource(this IServiceCollection services)
-    {
-        return services.AddSingleton<IPlaylistSource, PlaylistSource>();
-    }
+        => services.AddSingleton<IPlaylistSource, PlaylistSource>();
 }

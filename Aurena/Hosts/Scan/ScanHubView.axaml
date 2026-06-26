@@ -110,7 +110,8 @@
                             <common:MediaScanPanel.ItemTemplate>
                                 <DataTemplate x:DataType="scan:ScannedItem">
                                     <Panel>
-                                        <Rectangle Fill="{DynamicResource AurenaTrackRowAlternateBrush}" IsVisible="{CompiledBinding IsAlternate}" />
+                                        <Rectangle Fill="{DynamicResource AurenaTrackRowAlternateBrush}"
+                                                   IsVisible="{CompiledBinding IsAlternate}" />
                                         <Grid
                                             ColumnDefinitions="70,1*,2*,1.5*,2*"
                                             Margin="4,7"

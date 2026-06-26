@@ -29,14 +29,10 @@ public static class FileUtilities
     // definition. A path already rooted is returned untouched, which makes both calls
     // idempotent and guards against accidental double-combine.
     public static string ToAbsolutePath(string rootPath, string path)
-    {
-        return Path.IsPathRooted(path) ? path : Path.Combine(rootPath, path);
-    }
+        => Path.IsPathRooted(path) ? path : Path.Combine(rootPath, path);
 
     public static string ToRelativePath(string rootPath, string path)
-    {
-        return Path.IsPathRooted(path) ? Path.GetRelativePath(rootPath, path) : path;
-    }
+        => Path.IsPathRooted(path) ? Path.GetRelativePath(rootPath, path) : path;
 
     public static string SanitizeFileName(string name, string fallback = "Unknown")
     {

@@ -25,7 +25,5 @@ internal sealed class GenreBlendStrategyLabelConverter : IValueConverter
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        return null;
-    }
+        => null;
 }

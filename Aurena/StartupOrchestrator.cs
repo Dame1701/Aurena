@@ -2,14 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading;
-using System.Threading.Tasks;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
+using Aurena.Hosts.Scan;
 using Aurena.Plugins;
 using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
@@ -38,9 +35,9 @@ internal interface IStartupView
 // Runs entirely off the UI thread; everything UI goes through IStartupView.
 internal sealed class StartupOrchestrator
 {
-    private readonly ServiceCollection _services;
     private readonly DataTemplates _dataTemplates;
     private readonly string _pluginsPath;
+    private readonly ServiceCollection _services;
     private readonly IStartupView _view;
 
     public StartupOrchestrator(
@@ -62,7 +59,7 @@ internal sealed class StartupOrchestrator
 
         Log.Logger.Debug("Scanning plugins from '{Path}'", _pluginsPath);
 
-        _dataTemplates.RegisterTemplate(typeof(Hosts.Scan.ScanHubViewModel), typeof(Hosts.Scan.ScanHubView));
+        _dataTemplates.RegisterTemplate(typeof(ScanHubViewModel), typeof(ScanHubView));
 
         await PluginManager.ScanAndRegister(
             _pluginsPath,

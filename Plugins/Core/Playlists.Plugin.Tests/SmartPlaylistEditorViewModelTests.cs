@@ -1,8 +1,8 @@
 using Aurena.Core.SmartPlaylists;
-using Playlists.Plugin.SmartPlaylists;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Playlists.Plugin.SmartPlaylists;
 
 namespace Playlists.Plugin.Tests;
 
@@ -94,11 +94,11 @@ public sealed class SmartPlaylistEditorViewModelTests
         public static ISmartPlaylistEngine Engine()
         {
             var engine = Substitute.For<ISmartPlaylistEngine>();
-            engine.GetGenresAsync().Returns<IReadOnlyList<string>>(["Rock", "Metal", "Jazz"]);
+            engine.GetGenresAsync().Returns(["Rock", "Metal", "Jazz"]);
             engine.ExecuteAsync(Arg.Any<SmartPlaylistDefinition>())
-                .Returns<IReadOnlyList<SmartTrackRow>>([]);
+                .Returns([]);
             engine.PreviewAsync(Arg.Any<SmartPlaylistDefinition>(), Arg.Any<int>())
-                .Returns<IReadOnlyList<SmartPreviewRow>>([]);
+                .Returns([]);
             return engine;
         }
     }

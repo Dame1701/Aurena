@@ -33,7 +33,5 @@ internal sealed class SchemaMigrationInitializer(
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
-    }
+        => Task.CompletedTask;
 }

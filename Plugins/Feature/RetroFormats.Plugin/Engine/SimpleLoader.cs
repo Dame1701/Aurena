@@ -15,14 +15,11 @@ internal sealed class SimpleLoader(string filePath) : ILoader
     public string[]? DecruncherAlgorithms => null;
 
     public Stream OpenFile()
-    {
-        return new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-    }
+        => new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
 
     public IEnumerable<string> GetPossibleFileNames(string newExtension)
-    {
-        return [Path.ChangeExtension(filePath, newExtension)];
-    }
+        =>
+            [Path.ChangeExtension(filePath, newExtension)];
 
     public ModuleStream? OpenExtraFileByExtension(string newExtension, bool addSize = true)
     {

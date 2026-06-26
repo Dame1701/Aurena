@@ -15,8 +15,7 @@ public class AlbumReleaseMatcherTests
         int totalTracks = 10,
         string releaseDate = "1990",
         string releaseGroupId = "rg-1")
-    {
-        return new ReleaseCandidate(
+        => new(
             releaseId,
             releaseName,
             artist,
@@ -30,12 +29,10 @@ public class AlbumReleaseMatcherTests
             ReleaseGroupPrimaryType.Album,
             [],
             releaseDate);
-    }
 
     private static MusicBrainzRecording Recording(
         params ReleaseCandidate[] candidates)
-    {
-        return new MusicBrainzRecording(
+        => new(
             Guid.NewGuid().ToString(),
             "Title",
             "Artist",
@@ -45,7 +42,6 @@ public class AlbumReleaseMatcherTests
             0.95,
             candidates,
             []);
-    }
 
     [Fact]
     public void FindCandidateReleases_KeepsOnlyReleasesAtOrAboveEightyPercentCoverage()

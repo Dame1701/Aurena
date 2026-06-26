@@ -4,6 +4,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Threading;
 
 namespace Aurena.UI.Common;
@@ -44,7 +45,7 @@ public class AnimatedHeightContentControl : ContentControl
         // Stretch the content to whatever height we arrange the presenter at. Without this the
         // inner ContentPresenter re-expands the content to its natural height even when we give it
         // a smaller (host-constrained) rect, so a tall list pushes an Auto footer past the clip.
-        VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch;
+        VerticalContentAlignment = VerticalAlignment.Stretch;
     }
 
     public bool IsOpen

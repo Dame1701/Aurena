@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -70,7 +71,7 @@ public sealed class ScopedDbCacheConcurrencyTests
         // Arrange — load hands back a fresh, internally consistent snapshot every time.
         var cache = new ScopedDbCache<Box>(ScopeFactory(),
             _ => Task.FromResult(new Box { Marker = 42 }), NullLogger.Instance);
-        var failures = new System.Collections.Concurrent.ConcurrentQueue<Exception>();
+        var failures = new ConcurrentQueue<Exception>();
 
         // Act — readers, reloaders, and mutators all contend on the gate simultaneously.
         var workers = Enumerable.Range(0, ThreadCount).Select(t => Task.Run(async () =>
@@ -107,9 +108,7 @@ public sealed class ScopedDbCacheConcurrencyTests
     // A built provider exposes a real IServiceScopeFactory; the load delegate ignores the scope, so the
     // empty container is all these tests need.
     private static IServiceScopeFactory ScopeFactory()
-    {
-        return new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
-    }
+        => new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
 
     private static void InterlockedMax(ref int target, int value)
     {

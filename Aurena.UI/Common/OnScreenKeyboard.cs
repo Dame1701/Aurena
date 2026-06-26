@@ -139,7 +139,5 @@ internal sealed class OnScreenKeyboard : UserControl
     }
 
     private TextBox? FocusedTextBox()
-    {
-        return Target ?? TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as TextBox;
-    }
+        => Target ?? TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as TextBox;
 }

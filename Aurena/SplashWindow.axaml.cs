@@ -2,8 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Threading.Tasks;
 using ReactiveUI.Avalonia;
 
 namespace Aurena;

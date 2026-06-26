@@ -10,7 +10,5 @@ namespace Aurena;
 internal class AurenaContextDesignTimeFactory : IDesignTimeDbContextFactory<AurenaContext>
 {
     public AurenaContext CreateDbContext(string[] args)
-    {
-        return new AurenaContext();
-    }
+        => new();
 }

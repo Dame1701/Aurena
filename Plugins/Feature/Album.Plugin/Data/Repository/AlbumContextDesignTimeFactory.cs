@@ -9,7 +9,5 @@ namespace Album.Plugin.Data.Repository;
 internal class AlbumContextDesignTimeFactory : IDesignTimeDbContextFactory<AlbumContext>
 {
     public AlbumContext CreateDbContext(string[] args)
-    {
-        return new AlbumContext();
-    }
+        => new();
 }

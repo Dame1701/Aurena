@@ -29,36 +29,26 @@ internal class TrackSplitterViewModelDesign : TrackSplitterViewModel
     }
 
     private static TrackSegmentViewModel MakeSegment(int number, string name, string start, string end)
-    {
-        return new TrackSegmentViewModel
+        => new()
         {
             TrackNumber = number,
             TrackName = name,
             Start = TimeSpan.Parse(start),
             End = TimeSpan.Parse(end)
         };
-    }
 
     private sealed class NullEncodingProfileService : IEncodingProfileService
     {
         public Task<List<EncodingProfileItem>> GetAllAsync()
-        {
-            return Task.FromResult(new List<EncodingProfileItem>());
-        }
+            => Task.FromResult(new List<EncodingProfileItem>());
 
         public Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data)
-        {
-            throw new NotSupportedException();
-        }
+            => throw new NotSupportedException();
 
         public Task UpdateAsync(EncodingProfileItem item)
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
 
         public Task DeleteAsync(Guid id)
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
     }
 }

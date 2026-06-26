@@ -5,8 +5,8 @@
 using System.Text.Json;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using RemoteWeb.Plugin.Dtos;
 using Microsoft.Extensions.Hosting;
+using RemoteWeb.Plugin.Dtos;
 
 namespace RemoteWeb.Plugin.Sse;
 
@@ -39,25 +39,19 @@ internal sealed class SseEventRelay : BackgroundService
     }
 
     private Task OnAccentChangedAsync(AccentColorChangedEvent e)
-    {
-        return _manager.BroadcastAsync(SseEvents.ThemeChanged,
+        => _manager.BroadcastAsync(SseEvents.ThemeChanged,
             JsonSerializer.Serialize(new ThemeStateDto(e.AccentHex),
                 SseJsonContext.Default.ThemeStateDto));
-    }
 
     private Task OnShellModeChangedAsync(ShellModeChangedEvent e)
-    {
-        return _manager.BroadcastAsync(SseEvents.AppModeChanged,
+        => _manager.BroadcastAsync(SseEvents.AppModeChanged,
             JsonSerializer.Serialize(new AppModeChangedDto(e.Mode?.Id ?? "player"),
                 SseJsonContext.Default.AppModeChangedDto));
-    }
 
     private Task OnStateChangedAsync(MediaPlayerStateChangedEvent e)
-    {
-        return _manager.BroadcastAsync(SseEvents.PlaybackStateChanged,
+        => _manager.BroadcastAsync(SseEvents.PlaybackStateChanged,
             JsonSerializer.Serialize(new PlaybackStateChangedDto(e.State.ToString()),
                 SseJsonContext.Default.PlaybackStateChangedDto));
-    }
 
     private async Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
     {
@@ -68,18 +62,14 @@ internal sealed class SseEventRelay : BackgroundService
     }
 
     private Task OnPositionChangedAsync(MediaEngineTrackPositionChangedEvent e)
-    {
-        return _manager.BroadcastAsync(SseEvents.PositionChanged,
+        => _manager.BroadcastAsync(SseEvents.PositionChanged,
             JsonSerializer.Serialize(new PositionChangedDto(e.Position, e.Duration.TotalSeconds),
                 SseJsonContext.Default.PositionChangedDto));
-    }
 
     private Task OnVolumeChangedAsync(VolumeChangedEvent e)
-    {
-        return _manager.BroadcastAsync(SseEvents.VolumeChanged,
+        => _manager.BroadcastAsync(SseEvents.VolumeChanged,
             JsonSerializer.Serialize(new VolumeStateDto((int)Math.Round(e.Volume * 100), e.IsMuted),
                 SseJsonContext.Default.VolumeStateDto));
-    }
 
     private async Task OnCollectionBrowsedAsync(MediaBrowserTrackCollectionChangedEvent e)
     {

@@ -9,7 +9,5 @@ namespace Podcast.Plugin.Download;
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddDownloadServices(this IServiceCollection services)
-    {
-        return services.AddSingleton<IEpisodeDownloadService, EpisodeDownloadService>();
-    }
+        => services.AddSingleton<IEpisodeDownloadService, EpisodeDownloadService>();
 }

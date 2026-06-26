@@ -12,12 +12,8 @@ namespace Aurena.Data;
 internal sealed class RatingServiceInitializer(IRatingService ratingService) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
-    {
-        return ratingService.LoadAsync();
-    }
+        => ratingService.LoadAsync();
 
     public Task StopAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
-    }
+        => Task.CompletedTask;
 }

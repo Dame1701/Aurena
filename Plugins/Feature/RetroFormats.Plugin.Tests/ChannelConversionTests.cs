@@ -121,7 +121,7 @@ public sealed class ChannelConversionTests
         var channel = new Channel();
 
         // Act / Assert
-        Assert.Throws<ArgumentException>(() => channel.SetPosition(-1, relative: false));
+        Assert.Throws<ArgumentException>(() => channel.SetPosition(-1, false));
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class ChannelConversionTests
         var channel = new Channel();
 
         // Act
-        channel.SetPosition(-10, relative: true);
+        channel.SetPosition(-10, true);
 
         // Assert
         Assert.Equal(-10, channel.GetSamplePosition());

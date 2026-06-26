@@ -29,16 +29,16 @@ public sealed class TrackScanServiceTests : IDisposable
     private readonly SyncBus _bus = new();
     private readonly SqliteConnection _connection;
     private readonly List<string> _errors = [];
-    private readonly List<AlbumEntity> _newAlbums = [];
-
-    // Stand-ins for what the scan coordinator wires up in production: the per-file progress tick and
-    // the per-album found callback.
-    private int _filesProcessed;
     private readonly List<(string Name, MediaScanItemStatus Status)> _found = [];
+    private readonly List<AlbumEntity> _newAlbums = [];
     private readonly DbContextOptions<AlbumContext> _options;
     private readonly MediaPool _pool;
     private readonly string _root;
     private readonly ISidecarService _sidecars = Substitute.For<ISidecarService>();
+
+    // Stand-ins for what the scan coordinator wires up in production: the per-file progress tick and
+    // the per-album found callback.
+    private int _filesProcessed;
 
     public TrackScanServiceTests()
     {
@@ -68,9 +68,7 @@ public sealed class TrackScanServiceTests : IDisposable
     }
 
     private TrackScanService NewService()
-    {
-        return new TrackScanService(_sidecars, _bus, NullLogger<TrackScanService>.Instance);
-    }
+        => new(_sidecars, _bus, NullLogger<TrackScanService>.Instance);
 
     private string TrackPath(string relativeDir, string fileName)
     {
@@ -261,8 +259,6 @@ public sealed class TrackScanServiceTests : IDisposable
     private sealed class TestUnitOfWork(AlbumContext context) : IUnitOfWork<AlbumContext>
     {
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            return context.SaveChangesAsync(cancellationToken);
-        }
+            => context.SaveChangesAsync(cancellationToken);
     }
 }

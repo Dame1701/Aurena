@@ -4,9 +4,9 @@
 
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 using Playlists.Plugin.CompiledModels;
 using Playlists.Plugin.Data.Models;
-using Microsoft.EntityFrameworkCore;
 
 namespace Playlists.Plugin.Data.Repository;
 

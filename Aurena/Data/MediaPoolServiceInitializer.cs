@@ -14,12 +14,8 @@ namespace Aurena.Data;
 internal sealed class MediaPoolServiceInitializer(IMediaPoolService mediaPoolService) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
-    {
-        return mediaPoolService.GetAllAsync();
-    }
+        => mediaPoolService.GetAllAsync();
 
     public Task StopAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
-    }
+        => Task.CompletedTask;
 }

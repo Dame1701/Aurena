@@ -2,14 +2,14 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
-using Playlists.Plugin.Events;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Data.Repository;
-using Playlists.Plugin.Library;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Data.Repository;
+using Playlists.Plugin.Events;
+using Playlists.Plugin.Library;
 
 namespace Playlists.Plugin.Tests;
 
@@ -50,10 +50,8 @@ public sealed class PlaylistSourceTests : IDisposable
     }
 
     private PlaylistSource CreateService()
-    {
-        return new PlaylistSource(
+        => new(
             _provider.GetRequiredService<IServiceScopeFactory>(), [_albumSource], _messageBus);
-    }
 
     // Makes the album source resolve each given id to a track carrying that same id, so created
     // playlists end up with predictable PlaylistTrack.TrackId values. The service resolves through the

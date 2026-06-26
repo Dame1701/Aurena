@@ -2,16 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core.Events;
-using Aurena.Core.Shell;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.Shell;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Avalonia.Threading;

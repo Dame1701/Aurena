@@ -14,22 +14,14 @@ namespace Subsonic.Plugin;
 internal static class SubsonicRequest
 {
     public static ILibrarySource Library(this HttpContext ctx)
-    {
-        return ctx.RequestServices.GetRequiredService<ILibrarySource>();
-    }
+        => ctx.RequestServices.GetRequiredService<ILibrarySource>();
 
     public static IPlaylistSource Playlists(this HttpContext ctx)
-    {
-        return ctx.RequestServices.GetRequiredService<IPlaylistSource>();
-    }
+        => ctx.RequestServices.GetRequiredService<IPlaylistSource>();
 
     public static IRatingService Ratings(this HttpContext ctx)
-    {
-        return ctx.RequestServices.GetRequiredService<IRatingService>();
-    }
+        => ctx.RequestServices.GetRequiredService<IRatingService>();
 
     public static SubsonicSettings Settings(this HttpContext ctx)
-    {
-        return ctx.RequestServices.GetRequiredService<SubsonicSettings>();
-    }
+        => ctx.RequestServices.GetRequiredService<SubsonicSettings>();
 }

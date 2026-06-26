@@ -24,7 +24,5 @@ internal abstract class EnumToBoolConverter<TEnum> : IValueConverter where TEnum
     // that race (one toggle's write-back failing to un-check the other), so the binding is one-way and
     // this never runs.
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        throw new NotSupportedException($"{nameof(EnumToBoolConverter<TEnum>)} is a one-way (display-only) converter.");
-    }
+        => throw new NotSupportedException($"{nameof(EnumToBoolConverter<TEnum>)} is a one-way (display-only) converter.");
 }

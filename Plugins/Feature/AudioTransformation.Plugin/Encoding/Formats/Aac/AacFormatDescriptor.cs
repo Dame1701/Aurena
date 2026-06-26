@@ -15,9 +15,7 @@ internal class AacFormatDescriptor : IEncodingFormatDescriptor
     public string FileExtension => "m4a";
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
-    {
-        return new AacSettingsViewModel();
-    }
+        => new AacSettingsViewModel();
 
     public void PopulateViewModel(IFormatSettingsViewModel vm, string data)
     {
@@ -45,9 +43,7 @@ internal class AacFormatDescriptor : IEncodingFormatDescriptor
     }
 
     public string CreateDefaultData()
-    {
-        return JsonSerializer.Serialize(new AacProfileSettings(), EncodingJsonContext.Default.AacProfileSettings);
-    }
+        => JsonSerializer.Serialize(new AacProfileSettings(), EncodingJsonContext.Default.AacProfileSettings);
 
     public Element BuildGStreamerEncoder(string data)
     {

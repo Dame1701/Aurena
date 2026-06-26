@@ -8,8 +8,8 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.UI.Icons;
-using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 

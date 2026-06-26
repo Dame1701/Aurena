@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Album.Plugin.Albums;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -9,8 +10,8 @@ namespace Album.Plugin.Tests;
 // or a later ProcessAsync would re-delete whatever comes to occupy that same path.
 public sealed class PendingDeletesServiceTests : IDisposable
 {
-    private readonly string _root;
     private readonly string _queueFile;
+    private readonly string _root;
 
     public PendingDeletesServiceTests()
     {
@@ -28,9 +29,7 @@ public sealed class PendingDeletesServiceTests : IDisposable
     }
 
     private PendingDeletesService CreateService()
-    {
-        return new PendingDeletesService(_queueFile, NullLogger<PendingDeletesService>.Instance);
-    }
+        => new(_queueFile, NullLogger<PendingDeletesService>.Instance);
 
     private string SeedFolder(string name)
     {
@@ -85,7 +84,7 @@ public sealed class PendingDeletesServiceTests : IDisposable
         // is emptied afterwards.
         var service = CreateService();
         var orphan = SeedFolder("Orphan");
-        await File.WriteAllTextAsync(_queueFile, $"[{System.Text.Json.JsonSerializer.Serialize(orphan)}]");
+        await File.WriteAllTextAsync(_queueFile, $"[{JsonSerializer.Serialize(orphan)}]");
 
         await service.ProcessAsync();
 

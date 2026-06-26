@@ -26,8 +26,7 @@ internal sealed class BuiltInSmartPlaylists
 
     // Fresh instances each call: materialisation mutates PlaylistTracks, so built-ins must not share state.
     public IReadOnlyList<Playlist> CreateAll()
-    {
-        return
+        =>
         [
             Build("Most Played",
                 new SmartPlaylistDefinition(RuleGroup.Empty(),
@@ -63,22 +62,17 @@ internal sealed class BuiltInSmartPlaylists
                         new RelativeDateValue(14, DateUnit.Days))),
                     [new SortDefinition(TrackProperty.DateAdded, true)], 100))
         ];
-    }
 
     private static RuleGroup Group(params QueryNode[] rules)
-    {
-        return new RuleGroup(LogicalOperator.And, rules);
-    }
+        => new(LogicalOperator.And, rules);
 
     private static Playlist Build(string name, SmartPlaylistDefinition definition)
-    {
-        return new Playlist(name)
+        => new(name)
         {
             Id = StableId(name),
             DefinitionJson = SmartPlaylistSerializer.Serialize(definition),
             IsBuiltIn = true
         };
-    }
 
     private static PlaylistId StableId(string name)
     {

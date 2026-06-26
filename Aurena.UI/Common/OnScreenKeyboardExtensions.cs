@@ -37,9 +37,7 @@ public static class OnScreenKeyboardExtensions
     }
 
     public static bool GetAttach(TextBox target)
-    {
-        return target.GetValue(AttachProperty);
-    }
+        => target.GetValue(AttachProperty);
 
     // Adds the global "every TextBox gets a keyboard button" style. Call once at kiosk startup.
     public static void EnableGlobally(Application application)

@@ -14,12 +14,8 @@ namespace AudioTransformation.Plugin.Encoding;
 internal class ZeroBitrateToDisabledConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        return value is int i && i == 0 ? "Disabled" : value?.ToString() ?? "Disabled";
-    }
+        => value is int i && i == 0 ? "Disabled" : value?.ToString() ?? "Disabled";
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        return value is string s && s == "Disabled" ? 0 : int.TryParse(value?.ToString(), out var i) ? i : 0;
-    }
+        => value is string s && s == "Disabled" ? 0 : int.TryParse(value?.ToString(), out var i) ? i : 0;
 }

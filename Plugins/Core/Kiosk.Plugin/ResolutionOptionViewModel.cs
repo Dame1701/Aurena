@@ -2,9 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Reactive;
-using System.Threading.Tasks;
 using ReactiveUI;
 
 namespace Kiosk.Plugin;

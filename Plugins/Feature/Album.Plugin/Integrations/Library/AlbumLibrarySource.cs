@@ -426,9 +426,7 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
     // query="" (literally two double-quote characters, URL-encoded as %22%22), others send an empty
     // string or "*". Strip wrapping quotes/stars and whitespace; an empty result means match-all.
     private static string NormalizeQuery(string query)
-    {
-        return query.Trim().Trim('"', '*').Trim().ToLowerInvariant();
-    }
+        => query.Trim().Trim('"', '*').Trim().ToLowerInvariant();
 
     private string? ArtworkPathFor(Models.Album album)
     {

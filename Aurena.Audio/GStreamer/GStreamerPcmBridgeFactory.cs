@@ -25,7 +25,5 @@ public sealed class GStreamerPcmBridgeFactory
     }
 
     public GStreamerPcmBridge Create(int sampleRate, int channelCount)
-    {
-        return new GStreamerPcmBridge(sampleRate, channelCount, _equalizerController, _spectrumProcessor, _logger);
-    }
+        => new(sampleRate, channelCount, _equalizerController, _spectrumProcessor, _logger);
 }

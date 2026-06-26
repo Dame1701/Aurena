@@ -2,12 +2,10 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Reactive;
-using System.Threading.Tasks;
 using Aurena.UI.Icons;
-using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using ReactiveUI;
 
 namespace Kiosk.Plugin;
 

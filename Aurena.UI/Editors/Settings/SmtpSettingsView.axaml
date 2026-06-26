@@ -14,7 +14,8 @@
         <StackPanel Spacing="10">
 
             <!--  Enabled toggle  -->
-            <common:SettingRow Description="Send emails directly from Aurena (e.g. CA certificate delivery)" Title="Enable SMTP">
+            <common:SettingRow Description="Send emails directly from Aurena (e.g. CA certificate delivery)"
+                               Title="Enable SMTP">
                 <CheckBox IsChecked="{CompiledBinding SmtpEnabled, Mode=TwoWay}" />
             </common:SettingRow>
 

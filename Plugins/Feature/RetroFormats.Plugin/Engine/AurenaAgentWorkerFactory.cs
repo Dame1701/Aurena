@@ -8,10 +8,10 @@ using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
 namespace RetroFormats.Plugin.Engine;
 
 /// <summary>
-/// Minimal <see cref="IAgentWorkerFactory"/> for the NostalgicPlayer agents the
-/// plugin instantiates directly. NostalgicPlayer agents resolve their worker's
-/// constructor dependencies through this factory; the only dependency reached
-/// from the formats the plugin supports is <see cref="ISettingsFactory"/>.
+///     Minimal <see cref="IAgentWorkerFactory" /> for the NostalgicPlayer agents the
+///     plugin instantiates directly. NostalgicPlayer agents resolve their worker's
+///     constructor dependencies through this factory; the only dependency reached
+///     from the formats the plugin supports is <see cref="ISettingsFactory" />.
 /// </summary>
 internal sealed class AurenaAgentWorkerFactory(ISettingsFactory settingsFactory) : IAgentWorkerFactory
 {

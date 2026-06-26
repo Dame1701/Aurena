@@ -28,9 +28,9 @@ public sealed class AlbumMediaLibraryScanLifecycleTests
     private readonly IMediaPoolService _pools = Substitute.For<IMediaPoolService>();
     private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
     private readonly ITrackScanService _scanner = Substitute.For<ITrackScanService>();
-    private readonly ISearchService _search = Substitute.For<ISearchService>();
     private readonly IServiceScope _scope = Substitute.For<IServiceScope>();
     private readonly IServiceScopeFactory _scopeFactory = Substitute.For<IServiceScopeFactory>();
+    private readonly ISearchService _search = Substitute.For<ISearchService>();
 
     public AlbumMediaLibraryScanLifecycleTests()
     {

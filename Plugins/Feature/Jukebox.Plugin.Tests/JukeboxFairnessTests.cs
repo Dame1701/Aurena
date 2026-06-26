@@ -32,12 +32,10 @@ public sealed class JukeboxFairnessTests
     }
 
     private static Task<AddTrackResult> Add(JukeboxService service, string userId)
-    {
-        return service.AddTrackAsync(
+        => service.AddTrackAsync(
             userId, $"{userId}-name",
             Guid.NewGuid(), 0,
             $"{userId}-track", null, null, null);
-    }
 
     private static List<string> QueueUsers(JukeboxService service)
     {

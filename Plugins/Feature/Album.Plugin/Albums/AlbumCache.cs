@@ -37,9 +37,7 @@ internal sealed class AlbumCache(IMediaPoolService mediaPoolService)
     }
 
     public bool TryGet(AlbumId id, out Models.Album album)
-    {
-        return _albums.TryGetValue(id, out album!);
-    }
+        => _albums.TryGetValue(id, out album!);
 
     public void Remove(AlbumId id)
     {

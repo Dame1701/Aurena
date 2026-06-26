@@ -14,18 +14,18 @@ using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
+using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Data.Repository;
-using Podcast.Plugin.Episodes;
 using Podcast.Plugin.Discovery;
 using Podcast.Plugin.Download;
+using Podcast.Plugin.Episodes;
 using Podcast.Plugin.Events;
 using Podcast.Plugin.Feeds;
-using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Settings;
 using ReactiveUI;
-using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Podcast.Plugin.Podcasts;
 

@@ -19,10 +19,10 @@ public class MediaPoolItem : ReactiveObject, IMediaPoolSortable
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = true;
 
-    public string Name { get; set; } = string.Empty;
-    public bool IsDefault { get; set; }
-
     // True for a pool the user is adding that has not been persisted yet: it lives only in the
     // editor list until Save validates it, so an abandoned or invalid draft never reaches the DB.
     public bool IsNew { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+    public bool IsDefault { get; set; }
 }

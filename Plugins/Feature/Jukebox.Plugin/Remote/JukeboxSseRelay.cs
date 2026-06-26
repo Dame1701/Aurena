@@ -42,8 +42,6 @@ internal sealed class JukeboxSseRelay : IHostedService
     }
 
     private Task OnQueueChangedAsync(JukeboxQueueChangedEvent e)
-    {
-        return _broadcaster.BroadcastAsync(QueueChangedEventName,
+        => _broadcaster.BroadcastAsync(QueueChangedEventName,
             JsonSerializer.Serialize(e.State, JukeboxSseJsonContext.Default.JukeboxState));
-    }
 }

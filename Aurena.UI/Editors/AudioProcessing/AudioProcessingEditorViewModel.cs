@@ -14,8 +14,8 @@ using Aurena.Core.MessageBus;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
-using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
@@ -257,9 +257,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     }
 
     private static double GainAt(ReadOnlySpan<double> gains, int index)
-    {
-        return index >= 0 && index < gains.Length ? gains[index] : 0;
-    }
+        => index >= 0 && index < gains.Length ? gains[index] : 0;
 
     private void OnBandGainChanged(int bandIndex, double gain)
     {
@@ -402,14 +400,10 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private sealed class NullMessageBus : IMemoryMessageBus
     {
         public IDisposable Subscribe<T>(Action<T> handler)
-        {
-            return Disposable.Empty;
-        }
+            => Disposable.Empty;
 
         public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
-        {
-            return Disposable.Empty;
-        }
+            => Disposable.Empty;
 
         public void Publish<T>(T domainEvent) where T : class
         {

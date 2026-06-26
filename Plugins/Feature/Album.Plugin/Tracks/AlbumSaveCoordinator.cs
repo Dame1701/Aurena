@@ -188,7 +188,7 @@ internal sealed class AlbumSaveCoordinator(
         reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
 
         if (request.HasFolderMove && syncResult?.OldDirectory is not null
-            && firstPooled is not null && poolLookup.TryGetValue(firstPooled.MediaPoolId, out var poolRoot))
+                                  && firstPooled is not null && poolLookup.TryGetValue(firstPooled.MediaPoolId, out var poolRoot))
         {
             reporter.BeginStage(SaveAlbumStage.RemovingOldFolder);
             await folderSyncService.QueueFolderDeletionAsync(syncResult.OldDirectory, poolRoot);

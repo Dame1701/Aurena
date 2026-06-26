@@ -1,4 +1,3 @@
-using Album.Plugin.Data;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
 using Microsoft.Data.Sqlite;
@@ -419,9 +418,7 @@ public sealed class AlbumRepositoryTests : IDisposable
     }
 
     private AlbumContext NewContext()
-    {
-        return new AlbumContext(_options);
-    }
+        => new(_options);
 
     [Fact]
     public async Task AddOrUpdate_RebuildsGenreIndexFromAlbumGenres()
@@ -624,11 +621,8 @@ public sealed class AlbumRepositoryTests : IDisposable
         await context.SaveChangesAsync();
     }
 
-    private static AlbumEntity Album(string name, string artist = "Various", uint year = 2000,
-        DateTime dateAdded = default)
-    {
-        return new AlbumEntity(name, artist, year) { DateAdded = dateAdded };
-    }
+    private static AlbumEntity Album(string name, string artist = "Various", uint year = 2000, DateTime dateAdded = default)
+        => new(name, artist, year) { DateAdded = dateAdded };
 
     private async Task<List<string>> SortedNamesAsync(AlbumSortMode mode, bool descending)
     {

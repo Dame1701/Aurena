@@ -46,9 +46,7 @@ public static class SettingsRegistrationExtensions
     /// </summary>
     public static IServiceCollection AddSettingsPersistence(
         this IServiceCollection services, Action<ISettingsPersistenceService> configure)
-    {
-        return services.AddSingleton<ISettingsPersistenceContributor>(new DelegateSettingsContributor(configure));
-    }
+        => services.AddSingleton<ISettingsPersistenceContributor>(new DelegateSettingsContributor(configure));
 }
 
 internal sealed class DelegateSettingsContributor(Action<ISettingsPersistenceService> configure)

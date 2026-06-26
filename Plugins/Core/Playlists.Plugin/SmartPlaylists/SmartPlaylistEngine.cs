@@ -5,9 +5,9 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using Aurena.Core.SmartPlaylists;
-using Playlists.Plugin.Data.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Playlists.Plugin.Data.Repository;
 
 namespace Playlists.Plugin.SmartPlaylists;
 
@@ -135,9 +135,7 @@ internal sealed class SmartPlaylistEngine(
     // ceiling itself when the definition is uncapped. internal so the boundary is unit-tested without
     // seeding ten thousand rows.
     internal static int ResolveLimit(int? maxTracks)
-    {
-        return maxTracks is { } max ? Math.Min(max, MaxMaterializedTracks) : MaxMaterializedTracks;
-    }
+        => maxTracks is { } max ? Math.Min(max, MaxMaterializedTracks) : MaxMaterializedTracks;
 
     private static IQueryable<TrackQueryRow> ApplySorts(
         IQueryable<TrackQueryRow> query, IReadOnlyList<SortDefinition> sorts)

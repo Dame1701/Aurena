@@ -6,18 +6,18 @@ using System.Collections.ObjectModel;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
-using Playlists.Plugin.Events;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Shared;
-using Playlists.Plugin.TrackList;
 using Aurena.UI;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
-using Microsoft.Extensions.Logging;
-using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using Microsoft.Extensions.Logging;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Events;
+using Playlists.Plugin.Shared;
+using Playlists.Plugin.TrackList;
+using ReactiveUI;
 
 namespace Playlists.Plugin.MainView;
 

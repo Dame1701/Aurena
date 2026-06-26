@@ -53,7 +53,5 @@ public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
     ///     Called automatically by the ReactiveUI activation pipeline — do not call manually.
     /// </summary>
     public virtual Task InitialiseAsync()
-    {
-        return Task.CompletedTask;
-    }
+        => Task.CompletedTask;
 }

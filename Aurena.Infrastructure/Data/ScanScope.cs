@@ -28,6 +28,18 @@ public sealed class ScanScope<TContext> : IAsyncDisposable where TContext : DbCo
     // The unit of work bound to this scope's context: the single commit seam for the operation.
     public IUnitOfWork<TContext> UnitOfWork { get; }
 
+    public ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        _disposed = true;
+        _scope.Dispose();
+        return ValueTask.CompletedTask;
+    }
+
     // Opens a fresh scope and resolves its unit of work, disposing the scope if that resolution throws
     // so a half-built scope can never leak.
     public static ScanScope<TContext> Open(IServiceScopeFactory scopeFactory)
@@ -42,17 +54,5 @@ public sealed class ScanScope<TContext> : IAsyncDisposable where TContext : DbCo
             scope.Dispose();
             throw;
         }
-    }
-
-    public ValueTask DisposeAsync()
-    {
-        if (_disposed)
-        {
-            return ValueTask.CompletedTask;
-        }
-
-        _disposed = true;
-        _scope.Dispose();
-        return ValueTask.CompletedTask;
     }
 }

@@ -10,9 +10,7 @@ namespace Podcast.Plugin.Episodes;
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddEpisodeServices(this IServiceCollection services)
-    {
-        return services
+        => services
             .AddSingleton<ITrackSource, PodcastTrackSource>()
             .AddSingleton<PodcastDetailsViewModel>();
-    }
 }

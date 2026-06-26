@@ -13,9 +13,7 @@ namespace Aurena.UI.Icons;
 public sealed class IconDescriptorTypeConverter : TypeConverter
 {
     public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
-    {
-        return sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
-    }
+        => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
 
     public override object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
     {

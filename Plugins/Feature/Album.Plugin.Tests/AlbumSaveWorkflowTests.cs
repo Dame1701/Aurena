@@ -19,16 +19,16 @@ namespace Album.Plugin.Tests;
 // folder move, DB, deletion) are covered by AlbumSaveCoordinatorTests.
 public sealed class AlbumSaveWorkflowTests : IDisposable
 {
-    private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
-    private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
-    private readonly TrackEditSession _session;
-    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly IAlbumSaveCoordinator _coordinator = Substitute.For<IAlbumSaveCoordinator>();
     private readonly IAudioPlayService _audio = Substitute.For<IAudioPlayService>();
     private readonly IMemoryMessageBus _bus = Substitute.For<IMemoryMessageBus>();
-    private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
+    private readonly IAlbumSaveCoordinator _coordinator = Substitute.For<IAlbumSaveCoordinator>();
+    private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
+    private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
+    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _pool = new() { Id = MediaPoolId.Generate(), Name = "Main", RootPath = "/pool" };
+    private readonly TrackEditSession _session;
     private readonly List<string> _tempDirs = [];
+    private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
 
     public AlbumSaveWorkflowTests()
     {
@@ -178,7 +178,7 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
         // Assert
         Assert.Equal(AlbumSaveOutcome.Saved, outcome);
         Assert.True(captured!.HasFolderMove);
-        Assert.Equal("New Artist/Album/01.flac", track.FilePath);  // moved path applied to the model
+        Assert.Equal("New Artist/Album/01.flac", track.FilePath); // moved path applied to the model
         Assert.Equal("New Artist/Album", album.DirectoryPath);
     }
 
@@ -191,7 +191,7 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
         var stateLoader = new EditorStateLoader(
             _mediaPool, Substitute.For<ISidecarService>(), Substitute.For<ITrackFingerprintCoordinator>());
         _coordinator.ExecuteAsync(Arg.Any<ISaveAlbumProgressReporter>(), Arg.Any<AlbumSaveRequest>())
-            .Returns(new AlbumSaveResult(null, Conflict: true));
+            .Returns(new AlbumSaveResult(null, true));
         var workflow = new AlbumSaveWorkflow(
             _host, _session, conflict, _dialogs, stateLoader, _coordinator, _audio, _bus);
 

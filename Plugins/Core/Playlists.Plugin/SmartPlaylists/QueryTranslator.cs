@@ -133,9 +133,7 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
     }
 
     private static bool IsNegative(FilterOperator op)
-    {
-        return op is FilterOperator.DoesNotContain or FilterOperator.NotEquals;
-    }
+        => op is FilterOperator.DoesNotContain or FilterOperator.NotEquals;
 
     // "Genre <op> X" means "the track has a genre matching X" (negated for DoesNotContain/NotEquals → no
     // genre matches). Compiles to an EXISTS over the genre table correlated on (SourceId, TrackId).
@@ -263,25 +261,17 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
     }
 
     private static Expression Rebind<T>(Expression<Func<TrackIndexEntity, T>> lambda, ParameterExpression row)
-    {
-        return new ParameterReplacer(lambda.Parameters[0], row).Visit(lambda.Body);
-    }
+        => new ParameterReplacer(lambda.Parameters[0], row).Visit(lambda.Body);
 
     private static string Text(QueryValue value)
-    {
-        return value is TextValue text ? text.Text : string.Empty;
-    }
+        => value is TextValue text ? text.Text : string.Empty;
 
     private static double Number(QueryValue value)
-    {
-        return value is NumberValue number ? number.Number : 0;
-    }
+        => value is NumberValue number ? number.Number : 0;
 
     private sealed class ParameterReplacer(ParameterExpression from, Expression to) : ExpressionVisitor
     {
         protected override Expression VisitParameter(ParameterExpression node)
-        {
-            return node == from ? to : base.VisitParameter(node);
-        }
+            => node == from ? to : base.VisitParameter(node);
     }
 }

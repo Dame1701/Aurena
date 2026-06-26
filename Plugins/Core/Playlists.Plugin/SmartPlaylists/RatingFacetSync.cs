@@ -4,11 +4,11 @@
 
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Playlists.Plugin.Data.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Playlists.Plugin.Data.Repository;
 
 namespace Playlists.Plugin.SmartPlaylists;
 

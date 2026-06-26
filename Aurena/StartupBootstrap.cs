@@ -2,13 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 using Aurena.Core;
 using Aurena.Core.Configuration;
-using Aurena.Themes;
 using Avalonia;
 using Avalonia.Styling;
 using Microsoft.Extensions.Configuration;

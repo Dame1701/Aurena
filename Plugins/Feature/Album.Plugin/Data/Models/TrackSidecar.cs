@@ -15,8 +15,7 @@ internal class TrackSidecar
     public List<string> Genres { get; set; } = [];
 
     public TrackSidecar Clone()
-    {
-        return new TrackSidecar
+        => new()
         {
             MbRecordingId = MbRecordingId,
             Title = Title,
@@ -26,5 +25,4 @@ internal class TrackSidecar
             FingerprintedAt = FingerprintedAt,
             Genres = [..Genres]
         };
-    }
 }

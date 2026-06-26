@@ -5,6 +5,7 @@
 using System.Collections.ObjectModel;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
@@ -98,8 +99,8 @@ internal sealed class RetroSearchResultsViewModel : ReactiveObject, ISearchResul
 
     // Hydrates the collection on demand and asks the host to open it (focused on the subsong for a
     // track result). Reuses the same loader the grid tile click uses.
-    private async Task OpenAsync(Aurena.Core.TypedIds.RetroCollectionId id,
-        Aurena.Core.TypedIds.TrackId? focusTrackId)
+    private async Task OpenAsync(RetroCollectionId id,
+        TrackId? focusTrackId)
     {
         try
         {

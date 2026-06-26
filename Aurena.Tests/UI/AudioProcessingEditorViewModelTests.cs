@@ -15,13 +15,11 @@ public sealed class AudioProcessingEditorViewModelTests
     private readonly JsonEqualizerPresetCatalog _catalog = new();
 
     private AudioProcessingEditorViewModel CreateViewModel(EqualizerSettings? settings = null)
-    {
-        return new AudioProcessingEditorViewModel(
+        => new(
             _bus, new CrossfadeSettings(), new VuMeterSettings(),
             settings ?? new EqualizerSettings(), _catalog,
             new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
             new ImmediateDispatcher());
-    }
 
     [Fact]
     public void SelectingPreset_PublishesItsCurve_MovesSliders_AndPersistsAsManual()

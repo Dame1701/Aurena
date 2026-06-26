@@ -387,9 +387,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     // The gain actually driven onto the bridge: the user's level, or silence while muted.
     // Caller must hold _lock.
     private float EffectiveVolumeLocked()
-    {
-        return _isMuted ? 0f : _userVolume;
-    }
+        => _isMuted ? 0f : _userVolume;
 
     // Tracks carry a pool-relative FilePath. Resolve to an absolute path only here, at the
     // moment of playback, wrapping the track so the per-format engine opens the real file.
@@ -434,11 +432,9 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     // The enclosure URL is the FilePath for streamed tracks; take the extension from the URI
     // path so a query string (…/episode.mp3?token=…) doesn't defeat the engine lookup.
     private static string GetPlaybackExtension(string filePath)
-    {
-        return IsHttpUri(filePath, out var uri)
+        => IsHttpUri(filePath, out var uri)
             ? Path.GetExtension(uri.AbsolutePath).TrimStart('.')
             : Path.GetExtension(filePath).TrimStart('.');
-    }
 
     private static bool IsHttpUri(string filePath, out Uri uri)
     {

@@ -31,14 +31,11 @@ public sealed class EncodingProfileRepositoryTests : IDisposable
     }
 
     private EncodingProfileContext NewContext()
-    {
-        return new EncodingProfileContext(_options);
-    }
+        => new(_options);
 
     private static EncodingProfile Profile(string name, EncodingFormat format = EncodingFormat.Flac)
-    {
-        return new EncodingProfile { Name = name, Format = format, Data = "{}" };
-    }
+        => new()
+            { Name = name, Format = format, Data = "{}" };
 
     [Fact]
     public async Task Add_AssignsIdAndPersists()

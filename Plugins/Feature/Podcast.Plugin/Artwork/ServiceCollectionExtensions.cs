@@ -9,7 +9,5 @@ namespace Podcast.Plugin.Artwork;
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddArtworkServices(this IServiceCollection services)
-    {
-        return services.AddSingleton<IPodcastArtworkCache, PodcastArtworkCache>();
-    }
+        => services.AddSingleton<IPodcastArtworkCache, PodcastArtworkCache>();
 }

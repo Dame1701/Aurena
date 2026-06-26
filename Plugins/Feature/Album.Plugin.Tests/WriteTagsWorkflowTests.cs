@@ -1,5 +1,4 @@
 using Album.Plugin.MediaScan;
-using Album.Plugin.Metadata;
 using Album.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.Models;
@@ -16,13 +15,13 @@ namespace Album.Plugin.Tests;
 // conflict notice — the orchestration lifted out of the view model.
 public sealed class WriteTagsWorkflowTests
 {
-    private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
     private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
-    private readonly TrackEditSession _session;
+    private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly MediaPool _pool = new() { Id = MediaPoolId.Generate(), Name = "Main", RootPath = "/pool" };
+    private readonly TrackEditSession _session;
     private readonly ISidecarTagWriter _tagWriter = Substitute.For<ISidecarTagWriter>();
     private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
-    private readonly MediaPool _pool = new() { Id = MediaPoolId.Generate(), Name = "Main", RootPath = "/pool" };
 
     public WriteTagsWorkflowTests()
     {
@@ -33,10 +32,8 @@ public sealed class WriteTagsWorkflowTests
     }
 
     private WriteTagsWorkflow CreateWorkflow(AlbumSaveConflictGate? gate = null)
-    {
-        return new WriteTagsWorkflow(
+        => new(
             _host, _session, gate ?? new AlbumSaveConflictGate(_trackId), _dialogs, _mediaPool, _tagWriter, _trackId);
-    }
 
     private AlbumEntity OpenAlbumWithTrack()
     {

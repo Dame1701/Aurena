@@ -1,11 +1,11 @@
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
-using Playlists.Plugin.Data.Repository;
-using Playlists.Plugin.SmartPlaylists;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Playlists.Plugin.Data.Repository;
+using Playlists.Plugin.SmartPlaylists;
 
 namespace Playlists.Plugin.Tests;
 
@@ -36,10 +36,8 @@ public sealed class PlayHistoryServiceTests : IDisposable
     }
 
     private IPlayHistoryService NewService()
-    {
-        return new PlayHistoryService(
+        => new PlayHistoryService(
             _provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<PlayHistoryService>.Instance);
-    }
 
     [Fact]
     public async Task RecordPlay_creates_then_increments_count()

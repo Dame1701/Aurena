@@ -60,8 +60,7 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
     }
 
     public Task WriteBaselineAsync(string trackFilePath, TrackTags tags)
-    {
-        return WriteAsync(trackFilePath, new TrackSidecar
+        => WriteAsync(trackFilePath, new TrackSidecar
         {
             MbRecordingId = tags.MbRecordingId,
             Title = tags.Title,
@@ -69,7 +68,6 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
             DiscNumber = tags.DiscNumber > 0 ? tags.DiscNumber : 1,
             Genres = [..tags.Genres]
         });
-    }
 
     public async Task<MusicBrainzRecording?> ReadAsRecordingAsync(string trackFilePath)
     {
@@ -114,8 +112,7 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
     }
 
     public Task WriteAlbumBaselineAsync(string albumDirectoryPath, TrackTags tags)
-    {
-        return WriteAlbumAsync(albumDirectoryPath, new AlbumSidecar
+        => WriteAlbumAsync(albumDirectoryPath, new AlbumSidecar
         {
             ReleaseName = tags.Album,
             ArtistName = tags.Artist,
@@ -123,12 +120,10 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
             OriginalReleaseDate = tags.Year > 0 ? tags.Year.ToString() : string.Empty,
             Genres = [..tags.Genres]
         });
-    }
 
     public Task WriteAlbumFromCandidateAsync(
         string albumDirectoryPath, ReleaseCandidate candidate, IReadOnlyList<string> genres)
-    {
-        return WriteAlbumAsync(albumDirectoryPath, new AlbumSidecar
+        => WriteAlbumAsync(albumDirectoryPath, new AlbumSidecar
         {
             MbReleaseGroupId = candidate.MbReleaseGroupId,
             MbReleaseId = candidate.MbReleaseId,
@@ -139,7 +134,6 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
             TotalTracks = candidate.TotalTracks,
             Genres = [..genres]
         });
-    }
 
     public async Task<IReadOnlyList<string>> AggregateGenresAsync(
         IReadOnlyList<string> trackFilePaths, CancellationToken ct = default)
@@ -164,9 +158,7 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
     }
 
     private string GetAlbumSidecarPath(string albumDirectoryPath)
-    {
-        return Path.Combine(albumDirectoryPath, FileTypes.MetadataStoreName, "album.json");
-    }
+        => Path.Combine(albumDirectoryPath, FileTypes.MetadataStoreName, "album.json");
 
     private string GetTrackSidecarPath(string trackFilePath)
     {

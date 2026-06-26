@@ -3,9 +3,9 @@ using System.Net.Sockets;
 using System.Text;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
-using Playlists.Plugin.AudioMuse;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
+using Playlists.Plugin.AudioMuse;
 
 namespace Playlists.Plugin.Tests;
 
@@ -23,9 +23,7 @@ public sealed class AudioMuseClientTests : IDisposable
     }
 
     private static AudioMuseClient CreateClient(AudioMuseSettings settings, SyncBus bus)
-    {
-        return new AudioMuseClient(settings, bus, NullLogger<AudioMuseClient>.Instance);
-    }
+        => new(settings, bus, NullLogger<AudioMuseClient>.Instance);
 
     [Fact]
     public void IsConfigured_reflectsWhetherUrlIsSet()

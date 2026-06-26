@@ -16,22 +16,18 @@ public sealed class MetadataManagementServiceTests
     private readonly IMusicBrainzClient _musicBrainz = Substitute.For<IMusicBrainzClient>();
 
     private MetadataManagementService CreateService()
-    {
-        return new MetadataManagementService(
+        => new(
             _fpcalc, _acoustId, _musicBrainz, NullLogger<MetadataManagementService>.Instance);
-    }
 
     private static TrackTags Tags(string title = "Song", string artist = "Artist", double minConfidence = 0.8)
-    {
-        return new TrackTags(title, artist, "Album", 2000, 1, 1, "", [], minConfidence);
-    }
+        => new(title, artist, "Album", 2000, 1, 1, "", [
+        ], minConfidence);
 
-    private static MusicBrainzRecording Recording(
-        string id, string title, string artist, double confidence,
-        IReadOnlyList<ReleaseCandidate>? candidates = null)
-    {
-        return new MusicBrainzRecording(id, title, artist, "Album", 2000, 1, confidence, candidates ?? [], []);
-    }
+    private static MusicBrainzRecording Recording(string id, string title, string artist, double confidence, IReadOnlyList<ReleaseCandidate>? candidates = null)
+        => new(id, title, artist, "Album", 2000, 1, confidence, candidates ??
+        [
+        ], [
+        ]);
 
     // ── IsFpcalcAvailable ────────────────────────────────────────────────────────
 
@@ -214,10 +210,8 @@ public sealed class MetadataManagementServiceTests
 
     [Fact]
     public async Task GetFirstReleaseDate_NoGroupAndNoReleaseId_ReturnsEmpty()
-    {
         // Arrange / Act / Assert
-        Assert.Equal(string.Empty, await CreateService().GetFirstReleaseDateAsync("", ""));
-    }
+        => Assert.Equal(string.Empty, await CreateService().GetFirstReleaseDateAsync("", ""));
 
     [Fact]
     public async Task GetFirstReleaseDate_FallsBackToReleaseLookup()
@@ -278,9 +272,7 @@ public sealed class MetadataManagementServiceTests
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
     private static ReleaseCandidate Candidate(string releaseId)
-    {
-        return new ReleaseCandidate(
+        => new(
             releaseId, "Release", "Artist", 1, 1, 10,
             "2000", "Official", "GB", "rg", default, [], "2000");
-    }
 }

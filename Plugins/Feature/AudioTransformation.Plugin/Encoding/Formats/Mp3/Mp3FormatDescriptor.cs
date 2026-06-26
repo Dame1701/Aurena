@@ -15,9 +15,7 @@ internal class Mp3FormatDescriptor : IEncodingFormatDescriptor
     public string FileExtension => "mp3";
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
-    {
-        return new Mp3SettingsViewModel();
-    }
+        => new Mp3SettingsViewModel();
 
     public void PopulateViewModel(IFormatSettingsViewModel vm, string data)
     {
@@ -53,9 +51,7 @@ internal class Mp3FormatDescriptor : IEncodingFormatDescriptor
     }
 
     public string CreateDefaultData()
-    {
-        return JsonSerializer.Serialize(new Mp3ProfileSettings(), EncodingJsonContext.Default.Mp3ProfileSettings);
-    }
+        => JsonSerializer.Serialize(new Mp3ProfileSettings(), EncodingJsonContext.Default.Mp3ProfileSettings);
 
     public Element BuildGStreamerEncoder(string data)
     {

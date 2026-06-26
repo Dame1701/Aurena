@@ -12,10 +12,10 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 using Serilog;
-using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Editors;
 
@@ -154,26 +154,22 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public event Func<string, Task>? ValidationFailedAsync;
 
     private static MediaPoolItem ToItem(MediaPool pool)
-    {
-        return new MediaPoolItem
+        => new()
         {
             Id = pool.Id,
             Name = pool.Name,
             RootPath = pool.RootPath,
             IsDefault = pool.IsDefault
         };
-    }
 
     private static MediaPool ToModel(MediaPoolItem item)
-    {
-        return new MediaPool
+        => new()
         {
             Id = item.Id,
             Name = item.Name,
             RootPath = item.RootPath,
             IsDefault = item.IsDefault
         };
-    }
 
     private async Task LoadPoolsAsync()
     {

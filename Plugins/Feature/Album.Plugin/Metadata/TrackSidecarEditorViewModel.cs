@@ -129,30 +129,20 @@ internal class TrackSidecarEditorViewModel : ReactiveObject
     }
 
     private static string FormatDuration(TimeSpan duration)
-    {
-        return duration.TotalHours >= 1
+        => duration.TotalHours >= 1
             ? duration.ToString(@"h\:mm\:ss")
             : duration.ToString(@"m\:ss");
-    }
 
     private static string FormatConfidence(double? confidence)
-    {
-        return confidence is null ? string.Empty : confidence.Value.ToString("P0");
-    }
+        => confidence is null ? string.Empty : confidence.Value.ToString("P0");
 
     private static string FormatTimestamp(DateTimeOffset? ts)
-    {
-        return ts is null or { Ticks: 0 } ? string.Empty : ts.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
-    }
+        => ts is null or { Ticks: 0 } ? string.Empty : ts.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
 
     private static string GenresToString(IEnumerable<string>? genres)
-    {
-        return genres is null ? string.Empty : string.Join(", ", genres);
-    }
+        => genres is null ? string.Empty : string.Join(", ", genres);
 
     private static List<string> ParseGenres(string value)
-    {
-        return value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
-    }
 }

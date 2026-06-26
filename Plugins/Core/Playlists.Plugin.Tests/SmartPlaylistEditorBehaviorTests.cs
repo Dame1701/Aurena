@@ -1,16 +1,16 @@
 using System.Reactive.Concurrency;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
-using Playlists.Plugin.AudioMuse;
-using Playlists.Plugin.Editor;
-using Playlists.Plugin.Events;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Services;
-using Playlists.Plugin.Shared;
-using Playlists.Plugin.SmartPlaylists;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Playlists.Plugin.AudioMuse;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Editor;
+using Playlists.Plugin.Events;
+using Playlists.Plugin.Services;
+using Playlists.Plugin.Shared;
+using Playlists.Plugin.SmartPlaylists;
 
 namespace Playlists.Plugin.Tests;
 
@@ -136,7 +136,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
             var source = Substitute.For<ITrackSource>();
             source.SourceId.Returns("album");
             source.ResolveAsync(Arg.Any<string>())
-                .Returns(ci => SharedTestData.Track(name: ci.Arg<string>(), sourceId: "album"));
+                .Returns(ci => SharedTestData.Track(ci.Arg<string>(), sourceId: "album"));
             return source;
         }
     }

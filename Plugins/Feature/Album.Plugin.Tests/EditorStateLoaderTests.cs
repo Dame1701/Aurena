@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Tracks;
 using Aurena.Core;
@@ -7,7 +6,6 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
-using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
 namespace Album.Plugin.Tests;
 
@@ -16,14 +14,12 @@ namespace Album.Plugin.Tests;
 // resolution; the sidecar reads themselves are covered through the save/coordinator tests.
 public sealed class EditorStateLoaderTests
 {
+    private readonly ITrackFingerprintCoordinator _fingerprint = Substitute.For<ITrackFingerprintCoordinator>();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly ISidecarService _sidecar = Substitute.For<ISidecarService>();
-    private readonly ITrackFingerprintCoordinator _fingerprint = Substitute.For<ITrackFingerprintCoordinator>();
 
     private EditorStateLoader CreateLoader()
-    {
-        return new EditorStateLoader(_mediaPool, _sidecar, _fingerprint);
-    }
+        => new(_mediaPool, _sidecar, _fingerprint);
 
     private static (AlbumEntity Album, TrackEditSession Session) AlbumWithFolder(string root, string directoryPath)
     {

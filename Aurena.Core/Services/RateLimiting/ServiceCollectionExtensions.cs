@@ -16,9 +16,7 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddRateLimiter(this IServiceCollection services, string key,
         TimeSpan minInterval)
-    {
-        return services.AddRateLimiter(new RateLimiterRegistration(key, minInterval));
-    }
+        => services.AddRateLimiter(new RateLimiterRegistration(key, minInterval));
 
     /// <inheritdoc cref="AddRateLimiter(IServiceCollection,string,TimeSpan)" />
     public static IServiceCollection AddRateLimiter(this IServiceCollection services,

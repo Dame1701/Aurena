@@ -2,8 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.Generic;
-
 namespace Kiosk.Plugin;
 
 // Fixed resolution tiers the kiosk exposes. Native = the display's preferred mode (always

@@ -8,7 +8,6 @@ using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Album.Plugin.Artwork;
 using Album.Plugin.Events;
-using Album.Plugin.MediaScan;
 using Album.Plugin.Search;
 using Album.Plugin.Tracks;
 using Aurena.Core;
@@ -23,12 +22,12 @@ using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
+using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 using Models = Album.Plugin.Data.Models;
-using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Album.Plugin.Albums;
 
@@ -221,9 +220,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     public string AlbumCountLabel => $"{AlbumCount} Album{(AlbumCount == 1 ? string.Empty : "s")}";
 
     public override bool OwnsCollection(TrackCollection collection)
-    {
-        return collection is Models.Album;
-    }
+        => collection is Models.Album;
 
     protected override async Task InitialiseAsync()
     {

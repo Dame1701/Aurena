@@ -14,7 +14,8 @@
         <StackPanel Spacing="10">
 
             <!--  URL  -->
-            <common:SettingRow Description="Address of your AudioMuse instance (e.g. http://localhost:8000)" Title="URL">
+            <common:SettingRow Description="Address of your AudioMuse instance (e.g. http://localhost:8000)"
+                               Title="URL">
                 <TextBox Text="{CompiledBinding AudioMuseUrl, Mode=TwoWay}" Width="200" />
             </common:SettingRow>
 
@@ -29,7 +30,8 @@
             </common:SettingRow>
 
             <!--  Ollama Server URL  -->
-            <common:SettingRow Description="Overrides AudioMuse's stored Ollama URL (e.g. http://ollama:11434)" Title="Ollama Server URL">
+            <common:SettingRow Description="Overrides AudioMuse's stored Ollama URL (e.g. http://ollama:11434)"
+                               Title="Ollama Server URL">
                 <TextBox Text="{CompiledBinding AudioMuseOllamaServerUrl, Mode=TwoWay}" Width="200" />
             </common:SettingRow>
 

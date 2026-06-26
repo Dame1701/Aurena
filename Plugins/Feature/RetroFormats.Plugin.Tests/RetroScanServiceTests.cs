@@ -23,10 +23,10 @@ namespace RetroFormats.Plugin.Tests;
 // pool directories (nothing to parse).
 public sealed class RetroScanServiceTests : IDisposable
 {
-    private readonly SqliteConnection _connection;
-    private readonly ServiceProvider _provider;
-    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly SyncBus _bus = new();
+    private readonly SqliteConnection _connection;
+    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly ServiceProvider _provider;
     private readonly List<string> _tempDirs = [];
 
     public RetroScanServiceTests()
@@ -48,16 +48,14 @@ public sealed class RetroScanServiceTests : IDisposable
         _connection.Dispose();
         foreach (var dir in _tempDirs.Where(Directory.Exists))
         {
-            Directory.Delete(dir, recursive: true);
+            Directory.Delete(dir, true);
         }
     }
 
     private RetroScanService CreateService()
-    {
-        return new RetroScanService(
+        => new(
             new RetroAgentRegistry(), _provider.GetRequiredService<IServiceScopeFactory>(),
             _mediaPool, _bus, NullLogger<RetroScanService>.Instance);
-    }
 
     private MediaPool PoolWithDirectory(string name = "Retro")
     {
@@ -68,10 +66,8 @@ public sealed class RetroScanServiceTests : IDisposable
     }
 
     private RetroContext NewContext()
-    {
-        return _provider.GetRequiredService<IServiceScopeFactory>().CreateScope()
+        => _provider.GetRequiredService<IServiceScopeFactory>().CreateScope()
             .ServiceProvider.GetRequiredService<RetroContext>();
-    }
 
     private static async Task<List<T>> CollectAsync<T>(IAsyncEnumerable<T> source)
     {
@@ -176,7 +172,7 @@ public sealed class RetroScanServiceTests : IDisposable
 
         // Act
         var loaded = await CreateService().LoadCollectionWithTracksAsync(
-            collection.Id, new Dictionary<MediaPoolId, MediaPool>(), minSubsongDurationSeconds: 30);
+            collection.Id, new Dictionary<MediaPoolId, MediaPool>(), 30);
 
         // Assert
         Assert.Equal(["Long", "Unknown"], loaded!.Tracks.Select(t => t.Name));
@@ -190,7 +186,7 @@ public sealed class RetroScanServiceTests : IDisposable
     private static async Task ReconcileAsync(RetroScanService service)
     {
         await using var session = await service.BeginScanAsync(
-            buildIndex: _ => Task.CompletedTask, onDisposed: () => { }, CancellationToken.None);
+            _ => Task.CompletedTask, () => { }, CancellationToken.None);
         await session.CompleteScanAsync(CancellationToken.None);
     }
 

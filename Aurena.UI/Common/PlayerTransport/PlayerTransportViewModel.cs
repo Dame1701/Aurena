@@ -23,6 +23,10 @@ namespace Aurena.UI.Common;
 
 public class PlayerTransportViewModel : ReactiveObject, IDisposable
 {
+
+    // A position report this far (in UI %) from the just-requested seek target, arriving inside the
+    // settle window, is a stale pre-seek leak rather than a confirmation — hold rather than jump to it.
+    private const float SeekStaleForwardThreshold = 5f;
     private readonly IAudioPlayService _audioPlayService;
     private readonly CompositeDisposable _busSubscriptions = new();
     private readonly IDispatcher _dispatcher;
@@ -32,7 +36,12 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     // This gives frame-rate independent, perfectly smooth playback progress with no lerp lag.
     private float _anchorPosition; // last confirmed position (0–100 in UI space)
     private DateTime _anchorTime; // when _anchorPosition was confirmed
-    private ShellMode? _shellMode; // null = standard player shell
+
+    // True from a seek until the first engine position event confirms it. While set, the bar
+    // holds at the seek target instead of extrapolating forward — engines that seek slowly
+    // (e.g. SID, which re-runs emulation up to the target) emit no position events during the
+    // calculation, so extrapolating would run the bar ahead and then snap it back on confirmation.
+    private bool _awaitingSeekConfirmation;
     private int _crossfadeDurationSeconds;
 
     // Crossfade settings — kept in sync via CrossfadeSettingsChangedEvent
@@ -47,23 +56,13 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private TrackId _currentTrackId;
     private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
     private IDisposable? _interpolationSubscription;
-    private DateTime _lastSeekTime = DateTime.MinValue;
-    private float _lastSeekUiPosition;
-    private bool _pauseSmoothUpdates;
-
-    // True from a seek until the first engine position event confirms it. While set, the bar
-    // holds at the seek target instead of extrapolating forward — engines that seek slowly
-    // (e.g. SID, which re-runs emulation up to the target) emit no position events during the
-    // calculation, so extrapolating would run the bar ahead and then snap it back on confirmation.
-    private bool _awaitingSeekConfirmation;
 
     // Mirrors the engine's IsSeeking, polled on the interpolation tick, to drive the "calculating"
     // animation on the transport. Only true for genuinely slow seeks, so instant seeks don't flash it.
-    private bool _isSeeking;
-
-    // A position report this far (in UI %) from the just-requested seek target, arriving inside the
-    // settle window, is a stale pre-seek leak rather than a confirmation — hold rather than jump to it.
-    private const float SeekStaleForwardThreshold = 5f;
+    private DateTime _lastSeekTime = DateTime.MinValue;
+    private float _lastSeekUiPosition;
+    private bool _pauseSmoothUpdates;
+    private ShellMode? _shellMode; // null = standard player shell
     private float _smoothPosition; // current displayed position (UI space)
 
     public PlayerTransportViewModel(
@@ -120,11 +119,11 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     public bool IsEnabled => _audioPlayService.State != PlayerState.NoMedia;
 
     /// <summary>True while the engine is running a slow seek calculation — drives the transport's seeking animation.</summary>
-    public bool IsSeeking => _isSeeking;
+    public bool IsSeeking { get; private set; }
 
     // Null when idle so no tooltip shows on hover; set only while seeking so hovering the bar
     // explains why it's paused.
-    public string? SeekTooltip => _isSeeking ? "Calculating seek position…" : null;
+    public string? SeekTooltip => IsSeeking ? "Calculating seek position…" : null;
 
     public string? AlbumTrackName { get; private set; }
 
@@ -572,12 +571,12 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private void UpdateSeekingState()
     {
         var seeking = _audioPlayService.IsSeeking;
-        if (seeking == _isSeeking)
+        if (seeking == IsSeeking)
         {
             return;
         }
 
-        _isSeeking = seeking;
+        IsSeeking = seeking;
         this.RaisePropertyChanged(nameof(IsSeeking));
         this.RaisePropertyChanged(nameof(SeekTooltip));
     }

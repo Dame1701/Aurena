@@ -15,8 +15,8 @@ using Aurena.UI;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
-using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Encoding;
 
@@ -124,9 +124,7 @@ internal class EncodingProfilesEditorViewModel : EditorViewModel
     public ICommand SuggestNameCommand { get; }
 
     public override Task InitialiseAsync()
-    {
-        return LoadProfilesAsync();
-    }
+        => LoadProfilesAsync();
 
     private async Task LoadProfilesAsync()
     {

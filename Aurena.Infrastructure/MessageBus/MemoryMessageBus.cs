@@ -32,25 +32,10 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
     }
 
     public IDisposable Subscribe<T>(Action<T> handler)
-    {
-        return Add(typeof(T), new Handler(handler));
-    }
+        => Add(typeof(T), new Handler(handler));
 
     public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
-    {
-        return Add(typeof(T), new Handler(handler));
-    }
-
-    private IDisposable Add(Type eventType, Handler handler)
-    {
-        var list = _handlers.GetOrAdd(eventType, _ => []);
-        lock (list)
-        {
-            list.Add(handler);
-        }
-
-        return new Subscription(list, handler);
-    }
+        => Add(typeof(T), new Handler(handler));
 
     public void Publish<T>(T domainEvent) where T : class
     {
@@ -103,6 +88,17 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
                 logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
             }
         }
+    }
+
+    private IDisposable Add(Type eventType, Handler handler)
+    {
+        var list = _handlers.GetOrAdd(eventType, _ => []);
+        lock (list)
+        {
+            list.Add(handler);
+        }
+
+        return new Subscription(list, handler);
     }
 
     // Snapshots the live handlers for an event type under the list lock, or returns false when the
@@ -201,14 +197,13 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
         // Compiled delegate: (instance, arg) => handler(arg) [or handler.Method(instance, arg)]
         // Compiled once at registration time — no reflection in the hot path.
         private readonly Func<object?, object?, Task> _invoke;
-        private readonly object? _target; // strongly held; null for static handlers
         private volatile bool _cancelled;
 
         public Handler(Delegate action)
         {
             var method = action.Method;
             IsStatic = method.IsStatic;
-            _target = IsStatic ? null : action.Target;
+            TargetInstance = IsStatic ? null : action.Target;
             IsAsync = method.ReturnType == typeof(Task);
             _invoke = Compile(method);
         }
@@ -221,7 +216,7 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
         public bool IsAsync { get; }
 
         // The subscriber instance, or null for static handlers. Held strongly for the handler's life.
-        public object? TargetInstance => _target;
+        public object? TargetInstance { get; }
 
         // Called by Subscription.Dispose so that any snapshot already in-flight skips this handler.
         public void Cancel()
@@ -230,9 +225,7 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
         }
 
         public Task InvokeAsync(object? parameter)
-        {
-            return _cancelled ? Task.CompletedTask : _invoke(_target, parameter);
-        }
+            => _cancelled ? Task.CompletedTask : _invoke(TargetInstance, parameter);
 
         // Runs a sync handler to completion on the calling thread. The compiled delegate executes
         // the handler body and returns a completed Task, so there is nothing to await.
@@ -240,7 +233,7 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
         {
             if (!_cancelled)
             {
-                _invoke(_target, parameter);
+                _invoke(TargetInstance, parameter);
             }
         }
 

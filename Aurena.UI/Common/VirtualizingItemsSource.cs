@@ -29,10 +29,10 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
 
     private readonly Dictionary<TKey, CacheEntry> _cache = new();
     private readonly Func<TModel, TViewModel> _factory;
-    private readonly Func<TModel, TKey> _keySelector;
-    private readonly Action<TViewModel, TModel>? _updateModel;
     private readonly Dictionary<TKey, int> _indexByKey = new();
+    private readonly Func<TModel, TKey> _keySelector;
     private readonly List<TModel> _order = [];
+    private readonly Action<TViewModel, TModel>? _updateModel;
 
     // Reverse lookup so IndexOf(viewModel) can resolve a realized VM back to its key without the
     // caller having to supply a VM->key selector (the model->key selector covers everything else).
@@ -65,17 +65,13 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
     }
 
     public int IndexOf(object? value)
-    {
-        return value is TViewModel vm && _viewModelKeys.TryGetValue(vm, out var key)
-               && _indexByKey.TryGetValue(key, out var index)
+        => value is TViewModel vm && _viewModelKeys.TryGetValue(vm, out var key)
+                                  && _indexByKey.TryGetValue(key, out var index)
             ? index
             : -1;
-    }
 
     public bool Contains(object? value)
-    {
-        return IndexOf(value) >= 0;
-    }
+        => IndexOf(value) >= 0;
 
     public IEnumerator GetEnumerator()
     {
@@ -97,9 +93,7 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
 
     // Mutating IList surface is unused: the collection is driven through the typed methods below.
     public int Add(object? value)
-    {
-        throw new NotSupportedException();
-    }
+        => throw new NotSupportedException();
 
     public void Insert(int index, object? value)
     {
@@ -248,9 +242,7 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
     }
 
     public TViewModel? TryGetCachedViewModel(TKey key)
-    {
-        return _cache.TryGetValue(key, out var entry) ? entry.ViewModel : null;
-    }
+        => _cache.TryGetValue(key, out var entry) ? entry.ViewModel : null;
 
     private TViewModel GetOrCreate(TModel model)
     {

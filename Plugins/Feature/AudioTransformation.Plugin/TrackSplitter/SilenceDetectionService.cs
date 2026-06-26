@@ -237,15 +237,11 @@ internal class SilenceDetectionService
     // ─── Shared pipeline helpers ──────────────────────────────────────────────
 
     private static Pipeline BuildParsedPipeline(string description)
-    {
-        return Parse.Launch(description) as Pipeline
-               ?? throw new InvalidOperationException($"Failed to build pipeline: {description}");
-    }
+        => Parse.Launch(description) as Pipeline
+           ?? throw new InvalidOperationException($"Failed to build pipeline: {description}");
 
     private static string QuotePath(string path)
-    {
-        return $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
-    }
+        => $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
 
     private static async Task RunToEosAsync(
         Pipeline pipeline,

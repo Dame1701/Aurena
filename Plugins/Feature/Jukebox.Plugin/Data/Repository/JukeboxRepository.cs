@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Jukebox.Plugin.Jukebox;
 using Jukebox.Plugin.Data.Models;
+using Jukebox.Plugin.Jukebox;
 using Microsoft.EntityFrameworkCore;
 
 namespace Jukebox.Plugin.Data.Repository;
@@ -75,15 +75,12 @@ internal sealed class JukeboxRepository(JukeboxContext context) : IJukeboxReposi
     }
 
     private static JukeboxEntry ToEntry(JukeboxQueueEntry e)
-    {
-        return new JukeboxEntry(
+        => new(
             e.Id, e.UserId, e.Username, e.CollectionId, e.TrackIndex,
             e.TrackTitle, e.Artist, e.CollectionName, e.DurationSeconds, e.AddedAt);
-    }
 
     private static JukeboxQueueEntry ToRow(JukeboxEntry e, int position)
-    {
-        return new JukeboxQueueEntry
+        => new()
         {
             Id = e.EntryId,
             UserId = e.UserId,
@@ -97,5 +94,4 @@ internal sealed class JukeboxRepository(JukeboxContext context) : IJukeboxReposi
             AddedAt = e.AddedAt,
             Position = position
         };
-    }
 }

@@ -16,8 +16,7 @@ internal class AlbumSidecar
     public List<string> Genres { get; set; } = [];
 
     public AlbumSidecar Clone()
-    {
-        return new AlbumSidecar
+        => new()
         {
             MbReleaseGroupId = MbReleaseGroupId,
             MbReleaseId = MbReleaseId,
@@ -28,5 +27,4 @@ internal class AlbumSidecar
             TotalTracks = TotalTracks,
             Genres = [..Genres]
         };
-    }
 }

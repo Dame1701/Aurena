@@ -38,9 +38,7 @@ public sealed class EncodingProfileServiceTests : IDisposable
     }
 
     private EncodingProfileService CreateService()
-    {
-        return new EncodingProfileService(_provider.GetRequiredService<IServiceScopeFactory>());
-    }
+        => new(_provider.GetRequiredService<IServiceScopeFactory>());
 
     [Fact]
     public async Task Add_PersistsAndReturnsMappedItemWithId()

@@ -27,9 +27,7 @@ public sealed class SilenceAnalyzerTests
     }
 
     private static SilenceAnalyzer Analyzer(double thresholdDb = -40, double minSilenceMs = 200)
-    {
-        return new SilenceAnalyzer(Rate, thresholdDb, TimeSpan.FromMilliseconds(minSilenceMs));
-    }
+        => new(Rate, thresholdDb, TimeSpan.FromMilliseconds(minSilenceMs));
 
     // ── Split-point detection ────────────────────────────────────────────────────
 

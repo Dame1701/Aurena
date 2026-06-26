@@ -65,7 +65,8 @@
                             Grid.Row="1"
                             Margin="0,0,0,8" />
                         <ScrollViewer Grid.Row="2" x:Name="PART_ResultsScroller">
-                            <ItemsRepeater ItemTemplate="{TemplateBinding ItemTemplate}" ItemsSource="{TemplateBinding ResultsSource}">
+                            <ItemsRepeater ItemTemplate="{TemplateBinding ItemTemplate}"
+                                           ItemsSource="{TemplateBinding ResultsSource}">
                                 <ItemsRepeater.Layout>
                                     <StackLayout Spacing="0" />
                                 </ItemsRepeater.Layout>

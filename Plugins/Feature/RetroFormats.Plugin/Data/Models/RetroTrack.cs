@@ -26,6 +26,14 @@ internal sealed class RetroTrack : ITrack, IRatableTrack
     public DateTime DateAdded { get; set; }
     public string? CustomName { get; set; }
 
+    // The file name (no extension) with HVSC-style underscores shown as spaces. This is the meaningful,
+    // searchable label for a subsong — SID subsongs themselves are unnamed, so the file name is the name
+    // users actually see (the accent-coloured group header) and search for. Not mapped (get-only).
+    public string DisplayFileName => Path.GetFileNameWithoutExtension(FilePath).Replace('_', ' ');
+
+    // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
+    public int Rating { get; set; }
+
     public TrackId Id { get; init; }
     public string SourceId => "retro";
     public string Name { get; set; } = "Unknown";
@@ -34,12 +42,4 @@ internal sealed class RetroTrack : ITrack, IRatableTrack
     public TimeSpan Duration { get; set; }
     public string FilePath { get; set; } = string.Empty;
     public int SubsongIndex { get; set; }
-
-    // The file name (no extension) with HVSC-style underscores shown as spaces. This is the meaningful,
-    // searchable label for a subsong — SID subsongs themselves are unnamed, so the file name is the name
-    // users actually see (the accent-coloured group header) and search for. Not mapped (get-only).
-    public string DisplayFileName => Path.GetFileNameWithoutExtension(FilePath).Replace('_', ' ');
-
-    // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
-    public int Rating { get; set; }
 }

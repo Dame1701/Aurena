@@ -65,22 +65,14 @@ public sealed class TrackPropertyCatalog : ITrackPropertyCatalog
     public IReadOnlyList<PropertyDescriptor> Properties { get; }
 
     public PropertyDescriptor Get(TrackProperty property)
-    {
-        return _byProperty[property];
-    }
+        => _byProperty[property];
 
     private static PropertyDescriptor Text(TrackProperty p, string name, ValueEditorKind editor)
-    {
-        return new PropertyDescriptor(p, name, PropertyDataType.String, StringFilters, editor);
-    }
+        => new(p, name, PropertyDataType.String, StringFilters, editor);
 
     private static PropertyDescriptor Numeric(TrackProperty p, string name, ValueEditorKind editor)
-    {
-        return new PropertyDescriptor(p, name, PropertyDataType.Numeric, NumericFilters, editor);
-    }
+        => new(p, name, PropertyDataType.Numeric, NumericFilters, editor);
 
     private static PropertyDescriptor Date(TrackProperty p, string name)
-    {
-        return new PropertyDescriptor(p, name, PropertyDataType.Date, DateFilters, ValueEditorKind.RelativeDate);
-    }
+        => new(p, name, PropertyDataType.Date, DateFilters, ValueEditorKind.RelativeDate);
 }

@@ -58,10 +58,12 @@
             RowDefinitions="Auto, *, Auto, Auto">
             <common:CollectionHeader Grid.Row="0">
                 <common:CollectionHeader.Artwork>
-                    <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel.AlbumIdAndService}" Stretch="UniformToFill" />
+                    <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel.AlbumIdAndService}"
+                                         Stretch="UniformToFill" />
                 </common:CollectionHeader.Artwork>
                 <common:CollectionHeader.Overlay>
-                    <albums:AlbumContextMenuButton DataContext="{CompiledBinding CurrentAlbumViewModel}" x:Name="ContextMenuButton" />
+                    <albums:AlbumContextMenuButton DataContext="{CompiledBinding CurrentAlbumViewModel}"
+                                                   x:Name="ContextMenuButton" />
                 </common:CollectionHeader.Overlay>
                 <common:CollectionHeader.Details>
                     <Panel>
@@ -79,7 +81,8 @@
                                 <ToolTip.Tip>
                                     <StackPanel>
                                         <TextBlock FontWeight="Bold" Text="Album Metadata" />
-                                        <TextBlock Text="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)" />
+                                        <TextBlock
+                                            Text="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)" />
                                     </StackPanel>
                                 </ToolTip.Tip>
                                 <Panel>
@@ -101,7 +104,8 @@
                                 <ToolTip.Tip>
                                     <StackPanel>
                                         <TextBlock FontWeight="Bold" Text="Sync Folder Name" />
-                                        <TextBlock Text="Rename disk album and artist folder to match the current album and artist name. Applied on next save." />
+                                        <TextBlock
+                                            Text="Rename disk album and artist folder to match the current album and artist name. Applied on next save." />
                                     </StackPanel>
                                 </ToolTip.Tip>
                                 <common:AppIcon
@@ -390,8 +394,10 @@
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Write Tags from Sidecars" />
-                                <TextBlock IsVisible="{CompiledBinding !Editor.EditSession.HasPendingSidecarChanges}" Text="Overwrite file tags with the current sidecar metadata" />
-                                <TextBlock IsVisible="{CompiledBinding Editor.EditSession.HasPendingSidecarChanges}" Text="Review and save pending sidecar changes before writing tags" />
+                                <TextBlock IsVisible="{CompiledBinding !Editor.EditSession.HasPendingSidecarChanges}"
+                                           Text="Overwrite file tags with the current sidecar metadata" />
+                                <TextBlock IsVisible="{CompiledBinding Editor.EditSession.HasPendingSidecarChanges}"
+                                           Text="Review and save pending sidecar changes before writing tags" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
@@ -408,8 +414,10 @@
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Sync Filenames" />
-                                <TextBlock IsVisible="{CompiledBinding !Editor.EditSession.HasUnsavedChanges}" Text="Rename track files to match their index and name (e.g. 01 - Track Name.flac)" />
-                                <TextBlock IsVisible="{CompiledBinding Editor.EditSession.HasUnsavedChanges}" Text="Save pending changes before syncing filenames" />
+                                <TextBlock IsVisible="{CompiledBinding !Editor.EditSession.HasUnsavedChanges}"
+                                           Text="Rename track files to match their index and name (e.g. 01 - Track Name.flac)" />
+                                <TextBlock IsVisible="{CompiledBinding Editor.EditSession.HasUnsavedChanges}"
+                                           Text="Save pending changes before syncing filenames" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
@@ -458,7 +466,8 @@
         </Grid>
 
         <!--  Track sidecar editor overlay  -->
-        <ContentControl Content="{CompiledBinding Editor.ActiveTrackSidecarEditor}" IsVisible="{CompiledBinding Editor.ActiveTrackSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl Content="{CompiledBinding Editor.ActiveTrackSidecarEditor}"
+                        IsVisible="{CompiledBinding Editor.ActiveTrackSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ContentControl.DataTemplates>
                 <DataTemplate DataType="metadata:TrackSidecarEditorViewModel">
                     <metadata:TrackSidecarEditorView />
@@ -467,7 +476,8 @@
         </ContentControl>
 
         <!--  Album sidecar editor overlay  -->
-        <ContentControl Content="{CompiledBinding Editor.ActiveAlbumSidecarEditor}" IsVisible="{CompiledBinding Editor.ActiveAlbumSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl Content="{CompiledBinding Editor.ActiveAlbumSidecarEditor}"
+                        IsVisible="{CompiledBinding Editor.ActiveAlbumSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ContentControl.DataTemplates>
                 <DataTemplate DataType="metadata:AlbumSidecarEditorViewModel">
                     <metadata:AlbumSidecarEditorView />

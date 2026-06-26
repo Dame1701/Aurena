@@ -7,9 +7,10 @@ public sealed class SmartPlaylistValidatorTests
     private readonly SmartPlaylistValidator _validator = new(new TrackPropertyCatalog());
 
     private static SmartPlaylistDefinition One(Rule rule)
-    {
-        return new SmartPlaylistDefinition(new RuleGroup(LogicalOperator.And, [rule]), [], null);
-    }
+        => new(new RuleGroup(LogicalOperator.And, [
+            rule
+        ]), [
+        ], null);
 
     [Fact]
     public void Valid_rule_passes()

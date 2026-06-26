@@ -3,14 +3,14 @@
 // --------------------------------------------------------------
 
 using Aurena.Core;
-using Subsonic.Plugin.Events;
-using Aurena.Core.MessageBus;
 using Aurena.Core.MediaLibrary;
+using Aurena.Core.MessageBus;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Subsonic.Plugin.Events;
 
 namespace Subsonic.Plugin;
 

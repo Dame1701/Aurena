@@ -31,9 +31,7 @@ public sealed class MediaPoolRepositoryTests : IDisposable
     }
 
     private AurenaContext NewContext()
-    {
-        return new AurenaContext(_options);
-    }
+        => new(_options);
 
     private async Task<MediaPool> SeedAsync(string name, string root, bool isDefault = false)
     {

@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Aurena.Core;
 using Aurena.Core.Models;

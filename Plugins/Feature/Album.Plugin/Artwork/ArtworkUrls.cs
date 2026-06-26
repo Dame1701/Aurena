@@ -7,10 +7,7 @@ namespace Album.Plugin.Artwork;
 internal static class ArtworkUrls
 {
     public static string GetItunesUrl(string albumName, int maxResults)
-    {
-        return
-            $"https://itunes.apple.com/search?term={Uri.EscapeDataString(albumName)}&entity=album&limit={maxResults}";
-    }
+        => $"https://itunes.apple.com/search?term={Uri.EscapeDataString(albumName)}&entity=album&limit={maxResults}";
 
     public static string GetMusicBrainzUrl(string albumName, string artist, int maxResults)
     {
@@ -19,14 +16,10 @@ internal static class ArtworkUrls
     }
 
     public static string GetCoverArtArchiveUrl(string mbid)
-    {
-        return $"https://coverartarchive.org/release/{mbid}/front";
-    }
+        => $"https://coverartarchive.org/release/{mbid}/front";
 
     public static string GetCoverArtArchiveByReleaseGroupUrl(string mbReleaseGroupId)
-    {
-        return $"https://coverartarchive.org/release-group/{mbReleaseGroupId}/front";
-    }
+        => $"https://coverartarchive.org/release-group/{mbReleaseGroupId}/front";
 
     public static string GetDeezerUrl(string albumName, string artist, int maxResults)
     {

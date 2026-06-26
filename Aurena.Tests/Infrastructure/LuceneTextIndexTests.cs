@@ -9,10 +9,10 @@ public sealed class LuceneTextIndexTests : IDisposable
 {
     private const string IdField = "Id";
 
+    private readonly LuceneTextIndex _index;
+
     private readonly string _indexRoot =
         Path.Combine(Path.GetTempPath(), $"AurenaLuceneTest_{Guid.NewGuid():N}");
-
-    private readonly LuceneTextIndex _index;
 
     public LuceneTextIndexTests()
     {
@@ -30,7 +30,7 @@ public sealed class LuceneTextIndexTests : IDisposable
 
     private void Upsert(string id, string name)
     {
-        _index.Upsert(IdField, id, [new LuceneField("Name", name, Tokenized: true)]);
+        _index.Upsert(IdField, id, [new LuceneField("Name", name, true)]);
         _index.Commit();
     }
 
@@ -80,8 +80,10 @@ public sealed class LuceneTextIndexTests : IDisposable
     public void Search_MatchesAcrossMultipleFields()
     {
         _index.Upsert(IdField, "1",
-            [new LuceneField("Name", "Some Record", Tokenized: true),
-             new LuceneField("Artist", "Fleetwood Mac", Tokenized: true)]);
+        [
+            new LuceneField("Name", "Some Record", true),
+            new LuceneField("Artist", "Fleetwood Mac", true)
+        ]);
         _index.Commit();
 
         Assert.Contains("1", _index.Search("Fleetwood", ["Name", "Artist"]).Select(d => d[IdField]));
@@ -110,12 +112,12 @@ public sealed class LuceneTextIndexTests : IDisposable
     {
         for (var i = 0; i < 10; i++)
         {
-            _index.Upsert(IdField, i.ToString(), [new LuceneField("Name", "Common", Tokenized: true)]);
+            _index.Upsert(IdField, i.ToString(), [new LuceneField("Name", "Common", true)]);
         }
 
         _index.Commit();
 
-        Assert.Equal(3, _index.Search("Common", ["Name"], max: 3).Count);
+        Assert.Equal(3, _index.Search("Common", ["Name"], 3).Count);
     }
 
     [Fact]

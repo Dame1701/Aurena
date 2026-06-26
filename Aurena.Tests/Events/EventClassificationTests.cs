@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Reflection;
-using Aurena.Testing;
 
 namespace Aurena.Tests.Events;
 

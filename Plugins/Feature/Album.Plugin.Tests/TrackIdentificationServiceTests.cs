@@ -59,11 +59,9 @@ public sealed class TrackIdentificationServiceTests : IDisposable
     }
 
     private TrackIdentificationService CreateService()
-    {
-        return new TrackIdentificationService(
+        => new(
             _metadata, _sidecar, _provider.GetRequiredService<IServiceScopeFactory>(),
             _bus, _settings, NullLogger<TrackIdentificationService>.Instance);
-    }
 
     // Per-file identification is exercised through the public IdentifyTracksAsync surface — for a
     // single path it runs the same pipeline and reports the one result via the callback.
@@ -82,9 +80,9 @@ public sealed class TrackIdentificationServiceTests : IDisposable
     }
 
     private static MusicBrainzRecording Recording(string mbId, double confidence)
-    {
-        return new MusicBrainzRecording(mbId, "Title", "Artist", "Album", 2000, 1, confidence, [], []);
-    }
+        => new(mbId, "Title", "Artist", "Album", 2000, 1, confidence, [
+        ], [
+        ]);
 
     // ── Existing-sidecar reuse ───────────────────────────────────────────────────
 
@@ -177,22 +175,16 @@ public sealed class TrackIdentificationServiceTests : IDisposable
 
     [Fact]
     public Task IdentifyFile_FpcalcUnavailable_MapsToFailed()
-    {
-        return AssertFingerprintFailureMaps(IdentificationStatus.FpcalcUnavailable, FileScanStatus.Failed, "fpcalc");
-    }
+        => AssertFingerprintFailureMaps(IdentificationStatus.FpcalcUnavailable, FileScanStatus.Failed, "fpcalc");
 
     [Fact]
     public Task IdentifyFile_FingerprintFailed_MapsToFailed()
-    {
-        return AssertFingerprintFailureMaps(IdentificationStatus.FingerprintFailed, FileScanStatus.Failed,
+        => AssertFingerprintFailureMaps(IdentificationStatus.FingerprintFailed, FileScanStatus.Failed,
             "Fingerprinting failed");
-    }
 
     [Fact]
     public Task IdentifyFile_NoMatch_MapsToNoMatch()
-    {
-        return AssertFingerprintFailureMaps(IdentificationStatus.NoMatch, FileScanStatus.NoMatch, "No match");
-    }
+        => AssertFingerprintFailureMaps(IdentificationStatus.NoMatch, FileScanStatus.NoMatch, "No match");
 
     // The status enums are internal; a private helper keeps them out of the public [Fact] signatures
     // (xUnit requires public test methods, which can't take less-accessible parameter types).

@@ -126,9 +126,7 @@ internal class AlbumGridItemViewModel : ReactiveObject
     }
 
     public string? GetMediaPoolRoot()
-    {
-        return _mediaPoolService.GetById(Album.MediaPoolId)?.RootPath;
-    }
+        => _mediaPoolService.GetById(Album.MediaPoolId)?.RootPath;
 
     public async Task ApplyImportedArtworkAsync(string sourcePath)
     {
@@ -191,7 +189,5 @@ internal class AlbumGridItemViewModel : ReactiveObject
     }
 
     private Models.AlbumContextInfo ToContextInfo()
-    {
-        return new Models.AlbumContextInfo(Album.Id, Album.Name, Album.Artist, Album.DirectoryPath, Album.MediaPoolId);
-    }
+        => new(Album.Id, Album.Name, Album.Artist, Album.DirectoryPath, Album.MediaPoolId);
 }

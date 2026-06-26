@@ -6,7 +6,6 @@ using System.Xml.Linq;
 using Aurena.Core;
 using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Data.Models;
-
 using Podcast.Plugin.Shared;
 
 namespace Podcast.Plugin.Feeds;
@@ -110,9 +109,7 @@ internal sealed class RssPodcastFeedReader : IPodcastFeedReader
     }
 
     private static DateTimeOffset? ParseDate(string? raw)
-    {
-        return DateTimeOffset.TryParse(raw, out var value) ? value : null;
-    }
+        => DateTimeOffset.TryParse(raw, out var value) ? value : null;
 
     private static TimeSpan ParseDuration(string? raw)
     {

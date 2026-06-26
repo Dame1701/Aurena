@@ -13,8 +13,8 @@ internal static class NostalgicPlayerBootstrap
     private static IAgentWorkerFactory? _agentWorkerFactory;
 
     /// <summary>
-    /// The factory NostalgicPlayer agents use to create their workers. Available
-    /// once <see cref="Initialize"/> has run.
+    ///     The factory NostalgicPlayer agents use to create their workers. Available
+    ///     once <see cref="Initialize" /> has run.
     /// </summary>
     internal static IAgentWorkerFactory AgentWorkerFactory =>
         _agentWorkerFactory ?? throw new InvalidOperationException(

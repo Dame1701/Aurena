@@ -2,8 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.Generic;
-
 namespace Kiosk.Plugin;
 
 // In-memory stand-in for KscreenDisplayService used under --testmode, so the resolution panel can be

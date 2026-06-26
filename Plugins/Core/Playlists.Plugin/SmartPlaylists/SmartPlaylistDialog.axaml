@@ -144,7 +144,8 @@
                                             Value="{CompiledBinding RelativeAmount,
                                                                     Mode=TwoWay}"
                                             Width="100" />
-                                        <ComboBox ItemsSource="{CompiledBinding Units}" SelectedItem="{CompiledBinding SelectedUnit, Mode=TwoWay}" />
+                                        <ComboBox ItemsSource="{CompiledBinding Units}"
+                                                  SelectedItem="{CompiledBinding SelectedUnit, Mode=TwoWay}" />
                                     </StackPanel>
                                 </Panel>
 

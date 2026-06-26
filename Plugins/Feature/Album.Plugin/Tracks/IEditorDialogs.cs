@@ -26,18 +26,12 @@ internal interface IEditorDialogs
 internal sealed class EditorDialogs : IEditorDialogs
 {
     public Task<bool> ConfirmAsync(string title, string message, string confirmText)
-    {
-        return ConfirmDialog.ShowAsync(title, message, confirmText);
-    }
+        => ConfirmDialog.ShowAsync(title, message, confirmText);
 
     public Task RunSaveAsync(bool includesFolderMove, Func<ISaveAlbumProgressReporter, Task> work)
-    {
-        return SaveAlbumProgressDialog.ShowAsync(includesFolderMove, work);
-    }
+        => SaveAlbumProgressDialog.ShowAsync(includesFolderMove, work);
 
     public Task RunWriteTagsAsync(
         int total, Func<IProgress<(int Current, string TrackName)>, CancellationToken, Task> work)
-    {
-        return WriteTagsProgressDialog.ShowAsync(total, work);
-    }
+        => WriteTagsProgressDialog.ShowAsync(total, work);
 }

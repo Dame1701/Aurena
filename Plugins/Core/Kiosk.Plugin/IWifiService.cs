@@ -2,10 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace Kiosk.Plugin;
 
 // A Wi-Fi network visible to the kiosk. Signal is 0-100; Secured = needs a password; IsActive = the

@@ -96,14 +96,10 @@ internal sealed class TrackIdentificationService(
 
     public Task<string> GetFirstReleaseDateAsync(
         string releaseGroupId, string releaseId, CancellationToken ct = default)
-    {
-        return metadataManagementService.GetFirstReleaseDateAsync(releaseGroupId, releaseId, ct);
-    }
+        => metadataManagementService.GetFirstReleaseDateAsync(releaseGroupId, releaseId, ct);
 
     public IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId)
-    {
-        return metadataManagementService.GetCachedReleaseGroupGenres(releaseGroupId);
-    }
+        => metadataManagementService.GetCachedReleaseGroupGenres(releaseGroupId);
 
     public Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber,
         string? mbRecordingId, CancellationToken ct = default)
@@ -365,8 +361,6 @@ internal sealed class TrackIdentificationService(
     }
 
     private static bool HasSufficientTags(TrackTags tags)
-    {
-        return !string.IsNullOrEmpty(tags.MbRecordingId) ||
-               (!string.IsNullOrWhiteSpace(tags.Title) && !string.IsNullOrWhiteSpace(tags.Artist));
-    }
+        => !string.IsNullOrEmpty(tags.MbRecordingId) ||
+           !string.IsNullOrWhiteSpace(tags.Title) && !string.IsNullOrWhiteSpace(tags.Artist);
 }

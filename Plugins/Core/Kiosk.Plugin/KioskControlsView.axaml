@@ -406,7 +406,8 @@
                                 <ItemsControl ItemsSource="{CompiledBinding Wifi.Networks}">
                                     <ItemsControl.Styles>
                                         <Style Selector="TextBlock.ssid">
-                                            <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource AurenaMutedForegroundBrush}" />
                                         </Style>
                                         <Style Selector="TextBlock.ssid.connected">
                                             <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
@@ -518,7 +519,8 @@
                                 PasswordChar="●"
                                 PlaceholderText="Password"
                                 Text="{CompiledBinding Wifi.Password}" />
-                            <CheckBox Content="Show password" IsChecked="{CompiledBinding #WifiPasswordBox.RevealPassword}" />
+                            <CheckBox Content="Show password"
+                                      IsChecked="{CompiledBinding #WifiPasswordBox.RevealPassword}" />
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                                 <Button
                                     Command="{CompiledBinding Wifi.CancelConnectCommand}"
@@ -559,7 +561,9 @@
                         FontSize="16"
                         FontWeight="Bold"
                         Text="Change resolution?" />
-                    <TextBlock Text="{CompiledBinding PendingResolutionLabel, StringFormat='Switching to {0} restarts Aurena. Playback will stop and the screen will briefly go black.'}" TextWrapping="Wrap" />
+                    <TextBlock
+                        Text="{CompiledBinding PendingResolutionLabel, StringFormat='Switching to {0} restarts Aurena. Playback will stop and the screen will briefly go black.'}"
+                        TextWrapping="Wrap" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                         <Button
                             Command="{CompiledBinding CancelRestartCommand}"

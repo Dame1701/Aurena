@@ -28,7 +28,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" />
+        <PackageReference Include="Avalonia"/>
     </ItemGroup>
 
     <PropertyGroup>
@@ -36,13 +36,13 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Include="$(_Upstream)\IconPacks.Avalonia.Core\PackIconDataFactory.cs" Link="Core\PackIconDataFactory.cs" />
-        <Compile Include="$(_Upstream)\IconPacks.Avalonia.Core\IconJsonContext.cs" Link="Core\IconJsonContext.cs" />
-        <Compile Include="$(_Upstream)\IconPacks.Avalonia.PhosphorIcons\PackIconPhosphorIconsKind.cs" Link="PackIconPhosphorIconsKind.cs" />
+        <Compile Include="$(_Upstream)\IconPacks.Avalonia.Core\PackIconDataFactory.cs" Link="Core\PackIconDataFactory.cs"/>
+        <Compile Include="$(_Upstream)\IconPacks.Avalonia.Core\IconJsonContext.cs" Link="Core\IconJsonContext.cs"/>
+        <Compile Include="$(_Upstream)\IconPacks.Avalonia.PhosphorIcons\PackIconPhosphorIconsKind.cs" Link="PackIconPhosphorIconsKind.cs"/>
     </ItemGroup>
 
     <ItemGroup>
-        <AvaloniaResource Include="$(_Upstream)\IconPacks.Avalonia.PhosphorIcons\Resources\Icons.json" Link="Resources\Icons.json" />
+        <AvaloniaResource Include="$(_Upstream)\IconPacks.Avalonia.PhosphorIcons\Resources\Icons.json" Link="Resources\Icons.json"/>
     </ItemGroup>
 
 </Project>

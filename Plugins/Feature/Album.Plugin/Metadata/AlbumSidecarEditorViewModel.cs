@@ -109,13 +109,9 @@ internal class AlbumSidecarEditorViewModel : ReactiveObject
     }
 
     private static string GenresToString(IEnumerable<string>? genres)
-    {
-        return genres is null ? string.Empty : string.Join(", ", genres);
-    }
+        => genres is null ? string.Empty : string.Join(", ", genres);
 
     private static List<string> ParseGenres(string value)
-    {
-        return value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
-    }
 }

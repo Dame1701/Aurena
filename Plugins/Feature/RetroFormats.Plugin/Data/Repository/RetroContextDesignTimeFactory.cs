@@ -9,7 +9,5 @@ namespace RetroFormats.Plugin.Data.Repository;
 internal class RetroContextDesignTimeFactory : IDesignTimeDbContextFactory<RetroContext>
 {
     public RetroContext CreateDbContext(string[] args)
-    {
-        return new RetroContext();
-    }
+        => new();
 }

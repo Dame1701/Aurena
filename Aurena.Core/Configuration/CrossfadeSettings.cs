@@ -33,9 +33,7 @@ public class CrossfadeSettings
     ///     never fired, leaving it stuck at 100% until the track's real end.
     /// </summary>
     public bool WillCrossfade(TimeSpan trackDuration)
-    {
-        return WillCrossfade(Enabled, DurationSeconds, trackDuration);
-    }
+        => WillCrossfade(Enabled, DurationSeconds, trackDuration);
 
     /// <inheritdoc cref="WillCrossfade(TimeSpan)" />
     public static bool WillCrossfade(bool enabled, int durationSeconds, TimeSpan trackDuration)

@@ -104,7 +104,5 @@ public sealed class SearchIndexResumeTests : IDisposable
     }
 
     private static AlbumEntity MakeAlbum(string name)
-    {
-        return new AlbumEntity(name, "Artist", 2020);
-    }
+        => new(name, "Artist", 2020);
 }

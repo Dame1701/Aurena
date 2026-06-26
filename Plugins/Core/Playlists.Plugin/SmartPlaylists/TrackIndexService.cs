@@ -5,10 +5,10 @@
 using Aurena.Core;
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Data.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Data.Repository;
 
 namespace Playlists.Plugin.SmartPlaylists;
 
@@ -151,8 +151,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
     }
 
     private static TrackIndexEntity ToEntity(TrackFacets facet, int rating)
-    {
-        return new TrackIndexEntity
+        => new()
         {
             SourceId = facet.SourceId,
             TrackId = facet.TrackId,
@@ -165,5 +164,4 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
             TrackType = facet.TrackType,
             Rating = rating
         };
-    }
 }

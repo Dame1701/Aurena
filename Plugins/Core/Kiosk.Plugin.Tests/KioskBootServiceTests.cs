@@ -13,15 +13,13 @@ public class KioskBootServiceTests
 {
     private static KioskBootService Create(
         SyncBus bus, IDisplayService display, IAudioOutputService audio, bool isKiosk)
-    {
-        return new KioskBootService(
-            new AppEnvironment(isKiosk, isTestMode: false),
+        => new(
+            new AppEnvironment(isKiosk, false),
             display,
             audio,
             bus,
             Substitute.For<IMediaPlayerEngine>(),
             NullLogger<KioskBootService>.Instance);
-    }
 
     private static IAudioOutputService AudioServiceWithDefault(string sinkId)
     {
@@ -37,7 +35,7 @@ public class KioskBootServiceTests
     {
         var bus = new SyncBus();
         var display = Substitute.For<IDisplayService>();
-        var service = Create(bus, display, AudioServiceWithDefault("sink.hdmi"), isKiosk: true);
+        var service = Create(bus, display, AudioServiceWithDefault("sink.hdmi"), true);
 
         await service.StartAsync(CancellationToken.None);
 
@@ -50,7 +48,7 @@ public class KioskBootServiceTests
     {
         var bus = new SyncBus();
         var display = Substitute.For<IDisplayService>();
-        var service = Create(bus, display, AudioServiceWithDefault("sink.hdmi"), isKiosk: false);
+        var service = Create(bus, display, AudioServiceWithDefault("sink.hdmi"), false);
 
         await service.StartAsync(CancellationToken.None);
 

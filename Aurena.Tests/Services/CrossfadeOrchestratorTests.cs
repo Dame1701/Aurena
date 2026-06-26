@@ -16,15 +16,16 @@ namespace Aurena.Tests.Services;
 // Timer, so these tests assert only the synchronous effects and the instant (fade == 0) path.
 public class CrossfadeOrchestratorTests
 {
+
+    private const int ThreadCount = 8;
+    private const int IterationsPerThread = 500;
     private readonly IPcmBridge _bridge = Substitute.For<IPcmBridge>();
     private readonly IMemoryMessageBus _bus = Substitute.For<IMemoryMessageBus>();
     private readonly IMediaPlayerEngine _current = Substitute.For<IMediaPlayerEngine>();
     private readonly IMediaPlayerEngine _next = Substitute.For<IMediaPlayerEngine>();
 
     private CrossfadeOrchestrator CreateOrchestrator()
-    {
-        return new CrossfadeOrchestrator(_bus, _bridge);
-    }
+        => new(_bus, _bridge);
 
     [Fact]
     public void Begin_WithNoNextEngine_DoesNothing()
@@ -218,20 +219,13 @@ public class CrossfadeOrchestratorTests
         orchestrator.Dispose();
     }
 
-    private const int ThreadCount = 8;
-    private const int IterationsPerThread = 500;
-
     private sealed class NoOpBus : IMemoryMessageBus
     {
         public IDisposable Subscribe<T>(Action<T> handler)
-        {
-            return new Noop();
-        }
+            => new Noop();
 
         public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
-        {
-            return new Noop();
-        }
+            => new Noop();
 
         public void Publish<T>(T domainEvent) where T : class
         {

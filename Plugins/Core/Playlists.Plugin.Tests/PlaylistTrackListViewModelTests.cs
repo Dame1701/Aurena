@@ -1,10 +1,10 @@
 using Aurena.Core;
 using Aurena.Core.TypedIds;
-using Playlists.Plugin.Events;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.TrackList;
 using Aurena.Testing;
 using NSubstitute;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Events;
+using Playlists.Plugin.TrackList;
 
 namespace Playlists.Plugin.Tests;
 
@@ -13,9 +13,7 @@ public sealed class PlaylistTrackListViewModelTests
     private readonly SyncBus _bus = new();
 
     private PlaylistTrackListViewModel NewViewModel()
-    {
-        return new PlaylistTrackListViewModel(_bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher());
-    }
+        => new(_bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher());
 
     private static Playlist PlaylistWithTracks(params TrackId[] trackIds)
     {

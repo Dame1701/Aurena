@@ -52,21 +52,17 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private readonly Queue<byte[]> _preBuffer = new();
     private readonly int _subsongIndex;
     private long _bytesConsumed;
+    // The agent's true emulation position in per-channel frames since the last InitSound. SID has no
+    // random access, so a forward seek fast-forwards the delta from here and only a backward seek pays
+    // for a reset-to-zero. Tracked on the direct path only (the mixer path seeks off its snapshot grid).
+    private long _emulatorFrames;
     private bool _endReachedFired;
     private volatile bool _isDisposed;
-    // A mixer-path seek can leave some NostalgicPlayer agents flagging end-of-stream on their first
-    // tick after repositioning mid-song. Armed by a seek and consumed by the first post-seek end so
-    // that one spurious end is swallowed rather than permanently terminating playback.
-    private volatile bool _suppressOneEnd;
     private volatile bool _isFastForwarding;
     private long _pendingFastForwardFrames;
     // Absolute target for a pending silent fast-forward (ISilentSeek agents only); TimeSpan.MinValue
     // when none is pending. Lets the render thread advance the emulator without synthesising audio.
     private TimeSpan _pendingSilentSeekTo = TimeSpan.MinValue;
-    // The agent's true emulation position in per-channel frames since the last InitSound. SID has no
-    // random access, so a forward seek fast-forwards the delta from here and only a backward seek pays
-    // for a reset-to-zero. Tracked on the direct path only (the mixer path seeks off its snapshot grid).
-    private long _emulatorFrames;
     // Bumped on every StartRendering; each render thread captures its value and stops the instant the
     // field no longer matches. Guards against a StopRendering whose Join times out: the orphaned thread
     // can't resurrect itself when the next StartRendering re-raises _renderRunning — it sees a stale
@@ -75,6 +71,10 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private volatile bool _renderRunning;
     private Thread? _renderThread;
     private volatile bool _streamEnded;
+    // A mixer-path seek can leave some NostalgicPlayer agents flagging end-of-stream on their first
+    // tick after repositioning mid-song. Armed by a seek and consumed by the first post-seek end so
+    // that one spurious end is swallowed rather than permanently terminating playback.
+    private volatile bool _suppressOneEnd;
 
     public RetroPcmProvider(IModulePlayerAgent agent, string filePath, int subsongIndex, int sampleRate = 44100,
         int channelCount = 2, int stereoSeparation = 100)
@@ -269,64 +269,6 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         return duration > TimeSpan.Zero;
     }
 
-    public void StartRendering()
-    {
-        int epoch;
-        lock (_lock)
-        {
-            if (_renderRunning || _isDisposed)
-            {
-                return;
-            }
-
-            _renderRunning = true;
-            epoch = ++_renderEpoch;
-        }
-
-        _renderThread = new Thread(RenderLoop)
-        {
-            IsBackground = true,
-            Priority = ThreadPriority.AboveNormal,
-            Name = "RetroAudioRender"
-        };
-        _renderThread.Start(epoch);
-    }
-
-    public void StopRendering()
-    {
-        _renderRunning = false;
-        _renderThread?.Join(TimeSpan.FromMilliseconds(500));
-        _renderThread = null;
-    }
-
-    public void RestartSound(int subsongIndex)
-    {
-        StopRendering();
-
-        lock (_lock)
-        {
-            if (_agent is IModuleDuration moduleDuration)
-            {
-                moduleDuration.SetSubSong(subsongIndex, out _);
-            }
-
-            _agent.InitSound(subsongIndex, out _);
-            _agent.HasEndReached = false;
-            _mixer?.ClearVoices();
-            _emulatorFrames = 0;
-        }
-
-        lock (_bufferLock)
-        {
-            _preBuffer.Clear();
-            _streamEnded = false;
-            _endReachedFired = false;
-            _bytesConsumed = 0;
-        }
-
-        StartRendering();
-    }
-
     public void Seek(TimeSpan targetTime)
     {
         StopRendering();
@@ -450,13 +392,69 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         StartRendering();
     }
 
+    public void StartRendering()
+    {
+        int epoch;
+        lock (_lock)
+        {
+            if (_renderRunning || _isDisposed)
+            {
+                return;
+            }
+
+            _renderRunning = true;
+            epoch = ++_renderEpoch;
+        }
+
+        _renderThread = new Thread(RenderLoop)
+        {
+            IsBackground = true,
+            Priority = ThreadPriority.AboveNormal,
+            Name = "RetroAudioRender"
+        };
+        _renderThread.Start(epoch);
+    }
+
+    public void StopRendering()
+    {
+        _renderRunning = false;
+        _renderThread?.Join(TimeSpan.FromMilliseconds(500));
+        _renderThread = null;
+    }
+
+    public void RestartSound(int subsongIndex)
+    {
+        StopRendering();
+
+        lock (_lock)
+        {
+            if (_agent is IModuleDuration moduleDuration)
+            {
+                moduleDuration.SetSubSong(subsongIndex, out _);
+            }
+
+            _agent.InitSound(subsongIndex, out _);
+            _agent.HasEndReached = false;
+            _mixer?.ClearVoices();
+            _emulatorFrames = 0;
+        }
+
+        lock (_bufferLock)
+        {
+            _preBuffer.Clear();
+            _streamEnded = false;
+            _endReachedFired = false;
+            _bytesConsumed = 0;
+        }
+
+        StartRendering();
+    }
+
     // True while this render thread is still the current generation, playback is live and the provider
     // is not disposed. A thread whose epoch has been superseded stops even if _renderRunning is set
     // again by a later StartRendering.
     private bool RenderActive(int epoch)
-    {
-        return _renderRunning && !_isDisposed && _renderEpoch == epoch;
-    }
+        => _renderRunning && !_isDisposed && _renderEpoch == epoch;
 
     private void RenderLoop(object? state)
     {
@@ -648,9 +646,9 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         {
             var offset = i * 4;
             output[offset] = (byte)(_directBatchLeft![i] & 0xFF);
-            output[offset + 1] = (byte)((_directBatchLeft![i] >> 8) & 0xFF);
+            output[offset + 1] = (byte)(_directBatchLeft![i] >> 8 & 0xFF);
             output[offset + 2] = (byte)(_directBatchRight![i] & 0xFF);
-            output[offset + 3] = (byte)((_directBatchRight![i] >> 8) & 0xFF);
+            output[offset + 3] = (byte)(_directBatchRight![i] >> 8 & 0xFF);
         }
 
         return (output, ended);
@@ -702,9 +700,9 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                 var r = (short)Math.Clamp(_mixRight![i] >> 16, short.MinValue, short.MaxValue);
                 var offset = outputOffset + i * 4;
                 _npBatchOutput![offset] = (byte)(l & 0xFF);
-                _npBatchOutput![offset + 1] = (byte)((l >> 8) & 0xFF);
+                _npBatchOutput![offset + 1] = (byte)(l >> 8 & 0xFF);
                 _npBatchOutput![offset + 2] = (byte)(r & 0xFF);
-                _npBatchOutput![offset + 3] = (byte)((r >> 8) & 0xFF);
+                _npBatchOutput![offset + 3] = (byte)(r >> 8 & 0xFF);
             }
 
             outputOffset += tickSamples * 4;

@@ -25,7 +25,5 @@ internal static class TrackCollectionMapper
     }
 
     public static TrackChangedDto ToTrackChangedDto(TrackCollection collection, int trackIndex)
-    {
-        return new TrackChangedDto(ToDto(collection), trackIndex);
-    }
+        => new(ToDto(collection), trackIndex);
 }

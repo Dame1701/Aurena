@@ -42,17 +42,11 @@ public readonly struct IconDescriptor
     public PackIconPhosphorIconsKind? PhosphorKind { get; }
 
     public static implicit operator IconDescriptor(MaterialIconKind kind)
-    {
-        return new IconDescriptor(kind);
-    }
+        => new(kind);
 
     public static implicit operator IconDescriptor(Geometry geometry)
-    {
-        return new IconDescriptor(geometry);
-    }
+        => new(geometry);
 
     public static implicit operator IconDescriptor(PackIconPhosphorIconsKind phosphorKind)
-    {
-        return new IconDescriptor(phosphorKind);
-    }
+        => new(phosphorKind);
 }

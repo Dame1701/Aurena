@@ -2,9 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Avalonia.Input;
 using Playlists.Plugin.Editor;
 using Playlists.Plugin.TrackList;
-using Avalonia.Input;
 
 namespace Playlists.Plugin.Shared;
 

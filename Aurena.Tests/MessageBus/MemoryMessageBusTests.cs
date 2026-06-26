@@ -339,14 +339,10 @@ public class MemoryMessageBusTests
         public int MaxConcurrent => Volatile.Read(ref _maxConcurrent);
 
         public Task HandleA(EventA e)
-        {
-            return RunAsync();
-        }
+            => RunAsync();
 
         public Task HandleB(EventB e)
-        {
-            return RunAsync();
-        }
+            => RunAsync();
 
         private async Task RunAsync()
         {

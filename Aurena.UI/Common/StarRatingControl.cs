@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI.Icons;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Media;
-using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Common;

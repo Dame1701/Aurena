@@ -29,14 +29,10 @@ public sealed class SearchServiceQueryTests : IDisposable
     }
 
     private static AlbumEntity Album(string name, string artist = "Artist")
-    {
-        return new AlbumEntity(name, artist, 2020);
-    }
+        => new(name, artist, 2020);
 
     private static TrackEntity Track(string name)
-    {
-        return new TrackEntity($"{name}.flac") { Name = name, Index = 1 };
-    }
+        => new($"{name}.flac") { Name = name, Index = 1 };
 
     // ── SearchAlbums ─────────────────────────────────────────────────────────────
 

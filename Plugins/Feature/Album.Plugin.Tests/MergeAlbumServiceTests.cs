@@ -43,21 +43,17 @@ public sealed class MergeAlbumServiceTests : IDisposable
     }
 
     private static MergeTrackViewModel SourceTrack(string dir, string fileName, int trackNumber, string title)
-    {
-        return new MergeTrackViewModel(Path.Combine(dir, fileName), true)
+        => new(Path.Combine(dir, fileName), true)
         {
             TrackNumber = trackNumber, DiscNumber = 1, TrackName = title
         };
-    }
 
     private static MergeTrackViewModel AddedTrack(
         string dir, string originalFileName, string newFileName, int trackNumber, string title)
-    {
-        return new MergeTrackViewModel(Path.Combine(dir, originalFileName), false)
+        => new(Path.Combine(dir, originalFileName), false)
         {
             FileName = newFileName, TrackNumber = trackNumber, DiscNumber = 1, TrackName = title
         };
-    }
 
     // ── Publish location + atomic rename ─────────────────────────────────────────
 

@@ -11,9 +11,7 @@ namespace Playlists.Plugin.SmartPlaylists;
 internal static class SmartPlaylistSerializer
 {
     public static string Serialize(SmartPlaylistDefinition definition)
-    {
-        return JsonSerializer.Serialize(definition, SmartPlaylistJsonContext.Default.SmartPlaylistDefinition);
-    }
+        => JsonSerializer.Serialize(definition, SmartPlaylistJsonContext.Default.SmartPlaylistDefinition);
 
     public static SmartPlaylistDefinition? Deserialize(string? json)
     {

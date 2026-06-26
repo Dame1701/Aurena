@@ -20,9 +20,7 @@ internal sealed class UnitOfWork<TContext>(TContext context) : IUnitOfWork<TCont
     where TContext : DbContext
 {
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        return context.SaveChangesAsync(cancellationToken);
-    }
+        => context.SaveChangesAsync(cancellationToken);
 }
 
 public static class UnitOfWorkServiceCollectionExtensions
@@ -31,7 +29,5 @@ public static class UnitOfWorkServiceCollectionExtensions
     // the commit share one change tracker. Register alongside the context and its repositories.
     public static IServiceCollection AddUnitOfWork<TContext>(this IServiceCollection services)
         where TContext : DbContext
-    {
-        return services.AddScoped<IUnitOfWork<TContext>, UnitOfWork<TContext>>();
-    }
+        => services.AddScoped<IUnitOfWork<TContext>, UnitOfWork<TContext>>();
 }

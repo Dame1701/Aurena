@@ -1,8 +1,8 @@
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
-using Playlists.Plugin.Editor;
-using Playlists.Plugin.Data.Models;
 using NSubstitute;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Editor;
 
 namespace Playlists.Plugin.Tests;
 
@@ -11,8 +11,7 @@ namespace Playlists.Plugin.Tests;
 public sealed class PlaylistDisplayRenderingTests
 {
     private static PlaylistTrack DescribedRow(int trackNumber = 7)
-    {
-        return new PlaylistTrack("album", TrackId.Generate().ToString())
+        => new("album", TrackId.Generate().ToString())
         {
             Index = 2,
             Name = "War Pigs",
@@ -21,7 +20,6 @@ public sealed class PlaylistDisplayRenderingTests
             DurationTicks = TimeSpan.FromMinutes(7).Ticks,
             TrackNumber = trackNumber
         };
-    }
 
     [Fact]
     public void TrackItemViewModel_renders_entirely_from_columns()

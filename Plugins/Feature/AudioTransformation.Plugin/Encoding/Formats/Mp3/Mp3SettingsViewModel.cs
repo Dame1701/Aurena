@@ -88,19 +88,6 @@ internal class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
         }
     } = 192;
 
-    private void ClampBitrateOverridesToTarget(int meanBitrate)
-    {
-        if (VbrMinBitrate > meanBitrate)
-        {
-            VbrMinBitrate = 0;
-        }
-
-        if (VbrMaxBitrate != 0 && VbrMaxBitrate < meanBitrate)
-        {
-            VbrMaxBitrate = 0;
-        }
-    }
-
     /// <summary>Min bitrate override options. ABR filters to values at or below the target; VBR uses the full list.</summary>
     public IReadOnlyList<int> AvailableMinBitrates => Mode == Mp3Mode.ABR
         ? AllMinMaxBitrates.Where(b => b == 0 || b <= AbrMeanBitrate).ToList()
@@ -138,6 +125,19 @@ internal class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = false;
+
+    private void ClampBitrateOverridesToTarget(int meanBitrate)
+    {
+        if (VbrMinBitrate > meanBitrate)
+        {
+            VbrMinBitrate = 0;
+        }
+
+        if (VbrMaxBitrate != 0 && VbrMaxBitrate < meanBitrate)
+        {
+            VbrMaxBitrate = 0;
+        }
+    }
 
     private void SyncModeItems(Mp3Mode selected)
     {

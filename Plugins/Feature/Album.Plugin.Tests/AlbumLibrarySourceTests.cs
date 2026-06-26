@@ -50,9 +50,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
     }
 
     private AlbumLibrarySource CreateService()
-    {
-        return new AlbumLibrarySource(_provider.GetRequiredService<IServiceScopeFactory>(), _mediaPool);
-    }
+        => new(_provider.GetRequiredService<IServiceScopeFactory>(), _mediaPool);
 
     private async Task<AlbumEntity> SeedAlbumAsync(string name, string artist, uint year = 2000,
         params (string Name, int Seconds)[] tracks)
@@ -149,9 +147,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
 
     [Fact]
     public async Task GetAlbum_InvalidId_ReturnsNull()
-    {
-        Assert.Null(await CreateService().GetAlbumAsync("not-an-album-id"));
-    }
+        => Assert.Null(await CreateService().GetAlbumAsync("not-an-album-id"));
 
     [Fact]
     public async Task GetAlbum_UnknownId_ReturnsNull()
@@ -309,9 +305,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
 
     [Fact]
     public async Task GetArtist_InvalidId_ReturnsNull()
-    {
-        Assert.Null(await CreateService().GetArtistAsync("not-an-artist-id"));
-    }
+        => Assert.Null(await CreateService().GetArtistAsync("not-an-artist-id"));
 
     // ── Genres ───────────────────────────────────────────────────────────────────
 
@@ -501,9 +495,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
 
     [Fact]
     public async Task GetSong_InvalidId_ReturnsNull()
-    {
-        Assert.Null(await CreateService().GetSongAsync("not-a-track-id"));
-    }
+        => Assert.Null(await CreateService().GetSongAsync("not-a-track-id"));
 
     [Fact]
     public async Task GetSong_ReturnsMappedSong()

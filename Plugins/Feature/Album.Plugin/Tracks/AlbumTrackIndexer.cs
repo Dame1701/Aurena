@@ -60,9 +60,7 @@ internal sealed class AlbumTrackIndexer : IHostedService
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
-    }
+        => Task.CompletedTask;
 
     private async Task BackfillIfEmptyAsync()
     {

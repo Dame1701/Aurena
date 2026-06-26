@@ -196,29 +196,19 @@ internal class Channel : IChannel
     }
 
     public short GetSampleNumber()
-    {
-        return currentSampleNumber;
-    }
+        => currentSampleNumber;
 
     public ushort GetVolume()
-    {
-        return volume;
-    }
+        => volume;
 
     public uint GetFrequency()
-    {
-        return frequency;
-    }
+        => frequency;
 
     public uint GetSampleLength()
-    {
-        return sampleInfo.Sample.Length;
-    }
+        => sampleInfo.Sample.Length;
 
     public int GetSamplePosition()
-    {
-        return samplePosition;
-    }
+        => samplePosition;
 
     public IChannel.InterruptHandler? Interrupt { get; set; }
 

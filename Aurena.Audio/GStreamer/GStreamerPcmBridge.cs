@@ -429,9 +429,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     }
 
     private ulong SamplesToNs(long samples)
-    {
-        return (ulong)(samples * 1_000_000_000L / _sampleRate);
-    }
+        => (ulong)(samples * 1_000_000_000L / _sampleRate);
 
     // A non-OK flow return from appsrc is a genuine runtime problem (downstream wedged, EOS, etc.)
     // worth surfacing in Release as well, so this stays unconditional.

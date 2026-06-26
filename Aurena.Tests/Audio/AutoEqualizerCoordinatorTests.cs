@@ -24,10 +24,8 @@ public sealed class AutoEqualizerCoordinatorTests
     }
 
     private AutoEqualizerCoordinator CreateCoordinator(EqualizerSettings settings)
-    {
-        return new AutoEqualizerCoordinator(
+        => new(
             _bus, _resolver, settings, NullLogger<AutoEqualizerCoordinator>.Instance);
-    }
 
     private void ChangeTrack(TrackCollection collection)
     {
