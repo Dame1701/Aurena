@@ -27,8 +27,6 @@ export class JukeboxComponent implements OnInit {
   protected auth = inject(AuthService);
   protected jukebox = inject(JukeboxService);
   protected search = inject(SearchService);
-  private api = inject(ApiService);
-
   protected nameControl = new FormControl('');
   protected emailControl = new FormControl('');
   protected searchControl = new FormControl('');
@@ -44,6 +42,7 @@ export class JukeboxComponent implements OnInit {
     const r = this.cooldownRemaining();
     return r == null ? 0 : r / this.cooldownTotal();
   });
+  private api = inject(ApiService);
   private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
   private readonly _cooldownSync = effect(() => {

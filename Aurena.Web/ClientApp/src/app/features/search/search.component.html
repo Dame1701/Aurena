@@ -20,8 +20,8 @@
 
   <div class="filter-chips">
     @for (filter of filters; track filter.value) {
-      <button (click)="setFilter(filter.value)" [class.active]="activeFilter() === filter.value"
-              [matTooltip]="filter.label" [attr.aria-label]="filter.label">
+      <button (click)="setFilter(filter.value)" [attr.aria-label]="filter.label"
+              [class.active]="activeFilter() === filter.value" [matTooltip]="filter.label">
         <mat-icon>{{ filter.icon }}</mat-icon>
         @if (filter.note) {
           <mat-icon class="note">music_note</mat-icon>

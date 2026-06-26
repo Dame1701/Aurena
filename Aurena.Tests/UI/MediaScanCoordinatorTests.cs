@@ -279,14 +279,14 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         public bool DisposedAfterComplete { get; private set; } = true;
         public bool BeganBeforeFirstConsume { get; private set; } = true;
 
+        public IReadOnlyCollection<MediaPoolId> ReceivedScannedPoolIds { get; private set; } = [];
+
         public MediaLibraryId Id => id;
         public string Label => "Fake";
         public string PluginName => "Fake";
         public IconDescriptor Icon => PackIconPhosphorIconsKind.File;
         public ScanMode Mode => mode;
         public IReadOnlySet<string> FileExtensions { get; } = new HashSet<string>(extensions, StringComparer.OrdinalIgnoreCase);
-
-        public IReadOnlyCollection<MediaPoolId> ReceivedScannedPoolIds { get; private set; } = [];
 
         public Task<IMediaScanSession> BeginScanAsync(IReadOnlyCollection<MediaPoolId> scannedPoolIds, CancellationToken ct)
         {

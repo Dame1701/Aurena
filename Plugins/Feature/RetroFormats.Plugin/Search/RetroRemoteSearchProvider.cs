@@ -20,7 +20,8 @@ namespace RetroFormats.Plugin.Search;
 // fail Guid.TryParse and the play/browse call would 404. Track ids stay in their prefixed TrackId form:
 // the play handler round-trips them through TrackId.Parse and matches RetroTrack.Id.
 internal sealed class RetroRemoteSearchProvider(
-    RetroSearchService searchService, IServiceScopeFactory scopeFactory) : IRemoteSearchProvider
+    RetroSearchService searchService,
+    IServiceScopeFactory scopeFactory) : IRemoteSearchProvider
 {
     public string ProviderName => "Retro";
 

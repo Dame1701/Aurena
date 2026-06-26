@@ -62,13 +62,6 @@ export class PlayerComponent {
     });
   }
 
-  // ---- custom seek bar (replaces mat-slider) ----
-  private fracFrom(e: PointerEvent): number {
-    const el = e.currentTarget as HTMLElement;
-    const r = el.getBoundingClientRect();
-    return Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100));
-  }
-
   seekDown(e: PointerEvent): void {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     this.onSeekStart();
@@ -135,5 +128,12 @@ export class PlayerComponent {
     const m = Math.floor(seconds / 60);
     const s = Math.floor(seconds % 60);
     return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
+  // ---- custom seek bar (replaces mat-slider) ----
+  private fracFrom(e: PointerEvent): number {
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    return Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100));
   }
 }

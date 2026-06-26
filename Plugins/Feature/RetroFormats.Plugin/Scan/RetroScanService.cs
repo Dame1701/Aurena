@@ -383,8 +383,11 @@ internal sealed class RetroScanService(
 
         var ordered = collection.Tracks.OrderBy(t => t.Index).ThenBy(t => t.SubsongIndex);
         collection.Tracks = minDuration > TimeSpan.Zero
-            ? [.. ordered.Where(t =>
-                t.Duration == TimeSpan.Zero || t.Duration >= minDuration || t.Id == exemptTrackId)]
+            ?
+            [
+                .. ordered.Where(t =>
+                    t.Duration == TimeSpan.Zero || t.Duration >= minDuration || t.Id == exemptTrackId)
+            ]
             : [.. ordered];
 
         return collection;

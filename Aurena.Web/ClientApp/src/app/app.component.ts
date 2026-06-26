@@ -17,9 +17,9 @@ import {ThemeService} from './core/services/theme.service';
 export class AppComponent {
   protected jukebox = inject(JukeboxService);
   private signalR = inject(SseService);
-  private theme = inject(ThemeService);
   protected showPlayerNav = computed(() => this.signalR.appMode() === 'player');
   protected showJukeboxNav = computed(() => this.signalR.appMode() === 'jukebox' && this.jukebox.available());
+  private theme = inject(ThemeService);
   private router = inject(Router);
 
   constructor() {
