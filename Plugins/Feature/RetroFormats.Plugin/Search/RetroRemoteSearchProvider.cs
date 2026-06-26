@@ -7,6 +7,7 @@ using Aurena.Core.Remote.Dtos;
 using Microsoft.Extensions.DependencyInjection;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
+using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Search;
 
@@ -21,6 +22,7 @@ namespace RetroFormats.Plugin.Search;
 // the play handler round-trips them through TrackId.Parse and matches RetroTrack.Id.
 internal sealed class RetroRemoteSearchProvider(
     RetroSearchService searchService,
+    RetroFormatsSettings settings,
     IServiceScopeFactory scopeFactory) : IRemoteSearchProvider, IJukeboxTrackSource
 {
     public string ProviderName => "Retro";
@@ -66,9 +68,22 @@ internal sealed class RetroRemoteSearchProvider(
         var tracks = await repo.GetTracksByIdsAsync(trackHits.Select(h => h.TrackId).ToList(), ct);
         var trackById = tracks.ToDictionary(t => t.Id);
 
+        // The index holds every subsong, so apply the same min-duration filter the desktop library
+        // search uses (zero duration = unknown length, always kept) — otherwise the remote search and
+        // the jukebox (which draws its retro pool from these results) surface the short subsongs the
+        // desktop hides.
+        var minDuration = settings.MinSubsongDurationSeconds > 0
+            ? TimeSpan.FromSeconds(settings.MinSubsongDurationSeconds)
+            : TimeSpan.Zero;
+
         foreach (var (trackId, collectionId) in trackHits)
         {
             if (!trackById.TryGetValue(trackId, out var track))
+            {
+                continue;
+            }
+
+            if (minDuration > TimeSpan.Zero && track.Duration != TimeSpan.Zero && track.Duration < minDuration)
             {
                 continue;
             }

@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
+using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Microsoft.Extensions.Hosting;
@@ -16,19 +17,22 @@ namespace RemoteWeb.Plugin.Sse;
 /// </summary>
 internal sealed class SseEventRelay : BackgroundService
 {
+    private readonly IAudioPlayService _audioService;
     private readonly SseConnectionManager _manager;
     private readonly IMemoryMessageBus _messageBus;
 
-    public SseEventRelay(SseConnectionManager manager, IMemoryMessageBus messageBus)
+    public SseEventRelay(SseConnectionManager manager, IMemoryMessageBus messageBus, IAudioPlayService audioService)
     {
         _manager = manager;
         _messageBus = messageBus;
+        _audioService = audioService;
     }
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync);
         _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
+        _messageBus.SubscribeAsync<PlayingCollectionRefreshedEvent>(OnPlayingCollectionRefreshedAsync);
         _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
         _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
         _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
@@ -57,6 +61,26 @@ internal sealed class SseEventRelay : BackgroundService
     {
         var dto = TrackCollectionMapper.ToTrackChangedDto(
             await _manager.RefreshAsync(e.TrackCollection), e.NewTrackIndex);
+        await _manager.BroadcastAsync(SseEvents.TrackChanged,
+            JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackChangedDto));
+    }
+
+    // The playing collection's track set changed in place — same collection, no new play — e.g. the
+    // retro min-subsong-duration filter was applied, dropping or restoring subsongs. Re-push it so every
+    // connected client's track list updates live, matching the desktop (which refilters its open list in
+    // place) instead of forcing a page reload. RefreshAsync re-hydrates through the current filter and the
+    // index is unchanged by a refresh, so this produces the same frame a reconnecting client gets from the
+    // initial snapshot. Ignored when the refreshed collection is not the one playing.
+    private async Task OnPlayingCollectionRefreshedAsync(PlayingCollectionRefreshedEvent e)
+    {
+        if (_audioService.PlayingTrackCollection is not { } playing
+            || playing.CollectionId != e.Collection.CollectionId)
+        {
+            return;
+        }
+
+        var dto = TrackCollectionMapper.ToTrackChangedDto(
+            await _manager.RefreshAsync(e.Collection), _audioService.PlayingTrackIndex);
         await _manager.BroadcastAsync(SseEvents.TrackChanged,
             JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackChangedDto));
     }

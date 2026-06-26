@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Search;
+using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Tests;
 
@@ -48,8 +49,11 @@ public sealed class RetroRemoteSearchProviderTests : IDisposable
         }
     }
 
-    private RetroRemoteSearchProvider CreateProvider()
-        => new(_search, _provider.GetRequiredService<IServiceScopeFactory>());
+    private RetroRemoteSearchProvider CreateProvider(int minSubsongDurationSeconds = 0)
+        => new(
+            _search,
+            new RetroFormatsSettings { MinSubsongDurationSeconds = minSubsongDurationSeconds },
+            _provider.GetRequiredService<IServiceScopeFactory>());
 
     private async Task<(RetroCollection Collection, RetroTrack Track)> SeedAndIndexAsync()
     {
@@ -93,6 +97,50 @@ public sealed class RetroRemoteSearchProviderTests : IDisposable
         Assert.True(Guid.TryParse(result.CollectionId, out var collectionGuid));
         Assert.Equal((Guid)collection.Id, collectionGuid);
         Assert.Equal(track.Id, TrackId.Parse(result.Id));
+    }
+
+    [Fact]
+    public async Task TrackResults_ShortSubsongsBelowTheMinimumAreFiltered_UnknownLengthKept()
+    {
+        var collection = new RetroCollection { Name = "Commando" };
+        var longTrack = new RetroTrack("Commando/long.sid")
+        {
+            Name = "Long", Index = 1, SubsongIndex = 0, CollectionId = collection.Id,
+            Duration = TimeSpan.FromSeconds(120)
+        };
+        var shortTrack = new RetroTrack("Commando/short.sid")
+        {
+            Name = "Short", Index = 2, SubsongIndex = 0, CollectionId = collection.Id,
+            Duration = TimeSpan.FromSeconds(5)
+        };
+        var unknownTrack = new RetroTrack("Commando/unknown.sid")
+        {
+            Name = "Unknown", Index = 3, SubsongIndex = 0, CollectionId = collection.Id,
+            Duration = TimeSpan.Zero
+        };
+        collection.Tracks.Add(longTrack);
+        collection.Tracks.Add(shortTrack);
+        collection.Tracks.Add(unknownTrack);
+
+        await using (var context = _provider.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope()
+                         .ServiceProvider.GetRequiredService<RetroContext>())
+        {
+            context.Add(collection);
+            await context.SaveChangesAsync();
+        }
+
+        _search.IndexCollection(collection);
+
+        // The same min-duration filter the desktop library search applies must hold at the remote
+        // boundary: the short subsong is hidden, the long one and the unknown-length (zero) one stay.
+        var trackResults = (await CreateProvider(minSubsongDurationSeconds: 30).SearchAsync("Commando"))
+            .Where(r => r.Type == "retrotrack")
+            .ToList();
+
+        var ids = trackResults.Select(r => TrackId.Parse(r.Id)).ToHashSet();
+        Assert.Contains(longTrack.Id, ids);
+        Assert.Contains(unknownTrack.Id, ids);
+        Assert.DoesNotContain(shortTrack.Id, ids);
     }
 
     [Fact]
