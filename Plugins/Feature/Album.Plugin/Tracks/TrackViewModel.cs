@@ -5,6 +5,8 @@
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
 using Album.Plugin.Metadata;
+using Aurena.Core.TypedIds;
+using Aurena.UI.TrackList;
 using ReactiveUI;
 
 namespace Album.Plugin.Tracks;
@@ -19,11 +21,13 @@ internal enum TrackFingerprintStatus
     Failed
 }
 
-internal class TrackViewModel(AlbumTrack track) : ReactiveObject
+internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ITrackRowViewModel
 {
     private bool _isEditMode;
 
     public AlbumTrack Track { get; } = track;
+
+    public TrackId TrackId => Track.Id;
 
     public bool IsEditMode
     {

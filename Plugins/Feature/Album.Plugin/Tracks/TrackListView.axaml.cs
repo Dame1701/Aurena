@@ -18,25 +18,11 @@ internal partial class TrackListView : ReactiveUserControl<TrackListViewModel>
         InitializeComponent();
         TrackListBox.ContainerPrepared += OnContainerPrepared;
 
-        this.WhenActivated(d =>
-        {
-            if (ViewModel is null)
-            {
-                return;
-            }
-
-            ViewModel.WhenAnyValue(x => x.SelectedItemIndex)
-                .Subscribe(index =>
-                {
-                    if (index >= 0)
-                    {
-                        Dispatcher.UIThread.Post(
-                            () => TrackListBox.ScrollIntoView(index),
-                            DispatcherPriority.Background);
-                    }
-                })
-                .DisposeWith(d);
-        });
+        // Bring the playing (or searched) row into view as the shared presenter requests it.
+        this.WhenActivated(d => ViewModel?.ScrollToItemIndex
+            .Subscribe(index => Dispatcher.UIThread.Post(
+                () => TrackListBox.ScrollIntoView(index), DispatcherPriority.Background))
+            .DisposeWith(d));
     }
 
     private static void OnContainerPrepared(object? sender, ContainerPreparedEventArgs e)
