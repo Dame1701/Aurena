@@ -3,11 +3,11 @@ import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {debounceTime, distinctUntilChanged} from 'rxjs';
 import {ConnectionBannerComponent} from '../../shared/connection-banner/connection-banner.component';
-import {ApiService} from '../../core/services/api.service';
 import {AuthService} from '../../core/services/auth.service';
 import {JukeboxService} from '../../core/services/jukebox.service';
 import {SearchService} from '../../core/services/search.service';
 import {QueueEntryComponent} from './queue-entry/queue-entry.component';
+import {TrackArtComponent} from './track-art/track-art.component';
 import {RemoteSearchResult} from '../../core/models/models';
 
 @Component({
@@ -17,7 +17,8 @@ import {RemoteSearchResult} from '../../core/models/models';
     ReactiveFormsModule,
     MatIconModule,
     ConnectionBannerComponent,
-    QueueEntryComponent
+    QueueEntryComponent,
+    TrackArtComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './jukebox.component.html',
@@ -42,7 +43,6 @@ export class JukeboxComponent implements OnInit {
     const r = this.cooldownRemaining();
     return r == null ? 0 : r / this.cooldownTotal();
   });
-  private api = inject(ApiService);
   private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
   private readonly _cooldownSync = effect(() => {
@@ -68,7 +68,10 @@ export class JukeboxComponent implements OnInit {
       distinctUntilChanged()
     ).subscribe(q => {
       if (q && q.length >= 2) {
-        this.search.search(q, ['track']);
+        // Scope to the queueable track types the server advertised (album tracks, retro tracks, …); fall
+        // back to album tracks if the server didn't report any, preserving the original behaviour.
+        const types = this.jukebox.trackTypes();
+        this.search.search(q, types.length > 0 ? types : ['track']);
       } else {
         this.search.clear();
       }
@@ -90,10 +93,6 @@ export class JukeboxComponent implements OnInit {
 
   initial(name: string | null | undefined): string {
     return (name ?? '?').trim().charAt(0).toUpperCase() || '?';
-  }
-
-  artworkFor(collectionId: string | null | undefined): string | null {
-    return collectionId ? this.api.artworkUrl(collectionId) : null;
   }
 
   async onLogin(): Promise<void> {

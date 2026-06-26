@@ -94,4 +94,17 @@ public sealed class RetroRemoteSearchProviderTests : IDisposable
         Assert.Equal((Guid)collection.Id, collectionGuid);
         Assert.Equal(track.Id, TrackId.Parse(result.Id));
     }
+
+    [Fact]
+    public async Task JukeboxTrackTypes_MatchTheTrackResultTypeItEmits()
+    {
+        await SeedAndIndexAsync();
+        var provider = CreateProvider();
+
+        var trackResult = (await provider.SearchAsync("Commando")).Single(r => r.Type == "retrotrack");
+
+        // The jukebox scopes its add-a-track search to JukeboxTrackTypes; a drift from the Type actually
+        // emitted here would silently hide retro tracks from the jukebox.
+        Assert.Contains(trackResult.Type, provider.JukeboxTrackTypes);
+    }
 }
