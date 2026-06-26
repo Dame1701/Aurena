@@ -63,6 +63,15 @@ internal sealed class PoolScanTabViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    // The tab-header checkbox: pools start included, so the default Start scans everything. Deselecting
+    // a pool drops it from the next scan, letting the user re-scan just one pool without touching the
+    // others' previous results.
+    public bool IncludeInScan
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
+
     public ObservableCollection<ScannedItem> Items { get; } = [];
 
     // One tally per scanning source, in registration order, shown in the panel's stats row.

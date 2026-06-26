@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Reactive;
 using Aurena.Core;
 using Aurena.Core.Events;
@@ -49,11 +50,12 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             .Select(c => (c.Id, c.Label))
             .ToList();
 
-        // Start is disabled while either phase runs (the walk or the finalising sweep); cancel is
-        // available throughout both, until a cancel is already in flight.
+        // Start is disabled while either phase runs (the walk or the finalising sweep), and while no
+        // pool is ticked for inclusion (a scan would touch nothing); cancel is available throughout
+        // both phases, until a cancel is already in flight.
         StartScanCommand = ReactiveCommand.CreateFromTask(StartScanAsync,
-            this.WhenAnyValue(x => x.IsScanning, x => x.IsFinalising,
-                (scanning, finalising) => !scanning && !finalising));
+            this.WhenAnyValue(x => x.IsScanning, x => x.IsFinalising, x => x.HasSelectedPool,
+                (scanning, finalising, hasSelected) => !scanning && !finalising && hasSelected));
         CancelScanCommand = ReactiveCommand.Create(CancelScan,
             this.WhenAnyValue(x => x.IsScanning, x => x.IsFinalising, x => x.IsCancelling,
                 (scanning, finalising, cancelling) => (scanning || finalising) && !cancelling));
@@ -79,6 +81,14 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // Drives the empty page: without a media pool the tab points the user at the Media Pools editor
     // instead of inviting a (futile) scan.
     public bool HasMediaPool
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    // Whether at least one pool's tab checkbox is ticked. Gates the Start command — scanning with every
+    // pool deselected would do nothing. Kept current by subscribing to each tab's IncludeInScan.
+    public bool HasSelectedPool
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
@@ -175,7 +185,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // empty-state prompt) can't fault the command by executing it while it's disabled.
     private void StartScanIfIdle()
     {
-        if (!IsScanning && !IsFinalising)
+        if (!IsScanning && !IsFinalising && HasSelectedPool)
         {
             StartScanCommand.Execute().Subscribe();
         }
@@ -208,6 +218,14 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             return;
         }
 
+        // Only the pools whose tab checkbox is ticked are scanned; deselecting all is a no-op so the
+        // user isn't surprised by a scan that touches nothing.
+        var includedPools = Pools.Where(p => p.IncludeInScan).ToList();
+        if (includedPools.Count == 0)
+        {
+            return;
+        }
+
         ErrorMessage = string.Empty;
         Total = 0;
         Processed = 0;
@@ -215,8 +233,9 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         IsFinalising = false;
 
         // Tabs are reconciled rather than rebuilt now, so clear the previous run's found items and
-        // tallies here instead — otherwise a re-scan would append to them.
-        foreach (var pool in Pools)
+        // tallies here instead — otherwise a re-scan would append to them. Only the included pools are
+        // reset, so a deselected pool keeps the results from its last scan.
+        foreach (var pool in includedPools)
         {
             pool.Reset();
         }
@@ -227,7 +246,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         IsScanning = true;
         try
         {
-            var errors = await _coordinator.ScanAsync();
+            var errors = await _coordinator.ScanAsync(includedPools.Select(p => p.PoolId).ToList());
             if (errors.Count > 0)
             {
                 ErrorMessage = FormatErrors(errors);
@@ -305,6 +324,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
         foreach (var stale in Pools.Where(tab => pools.All(p => p.Id != tab.PoolId)).ToList())
         {
+            stale.PropertyChanged -= OnPoolPropertyChanged;
             Pools.Remove(stale);
         }
 
@@ -314,7 +334,9 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             var existing = Pools.FirstOrDefault(tab => tab.PoolId == id);
             if (existing is null)
             {
-                Pools.Insert(i, new PoolScanTabViewModel(id, name, sourceLabels));
+                var tab = new PoolScanTabViewModel(id, name, sourceLabels);
+                tab.PropertyChanged += OnPoolPropertyChanged;
+                Pools.Insert(i, tab);
             }
             else
             {
@@ -330,6 +352,16 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         if (SelectedPool is null || !Pools.Contains(SelectedPool))
         {
             SelectedPool = Pools.FirstOrDefault();
+        }
+
+        HasSelectedPool = Pools.Any(p => p.IncludeInScan);
+    }
+
+    private void OnPoolPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PoolScanTabViewModel.IncludeInScan))
+        {
+            HasSelectedPool = Pools.Any(p => p.IncludeInScan);
         }
     }
 

@@ -6,6 +6,7 @@ using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using Serilog;
 
 namespace Aurena.UI;
@@ -35,8 +36,10 @@ public sealed class MediaScanCoordinator(
     /// <summary>
     ///     Runs one full scan: a count pass for the total, then the single walk. Returns the problems
     ///     hit (per directory / consumer), empty on a clean run. A scan already in progress is a no-op.
+    ///     Pass <paramref name="poolIds" /> to scan only those pools; null (the default) scans every pool.
     /// </summary>
-    public async Task<IReadOnlyList<string>> ScanAsync(CancellationToken externalCt = default)
+    public async Task<IReadOnlyList<string>> ScanAsync(
+        IReadOnlyCollection<MediaPoolId>? poolIds = null, CancellationToken externalCt = default)
     {
         var scanConsumers = consumers.ToList();
 
@@ -56,7 +59,7 @@ public sealed class MediaScanCoordinator(
         {
             // Offload the whole walk (synchronous directory enumeration + per-file consumer work) to a
             // background thread so a caller on the UI thread never blocks.
-            return await Task.Run(() => RunScanAsync(scanConsumers, cts.Token), cts.Token);
+            return await Task.Run(() => RunScanAsync(scanConsumers, poolIds, cts.Token), cts.Token);
         }
         finally
         {
@@ -73,7 +76,7 @@ public sealed class MediaScanCoordinator(
     }
 
     private async Task<IReadOnlyList<string>> RunScanAsync(
-        List<IMediaScanConsumer> scanConsumers, CancellationToken ct)
+        List<IMediaScanConsumer> scanConsumers, IReadOnlyCollection<MediaPoolId>? poolIds, CancellationToken ct)
     {
         var errors = new List<string>();
         var progress = new ScanProgress(messageBus);
@@ -86,6 +89,7 @@ public sealed class MediaScanCoordinator(
         try
         {
             var pools = (await mediaPoolService.GetAllAsync())
+                .Where(p => poolIds is null || poolIds.Contains(p.Id))
                 .Where(p => Directory.Exists(p.RootPath))
                 .ToList();
 
