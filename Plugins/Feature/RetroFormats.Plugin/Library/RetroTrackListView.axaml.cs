@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Disposables.Fluent;
+using System.Reactive.Linq;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using ReactiveUI;
@@ -16,8 +17,9 @@ internal partial class RetroTrackListView : ReactiveUserControl<RetroTrackListVi
     {
         InitializeComponent();
 
-        // Bring the selected row (the playing track, or a track opened via search) into view —
-        // selection alone leaves a match further down the list scrolled off-screen.
+        // Bring a row into view: the selected row (the playing track, or a track opened via search),
+        // and — separately — the playing row as playback advances. The latter can't ride the selection
+        // binding because a track change clears the selection, so it comes through ScrollToListIndex.
         this.WhenActivated(d =>
         {
             if (ViewModel is null)
@@ -26,18 +28,18 @@ internal partial class RetroTrackListView : ReactiveUserControl<RetroTrackListVi
             }
 
             ViewModel.WhenAnyValue(x => x.SelectedItemIndex)
-                .Subscribe(index =>
-                {
-                    if (index >= 0)
-                    {
-                        Dispatcher.UIThread.Post(
-                            () => TrackListBox.ScrollIntoView(index),
-                            DispatcherPriority.Background);
-                    }
-                })
+                .Where(index => index >= 0)
+                .Subscribe(ScrollIntoView)
+                .DisposeWith(d);
+
+            ViewModel.ScrollToListIndex
+                .Subscribe(ScrollIntoView)
                 .DisposeWith(d);
         });
     }
+
+    private void ScrollIntoView(int index)
+        => Dispatcher.UIThread.Post(() => TrackListBox.ScrollIntoView(index), DispatcherPriority.Background);
 
     private void OnContainerPrepared(object? sender, ContainerPreparedEventArgs e)
     {
