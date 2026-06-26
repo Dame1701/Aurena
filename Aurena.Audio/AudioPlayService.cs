@@ -123,7 +123,14 @@ internal class AudioPlayService : IAudioPlayService
     public float Position
     {
         get => _playerEngine.Position;
-        set => _playerEngine.Position = value;
+        set
+        {
+            _playerEngine.Position = value;
+
+            // Announce the seek so every UI reflects it, not just the client that requested it. Internal
+            // resets (track load) go straight to the engine to avoid a spurious seek announcement.
+            _messageBus.Publish(new MediaEngineSeekRequestedEvent(value));
+        }
     }
 
     public float Volume
@@ -268,7 +275,7 @@ internal class AudioPlayService : IAudioPlayService
 
     private void LoadTrack(ITrack track)
     {
-        Position = 0;
+        _playerEngine.Position = 0;
         _playerEngine.Load(track);
     }
 
