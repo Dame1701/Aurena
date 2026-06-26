@@ -21,7 +21,7 @@ public sealed class GenrePresetResolver(IEqualizerPresetCatalog catalog) : IGenr
         }
 
         var selected = Select(ranked, strategy);
-        var gains = Blend(selected);
+        var gains = PresetGainBlender.Average(selected);
 
         return new EqualizerAutoResult(gains, selected.Select(p => p.Name).ToList(), unmatched);
     }
@@ -82,25 +82,6 @@ public sealed class GenrePresetResolver(IEqualizerPresetCatalog catalog) : IGenr
             GenreBlendStrategy.BlendTop2 => ranked.Take(2).ToList(),
             _ => ranked
         };
-    }
-
-    private static double[] Blend(List<EqualizerPreset> presets)
-    {
-        var gains = new double[EqualizerSettings.BandCount];
-        foreach (var preset in presets)
-        {
-            for (var band = 0; band < gains.Length && band < preset.Gains.Length; band++)
-            {
-                gains[band] += preset.Gains[band];
-            }
-        }
-
-        for (var band = 0; band < gains.Length; band++)
-        {
-            gains[band] /= presets.Count;
-        }
-
-        return gains;
     }
 
     private double[] FlatGains()

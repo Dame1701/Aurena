@@ -11,6 +11,15 @@
     xmlns:editors="using:Aurena.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <!--  Strip the preset flyout's default chrome so its content width can match the picker button,
+              and darken its surface to the surrounding panel colour instead of the lighter popup default.  -->
+        <Style Selector="FlyoutPresenter.preset-flyout">
+            <Setter Property="Padding" Value="10" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource AurenaPanelBackgroundBrush}" />
+        </Style>
+    </UserControl.Styles>
     <common:SectionPanel IsExpandable="False" Title="Equaliser">
         <!--  EQ area: dB scale + sliders, side by side  -->
         <StackPanel
@@ -191,25 +200,67 @@
                     Stretches between the mode buttons and Reset. Preset picker (Manual) and strategy
                     selector (Auto) are mutually exclusive, so they share this cell.
                 -->
-                <ComboBox
+                <DropDownButton
                     Grid.Column="2"
+                    Content="{CompiledBinding PresetSummary}"
                     Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
                     IsVisible="{CompiledBinding IsManual}"
-                    ItemsSource="{CompiledBinding PresetNames}"
                     Margin="8,0"
-                    PlaceholderText="Custom"
-                    SelectedItem="{CompiledBinding SelectedPresetName,
-                                                   Mode=TwoWay}"
-                    VerticalAlignment="Center">
+                    VerticalAlignment="Center"
+                    x:Name="PresetPickerButton">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Preset" />
+                        <StackPanel x:DataType="editors:AudioProcessingEditorViewModel">
+                            <TextBlock FontWeight="Bold" Text="Selected genres:" />
+                            <ItemsControl
+                                IsVisible="{CompiledBinding HasSelectedGenres}"
+                                ItemsSource="{CompiledBinding SelectedGenres}"
+                                Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{CompiledBinding ., StringFormat='•  {0}'}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                             <TextBlock
-                                Text="Apply a genre-based equaliser curve. Moving any band switches back to a custom curve." />
+                                IsVisible="{CompiledBinding !HasSelectedGenres}"
+                                Margin="0,4,0,0"
+                                Text="Custom curve — no genre selected." />
                         </StackPanel>
                     </ToolTip.Tip>
-                </ComboBox>
+                    <DropDownButton.Flyout>
+                        <Flyout FlyoutPresenterClasses="preset-flyout" Placement="Bottom">
+                            <ItemsControl
+                                ItemsSource="{CompiledBinding PresetOptions}"
+                                Width="{CompiledBinding Bounds.Width,
+                                                        ElementName=PresetPickerButton}">
+                                <!--  Row spacing lives on the row container so the stripe fills the full,
+                                      padded row; odd rows get the flyout-strength alternate tint (the 3%
+                                      track-row brush is invisible on the dark popup surface).  -->
+                                <ItemsControl.Styles>
+                                    <Style Selector="ContentPresenter">
+                                        <Setter Property="Padding" Value="6,4" />
+                                    </Style>
+                                    <Style Selector="ContentPresenter:nth-child(odd)">
+                                        <Setter Property="Background"
+                                                Value="{DynamicResource AurenaFlyoutRowAlternateBrush}" />
+                                    </Style>
+                                </ItemsControl.Styles>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="editors:PresetOption">
+                                        <CheckBox
+                                            Background="Transparent"
+                                            Content="{CompiledBinding Name}"
+                                            HorizontalAlignment="Stretch"
+                                            IsChecked="{CompiledBinding IsSelected,
+                                                                        Mode=TwoWay}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Flyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
                 <ComboBox
                     Grid.Column="2"
                     Height="{StaticResource StandardControlHeight}"

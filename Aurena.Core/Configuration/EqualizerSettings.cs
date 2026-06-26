@@ -18,8 +18,10 @@ public class EqualizerSettings
 
     public GenreBlendStrategy AutoStrategy { get; set; } = GenreBlendStrategy.BlendTop2;
 
-    /// <summary>Name of the preset last chosen in Manual mode, if any (for restoring the dropdown).</summary>
-    public string? SelectedPresetName { get; set; }
+    // Defaults to empty (not a pre-sized list) for the same configuration-binder reason as ManualGains:
+    // the binder appends bound values onto the property's existing default.
+    /// <summary>Names of the presets ticked in Manual mode, blended into the curve (empty ⇒ custom).</summary>
+    public List<string> SelectedPresetNames { get; set; } = [];
 
     // Defaults to empty, NOT new double[BandCount]: the configuration binder *appends* bound array
     // values onto a property's existing default, so a pre-sized default would prepend BandCount zeros

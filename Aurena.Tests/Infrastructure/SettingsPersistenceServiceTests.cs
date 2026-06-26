@@ -98,30 +98,32 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
 
         // Act
         _bus.Publish(new EqualizerSettingsChangedEvent(
-            true, EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, "Rock", gains));
+            true, EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, ["Rock", "Jazz"], gains));
 
         // Assert — enums persist as their names, gains as a JSON array preserving order.
         var eq = ReadFile()["Equalizer"]!.AsObject();
         Assert.True((bool)eq["Bypassed"]!);
         Assert.Equal("Auto", (string)eq["Mode"]!);
         Assert.Equal("BlendTop2", (string)eq["AutoStrategy"]!);
-        Assert.Equal("Rock", (string)eq["SelectedPresetName"]!);
+        Assert.Equal(new[] { "Rock", "Jazz" }, eq["SelectedPresetNames"]!.AsArray().Select(n => (string)n!).ToArray());
         Assert.Equal(gains, eq["ManualGains"]!.AsArray().Select(n => (double)n!).ToArray());
     }
 
     [Fact]
-    public void EqualizerEvent_NullPresetName_RemovesTheKey()
+    public void EqualizerEvent_NoPresets_RemovesTheKeys()
     {
-        // Arrange — a stale preset name is present and should be cleared when none is selected.
-        SeedFile("""{ "Equalizer": { "SelectedPresetName": "Jazz" } }""");
+        // Arrange — both the list key and the legacy singular key are present; an empty selection clears both.
+        SeedFile("""{ "Equalizer": { "SelectedPresetName": "Jazz", "SelectedPresetNames": ["Rock"] } }""");
         var service = CreateService();
 
         // Act
         _bus.Publish(new EqualizerSettingsChangedEvent(
-            false, EqualizerMode.Manual, GenreBlendStrategy.BlendTop2, null, new double[10]));
+            false, EqualizerMode.Manual, GenreBlendStrategy.BlendTop2, [], new double[10]));
 
         // Assert
-        Assert.False(ReadFile()["Equalizer"]!.AsObject().ContainsKey("SelectedPresetName"));
+        var eq = ReadFile()["Equalizer"]!.AsObject();
+        Assert.False(eq.ContainsKey("SelectedPresetName"));
+        Assert.False(eq.ContainsKey("SelectedPresetNames"));
     }
 
     // ── Preservation ─────────────────────────────────────────────────────────────
