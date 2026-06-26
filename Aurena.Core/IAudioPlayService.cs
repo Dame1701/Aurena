@@ -23,6 +23,13 @@ public interface IAudioPlayService
     /// </summary>
     public bool IsSeeking { get; }
 
+    /// <summary>
+    ///     Playback position as a percentage (0–100) of the playing track's full, real duration — the
+    ///     single canonical space every client seeks in; get/set talks straight to the engine. A client
+    ///     that presents a different scale (e.g. the desktop transport shortens its bar by the crossfade
+    ///     window so it reaches 100% at the fade-out point) must convert to/from this real-duration space
+    ///     at its own edge; the service deliberately knows nothing of any client's bar layout.
+    /// </summary>
     public float Position { get; set; }
 
     public float Volume { get; set; }

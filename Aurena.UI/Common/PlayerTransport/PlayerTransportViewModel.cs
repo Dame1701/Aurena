@@ -27,6 +27,10 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     // A position report this far (in UI %) from the just-requested seek target, arriving inside the
     // settle window, is a stale pre-seek leak rather than a confirmation — hold rather than jump to it.
     private const float SeekStaleForwardThreshold = 5f;
+
+    // A seek-requested echo within this many UI % of where we already hold the bar is our own local
+    // scrub coming back round the bus; the setter already applied it, so SeekRequested ignores it.
+    private const float SeekEchoTolerance = 0.01f;
     private readonly IAudioPlayService _audioPlayService;
     private readonly CompositeDisposable _busSubscriptions = new();
     private readonly IDispatcher _dispatcher;
@@ -85,6 +89,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
         _messageBus = messageBus;
         _busSubscriptions.Add(_messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<MediaEngineSeekRequestedEvent>(SeekRequested));
         _busSubscriptions.Add(_messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<TrackChangedEvent>(TrackChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<TransitionStartedEvent>(OnTransitionStarted));
@@ -209,20 +214,28 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
                 _audioPlayService.CommitCrossfade();
             }
 
+            // Move and hold the bar at the target synchronously so the local scrub feels instant. The
+            // service also echoes this as a MediaEngineSeekRequestedEvent, but SeekRequested skips our
+            // own echo — its job is to do the same for seeks requested elsewhere (e.g. the Remote Web).
             _audioPlayService.Position = ToEnginePosition(value);
-            _lastSeekUiPosition = value;
-            _lastSeekTime = DateTime.UtcNow;
-            _anchorPosition = value;
-            _anchorTime = DateTime.UtcNow;
-            _smoothPosition = value;
-
-            // Hold the bar (and label) at the target until the engine confirms the seek. A reseek
-            // simply re-enters here with a new target and the engine cancels the in-flight calc.
-            _awaitingSeekConfirmation = true;
-            UpdateTrackPlayedDuration(value, _currentTrackDuration);
-
-            this.RaisePropertyChanged();
+            ApplySeekTarget(value);
         }
+    }
+
+    // Moves the bar (and time label) to a seek target in UI space and freezes it there until the engine
+    // confirms the new position. The single place this VM reacts to a seek, whatever its source: the
+    // local Position setter calls it directly, SeekRequested calls it for seeks made elsewhere. A reseek
+    // simply re-enters with a new target and the engine cancels the in-flight calc.
+    private void ApplySeekTarget(float uiPosition)
+    {
+        _lastSeekUiPosition = uiPosition;
+        _lastSeekTime = DateTime.UtcNow;
+        _anchorPosition = uiPosition;
+        _anchorTime = DateTime.UtcNow;
+        _smoothPosition = uiPosition;
+        _awaitingSeekConfirmation = true;
+        UpdateTrackPlayedDuration(uiPosition, _currentTrackDuration);
+        this.RaisePropertyChanged(nameof(Position));
     }
 
     public bool ShowTrackPlayInfo => _audioPlayService.PlayingTrackCollection is not null;
@@ -465,13 +478,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             var uiDuration = ComputeUiDuration(e.Duration);
             _currentTrackDuration = uiDuration;
 
-            // Convert engine position (0-100 over realDuration) → UI position (0-100 over uiDuration).
-            // Clamp so the bar never travels into the crossfade window.
-            var realTime = e.Position / 100.0 * e.Duration.TotalSeconds;
-            var uiTime = Math.Min(realTime, uiDuration.TotalSeconds);
-            var uiPosition = uiDuration.TotalSeconds > 0
-                ? (float)(uiTime / uiDuration.TotalSeconds * 100.0)
-                : 0f;
+            var uiPosition = EngineToUiPosition(e.Position);
 
             // Within the settle window, hold the bar rather than jump to a position that snaps away
             // from the just-requested target: backward (the engine's first post-seek position may be
@@ -495,6 +502,35 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
             UpdateTrackPlayedDuration(uiPosition, uiDuration);
         });
+    }
+
+    // A seek was requested on the play service (carrying the engine-space target). Move the bar to it
+    // exactly as a local scrub would — but skip our own echo: the Position setter already applied it
+    // synchronously, so we only act here on a seek that originated elsewhere (e.g. the Remote Web),
+    // where the bar is otherwise left sitting at the old position while the engine renders the seek.
+    private void SeekRequested(MediaEngineSeekRequestedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            var uiPosition = EngineToUiPosition(e.Position);
+            if (_awaitingSeekConfirmation && Math.Abs(uiPosition - _smoothPosition) < SeekEchoTolerance)
+            {
+                return;
+            }
+
+            ApplySeekTarget(uiPosition);
+        });
+    }
+
+    // Converts an engine-space position (0–100 over the track's real duration) to UI space (0–100 over
+    // the crossfade-shortened UI duration), clamped so the bar never travels into the crossfade window.
+    private float EngineToUiPosition(float enginePosition)
+    {
+        var realTime = enginePosition / 100.0 * _currentTrackRealDuration.TotalSeconds;
+        var uiTime = Math.Min(realTime, _currentTrackDuration.TotalSeconds);
+        return _currentTrackDuration.TotalSeconds > 0
+            ? (float)(uiTime / _currentTrackDuration.TotalSeconds * 100.0)
+            : 0f;
     }
 
     private void OnTransitionStarted(TransitionStartedEvent e)
@@ -600,8 +636,11 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             return;
         }
 
-        // Freeze at the seek target until the engine confirms it (see _awaitingSeekConfirmation).
-        if (_awaitingSeekConfirmation)
+        // Freeze the bar while a seek is in flight rather than letting it drift on. _awaitingSeekConfirmation
+        // covers a seek started here (the Position setter); IsSeeking (polled above) additionally covers one
+        // the engine is rendering for that never went through this VM — e.g. a seek requested from the Remote
+        // Web — so the bar freezes and glows the same way instead of marching past the target.
+        if (_awaitingSeekConfirmation || IsSeeking)
         {
             return;
         }
