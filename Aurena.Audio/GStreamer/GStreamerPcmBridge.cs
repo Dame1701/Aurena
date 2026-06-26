@@ -75,20 +75,18 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _spectrumProcessor = spectrumProcessor;
         _logger = logger;
 
-        _appSrc = new AppSrc("src");
-        _appSrc.Caps = Caps.FromString(
-            $"audio/x-raw,format=S16LE,rate={sampleRate},channels={channelCount},layout=interleaved");
+        _appSrc = new AppSrc(GStreamerNames.Elements.Source);
+        _appSrc.Caps = Caps.FromString(GStreamerNames.RawPcmCaps(sampleRate, channelCount));
         _appSrc.Format = Format.Time;
 
-        var audioConvert = ElementFactory.Make("audioconvert", "convert")
-                           ?? throw new InvalidOperationException("Failed to create audioconvert element");
-        var audioResample = ElementFactory.Make("audioresample", "resample")
-                            ?? throw new InvalidOperationException("Failed to create audioresample element");
-        _equalizer = ElementFactory.Make("equalizer-10bands", "eq");
-        var spectrum = TryBuildSpectrum();
-        _audioSink = CreateAudioSink(_outputDevice);
+        var audioConvert = GStreamerNames.Factories.AudioConvert.MakeRequired(GStreamerNames.Elements.Convert);
+        var audioResample = GStreamerNames.Factories.AudioResample.MakeRequired(GStreamerNames.Elements.Resample);
 
-        _pipeline = new Pipeline("pcm");
+        var spectrum = TryBuildSpectrum();
+
+        _equalizer = GStreamerNames.Factories.Equalizer10Bands.MakeOptional(GStreamerNames.Elements.Equalizer);
+        _audioSink = CreateAudioSink(_outputDevice);
+        _pipeline = new Pipeline(GStreamerNames.Elements.Pipeline);
 
         var chain = new List<Element> { _appSrc, audioConvert, audioResample };
         if (_equalizer != null)
@@ -594,35 +592,33 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     {
         if (!string.IsNullOrEmpty(device))
         {
-            var pulse = ElementFactory.Make("pulsesink", "sink")
-                        ?? throw new InvalidOperationException("Failed to create pulsesink element");
-            pulse["device"] = device;
+            var pulse = GStreamerNames.Factories.PulseSink.MakeRequired(GStreamerNames.Elements.Sink);
+            pulse[GStreamerNames.Properties.Device] = device;
             return pulse;
         }
 
-        return ElementFactory.Make("autoaudiosink", "sink")
-               ?? throw new InvalidOperationException("Failed to create autoaudiosink element");
+        return GStreamerNames.Factories.AutoAudioSink.MakeRequired(GStreamerNames.Elements.Sink);
     }
 
     private static Element? TryBuildSpectrum()
     {
         try
         {
-            var spectrum = ElementFactory.Make("spectrum", null);
+            var spectrum = GStreamerNames.Factories.Spectrum.MakeOptional(null);
             if (spectrum == null)
             {
                 return null;
             }
 
-            spectrum["bands"] = (uint)10;
-            spectrum["threshold"] = -80;
-            spectrum["post-messages"] = true;
-            spectrum["interval"] = (ulong)16_000_000;
-            spectrum["message-magnitude"] = true;
-            spectrum["message-phase"] = false;
+            spectrum[GStreamerNames.Properties.Bands] = (uint)10;
+            spectrum[GStreamerNames.Properties.Threshold] = -80;
+            spectrum[GStreamerNames.Properties.PostMessages] = true;
+            spectrum[GStreamerNames.Properties.Interval] = (ulong)16_000_000;
+            spectrum[GStreamerNames.Properties.MessageMagnitude] = true;
+            spectrum[GStreamerNames.Properties.MessagePhase] = false;
             try
             {
-                spectrum["frequency-scale"] = (uint)1;
+                spectrum[GStreamerNames.Properties.FrequencyScale] = (uint)1;
             }
             catch
             {
