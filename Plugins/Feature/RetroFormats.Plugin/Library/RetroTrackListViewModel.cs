@@ -295,9 +295,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         {
             CollectionId = (Guid)_collection.Id,
             Name = RetroCollectionNaming.DisplayName(_collection.CustomName, _collection.Name),
-            OrderedTracks = _orderedTracks.Cast<ITrack>().ToList(),
             SourceCollection = _collection
         };
+
+        // trackIndex is the row's position in _orderedTracks, which is the same canonical order the
+        // collection's OrderedTracks now exposes, so it indexes the published snapshot correctly.
         _messageBus.PublishTrackChange(trackCollection, trackIndex);
     }
 
@@ -356,19 +358,15 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
         if (_collection != null)
         {
-            var groups = _collection.Tracks
-                .GroupBy(t => Path.GetFileNameWithoutExtension(t.FilePath))
-                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            // Same canonical order the collection's OrderedTracks exposes, so the displayed rows (and
+            // their indices) match playback and the Remote Web. Group the already-ordered list by file
+            // to insert the headers — subsongs of a file are contiguous, so groups stay in order.
+            _orderedTracks = RetroTrackOrdering.Ordered(_collection.Tracks);
 
-            _orderedTracks = groups
-                .SelectMany(g => g.OrderBy(t => t.SubsongIndex))
-                .ToList();
-
-            foreach (var group in groups)
+            foreach (var group in _orderedTracks.GroupBy(t => Path.GetFileNameWithoutExtension(t.FilePath)))
             {
                 Items.Add(new RetroFileGroupHeaderViewModel(group.First().DisplayFileName));
-                foreach (var track in group.OrderBy(t => t.SubsongIndex))
+                foreach (var track in group)
                 {
                     Items.Add(CreateTrackItemViewModel(track));
                 }
