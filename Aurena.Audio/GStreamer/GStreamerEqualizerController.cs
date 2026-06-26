@@ -70,7 +70,7 @@ internal sealed class GStreamerEqualizerController
         {
             for (var i = 0; i < _gains.Length; i++)
             {
-                eq[$"band{i}"] = _gains[i];
+                eq[GStreamerNames.Properties.Band(i)] = _gains[i];
             }
         }
     }
@@ -134,7 +134,7 @@ internal sealed class GStreamerEqualizerController
 
         try
         {
-            eq[$"band{bandIndex}"] = gain;
+            eq[GStreamerNames.Properties.Band(bandIndex)] = gain;
         }
         catch (Exception ex)
         {
