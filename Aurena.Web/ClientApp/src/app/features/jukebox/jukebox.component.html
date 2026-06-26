@@ -91,9 +91,7 @@
         </div>
         <div class="np-card">
           <div class="np-art">
-            @if (artworkFor(np.collectionId); as art) {
-              <img [src]="art" alt=""/>
-            }
+            <app-track-art [collectionId]="np.collectionId"/>
           </div>
           <div class="np-main">
             <div class="np-title">{{ np.trackTitle }}</div>
@@ -150,9 +148,7 @@
             @for (result of searchResults(); track result.id) {
               <button (click)="onAddTrack(result)" class="add-row">
                 <div class="thumb">
-                  @if (artworkFor(result.collectionId); as art) {
-                    <img [src]="art" alt=""/>
-                  }
+                  <app-track-art [collectionId]="result.collectionId"/>
                 </div>
                 <div class="a-main">
                   <div class="a-title">{{ result.title }}</div>

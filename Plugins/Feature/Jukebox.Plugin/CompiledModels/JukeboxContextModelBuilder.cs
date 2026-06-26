@@ -11,7 +11,7 @@ namespace Jukebox.Plugin.CompiledModels
     public partial class JukeboxContextModel
     {
         private JukeboxContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("979300cb-98cd-4141-b2fa-b59f02b7a8b0"), entityTypeCount: 2)
+            : base(skipDetectChanges: false, modelId: new Guid("87329a16-f63c-4bf0-a88d-c9ecd1762140"), entityTypeCount: 2)
         {
         }
 

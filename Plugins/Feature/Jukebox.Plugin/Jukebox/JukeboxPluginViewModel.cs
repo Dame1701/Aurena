@@ -4,11 +4,8 @@
 
 using System.Collections.ObjectModel;
 using System.Windows.Input;
-using Aurena.Core;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Models;
 using Aurena.Core.Shell;
 using Aurena.UI;
 using Aurena.UI.Extensions;
@@ -24,19 +21,16 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
 {
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IEnumerable<ITrackStore> _trackStores;
     private Bitmap? _artworkBitmap;
     private bool _hasQueueNext;
 
     public JukeboxPluginViewModel(
         IMemoryMessageBus messageBus,
         IDispatcher dispatcher,
-        IEnumerable<ITrackStore> trackStores,
         IJukeboxService jukeboxService)
     {
         _messageBus = messageBus;
         _dispatcher = dispatcher;
-        _trackStores = trackStores;
         ClearQueueCommand = ReactiveCommand.Create(jukeboxService.ClearQueue);
         messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync);
     }
@@ -132,39 +126,19 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
             return;
         }
 
-        var collection = ResolveCollection(state.NowPlaying.CollectionId);
-        if (collection is null)
-        {
-            return;
-        }
-
-        CollectionName = collection.Name;
-        Artist = (collection as IAttributedCollection)?.Artist ?? string.Empty;
-        CurrentTrackName = state.NowPlaying.TrackTitle;
-        ArtworkBitmap = LoadBitmap((collection as IArtworkCollection)?.ArtworkPath);
+        // Render entirely from the entry's own snapshot (title/artist/collection name/artwork), captured
+        // at add-time, so the queue never needs to resolve the live collection — which a source without a
+        // resident summary (retro's GetItem is a no-op) couldn't supply anyway.
+        var nowPlaying = state.NowPlaying;
+        CollectionName = nowPlaying.CollectionName;
+        Artist = nowPlaying.Artist;
+        CurrentTrackName = nowPlaying.TrackTitle;
+        ArtworkBitmap = LoadBitmap(nowPlaying.ArtworkPath);
 
         PendingQueue.ReplaceWith(state.Queue.Select(entry =>
-        {
-            var entryCollection = ResolveCollection(entry.CollectionId);
-            return new JukeboxQueueItemViewModel(entry,
-                LoadBitmap((entryCollection as IArtworkCollection)?.ArtworkPath));
-        }));
+            new JukeboxQueueItemViewModel(entry, LoadBitmap(entry.ArtworkPath))));
 
         HasPendingQueue = PendingQueue.Count > 0;
-    }
-
-    private TrackCollection? ResolveCollection(Guid collectionId)
-    {
-        foreach (var store in _trackStores)
-        {
-            var collection = store.GetItem(collectionId);
-            if (collection is not null)
-            {
-                return collection;
-            }
-        }
-
-        return null;
     }
 
     private static Bitmap? LoadBitmap(string? path)

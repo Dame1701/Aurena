@@ -21,9 +21,11 @@ namespace RetroFormats.Plugin.Search;
 // the play handler round-trips them through TrackId.Parse and matches RetroTrack.Id.
 internal sealed class RetroRemoteSearchProvider(
     RetroSearchService searchService,
-    IServiceScopeFactory scopeFactory) : IRemoteSearchProvider
+    IServiceScopeFactory scopeFactory) : IRemoteSearchProvider, IJukeboxTrackSource
 {
     public string ProviderName => "Retro";
+
+    public IReadOnlyCollection<string> JukeboxTrackTypes => ["retrotrack"];
 
     public async Task<IEnumerable<RemoteSearchResult>> SearchAsync(string query, CancellationToken ct = default)
     {
