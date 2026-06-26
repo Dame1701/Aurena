@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Linq;
 using System.Text;
 using System.Windows.Input;
 using AudioTransformation.Plugin.Encoding.Formats.Aac;
@@ -43,9 +44,11 @@ internal class EncodingProfilesEditorViewModel : EditorViewModel
         FormatItems = BuildFormatItems();
         FormatItems[0].IsSelected = true;
 
+        var hasSelection = this.WhenAnyValue(vm => vm.SelectedProfile).Select(profile => profile is not null);
+
         AddCommand = ReactiveCommand.CreateFromTask(AddProfileAsync);
-        SaveCommand = ReactiveCommand.CreateFromTask(SaveProfileAsync);
-        DeleteCommand = ReactiveCommand.CreateFromTask(DeleteProfileAsync);
+        SaveCommand = ReactiveCommand.CreateFromTask(SaveProfileAsync, hasSelection);
+        DeleteCommand = ReactiveCommand.CreateFromTask(DeleteProfileAsync, hasSelection);
         SuggestNameCommand = ReactiveCommand.Create(SuggestName);
     }
 
