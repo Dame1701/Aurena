@@ -38,7 +38,12 @@
                 <TabControl.ItemTemplate>
                     <DataTemplate x:DataType="scan:PoolScanTabViewModel">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{CompiledBinding Name}" VerticalAlignment="Center" />
+                            <CheckBox
+                                Content="{CompiledBinding Name}"
+                                IsChecked="{CompiledBinding IncludeInScan}"
+                                MinWidth="0"
+                                ToolTip.Tip="Include this media pool in the scan"
+                                VerticalAlignment="Center" />
                             <Border
                                 Background="{DynamicResource IconBarBackgroundBrush}"
                                 CornerRadius="8"
@@ -160,15 +165,16 @@
         <!--
             Footer divider (full-bleed, matches the Album / Retro tabs). Holds the scan-wide chrome:
             the live progress with "scanned X / Y" by default, switching to the post-scan finalising
-            progress (e.g. album artwork) once that phase starts; the start / cancel buttons sit on the
-            right. Start is disabled (via the command) while either phase runs — cancelling re-enables
-            it. Hidden until at least one pool exists, since the empty state owns the no-pool case.
+            progress (e.g. album artwork) once that phase starts; a single scan / cancel button sits on
+            the right. It shows Start while idle (disabled when a scan runs or no pool is ticked) and
+            morphs into Cancel for the duration of the scan. Hidden until at least one pool exists,
+            since the empty state owns the no-pool case.
         -->
         <Border
             Classes="footer-bar"
             Grid.Row="1"
             IsVisible="{CompiledBinding HasMediaPool}">
-            <Grid ColumnDefinitions="*,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto">
 
                 <!--  Progress: media-scan walk by default, finalising sweep once it starts.  -->
                 <Panel
@@ -240,47 +246,51 @@
                     </StackPanel>
                 </Panel>
 
-                <!--  Cancel (shared — stops whichever phase is running: the walk or the artwork sweep).  -->
-                <Button
-                    Background="Transparent"
-                    Command="{CompiledBinding CancelScanCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    IsVisible="{CompiledBinding IsBusy}"
-                    ToolTip.Tip="Stop the current scan"
-                    VerticalAlignment="Center"
-                    Width="35">
-                    <Panel>
-                        <common:AppIcon
-                            IsVisible="{CompiledBinding !IsCancelling}"
-                            Kind="{icons:Phosphor StopCircle}"
-                            Size="Large" />
-                        <common:SpinningIcon
-                            Height="25"
-                            IsSpinning="{CompiledBinding IsCancelling}"
-                            IsVisible="{CompiledBinding IsCancelling}"
-                            Kind="{icons:Phosphor ArrowsClockwise}"
-                            Width="25" />
-                    </Panel>
-                </Button>
+                <!--
+                    One button that morphs: Start while idle, Cancel for the duration of the scan. The
+                    two are overlaid in the same slot and toggled by IsBusy, so it reads as a single
+                    control changing rather than a second button appearing.
+                -->
+                <Panel Grid.Column="1" VerticalAlignment="Center">
 
-                <!--  Start (bottom-right; the command's CanExecute disables it while a scan runs).  -->
-                <Button
-                    Background="Transparent"
-                    Command="{CompiledBinding StartScanCommand}"
-                    Grid.Column="2"
-                    Height="{StaticResource StandardControlHeight}"
-                    Margin="5,0,0,0"
-                    VerticalAlignment="Center"
-                    Width="35">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Scan" />
-                            <TextBlock Text="Scan every media pool for new and changed media" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <common:AppIcon Kind="{icons:Phosphor MagnifyingGlass}" Size="Large" />
-                </Button>
+                    <!--  Cancel (shown while either phase runs: the walk or the artwork sweep).  -->
+                    <Button
+                        Background="Transparent"
+                        Command="{CompiledBinding CancelScanCommand}"
+                        Height="{StaticResource StandardControlHeight}"
+                        IsVisible="{CompiledBinding IsBusy}"
+                        ToolTip.Tip="Stop the current scan"
+                        Width="35">
+                        <Panel>
+                            <common:AppIcon
+                                IsVisible="{CompiledBinding !IsCancelling}"
+                                Kind="{icons:Phosphor StopCircle}"
+                                Size="Large" />
+                            <common:SpinningIcon
+                                Height="25"
+                                IsSpinning="{CompiledBinding IsCancelling}"
+                                IsVisible="{CompiledBinding IsCancelling}"
+                                Kind="{icons:Phosphor ArrowsClockwise}"
+                                Width="25" />
+                        </Panel>
+                    </Button>
+
+                    <!--  Start (shown while idle; the command's CanExecute disables it with no pool ticked).  -->
+                    <Button
+                        Background="Transparent"
+                        Command="{CompiledBinding StartScanCommand}"
+                        Height="{StaticResource StandardControlHeight}"
+                        IsVisible="{CompiledBinding !IsBusy}"
+                        Width="35">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Scan" />
+                                <TextBlock Text="Scan the selected media pools for new and changed media" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon Kind="{icons:Phosphor MagnifyingGlass}" Size="Large" />
+                    </Button>
+                </Panel>
             </Grid>
         </Border>
     </Grid>
