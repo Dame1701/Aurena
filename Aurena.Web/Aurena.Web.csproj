@@ -10,11 +10,25 @@
     </ItemGroup>
 
     <!-- EfTooling=true (set by add-migration.sh / dbcontext optimize) skips the slow Angular build,
-         which EF design-time work doesn't need. -->
-    <Target Name="BuildAngular" BeforeTargets="Build" Condition="'$(EfTooling)' != 'true'">
+         which EF design-time work doesn't need. npm availability is checked at build time; if npm is
+         not installed (e.g. a Windows dev machine without Node.js), the Angular build is skipped with
+         a warning rather than failing the entire build. -->
+    <Target Name="CheckNpm" BeforeTargets="BuildAngular" Condition="'$(EfTooling)' != 'true'">
+        <Exec Command="npm --version" IgnoreExitCode="true" ConsoleToMSBuild="true" StandardOutputImportance="Low" StandardErrorImportance="Low">
+            <Output TaskParameter="ExitCode" PropertyName="_NpmExitCode"/>
+        </Exec>
+        <PropertyGroup>
+            <_NpmAvailable Condition="'$(_NpmExitCode)' == '0'">true</_NpmAvailable>
+            <_NpmAvailable Condition="'$(_NpmExitCode)' != '0'">false</_NpmAvailable>
+        </PropertyGroup>
+        <Warning Condition="'$(_NpmAvailable)' == 'false'" Text="npm not found — skipping Angular build. Install Node.js to build the remote web frontend."/>
+    </Target>
+
+    <Target Name="BuildAngular" BeforeTargets="Build" DependsOnTargets="CheckNpm" Condition="'$(EfTooling)' != 'true'">
         <Exec Command="npm install" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"
-              Condition="!Exists('$(MSBuildThisFileDirectory)ClientApp/node_modules')"/>
-        <Exec Command="npx ng build --output-path=../../Plugins/Core/RemoteWeb.Plugin/wwwroot --base-href=/" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"/>
+              Condition="'$(_NpmAvailable)' == 'true' and !Exists('$(MSBuildThisFileDirectory)ClientApp/node_modules')"/>
+        <Exec Command="npx ng build --output-path=../../Plugins/Core/RemoteWeb.Plugin/wwwroot --base-href=/" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"
+              Condition="'$(_NpmAvailable)' == 'true'"/>
     </Target>
 
 </Project>
