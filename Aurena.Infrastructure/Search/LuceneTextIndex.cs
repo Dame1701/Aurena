@@ -37,6 +37,13 @@ public sealed class LuceneTextIndex : IDisposable
         _searcher = new IndexSearcher(_reader);
     }
 
+    public void Dispose()
+    {
+        _writer.Dispose();
+        _reader.Dispose();
+        _directory.Dispose();
+    }
+
     // Stages an upsert keyed by the id term (idField holds the id verbatim as an exact-match
     // StringField). Call Commit once after a batch to make the writes visible.
     public void Upsert(string idField, string id, IReadOnlyList<LuceneField> fields)
@@ -181,13 +188,6 @@ public sealed class LuceneTextIndex : IDisposable
         }
 
         return present;
-    }
-
-    public void Dispose()
-    {
-        _writer.Dispose();
-        _reader.Dispose();
-        _directory.Dispose();
     }
 
     private static FSDirectory OpenIndexDirectory(string indexRoot, string name)

@@ -187,21 +187,15 @@ public class TrackFingerprintCoordinatorTests
     }
 
     private static TrackFingerprintCoordinator Build(ITrackIdentificationService identification)
-    {
-        return new TrackFingerprintCoordinator(identification, new AlbumReleaseMatcher(), Settings);
-    }
+        => new(identification, new AlbumReleaseMatcher(), Settings);
 
     private static MusicBrainzRecording Recording(
         string id, string title, int trackNumber, double confidence = 0.95,
         IReadOnlyList<ReleaseCandidate>? candidates = null, IReadOnlyList<string>? genres = null)
-    {
-        return new MusicBrainzRecording(id, title, "Artist", "Album", 1985, trackNumber, confidence,
+        => new(id, title, "Artist", "Album", 1985, trackNumber, confidence,
             candidates ?? [], genres ?? []);
-    }
 
     private static ReleaseCandidate Candidate(string releaseId, string groupId = "rg1")
-    {
-        return new ReleaseCandidate(releaseId, "The Wall", "Pink Floyd", 1, 1, 26, "1979-11-30",
+        => new(releaseId, "The Wall", "Pink Floyd", 1, 1, 26, "1979-11-30",
             "Official", "GB", groupId, ReleaseGroupPrimaryType.Album, [], "1979");
-    }
 }

@@ -49,6 +49,8 @@ public class MediaScanPanel : TemplatedControl
     public static readonly StyledProperty<IDataTemplate?> SummaryItemTemplateProperty =
         AvaloniaProperty.Register<MediaScanPanel, IDataTemplate?>(nameof(SummaryItemTemplate));
 
+    private ScrollViewer? _resultsScroller;
+
     public string ErrorMessage
     {
         get => GetValue(ErrorMessageProperty);
@@ -93,8 +95,6 @@ public class MediaScanPanel : TemplatedControl
         get => GetValue(SummaryItemTemplateProperty);
         set => SetValue(SummaryItemTemplateProperty, value);
     }
-
-    private ScrollViewer? _resultsScroller;
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {

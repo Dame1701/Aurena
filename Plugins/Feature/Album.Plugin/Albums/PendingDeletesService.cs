@@ -4,7 +4,6 @@
 
 using System.Text.Json;
 using Album.Plugin.Artwork;
-using Aurena.Core;
 using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Albums;
@@ -53,23 +52,6 @@ internal sealed class PendingDeletesService(string queueFilePath, ILogger<Pendin
         }
     }
 
-    private async Task RemoveFromQueueAsync(string path)
-    {
-        await _lock.WaitAsync();
-        try
-        {
-            var paths = await LoadAsync();
-            if (paths.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase)) > 0)
-            {
-                await SaveAsync(paths);
-            }
-        }
-        finally
-        {
-            _lock.Release();
-        }
-    }
-
     public async Task ProcessAsync()
     {
         await _lock.WaitAsync();
@@ -87,6 +69,23 @@ internal sealed class PendingDeletesService(string queueFilePath, ILogger<Pendin
             }
 
             await SaveAsync(remaining);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    private async Task RemoveFromQueueAsync(string path)
+    {
+        await _lock.WaitAsync();
+        try
+        {
+            var paths = await LoadAsync();
+            if (paths.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase)) > 0)
+            {
+                await SaveAsync(paths);
+            }
         }
         finally
         {

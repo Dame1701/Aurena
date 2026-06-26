@@ -7,13 +7,13 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
+using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Editor;
 using Playlists.Plugin.Events;
-using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Services;
-using Aurena.UI.Icons;
 using ReactiveUI;
-using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Playlists.Plugin.Shared;
 

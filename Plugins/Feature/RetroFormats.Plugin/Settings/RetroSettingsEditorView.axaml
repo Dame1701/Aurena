@@ -84,12 +84,14 @@
                     </common:SettingRow>
 
                     <!--  Filter  -->
-                    <common:SettingRow Description="Emulates the SID analogue filter circuit" Title="Enable filter emulation">
+                    <common:SettingRow Description="Emulates the SID analogue filter circuit"
+                                       Title="Enable filter emulation">
                         <ToggleSwitch IsChecked="{CompiledBinding FilterEnabled, Mode=TwoWay}" />
                     </common:SettingRow>
 
                     <!--  DigiBoost  -->
-                    <common:SettingRow Description="Boosts digi-sample volume on the 8580 chip" Title="DigiBoost (8580 only)">
+                    <common:SettingRow Description="Boosts digi-sample volume on the 8580 chip"
+                                       Title="DigiBoost (8580 only)">
                         <ToggleSwitch IsChecked="{CompiledBinding DigiBoostEnabled, Mode=TwoWay}" />
                     </common:SettingRow>
 
@@ -110,7 +112,9 @@
                     </common:SettingRow>
 
                     <!--  Stereo separation  -->
-                    <common:SettingRow Description="Amiga voices are hard-panned L/R; lower this to blend them (100% = authentic)" Title="Stereo separation">
+                    <common:SettingRow
+                        Description="Amiga voices are hard-panned L/R; lower this to blend them (100% = authentic)"
+                        Title="Stereo separation">
                         <Grid
                             ColumnDefinitions="*,Auto"
                             ColumnSpacing="8"
@@ -182,12 +186,14 @@
                     </common:SettingRow>
 
                     <!--  Bug list  -->
-                    <common:SettingRow Description="Check HVSC bug list for known playback issues" Title="Bug list lookup">
+                    <common:SettingRow Description="Check HVSC bug list for known playback issues"
+                                       Title="Bug list lookup">
                         <ToggleSwitch IsChecked="{CompiledBinding BugListEnabled, Mode=TwoWay}" />
                     </common:SettingRow>
 
                     <!--  Song length  -->
-                    <common:SettingRow Description="Use HVSC song lengths database for track duration" Title="Song length lookup">
+                    <common:SettingRow Description="Use HVSC song lengths database for track duration"
+                                       Title="Song length lookup">
                         <ToggleSwitch IsChecked="{CompiledBinding SongLengthEnabled, Mode=TwoWay}" />
                     </common:SettingRow>
 
@@ -196,7 +202,8 @@
 
             <!--  Subsongs  -->
             <common:SectionPanel Title="UI">
-                <common:SettingRow Description="Hide subsongs shorter than this (0 = show all)" Title="Minimum subsong duration (seconds)">
+                <common:SettingRow Description="Hide subsongs shorter than this (0 = show all)"
+                                   Title="Minimum subsong duration (seconds)">
                     <common:NumericStepper
                         Maximum="600"
                         Minimum="0"

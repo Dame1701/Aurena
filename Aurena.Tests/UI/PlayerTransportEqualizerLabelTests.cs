@@ -12,10 +12,10 @@ namespace Aurena.Tests.UI;
 // when the EQ is bypassed.
 public sealed class PlayerTransportEqualizerLabelTests
 {
-    private readonly SyncBus _bus = new();
 
     // These tests only assert the derived caption, so the actual band gains don't matter — a flat curve.
     private static readonly ImmutableArray<double> Flat = ImmutableArray.Create(new double[10]);
+    private readonly SyncBus _bus = new();
 
     private PlayerTransportViewModel CreateViewModel()
     {

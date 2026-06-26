@@ -262,9 +262,7 @@ public abstract class PcmProviderEngineBase : IPcmProviderEngine, IDisposable
     // Lets an engine service a seek itself (e.g. restart-from-zero) instead of the default
     // position seek; return true when handled.
     protected virtual bool OnSeekRequested(float positionPercent)
-    {
-        return false;
-    }
+        => false;
 
     // Raised when the provider reports end-of-stream; default just notifies listeners.
     protected virtual void OnProviderEndReached()
@@ -278,9 +276,7 @@ public abstract class PcmProviderEngineBase : IPcmProviderEngine, IDisposable
 
     // Whether position should be reported on this tick (e.g. suppress while fast-forwarding).
     protected virtual bool CanReportPosition()
-    {
-        return true;
-    }
+        => true;
 
     private void HandleEndReached(object? sender, EventArgs e)
     {

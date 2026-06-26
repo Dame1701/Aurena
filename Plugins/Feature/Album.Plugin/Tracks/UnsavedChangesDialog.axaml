@@ -6,7 +6,8 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Spacing="16">
-        <TextBlock Text="You have unsaved changes. Are you sure you want to exit the editor without saving?" TextWrapping="Wrap" />
+        <TextBlock Text="You have unsaved changes. Are you sure you want to exit the editor without saving?"
+                   TextWrapping="Wrap" />
         <StackPanel Classes="dialog-buttons">
             <Button
                 Content="Exit"

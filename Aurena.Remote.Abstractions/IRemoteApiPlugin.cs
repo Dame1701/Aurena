@@ -22,7 +22,5 @@ public interface IRemoteApiPlugin
     ///     Called when a new client connects so the plugin can push its current state.
     /// </summary>
     Task OnClientConnectedAsync(IRemoteEventSink sink)
-    {
-        return Task.CompletedTask;
-    }
+        => Task.CompletedTask;
 }

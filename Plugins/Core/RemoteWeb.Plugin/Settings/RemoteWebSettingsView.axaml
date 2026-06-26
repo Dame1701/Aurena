@@ -14,7 +14,9 @@
         <StackPanel Spacing="10">
 
             <!--  Enabled toggle  -->
-            <common:SettingRow Description="Exposes a REST API for remote control from phones and tablets on the local network" Title="Enable Remote Web">
+            <common:SettingRow
+                Description="Exposes a REST API for remote control from phones and tablets on the local network"
+                Title="Enable Remote Web">
                 <CheckBox IsChecked="{CompiledBinding RemoteWebEnabled, Mode=TwoWay}" />
             </common:SettingRow>
 
@@ -36,7 +38,9 @@
             </Grid>
 
             <!--  HTTPS toggle  -->
-            <common:SettingRow Description="Requires a PFX certificate. Phones must have your CA certificate installed." Title="Enable HTTPS">
+            <common:SettingRow
+                Description="Requires a PFX certificate. Phones must have your CA certificate installed."
+                Title="Enable HTTPS">
                 <CheckBox IsChecked="{CompiledBinding RemoteWebHttpsEnabled, Mode=TwoWay}" />
             </common:SettingRow>
 

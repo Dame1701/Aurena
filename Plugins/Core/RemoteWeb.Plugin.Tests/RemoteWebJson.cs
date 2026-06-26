@@ -9,7 +9,5 @@ internal static class RemoteWebJson
     public static readonly JsonSerializerOptions CaseInsensitive = new() { PropertyNameCaseInsensitive = true };
 
     public static T Deserialize<T>(string json)
-    {
-        return JsonSerializer.Deserialize<T>(json, CaseInsensitive)!;
-    }
+        => JsonSerializer.Deserialize<T>(json, CaseInsensitive)!;
 }

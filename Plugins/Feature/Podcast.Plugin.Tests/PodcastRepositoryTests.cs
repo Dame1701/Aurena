@@ -1,7 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Data.Models;
+using Podcast.Plugin.Data.Repository;
 
 namespace Podcast.Plugin.Tests;
 
@@ -31,20 +31,16 @@ public sealed class PodcastRepositoryTests : IDisposable
     }
 
     private PodcastContext NewContext()
-    {
-        return new PodcastContext(_options);
-    }
+        => new(_options);
 
     private static PodcastEpisode Episode(string guid, int index, string name)
-    {
-        return new PodcastEpisode
+        => new()
         {
             EpisodeGuid = guid,
             Index = index,
             Name = name,
             EnclosureUrl = $"https://example.com/{guid}.mp3"
         };
-    }
 
     private static PodcastFeed Feed(string name, string url, params PodcastEpisode[] episodes)
     {

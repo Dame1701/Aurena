@@ -17,14 +17,14 @@ namespace RetroFormats.Plugin.Search;
 internal sealed class RetroSearchService : EntitySearchService<RetroCollectionId, TrackId>
 {
     private static readonly EntitySearchConfig<RetroCollectionId, TrackId> Config = new(
-        CollectionIndexName: "retro-collections",
-        CollectionIdField: "CollectionId",
-        CollectionSearchFields: ["Name", "CustomName", "CustomArtist"],
-        ParseCollectionId: RetroCollectionId.Parse,
-        TrackIndexName: "retro-tracks",
-        TrackIdField: "TrackId",
-        TrackSearchFields: ["Name", "Collection"],
-        ParseTrackId: TrackId.Parse);
+        "retro-collections",
+        "CollectionId",
+        ["Name", "CustomName", "CustomArtist"],
+        RetroCollectionId.Parse,
+        "retro-tracks",
+        "TrackId",
+        ["Name", "Collection"],
+        TrackId.Parse);
 
     public RetroSearchService() : this(AurenaPaths.SearchIndexDirectory)
     {
@@ -95,13 +95,13 @@ internal sealed class RetroSearchService : EntitySearchService<RetroCollectionId
 
             var trackFields = new List<LuceneField>
             {
-                new(CollectionIdField, collection.Id.ToString(), Tokenized: false),
-                new("Name", fileName, Tokenized: true),
-                new("Collection", collectionName, Tokenized: true)
+                new(CollectionIdField, collection.Id.ToString(), false),
+                new("Name", fileName, true),
+                new("Collection", collectionName, true)
             };
             if (!string.IsNullOrEmpty(track.CustomName))
             {
-                trackFields.Add(new LuceneField("Name", track.CustomName, Tokenized: true));
+                trackFields.Add(new LuceneField("Name", track.CustomName, true));
             }
 
             TrackIndex.Upsert(TrackIdField, track.Id.ToString(), trackFields);
@@ -109,16 +109,16 @@ internal sealed class RetroSearchService : EntitySearchService<RetroCollectionId
 
         var fields = new List<LuceneField>
         {
-            new("Name", RetroCollectionNaming.CleanAutoName(collection.Name), Tokenized: true)
+            new("Name", RetroCollectionNaming.CleanAutoName(collection.Name), true)
         };
         if (!string.IsNullOrEmpty(collection.CustomName))
         {
-            fields.Add(new LuceneField("CustomName", collection.CustomName, Tokenized: true));
+            fields.Add(new LuceneField("CustomName", collection.CustomName, true));
         }
 
         if (!string.IsNullOrEmpty(collection.CustomArtist))
         {
-            fields.Add(new LuceneField("CustomArtist", collection.CustomArtist, Tokenized: true));
+            fields.Add(new LuceneField("CustomArtist", collection.CustomArtist, true));
         }
 
         CollectionIndex.Upsert(CollectionIdField, collection.Id.ToString(), fields);

@@ -21,8 +21,8 @@ public sealed class AlbumTrackIndexerTests
     private readonly SyncBus _bus = new();
     private readonly ITrackIndex _index = Substitute.For<ITrackIndex>();
     private readonly IReconciliationQueue _reconciliationQueue = Substitute.For<IReconciliationQueue>();
-    private readonly List<TrackFacets> _upserted = [];
     private readonly List<(string Source, IReadOnlyList<TrackId> Ids)> _removed = [];
+    private readonly List<TrackFacets> _upserted = [];
 
     public AlbumTrackIndexerTests()
     {
@@ -123,5 +123,4 @@ public sealed class AlbumTrackIndexerTests
         await _reconciliationQueue.Received(1)
             .EnqueueAsync("AlbumIndex", album.Id.ToString(), "simulated index failure", Arg.Any<CancellationToken>());
     }
-
 }

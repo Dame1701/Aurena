@@ -57,7 +57,8 @@
           ToggleRadioButton reports ToggleButton as its StyleKey. A solid accent fill
           (not a tint) with a white glyph/text keeps the icon legible. Covers sort
           options, nav rails and the segmented .left/.middle/.right/.top/.bottom toggles.  -->
-    <Style Selector="ToggleButton.toggleRadio:checked /template/ ContentPresenter, ToggleButton.toggleRadio:checked:pointerover /template/ ContentPresenter">
+    <Style
+        Selector="ToggleButton.toggleRadio:checked /template/ ContentPresenter, ToggleButton.toggleRadio:checked:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="TextElement.Foreground" Value="White" />

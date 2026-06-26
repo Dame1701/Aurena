@@ -6,9 +6,8 @@ using System.Collections.Immutable;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
-using Aurena.Core.Shell;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Models;
+using Aurena.Core.Shell;
 using Jukebox.Plugin.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -91,9 +90,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
-    {
-        return _persister.StopAsync();
-    }
+        => _persister.StopAsync();
 
     public async Task<AddTrackResult> AddTrackAsync(
         string userId, string username,

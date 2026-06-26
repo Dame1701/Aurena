@@ -1,8 +1,8 @@
 using Aurena.Core.TypedIds;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Data.Repository;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Data.Repository;
 
 namespace Playlists.Plugin.Tests;
 
@@ -34,9 +34,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
     // A fresh context per call mimics the scoped lifetime the repository sees in the app and proves
     // reads come from the database, not an in-memory identity-map left over from the write.
     private PlaylistContext NewContext()
-    {
-        return new PlaylistContext(_options);
-    }
+        => new(_options);
 
     private async Task<Playlist> SeedPlaylistAsync(string name, params string[] trackIds)
     {

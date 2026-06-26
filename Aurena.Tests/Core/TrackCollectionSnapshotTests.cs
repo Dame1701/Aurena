@@ -41,9 +41,9 @@ public class TrackCollectionSnapshotTests
         var snapshot = TrackCollectionSnapshot.From(source);
 
         Assert.Equal(["Rock", "Blues"], snapshot.Genres);
-        Assert.Equal("The Band", ((IAttributedCollection)snapshot).Artist);
-        Assert.Equal(1971u, ((IReleasedCollection)snapshot).Year);
-        Assert.Equal("/covers/art.jpg", ((IArtworkCollection)snapshot).ArtworkPath);
+        Assert.Equal("The Band", snapshot.Artist);
+        Assert.Equal(1971u, snapshot.Year);
+        Assert.Equal("/covers/art.jpg", snapshot.ArtworkPath);
     }
 
     [Fact]
@@ -86,13 +86,13 @@ public class TrackCollectionSnapshotTests
 
     private sealed class FakeTrack : ITrack
     {
-        public TrackId Id { get; init; } = TrackId.Generate();
-        public string SourceId { get; init; } = "src";
+        public TrackId Id { get; } = TrackId.Generate();
+        public string SourceId { get; } = "src";
         public string Name { get; init; } = "track";
         public int Index { get; init; }
         public int DiscNumber { get; init; }
         public TimeSpan Duration { get; init; }
-        public string FilePath { get; init; } = string.Empty;
+        public string FilePath { get; } = string.Empty;
         public int SubsongIndex { get; init; }
     }
 
@@ -100,8 +100,8 @@ public class TrackCollectionSnapshotTests
     private sealed class FullCollection : TrackCollection, IGenredCollection, IArtworkCollection, IReleasedCollection
     {
         public override string SourcePluginName => "Albums";
-        public IReadOnlyList<string> Genres { get; set; } = [];
         public string? ArtworkPath { get; set; }
+        public IReadOnlyList<string> Genres { get; set; } = [];
         public string Artist { get; set; } = string.Empty;
         public uint Year { get; set; }
     }

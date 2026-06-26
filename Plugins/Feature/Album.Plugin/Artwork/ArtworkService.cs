@@ -7,7 +7,6 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
 using Aurena.Core;
-using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Services.RateLimiting;
@@ -242,9 +241,7 @@ internal sealed class ArtworkService : IArtworkService
     }
 
     private static string? ResolvePoolRootPath(Models.Album album, Dictionary<MediaPoolId, string> poolMap)
-    {
-        return poolMap.TryGetValue(album.MediaPoolId, out var root) ? root : null;
-    }
+        => poolMap.TryGetValue(album.MediaPoolId, out var root) ? root : null;
 
     private static void PrepareForEvent(Models.Album album, string poolRootPath)
     {
@@ -269,11 +266,9 @@ internal sealed class ArtworkService : IArtworkService
 
     private async Task<bool> TryAllServicesAsync(string albumName, string artist, string outputFilename,
         CancellationToken cancellationToken)
-    {
-        return await GetArtworkFromITunes(albumName, artist, outputFilename, cancellationToken)
-               || await GetArtworkFromMusicBrainz(albumName, artist, outputFilename, cancellationToken)
-               || await GetArtworkFromDeezer(albumName, artist, outputFilename, cancellationToken);
-    }
+        => await GetArtworkFromITunes(albumName, artist, outputFilename, cancellationToken)
+           || await GetArtworkFromMusicBrainz(albumName, artist, outputFilename, cancellationToken)
+           || await GetArtworkFromDeezer(albumName, artist, outputFilename, cancellationToken);
 
     private static List<string> BuildNameVariants(string name)
     {
@@ -284,19 +279,15 @@ internal sealed class ArtworkService : IArtworkService
     }
 
     private static string SwapAmpersand(string s)
-    {
-        return s.Contains(" & ")
+        => s.Contains(" & ")
             ? s.Replace(" & ", " and ")
             : s.Replace(" and ", " & ", StringComparison.OrdinalIgnoreCase);
-    }
 
     private static bool NamesMatch(string? a, string b)
-    {
-        return a is not null &&
-               (string.Equals(a, b, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(SwapAmpersand(a), b, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(a, SwapAmpersand(b), StringComparison.OrdinalIgnoreCase));
-    }
+        => a is not null &&
+           (string.Equals(a, b, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(SwapAmpersand(a), b, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(a, SwapAmpersand(b), StringComparison.OrdinalIgnoreCase));
 
     private async Task<bool> GetArtworkFromITunes(string albumName, string artist, string outputFilename,
         CancellationToken cancellationToken = default)

@@ -12,9 +12,7 @@ namespace Subsonic.Plugin;
 internal static class SubsonicFormat
 {
     public static int ParseInt(StringValues value, int fallback)
-    {
-        return int.TryParse(value.FirstOrDefault(), out var parsed) ? parsed : fallback;
-    }
+        => int.TryParse(value.FirstOrDefault(), out var parsed) ? parsed : fallback;
 
     // Returns null (so the field is omitted) for an unset/implausible DateAdded — emitting a
     // year-0001 "created" makes strict OpenSubsonic clients reject the whole entry.

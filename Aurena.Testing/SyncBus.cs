@@ -11,14 +11,10 @@ public sealed class SyncBus : IMemoryMessageBus
     public List<object> Published { get; } = [];
 
     public IDisposable Subscribe<T>(Action<T> handler)
-    {
-        return Register(typeof(T), handler);
-    }
+        => Register(typeof(T), handler);
 
     public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
-    {
-        return Register(typeof(T), handler);
-    }
+        => Register(typeof(T), handler);
 
     public void Publish<T>(T domainEvent) where T : class
     {

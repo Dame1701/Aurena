@@ -14,27 +14,39 @@ using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
-using Playlists.Plugin.AudioMuse;
-using Playlists.Plugin.Events;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Services;
-using Playlists.Plugin.SmartPlaylists;
-using Playlists.Plugin.Shared;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
-using Microsoft.Extensions.Logging;
-using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using Microsoft.Extensions.Logging;
+using Playlists.Plugin.AudioMuse;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Events;
+using Playlists.Plugin.Services;
+using Playlists.Plugin.Shared;
+using Playlists.Plugin.SmartPlaylists;
+using ReactiveUI;
 
 namespace Playlists.Plugin.Editor;
 
 public class PlaylistsEditorViewModel : EditorViewModel
 {
+
+    // The media tab currently in front, tracked off SelectedPluginChangedEvent. When it's the Playlists
+    // tab and this editor is the active panel, changing the selection — or the tab itself becoming active
+    // — opens the selected playlist in the tab automatically. A BehaviorSubject so the auto-open pipeline
+    // sees the latest tab on subscribe.
+    private readonly BehaviorSubject<string?> _activePluginName = new(null);
     private readonly AudioMuseClient _audioMuseClient;
     private readonly IDispatcher _dispatcher;
+
+    // Whether the editor panel is expanded, tracked off EditorPanelExpandedChangedEvent. A collapsed panel
+    // shows no editor, so it counts as "this editor isn't active" for the auto-open gate below — switching
+    // to the Playlists tab then just shows the grid. Seeded false (assume collapsed) until the host answers
+    // the EditorPanelStateRequestedEvent in InitialiseAsync, so a stale default can't auto-open prematurely.
+    private readonly BehaviorSubject<bool> _editorPanelExpanded = new(false);
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Func<Playlist, PlaylistViewModel> _playlistFactory;
@@ -44,18 +56,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly Dictionary<string, ITrackSource> _trackSources;
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
-
-    // The media tab currently in front, tracked off SelectedPluginChangedEvent. When it's the Playlists
-    // tab and this editor is the active panel, changing the selection — or the tab itself becoming active
-    // — opens the selected playlist in the tab automatically. A BehaviorSubject so the auto-open pipeline
-    // sees the latest tab on subscribe.
-    private readonly BehaviorSubject<string?> _activePluginName = new(null);
-
-    // Whether the editor panel is expanded, tracked off EditorPanelExpandedChangedEvent. A collapsed panel
-    // shows no editor, so it counts as "this editor isn't active" for the auto-open gate below — switching
-    // to the Playlists tab then just shows the grid. Seeded false (assume collapsed) until the host answers
-    // the EditorPanelStateRequestedEvent in InitialiseAsync, so a stale default can't auto-open prematurely.
-    private readonly BehaviorSubject<bool> _editorPanelExpanded = new(false);
 
     private PlaylistViewModel? _selectedPlaylist;
 

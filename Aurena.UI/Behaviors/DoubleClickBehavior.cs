@@ -60,9 +60,7 @@ public class DoubleClickedBehavior : AvaloniaObject
     }
 
     public static ICommand GetCommand(AvaloniaObject element)
-    {
-        return element.GetValue(CommandProperty);
-    }
+        => element.GetValue(CommandProperty);
 
     public static void SetCommandParameter(AvaloniaObject element, object parameter)
     {
@@ -70,7 +68,5 @@ public class DoubleClickedBehavior : AvaloniaObject
     }
 
     public static object GetCommandParameter(AvaloniaObject element)
-    {
-        return element.GetValue(CommandParameterProperty);
-    }
+        => element.GetValue(CommandParameterProperty);
 }

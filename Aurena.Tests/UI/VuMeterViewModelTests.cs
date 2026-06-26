@@ -15,10 +15,8 @@ public sealed class VuMeterViewModelTests
     private readonly SyncBus _bus = new();
 
     private VuMeterViewModel CreateViewModel(bool pinkNoise = false)
-    {
-        return new VuMeterViewModel(_bus, new ImmediateDispatcher(),
+        => new(_bus, new ImmediateDispatcher(),
             new VuMeterSettings { PinkNoiseCorrection = pinkNoise });
-    }
 
     // A 10-band level array (matches the view model's band count) with one band raised.
     private static ImmutableArray<float> Levels(int band, float level)
@@ -58,7 +56,7 @@ public sealed class VuMeterViewModelTests
     public void SpectrumEvent_NoCorrection_LeavesLevelsUnboosted()
     {
         // Arrange
-        using var vm = CreateViewModel(false);
+        using var vm = CreateViewModel();
 
         // Act
         _bus.Publish(new SpectrumLevelChangedEvent(Levels(4, 0.5f)));
@@ -86,7 +84,7 @@ public sealed class VuMeterViewModelTests
     public void SettingsChangedEvent_TogglesPinkNoiseCorrection_ForSubsequentFrames()
     {
         // Arrange — correction starts off.
-        using var vm = CreateViewModel(false);
+        using var vm = CreateViewModel();
 
         // Act — turn correction on, then send a frame.
         _bus.Publish(new VuMeterSettingsChangedEvent(true, false));

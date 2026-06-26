@@ -9,10 +9,11 @@ using Avalonia.Controls.Primitives;
 namespace Aurena.UI.Common;
 
 /// <summary>
-/// A full-bleed pulsing glow placed behind a track row to mark the currently-playing track.
-/// It breathes (fades in/out) only while <see cref="IsActive"/> is true; the rest of the time it is
-/// invisible. Decoupled from list selection on purpose. Shared by the Album and Retro track lists
-/// (and reusable for Podcast/Jukebox/Playlists) — the look and animation live once in Themes/Controls/PlayingTrackGlow.axaml.
+///     A full-bleed pulsing glow placed behind a track row to mark the currently-playing track.
+///     It breathes (fades in/out) only while <see cref="IsActive" /> is true; the rest of the time it is
+///     invisible. Decoupled from list selection on purpose. Shared by the Album and Retro track lists
+///     (and reusable for Podcast/Jukebox/Playlists) — the look and animation live once in
+///     Themes/Controls/PlayingTrackGlow.axaml.
 /// </summary>
 public class PlayingTrackGlow : TemplatedControl
 {

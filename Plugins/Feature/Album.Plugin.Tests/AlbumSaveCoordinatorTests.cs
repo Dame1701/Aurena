@@ -23,12 +23,12 @@ namespace Album.Plugin.Tests;
 // substituted.
 public sealed class AlbumSaveCoordinatorTests : IDisposable
 {
+    private readonly List<string> _events = [];
     private readonly IAlbumFolderSyncService _folderSync = Substitute.For<IAlbumFolderSyncService>();
     private readonly string _indexRoot;
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _pool;
     private readonly ISaveAlbumProgressReporter _reporter = Substitute.For<ISaveAlbumProgressReporter>();
-    private readonly List<string> _events = [];
     private readonly string _root;
     private readonly SearchService _search;
     private readonly SidecarService _sidecar = new(NullLogger<SidecarService>.Instance);
@@ -67,9 +67,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     }
 
     private AlbumSaveCoordinator CreateCoordinator()
-    {
-        return new AlbumSaveCoordinator(_mediaPool, _sidecar, _folderSync, _trackId, _search);
-    }
+        => new(_mediaPool, _sidecar, _folderSync, _trackId, _search);
 
     // A snapshot for a track whose audio file lives under the pool at the given relative path.
     private TrackSaveSnapshot Snapshot(
@@ -91,10 +89,8 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         AlbumEntity? album = null,
         AlbumSidecar? proposed = null,
         AlbumSidecar? original = null)
-    {
-        return new AlbumSaveRequest(
+        => new(
             snapshots, name, artist, year, hasFolderMove, snapshots.Count, album, proposed, original);
-    }
 
     // ── Track sidecar writing ────────────────────────────────────────────────────
 
@@ -367,5 +363,4 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         Assert.Contains("fail:MovingFiles:disk full", _events);
         Assert.DoesNotContain("begin:UpdatingDatabase", _events);
     }
-
 }

@@ -28,9 +28,7 @@ internal sealed class MixerNormal : MixerBase
     }
 
     public override int GetClickConstant()
-    {
-        return ClickBuffer;
-    }
+        => ClickBuffer;
 
     public override void Mixing(MixerInfo currentMixerInfo, int[][][] channelMap, int offsetInFrames, int todoInFrames,
         ReadOnlyDictionary<SpeakerFlag, int> playerSpeakerToChannelMap)
@@ -88,8 +86,8 @@ internal sealed class MixerNormal : MixerBase
                 if (vnf.Panning != (int)ChannelPanningType.Surround)
                 {
                     var pan = (vnf.Panning - 128) * stereoSeparation / 128 + 128;
-                    vnf.PanningVolume[frontLeft] = (vol * ((int)ChannelPanningType.Right - pan)) >> 8;
-                    vnf.PanningVolume[frontRight] = (vol * pan) >> 8;
+                    vnf.PanningVolume[frontLeft] = vol * ((int)ChannelPanningType.Right - pan) >> 8;
+                    vnf.PanningVolume[frontRight] = vol * pan >> 8;
                 }
                 else
                 {
@@ -282,8 +280,8 @@ internal sealed class MixerNormal : MixerBase
                     : idxEnd;
 
             int done;
-            if ((vnf.Increment > 0 && vnf.Current >= end) ||
-                (vnf.Increment < 0 && vnf.Current <= end) ||
+            if (vnf.Increment > 0 && vnf.Current >= end ||
+                vnf.Increment < 0 && vnf.Current <= end ||
                 vnf.Increment == 0)
             {
                 done = 0;
@@ -437,9 +435,9 @@ internal sealed class MixerNormal : MixerBase
 
                 var a = (long)source[idx] << 8;
                 var b = idx + sampleStep >= len ? a : (long)source[idx + sampleStep] << 8;
-                var sample = (int)(a + (((b - a) * (index & FracMask)) >> FracBits));
+                var sample = (int)(a + ((b - a) * (index & FracMask) >> FracBits));
                 index += increment;
-                dest[offsetInFrames++] += (((volume << ClickShift) + oldVolume * rampVolume) * sample) >> ClickShift;
+                dest[offsetInFrames++] += ((volume << ClickShift) + oldVolume * rampVolume) * sample >> ClickShift;
                 if (--rampVolume == 0)
                 {
                     break;
@@ -462,7 +460,7 @@ internal sealed class MixerNormal : MixerBase
 
             var a = (long)source[idx] << 8;
             var b = idx + sampleStep >= len ? a : (long)source[idx + sampleStep] << 8;
-            var sample = (int)(a + (((b - a) * (index & FracMask)) >> FracBits));
+            var sample = (int)(a + ((b - a) * (index & FracMask) >> FracBits));
             index += increment;
             dest[offsetInFrames++] += volume * sample;
         }
@@ -507,9 +505,9 @@ internal sealed class MixerNormal : MixerBase
 
                 long a = source[idx];
                 var b = idx + sampleStep >= len ? a : source[idx + sampleStep];
-                var sample = (int)(a + (((b - a) * (index & FracMask)) >> FracBits));
+                var sample = (int)(a + ((b - a) * (index & FracMask) >> FracBits));
                 index += increment;
-                dest[offsetInSamples++] += (((volume << ClickShift) + oldVolume * rampVolume) * sample) >> ClickShift;
+                dest[offsetInSamples++] += ((volume << ClickShift) + oldVolume * rampVolume) * sample >> ClickShift;
                 if (--rampVolume == 0)
                 {
                     break;
@@ -532,7 +530,7 @@ internal sealed class MixerNormal : MixerBase
 
             long a = source[idx];
             var b = idx + sampleStep >= len ? a : source[idx + sampleStep];
-            var sample = (int)(a + (((b - a) * (index & FracMask)) >> FracBits));
+            var sample = (int)(a + ((b - a) * (index & FracMask) >> FracBits));
             index += increment;
             dest[offsetInSamples++] += volume * sample;
         }

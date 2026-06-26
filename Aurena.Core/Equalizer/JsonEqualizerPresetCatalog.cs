@@ -30,7 +30,5 @@ public sealed class JsonEqualizerPresetCatalog : IEqualizerPresetCatalog
     public IReadOnlyList<EqualizerPreset> Presets { get; }
 
     public EqualizerPreset? Find(string? name)
-    {
-        return name is not null && _byName.TryGetValue(name, out var preset) ? preset : null;
-    }
+        => name is not null && _byName.TryGetValue(name, out var preset) ? preset : null;
 }

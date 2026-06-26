@@ -9,7 +9,5 @@ namespace Podcast.Plugin.Files;
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddFileServices(this IServiceCollection services)
-    {
-        return services.AddSingleton<IFileCopyService, FileCopyService>();
-    }
+        => services.AddSingleton<IFileCopyService, FileCopyService>();
 }

@@ -2,10 +2,10 @@ using Aurena.Core;
 using Aurena.Core.Models;
 using Aurena.Core.Remote;
 using Aurena.Remote.Sse;
-using RemoteWeb.Plugin.Dtos;
-using RemoteWeb.Plugin.Sse;
 using Aurena.Testing;
 using NSubstitute;
+using RemoteWeb.Plugin.Dtos;
+using RemoteWeb.Plugin.Sse;
 
 namespace RemoteWeb.Plugin.Tests;
 
@@ -19,9 +19,8 @@ public class SseConnectionManagerTests
     private readonly RemoteWebShellState _shellState = new();
 
     private SseConnectionManager CreateManager(params ITrackStore[] stores)
-    {
-        return new SseConnectionManager(_audio, stores, [], _shellState, _accent);
-    }
+        => new(_audio, stores, [
+        ], _shellState, _accent);
 
     // ── Broadcast fan-out ────────────────────────────────────────────────────────
 

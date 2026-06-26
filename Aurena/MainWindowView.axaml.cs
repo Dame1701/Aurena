@@ -2,16 +2,14 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Styling;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -39,7 +37,7 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         set => SetValue(EditorColumnWidthProperty, value);
     }
 
-    private void OnAboutClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+    private void OnAboutClicked(object? sender, RoutedEventArgs e) =>
         (Application.Current as App)?.ShowAboutWindow();
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

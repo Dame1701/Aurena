@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.MediaScan;
-using Album.Plugin.Metadata;
 using Aurena.Core;
 using Models = Album.Plugin.Data.Models;
 

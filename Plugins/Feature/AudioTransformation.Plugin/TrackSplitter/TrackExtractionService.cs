@@ -315,9 +315,7 @@ internal class TrackExtractionService
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private static string QuotePath(string path)
-    {
-        return $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
-    }
+        => $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
 
     private static string BuildEncoderDescription(EncodingProfileItem profile)
     {

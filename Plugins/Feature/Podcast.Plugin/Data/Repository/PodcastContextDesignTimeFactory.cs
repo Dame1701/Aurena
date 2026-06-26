@@ -9,7 +9,5 @@ namespace Podcast.Plugin.Data.Repository;
 internal class PodcastContextDesignTimeFactory : IDesignTimeDbContextFactory<PodcastContext>
 {
     public PodcastContext CreateDbContext(string[] args)
-    {
-        return new PodcastContext();
-    }
+        => new();
 }

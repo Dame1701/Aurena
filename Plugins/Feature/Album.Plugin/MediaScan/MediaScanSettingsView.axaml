@@ -18,7 +18,8 @@
             </common:SettingRow>
 
             <!--  Minimum confidence  -->
-            <common:SettingRow Description="Matches below this threshold are skipped (0.5 – 1.0)" Title="Minimum confidence">
+            <common:SettingRow Description="Matches below this threshold are skipped (0.5 – 1.0)"
+                               Title="Minimum confidence">
                 <StackPanel
                     Orientation="Horizontal"
                     Spacing="8"

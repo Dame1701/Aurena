@@ -11,11 +11,9 @@ namespace Podcast.Plugin.Data;
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddDataServices(this IServiceCollection services)
-    {
-        return services
+        => services
             .AddDbContext<PodcastContext>()
             .AddScoped<IPodcastRepository, PodcastRepository>()
             .AddUnitOfWork<PodcastContext>()
             .AddDatabaseMigrator<PodcastContext>();
-    }
 }

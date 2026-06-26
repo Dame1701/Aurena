@@ -9,7 +9,5 @@ namespace Jukebox.Plugin.Data.Repository;
 internal class JukeboxContextDesignTimeFactory : IDesignTimeDbContextFactory<JukeboxContext>
 {
     public JukeboxContext CreateDbContext(string[] args)
-    {
-        return new JukeboxContext();
-    }
+        => new();
 }

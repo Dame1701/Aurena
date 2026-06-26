@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Podcast.Plugin.Discovery;
 using ReactiveUI;
 
 namespace Podcast.Plugin.Discovery;

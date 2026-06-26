@@ -3,14 +3,14 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Abstractions;
-using Aurena.Core.MessageBus;
 using Aurena.Core.MediaLibrary;
+using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
-using Playlists.Plugin.Events;
+using Microsoft.Extensions.DependencyInjection;
 using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Data.Repository;
-using Microsoft.Extensions.DependencyInjection;
+using Playlists.Plugin.Events;
 
 namespace Playlists.Plugin.Library;
 

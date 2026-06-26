@@ -45,7 +45,5 @@ public class NumericInputBehavior : AvaloniaObject
     }
 
     public static bool GetIsEnabled(AvaloniaObject element)
-    {
-        return element.GetValue(IsEnabledProperty);
-    }
+        => element.GetValue(IsEnabledProperty);
 }

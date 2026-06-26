@@ -369,9 +369,7 @@ internal class MusicBrainzClient(
     }
 
     private static string EscapeLucene(string s)
-    {
-        return s.Replace("\\", @"\\").Replace("\"", "\\\"");
-    }
+        => s.Replace("\\", @"\\").Replace("\"", "\\\"");
 
     private sealed record MbExtractedReleaseDto(
         string Album,

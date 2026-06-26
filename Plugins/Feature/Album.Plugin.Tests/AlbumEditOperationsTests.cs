@@ -71,7 +71,7 @@ public class AlbumEditOperationsTests
     {
         // Arrange
         var collection = new AlbumEntity("Old", "Old Artist", 1990);
-        var vm = Track("song", 1, 1);
+        var vm = Track("song");
         vm.EditName = "New Title";
         vm.EditIndex = "7";
         vm.EditDiscNumber = "2";
@@ -287,21 +287,22 @@ public class AlbumEditOperationsTests
     // ── helpers ──────────────────────────────────────────────────────────────────
 
     private static TrackViewModel Track(string name, int index = 1, int disc = 1, string path = "/pool/song.flac")
-    {
-        return new TrackViewModel(new TrackEntity(path) { Name = name, Index = index, DiscNumber = disc });
-    }
+        => new(new TrackEntity(path)
+        {
+            Name = name,
+            Index = index,
+            DiscNumber = disc
+        });
 
     private static MusicBrainzRecording Recording(string id)
-    {
-        return new MusicBrainzRecording(id, "Title", "Artist", "Album", 2000, 1, 0.9, [], []);
-    }
+        => new(id, "Title", "Artist", "Album", 2000, 1, 0.9, [
+        ], [
+        ]);
 
     private static FileScanResult ScanResult(string path, MusicBrainzRecording? recording)
-    {
-        return new FileScanResult(
+        => new(
             path, "tag title", "tag artist", recording,
             recording is null ? FileScanStatus.NoMatch : FileScanStatus.Matched);
-    }
 
     private static (TrackEditSession Session, TrackViewModel Vm) ActiveSession(string path)
     {

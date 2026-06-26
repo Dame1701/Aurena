@@ -6,7 +6,6 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Threading.Channels;
 using Aurena.Core;
-using Aurena.Core.Configuration;
 using Aurena.Core.Models;
 using Aurena.Core.Remote;
 using Aurena.Remote;
@@ -39,6 +38,17 @@ internal sealed class SseConnectionManager : IRemoteBroadcaster
         _accentResolver = accentResolver;
     }
 
+    public Task BroadcastAsync(string eventName, string json)
+    {
+        var message = new SseMessage(eventName, json);
+        foreach (var channel in _connections.Values)
+        {
+            channel.Writer.TryWrite(message);
+        }
+
+        return Task.CompletedTask;
+    }
+
     internal SseConnection Register()
     {
         // Bounded + drop-oldest so a slow client throttling on high-frequency position-changed
@@ -61,17 +71,6 @@ internal sealed class SseConnectionManager : IRemoteBroadcaster
         {
             channel.Writer.TryComplete();
         }
-    }
-
-    public Task BroadcastAsync(string eventName, string json)
-    {
-        var message = new SseMessage(eventName, json);
-        foreach (var channel in _connections.Values)
-        {
-            channel.Writer.TryWrite(message);
-        }
-
-        return Task.CompletedTask;
     }
 
     public async Task SendSnapshotAsync(IRemoteEventSink sink)

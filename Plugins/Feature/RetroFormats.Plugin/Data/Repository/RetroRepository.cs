@@ -15,14 +15,10 @@ internal sealed class RetroRepository(RetroContext context)
     // Read-only dedup snapshot for the scan: matched collections are reused by id value, never written
     // back through these instances (orphan removal runs its own tracked query), so don't track them.
     public Task<List<RetroCollection>> GetAllCollectionsAsync(CancellationToken ct = default)
-    {
-        return context.Collections.AsNoTracking().ToListAsync(ct);
-    }
+        => context.Collections.AsNoTracking().ToListAsync(ct);
 
     public Task<List<RetroTrack>> GetAllTracksAsync(CancellationToken ct = default)
-    {
-        return context.Tracks.ToListAsync(ct);
-    }
+        => context.Tracks.ToListAsync(ct);
 
     // Pools that already have at least one track row. A pool absent here is being scanned for the first
     // time, so the scan can skip the per-subsong existence lookup entirely (there is nothing to find).
@@ -162,14 +158,10 @@ internal sealed class RetroRepository(RetroContext context)
     }
 
     public ValueTask<RetroCollection?> FindCollectionAsync(RetroCollectionId id)
-    {
-        return context.Collections.FindAsync(id);
-    }
+        => context.Collections.FindAsync(id);
 
     public ValueTask<RetroTrack?> FindTrackByIdAsync(TrackId id)
-    {
-        return context.Tracks.FindAsync(id);
-    }
+        => context.Tracks.FindAsync(id);
 
     // Bounded fetch of matched subsong rows for search results (paired with their collection summary).
     public async Task<List<RetroTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids,

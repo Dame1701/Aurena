@@ -6,7 +6,6 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Services;
-using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -24,9 +23,8 @@ public class AudioPlayServiceAdvanceTests
     private readonly IMediaPlayerEngine _engine = Substitute.For<IMediaPlayerEngine>();
 
     private AudioPlayService CreateService(Random? random = null)
-    {
-        return new AudioPlayService(_bus, _engine, [], _crossfade, NullLogger<AudioPlayService>.Instance, random);
-    }
+        => new(_bus, _engine, [
+        ], _crossfade, NullLogger<AudioPlayService>.Instance, random);
 
     private static (TrackCollection Collection, ITrack[] Tracks) Collection(int count = 3)
     {
@@ -268,7 +266,7 @@ public class AudioPlayServiceAdvanceTests
     public void Refresh_DifferentCollection_IsIgnored()
     {
         // Arrange — a refresh for a collection that isn't the one playing must not touch playback.
-        var (playing, _) = Collection(3);
+        var (playing, _) = Collection();
         var service = StartPlaying(playing, 0);
 
         var (other, _) = Collection(2); // different id

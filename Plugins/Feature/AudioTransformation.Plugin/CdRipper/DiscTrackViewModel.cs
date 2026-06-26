@@ -5,8 +5,8 @@
 using System.Windows.Input;
 using AudioTransformation.Plugin.Data.Models;
 using Aurena.UI.Icons;
-using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using ReactiveUI;
 
 namespace AudioTransformation.Plugin.CdRipper;
 

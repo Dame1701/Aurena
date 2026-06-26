@@ -195,9 +195,7 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
     }
 
     public string BuildDefinitionJson()
-    {
-        return SmartPlaylistSerializer.Serialize(BuildDefinition());
-    }
+        => SmartPlaylistSerializer.Serialize(BuildDefinition());
 
     private SmartPlaylistDefinition BuildDefinition()
     {
@@ -208,9 +206,7 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
     }
 
     private RuleRowViewModel NewRuleRow()
-    {
-        return new RuleRowViewModel(_catalog, _genres, RemoveRule);
-    }
+        => new(_catalog, _genres, RemoveRule);
 
     private void AddRule()
     {

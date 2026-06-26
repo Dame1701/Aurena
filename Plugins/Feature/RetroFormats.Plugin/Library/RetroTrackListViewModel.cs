@@ -11,10 +11,10 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.Extensions;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -29,11 +29,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly RetroCollectionLoader _collectionLoader;
+    private readonly IDispatcher _dispatcher;
     private readonly ILogger<RetroTrackListViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
-    private readonly IDispatcher _dispatcher;
     private readonly CompositeDisposable _trackSubscriptions = new();
     private RetroCollection? _collection;
     private bool _isEditMode;
@@ -66,11 +66,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         messageBus.SubscribeAsync<RetroSettingsChangedEvent>(_ => ReloadOpenCollectionForFilterAsync());
 
         messageBus.Subscribe<TrackChangedEvent>(e =>
-                _dispatcher.Post(() =>
-                {
-                    SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex);
-                    UpdatePlayingHighlight();
-                }));
+            _dispatcher.Post(() =>
+            {
+                SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex);
+                UpdatePlayingHighlight();
+            }));
 
         messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ => _dispatcher.Post(UpdatePlayingHighlight));
 
@@ -150,6 +150,40 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     public ReactiveCommand<Unit, Unit> ExitEditCommand { get; }
     public ReactiveCommand<Unit, Unit> SaveCommand { get; }
     public ReactiveCommand<int, Unit> ItemDoubleClickedCommand { get; }
+
+    // Navigation load: the host calls this directly (on the UI thread) so the collection is loaded
+    // before the Tracks view is shown. Live re-sync of the already-open collection stays on the
+    // broadcast handler below.
+    public void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
+    {
+        if (collection is not RetroTrackCollection retroTrackCollection)
+        {
+            return;
+        }
+
+        // Re-opening the collection already shown (e.g. transport "back to playing"): the items are
+        // unchanged and SelectedItemIndex is already kept current by TrackChanged, so don't reload —
+        // just re-assert the selection so the ListBox reflects the playing track.
+        if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
+        {
+            // Already open: a search "go to subsong" still focuses the requested row; otherwise just
+            // re-assert the playing selection (the ListBox may have reset).
+            if (focusTrackId is not null)
+            {
+                ReassertSelection(focusTrackId);
+            }
+            else
+            {
+                this.RaisePropertyChanged(nameof(SelectedItemIndex));
+            }
+
+            return;
+        }
+
+        IsEditMode = false;
+        PopulateFrom(retroTrackCollection.SourceCollection);
+        ReassertSelection(focusTrackId);
+    }
 
     private void Back()
     {
@@ -315,40 +349,6 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         return count;
     }
 
-    // Navigation load: the host calls this directly (on the UI thread) so the collection is loaded
-    // before the Tracks view is shown. Live re-sync of the already-open collection stays on the
-    // broadcast handler below.
-    public void ShowCollection(Aurena.Core.Models.TrackCollection collection, TrackId? focusTrackId)
-    {
-        if (collection is not RetroTrackCollection retroTrackCollection)
-        {
-            return;
-        }
-
-        // Re-opening the collection already shown (e.g. transport "back to playing"): the items are
-        // unchanged and SelectedItemIndex is already kept current by TrackChanged, so don't reload —
-        // just re-assert the selection so the ListBox reflects the playing track.
-        if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
-        {
-            // Already open: a search "go to subsong" still focuses the requested row; otherwise just
-            // re-assert the playing selection (the ListBox may have reset).
-            if (focusTrackId is not null)
-            {
-                ReassertSelection(focusTrackId);
-            }
-            else
-            {
-                this.RaisePropertyChanged(nameof(SelectedItemIndex));
-            }
-
-            return;
-        }
-
-        IsEditMode = false;
-        PopulateFrom(retroTrackCollection.SourceCollection);
-        ReassertSelection(focusTrackId);
-    }
-
     // Rebuilds the subsong rows (and edit/header fields) from a freshly-loaded collection. Shared by
     // the navigation load and the live filter-change reload, so both produce identical grouping/order.
     private void PopulateFrom(RetroCollection? source)
@@ -443,8 +443,8 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         // Opening any other collection clears the selection rather than highlighting the row that
         // merely shares the playing index.
         var isPlayingCollection = _collection is { } open
-            && _audioPlayService.PlayingTrackCollection is { } playing
-            && playing.CollectionId == (Guid)open.Id;
+                                  && _audioPlayService.PlayingTrackCollection is { } playing
+                                  && playing.CollectionId == (Guid)open.Id;
         SelectedItemIndex = isPlayingCollection
             ? TrackIndexToListIndex(_audioPlayService.PlayingTrackIndex)
             : -1;

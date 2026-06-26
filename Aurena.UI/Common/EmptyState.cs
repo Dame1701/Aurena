@@ -2,9 +2,9 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI.Icons;
 using Avalonia;
 using Avalonia.Controls;
-using Aurena.UI.Icons;
 
 namespace Aurena.UI.Common;
 

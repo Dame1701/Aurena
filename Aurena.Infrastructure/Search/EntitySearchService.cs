@@ -35,6 +35,12 @@ public abstract class EntitySearchService<TCollectionId, TTrackId> : IDisposable
     protected string CollectionIdField => _config.CollectionIdField;
     protected string TrackIdField => _config.TrackIdField;
 
+    public void Dispose()
+    {
+        CollectionIndex.Dispose();
+        TrackIndex.Dispose();
+    }
+
     // The set of collection ids currently present in the persisted index. The index build diffs this
     // against the DB to index only what's missing (resumable after a crash) and remove what's stale,
     // rather than wiping and rebuilding from scratch.
@@ -67,12 +73,6 @@ public abstract class EntitySearchService<TCollectionId, TTrackId> : IDisposable
     {
         CollectionIndex.Clear();
         TrackIndex.Clear();
-    }
-
-    public void Dispose()
-    {
-        CollectionIndex.Dispose();
-        TrackIndex.Dispose();
     }
 }
 

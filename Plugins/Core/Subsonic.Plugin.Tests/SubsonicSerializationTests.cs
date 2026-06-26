@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Subsonic.Plugin;
 
 namespace Subsonic.Plugin.Tests;
 
@@ -10,21 +9,17 @@ namespace Subsonic.Plugin.Tests;
 public sealed class SubsonicSerializationTests
 {
     private static string Serialize(SubsonicResponse response)
-    {
-        return JsonSerializer.Serialize(
+        => JsonSerializer.Serialize(
             new SubsonicEnvelope(response), SubsonicJsonContext.Default.SubsonicEnvelope);
-    }
 
     private static SubsonicResponse Ok(SubsonicAlbumDto album)
-    {
-        return new SubsonicResponse
+        => new()
         {
             Status = "ok",
             Version = "1.16.1",
             ServerVersion = "1.0.0",
             AlbumList2 = new SubsonicAlbumList2([album])
         };
-    }
 
     [Fact]
     public void Genres_AreSerialisedAsObjects_NotBareStrings()

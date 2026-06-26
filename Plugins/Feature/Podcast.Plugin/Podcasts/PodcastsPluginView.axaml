@@ -63,58 +63,58 @@
                   controls; the refresh button sits on the left and the refresh status fills the centre.  -->
             <Border Classes="footer-bar" Grid.Row="1">
                 <Grid ColumnDefinitions="Auto,*">
-                <Button
-                    Background="Transparent"
-                    Command="{CompiledBinding ScanForMediaCommand}"
-                    Grid.Column="0"
-                    Height="{StaticResource StandardControlHeight}"
-                    IsEnabled="{CompiledBinding !IsRefreshing}"
-                    Width="35">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Refresh subscriptions" />
-                            <TextBlock Text="Check all subscribed feeds for new episodes" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <Panel>
-                        <common:AppIcon
-                            IsVisible="{CompiledBinding !IsRefreshing}"
-                            Kind="{icons:Phosphor ArrowClockwise}"
-                            Size="Large" />
-                        <common:ProgressRing
-                            Diameter="22"
-                            IsVisible="{CompiledBinding IsRefreshing}"
-                            Progress="{CompiledBinding RefreshProgress}" />
-                    </Panel>
-                </Button>
+                    <Button
+                        Background="Transparent"
+                        Command="{CompiledBinding ScanForMediaCommand}"
+                        Grid.Column="0"
+                        Height="{StaticResource StandardControlHeight}"
+                        IsEnabled="{CompiledBinding !IsRefreshing}"
+                        Width="35">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Refresh subscriptions" />
+                                <TextBlock Text="Check all subscribed feeds for new episodes" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <Panel>
+                            <common:AppIcon
+                                IsVisible="{CompiledBinding !IsRefreshing}"
+                                Kind="{icons:Phosphor ArrowClockwise}"
+                                Size="Large" />
+                            <common:ProgressRing
+                                Diameter="22"
+                                IsVisible="{CompiledBinding IsRefreshing}"
+                                Progress="{CompiledBinding RefreshProgress}" />
+                        </Panel>
+                    </Button>
 
-                <Grid
-                    ColumnDefinitions="*,Auto"
-                    Grid.Column="1"
-                    IsVisible="{CompiledBinding IsRefreshing}"
-                    Margin="8,0,0,0"
-                    VerticalAlignment="Center">
+                    <Grid
+                        ColumnDefinitions="*,Auto"
+                        Grid.Column="1"
+                        IsVisible="{CompiledBinding IsRefreshing}"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            Grid.Column="0"
+                            Text="{CompiledBinding RefreshStatusLabel}"
+                            TextTrimming="CharacterEllipsis"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            Classes="muted"
+                            Grid.Column="1"
+                            Margin="8,0,0,0"
+                            Text="{CompiledBinding RefreshProgressText}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
                     <TextBlock
                         Grid.Column="0"
-                        Text="{CompiledBinding RefreshStatusLabel}"
-                        TextTrimming="CharacterEllipsis"
+                        Grid.ColumnSpan="2"
+                        HorizontalAlignment="Center"
+                        IsVisible="{CompiledBinding ShowSubscriptionCount}"
+                        Classes="subtle"
+                        Text="{CompiledBinding SubscriptionCountLabel}"
                         VerticalAlignment="Center" />
-                    <TextBlock
-                        Classes="muted"
-                        Grid.Column="1"
-                        Margin="8,0,0,0"
-                        Text="{CompiledBinding RefreshProgressText}"
-                        VerticalAlignment="Center" />
-                </Grid>
-
-                <TextBlock
-                    Grid.Column="0"
-                    Grid.ColumnSpan="2"
-                    HorizontalAlignment="Center"
-                    IsVisible="{CompiledBinding ShowSubscriptionCount}"
-                    Classes="subtle"
-                    Text="{CompiledBinding SubscriptionCountLabel}"
-                    VerticalAlignment="Center" />
                 </Grid>
             </Border>
         </Grid>

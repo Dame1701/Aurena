@@ -10,14 +10,14 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
-using Playlists.Plugin.Events;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Data.Repository;
-using Playlists.Plugin.SmartPlaylists;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Data.Repository;
+using Playlists.Plugin.Events;
+using Playlists.Plugin.SmartPlaylists;
 
 namespace Playlists.Plugin.Services;
 
@@ -81,9 +81,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     // Track FilePaths are not resolved here — the engine resolves the playing track and its preload
     // neighbour on demand at the load/preroll boundary, so opening a playlist touches no album data.
     public Task RefreshAsync(Playlist playlist)
-    {
-        return MaterializeSmartPlaylistAsync(playlist);
-    }
+        => MaterializeSmartPlaylistAsync(playlist);
 
     // Resolves the tracks of any manual playlist whose rows lack display columns and writes those columns
     // back, so a library that pre-dates the denormalisation renders without per-load resolution. Idempotent:
@@ -144,9 +142,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     }
 
     public Playlist GetPlaylist(PlaylistId id)
-    {
-        return Playlists[id];
-    }
+        => Playlists[id];
 
     public IEnumerable<Playlist> SearchPlaylists(string query)
     {
@@ -291,9 +287,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     // which also re-stamps the in-memory copy's concurrency version — turning a change that would
     // otherwise only surface as a conflict on the next desktop save into a silent refresh.
     private Task OnPlaylistChangedExternallyAsync(PlaylistChangedExternallyEvent e)
-    {
-        return ReloadPlaylistAsync(e.Id);
-    }
+        => ReloadPlaylistAsync(e.Id);
 
     private async Task ReloadPlaylistAsync(PlaylistId id)
     {

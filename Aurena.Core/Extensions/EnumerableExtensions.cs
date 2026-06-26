@@ -10,20 +10,16 @@ public static class EnumerableExtensions
         this IEnumerable<TSource> source,
         bool descending,
         Func<TSource, TKey> keySelector)
-    {
-        return descending
+        => descending
             ? source.OrderByDescending(keySelector)
             : source.OrderBy(keySelector);
-    }
 
     public static IOrderedEnumerable<TSource> OrderByDirection<TSource, TKey>(
         this IEnumerable<TSource> source,
         bool descending,
         Func<TSource, TKey> keySelector,
         IComparer<TKey> comparer)
-    {
-        return descending
+        => descending
             ? source.OrderByDescending(keySelector, comparer)
             : source.OrderBy(keySelector, comparer);
-    }
 }

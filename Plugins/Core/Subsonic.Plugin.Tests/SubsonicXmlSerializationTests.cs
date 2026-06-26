@@ -1,5 +1,3 @@
-using Subsonic.Plugin;
-
 namespace Subsonic.Plugin.Tests;
 
 // Pins the on-the-wire XML shape that XML-only clients (e.g. DSub) parse. XML is the protocol default, so
@@ -9,14 +7,11 @@ namespace Subsonic.Plugin.Tests;
 public sealed class SubsonicXmlSerializationTests
 {
     private static string Serialize(SubsonicResponse response)
-    {
-        return SubsonicXml.Serialize(new SubsonicEnvelope(response));
-    }
+        => SubsonicXml.Serialize(new SubsonicEnvelope(response));
 
     private static SubsonicResponse Ok()
-    {
-        return new SubsonicResponse { Status = "ok", Version = "1.16.1", ServerVersion = "1.0.0" };
-    }
+        => new()
+            { Status = "ok", Version = "1.16.1", ServerVersion = "1.0.0" };
 
     [Fact]
     public void Root_CarriesNamespaceAndScalarMarkersAsAttributes()

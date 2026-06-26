@@ -11,4 +11,5 @@ namespace RetroFormats.Plugin.Events;
 // load); later batches append. Domain event — carries a plugin-private summary type, consumed only
 // within this assembly.
 internal sealed record RetroCollectionsAddedEvent(
-    List<RetroCollectionSummary> Collections, bool IsInitialBatch) : AppEvent, IDomainEvent;
+    List<RetroCollectionSummary> Collections,
+    bool IsInitialBatch) : AppEvent, IDomainEvent;

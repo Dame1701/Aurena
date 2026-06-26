@@ -56,120 +56,78 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
     private sealed class NullDiscService : IDiscService
     {
         public Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult<Disc?>(null);
-        }
+            => Task.FromResult<Disc?>(null);
 
         public Task RipTrackAsync(DiscTrack track, string device, string outputPath,
             EncodingProfileItem encodingProfile, IProgress<double> progress,
             CancellationToken cancellationToken = default)
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
 
         public Task PlayTrackAsync(DiscTrack track, string device, CancellationToken cancellationToken = default)
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
 
         public Task StopPlaybackAsync()
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
 
         public Task EjectAsync(string device)
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
 
         public Task<IReadOnlyList<CdDriveInfo>> GetAvailableDrivesAsync()
-        {
-            return Task.FromResult<IReadOnlyList<CdDriveInfo>>([]);
-        }
+            => Task.FromResult<IReadOnlyList<CdDriveInfo>>([]);
     }
 
     private sealed class NullEncodingProfileService : IEncodingProfileService
     {
         public Task<List<EncodingProfileItem>> GetAllAsync()
-        {
-            return Task.FromResult(new List<EncodingProfileItem>());
-        }
+            => Task.FromResult(new List<EncodingProfileItem>());
 
         public Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data)
-        {
-            throw new NotSupportedException();
-        }
+            => throw new NotSupportedException();
 
         public Task UpdateAsync(EncodingProfileItem item)
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
 
         public Task DeleteAsync(Guid id)
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
     }
 
     private sealed class NullMediaPoolService : IMediaPoolService
     {
         public Task<IReadOnlyList<MediaPool>> GetAllAsync()
-        {
-            return Task.FromResult<IReadOnlyList<MediaPool>>([]);
-        }
+            => Task.FromResult<IReadOnlyList<MediaPool>>([]);
 
         public MediaPool? GetById(MediaPoolId id)
-        {
-            return null;
-        }
+            => null;
 
         public string ResolvePath(ITrack track)
-        {
-            return track.FilePath;
-        }
+            => track.FilePath;
 
         public string Resolve(MediaPoolId mediaPoolId, string relativePath)
-        {
-            return relativePath;
-        }
+            => relativePath;
 
         public string ToRelative(MediaPoolId mediaPoolId, string absolutePath)
-        {
-            return absolutePath;
-        }
+            => absolutePath;
 
         public Task<MediaPool> AddAsync(string name, string rootPath, bool isDefault)
-        {
-            throw new NotSupportedException();
-        }
+            => throw new NotSupportedException();
 
         public Task UpdateAsync(MediaPool pool)
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
 
         public Task DeleteAsync(MediaPoolId id)
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
 
         public Task SetDefaultAsync(MediaPoolId id)
-        {
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
     }
 
     private sealed class NullMessageBus : IMemoryMessageBus
     {
         public IDisposable Subscribe<T>(Action<T> handler)
-        {
-            return Disposable.Empty;
-        }
+            => Disposable.Empty;
 
         public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
-        {
-            return Disposable.Empty;
-        }
+            => Disposable.Empty;
 
         public void Publish<T>(T domainEvent) where T : class
         {

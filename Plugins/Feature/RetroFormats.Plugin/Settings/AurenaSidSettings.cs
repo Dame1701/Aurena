@@ -25,9 +25,7 @@ internal sealed class AurenaSidSettings(RetroFormatsSettings settings) : ISettin
     }
 
     public bool RemoveEntry(string section, string entry)
-    {
-        return false;
-    }
+        => false;
 
     public bool ContainsEntry(string section, string entry)
     {
@@ -73,24 +71,16 @@ internal sealed class AurenaSidSettings(RetroFormatsSettings settings) : ISettin
     }
 
     public int GetIntEntry(string section, string entry, int defaultValue = 0)
-    {
-        return defaultValue;
-    }
+        => defaultValue;
 
     public long GetLongEntry(string section, string entry, long defaultValue = 0)
-    {
-        return defaultValue;
-    }
+        => defaultValue;
 
     public float GetFloatEntry(string section, string entry, float defaultValue = 0f)
-    {
-        return defaultValue;
-    }
+        => defaultValue;
 
     public T GetEnumEntry<T>(string section, string entry, T defaultValue) where T : struct, Enum
-    {
-        return defaultValue;
-    }
+        => defaultValue;
 
     public void SetStringEntry(string section, string entry, string value)
     {

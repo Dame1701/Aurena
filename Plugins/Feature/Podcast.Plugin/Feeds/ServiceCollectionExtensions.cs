@@ -9,7 +9,5 @@ namespace Podcast.Plugin.Feeds;
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddFeedServices(this IServiceCollection services)
-    {
-        return services.AddSingleton<IPodcastFeedReader, RssPodcastFeedReader>();
-    }
+        => services.AddSingleton<IPodcastFeedReader, RssPodcastFeedReader>();
 }

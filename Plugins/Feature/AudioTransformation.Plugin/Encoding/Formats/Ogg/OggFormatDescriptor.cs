@@ -15,9 +15,7 @@ internal class OggFormatDescriptor : IEncodingFormatDescriptor
     public string FileExtension => "ogg";
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
-    {
-        return new OggSettingsViewModel();
-    }
+        => new OggSettingsViewModel();
 
     public void PopulateViewModel(IFormatSettingsViewModel vm, string data)
     {
@@ -47,9 +45,7 @@ internal class OggFormatDescriptor : IEncodingFormatDescriptor
     }
 
     public string CreateDefaultData()
-    {
-        return JsonSerializer.Serialize(new OggProfileSettings(), EncodingJsonContext.Default.OggProfileSettings);
-    }
+        => JsonSerializer.Serialize(new OggProfileSettings(), EncodingJsonContext.Default.OggProfileSettings);
 
     public Element BuildGStreamerEncoder(string data)
     {

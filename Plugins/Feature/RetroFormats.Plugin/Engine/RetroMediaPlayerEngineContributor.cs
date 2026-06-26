@@ -17,10 +17,8 @@ internal sealed class RetroMediaPlayerEngineContributor(
     public IReadOnlySet<string> Extensions => registry.Extensions;
 
     public IMediaPlayerEngine CreateEngine()
-    {
-        return new RetroMediaPlayerEngine(
+        => new RetroMediaPlayerEngine(
             loggerFactory.CreateLogger<RetroMediaPlayerEngine>(),
             registry,
             settings);
-    }
 }

@@ -2,9 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
 using ReactiveUI;

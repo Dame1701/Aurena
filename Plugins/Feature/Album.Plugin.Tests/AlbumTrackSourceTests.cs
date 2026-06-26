@@ -45,9 +45,7 @@ public sealed class AlbumTrackSourceTests : IDisposable
     }
 
     private AlbumTrackSource NewSource()
-    {
-        return new AlbumTrackSource(_provider.GetRequiredService<IServiceScopeFactory>(), _mediaPool);
-    }
+        => new(_provider.GetRequiredService<IServiceScopeFactory>(), _mediaPool);
 
     private async Task<TrackEntity> SeedTrackAsync()
     {
@@ -99,9 +97,7 @@ public sealed class AlbumTrackSourceTests : IDisposable
 
     [Fact]
     public async Task ResolveAsync_unknown_id_returns_null()
-    {
-        Assert.Null(await NewSource().ResolveAsync(TrackId.Generate().ToString()));
-    }
+        => Assert.Null(await NewSource().ResolveAsync(TrackId.Generate().ToString()));
 
     [Fact]
     public async Task ResolveManyAsync_resolves_a_batch_with_display_fields()
@@ -142,7 +138,5 @@ public sealed class AlbumTrackSourceTests : IDisposable
 
     [Fact]
     public async Task ResolveManyAsync_empty_input_returns_empty()
-    {
-        Assert.Empty(await NewSource().ResolveManyAsync([]));
-    }
+        => Assert.Empty(await NewSource().ResolveManyAsync([]));
 }

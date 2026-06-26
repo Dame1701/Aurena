@@ -2,9 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core.Events;
@@ -12,20 +10,20 @@ using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
+using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
-using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena;
 
 public class EditorsHostViewModel : ReactiveObject
 {
     private readonly ObservableAsPropertyHelper<IconDescriptor> _collapseIcon;
+
+    private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
     private readonly ObservableAsPropertyHelper<double> _selectedEditorMinWidth;
     private readonly ObservableAsPropertyHelper<bool> _selectedEditorResizable;
-
-    private readonly IDispatcher _dispatcher;
 
     public EditorsHostViewModel(
         IConfiguration configuration,

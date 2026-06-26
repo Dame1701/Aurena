@@ -67,9 +67,7 @@ public class ProgressRing : Control
     }
 
     protected override Size MeasureOverride(Size availableSize)
-    {
-        return new Size(Diameter, Diameter);
-    }
+        => new(Diameter, Diameter);
 
     public override void Render(DrawingContext context)
     {

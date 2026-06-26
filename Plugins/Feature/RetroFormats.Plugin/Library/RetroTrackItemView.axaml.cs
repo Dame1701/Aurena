@@ -35,7 +35,7 @@ internal partial class RetroTrackItemView : ReactiveUserControl<RetroTrackItemVi
     {
         base.OnPointerMoved(e);
         if (_pressPosition is null || _pressArgs is null
-            || DataContext is not RetroTrackItemViewModel draggedItem)
+                                   || DataContext is not RetroTrackItemViewModel draggedItem)
         {
             return;
         }

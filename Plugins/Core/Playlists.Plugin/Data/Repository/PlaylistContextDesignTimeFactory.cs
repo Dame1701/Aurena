@@ -9,7 +9,5 @@ namespace Playlists.Plugin.Data.Repository;
 public class PlaylistContextDesignTimeFactory : IDesignTimeDbContextFactory<PlaylistContext>
 {
     public PlaylistContext CreateDbContext(string[] args)
-    {
-        return new PlaylistContext();
-    }
+        => new();
 }

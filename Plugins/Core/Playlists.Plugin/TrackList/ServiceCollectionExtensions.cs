@@ -9,7 +9,5 @@ namespace Playlists.Plugin.TrackList;
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddPlaylistTrackList(this IServiceCollection services)
-    {
-        return services.AddSingleton<PlaylistTrackListViewModel>();
-    }
+        => services.AddSingleton<PlaylistTrackListViewModel>();
 }

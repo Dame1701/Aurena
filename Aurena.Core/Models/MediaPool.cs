@@ -14,12 +14,8 @@ public sealed class MediaPool : IMediaPoolSortable
     public bool IsDefault { get; set; }
 
     public string ToAbsolute(string path)
-    {
-        return FileUtilities.ToAbsolutePath(RootPath, path);
-    }
+        => FileUtilities.ToAbsolutePath(RootPath, path);
 
     public string ToRelative(string path)
-    {
-        return FileUtilities.ToRelativePath(RootPath, path);
-    }
+        => FileUtilities.ToRelativePath(RootPath, path);
 }

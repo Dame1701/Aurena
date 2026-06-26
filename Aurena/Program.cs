@@ -2,14 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.IO;
 using System.Runtime.InteropServices;
-using System.Threading;
-using System.Threading.Tasks;
 using Aurena.Core;
 using Avalonia;
 using ReactiveUI.Avalonia;
@@ -93,7 +88,7 @@ internal sealed class Program
     // image, not the one that is about to be replaced.
     private static bool TryAcquireSingleInstanceLock()
     {
-        singleInstanceMutex = new Mutex(initiallyOwned: true, "Aurena.SingleInstance", out var createdNew);
+        singleInstanceMutex = new Mutex(true, "Aurena.SingleInstance", out var createdNew);
         return createdNew;
     }
 
@@ -167,11 +162,6 @@ internal sealed class Program
         // continues and surfaces a clear GStreamer load error rather than aborting here.
         execv(exe, pinned.AddrOfPinnedObject());
     }
-
-    // The directory holding GStreamer's dylibs (goes on DYLD_FALLBACK_LIBRARY_PATH) plus any extra env
-    // vars a given source needs. Extra is empty for a system install; the bundled framework adds plugin
-    // path / scanner / registry (see ResolveBundledGStreamerEnv).
-    private readonly record struct GStreamerEnv(string LibDir, IReadOnlyList<(string Name, string Value)> Extra);
 
     // A GStreamer.framework bundled inside the .app makes the release self-contained (no brew/apt step).
     // The apphost runs at Aurena.app/Contents/MacOS/Aurena, so the framework sits one level up under
@@ -256,4 +246,9 @@ internal sealed class Program
             _ => [X11RenderingMode.Glx, X11RenderingMode.Egl, X11RenderingMode.Software]
         };
     }
+
+    // The directory holding GStreamer's dylibs (goes on DYLD_FALLBACK_LIBRARY_PATH) plus any extra env
+    // vars a given source needs. Extra is empty for a system install; the bundled framework adds plugin
+    // path / scanner / registry (see ResolveBundledGStreamerEnv).
+    private readonly record struct GStreamerEnv(string LibDir, IReadOnlyList<(string Name, string Value)> Extra);
 }

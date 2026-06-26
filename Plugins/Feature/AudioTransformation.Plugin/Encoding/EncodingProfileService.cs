@@ -54,8 +54,6 @@ internal class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEnco
     }
 
     private static EncodingProfileItem ToItem(EncodingProfile profile)
-    {
-        return new EncodingProfileItem
+        => new()
             { Id = profile.Id, Name = profile.Name, Format = profile.Format, Data = profile.Data };
-    }
 }

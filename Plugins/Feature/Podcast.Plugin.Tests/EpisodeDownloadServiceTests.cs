@@ -8,10 +8,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Download;
 using Podcast.Plugin.Files;
-using Podcast.Plugin.Data.Models;
 
 namespace Podcast.Plugin.Tests;
 
@@ -79,9 +79,8 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
     }
 
     private static PodcastEpisode Episode(Guid feedId, string url = "https://cdn/ep.mp3", string guid = "ep-1")
-    {
-        return new PodcastEpisode { FeedId = feedId, EnclosureUrl = url, EpisodeGuid = guid, Name = "Episode" };
-    }
+        => new()
+            { FeedId = feedId, EnclosureUrl = url, EpisodeGuid = guid, Name = "Episode" };
 
     // ── Download success ─────────────────────────────────────────────────────────
 

@@ -20,25 +20,20 @@ internal static class SubsonicResponseWriter
     private static readonly string ServerVersion = ResolveServerVersion();
 
     public static SubsonicResponse Ok()
-    {
-        return new SubsonicResponse { Status = "ok", Version = ApiVersion, ServerVersion = ServerVersion };
-    }
+        => new()
+            { Status = "ok", Version = ApiVersion, ServerVersion = ServerVersion };
 
     public static Task WriteOkAsync(HttpContext ctx)
-    {
-        return WriteSubsonicAsync(ctx, Ok());
-    }
+        => WriteSubsonicAsync(ctx, Ok());
 
     public static Task WriteErrorAsync(HttpContext ctx, int code, string message)
-    {
-        return WriteSubsonicAsync(ctx, new SubsonicResponse
+        => WriteSubsonicAsync(ctx, new SubsonicResponse
         {
             Status = "failed",
             Version = ApiVersion,
             ServerVersion = ServerVersion,
             Error = new SubsonicError(code, message)
         });
-    }
 
     public static Task WriteSubsonicAsync(HttpContext ctx, SubsonicResponse response)
     {
@@ -47,7 +42,7 @@ internal static class SubsonicResponseWriter
 
         if (string.Equals(format, "json", StringComparison.OrdinalIgnoreCase))
         {
-            return WriteJsonAsync(ctx, envelope, callback: null);
+            return WriteJsonAsync(ctx, envelope, null);
         }
 
         if (string.Equals(format, "jsonp", StringComparison.OrdinalIgnoreCase))

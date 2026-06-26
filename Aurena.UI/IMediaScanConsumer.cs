@@ -93,17 +93,11 @@ public sealed class NoOpMediaScanSession : IMediaScanSession
     }
 
     public Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
-    {
-        return Task.CompletedTask;
-    }
+        => Task.CompletedTask;
 
     public Task CompleteScanAsync(CancellationToken ct)
-    {
-        return Task.CompletedTask;
-    }
+        => Task.CompletedTask;
 
     public ValueTask DisposeAsync()
-    {
-        return ValueTask.CompletedTask;
-    }
+        => ValueTask.CompletedTask;
 }

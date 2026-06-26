@@ -9,14 +9,14 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
-using Playlists.Plugin.Events;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Shared;
 using Aurena.UI;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
-using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Events;
+using Playlists.Plugin.Shared;
+using ReactiveUI;
 
 namespace Playlists.Plugin.TrackList;
 

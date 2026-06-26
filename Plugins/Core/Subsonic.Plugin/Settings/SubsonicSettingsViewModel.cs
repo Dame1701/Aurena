@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
-using Subsonic.Plugin.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
 using ReactiveUI;
+using Subsonic.Plugin.Events;
 
 namespace Subsonic.Plugin;
 

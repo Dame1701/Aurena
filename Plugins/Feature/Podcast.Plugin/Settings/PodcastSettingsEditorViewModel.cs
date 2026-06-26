@@ -13,8 +13,8 @@ using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
-using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using ReactiveUI;
 
 namespace Podcast.Plugin.Settings;
 

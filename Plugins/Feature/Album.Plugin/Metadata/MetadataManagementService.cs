@@ -41,9 +41,7 @@ internal class MetadataManagementService(
     }
 
     public IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId)
-    {
-        return _releaseGroupCache.TryGetValue(releaseGroupId, out var info) ? info.Genres : [];
-    }
+        => _releaseGroupCache.TryGetValue(releaseGroupId, out var info) ? info.Genres : [];
 
     public async Task<string> GetFirstReleaseDateAsync(
         string releaseGroupId, string releaseId, CancellationToken ct = default)

@@ -28,14 +28,10 @@ internal static class SubsonicLibraryStateEndpoints
     }
 
     private static Task GetStarredAsync(HttpContext ctx)
-    {
-        return WriteSubsonicAsync(ctx, Ok() with { Starred = new SubsonicStarred() });
-    }
+        => WriteSubsonicAsync(ctx, Ok() with { Starred = new SubsonicStarred() });
 
     private static Task GetStarred2Async(HttpContext ctx)
-    {
-        return WriteSubsonicAsync(ctx, Ok() with { Starred2 = new SubsonicStarred() });
-    }
+        => WriteSubsonicAsync(ctx, Ok() with { Starred2 = new SubsonicStarred() });
 
     private static async Task SetRatingAsync(HttpContext ctx)
     {
@@ -56,17 +52,11 @@ internal static class SubsonicLibraryStateEndpoints
     }
 
     private static Task GetNowPlayingAsync(HttpContext ctx)
-    {
-        return WriteSubsonicAsync(ctx, Ok() with { NowPlaying = new SubsonicNowPlaying([]) });
-    }
+        => WriteSubsonicAsync(ctx, Ok() with { NowPlaying = new SubsonicNowPlaying([]) });
 
     private static Task GetVideosAsync(HttpContext ctx)
-    {
-        return WriteSubsonicAsync(ctx, Ok() with { Videos = new SubsonicVideos([]) });
-    }
+        => WriteSubsonicAsync(ctx, Ok() with { Videos = new SubsonicVideos([]) });
 
     private static Task GetBookmarksAsync(HttpContext ctx)
-    {
-        return WriteSubsonicAsync(ctx, Ok() with { Bookmarks = new SubsonicBookmarks([]) });
-    }
+        => WriteSubsonicAsync(ctx, Ok() with { Bookmarks = new SubsonicBookmarks([]) });
 }

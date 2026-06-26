@@ -28,7 +28,5 @@ internal sealed class AlbumEngineContributor : IEngineContributor
     public IReadOnlySet<string> Extensions => SupportedExtensions;
 
     public IMediaPlayerEngine CreateEngine()
-    {
-        return new AlbumMediaPlayerEngine(_runtime, _loggerFactory.CreateLogger<AlbumMediaPlayerEngine>());
-    }
+        => new AlbumMediaPlayerEngine(_runtime, _loggerFactory.CreateLogger<AlbumMediaPlayerEngine>());
 }

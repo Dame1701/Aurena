@@ -13,7 +13,8 @@
     <common:SectionPanel Title="Indexing">
         <StackPanel Spacing="10">
 
-            <common:SettingRow Description="Wipe and rebuild the search index from the library." Title="Rebuild search index">
+            <common:SettingRow Description="Wipe and rebuild the search index from the library."
+                               Title="Rebuild search index">
                 <Button
                     Command="{CompiledBinding RebuildCommand}"
                     Height="{StaticResource StandardControlHeight}"

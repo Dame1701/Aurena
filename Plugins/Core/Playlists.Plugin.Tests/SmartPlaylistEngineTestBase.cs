@@ -1,11 +1,11 @@
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Data.Repository;
-using Playlists.Plugin.SmartPlaylists;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Data.Repository;
+using Playlists.Plugin.SmartPlaylists;
 
 namespace Playlists.Plugin.Tests;
 
@@ -100,12 +100,9 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
     }
 
     protected static SmartPlaylistDefinition Where(params QueryNode[] rules)
-    {
-        return new SmartPlaylistDefinition(new RuleGroup(LogicalOperator.And, rules), [], null);
-    }
+        => new(new RuleGroup(LogicalOperator.And, rules), [
+        ], null);
 
     protected static Rule Rule(TrackProperty property, FilterOperator op, QueryValue value)
-    {
-        return new Rule(property, op, value);
-    }
+        => new(property, op, value);
 }

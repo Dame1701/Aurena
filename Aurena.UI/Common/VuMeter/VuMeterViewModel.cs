@@ -169,14 +169,10 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     private sealed class NullMessageBus : IMemoryMessageBus
     {
         public IDisposable Subscribe<T>(Action<T> handler)
-        {
-            return Disposable.Empty;
-        }
+            => Disposable.Empty;
 
         public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
-        {
-            return Disposable.Empty;
-        }
+            => Disposable.Empty;
 
         public void Publish<T>(T domainEvent) where T : class
         {

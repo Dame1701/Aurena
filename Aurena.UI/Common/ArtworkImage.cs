@@ -101,7 +101,7 @@ public class ArtworkImage : Control, IDisposable
         base.OnDetachedFromVisualTree(e);
     }
 
-    public sealed override void Render(DrawingContext context)
+    public override sealed void Render(DrawingContext context)
     {
         var source = Source;
 
@@ -174,9 +174,7 @@ public class ArtworkImage : Control, IDisposable
     }
 
     protected override AutomationPeer OnCreateAutomationPeer()
-    {
-        return new ImageAutomationPeer(this);
-    }
+        => new ImageAutomationPeer(this);
 
     private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {

@@ -11,6 +11,12 @@ namespace Aurena.Audio;
 // GStreamerEqualizerController.
 internal static class GStreamerNames
 {
+
+    // The appsrc's fixed output contract: signed 16-bit little-endian interleaved PCM (the format PcmMix
+    // mixes in), parameterised only by the bridge's sample rate and channel count.
+    internal static string RawPcmCaps(int sampleRate, int channelCount) =>
+        $"audio/x-raw,format=S16LE,rate={sampleRate},channels={channelCount},layout=interleaved";
+
     // Factory names resolved against the plugin registry by ElementFactory.Make / typed-element ctors.
     internal static class Factories
     {
@@ -48,9 +54,4 @@ internal static class GStreamerNames
         // The 10-band equalizer exposes one gain property per band: band0 .. band9.
         internal static string Band(int index) => $"band{index}";
     }
-
-    // The appsrc's fixed output contract: signed 16-bit little-endian interleaved PCM (the format PcmMix
-    // mixes in), parameterised only by the bridge's sample rate and channel count.
-    internal static string RawPcmCaps(int sampleRate, int channelCount) =>
-        $"audio/x-raw,format=S16LE,rate={sampleRate},channels={channelCount},layout=interleaved";
 }

@@ -39,9 +39,9 @@ public sealed class TrackCollectionSnapshot
 
     public override string SourcePluginName { get; }
 
-    public IReadOnlyList<string> Genres { get; }
-
     public string? ArtworkPath { get; }
+
+    public IReadOnlyList<string> Genres { get; }
 
     public string Artist { get; }
 

@@ -9,8 +9,8 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Remote;
 using Aurena.Core.TypedIds;
-using RemoteWeb.Plugin.Dtos;
 using Microsoft.AspNetCore.Http;
+using RemoteWeb.Plugin.Dtos;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 
@@ -153,9 +153,7 @@ internal static class RemoteWebHandlers
     // ── Volume ───────────────────────────────────────────────────────────────────
 
     public static IResult GetVolume(IAudioPlayService audioService)
-    {
-        return TypedResults.Ok(new VolumeStateDto((int)Math.Round(audioService.Volume * 100), audioService.IsMuted));
-    }
+        => TypedResults.Ok(new VolumeStateDto((int)Math.Round(audioService.Volume * 100), audioService.IsMuted));
 
     public static IResult SetVolume(IAudioPlayService audioService, IMemoryMessageBus messageBus, float volume)
     {
@@ -201,9 +199,7 @@ internal static class RemoteWebHandlers
     // ── Theme ────────────────────────────────────────────────────────────────────
 
     public static IResult GetTheme(IAccentColorResolver accentResolver)
-    {
-        return TypedResults.Ok(new ThemeStateDto(accentResolver.GetAccentHex()));
-    }
+        => TypedResults.Ok(new ThemeStateDto(accentResolver.GetAccentHex()));
 
     // ── Artwork ──────────────────────────────────────────────────────────────────
 

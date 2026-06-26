@@ -26,8 +26,6 @@ public class PlaybackWarningViewModel : ReactiveObject, IDisposable
     private readonly IDispatcher _dispatcher;
     private readonly IDisposable _subscription;
 
-    private string? _warning;
-
     public PlaybackWarningViewModel(IMemoryMessageBus messageBus, IDispatcher dispatcher)
     {
         _dispatcher = dispatcher;
@@ -35,9 +33,9 @@ public class PlaybackWarningViewModel : ReactiveObject, IDisposable
     }
 
     /// <summary>All-caps banner text while a track is playing silently, or null when playback is fine.</summary>
-    public string? Warning => _warning;
+    public string? Warning { get; private set; }
 
-    public bool IsVisible => _warning is not null;
+    public bool IsVisible => Warning is not null;
 
     public void Dispose()
     {
@@ -57,12 +55,12 @@ public class PlaybackWarningViewModel : ReactiveObject, IDisposable
 
     private void SetWarning(string? value)
     {
-        if (_warning == value)
+        if (Warning == value)
         {
             return;
         }
 
-        _warning = value;
+        Warning = value;
         this.RaisePropertyChanged(nameof(Warning));
         this.RaisePropertyChanged(nameof(IsVisible));
     }

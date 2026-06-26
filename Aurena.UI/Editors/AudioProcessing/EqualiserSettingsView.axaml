@@ -17,93 +17,93 @@
             HorizontalAlignment="Center"
             Margin="0,8,0,0"
             Orientation="Horizontal">
-                <Grid
-                    Height="150"
-                    Margin="0,22,4,0"
-                    Opacity="0.4"
-                    VerticalAlignment="Top"
-                    Width="26">
-                    <TextBlock
-                        FontSize="{StaticResource MicroFontSize}"
-                        HorizontalAlignment="Right"
-                        Text="+12"
-                        VerticalAlignment="Top" />
-                    <TextBlock
-                        FontSize="{StaticResource MicroFontSize}"
-                        HorizontalAlignment="Right"
-                        Text="0"
-                        VerticalAlignment="Center" />
-                    <TextBlock
-                        FontSize="{StaticResource MicroFontSize}"
-                        HorizontalAlignment="Right"
-                        Text="-12"
-                        VerticalAlignment="Bottom" />
-                </Grid>
+            <Grid
+                Height="150"
+                Margin="0,22,4,0"
+                Opacity="0.4"
+                VerticalAlignment="Top"
+                Width="26">
+                <TextBlock
+                    FontSize="{StaticResource MicroFontSize}"
+                    HorizontalAlignment="Right"
+                    Text="+12"
+                    VerticalAlignment="Top" />
+                <TextBlock
+                    FontSize="{StaticResource MicroFontSize}"
+                    HorizontalAlignment="Right"
+                    Text="0"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontSize="{StaticResource MicroFontSize}"
+                    HorizontalAlignment="Right"
+                    Text="-12"
+                    VerticalAlignment="Bottom" />
+            </Grid>
 
-                <!--  Bands  -->
-                <Grid>
-                    <Panel IsVisible="{CompiledBinding ShowVuMeter}" ZIndex="0">
-                        <common:VuMeterView
-                            BarWidthRatio="0.45"
-                            DataContext="{CompiledBinding VuMeter}"
-                            Margin="0,22,0,30"
-                            Opacity="0.2"
-                            ShowLabels="False" />
-                    </Panel>
-                    <ItemsControl
-                        Background="Transparent"
-                        IsEnabled="{CompiledBinding CanEditEqualizer}"
-                        ItemsSource="{CompiledBinding Bands}"
-                        ZIndex="1">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="2" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="editors:EqualizerBand">
-                                <StackPanel
-                                    Background="Transparent"
+            <!--  Bands  -->
+            <Grid>
+                <Panel IsVisible="{CompiledBinding ShowVuMeter}" ZIndex="0">
+                    <common:VuMeterView
+                        BarWidthRatio="0.45"
+                        DataContext="{CompiledBinding VuMeter}"
+                        Margin="0,22,0,30"
+                        Opacity="0.2"
+                        ShowLabels="False" />
+                </Panel>
+                <ItemsControl
+                    Background="Transparent"
+                    IsEnabled="{CompiledBinding CanEditEqualizer}"
+                    ItemsSource="{CompiledBinding Bands}"
+                    ZIndex="1">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="editors:EqualizerBand">
+                            <StackPanel
+                                Background="Transparent"
+                                HorizontalAlignment="Center"
+                                Margin="0,0,0,10"
+                                Width="44">
+                                <TextBlock
+                                    FontSize="{StaticResource MicroFontSize}"
+                                    Foreground="{DynamicResource SemiColorPrimary}"
                                     HorizontalAlignment="Center"
-                                    Margin="0,0,0,10"
-                                    Width="44">
-                                    <TextBlock
-                                        FontSize="{StaticResource MicroFontSize}"
-                                        Foreground="{DynamicResource SemiColorPrimary}"
-                                        HorizontalAlignment="Center"
-                                        Margin="0,2,0,0"
-                                        Text="{CompiledBinding GainLabel}"
-                                        TextAlignment="Center"
-                                        TextWrapping="Wrap"
-                                        VerticalAlignment="Top" />
-                                    <Slider
-                                        Background="{DynamicResource SemiColorPrimary}"
-                                        Height="150"
-                                        HorizontalAlignment="Center"
-                                        Margin="0,9,0,9"
-                                        Maximum="12"
-                                        Minimum="-12"
-                                        Orientation="Vertical"
-                                        PointerPressed="OnBandSliderPointerPressed"
-                                        TickFrequency="1"
-                                        TickPlacement="Outside"
-                                        ToolTip.Tip="{CompiledBinding Description}"
-                                        Value="{CompiledBinding Gain,
+                                    Margin="0,2,0,0"
+                                    Text="{CompiledBinding GainLabel}"
+                                    TextAlignment="Center"
+                                    TextWrapping="Wrap"
+                                    VerticalAlignment="Top" />
+                                <Slider
+                                    Background="{DynamicResource SemiColorPrimary}"
+                                    Height="150"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,9,0,9"
+                                    Maximum="12"
+                                    Minimum="-12"
+                                    Orientation="Vertical"
+                                    PointerPressed="OnBandSliderPointerPressed"
+                                    TickFrequency="1"
+                                    TickPlacement="Outside"
+                                    ToolTip.Tip="{CompiledBinding Description}"
+                                    Value="{CompiledBinding Gain,
                                                                 Mode=TwoWay}" />
-                                    <TextBlock
-                                        FontSize="{StaticResource MicroFontSize}"
-                                        HorizontalAlignment="Center"
-                                        Margin="0,2,0,0"
-                                        Opacity="0.4"
-                                        Text="{CompiledBinding FrequencyLabel}"
-                                        TextAlignment="Center"
-                                        TextWrapping="Wrap"
-                                        VerticalAlignment="Top" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Grid>
+                                <TextBlock
+                                    FontSize="{StaticResource MicroFontSize}"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,2,0,0"
+                                    Opacity="0.4"
+                                    Text="{CompiledBinding FrequencyLabel}"
+                                    TextAlignment="Center"
+                                    TextWrapping="Wrap"
+                                    VerticalAlignment="Top" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
         </StackPanel>
 
         <common:SectionPanel.Footer>
@@ -144,7 +144,8 @@
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Bypass" />
-                                <TextBlock Text="Bypass the equaliser (flat response). Manual/Auto resume where they left off when switched off." />
+                                <TextBlock
+                                    Text="Bypass the equaliser (flat response). Manual/Auto resume where they left off when switched off." />
                             </StackPanel>
                         </ToolTip.Tip>
                     </ToggleButton>
@@ -204,7 +205,8 @@
                     <ToolTip.Tip>
                         <StackPanel>
                             <TextBlock FontWeight="Bold" Text="Preset" />
-                            <TextBlock Text="Apply a genre-based equaliser curve. Moving any band switches back to a custom curve." />
+                            <TextBlock
+                                Text="Apply a genre-based equaliser curve. Moving any band switches back to a custom curve." />
                         </StackPanel>
                     </ToolTip.Tip>
                 </ComboBox>
@@ -220,7 +222,8 @@
                     VerticalAlignment="Center">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="cfg:GenreBlendStrategy">
-                            <TextBlock Text="{CompiledBinding Converter={x:Static conv:GenreBlendStrategyLabelConverter.Instance}}" />
+                            <TextBlock
+                                Text="{CompiledBinding Converter={x:Static conv:GenreBlendStrategyLabelConverter.Instance}}" />
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                     <ToolTip.Tip>

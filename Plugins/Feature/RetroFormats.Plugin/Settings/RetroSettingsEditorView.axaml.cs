@@ -7,7 +7,6 @@ using System.Reactive.Disposables.Fluent;
 using Aurena.UI.Reactive;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
-using ReactiveUI;
 using ReactiveUI.Avalonia;
 
 namespace RetroFormats.Plugin.Settings;

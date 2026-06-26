@@ -6,9 +6,7 @@ using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Hosts.Scan;
-using Aurena.Testing;
 using Aurena.UI;
-using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
@@ -30,7 +28,7 @@ public sealed class ScanHubViewModelTests
     private ScanHubViewModel CreateViewModel(string? tabOrder = null)
     {
         _mediaPool.GetAllAsync().Returns([_poolA, _poolB]);
-        var consumers = new IMediaScanConsumer[]
+        var consumers = new[]
         {
             TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums"),
             TestData.Consumer(MediaLibraryIds.RetroMediaLibraryId, "Retro")
@@ -294,7 +292,7 @@ public sealed class ScanHubViewModelTests
             consumer.Mode.Returns(ScanMode.ByDirectory);
             consumer.FileExtensions.Returns(new HashSet<string>());
             consumer.BeginScanAsync(Arg.Any<CancellationToken>())
-                .Returns<IMediaScanSession>(NoOpMediaScanSession.Instance);
+                .Returns(NoOpMediaScanSession.Instance);
             return consumer;
         }
     }

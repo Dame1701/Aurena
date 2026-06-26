@@ -2,11 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Aurena.Core;
 using Microsoft.Extensions.Logging;
 
@@ -20,9 +15,9 @@ internal interface IBluetoothService
 }
 
 /// <summary>
-/// Drives Bluetooth through BlueZ's bluetoothctl one-shot commands. Scan powers the controller on and
-/// runs a timed discovery; connect pairs + trusts + connects so A2DP comes up and PipeWire exposes the
-/// device as a sink (then selectable via IAudioOutputService).
+///     Drives Bluetooth through BlueZ's bluetoothctl one-shot commands. Scan powers the controller on and
+///     runs a timed discovery; connect pairs + trusts + connects so A2DP comes up and PipeWire exposes the
+///     device as a sink (then selectable via IAudioOutputService).
 /// </summary>
 /// <param name="logger"></param>
 internal sealed class BluetoothService(ILogger<BluetoothService> logger) : IBluetoothService
@@ -102,9 +97,9 @@ internal sealed class BluetoothService(ILogger<BluetoothService> logger) : IBlue
 }
 
 /// <summary>
-/// A Bluetooth device discovered (or known) by the controller. Mac is the stable address used to
-/// pair/connect; Connected indicates it is already in use (so it shows as an audio output, not a
-/// pairable candidate).
+///     A Bluetooth device discovered (or known) by the controller. Mac is the stable address used to
+///     pair/connect; Connected indicates it is already in use (so it shows as an audio output, not a
+///     pairable candidate).
 /// </summary>
 /// <param name="Mac"></param>
 /// <param name="Name"></param>

@@ -51,7 +51,5 @@ internal sealed class SortRowViewModel : ReactiveObject
     }
 
     public SortDefinition ToSort()
-    {
-        return new SortDefinition(SelectedProperty.Property, Descending);
-    }
+        => new(SelectedProperty.Property, Descending);
 }

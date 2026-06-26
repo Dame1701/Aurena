@@ -4,7 +4,6 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace Aurena.Infrastructure.Data;
 
@@ -57,7 +56,5 @@ public static class DatabaseMigratorServiceCollectionExtensions
     // host calls this once; the IDatabaseMigrator seam stays internal (modules contribute via
     // AddDatabaseMigrator, never by implementing the orchestration themselves).
     public static IServiceCollection AddSchemaMigrations(this IServiceCollection services)
-    {
-        return services.AddHostedService<SchemaMigrationInitializer>();
-    }
+        => services.AddHostedService<SchemaMigrationInitializer>();
 }

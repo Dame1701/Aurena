@@ -1,13 +1,12 @@
 using Aurena.Core;
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Data.Repository;
-using Playlists.Plugin.SmartPlaylists;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using Playlists.Plugin.Data.Repository;
+using Playlists.Plugin.SmartPlaylists;
 
 namespace Playlists.Plugin.Tests;
 
@@ -39,21 +38,15 @@ public sealed class TrackIndexServiceTests : IDisposable
     }
 
     private ITrackIndex NewIndex()
-    {
-        return new TrackIndexService(_provider.GetRequiredService<IServiceScopeFactory>(), _ratingService);
-    }
+        => new TrackIndexService(_provider.GetRequiredService<IServiceScopeFactory>(), _ratingService);
 
     private PlaylistContext NewContext()
-    {
-        return new PlaylistContext(new DbContextOptionsBuilder<PlaylistContext>().UseSqlite(_connection).Options);
-    }
+        => new(new DbContextOptionsBuilder<PlaylistContext>().UseSqlite(_connection).Options);
 
     private static TrackFacets Facet(TrackId id, string name, params string[] genres)
-    {
-        return new TrackFacets(Source, id, name, "Album", "Artist", ArtistId.Generate(), genres,
+        => new(Source, id, name, "Album", "Artist", ArtistId.Generate(), genres,
             TimeSpan.FromMinutes(3),
             DateTime.UtcNow, TrackType.Music);
-    }
 
     [Fact]
     public async Task Upsert_inserts_index_and_genre_rows()

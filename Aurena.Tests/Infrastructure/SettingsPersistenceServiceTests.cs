@@ -29,10 +29,8 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
     }
 
     private SettingsPersistenceService CreateService()
-    {
-        return new SettingsPersistenceService(
+        => new(
             _bus, NullLogger<SettingsPersistenceService>.Instance, [], _settingsPath);
-    }
 
     private void SeedFile(string json)
     {
@@ -40,9 +38,7 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
     }
 
     private JsonObject ReadFile()
-    {
-        return JsonNode.Parse(File.ReadAllText(_settingsPath))!.AsObject();
-    }
+        => JsonNode.Parse(File.ReadAllText(_settingsPath))!.AsObject();
 
     // ── Built-in registrations ───────────────────────────────────────────────────
 

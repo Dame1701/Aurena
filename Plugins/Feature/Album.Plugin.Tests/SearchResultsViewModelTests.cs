@@ -18,16 +18,12 @@ public sealed class SearchResultsViewModelTests
     private readonly SyncBus _bus = new();
 
     private SearchResultsViewModel CreateViewModel()
-    {
-        return new SearchResultsViewModel(
+        => new(
             _bus, Substitute.For<IAlbumArtworkCacheService>(), new ImmediateDispatcher(),
             NullLogger<SearchResultsViewModel>.Instance);
-    }
 
     private static AlbumEntity Album(string name = "Album", string artist = "Artist")
-    {
-        return new AlbumEntity(name, artist, 2000);
-    }
+        => new(name, artist, 2000);
 
     private static TrackSearchResult TrackResult(AlbumEntity album, string trackName)
     {

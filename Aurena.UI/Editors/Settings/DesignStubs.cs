@@ -16,14 +16,10 @@ internal static class DesignStubs
     private sealed class NullMessageBus : IMemoryMessageBus
     {
         public IDisposable Subscribe<T>(Action<T> handler)
-        {
-            return Disposable.Empty;
-        }
+            => Disposable.Empty;
 
         public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
-        {
-            return Disposable.Empty;
-        }
+            => Disposable.Empty;
 
         public void Publish<T>(T domainEvent) where T : class
         {
@@ -40,8 +36,6 @@ internal static class DesignStubs
 
         public Task<bool> SendAsync(string to, string subject, string body, string? attachmentPath = null,
             CancellationToken ct = default)
-        {
-            return Task.FromResult(false);
-        }
+            => Task.FromResult(false);
     }
 }

@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.TypedIds;
-using Playlists.Plugin.Data.Models;
 using Microsoft.EntityFrameworkCore;
+using Playlists.Plugin.Data.Models;
 
 namespace Playlists.Plugin.Data.Repository;
 

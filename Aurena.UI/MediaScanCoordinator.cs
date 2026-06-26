@@ -213,10 +213,6 @@ public sealed class MediaScanCoordinator(
         }
     }
 
-    // One consumer paired with the session it opened for this run; the consumer supplies the dispatch
-    // metadata (Mode / claimed extensions) while the session does the work and owns the scope.
-    private readonly record struct ScanParticipant(IMediaScanConsumer Consumer, IMediaScanSession Session);
-
     // The total counts each file once per consumer that claims it, matching the per-file progress
     // ticks (a file claimed by two consumers is processed — and ticked — twice). An unreadable pool
     // root (e.g. a macOS-protected folder, an unmounted share) is recorded and skipped rather than
@@ -253,9 +249,7 @@ public sealed class MediaScanCoordinator(
     }
 
     private static bool Claims(IMediaScanConsumer consumer, string filePath)
-    {
-        return consumer.FileExtensions.Contains(Path.GetExtension(filePath).TrimStart('.'));
-    }
+        => consumer.FileExtensions.Contains(Path.GetExtension(filePath).TrimStart('.'));
 
     // An inaccessible directory (permissions, an unmounted share) is recorded and skipped rather than
     // aborting the whole walk.
@@ -271,6 +265,10 @@ public sealed class MediaScanCoordinator(
             return [];
         }
     }
+
+    // One consumer paired with the session it opened for this run; the consumer supplies the dispatch
+    // metadata (Mode / claimed extensions) while the session does the work and owns the scope.
+    private readonly record struct ScanParticipant(IMediaScanConsumer Consumer, IMediaScanSession Session);
 
     // Publishes one progress tick per file a consumer reports, on the walk thread (PublishSync) so a
     // 58k-file scan doesn't queue 58k thread-pool work items.

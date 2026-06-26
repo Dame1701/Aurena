@@ -7,9 +7,9 @@ using System.Windows.Input;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 using RetroFormats.Plugin.Events;
-using IconPacks.Avalonia.PhosphorIcons;
 
 namespace RetroFormats.Plugin.Settings;
 

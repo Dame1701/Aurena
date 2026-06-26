@@ -10,7 +10,5 @@ namespace Playlists.Plugin.Remote;
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddPlaylistRemote(this IServiceCollection services)
-    {
-        return services.AddSingleton<IRemoteSearchProvider, PlaylistRemoteSearchProvider>();
-    }
+        => services.AddSingleton<IRemoteSearchProvider, PlaylistRemoteSearchProvider>();
 }

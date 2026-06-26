@@ -70,18 +70,6 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         }
     }
 
-    // Whether the tracked graph has any change other than the concurrency token itself: a new or
-    // removed row, or a modified property that isn't Version. The scan detaches each album after its
-    // commit, so the tracker holds only the current album's graph here.
-    private bool HasPendingContentChanges()
-    {
-        context.ChangeTracker.DetectChanges();
-        return context.ChangeTracker.Entries().Any(e =>
-            e.State is EntityState.Added or EntityState.Deleted ||
-            (e.State == EntityState.Modified &&
-             e.Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(Models.Album.Version))));
-    }
-
     // Makes the next save check against the version the caller loaded (not the value re-read from the
     // database moments ago), so a change committed during the caller's edit session is detected as a
     // DbUpdateConcurrencyException. The album must be tracked by this repository's context.
@@ -330,6 +318,18 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
     public Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId)
     {
         return FindAlbumAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
+    }
+
+    // Whether the tracked graph has any change other than the concurrency token itself: a new or
+    // removed row, or a modified property that isn't Version. The scan detaches each album after its
+    // commit, so the tracker holds only the current album's graph here.
+    private bool HasPendingContentChanges()
+    {
+        context.ChangeTracker.DetectChanges();
+        return context.ChangeTracker.Entries().Any(e =>
+            e.State is EntityState.Added or EntityState.Deleted ||
+            e.State == EntityState.Modified &&
+            e.Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(Models.Album.Version)));
     }
 
     // Rebuilds the album's rows in the AlbumGenre index from album.Genres (the source of truth). Works

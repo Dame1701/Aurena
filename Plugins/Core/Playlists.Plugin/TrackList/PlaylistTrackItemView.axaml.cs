@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Playlists.Plugin.Shared;
 using Aurena.UI.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Playlists.Plugin.Shared;
 using ReactiveUI.Avalonia;
 using Serilog;
 

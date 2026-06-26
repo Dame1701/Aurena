@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Audio;
 using Aurena.Audio.Pcm;
 using Aurena.Core;
 
@@ -234,7 +233,7 @@ public class PcmMixTests
         for (var i = 0; i < samples.Length; i++)
         {
             bytes[i * 2] = (byte)(samples[i] & 0xFF);
-            bytes[i * 2 + 1] = (byte)((samples[i] >> 8) & 0xFF);
+            bytes[i * 2 + 1] = (byte)(samples[i] >> 8 & 0xFF);
         }
 
         return bytes;
@@ -245,21 +244,17 @@ public class PcmMixTests
         var samples = new short[bytes.Length / 2];
         for (var i = 0; i < samples.Length; i++)
         {
-            samples[i] = (short)(bytes[i * 2] | (bytes[i * 2 + 1] << 8));
+            samples[i] = (short)(bytes[i * 2] | bytes[i * 2 + 1] << 8);
         }
 
         return samples;
     }
 
     private static int BytesFor(int sampleCount)
-    {
-        return sampleCount * 2;
-    }
+        => sampleCount * 2;
 
     private static EndedBuffer EndedChunk(byte[] data)
-    {
-        return new EndedBuffer(data);
-    }
+        => new(data);
 
     private sealed record EndedBuffer(byte[] Data);
 

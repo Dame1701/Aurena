@@ -5,15 +5,14 @@
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Models;
 using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using IconPacks.Avalonia.PhosphorIcons;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Engine;
@@ -58,14 +57,27 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _messageBus.SubscribeAsync<RetroLibrarySearchItemsEvent>(SearchItemsAsync);
     }
 
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        NostalgicPlayerBootstrap.Initialize(_settings);
+
+        // Build the search index before the grid loads. Awaited here so the startup splash stays up
+        // (showing progress) until it finishes; a fast no-op when the persisted index is already
+        // current, and resumes mid-build after a crash.
+        await BuildIndexAsync(cancellationToken);
+
+        _messageBus.Publish(new RetroLibraryLoadedEvent());
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+        => Task.CompletedTask;
+
     // --- IMediaScanConsumer ---
     // The retro library is a ByFile consumer: the scan coordinator owns the directory walk and hands
     // it one module file at a time, which it loads into its collection. Begin opens the scan scope and
     // caches, Complete prunes orphans and rebuilds the index.
 
     public MediaLibraryId Id => MediaLibraryIds.RetroMediaLibraryId;
-
-    public string Label => "Retro Collections";
 
     // Matches RetroLibraryPluginViewModel.PluginName so the Scan hub can order tallies by the tab order.
     public string PluginName => "Retro";
@@ -100,7 +112,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
             // finally, which clears the scanning flag (onDisposed) even if the scan never completes.
             return await _scanService.BeginScanAsync(
                 BuildIndexAsync,
-                onDisposed: () =>
+                () =>
                 {
                     lock (_scanLock)
                     {
@@ -122,17 +134,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         }
     }
 
-    public async Task StartAsync(CancellationToken cancellationToken)
-    {
-        NostalgicPlayerBootstrap.Initialize(_settings);
-
-        // Build the search index before the grid loads. Awaited here so the startup splash stays up
-        // (showing progress) until it finishes; a fast no-op when the persisted index is already
-        // current, and resumes mid-build after a crash.
-        await BuildIndexAsync(cancellationToken);
-
-        _messageBus.Publish(new RetroLibraryLoadedEvent());
-    }
+    public string Label => "Retro Collections";
 
     // Force a full re-index: wipe the persisted retro index, then run the same resumable build — which
     // now finds every collection absent and re-indexes it from the current database and current indexing
@@ -214,11 +216,6 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
             _logger.LogInformation("Retro search index build complete — {Count} collection(s) indexed",
                 indexedCount);
         }
-    }
-
-    public Task StopAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
     }
 
     // Streams track-less grid summaries back to the library view in batches, in response to the host's

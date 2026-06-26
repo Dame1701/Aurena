@@ -153,9 +153,7 @@ internal sealed class AlbumPickerViewModel : ReactiveObject
     }
 
     public bool IsSelectedId(AlbumId id)
-    {
-        return _allowMultiSelect ? _selectedIds.Contains(id) : _selectedResult?.Id == id;
-    }
+        => _allowMultiSelect ? _selectedIds.Contains(id) : _selectedResult?.Id == id;
 
     public void SetResults(IEnumerable<Models.Album> albums)
     {
@@ -194,11 +192,9 @@ internal sealed class AlbumPickerViewModel : ReactiveObject
     }
 
     private AlbumPickerItemViewModel ToItemViewModel(Models.Album album)
-    {
-        return new AlbumPickerItemViewModel(new AlbumPickerItem(
+        => new(new AlbumPickerItem(
             album.Id, album.Name, album.Artist, (int)album.Year,
             new AlbumIdAndService(_artworkCache, album.Id)), this);
-    }
 
     private async Task<List<AlbumPickerItemViewModel>> SearchAsync(string? text)
     {

@@ -1,13 +1,13 @@
 using Aurena.Core;
-using Playlists.Plugin.Events;
+using Aurena.Testing;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Events;
 using Playlists.Plugin.MainView;
 using Playlists.Plugin.Services;
 using Playlists.Plugin.Shared;
 using Playlists.Plugin.TrackList;
-using Aurena.Testing;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 
 namespace Playlists.Plugin.Tests;
 
@@ -30,9 +30,7 @@ public sealed class PlaylistsViewModelTests
     }
 
     private static Playlist Playlist(string name)
-    {
-        return new Playlist(name);
-    }
+        => new(name);
 
     [Fact]
     public void PlaylistsAddedEvent_PopulatesPlaylists()

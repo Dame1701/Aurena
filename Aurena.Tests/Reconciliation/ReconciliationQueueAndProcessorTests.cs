@@ -40,9 +40,7 @@ public sealed class ReconciliationQueueAndProcessorTests : IDisposable
     }
 
     private ReconciliationQueue NewQueue()
-    {
-        return new ReconciliationQueue(ScopeFactory);
-    }
+        => new(ScopeFactory);
 
     private ReconciliationProcessor NewProcessor(params IReconciliationHandler[] handlers)
     {
@@ -219,14 +217,10 @@ public sealed class ReconciliationQueueAndProcessorTests : IDisposable
         public List<(LogLevel Level, string Message)> Entries { get; } = [];
 
         public IDisposable BeginScope<TState>(TState state) where TState : notnull
-        {
-            return NullScope.Instance;
-        }
+            => NullScope.Instance;
 
         public bool IsEnabled(LogLevel logLevel)
-        {
-            return true;
-        }
+            => true;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
             Func<TState, Exception?, string> formatter)

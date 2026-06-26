@@ -106,9 +106,7 @@ internal sealed class RetroMediaPlayerEngine : PcmProviderEngineBase
     }
 
     protected override bool CanReportPosition()
-    {
-        return (Provider as RetroPcmProvider)?.IsFastForwarding != true;
-    }
+        => (Provider as RetroPcmProvider)?.IsFastForwarding != true;
 
     // No OnProviderEndReached override: end-of-stream must NOT declare PlayerState.NoMedia. The base
     // raises PlaybackFinished and the routing engine drives the swap/stop. Setting NoMedia here (while

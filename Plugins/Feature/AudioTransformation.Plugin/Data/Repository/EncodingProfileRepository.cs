@@ -11,9 +11,7 @@ namespace AudioTransformation.Plugin.Data.Repository;
 internal class EncodingProfileRepository(EncodingProfileContext context)
 {
     public async Task<List<EncodingProfile>> GetAllAsync()
-    {
-        return await context.EncodingProfiles.ToListAsync();
-    }
+        => await context.EncodingProfiles.ToListAsync();
 
     public EncodingProfile Add(EncodingProfile profile)
     {

@@ -3,10 +3,9 @@ using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Data;
+using Aurena.Data.Repository;
 using Aurena.Data.Services;
 using Aurena.Infrastructure.Data;
-using Aurena.Data.Repository;
-using Aurena.Infrastructure.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,15 +45,11 @@ public sealed class MediaPoolServiceTests : IDisposable
     }
 
     private MediaPoolService CreateService()
-    {
-        return new MediaPoolService(
+        => new(
             _provider.GetRequiredService<IServiceScopeFactory>(), _bus, NullLogger<MediaPoolService>.Instance);
-    }
 
     private bool PublishedChange()
-    {
-        return _bus.Published.OfType<MediaPoolsChangedEvent>().Any();
-    }
+        => _bus.Published.OfType<MediaPoolsChangedEvent>().Any();
 
     // ── Add / read ───────────────────────────────────────────────────────────────
 

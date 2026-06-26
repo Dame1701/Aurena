@@ -2,10 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Playlists.Plugin.Shared;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Playlists.Plugin.Shared;
 using ReactiveUI.Avalonia;
 
 namespace Playlists.Plugin.MainView;

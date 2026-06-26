@@ -31,14 +31,10 @@ public sealed class SidecarServiceTests : IDisposable
     // A track file path inside the temp dir (the file itself need not exist — only its directory and
     // name drive where the sidecar lands).
     private string TrackPath(string fileName = "01.flac")
-    {
-        return Path.Combine(_tempDir, fileName);
-    }
+        => Path.Combine(_tempDir, fileName);
 
     private string TrackSidecarPath(string fileName = "01.flac")
-    {
-        return Path.Combine(_tempDir, FileTypes.MetadataStoreName, $"{fileName}.json");
-    }
+        => Path.Combine(_tempDir, FileTypes.MetadataStoreName, $"{fileName}.json");
 
     // ── Track round-trip ─────────────────────────────────────────────────────────
 
@@ -66,9 +62,7 @@ public sealed class SidecarServiceTests : IDisposable
 
     [Fact]
     public async Task Read_MissingFile_ReturnsNull()
-    {
-        Assert.Null(await _service.ReadAsync(TrackPath("nope.flac")));
-    }
+        => Assert.Null(await _service.ReadAsync(TrackPath("nope.flac")));
 
     [Fact]
     public async Task Read_CorruptJson_ReturnsNull()
@@ -169,9 +163,7 @@ public sealed class SidecarServiceTests : IDisposable
 
     [Fact]
     public async Task ReadAlbum_MissingFile_ReturnsNull()
-    {
-        Assert.Null(await _service.ReadAlbumAsync(_tempDir));
-    }
+        => Assert.Null(await _service.ReadAlbumAsync(_tempDir));
 
     [Fact]
     public async Task WriteAlbumBaseline_StringifiesYear_AndIsEmptyWhenZero()
@@ -257,12 +249,11 @@ public sealed class SidecarServiceTests : IDisposable
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
     private static TrackTags Tags(uint disc = 1, uint year = 2000)
-    {
-        return new TrackTags("Title", "Artist", "Album", year, 1, disc, "mb-rec", ["Genre"]);
-    }
+        => new("Title", "Artist", "Album", year, 1, disc, "mb-rec", [
+            "Genre"
+        ]);
 
     private static TrackSidecar Sidecar(params string[] genres)
-    {
-        return new TrackSidecar { Genres = [..genres] };
-    }
+        => new()
+            { Genres = [..genres] };
 }

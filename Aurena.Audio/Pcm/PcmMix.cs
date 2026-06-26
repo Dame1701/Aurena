@@ -56,20 +56,20 @@ internal static class PcmMix
             var primarySample = 0;
             if (byteIndex + 1 < primary.Length)
             {
-                primarySample = (short)(primary[byteIndex] | (primary[byteIndex + 1] << 8));
+                primarySample = (short)(primary[byteIndex] | primary[byteIndex + 1] << 8);
             }
 
             var fadeSample = 0;
             if (byteIndex + 1 < fade.Length)
             {
-                fadeSample = (short)(fade[byteIndex] | (fade[byteIndex + 1] << 8));
+                fadeSample = (short)(fade[byteIndex] | fade[byteIndex + 1] << 8);
             }
 
             var mixed = (int)(primarySample * primaryFactor + fadeSample * fadeFactor);
             var clamped = (short)Math.Clamp(mixed, short.MinValue, short.MaxValue);
 
             output[byteIndex] = (byte)(clamped & 0xFF);
-            output[byteIndex + 1] = (byte)((clamped >> 8) & 0xFF);
+            output[byteIndex + 1] = (byte)(clamped >> 8 & 0xFF);
         }
 
         return output;
@@ -90,10 +90,10 @@ internal static class PcmMix
 
         for (var i = 0; i < data.Length - 1; i += 2)
         {
-            var sample = (short)(data[i] | (data[i + 1] << 8));
+            var sample = (short)(data[i] | data[i + 1] << 8);
             var scaled = (short)Math.Clamp((int)(sample * volume), short.MinValue, short.MaxValue);
             data[i] = (byte)(scaled & 0xFF);
-            data[i + 1] = (byte)((scaled >> 8) & 0xFF);
+            data[i + 1] = (byte)(scaled >> 8 & 0xFF);
         }
     }
 

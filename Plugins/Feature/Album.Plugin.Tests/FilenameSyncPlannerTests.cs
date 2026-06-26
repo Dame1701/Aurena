@@ -76,7 +76,5 @@ public class FilenameSyncPlannerTests
     }
 
     private static AlbumTrack Track(string relativePath, int index, string name)
-    {
-        return new AlbumTrack(relativePath) { MediaPoolId = Pool, Index = index, Name = name };
-    }
+        => new(relativePath) { MediaPoolId = Pool, Index = index, Name = name };
 }

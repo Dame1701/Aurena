@@ -1,5 +1,5 @@
-using RemoteWeb.Plugin.Dtos;
 using Aurena.Testing;
+using RemoteWeb.Plugin.Dtos;
 
 namespace RemoteWeb.Plugin.Tests;
 
@@ -28,8 +28,8 @@ public class TrackCollectionMapperTests
     public void ToDto_MapsTracksInCollectionOrderWithAllFields()
     {
         // Arrange
-        var t1 = SharedTestData.Track(name: "The Chain", index: 0, discNumber: 1, duration: TimeSpan.FromSeconds(270));
-        var t2 = SharedTestData.Track(name: "Dreams", index: 1, discNumber: 1, duration: TimeSpan.FromSeconds(257));
+        var t1 = SharedTestData.Track("The Chain", index: 0, discNumber: 1, duration: TimeSpan.FromSeconds(270));
+        var t2 = SharedTestData.Track("Dreams", index: 1, discNumber: 1, duration: TimeSpan.FromSeconds(257));
         var collection = SharedTestData.Album(tracks: [t1, t2]);
 
         // Act

@@ -23,15 +23,15 @@ namespace Aurena.Data.Services;
 // mutations made under the ScopedDbCache gate, which serialises the DB read-modify-write and the
 // one-time lazy load.
 internal sealed class RatingService(
-    IServiceScopeFactory scopeFactory, IMemoryMessageBus messageBus, ILogger<RatingService> logger) : IRatingService
+    IServiceScopeFactory scopeFactory,
+    IMemoryMessageBus messageBus,
+    ILogger<RatingService> logger) : IRatingService
 {
     private readonly ScopedDbCache<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> _cache =
         new(scopeFactory, LoadFromDbAsync, logger);
 
     public int GetRating(string sourceId, TrackId trackId)
-    {
-        return _cache.Get().GetValueOrDefault((sourceId, trackId));
-    }
+        => _cache.Get().GetValueOrDefault((sourceId, trackId));
 
     public async Task SetRatingAsync(string sourceId, TrackId trackId, int rating)
     {
@@ -78,9 +78,7 @@ internal sealed class RatingService(
     }
 
     public Task LoadAsync()
-    {
-        return _cache.ReloadAsync();
-    }
+        => _cache.ReloadAsync();
 
     private static async Task<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> LoadFromDbAsync(
         IServiceProvider scope)

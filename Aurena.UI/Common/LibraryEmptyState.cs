@@ -3,9 +3,9 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Aurena.UI.Icons;
 using Avalonia;
 using Avalonia.Controls.Primitives;
-using Aurena.UI.Icons;
 
 namespace Aurena.UI.Common;
 

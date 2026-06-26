@@ -18,15 +18,15 @@ namespace Album.Plugin.Tests;
 // AlbumFolderSyncServiceTests.
 public sealed class SyncFilenamesWorkflowTests
 {
-    private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
-    private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
-    private readonly TrackEditSession _session;
-    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly IAlbumFolderSyncService _folderSync = Substitute.For<IAlbumFolderSyncService>();
     private readonly IAudioPlayService _audio = Substitute.For<IAudioPlayService>();
-    private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
     private readonly IMemoryMessageBus _bus = Substitute.For<IMemoryMessageBus>();
+    private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
+    private readonly IAlbumFolderSyncService _folderSync = Substitute.For<IAlbumFolderSyncService>();
+    private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
+    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _pool = new() { Id = MediaPoolId.Generate(), Name = "Main", RootPath = "/pool" };
+    private readonly TrackEditSession _session;
+    private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
 
     public SyncFilenamesWorkflowTests()
     {
@@ -35,10 +35,8 @@ public sealed class SyncFilenamesWorkflowTests
     }
 
     private SyncFilenamesWorkflow CreateWorkflow()
-    {
-        return new SyncFilenamesWorkflow(
+        => new(
             _host, _session, _dialogs, _mediaPool, _folderSync, _audio, _trackId, _bus);
-    }
 
     private TrackEntity OpenAlbumWithTrack()
     {

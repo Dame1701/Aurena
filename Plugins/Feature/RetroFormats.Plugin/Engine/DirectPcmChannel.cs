@@ -84,34 +84,22 @@ internal sealed class DirectPcmChannel : IChannel
     public bool IsMuted => false;
 
     public short GetSampleNumber()
-    {
-        return -1;
-    }
+        => -1;
 
     public ushort GetVolume()
-    {
-        return 256;
-    }
+        => 256;
 
     public uint GetFrequency()
-    {
-        return 0;
-    }
+        => 0;
 
     public uint GetSampleLength()
-    {
-        return _length;
-    }
+        => _length;
 
     public int GetSamplePosition()
-    {
-        return 0;
-    }
+        => 0;
 
     public IChannel.InterruptHandler? Interrupt { get; set; }
 
     public ReadOnlySpan<short> GetLatestBuffer()
-    {
-        return _buffer is null ? ReadOnlySpan<short>.Empty : _buffer.AsSpan((int)_offset, (int)_length);
-    }
+        => _buffer is null ? ReadOnlySpan<short>.Empty : _buffer.AsSpan((int)_offset, (int)_length);
 }

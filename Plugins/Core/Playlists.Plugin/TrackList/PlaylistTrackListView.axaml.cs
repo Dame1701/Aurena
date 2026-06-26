@@ -3,12 +3,12 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Abstractions;
-using Playlists.Plugin.Shared;
 using Aurena.UI.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Playlists.Plugin.Shared;
 using ReactiveUI.Avalonia;
 
 namespace Playlists.Plugin.TrackList;

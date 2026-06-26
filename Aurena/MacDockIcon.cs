@@ -2,8 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.IO;
 using System.Runtime.InteropServices;
 using Avalonia.Platform;
 
@@ -69,9 +67,7 @@ internal static class MacDockIcon
     }
 
     private static IntPtr Sel(string name)
-    {
-        return sel_registerName(name);
-    }
+        => sel_registerName(name);
 
     [DllImport(ObjC)]
     private static extern IntPtr objc_getClass(string name);

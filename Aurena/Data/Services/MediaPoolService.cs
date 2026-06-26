@@ -8,8 +8,8 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
-using Aurena.Infrastructure.Data;
 using Aurena.Data.Repository;
+using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -19,7 +19,9 @@ namespace Aurena.Data.Services;
 // an immutable snapshot; the snapshot is replaced wholesale on mutation (the ScopedDbCache reloads it).
 // First read primes the cache once (call GetAllAsync at startup to avoid the blocking path).
 internal sealed class MediaPoolService(
-    IServiceScopeFactory scopeFactory, IMemoryMessageBus messageBus, ILogger<MediaPoolService> logger)
+    IServiceScopeFactory scopeFactory,
+    IMemoryMessageBus messageBus,
+    ILogger<MediaPoolService> logger)
     : IMediaPoolService
 {
     private readonly ScopedDbCache<Dictionary<MediaPoolId, MediaPool>> _cache =
@@ -32,24 +34,16 @@ internal sealed class MediaPoolService(
     }
 
     public MediaPool? GetById(MediaPoolId id)
-    {
-        return _cache.Get().GetValueOrDefault(id);
-    }
+        => _cache.Get().GetValueOrDefault(id);
 
     public string ResolvePath(ITrack track)
-    {
-        return track is IFileTrack fileTrack ? Resolve(fileTrack.MediaPoolId, track.FilePath) : track.FilePath;
-    }
+        => track is IFileTrack fileTrack ? Resolve(fileTrack.MediaPoolId, track.FilePath) : track.FilePath;
 
     public string Resolve(MediaPoolId mediaPoolId, string relativePath)
-    {
-        return GetById(mediaPoolId) is { } pool ? pool.ToAbsolute(relativePath) : relativePath;
-    }
+        => GetById(mediaPoolId) is { } pool ? pool.ToAbsolute(relativePath) : relativePath;
 
     public string ToRelative(MediaPoolId mediaPoolId, string absolutePath)
-    {
-        return GetById(mediaPoolId) is { } pool ? pool.ToRelative(absolutePath) : absolutePath;
-    }
+        => GetById(mediaPoolId) is { } pool ? pool.ToRelative(absolutePath) : absolutePath;
 
     public async Task<MediaPool> AddAsync(string name, string rootPath, bool isDefault)
     {

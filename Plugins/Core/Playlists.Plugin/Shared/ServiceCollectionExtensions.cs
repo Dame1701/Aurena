@@ -3,9 +3,9 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.MessageBus;
+using Microsoft.Extensions.DependencyInjection;
 using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Playlists.Plugin.Shared;
 

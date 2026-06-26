@@ -1,5 +1,5 @@
-using Jukebox.Plugin.Jukebox;
 using Jukebox.Plugin.Data.Repository;
+using Jukebox.Plugin.Jukebox;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -103,9 +103,7 @@ public sealed class JukeboxRepositoryTests : IDisposable
     }
 
     private static JukeboxEntry Entry(string username)
-    {
-        return new JukeboxEntry(
+        => new(
             Guid.NewGuid(), $"{username}-id", username, Guid.NewGuid(), 0,
             $"{username}-track", null, null, null, DateTime.UtcNow);
-    }
 }

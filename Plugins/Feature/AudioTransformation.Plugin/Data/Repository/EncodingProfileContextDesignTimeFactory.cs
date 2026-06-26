@@ -9,7 +9,5 @@ namespace AudioTransformation.Plugin.Data.Repository;
 internal class EncodingProfileContextDesignTimeFactory : IDesignTimeDbContextFactory<EncodingProfileContext>
 {
     public EncodingProfileContext CreateDbContext(string[] args)
-    {
-        return new EncodingProfileContext();
-    }
+        => new();
 }

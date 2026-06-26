@@ -12,12 +12,13 @@ using Avalonia.Interactivity;
 namespace Aurena.UI.Common;
 
 /// <summary>
-/// A compact <c>[value − +]</c> integer stepper. Self-contained: it owns clamping to
-/// [<see cref="Minimum"/>, <see cref="Maximum"/>] and disables each button when its bound is reached,
-/// so the host view-model keeps only the bound <see cref="Value"/> — no increment/decrement commands.
-/// The value cell is an editable, digits-only text box (commits on Enter / focus loss, then re-clamps),
-/// so a value can be typed directly as well as stepped.
-/// Shared by the Crossfade and Jukebox-cooldown settings rows. Look/template live in Themes/Controls/NumericStepper.axaml.
+///     A compact <c>[value − +]</c> integer stepper. Self-contained: it owns clamping to
+///     [<see cref="Minimum" />, <see cref="Maximum" />] and disables each button when its bound is reached,
+///     so the host view-model keeps only the bound <see cref="Value" /> — no increment/decrement commands.
+///     The value cell is an editable, digits-only text box (commits on Enter / focus loss, then re-clamps),
+///     so a value can be typed directly as well as stepped.
+///     Shared by the Crossfade and Jukebox-cooldown settings rows. Look/template live in
+///     Themes/Controls/NumericStepper.axaml.
 /// </summary>
 public class NumericStepper : TemplatedControl
 {
@@ -71,8 +72,8 @@ public class NumericStepper : TemplatedControl
     }
 
     /// <summary>
-    /// Minimum width of the value cell (its floor when content is short — a digit or two). The cell
-    /// otherwise grows and shrinks to fit the typed number.
+    ///     Minimum width of the value cell (its floor when content is short — a digit or two). The cell
+    ///     otherwise grows and shrinks to fit the typed number.
     /// </summary>
     public double ValueWidth
     {
@@ -172,7 +173,7 @@ public class NumericStepper : TemplatedControl
 
         foreach (var ch in e.Text)
         {
-            if (char.IsDigit(ch) || (ch == '-' && Minimum < 0))
+            if (char.IsDigit(ch) || ch == '-' && Minimum < 0)
             {
                 continue;
             }

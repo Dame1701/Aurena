@@ -23,39 +23,39 @@
                 ItemsSource="{CompiledBinding Pools}"
                 SelectedItem="{CompiledBinding SelectedPool,
                                                Mode=TwoWay}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="ui:MediaPoolItem">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="ui:MediaPoolItem">
 
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock FontSize="{StaticResource BodyFontSize}" Text="{CompiledBinding Name}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <common:AppIcon
-                                            Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-                                            IsVisible="{CompiledBinding !IsPathValid}"
-                                            Kind="{icons:Phosphor WarningCircle}"
-                                            Size="Small"
-                                            ToolTip.Tip="Path does not exist or is not accessible"
-                                            VerticalAlignment="Center" />
-                                        <TextBlock
-                                            FontSize="{StaticResource BodyFontSize}"
-                                            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
-                                            Text="{CompiledBinding RootPath}"
-                                            TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock FontSize="{StaticResource BodyFontSize}" Text="{CompiledBinding Name}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <common:AppIcon
+                                        Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                                        IsVisible="{CompiledBinding !IsPathValid}"
+                                        Kind="{icons:Phosphor WarningCircle}"
+                                        Size="Small"
+                                        ToolTip.Tip="Path does not exist or is not accessible"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        FontSize="{StaticResource BodyFontSize}"
+                                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                                        Text="{CompiledBinding RootPath}"
+                                        TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <TextBlock
-                                    FontSize="{StaticResource MicroFontSize}"
-                                    Foreground="{DynamicResource AurenaInfoForegroundBrush}"
-                                    Grid.Column="1"
-                                    IsVisible="{CompiledBinding IsDefault}"
-                                    Margin="8,0,0,0"
-                                    Text="default"
-                                    VerticalAlignment="Center" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                            </StackPanel>
+                            <TextBlock
+                                FontSize="{StaticResource MicroFontSize}"
+                                Foreground="{DynamicResource AurenaInfoForegroundBrush}"
+                                Grid.Column="1"
+                                IsVisible="{CompiledBinding IsDefault}"
+                                Margin="8,0,0,0"
+                                Text="default"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
 
             <!--  Actions  -->
             <common:SectionPanel.Footer>

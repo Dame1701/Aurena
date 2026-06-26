@@ -31,6 +31,11 @@ namespace Album.Plugin.Tests;
 // AlbumRepository so the assertions are about real rows surviving / disappearing.
 public sealed class AlbumScanSessionTests : IDisposable
 {
+
+    // Round-trips the album sidecar the scanner writes then reads back when resolving an album's
+    // identity (mirrors TrackScanServiceTests) so a tag-driven album resolves its name from the tags
+    // rather than falling back to the folder name.
+    private readonly Dictionary<string, AlbumSidecar> _albumSidecars = [];
     private readonly SyncBus _bus = new();
     private readonly SqliteConnection _connection;
     private readonly DbContextOptions<AlbumContext> _options;
@@ -38,11 +43,6 @@ public sealed class AlbumScanSessionTests : IDisposable
     private readonly string _root;
     private readonly ISearchService _search = Substitute.For<ISearchService>();
     private readonly ISidecarService _sidecars = Substitute.For<ISidecarService>();
-
-    // Round-trips the album sidecar the scanner writes then reads back when resolving an album's
-    // identity (mirrors TrackScanServiceTests) so a tag-driven album resolves its name from the tags
-    // rather than falling back to the folder name.
-    private readonly Dictionary<string, AlbumSidecar> _albumSidecars = [];
 
     public AlbumScanSessionTests()
     {
@@ -175,7 +175,7 @@ public sealed class AlbumScanSessionTests : IDisposable
         scopeFactory.CreateScope().Returns(scope);
 
         var pools = Substitute.For<IMediaPoolService>();
-        pools.GetAllAsync().Returns<IReadOnlyList<MediaPool>>([_pool]);
+        pools.GetAllAsync().Returns([_pool]);
 
         var scanner = new TrackScanService(_sidecars, _bus, NullLogger<TrackScanService>.Instance);
         return await AlbumScanSession.BeginAsync(
@@ -223,8 +223,6 @@ public sealed class AlbumScanSessionTests : IDisposable
     private sealed class TestUnitOfWork(AlbumContext context) : IUnitOfWork<AlbumContext>
     {
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            return context.SaveChangesAsync(cancellationToken);
-        }
+            => context.SaveChangesAsync(cancellationToken);
     }
 }

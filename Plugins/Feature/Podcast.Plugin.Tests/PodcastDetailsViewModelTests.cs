@@ -7,10 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Podcast.Plugin.Artwork;
-using Podcast.Plugin.Data.Repository;
-using Podcast.Plugin.Episodes;
-using Podcast.Plugin.Download;
 using Podcast.Plugin.Data.Models;
+using Podcast.Plugin.Data.Repository;
+using Podcast.Plugin.Download;
+using Podcast.Plugin.Episodes;
 
 namespace Podcast.Plugin.Tests;
 
@@ -44,13 +44,11 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
     }
 
     private PodcastDetailsViewModel CreateViewModel()
-    {
-        return new PodcastDetailsViewModel(
+        => new(
             _provider.GetRequiredService<IServiceScopeFactory>(), _bus,
             Substitute.For<IAudioPlayService>(), Substitute.For<IEpisodeDownloadService>(),
             Substitute.For<IPodcastArtworkCache>(),
             new ImmediateDispatcher(), NullLogger<PodcastDetailsViewModel>.Instance);
-    }
 
     private async Task<PodcastFeed> SubscribeFeedAsync(string name, string author, int episodeCount)
     {

@@ -86,11 +86,9 @@ internal sealed class AlbumReleaseMatcher : IAlbumReleaseMatcher
 
     public IReadOnlyList<string> ResolveGenres(
         MusicBrainzRecording recording, IReadOnlyList<string> releaseGroupGenres)
-    {
-        return recording.Genres.Count > 0
+        => recording.Genres.Count > 0
             ? recording.Genres
             : releaseGroupGenres.Count > 0
                 ? releaseGroupGenres
                 : [];
-    }
 }

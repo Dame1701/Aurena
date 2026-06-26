@@ -23,22 +23,22 @@
                 ItemsSource="{CompiledBinding Profiles}"
                 SelectedItem="{CompiledBinding SelectedProfile,
                                                Mode=TwoWay}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="ui:EncodingProfileItem">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock
-                                    FontSize="{StaticResource BodyFontSize}"
-                                    Grid.Column="0"
-                                    Text="{CompiledBinding Name}" />
-                                <TextBlock
-                                    FontSize="{StaticResource CaptionFontSize}"
-                                    Grid.Column="1"
-                                    Text="{CompiledBinding Format}"
-                                    VerticalAlignment="Center" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="ui:EncodingProfileItem">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock
+                                FontSize="{StaticResource BodyFontSize}"
+                                Grid.Column="0"
+                                Text="{CompiledBinding Name}" />
+                            <TextBlock
+                                FontSize="{StaticResource CaptionFontSize}"
+                                Grid.Column="1"
+                                Text="{CompiledBinding Format}"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
 
             <common:SectionPanel.Footer>
                 <Grid ColumnDefinitions="*,*">

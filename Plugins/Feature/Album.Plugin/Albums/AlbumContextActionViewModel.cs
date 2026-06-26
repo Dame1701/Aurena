@@ -5,8 +5,8 @@
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
 using Album.Plugin.Tracks;
-using ReactiveUI;
 using Aurena.UI.Icons;
+using ReactiveUI;
 
 namespace Album.Plugin.Albums;
 

@@ -121,18 +121,14 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     ///     Used by the host to decide if a remote-control browse should navigate into this tab.
     /// </summary>
     public virtual bool OwnsCollection(TrackCollection collection)
-    {
-        return false;
-    }
+        => false;
 
     protected virtual void OnSortDirectionChanged()
     {
     }
 
     protected virtual Task InitialiseAsync()
-    {
-        return Task.CompletedTask;
-    }
+        => Task.CompletedTask;
 
     public abstract void PerformSearch(string searchTerms);
     protected abstract void ScanForMedia();

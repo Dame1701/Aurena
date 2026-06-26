@@ -2,14 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.IO;
-using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
 using Aurena.Audio;
 using Aurena.Core;
-using Aurena.Core.Services;
 using Aurena.Data;
 using Aurena.Infrastructure;
 using Aurena.Infrastructure.Services;
@@ -17,7 +12,6 @@ using Aurena.Themes;
 using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.Editors;
-using Aurena.UI.Extensions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -33,6 +27,10 @@ namespace Aurena;
 
 public class App : Application
 {
+
+    // Single live About window, shown non-modally over the main window. Reused (re-activated) on a
+    // second click rather than spawning a duplicate, and cleared on close so it can reopen.
+    private AboutWindow? _aboutWindow;
     // Keeps the ServiceProvider — and therefore every singleton it owns — alive for the application
     // lifetime. Singletons not otherwise reachable through the UI object graph (the message bus, its
     // bus-only subscribers such as SettingsPersistenceService, and the hosted services) are rooted only
@@ -151,14 +149,59 @@ public class App : Application
         });
     }
 
+    private static bool IsKioskMode(string[]? args)
+    {
+        return (args?.Any(arg => string.Equals(arg, "--kiosk", StringComparison.OrdinalIgnoreCase)) ?? false)
+               || string.Equals(Environment.GetEnvironmentVariable("AURENA_KIOSK"), "1", StringComparison.Ordinal);
+    }
+
+    // Test mode swaps real appliance services (currently just Wi-Fi) for in-memory fakes so the kiosk
+    // controls can be exercised on a dev box without the underlying hardware.
+    private static bool IsTestMode(string[]? args)
+    {
+        return (args?.Any(arg => string.Equals(arg, "--testmode", StringComparison.OrdinalIgnoreCase)) ?? false)
+               || string.Equals(Environment.GetEnvironmentVariable("AURENA_TESTMODE"), "1", StringComparison.Ordinal);
+    }
+
+    private void OnAboutClicked(object? sender, EventArgs e) => ShowAboutWindow();
+
+    // Opens (or re-activates) the About window. Shared by the macOS application menu and the in-app
+    // info button in the main window — the latter is the only way to reach About on Windows/Linux,
+    // where the NativeMenu above does not render.
+    internal void ShowAboutWindow()
+    {
+        if (_aboutWindow is not null)
+        {
+            _aboutWindow.Activate();
+            return;
+        }
+
+        _aboutWindow = new AboutWindow();
+        _aboutWindow.Closed += (_, _) => _aboutWindow = null;
+
+        if ((ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow is { } owner)
+        {
+            _aboutWindow.Show(owner);
+        }
+        else
+        {
+            _aboutWindow.Show();
+        }
+    }
+
+    private void OnQuitClicked(object? sender, EventArgs e)
+    {
+        (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+    }
+
     // The splash/window side of startup: marshals status updates to the UI thread and, once services
     // are ready, builds and reveals the main window. The orchestrator drives this through IStartupView.
     private sealed class SplashStartupView : IStartupView
     {
-        private readonly SplashWindow _splash;
         private readonly SplashWindowViewModel? _dataContext;
         private readonly IClassicDesktopStyleApplicationLifetime _desktop;
         private readonly bool _kioskMode;
+        private readonly SplashWindow _splash;
 
         public SplashStartupView(
             SplashWindow splash,
@@ -240,54 +283,5 @@ public class App : Application
                 }
             }));
         }
-    }
-
-    private static bool IsKioskMode(string[]? args)
-    {
-        return (args?.Any(arg => string.Equals(arg, "--kiosk", StringComparison.OrdinalIgnoreCase)) ?? false)
-               || string.Equals(Environment.GetEnvironmentVariable("AURENA_KIOSK"), "1", StringComparison.Ordinal);
-    }
-
-    // Test mode swaps real appliance services (currently just Wi-Fi) for in-memory fakes so the kiosk
-    // controls can be exercised on a dev box without the underlying hardware.
-    private static bool IsTestMode(string[]? args)
-    {
-        return (args?.Any(arg => string.Equals(arg, "--testmode", StringComparison.OrdinalIgnoreCase)) ?? false)
-               || string.Equals(Environment.GetEnvironmentVariable("AURENA_TESTMODE"), "1", StringComparison.Ordinal);
-    }
-
-    // Single live About window, shown non-modally over the main window. Reused (re-activated) on a
-    // second click rather than spawning a duplicate, and cleared on close so it can reopen.
-    private AboutWindow? _aboutWindow;
-
-    private void OnAboutClicked(object? sender, EventArgs e) => ShowAboutWindow();
-
-    // Opens (or re-activates) the About window. Shared by the macOS application menu and the in-app
-    // info button in the main window — the latter is the only way to reach About on Windows/Linux,
-    // where the NativeMenu above does not render.
-    internal void ShowAboutWindow()
-    {
-        if (_aboutWindow is not null)
-        {
-            _aboutWindow.Activate();
-            return;
-        }
-
-        _aboutWindow = new AboutWindow();
-        _aboutWindow.Closed += (_, _) => _aboutWindow = null;
-
-        if ((ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow is { } owner)
-        {
-            _aboutWindow.Show(owner);
-        }
-        else
-        {
-            _aboutWindow.Show();
-        }
-    }
-
-    private void OnQuitClicked(object? sender, EventArgs e)
-    {
-        (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
     }
 }

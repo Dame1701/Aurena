@@ -10,8 +10,8 @@ using Aurena.UI.Icons;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Styling;
-using ReactiveUI;
 using IconPacks.Avalonia.PhosphorIcons;
+using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 

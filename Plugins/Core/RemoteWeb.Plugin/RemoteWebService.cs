@@ -9,8 +9,6 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Remote;
 using Aurena.Remote;
-using RemoteWeb.Plugin.Events;
-using RemoteWeb.Plugin.Sse;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -18,6 +16,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RemoteWeb.Plugin.Events;
+using RemoteWeb.Plugin.Sse;
 
 namespace RemoteWeb.Plugin;
 

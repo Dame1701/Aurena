@@ -9,9 +9,7 @@ namespace Aurena.Testing;
 public sealed class ImmediateDispatcher : IDispatcher
 {
     public bool CheckAccess()
-    {
-        return true;
-    }
+        => true;
 
     public void VerifyAccess()
     {

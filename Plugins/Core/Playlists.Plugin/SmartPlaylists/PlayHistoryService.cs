@@ -6,11 +6,11 @@ using System.Collections.Concurrent;
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Data.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Data.Repository;
 
 namespace Playlists.Plugin.SmartPlaylists;
 
@@ -18,21 +18,18 @@ namespace Playlists.Plugin.SmartPlaylists;
 // Mirrors RatingService: a ConcurrentDictionary lock-free read path, safe against in-place mutations
 // made under the ScopedDbCache gate which serialises the DB read-modify-write and the one-time lazy load.
 internal sealed class PlayHistoryService(
-    IServiceScopeFactory scopeFactory, ILogger<PlayHistoryService> logger) : IPlayHistoryService
+    IServiceScopeFactory scopeFactory,
+    ILogger<PlayHistoryService> logger) : IPlayHistoryService
 {
     private readonly ScopedDbCache<
         ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>> _cache =
         new(scopeFactory, LoadFromDbAsync, logger);
 
     public int GetPlayCount(string sourceId, TrackId trackId)
-    {
-        return _cache.Get().TryGetValue((sourceId, trackId), out var entry) ? entry.PlayCount : 0;
-    }
+        => _cache.Get().TryGetValue((sourceId, trackId), out var entry) ? entry.PlayCount : 0;
 
     public DateTime? GetLastPlayed(string sourceId, TrackId trackId)
-    {
-        return _cache.Get().TryGetValue((sourceId, trackId), out var entry) ? entry.LastPlayedUtc : null;
-    }
+        => _cache.Get().TryGetValue((sourceId, trackId), out var entry) ? entry.LastPlayedUtc : null;
 
     public Task RecordPlayAsync(string sourceId, TrackId trackId)
     {
@@ -68,12 +65,10 @@ internal sealed class PlayHistoryService(
     }
 
     public Task LoadAsync()
-    {
-        return _cache.ReloadAsync();
-    }
+        => _cache.ReloadAsync();
 
     private static async Task<
-        ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>>
+            ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>>
         LoadFromDbAsync(IServiceProvider scope)
     {
         var context = scope.GetRequiredService<PlaylistContext>();

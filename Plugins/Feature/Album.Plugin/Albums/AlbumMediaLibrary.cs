@@ -4,7 +4,6 @@
 
 using System.Collections.Immutable;
 using Album.Plugin.Artwork;
-using Album.Plugin.Data;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
@@ -14,16 +13,15 @@ using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Models;
 using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
 using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using IconPacks.Avalonia.PhosphorIcons;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
@@ -83,8 +81,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _messageBus.Subscribe<AlbumSortChangedEvent>(OnSortChanged);
     }
 
-    public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
-
     public ScannerState State
     {
         get => _state;
@@ -111,6 +107,59 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         await BuildIndexAsync(albumRepository, cancellationToken);
 
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(Id));
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+        => Task.CompletedTask;
+
+    public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
+
+    // --- IMediaScanConsumer ---
+    // The album library is a ByDirectory consumer: the scan coordinator owns the single directory
+    // walk across all plugins and hands this library each directory's audio files; the library scans
+    // them into one album, commits, and reports each added/updated album back to the hub.
+
+    public ScanMode Mode => ScanMode.ByDirectory;
+
+    public IconDescriptor Icon => PackIconPhosphorIconsKind.VinylRecord;
+
+    // Matches AlbumsPluginViewModel.PluginName so the Scan hub can order tallies by the tab order.
+    public string PluginName => "Albums";
+
+    public IReadOnlySet<string> FileExtensions => FileTypes.MusicExtensions;
+
+    public async Task<IMediaScanSession> BeginScanAsync(CancellationToken ct)
+    {
+        bool skip;
+        lock (_scanLock)
+        {
+            // A search-index rebuild owns the index; opt this scan out rather than corrupt it. The
+            // coordinator still drives and disposes the returned session, which no-ops while skipped.
+            skip = _isRebuilding;
+            if (!skip)
+            {
+                State = ScannerState.ScanningMusic;
+            }
+        }
+
+        if (skip)
+        {
+            return NoOpMediaScanSession.Instance;
+        }
+
+        try
+        {
+            return await AlbumScanSession.BeginAsync(
+                _serviceScopeFactory, _scanner, _searchService, _messageBus, _mediaPoolService, _cache, _logger,
+                () => State = ScannerState.Idle);
+        }
+        catch
+        {
+            // The session never came into existence, so the coordinator can't dispose it back to Idle —
+            // unwind the state we just set ourselves.
+            State = ScannerState.Idle;
+            throw;
+        }
     }
 
     // Force a full re-index: wipe the persisted index, then run the same resumable build StartAsync
@@ -147,10 +196,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         }
     }
 
-    public Task StopAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
-    }
+    public string Label => "Albums";
 
     // Brings the persisted search index in line with the database. Walks the album ids in chunks and
     // indexes only those not already present, so a crash or force-quit mid-build simply resumes next
@@ -199,56 +245,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         }
     }
 
-    // --- IMediaScanConsumer ---
-    // The album library is a ByDirectory consumer: the scan coordinator owns the single directory
-    // walk across all plugins and hands this library each directory's audio files; the library scans
-    // them into one album, commits, and reports each added/updated album back to the hub.
-
-    public ScanMode Mode => ScanMode.ByDirectory;
-
-    public IconDescriptor Icon => PackIconPhosphorIconsKind.VinylRecord;
-
-    public string Label => "Albums";
-
-    // Matches AlbumsPluginViewModel.PluginName so the Scan hub can order tallies by the tab order.
-    public string PluginName => "Albums";
-
-    public IReadOnlySet<string> FileExtensions => FileTypes.MusicExtensions;
-
-    public async Task<IMediaScanSession> BeginScanAsync(CancellationToken ct)
-    {
-        bool skip;
-        lock (_scanLock)
-        {
-            // A search-index rebuild owns the index; opt this scan out rather than corrupt it. The
-            // coordinator still drives and disposes the returned session, which no-ops while skipped.
-            skip = _isRebuilding;
-            if (!skip)
-            {
-                State = ScannerState.ScanningMusic;
-            }
-        }
-
-        if (skip)
-        {
-            return NoOpMediaScanSession.Instance;
-        }
-
-        try
-        {
-            return await AlbumScanSession.BeginAsync(
-                _serviceScopeFactory, _scanner, _searchService, _messageBus, _mediaPoolService, _cache, _logger,
-                onCompleted: () => State = ScannerState.Idle);
-        }
-        catch
-        {
-            // The session never came into existence, so the coordinator can't dispose it back to Idle —
-            // unwind the state we just set ourselves.
-            State = ScannerState.Idle;
-            throw;
-        }
-    }
-
     // The grid-load and search bodies live in AlbumLibraryQueryService; the library keeps the
     // subscriptions and owns the scanner-state transitions around a load (LoadingAlbumsFromDb gates a
     // concurrent rebuild) so the read path itself stays state-free.
@@ -271,9 +267,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
     }
 
     private Task SearchItemsAsync(MediaLibrarySearchItemsEvent e)
-    {
-        return e.Id != Id ? Task.CompletedTask : _queryService.SearchAsync(e.SearchTerms);
-    }
+        => e.Id != Id ? Task.CompletedTask : _queryService.SearchAsync(e.SearchTerms);
 
     private void OnSortChanged(AlbumSortChangedEvent e)
     {

@@ -25,14 +25,10 @@ internal class MediaPoolRepository(AurenaContext context) : IMediaPoolRepository
     private readonly DbSet<MediaPool> _dbSet = context.Set<MediaPool>();
 
     public async Task<List<MediaPool>> GetAllAsync()
-    {
-        return await _dbSet.ToListAsync();
-    }
+        => await _dbSet.ToListAsync();
 
     public async Task<MediaPool?> GetByIdAsync(MediaPoolId id)
-    {
-        return await _dbSet.FindAsync(id);
-    }
+        => await _dbSet.FindAsync(id);
 
     public void Add(MediaPool pool)
     {

@@ -18,8 +18,8 @@
         <NoError>$(NoError);CS1591</NoError>
     </PropertyGroup>
 
-    <Import Project="..\build\SignAssembly.props" />
-    <Import Project="..\build\SourceLink.props" />
-    <Import Project="..\build\SharedVersion.props" />
+    <Import Project="..\build\SignAssembly.props"/>
+    <Import Project="..\build\SourceLink.props"/>
+    <Import Project="..\build\SharedVersion.props"/>
 
 </Project>

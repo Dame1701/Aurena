@@ -2,12 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace Kiosk.Plugin;
 
 // In-memory stand-in for the pactl + bluetoothctl services used under --testmode, so the audio-output
@@ -49,9 +43,7 @@ internal sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
     }
 
     public Task<int> GetVolumeAsync(CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(_volume);
-    }
+        => Task.FromResult(_volume);
 
     public async Task SetVolumeAsync(int percent, CancellationToken cancellationToken = default)
     {
@@ -60,9 +52,7 @@ internal sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
     }
 
     public Task<bool> GetMuteAsync(CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(_muted);
-    }
+        => Task.FromResult(_muted);
 
     public async Task SetMuteAsync(bool muted, CancellationToken cancellationToken = default)
     {
@@ -71,9 +61,7 @@ internal sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
     }
 
     public Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(true);
-    }
+        => Task.FromResult(true);
 
     public async Task<IReadOnlyList<BluetoothDevice>> ScanAsync(CancellationToken cancellationToken = default)
     {

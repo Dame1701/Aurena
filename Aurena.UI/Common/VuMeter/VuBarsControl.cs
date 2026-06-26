@@ -153,8 +153,8 @@ internal class VuBarsControl : Control
             {
                 new GradientStop(Lighten(accent, 0.28), 0.0),
                 new GradientStop(accent, 0.55),
-                new GradientStop(Darken(accent, 0.38), 1.0),
-            },
+                new GradientStop(Darken(accent, 0.38), 1.0)
+            }
         };
         var bgBrush = ResolveBrush("AurenaVuMeterBackgroundBrush")
                       ?? new SolidColorBrush(Color.Parse("#252528"));

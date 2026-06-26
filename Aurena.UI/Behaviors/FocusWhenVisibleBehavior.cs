@@ -59,7 +59,5 @@ public class FocusWhenVisibleBehavior : AvaloniaObject
     }
 
     public static bool GetFocusOnVisible(AvaloniaObject element)
-    {
-        return element.GetValue(FocusOnVisibleProperty);
-    }
+        => element.GetValue(FocusOnVisibleProperty);
 }

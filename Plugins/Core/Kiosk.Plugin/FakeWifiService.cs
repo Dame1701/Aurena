@@ -2,12 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace Kiosk.Plugin;
 
 // In-memory stand-in for NmcliWifiService used under --testmode so the kiosk Wi-Fi panel can be
@@ -24,9 +18,7 @@ internal sealed class FakeWifiService : IWifiService
     ];
 
     public Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(true);
-    }
+        => Task.FromResult(true);
 
     public async Task<IReadOnlyList<WifiNetwork>> ScanAsync(CancellationToken cancellationToken = default)
     {

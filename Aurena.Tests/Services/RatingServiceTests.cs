@@ -2,7 +2,6 @@ using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
 using Aurena.Data;
 using Aurena.Data.Services;
-using Aurena.Infrastructure.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,10 +37,8 @@ public sealed class RatingServiceTests : IDisposable
     }
 
     private RatingService NewService()
-    {
-        return new RatingService(
+        => new(
             _provider.GetRequiredService<IServiceScopeFactory>(), _bus, NullLogger<RatingService>.Instance);
-    }
 
     [Fact]
     public async Task SetRatingAsync_persists_and_is_readable()

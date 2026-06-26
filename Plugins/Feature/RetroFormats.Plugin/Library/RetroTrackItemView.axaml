@@ -19,50 +19,50 @@
             Padding="{CompiledBinding RowPadding}"
             VerticalAlignment="Stretch">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-            <TextBlock
-                FontFamily="{StaticResource AurenaMonoFont}"
-                FontSize="{StaticResource BodyFontSize}"
-                Grid.Column="0"
-                IsVisible="{CompiledBinding IsNotEditMode}"
-                Margin="0,0,10,0"
-                Text="{CompiledBinding DisplayTrackNumber}"
-                TextAlignment="Right"
-                VerticalAlignment="Center"
-                Width="24" />
-            <Panel
-                Grid.Column="0"
-                IsVisible="{CompiledBinding IsEditMode}"
-                Width="24" />
-            <TextBlock
-                FontSize="{StaticResource BodyFontSize}"
-                Grid.Column="1"
-                IsVisible="{CompiledBinding IsNotEditMode}"
-                Text="{CompiledBinding DisplayName}"
-                VerticalAlignment="Center" />
-            <TextBox
-                FontSize="{StaticResource BodyFontSize}"
-                Grid.Column="1"
-                IsVisible="{CompiledBinding IsEditMode}"
-                Margin="0,0,2,0"
-                MinHeight="0"
-                Padding="8,7"
-                Text="{CompiledBinding EditName}"
-                VerticalAlignment="Center" />
-            <common:StarRatingControl
-                Grid.Column="2"
-                IconSize="14"
-                IsVisible="{CompiledBinding IsNotEditMode}"
-                Rating="{CompiledBinding Rating, Mode=TwoWay}"
-                Spacing="4"
-                VerticalAlignment="Stretch" />
-            <TextBlock
-                FontFamily="{StaticResource AurenaMonoFont}"
-                FontSize="{StaticResource BodyFontSize}"
-                Grid.Column="3"
-                Margin="10,0,0,0"
-                Text="{CompiledBinding Track.Duration,
+                <TextBlock
+                    FontFamily="{StaticResource AurenaMonoFont}"
+                    FontSize="{StaticResource BodyFontSize}"
+                    Grid.Column="0"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Margin="0,0,10,0"
+                    Text="{CompiledBinding DisplayTrackNumber}"
+                    TextAlignment="Right"
+                    VerticalAlignment="Center"
+                    Width="24" />
+                <Panel
+                    Grid.Column="0"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Width="24" />
+                <TextBlock
+                    FontSize="{StaticResource BodyFontSize}"
+                    Grid.Column="1"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Text="{CompiledBinding DisplayName}"
+                    VerticalAlignment="Center" />
+                <TextBox
+                    FontSize="{StaticResource BodyFontSize}"
+                    Grid.Column="1"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Margin="0,0,2,0"
+                    MinHeight="0"
+                    Padding="8,7"
+                    Text="{CompiledBinding EditName}"
+                    VerticalAlignment="Center" />
+                <common:StarRatingControl
+                    Grid.Column="2"
+                    IconSize="14"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Rating="{CompiledBinding Rating, Mode=TwoWay}"
+                    Spacing="4"
+                    VerticalAlignment="Stretch" />
+                <TextBlock
+                    FontFamily="{StaticResource AurenaMonoFont}"
+                    FontSize="{StaticResource BodyFontSize}"
+                    Grid.Column="3"
+                    Margin="10,0,0,0"
+                    Text="{CompiledBinding Track.Duration,
                                        Converter={StaticResource TimeSpanToTrackDurationConverter}}"
-                VerticalAlignment="Center" />
+                    VerticalAlignment="Center" />
             </Grid>
         </Border>
     </Panel>

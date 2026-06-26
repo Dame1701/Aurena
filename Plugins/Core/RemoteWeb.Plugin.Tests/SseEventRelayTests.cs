@@ -4,10 +4,10 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Remote;
 using Aurena.Core.Shell;
-using RemoteWeb.Plugin.Dtos;
-using RemoteWeb.Plugin.Sse;
 using Aurena.Testing;
 using NSubstitute;
+using RemoteWeb.Plugin.Dtos;
+using RemoteWeb.Plugin.Sse;
 
 namespace RemoteWeb.Plugin.Tests;
 
@@ -31,12 +31,6 @@ public class SseEventRelayTests
     {
         _manager = new SseConnectionManager(
             _audio, [], [], new RemoteWebShellState(), Substitute.For<IAccentColorResolver>());
-    }
-
-    // A stand-in shell mode (the test project does not reference any plugin that defines one).
-    private sealed record TestShellMode(string ModeId) : ShellMode
-    {
-        public override string Id => ModeId;
     }
 
     private async Task<SseConnection> StartRelayWithConnectionAsync()
@@ -122,5 +116,11 @@ public class SseEventRelayTests
 
         // Assert
         Assert.False(connection.Reader.TryRead(out _));
+    }
+
+    // A stand-in shell mode (the test project does not reference any plugin that defines one).
+    private sealed record TestShellMode(string ModeId) : ShellMode
+    {
+        public override string Id => ModeId;
     }
 }

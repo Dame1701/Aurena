@@ -9,7 +9,5 @@ namespace Playlists.Plugin.AudioMuse;
 internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddAudioMuse(this IServiceCollection services)
-    {
-        return services.AddSingleton<AudioMuseClient>();
-    }
+        => services.AddSingleton<AudioMuseClient>();
 }

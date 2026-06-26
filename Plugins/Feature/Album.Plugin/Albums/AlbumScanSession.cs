@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Collections.Immutable;
-using Album.Plugin.Data;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
@@ -31,8 +30,11 @@ internal sealed class AlbumScanSession : IMediaScanSession
     private static readonly MediaLibraryId LibraryId = MediaLibraryIds.AlbumMediaLibraryId;
 
     private readonly AlbumCache _cache;
+    private readonly List<string> _errors = [];
     private readonly ILogger _logger;
     private readonly IMemoryMessageBus _messageBus;
+
+    private readonly List<Models.Album> _newAlbums = [];
     private readonly Action _onCompleted;
 
     // The pools whose root exists on disk this scan — the only pools in scope for orphan pruning, so an
@@ -42,11 +44,8 @@ internal sealed class AlbumScanSession : IMediaScanSession
     private readonly ITrackScanService _scanner;
     private readonly ScanScope<AlbumContext> _scope;
     private readonly ISearchService _searchService;
-
-    private readonly List<Models.Album> _newAlbums = [];
-    private readonly List<string> _errors = [];
-    private int _itemsChanged;
     private bool _disposed;
+    private int _itemsChanged;
 
     private AlbumScanSession(
         ScanScope<AlbumContext> scope,
@@ -68,37 +67,6 @@ internal sealed class AlbumScanSession : IMediaScanSession
         _cache = cache;
         _logger = logger;
         _onCompleted = onCompleted;
-    }
-
-    // Opens the scan scope and its repository / unit of work, and snapshots the on-disk pools. The
-    // caller owns the returned session and must dispose it; <paramref name="onCompleted" /> runs on
-    // dispose (the library resets its scanner state through it).
-    public static async Task<AlbumScanSession> BeginAsync(
-        IServiceScopeFactory scopeFactory,
-        ITrackScanService scanner,
-        ISearchService searchService,
-        IMemoryMessageBus messageBus,
-        IMediaPoolService mediaPoolService,
-        AlbumCache cache,
-        ILogger logger,
-        Action onCompleted)
-    {
-        var scope = ScanScope<AlbumContext>.Open(scopeFactory);
-        try
-        {
-            var repository = scope.Services.GetRequiredService<IAlbumRepository>();
-            var pools = (await mediaPoolService.GetAllAsync())
-                .Where(p => Directory.Exists(p.RootPath))
-                .ToList();
-
-            return new AlbumScanSession(
-                scope, repository, pools, scanner, searchService, messageBus, cache, logger, onCompleted);
-        }
-        catch
-        {
-            await scope.DisposeAsync();
-            throw;
-        }
     }
 
     public async Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
@@ -147,6 +115,37 @@ internal sealed class AlbumScanSession : IMediaScanSession
         _disposed = true;
         await _scope.DisposeAsync();
         _onCompleted();
+    }
+
+    // Opens the scan scope and its repository / unit of work, and snapshots the on-disk pools. The
+    // caller owns the returned session and must dispose it; <paramref name="onCompleted" /> runs on
+    // dispose (the library resets its scanner state through it).
+    public static async Task<AlbumScanSession> BeginAsync(
+        IServiceScopeFactory scopeFactory,
+        ITrackScanService scanner,
+        ISearchService searchService,
+        IMemoryMessageBus messageBus,
+        IMediaPoolService mediaPoolService,
+        AlbumCache cache,
+        ILogger logger,
+        Action onCompleted)
+    {
+        var scope = ScanScope<AlbumContext>.Open(scopeFactory);
+        try
+        {
+            var repository = scope.Services.GetRequiredService<IAlbumRepository>();
+            var pools = (await mediaPoolService.GetAllAsync())
+                .Where(p => Directory.Exists(p.RootPath))
+                .ToList();
+
+            return new AlbumScanSession(
+                scope, repository, pools, scanner, searchService, messageBus, cache, logger, onCompleted);
+        }
+        catch
+        {
+            await scope.DisposeAsync();
+            throw;
+        }
     }
 
     // Reconciles the database against disk after a full scan: any track whose file is gone is removed,

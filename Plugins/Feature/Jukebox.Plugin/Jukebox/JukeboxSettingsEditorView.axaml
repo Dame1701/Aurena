@@ -18,7 +18,8 @@
         <StackPanel Spacing="10">
 
             <!--  Cooldown toggle  -->
-            <common:SettingRow Description="Limits how quickly a user can add consecutive tracks" Title="Enable add cooldown">
+            <common:SettingRow Description="Limits how quickly a user can add consecutive tracks"
+                               Title="Enable add cooldown">
                 <CheckBox IsChecked="{CompiledBinding CooldownEnabled, Mode=TwoWay}" />
             </common:SettingRow>
 

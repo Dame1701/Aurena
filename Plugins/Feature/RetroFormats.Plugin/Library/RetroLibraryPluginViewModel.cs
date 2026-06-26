@@ -14,30 +14,30 @@ using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
+using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Search;
 using RetroFormats.Plugin.Settings;
-using IconPacks.Avalonia.PhosphorIcons;
 
 namespace RetroFormats.Plugin.Library;
 
 internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 {
+
+    // The unified Scan tab's PluginName, used to navigate there from the empty-state scan prompt.
+    private const string ScanPluginName = "Scan";
     private readonly IAudioPlayService _audioPlayService;
+    private readonly RetroCollectionLoader _collectionLoader;
     private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
         _collections;
-    private readonly RetroCollectionLoader _collectionLoader;
+    private readonly IDispatcher _dispatcher;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroSearchResultsViewModel _searchResults;
     private readonly RetroFormatsSettings _settings;
     private readonly RetroTrackListViewModel _trackListViewModel;
-    private readonly IDispatcher _dispatcher;
-
-    // The unified Scan tab's PluginName, used to navigate there from the empty-state scan prompt.
-    private const string ScanPluginName = "Scan";
 
     public RetroLibraryPluginViewModel(
         IMemoryMessageBus messageBus,

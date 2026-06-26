@@ -21,14 +21,10 @@ public static class FileTypes
     };
 
     public static string GetArtworkStorePath(string poolRootPath, AlbumId albumId)
-    {
-        return Path.Combine(poolRootPath, ArtworkStoreName, $"{albumId}.jpg");
-    }
+        => Path.Combine(poolRootPath, ArtworkStoreName, $"{albumId}.jpg");
 
     public static bool IsMusicFile(string filePath)
-    {
-        return MusicExtensions.Contains(Path.GetExtension(filePath).TrimStart('.'));
-    }
+        => MusicExtensions.Contains(Path.GetExtension(filePath).TrimStart('.'));
 
     public static bool IsArtworkFile(string filePath)
     {
@@ -37,12 +33,8 @@ public static class FileTypes
     }
 
     public static string CreateArtworkFilename(string albumDirectory)
-    {
-        return Path.Combine(albumDirectory, ArtworkFilename);
-    }
+        => Path.Combine(albumDirectory, ArtworkFilename);
 
     public static bool IsSupportedFile(string filePath)
-    {
-        return IsMusicFile(filePath) || IsArtworkFile(filePath);
-    }
+        => IsMusicFile(filePath) || IsArtworkFile(filePath);
 }
