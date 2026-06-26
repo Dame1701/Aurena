@@ -34,7 +34,6 @@ internal sealed class RetroCollectionLoader(
         {
             CollectionId = (Guid)collection.Id,
             Name = RetroCollectionNaming.DisplayName(collection.CustomName, collection.Name),
-            OrderedTracks = collection.Tracks.Cast<ITrack>().ToList(),
             SourceCollection = collection
         };
     }
