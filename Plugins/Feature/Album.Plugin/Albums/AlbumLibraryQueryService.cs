@@ -11,7 +11,6 @@ using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
-using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -75,10 +74,6 @@ internal sealed class AlbumLibraryQueryService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
-
-            await albumRepository.BackfillSortKeysAsync();
-            await unitOfWork.SaveChangesAsync();
 
             var pools = (await _mediaPoolService.GetAllAsync())
                 .ToDictionary(p => p.Id);

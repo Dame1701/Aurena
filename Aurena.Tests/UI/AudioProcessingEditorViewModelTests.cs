@@ -22,14 +22,14 @@ public sealed class AudioProcessingEditorViewModelTests
             new ImmediateDispatcher());
 
     [Fact]
-    public void SelectingPreset_PublishesItsCurve_MovesSliders_AndPersistsAsManual()
+    public void TickingPreset_PublishesItsCurve_MovesSliders_AndPersistsAsManual()
     {
         // Arrange
         var vm = CreateViewModel();
         var rock = _catalog.Find("Rock")!;
 
-        // Act
-        vm.SelectedPresetName = "Rock";
+        // Act — tick the Rock preset.
+        vm.PresetOptions.First(o => o.Name == "Rock").IsSelected = true;
 
         // Assert — the curve is published with the preset name as its label...
         var gainsEvent = _bus.Published.OfType<EqualizerGainsChangedEvent>().Last();
@@ -39,25 +39,77 @@ public sealed class AudioProcessingEditorViewModelTests
         // ...the sliders mirror it...
         Assert.Equal(rock.Gains, vm.Bands.Select(b => b.Gain).ToArray());
 
-        // ...and the persisted state is Manual + the selected preset.
+        // ...and the persisted state is Manual + the ticked preset.
         var settingsEvent = _bus.Published.OfType<EqualizerSettingsChangedEvent>().Last();
         Assert.Equal(EqualizerMode.Manual, settingsEvent.Mode);
-        Assert.Equal("Rock", settingsEvent.SelectedPresetName);
+        Assert.Equal(new[] { "Rock" }, settingsEvent.SelectedPresetNames);
         Assert.Equal(rock.Gains, settingsEvent.ManualGains);
     }
 
     [Fact]
-    public void DraggingABand_ClearsTheSelectedPreset_AndAppliesLive()
+    public void TickingTwoPresets_BlendsTheirCurves_AndLabelsBoth()
     {
-        // Arrange — start from a preset.
+        // Arrange
         var vm = CreateViewModel();
-        vm.SelectedPresetName = "Rock";
+        var rock = _catalog.Find("Rock")!;
+        var jazz = _catalog.Find("Jazz")!;
+        var blended = rock.Gains.Zip(jazz.Gains, (a, b) => (a + b) / 2).ToArray();
+
+        // Act — tick both (catalog order is Rock then Jazz, which drives the label).
+        vm.PresetOptions.First(o => o.Name == "Rock").IsSelected = true;
+        vm.PresetOptions.First(o => o.Name == "Jazz").IsSelected = true;
+
+        // Assert — the published curve is the band-by-band average, labelled with both names.
+        var gainsEvent = _bus.Published.OfType<EqualizerGainsChangedEvent>().Last();
+        Assert.Equal("Rock + Jazz", gainsEvent.SourceLabel);
+        Assert.Equal(blended, gainsEvent.Gains);
+        Assert.Equal("Rock + Jazz", vm.PresetSummary);
+
+        var settingsEvent = _bus.Published.OfType<EqualizerSettingsChangedEvent>().Last();
+        Assert.Equal(new[] { "Rock", "Jazz" }, settingsEvent.SelectedPresetNames);
+    }
+
+    [Fact]
+    public void TickingFlat_ClearsAnyOtherSelection()
+    {
+        // Arrange — a genre preset is already ticked.
+        var vm = CreateViewModel();
+        vm.PresetOptions.First(o => o.Name == "Rock").IsSelected = true;
+
+        // Act — tick Flat.
+        vm.PresetOptions.First(o => o.Name == "Flat").IsSelected = true;
+
+        // Assert — Flat stands alone.
+        Assert.Equal(new[] { "Flat" }, vm.PresetOptions.Where(o => o.IsSelected).Select(o => o.Name));
+    }
+
+    [Fact]
+    public void TickingAGenre_WhileFlatIsSelected_ClearsFlat()
+    {
+        // Arrange — Flat is ticked.
+        var vm = CreateViewModel();
+        vm.PresetOptions.First(o => o.Name == "Flat").IsSelected = true;
+
+        // Act — tick a genre.
+        vm.PresetOptions.First(o => o.Name == "Rock").IsSelected = true;
+
+        // Assert — Flat drops out, leaving just the genre.
+        Assert.Equal(new[] { "Rock" }, vm.PresetOptions.Where(o => o.IsSelected).Select(o => o.Name));
+    }
+
+    [Fact]
+    public void DraggingABand_ClearsTheSelectedPresets_AndAppliesLive()
+    {
+        // Arrange — start from a ticked preset.
+        var vm = CreateViewModel();
+        vm.PresetOptions.First(o => o.Name == "Rock").IsSelected = true;
 
         // Act — simulate the user dragging band 0.
         vm.Bands[0].Gain = 9;
 
-        // Assert — selection clears (custom curve) and the live per-band event fired.
-        Assert.Null(vm.SelectedPresetName);
+        // Assert — every preset unticks (custom curve) and the live per-band event fired.
+        Assert.DoesNotContain(vm.PresetOptions, o => o.IsSelected);
+        Assert.Equal("Custom", vm.PresetSummary);
         var bandEvent = _bus.Published.OfType<EqualizerBandChangedEvent>().Last();
         Assert.Equal(0, bandEvent.BandIndex);
         Assert.Equal(9, bandEvent.Gain);

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
 using Aurena.Core.Configuration;
 
 namespace Aurena.Core.Events;
@@ -14,5 +15,5 @@ public sealed record EqualizerSettingsChangedEvent(
     bool Bypassed,
     EqualizerMode Mode,
     GenreBlendStrategy AutoStrategy,
-    string? SelectedPresetName,
+    ImmutableArray<string> SelectedPresetNames,
     double[] ManualGains) : AppEvent, IIntegrationEvent;

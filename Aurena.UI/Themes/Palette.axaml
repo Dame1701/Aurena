@@ -96,6 +96,9 @@
 
                     <!--  ── Track list alternate row ──────────────────────────────────  -->
                     <SolidColorBrush Color="#08000000" x:Key="AurenaTrackRowAlternateBrush" />
+                    <!--  Stronger alternate tint for small dropdown/flyout lists, where the 3% track-row
+                          brush is too faint to read on the popup surface.  -->
+                    <SolidColorBrush Color="#0B000000" x:Key="AurenaFlyoutRowAlternateBrush" />
 
                     <!--  ── Tooltip ──────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#FCFCFE" x:Key="AurenaToolTipBackgroundBrush" />
@@ -198,6 +201,9 @@
 
                     <!--  ── Track list alternate row ──────────────────────────────────  -->
                     <SolidColorBrush Color="#08FFFFFF" x:Key="AurenaTrackRowAlternateBrush" />
+                    <!--  Stronger alternate tint for small dropdown/flyout lists, where the 3% track-row
+                          brush is too faint to read on the dark popup surface.  -->
+                    <SolidColorBrush Color="#11FFFFFF" x:Key="AurenaFlyoutRowAlternateBrush" />
 
                     <!--  ── Tooltip ──────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#1f2427" x:Key="AurenaToolTipBackgroundBrush" />

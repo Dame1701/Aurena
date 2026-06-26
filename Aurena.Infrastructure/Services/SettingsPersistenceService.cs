@@ -96,13 +96,21 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["Bypassed"] = e.Bypassed;
             s["Mode"] = e.Mode.ToString();
             s["AutoStrategy"] = e.AutoStrategy.ToString();
-            if (e.SelectedPresetName is not null)
+            // Drop the legacy singular key written by earlier builds so it can't shadow the list.
+            s.Remove("SelectedPresetName");
+            if (e.SelectedPresetNames.Length > 0)
             {
-                s["SelectedPresetName"] = e.SelectedPresetName;
+                var names = new JsonArray();
+                foreach (var name in e.SelectedPresetNames)
+                {
+                    names.Add(JsonValue.Create(name));
+                }
+
+                s["SelectedPresetNames"] = names;
             }
             else
             {
-                s.Remove("SelectedPresetName");
+                s.Remove("SelectedPresetNames");
             }
 
             var gains = new JsonArray();

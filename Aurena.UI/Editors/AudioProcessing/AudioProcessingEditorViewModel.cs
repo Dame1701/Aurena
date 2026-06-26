@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
 using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
@@ -42,6 +43,9 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     // but the settings file write is debounced so we don't rewrite appsettings.json on every tick.
     private static readonly TimeSpan GainPersistDelay = TimeSpan.FromMilliseconds(500);
 
+    // The zero-curve preset; mutually exclusive with the others (see EnforceFlatExclusivity).
+    private const string FlatPresetName = "Flat";
+
     private readonly IDispatcher _dispatcher;
     private readonly EqualizerSettings _equalizerSettings;
     private readonly Subject<Unit> _gainChanged = new();
@@ -56,13 +60,8 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private bool _crossfadeEnabled;
     private EqualizerMode _mode;
     private bool _pinkNoiseCorrection;
-    private string? _selectedPresetName;
 
     private bool _showVuMeter;
-
-    // True while we set SelectedPresetName ourselves (clearing it on a manual drag), so the setter
-    // doesn't treat it as the user choosing a preset and re-apply a curve.
-    private bool _suppressPresetApply;
 
     // Parameterless constructor for the Avalonia designer
     public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), new VuMeterSettings(),
@@ -89,14 +88,16 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
         _pinkNoiseCorrection = vuMeterSettings.PinkNoiseCorrection;
         _showVuMeter = vuMeterSettings.ShowEqVuMeter;
-        _selectedPresetName = equalizerSettings.SelectedPresetName;
         _mode = equalizerSettings.Mode;
         _bypassed = equalizerSettings.Bypassed;
         _autoStrategy = equalizerSettings.AutoStrategy;
 
         VuMeter = vuMeterViewModel;
 
-        PresetNames = presetCatalog.Presets.Select(p => p.Name).ToArray();
+        var saved = equalizerSettings.SelectedPresetNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        PresetOptions = presetCatalog.Presets
+            .Select(p => new PresetOption(p.Name, saved.Contains(p.Name), OnPresetToggled))
+            .ToArray();
 
         // Bypassed seeds flat (the saved curve is preserved in settings and restored on un-bypass).
         var seedGains = _bypassed ? Array.Empty<double>() : equalizerSettings.ManualGains;
@@ -116,21 +117,28 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         SetModeCommand = ReactiveCommand.Create<EqualizerMode>(SetMode);
     }
 
-    public string[] PresetNames { get; }
+    /// <summary>The presets shown in the Manual-mode picker, each tickable to blend into the curve.</summary>
+    internal IReadOnlyList<PresetOption> PresetOptions { get; }
 
-    /// <summary>The preset chosen in the dropdown; null means a custom (hand-tweaked) curve.</summary>
-    public string? SelectedPresetName
+    /// <summary>Caption for the picker button — the blended preset names, or "Custom" when none are ticked.</summary>
+    public string PresetSummary
     {
-        get => _selectedPresetName;
-        set
+        get
         {
-            this.RaiseAndSetIfChanged(ref _selectedPresetName, value);
-            if (!_suppressPresetApply && value is not null)
-            {
-                ApplyPreset(value);
-            }
+            var names = SelectedPresetNames;
+            return names.Length > 0 ? string.Join(" + ", names) : "Custom";
         }
     }
+
+    // Ticked presets in catalog order; the order also drives the blended label ("Rock + Jazz").
+    private ImmutableArray<string> SelectedPresetNames
+        => [..PresetOptions.Where(o => o.IsSelected).Select(o => o.Name)];
+
+    /// <summary>The ticked preset names, for the picker tooltip's list.</summary>
+    public IReadOnlyList<string> SelectedGenres => SelectedPresetNames;
+
+    /// <summary>True when at least one preset is ticked (drives the tooltip's list vs "custom" note).</summary>
+    public bool HasSelectedGenres => PresetOptions.Any(o => o.IsSelected);
 
     public EqualizerMode Mode
     {
@@ -262,10 +270,10 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private void OnBandGainChanged(int bandIndex, double gain)
     {
         // A manual drag drops out of Auto into Manual (the drag itself is the new curve, so don't
-        // re-apply a mode curve over it) and means it no longer matches any preset — clear the dropdown
-        // selection. Apply to the engine immediately; debounce the settings file write.
+        // re-apply a mode curve over it) and means it no longer matches any preset — untick the picker.
+        // Apply to the engine immediately; debounce the settings file write.
         DropToManualOnEdit();
-        ClearSelectedPreset();
+        ClearSelectedPresets();
         _messageBus.Publish(new EqualizerBandChangedEvent(bandIndex, gain));
         _gainChanged.OnNext(Unit.Default);
     }
@@ -283,21 +291,46 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _equalizerSettings.Mode = EqualizerMode.Manual;
     }
 
-    private void ApplyPreset(string name)
+    // Ticking or unticking any preset is a manual choice. Blend the ticked presets into one curve and
+    // apply it (the engine takes it and our own subscription moves the sliders); unticking the last one
+    // leaves the current curve in place as a custom one. Either way, refresh the caption and persist.
+    private void OnPresetToggled(PresetOption toggled)
     {
-        var preset = _presetCatalog.Find(name);
-        if (preset is null)
+        EnforceFlatExclusivity(toggled);
+        var names = SelectedPresetNames;
+        DropToManualOnEdit();
+
+        if (names.Length > 0)
+        {
+            var presets = names.Select(_presetCatalog.Find).OfType<EqualizerPreset>().ToArray();
+            var gains = PresetGainBlender.Average(presets);
+            _equalizerSettings.ManualGains = gains;
+            _messageBus.Publish(new EqualizerGainsChangedEvent([..gains], string.Join(" + ", names)));
+        }
+
+        RaiseSelectionDisplayChanged();
+        PublishEqualizerSettings();
+    }
+
+    // "Flat" is the zero curve — blending it with anything just attenuates that curve, which is never
+    // what the user means. So it's mutually exclusive: ticking Flat clears the rest; ticking anything
+    // else clears Flat. Done silently (no re-entrant toggle callback) before we read the selection.
+    private void EnforceFlatExclusivity(PresetOption toggled)
+    {
+        if (!toggled.IsSelected)
         {
             return;
         }
 
-        // Choosing a preset is a manual choice. Publish the curve (the engine applies it and our own
-        // subscription moves the sliders), then persist the new state.
-        _equalizerSettings.Mode = EqualizerMode.Manual;
-        _equalizerSettings.SelectedPresetName = name;
-        _messageBus.Publish(new EqualizerGainsChangedEvent([..preset.Gains], name));
-        _equalizerSettings.ManualGains = (double[])preset.Gains.Clone();
-        PublishEqualizerSettings();
+        var flatToggled = string.Equals(toggled.Name, FlatPresetName, StringComparison.OrdinalIgnoreCase);
+        foreach (var option in PresetOptions)
+        {
+            var isFlat = string.Equals(option.Name, FlatPresetName, StringComparison.OrdinalIgnoreCase);
+            if (option != toggled && option.IsSelected && (flatToggled || isFlat))
+            {
+                option.SetSelectedSilent(false);
+            }
+        }
     }
 
     // A click on the active radio is a no-op on the mode, but the click still visually un-checks the
@@ -335,8 +368,9 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         switch (_mode)
         {
             case EqualizerMode.Manual:
-                _messageBus.Publish(new EqualizerGainsChangedEvent(
-                    [.._equalizerSettings.ManualGains], _selectedPresetName));
+                var names = SelectedPresetNames;
+                var label = names.Length > 0 ? string.Join(" + ", names) : null;
+                _messageBus.Publish(new EqualizerGainsChangedEvent([.._equalizerSettings.ManualGains], label));
                 break;
             case EqualizerMode.Auto:
                 break;
@@ -355,17 +389,28 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         });
     }
 
-    private void ClearSelectedPreset()
+    private void ClearSelectedPresets()
     {
-        if (_selectedPresetName is null)
+        var changed = false;
+        foreach (var option in PresetOptions.Where(o => o.IsSelected))
         {
-            return;
+            // Silent: the manual drag already published the curve; this just unticks the picker.
+            option.SetSelectedSilent(false);
+            changed = true;
         }
 
-        _suppressPresetApply = true;
-        SelectedPresetName = null;
-        _suppressPresetApply = false;
-        _equalizerSettings.SelectedPresetName = null;
+        if (changed)
+        {
+            RaiseSelectionDisplayChanged();
+        }
+    }
+
+    // The picker caption and tooltip all read off the ticked set, so refresh them together.
+    private void RaiseSelectionDisplayChanged()
+    {
+        this.RaisePropertyChanged(nameof(PresetSummary));
+        this.RaisePropertyChanged(nameof(SelectedGenres));
+        this.RaisePropertyChanged(nameof(HasSelectedGenres));
     }
 
     private void PersistEqualizerSettings()
@@ -376,11 +421,12 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     private void PublishEqualizerSettings()
     {
+        _equalizerSettings.SelectedPresetNames = [..SelectedPresetNames];
         _messageBus.Publish(new EqualizerSettingsChangedEvent(
             _equalizerSettings.Bypassed,
             _equalizerSettings.Mode,
             _equalizerSettings.AutoStrategy,
-            _equalizerSettings.SelectedPresetName,
+            SelectedPresetNames,
             _equalizerSettings.ManualGains));
     }
 
