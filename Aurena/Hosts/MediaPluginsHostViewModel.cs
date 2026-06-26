@@ -5,6 +5,7 @@
 using System.Collections.ObjectModel;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -22,6 +23,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
 {
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IReadOnlyList<ITrackStore> _trackStores;
 
     private readonly ObservableAsPropertyHelper<bool> _showMediaPanels;
     private readonly ObservableAsPropertyHelper<bool> _showSearch;
@@ -37,10 +39,12 @@ public class MediaPluginsHostViewModel : ReactiveObject
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
         IEnumerable<MediaPluginViewModel> mediaPlugins,
+        IEnumerable<ITrackStore> trackStores,
         IDispatcher dispatcher)
     {
         _messageBus = messageBus;
         _dispatcher = dispatcher;
+        _trackStores = trackStores.ToList();
 
         ClearSearchCommand = ReactiveCommand.Create(() => SearchText = string.Empty);
 
@@ -93,7 +97,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
         messageBus.Subscribe<OpenCollectionEvent>(OpenCollection);
         messageBus.Subscribe<RequestPluginTabChangeEvent>(RequestPluginTabChange);
-        messageBus.Subscribe<NavigateToPlayingCollectionEvent>(NavigateToPlayingCollection);
+        messageBus.SubscribeAsync<NavigateToPlayingCollectionEvent>(NavigateToPlayingCollection);
         messageBus.Subscribe<SelectedPluginRequestedEvent>(_ => PublishSelectedPlugin());
     }
 
@@ -187,7 +191,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
     ///     Transport bar "back to album/playlist" navigation. Exits any active search, then opens
     ///     the playing collection through the shared, race-free navigation core.
     /// </summary>
-    private void NavigateToPlayingCollection(NavigateToPlayingCollectionEvent e)
+    private async Task NavigateToPlayingCollection(NavigateToPlayingCollectionEvent e)
     {
         // A shell mode without a back button (e.g. jukebox) has no "back to playing collection" concept.
         if (_currentShellMode is { ShowBackButton: false })
@@ -201,6 +205,14 @@ public class MediaPluginsHostViewModel : ReactiveObject
             return;
         }
 
+        // The transport hands us the frozen TrackCollectionSnapshot of the playing collection, but each
+        // plugin's detail ShowCollection downcasts to its own native type and silently bails on anything
+        // else — so opening the snapshot directly leaves an empty track view (visible only when the
+        // collection wasn't already loaded in-app, e.g. it was started from the remote). Re-hydrate the
+        // owning plugin's native collection (with its tracks) through the same track-store seam remote
+        // browse/play uses, then open that.
+        var collection = await ResolveNativeCollectionAsync(e.Collection);
+
         _dispatcher.Post(() =>
         {
             if (!string.IsNullOrEmpty(SearchText))
@@ -208,8 +220,24 @@ public class MediaPluginsHostViewModel : ReactiveObject
                 SearchText = string.Empty;
             }
 
-            OpenCollectionInDetail(plugin, e.Collection, null);
+            OpenCollectionInDetail(plugin, collection, null);
         });
+    }
+
+    // Resolves a (possibly frozen) playing collection back to the owning plugin's native collection via
+    // its ITrackStore. Falls back to the passed collection when no store owns the id (e.g. a source with
+    // no track store yet), preserving the prior behaviour for those.
+    private async Task<TrackCollection> ResolveNativeCollectionAsync(TrackCollection playing)
+    {
+        foreach (var store in _trackStores)
+        {
+            if (await store.GetHydratedItemAsync(playing.CollectionId) is { } native)
+            {
+                return native;
+            }
+        }
+
+        return playing;
     }
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)

@@ -43,7 +43,7 @@
                 </common:CollectionGrid.ItemTemplate>
             </common:CollectionGrid>
             <common:LibraryEmptyState
-                ContentHeading="No retro modules found"
+                ContentHeading="No retro tracks found"
                 ContentIcon="{icons:Phosphor Cpu}"
                 HasContent="{CompiledBinding HasCollections}"
                 HasMediaPool="{CompiledBinding HasMediaPool}"
