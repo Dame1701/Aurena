@@ -2,13 +2,16 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Disposables.Fluent;
 using Aurena.Core.Abstractions;
 using Aurena.UI.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Playlists.Plugin.Shared;
+using ReactiveUI;
 using ReactiveUI.Avalonia;
 
 namespace Playlists.Plugin.TrackList;
@@ -20,6 +23,12 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
     public PlaylistTrackListView()
     {
         InitializeComponent();
+
+        // Bring the playing (or searched) row into view as the shared presenter requests it.
+        this.WhenActivated(d => ViewModel?.ScrollToItemIndex
+            .Subscribe(index => Dispatcher.UIThread.Post(
+                () => TrackListBox.ScrollIntoView(index), DispatcherPriority.Background))
+            .DisposeWith(d));
     }
 
     // ReSharper disable once UnusedMember.Local

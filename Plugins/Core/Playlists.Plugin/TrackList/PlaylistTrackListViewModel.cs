@@ -11,6 +11,7 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Icons;
+using Aurena.UI.TrackList;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using Playlists.Plugin.Data.Models;
@@ -22,9 +23,9 @@ namespace Playlists.Plugin.TrackList;
 
 public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
-    private readonly IAudioPlayService _audioPlayService;
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly PlayingRowPresenter _playingRow;
     private string _editingPlaylistName = string.Empty;
     private bool _isRenamingPlaylist;
 
@@ -38,14 +39,16 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         IDispatcher dispatcher)
     {
         _messageBus = messageBus;
-        _audioPlayService = audioPlayService;
         _dispatcher = dispatcher;
+        _playingRow = new PlayingRowPresenter(audioPlayService);
 
         // Navigation comes through ShowCollection (called directly by the host); live edits to the
         // open playlist arrive via PlaylistUpdatedEvent. So this VM no longer needs to observe the
         // collection-change broadcast.
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+        _messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ =>
+            _dispatcher.Post(() => _playingRow.RefreshGlow(Items, OpenCollectionId)));
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToPlaylists);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
@@ -109,6 +112,11 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
     public TrackCollection? SelectedTrackCollection { get; private set; }
     public IReadOnlyList<PlaylistTrackItemViewModel> Items => _items;
 
+    // The view subscribes to scroll the playing (or focused) row into view; the presenter raises it.
+    public IObservable<int> ScrollToItemIndex => _playingRow.ScrollToItemIndex;
+
+    private Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
+
     // The header glyph mirrors the grid tile: built-in → star, smart → cog, manual → playlist-music.
     public IconDescriptor TypeIcon => SelectedTrackCollection is Playlist playlist
         ? playlist switch
@@ -140,13 +148,36 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
         }
 
-        var targetIndex = focusTrackId.HasValue
-            ? _items.Select((vm, i) => (vm, i)).FirstOrDefault(x => x.vm.Track.Id == focusTrackId.Value).i
-            : _audioPlayService.PlayingTrackIndex;
-        _selectedTrackIndex = -1;
-        _dispatcher.Post(() => SelectedTrackIndex = targetIndex, DispatcherPriority.Background);
+        ReassertSelection(focusTrackId);
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
+    }
+
+    // Resolves what the list shows after a (re-)open: a search "go to track" selects the requested row
+    // and scrolls to it; otherwise the selection is cleared and the playing row — marked by the breathing
+    // glow — is brought into view. Defers to Background so the ListBox has realized the new items.
+    private void ReassertSelection(TrackId? focusTrackId)
+    {
+        var targetIndex = focusTrackId is { } id
+            ? _items.Select((vm, i) => (vm, i)).FirstOrDefault(x => x.vm.Track.Id == id, (null!, -1)).i
+            : -1;
+
+        _selectedTrackIndex = int.MinValue;
+        _dispatcher.Post(
+            () =>
+            {
+                SelectedTrackIndex = targetIndex;
+                if (targetIndex >= 0)
+                {
+                    _playingRow.RefreshGlow(Items, OpenCollectionId);
+                    _playingRow.ScrollTo(targetIndex);
+                }
+                else
+                {
+                    _playingRow.ScrollToPlaying(Items, OpenCollectionId);
+                }
+            },
+            DispatcherPriority.Background);
     }
 
     private void SetItems(IEnumerable<PlaylistTrackItemViewModel> items)
@@ -234,23 +265,19 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             this.RaisePropertyChanged(nameof(SelectedTrackCollection));
             SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
 
-            if (_audioPlayService.PlayingTrackCollection?.CollectionId == playlist.CollectionId)
-            {
-                var newIdx = _audioPlayService.PlayingTrackIndex;
-                if (newIdx >= 0 && newIdx < Items.Count)
-                {
-                    _selectedTrackIndex = -1;
-                    SelectedTrackIndex = newIdx;
-                }
-            }
+            // The rebuild reset the ListBox selection; clear it and bring the playing row (marked by the
+            // glow) back into view.
+            _selectedTrackIndex = int.MinValue;
+            SelectedTrackIndex = -1;
+            _playingRow.ScrollToPlaying(Items, OpenCollectionId);
         });
     }
 
     private void TrackChanged(TrackChangedEvent e)
     {
-        // Delivered off the UI thread; the SelectedTrackIndex setter raises PropertyChanged that the
-        // ListBox binding consumes, so marshal it onto the dispatcher.
-        _dispatcher.Post(() => SelectedTrackIndex = e.TrackIndex);
+        // Delivered off the UI thread; the presenter reads Items, so marshal it onto the dispatcher. A
+        // skip clears the selection — the breathing glow, not the selection, marks the playing row.
+        _dispatcher.Post(() => _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedTrackIndex = -1));
     }
 
     private void BeginRenamePlaylist()

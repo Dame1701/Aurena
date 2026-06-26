@@ -6,6 +6,7 @@
     x:Class="Playlists.Plugin.TrackList.PlaylistTrackItemView"
     x:DataType="trackList:PlaylistTrackItemViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:trackList="using:Playlists.Plugin.TrackList"
@@ -15,6 +16,8 @@
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
     <Panel>
+        <!--  Breathing highlight for the currently-playing track (animates only while playing).  -->
+        <common:PlayingTrackGlow IsActive="{CompiledBinding IsBreathing}" />
         <Border
             x:Name="DropBeforeIndicator"
             Background="{DynamicResource AurenaInfoForegroundBrush}"
