@@ -35,7 +35,7 @@ public class SseEventRelayTests
 
     private async Task<SseConnection> StartRelayWithConnectionAsync()
     {
-        var relay = new SseEventRelay(_manager, _bus);
+        var relay = new SseEventRelay(_manager, _bus, _audio);
         await (Task)ExecuteAsyncMethod.Invoke(relay, [CancellationToken.None])!;
         return _manager.Register();
     }
@@ -103,6 +103,45 @@ public class SseEventRelayTests
         var dto = RemoteWebJson.Deserialize<TrackChangedDto>(message.Json);
         Assert.Equal(1, dto.TrackIndex);
         Assert.Equal(collection.CollectionId.ToString(), dto.Collection.Id);
+    }
+
+    [Fact]
+    public async Task PlayingCollectionRefreshed_ForThePlayingCollection_RebroadcastsTrackChanged()
+    {
+        // Arrange — a collection is playing; the same collection's track set then changes in place (e.g.
+        // the retro min-subsong-duration filter is applied), which must push a fresh list to web clients.
+        var collection = SharedTestData.Album(tracks: [SharedTestData.Track(), SharedTestData.Track()]);
+        _audio.PlayingTrackCollection.Returns(collection);
+        _audio.PlayingTrackIndex.Returns(1);
+        var connection = await StartRelayWithConnectionAsync();
+
+        // Act
+        _bus.PublishCollectionRefresh(collection);
+
+        // Assert — same frame shape a reconnecting client gets from the initial snapshot: the playing
+        // collection and its current index, so the track list updates live without a page reload.
+        Assert.True(connection.Reader.TryRead(out var message));
+        Assert.Equal(SseEvents.TrackChanged, message.EventName);
+        var dto = RemoteWebJson.Deserialize<TrackChangedDto>(message.Json);
+        Assert.Equal(1, dto.TrackIndex);
+        Assert.Equal(collection.CollectionId.ToString(), dto.Collection.Id);
+    }
+
+    [Fact]
+    public async Task PlayingCollectionRefreshed_ForADifferentCollection_BroadcastsNothing()
+    {
+        // Arrange — a refresh for a collection that is not the one playing (the audio service ignores it
+        // too); the relay must not push a stale list over the actually-playing one.
+        var playing = SharedTestData.Album(tracks: [SharedTestData.Track()]);
+        var other = SharedTestData.Album(tracks: [SharedTestData.Track()]);
+        _audio.PlayingTrackCollection.Returns(playing);
+        var connection = await StartRelayWithConnectionAsync();
+
+        // Act
+        _bus.PublishCollectionRefresh(other);
+
+        // Assert
+        Assert.False(connection.Reader.TryRead(out _));
     }
 
     [Fact]
