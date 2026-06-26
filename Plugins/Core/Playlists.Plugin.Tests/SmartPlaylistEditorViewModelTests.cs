@@ -1,4 +1,3 @@
-using Aurena.Core.SmartPlaylists;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;

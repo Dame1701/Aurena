@@ -13,6 +13,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Playlists.Plugin.Tests"/>
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
     </ItemGroup>
 
     <ItemGroup>

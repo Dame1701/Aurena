@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Aurena.Core.SmartPlaylists;
 using ReactiveUI;
 
 namespace Playlists.Plugin.SmartPlaylists;

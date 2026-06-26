@@ -4,7 +4,6 @@
 
 using System.Linq.Expressions;
 using System.Reflection;
-using Aurena.Core.SmartPlaylists;
 using Playlists.Plugin.Data.Models;
 
 namespace Playlists.Plugin.SmartPlaylists;

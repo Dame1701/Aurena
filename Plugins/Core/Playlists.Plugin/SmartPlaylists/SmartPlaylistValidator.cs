@@ -2,9 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Aurena.Core.SmartPlaylists;
+namespace Playlists.Plugin.SmartPlaylists;
 
-public sealed record SmartPlaylistValidationResult(bool IsValid, IReadOnlyList<string> Errors)
+internal sealed record SmartPlaylistValidationResult(bool IsValid, IReadOnlyList<string> Errors)
 {
     public static readonly SmartPlaylistValidationResult Valid = new(true, []);
 }
@@ -13,7 +13,7 @@ public sealed record SmartPlaylistValidationResult(bool IsValid, IReadOnlyList<s
 // datatype, and its value's type must match that datatype. The UI prevents most invalid states by
 // construction (it only offers valid operators and a type-matched value editor); this is the backstop
 // on save and before the engine translates a definition.
-public sealed class SmartPlaylistValidator(ITrackPropertyCatalog catalog)
+internal sealed class SmartPlaylistValidator(ITrackPropertyCatalog catalog)
 {
     public SmartPlaylistValidationResult Validate(SmartPlaylistDefinition definition)
     {

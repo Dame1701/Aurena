@@ -1,6 +1,6 @@
-using Aurena.Core.SmartPlaylists;
+using Playlists.Plugin.SmartPlaylists;
 
-namespace Aurena.Tests.SmartPlaylists;
+namespace Playlists.Plugin.Tests;
 
 public sealed class SmartPlaylistValidatorTests
 {

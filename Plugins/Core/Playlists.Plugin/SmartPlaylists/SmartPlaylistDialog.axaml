@@ -8,7 +8,6 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
-    xmlns:core="using:Aurena.Core.SmartPlaylists"
     xmlns:sp="using:Playlists.Plugin.SmartPlaylists"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -281,7 +280,7 @@
                     ItemsSource="{CompiledBinding PreviewRows}"
                     MaxHeight="170">
                     <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="core:SmartPreviewRow">
+                        <DataTemplate x:DataType="sp:SmartPreviewRow">
                             <Grid ColumnDefinitions="*,*,*">
                                 <TextBlock
                                     Grid.Column="0"

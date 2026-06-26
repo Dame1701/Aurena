@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Aurena.Core.SmartPlaylists;
+namespace Playlists.Plugin.SmartPlaylists;
 
 // The queryable properties of a track. Each maps to a column on the track-facet index (or a
 // cross-cutting facet joined to it). Adding one is a localised change: a value here, a PropertyDescriptor
 // in the catalog, and a column the suppliers populate.
-public enum TrackProperty
+internal enum TrackProperty
 {
     TrackName,
     AlbumName,
@@ -22,7 +22,7 @@ public enum TrackProperty
 
 // The comparison a rule applies. Which operators are valid for a property is decided by its
 // PropertyDataType, surfaced through the catalog so the UI only ever offers valid choices.
-public enum FilterOperator
+internal enum FilterOperator
 {
     // String
     Contains,
@@ -46,14 +46,14 @@ public enum FilterOperator
 }
 
 // How sibling rules in a group combine.
-public enum LogicalOperator
+internal enum LogicalOperator
 {
     And,
     Or
 }
 
 // The unit of a relative-date value (e.g. "within last 30 Days").
-public enum DateUnit
+internal enum DateUnit
 {
     Days,
     Weeks,
@@ -62,7 +62,7 @@ public enum DateUnit
 }
 
 // The datatype family of a property, which determines its valid operators and value editor.
-public enum PropertyDataType
+internal enum PropertyDataType
 {
     String,
     Numeric,
@@ -71,7 +71,7 @@ public enum PropertyDataType
 
 // Tells the UI which value control to render for a property's value, so the user picks rather than types
 // wherever possible.
-public enum ValueEditorKind
+internal enum ValueEditorKind
 {
     Text,
     Genre,

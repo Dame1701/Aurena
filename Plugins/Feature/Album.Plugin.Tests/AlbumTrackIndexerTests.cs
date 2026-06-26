@@ -3,7 +3,7 @@ using Album.Plugin.Events;
 using Album.Plugin.Tracks;
 using Aurena.Core.Events;
 using Aurena.Core.Reconciliation;
-using Aurena.Core.SmartPlaylists;
+using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Microsoft.Extensions.DependencyInjection;

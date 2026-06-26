@@ -2,8 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Core.SmartPlaylists;
-
 namespace Playlists.Plugin.SmartPlaylists;
 
 // A filter operator paired with the human label shown in the dropdown.

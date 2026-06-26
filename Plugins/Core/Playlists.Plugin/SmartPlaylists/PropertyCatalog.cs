@@ -2,19 +2,19 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Aurena.Core.SmartPlaylists;
+namespace Playlists.Plugin.SmartPlaylists;
 
 // Describes one queryable property: its datatype, the operators that are valid for it, and which value
 // editor the UI should show. This is the single extension seam — the UI and the validator both read
 // the catalog rather than hard-coding property knowledge, so adding a property is one entry here.
-public sealed record PropertyDescriptor(
+internal sealed record PropertyDescriptor(
     TrackProperty Property,
     string DisplayName,
     PropertyDataType DataType,
     IReadOnlyList<FilterOperator> ValidFilters,
     ValueEditorKind Editor);
 
-public interface ITrackPropertyCatalog
+internal interface ITrackPropertyCatalog
 {
     IReadOnlyList<PropertyDescriptor> Properties { get; }
 
@@ -23,7 +23,7 @@ public interface ITrackPropertyCatalog
 
 // The canonical set of v1 properties. Valid operators are derived from the datatype so they stay
 // consistent across every property of the same kind.
-public sealed class TrackPropertyCatalog : ITrackPropertyCatalog
+internal sealed class TrackPropertyCatalog : ITrackPropertyCatalog
 {
     private static readonly FilterOperator[] StringFilters =
     [

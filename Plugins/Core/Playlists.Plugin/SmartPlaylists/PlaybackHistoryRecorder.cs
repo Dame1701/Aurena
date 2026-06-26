@@ -4,7 +4,6 @@
 
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Aurena.Core.SmartPlaylists;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 

@@ -4,7 +4,7 @@
 
 using System.Linq.Expressions;
 using System.Reflection;
-using Aurena.Core.SmartPlaylists;
+using Aurena.Core.TrackIndex;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Playlists.Plugin.Data.Repository;

@@ -1,5 +1,5 @@
 using Aurena.Core;
-using Aurena.Core.SmartPlaylists;
+using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

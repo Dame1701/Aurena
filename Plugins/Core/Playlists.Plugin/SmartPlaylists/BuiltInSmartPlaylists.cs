@@ -4,7 +4,6 @@
 
 using System.Security.Cryptography;
 using System.Text;
-using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
 using Playlists.Plugin.Data.Models;
 

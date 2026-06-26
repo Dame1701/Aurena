@@ -4,7 +4,7 @@
 
 using Aurena.Core.TypedIds;
 
-namespace Aurena.Core.SmartPlaylists;
+namespace Aurena.Core.TrackIndex;
 
 // The published language a track-owning plugin maps its own model down to and pushes into the
 // track-facet index via ITrackIndex. Deliberately small and stable: the only type shared across the

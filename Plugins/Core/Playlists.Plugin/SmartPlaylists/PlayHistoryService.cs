@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
