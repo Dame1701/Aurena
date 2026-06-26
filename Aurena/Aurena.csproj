@@ -6,6 +6,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
         <ApplicationManifest>app.manifest</ApplicationManifest>
+        <ApplicationIcon>Assets\aurena.ico</ApplicationIcon>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <IsAotCompatible>true</IsAotCompatible>
         <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
@@ -281,7 +282,7 @@
     <Target Name="ZipWindowsPublish" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != ''">
         <PropertyGroup>
             <_PublishDirFull>$([System.IO.Path]::GetFullPath('$(PublishDir)'))</_PublishDirFull>
-            <_ZipDestFile>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName('$(_PublishDirFull)')), '$(AssemblyName)-$(RuntimeIdentifier).zip'))</_ZipDestFile>
+            <_ZipDestFile>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName('$(_PublishDirFull)')))), '$(AssemblyName)-$(RuntimeIdentifier).zip'))</_ZipDestFile>
         </PropertyGroup>
         <Exec Command="powershell.exe -NoProfile -NonInteractive -Command &quot;for ($i = 1; $i -le 5; $i++) { try { if (Test-Path '$(_ZipDestFile)') { Remove-Item -Force '$(_ZipDestFile)' }; try { Add-Type -AssemblyName System.IO.Compression.FileSystem } catch {}; [System.IO.Compression.ZipFile]::CreateFromDirectory('$(_PublishDirFull)', '$(_ZipDestFile)'); break } catch { if ($i -ge 5) { Write-Error $_.Exception.Message; exit 1 }; Start-Sleep -Seconds $i } }&quot;"/>
         <Message Importance="high" Text="Zipped publish output to: $(_ZipDestFile)"/>
