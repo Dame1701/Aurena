@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core;
 using Aurena.Core.Remote;
 using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +16,11 @@ internal static class ServiceCollectionExtensions
     {
         return services
             .AddSingleton<IRemoteSearchProvider, PodcastRemoteSearchProvider>()
+            // Lets remote browse/play resolve a podcast feed to its hydrated episodes, and serves the
+            // feed cover to the remote artwork endpoint. Hosted so its summary cache loads at startup.
+            .AddSingleton<PodcastTrackStore>()
+            .AddSingleton<ITrackStore>(sp => sp.GetRequiredService<PodcastTrackStore>())
+            .AddHostedService(sp => sp.GetRequiredService<PodcastTrackStore>())
             // Per-feed view model: artwork cache from DI, runtime feed + callbacks from the grid VM.
             .AddSingleton<PodcastFeedViewModelFactory>(sp =>
             {
