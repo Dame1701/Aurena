@@ -7,7 +7,6 @@ using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Aurena.Core;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.Extensions;
 using Aurena.Core.MessageBus;
@@ -33,10 +32,10 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<RetroTrackListViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly PlayingRowPresenter _playingRow;
     private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly CompositeDisposable _trackSubscriptions = new();
-    private readonly PlayingRowPresenter _playingRow;
     private RetroCollection? _collection;
     private bool _isEditMode;
     private List<RetroTrack>? _orderedTracks;
@@ -426,7 +425,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     private void ReassertSelection(TrackId? focusTrackId)
     {
         if (focusTrackId is { } focusId && _orderedTracks is not null
-            && _orderedTracks.FindIndex(t => t.Id == focusId) is var trackIndex && trackIndex >= 0)
+                                        && _orderedTracks.FindIndex(t => t.Id == focusId) is var trackIndex && trackIndex >= 0)
         {
             var listIndex = TrackIndexToListIndex(trackIndex);
             SelectedItemIndex = listIndex;
