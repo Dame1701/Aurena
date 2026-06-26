@@ -28,11 +28,6 @@ export class PlaybackService {
   readonly volume = signal<number>(100);
   readonly isMuted = signal<boolean>(false);
   readonly isPlaying = computed(() => this.playbackState().state === 'Playing');
-  private api = inject(ApiService);
-  private signalR = inject(SseService);
-  readonly currentTrackIndex = computed(
-    () => this.signalR.trackChanged()?.trackIndex ?? this.playbackState().trackIndex ?? 0
-  );
   // Active index is only meaningful when the browsed collection is the one actually playing.
   readonly activeTrackIndex = computed(() => {
     const browsed = this.currentCollection();
@@ -40,6 +35,11 @@ export class PlaybackService {
     if (!browsed || !playing || browsed.id !== playing.id) return -1;
     return this.currentTrackIndex();
   });
+  private api = inject(ApiService);
+  private signalR = inject(SseService);
+  readonly currentTrackIndex = computed(
+    () => this.signalR.trackChanged()?.trackIndex ?? this.playbackState().trackIndex ?? 0
+  );
 
   constructor() {
     this.api.getPlaybackState().subscribe(state => this.playbackState.set(state));

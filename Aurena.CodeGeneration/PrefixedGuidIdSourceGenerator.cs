@@ -264,9 +264,7 @@ public class PrefixedGuidIdSourceGenerator : IIncrementalGenerator
     }
 
     private static bool IsSyntaxTargetForGeneration(SyntaxNode node)
-    {
-        return node is StructDeclarationSyntax { AttributeLists.Count: > 0 };
-    }
+        => node is StructDeclarationSyntax { AttributeLists.Count: > 0 };
 
     private static StructDeclarationSyntax? GetSemanticTargetForGeneration(GeneratorSyntaxContext context)
     {

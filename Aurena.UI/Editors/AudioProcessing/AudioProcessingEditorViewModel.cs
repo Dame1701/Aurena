@@ -22,6 +22,9 @@ namespace Aurena.UI.Editors;
 
 public class AudioProcessingEditorViewModel : EditorViewModel
 {
+
+    // The zero-curve preset; mutually exclusive with the others (see EnforceFlatExclusivity).
+    private const string FlatPresetName = "Flat";
     // Standard ISO octave band labels. GStreamer's equalizer-10bands uses fixed centre
     // frequencies (29, 59, 119, 237, 474, 947, 1889, 3770, 7523, 15011 Hz) which are
     // close approximations of these standard bands — band indices map 1-to-1.
@@ -42,9 +45,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     // Slider drags fire a flood of band changes; the live audio update is immediate (per-band event)
     // but the settings file write is debounced so we don't rewrite appsettings.json on every tick.
     private static readonly TimeSpan GainPersistDelay = TimeSpan.FromMilliseconds(500);
-
-    // The zero-curve preset; mutually exclusive with the others (see EnforceFlatExclusivity).
-    private const string FlatPresetName = "Flat";
 
     private readonly IDispatcher _dispatcher;
     private readonly EqualizerSettings _equalizerSettings;

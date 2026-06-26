@@ -38,36 +38,36 @@
             </common:SectionPanel.Transitions>
             <StackPanel Spacing="10">
 
-            <!--  Cooldown toggle  -->
-            <common:SettingRow Description="Limits how quickly a user can add consecutive tracks"
-                               Title="Enable add cooldown">
-                <CheckBox IsChecked="{CompiledBinding CooldownEnabled, Mode=TwoWay}" />
-            </common:SettingRow>
+                <!--  Cooldown toggle  -->
+                <common:SettingRow Description="Limits how quickly a user can add consecutive tracks"
+                                   Title="Enable add cooldown">
+                    <CheckBox IsChecked="{CompiledBinding CooldownEnabled, Mode=TwoWay}" />
+                </common:SettingRow>
 
-            <!--  Cooldown duration  -->
-            <common:SettingRow
-                Description="How long a user must wait between adding tracks"
-                IsEnabled="{CompiledBinding CooldownEnabled}"
-                Title="Cooldown duration (seconds)">
-                <common:NumericStepper
-                    Maximum="300"
-                    Minimum="5"
-                    Value="{CompiledBinding CooldownDurationSeconds, Mode=TwoWay}" />
-            </common:SettingRow>
+                <!--  Cooldown duration  -->
+                <common:SettingRow
+                    Description="How long a user must wait between adding tracks"
+                    IsEnabled="{CompiledBinding CooldownEnabled}"
+                    Title="Cooldown duration (seconds)">
+                    <common:NumericStepper
+                        Maximum="300"
+                        Minimum="5"
+                        Value="{CompiledBinding CooldownDurationSeconds, Mode=TwoWay}" />
+                </common:SettingRow>
 
-            <!--  Apply  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <Button
-                    Command="{CompiledBinding ApplyCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    Width="35">
-                    <ToolTip.Tip>Apply Jukebox settings</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
-                        Size="Medium" />
-                </Button>
-            </Grid>
+                <!--  Apply  -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <Button
+                        Command="{CompiledBinding ApplyCommand}"
+                        Grid.Column="1"
+                        Height="{StaticResource StandardControlHeight}"
+                        Width="35">
+                        <ToolTip.Tip>Apply Jukebox settings</ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor FloppyDisk}"
+                            Size="Medium" />
+                    </Button>
+                </Grid>
 
             </StackPanel>
         </common:SectionPanel>

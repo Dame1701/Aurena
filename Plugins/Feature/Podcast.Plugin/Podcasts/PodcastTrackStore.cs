@@ -33,6 +33,10 @@ internal sealed class PodcastTrackStore : ITrackStore, IHostedService
         messageBus.SubscribeAsync<PodcastLibraryUpdatedEvent>(_ => RefreshAsync());
     }
 
+    public Task StartAsync(CancellationToken cancellationToken) => RefreshAsync();
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
     public TrackCollection? GetItem(Guid id)
     {
         lock (_sync)
@@ -49,10 +53,6 @@ internal sealed class PodcastTrackStore : ITrackStore, IHostedService
         var repo = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
         return await repo.GetFeedAsync(id);
     }
-
-    public Task StartAsync(CancellationToken cancellationToken) => RefreshAsync();
-
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     private async Task RefreshAsync()
     {

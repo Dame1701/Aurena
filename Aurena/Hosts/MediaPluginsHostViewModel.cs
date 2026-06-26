@@ -23,12 +23,12 @@ public class MediaPluginsHostViewModel : ReactiveObject
 {
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IReadOnlyList<ITrackStore> _trackStores;
 
     private readonly ObservableAsPropertyHelper<bool> _showMediaPanels;
     private readonly ObservableAsPropertyHelper<bool> _showSearch;
     private readonly ObservableAsPropertyHelper<bool> _showSearchResults;
     private readonly ObservableAsPropertyHelper<bool> _showTracks;
+    private readonly IReadOnlyList<ITrackStore> _trackStores;
     private ShellMode? _currentShellMode; // null = standard player shell
 
     // A remote browse for a collection whose tab isn't open records that tab here, so selecting

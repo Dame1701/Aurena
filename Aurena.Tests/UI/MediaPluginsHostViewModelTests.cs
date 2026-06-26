@@ -2,7 +2,6 @@ using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
-using Aurena.Testing;
 using Aurena.UI;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
