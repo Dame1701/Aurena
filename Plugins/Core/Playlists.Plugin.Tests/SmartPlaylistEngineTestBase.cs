@@ -1,4 +1,4 @@
-using Aurena.Core.SmartPlaylists;
+using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -39,7 +39,7 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
         _connection.Dispose();
     }
 
-    protected ISmartPlaylistEngine NewEngine()
+    private protected ISmartPlaylistEngine NewEngine()
     {
         var catalog = new TrackPropertyCatalog();
         return new SmartPlaylistEngine(
@@ -99,10 +99,10 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
         return trackId;
     }
 
-    protected static SmartPlaylistDefinition Where(params QueryNode[] rules)
+    private protected static SmartPlaylistDefinition Where(params QueryNode[] rules)
         => new(new RuleGroup(LogicalOperator.And, rules), [
         ], null);
 
-    protected static Rule Rule(TrackProperty property, FilterOperator op, QueryValue value)
+    private protected static Rule Rule(TrackProperty property, FilterOperator op, QueryValue value)
         => new(property, op, value);
 }

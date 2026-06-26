@@ -1,4 +1,3 @@
-using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

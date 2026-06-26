@@ -5,7 +5,6 @@
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Windows.Input;
-using Aurena.Core.SmartPlaylists;
 using Aurena.UI.Extensions;
 using Aurena.UI.Threading;
 using Avalonia.Threading;

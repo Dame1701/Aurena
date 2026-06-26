@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Core.SmartPlaylists;
+using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 
 namespace Playlists.Plugin.Data.Models;

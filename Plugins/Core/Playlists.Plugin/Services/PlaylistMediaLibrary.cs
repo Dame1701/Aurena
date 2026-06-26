@@ -7,7 +7,6 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
-using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;

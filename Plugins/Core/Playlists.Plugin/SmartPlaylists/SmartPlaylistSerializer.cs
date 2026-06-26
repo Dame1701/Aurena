@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
-using Aurena.Core.SmartPlaylists;
 
 namespace Playlists.Plugin.SmartPlaylists;
 

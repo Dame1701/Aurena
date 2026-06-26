@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core;
-using Aurena.Core.SmartPlaylists;
+using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

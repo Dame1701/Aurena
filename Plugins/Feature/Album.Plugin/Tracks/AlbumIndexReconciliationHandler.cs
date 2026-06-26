@@ -4,7 +4,7 @@
 
 using Album.Plugin.Data.Repository;
 using Aurena.Core.Reconciliation;
-using Aurena.Core.SmartPlaylists;
+using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 

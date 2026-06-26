@@ -1,4 +1,3 @@
-using Aurena.Core.SmartPlaylists;
 using Playlists.Plugin.SmartPlaylists;
 
 namespace Playlists.Plugin.Tests;

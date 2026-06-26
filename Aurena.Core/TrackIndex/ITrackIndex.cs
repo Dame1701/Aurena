@@ -4,7 +4,7 @@
 
 using Aurena.Core.TypedIds;
 
-namespace Aurena.Core.SmartPlaylists;
+namespace Aurena.Core.TrackIndex;
 
 // The write seam into the track-facet read model. Track-owning plugins push conformed facts here when
 // their data changes; the index never reads back into a plugin context. Keyed by (SourceId, TrackId)

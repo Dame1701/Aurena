@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Aurena.Core.SmartPlaylists;
+namespace Playlists.Plugin.SmartPlaylists;
 
 // The read seam: turns a definition into matching tracks via a single database query against the
 // track-facet read model. Returns each match's keys plus its denormalised display facts, so a smart
 // playlist's rows render without re-resolving against the owning plugin — only FilePath is resolved later,
 // at playback, through the ITrackSource pipeline.
-public interface ISmartPlaylistEngine
+internal interface ISmartPlaylistEngine
 {
     // How many tracks the definition matches. Cheap (COUNT) — used by the editor's preview/test.
     Task<int> CountAsync(SmartPlaylistDefinition definition, CancellationToken cancellationToken = default);
@@ -32,7 +32,7 @@ public interface ISmartPlaylistEngine
 // string id (TrackId.ToString()) — the keys the resolve pipeline uses for playback — plus the denormalised
 // display facts so the row renders without re-resolving. The album track number is not in the facet model,
 // so smart-playlist rows show a position-only number.
-public sealed record SmartTrackRow(
+internal sealed record SmartTrackRow(
     string SourceId,
     string TrackId,
     string Name,
@@ -40,4 +40,4 @@ public sealed record SmartTrackRow(
     string AlbumName,
     long DurationTicks);
 
-public sealed record SmartPreviewRow(string Name, string ArtistName, string AlbumName);
+internal sealed record SmartPreviewRow(string Name, string ArtistName, string AlbumName);
