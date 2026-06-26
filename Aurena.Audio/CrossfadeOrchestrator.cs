@@ -9,12 +9,10 @@ using Aurena.Core.Services;
 
 namespace Aurena.Audio;
 
-internal sealed class CrossfadeOrchestrator : IDisposable
+internal sealed class CrossfadeOrchestrator(IMemoryMessageBus messageBus, IPcmBridge bridge) : IDisposable
 {
     private const int FadeIntervalMs = 50;
-    private readonly IPcmBridge _bridge;
     private readonly Lock _lock = new();
-    private readonly IMemoryMessageBus _messageBus;
 
     private bool _active;
 
@@ -23,12 +21,6 @@ internal sealed class CrossfadeOrchestrator : IDisposable
     private DateTime _fadeStartTime;
     private Timer? _fadeTimer;
     private IMediaPlayerEngine? _nextEngine;
-
-    public CrossfadeOrchestrator(IMemoryMessageBus messageBus, IPcmBridge bridge)
-    {
-        _messageBus = messageBus;
-        _bridge = bridge;
-    }
 
     public bool IsActive
     {
@@ -119,14 +111,14 @@ internal sealed class CrossfadeOrchestrator : IDisposable
             next = _nextEngine;
         }
 
-        _bridge.SetFactors(1f, 0f);
+        bridge.SetFactors(1f, 0f);
         next.Play();
 
         // Notify routing engine synchronously so _activeEngine is updated before the timer fires
         FadeStarted?.Invoke(next);
 
         // Notify the rest of the app asynchronously
-        _messageBus.Publish(new TransitionStartedEvent(fadeSeconds));
+        messageBus.Publish(new TransitionStartedEvent(fadeSeconds));
 
         // A zero-length fade is a gapless instant swap — promote immediately, no ramp timer.
         if (fadeSeconds <= 0)
@@ -168,7 +160,7 @@ internal sealed class CrossfadeOrchestrator : IDisposable
         // Dispose outside the lock — Timer.Dispose waits for in-flight callbacks
         // which acquire _lock, causing deadlock if held here.
         timer?.Dispose();
-        _bridge.SetFactors(1f, 0f);
+        bridge.SetFactors(1f, 0f);
     }
 
     public void ForceComplete()
@@ -194,7 +186,7 @@ internal sealed class CrossfadeOrchestrator : IDisposable
         }
 
         var progress = Math.Clamp(elapsed / duration, 0.0, 1.0);
-        _bridge.SetFactors((float)(1.0 - progress), (float)progress);
+        bridge.SetFactors((float)(1.0 - progress), (float)progress);
 
         if (progress >= 1.0)
         {
@@ -226,8 +218,8 @@ internal sealed class CrossfadeOrchestrator : IDisposable
         // which acquire _lock, causing deadlock if held here.
         timer?.Dispose();
 
-        _bridge.PromoteFade();
-        _bridge.SetFactors(1f, 0f);
+        bridge.PromoteFade();
+        bridge.SetFactors(1f, 0f);
 
         FadeCompleted?.Invoke(old!);
     }

@@ -44,8 +44,8 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
     // g_setenv to be visible to GIO/GStreamer.
     [DllImport("libglib-2.0.so.0")]
     private static extern int g_setenv(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string variable,
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string value,
+        [MarshalAs(UnmanagedType.LPWStr)] string variable,
+        [MarshalAs(UnmanagedType.LPWStr)] string value,
         int overwrite);
 
     // When streaming over http(s) (e.g. podcasts), souphttpsrc asks GIO for the default proxy
@@ -131,7 +131,7 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
                 logger.LogWarning(
                     "GStreamer: DYLD_FALLBACK_LIBRARY_PATH is not set in this process — GStreamer's dylibs "
                     + "will not be found and Application.Init() will fail. Launch via the run config that "
-                    + "sets it (or `dotnet run`, which re-execs with it).");
+                    + "sets it (or `dotnet run`, which re-execs with it)");
             }
             else
             {
@@ -170,7 +170,7 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
         if (!anyFound)
         {
             logger.LogWarning(
-                "GStreamer: none of the expected GStreamer environment variables are set.");
+                "GStreamer: none of the expected GStreamer environment variables are set");
         }
 
         var path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;

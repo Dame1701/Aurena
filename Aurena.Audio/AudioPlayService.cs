@@ -38,7 +38,6 @@ internal class AudioPlayService : IAudioPlayService
 
     private volatile int _playingTrackIndex;
     private Queue<int> _shuffleQueue = new();
-    private TrackPlayMode _trackPlayMode;
 
     public AudioPlayService(
         IMemoryMessageBus messageBus,
@@ -86,15 +85,15 @@ internal class AudioPlayService : IAudioPlayService
     // instead of advancing. Re-preloading is a no-op when nothing is playing.
     public TrackPlayMode TrackPlayMode
     {
-        get => _trackPlayMode;
+        get;
         set
         {
-            if (_trackPlayMode == value)
+            if (field == value)
             {
                 return;
             }
 
-            _trackPlayMode = value;
+            field = value;
             _ = PreloadNextAsync();
         }
     }

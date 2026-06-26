@@ -10,15 +10,8 @@ using Aurena.Core.MessageBus;
 
 namespace Aurena.Audio.GStreamer;
 
-internal sealed partial class GStreamerSpectrumProcessor
+internal sealed partial class GStreamerSpectrumProcessor(IMemoryMessageBus messageBus)
 {
-    private readonly IMemoryMessageBus _messageBus;
-
-    public GStreamerSpectrumProcessor(IMemoryMessageBus messageBus)
-    {
-        _messageBus = messageBus;
-    }
-
     public void Process(string structStr)
     {
         try
@@ -43,7 +36,7 @@ internal sealed partial class GStreamerSpectrumProcessor
 
             // Hand the freshly-allocated array straight to the immutable wrapper — no copy, since
             // this method owns it and keeps no reference after publishing.
-            _messageBus.PublishSync(
+            messageBus.PublishSync(
                 new SpectrumLevelChangedEvent(ImmutableCollectionsMarshal.AsImmutableArray(levels)));
         }
         catch
