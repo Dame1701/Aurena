@@ -154,7 +154,7 @@ public sealed class AlbumScanSessionTests : IDisposable
         // Act / Assert — the fault propagates...
         await Assert.ThrowsAsync<InvalidOperationException>(() => AlbumScanSession.BeginAsync(
             scopeFactory, Substitute.For<ITrackScanService>(), _search, _bus, pools,
-            new AlbumCache(pools), NullLogger.Instance, () => { }));
+            new AlbumCache(pools), NullLogger.Instance, [], () => { }));
 
         // ...and the scope was disposed, not leaked.
         scope.Received(1).Dispose();
@@ -179,7 +179,8 @@ public sealed class AlbumScanSessionTests : IDisposable
 
         var scanner = new TrackScanService(_sidecars, _bus, NullLogger<TrackScanService>.Instance);
         return await AlbumScanSession.BeginAsync(
-            scopeFactory, scanner, _search, _bus, pools, new AlbumCache(pools), NullLogger.Instance, () => { });
+            scopeFactory, scanner, _search, _bus, pools, new AlbumCache(pools), NullLogger.Instance,
+            [_pool.Id], () => { });
     }
 
     private async Task<AlbumEntity> SeedOrphanAlbumAsync()
