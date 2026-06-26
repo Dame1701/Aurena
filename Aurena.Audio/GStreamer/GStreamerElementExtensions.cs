@@ -1,5 +1,5 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
 using Gst;
@@ -8,26 +8,15 @@ namespace Aurena.Audio.GStreamer;
 
 internal static class GStreamerElementExtensions
 {
-    public static void TrySet(this Element? element, string property, object value)
-    {
-        if (element == null)
-        {
-            return;
-        }
+    // Create a mandatory pipeline element, failing loudly if its factory isn't in the plugin registry.
+    // Keyed off the factory name so the error message can never drift from the factory actually requested.
+    internal static Element MakeRequired(this string factoryName, string elementName) =>
+        ElementFactory.Make(factoryName, elementName)
+        ?? throw new InvalidOperationException($"Failed to create {factoryName} element");
 
-        try
-        {
-            element[property] = value;
-        }
-        catch
-        {
-            // GStreamer property sets can throw if the pipeline is in a transient state.
-        }
-    }
-
-    public static void TryApplyVolume(this Element? element, double userVolume, bool isMuted)
-    {
-        element.TrySet("volume", isMuted ? 0.0 : userVolume);
-        element.TrySet("mute", isMuted);
-    }
+    // Create an optional pipeline element, returning null (rather than throwing) when its factory isn't in
+    // the registry. The caller degrades gracefully — omitting the element from the chain — so a missing
+    // equalizer or spectrum plugin leaves audio playing. The intent-signalling counterpart to MakeRequired.
+    internal static Element? MakeOptional(this string factoryName, string? elementName) =>
+        ElementFactory.Make(factoryName, elementName);
 }
