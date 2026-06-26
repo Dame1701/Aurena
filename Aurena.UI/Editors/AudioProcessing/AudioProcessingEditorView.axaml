@@ -8,13 +8,36 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.DataContext>
         <editors:AudioProcessingEditorViewModel />
     </Design.DataContext>
-    <StackPanel>
-        <editors:EqualiserSettingsView />
-        <editors:VuMeterSettingsView />
-        <editors:CrossfadeSettingsView />
-    </StackPanel>
+    <UserControl.Resources>
+        <valueConverters:ScrollBarGapConverter x:Key="ScrollBarGapConverter" />
+    </UserControl.Resources>
+
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto"
+        x:Name="Scroller">
+        <!--  Right margin appears (animated) only while the overlay scrollbar is showing, so
+              content stays symmetric when it fits and slides clear of the bar when it doesn't.  -->
+        <StackPanel>
+            <StackPanel.Margin>
+                <MultiBinding Converter="{StaticResource ScrollBarGapConverter}">
+                    <Binding ElementName="Scroller" Path="Extent" />
+                    <Binding ElementName="Scroller" Path="Viewport" />
+                </MultiBinding>
+            </StackPanel.Margin>
+            <StackPanel.Transitions>
+                <Transitions>
+                    <ThicknessTransition Duration="0:0:0.25" Easing="CubicEaseOut" Property="Margin" />
+                </Transitions>
+            </StackPanel.Transitions>
+            <editors:EqualiserSettingsView />
+            <editors:VuMeterSettingsView />
+            <editors:CrossfadeSettingsView />
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>
