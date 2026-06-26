@@ -6,6 +6,7 @@ using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
+using Aurena.Core.Remote;
 using Aurena.Infrastructure.Data;
 using Aurena.Remote;
 using Aurena.Remote.Sse;
@@ -46,7 +47,16 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
 
     public void MapEndpoints(WebApplication app, IServiceProvider parentServices)
     {
-        app.MapGet("/api/jukebox/available", () => Results.Ok(new { available = true }));
+        // The search-result types whose tracks can be queued, gathered from every provider that opts in
+        // via IJukeboxTrackSource. Handed to the web client so it scopes the add-a-track search to
+        // queueable tracks only, with no hard-coded knowledge of which plugins supply them.
+        var trackTypes = parentServices.GetServices<IRemoteSearchProvider>()
+            .OfType<IJukeboxTrackSource>()
+            .SelectMany(source => source.JukeboxTrackTypes)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        app.MapGet("/api/jukebox/available", () => Results.Ok(new { available = true, trackTypes }));
 
         app.MapPost("/api/jukebox/auth",
             async (AuthRequest body, IJukeboxRepository repo, IUnitOfWork<JukeboxContext> unitOfWork) =>

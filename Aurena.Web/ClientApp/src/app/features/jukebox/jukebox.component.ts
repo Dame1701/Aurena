@@ -68,7 +68,10 @@ export class JukeboxComponent implements OnInit {
       distinctUntilChanged()
     ).subscribe(q => {
       if (q && q.length >= 2) {
-        this.search.search(q, ['track']);
+        // Scope to the queueable track types the server advertised (album tracks, retro tracks, …); fall
+        // back to album tracks if the server didn't report any, preserving the original behaviour.
+        const types = this.jukebox.trackTypes();
+        this.search.search(q, types.length > 0 ? types : ['track']);
       } else {
         this.search.clear();
       }
