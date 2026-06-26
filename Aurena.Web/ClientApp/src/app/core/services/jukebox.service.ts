@@ -8,6 +8,9 @@ import {SseService} from './sse.service';
 @Injectable({providedIn: 'root'})
 export class JukeboxService {
   readonly available = signal(false);
+  // The search-result types the server reports as queueable (e.g. album tracks, retro tracks). Drives
+  // the add-a-track search so it stays scoped to queueable tracks without the client naming the plugins.
+  readonly trackTypes = signal<string[]>([]);
   readonly state = signal<JukeboxState | null>(null);
   readonly userStatus = signal<JukeboxUserStatus | null>(null);
 
@@ -124,9 +127,10 @@ export class JukeboxService {
   }
 
   private checkAvailability(): void {
-    this.http.get(`${this.baseUrl}/api/jukebox/available`).subscribe({
-      next: () => {
+    this.http.get<{ available: boolean; trackTypes?: string[] }>(`${this.baseUrl}/api/jukebox/available`).subscribe({
+      next: res => {
         this.available.set(true);
+        this.trackTypes.set(res.trackTypes ?? []);
         this.loadState();
       },
       error: () => this.available.set(false)

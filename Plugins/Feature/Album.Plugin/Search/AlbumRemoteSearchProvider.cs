@@ -12,9 +12,11 @@ using Models = Album.Plugin.Data.Models;
 namespace Album.Plugin.Search;
 
 internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IServiceScopeFactory scopeFactory)
-    : IRemoteSearchProvider
+    : IRemoteSearchProvider, IJukeboxTrackSource
 {
     public string ProviderName => "Albums";
+
+    public IReadOnlyCollection<string> JukeboxTrackTypes => ["track"];
 
     public async Task<IEnumerable<RemoteSearchResult>> SearchAsync(string query, CancellationToken ct = default)
     {
