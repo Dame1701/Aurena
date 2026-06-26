@@ -382,17 +382,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         {
             var samples = output.Length / (_channelCount * 2);
             PcmMix.ApplySoftwareVolume(output, volume, muted);
-            using var buffer = new Buffer(output);
-            buffer.Pts = SamplesToNs(Interlocked.Read(ref _samplesWritten));
-            buffer.Duration = SamplesToNs(samples);
-            if (isDiscont)
-            {
-                buffer.SetFlags(BufferFlags.Discont);
-            }
-
-            Interlocked.Add(ref _samplesWritten, samples);
-            var flow = _appSrc.PushBuffer(buffer);
-            WarnOnFlow(flow);
+            WarnOnFlow(StampAndPush(output, samples, isDiscont));
         }
         else if (!primaryEnded)
         {
@@ -418,16 +408,24 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     {
         var silenceSamples = _sampleRate / 50;
         var silenceBytes = silenceSamples * _channelCount * 2;
-        using var silence = new Buffer(new byte[silenceBytes]);
-        silence.Pts = SamplesToNs(Interlocked.Read(ref _samplesWritten));
-        silence.Duration = SamplesToNs(silenceSamples);
+        return StampAndPush(new byte[silenceBytes], silenceSamples, isDiscont);
+    }
+
+    // Wrap a PCM block in a buffer stamped with the running PTS, advance the sample counter, and push it to
+    // appsrc. The Pts read and the Add must bracket every push from both the data and silence paths so the
+    // timeline never skips or repeats — keeping that in one place is the point of this method.
+    private FlowReturn StampAndPush(byte[] data, int samples, bool isDiscont)
+    {
+        using var buffer = new Buffer(data);
+        buffer.Pts = SamplesToNs(Interlocked.Read(ref _samplesWritten));
+        buffer.Duration = SamplesToNs(samples);
         if (isDiscont)
         {
-            silence.SetFlags(BufferFlags.Discont);
+            buffer.SetFlags(BufferFlags.Discont);
         }
 
-        Interlocked.Add(ref _samplesWritten, silenceSamples);
-        return _appSrc.PushBuffer(silence);
+        Interlocked.Add(ref _samplesWritten, samples);
+        return _appSrc.PushBuffer(buffer);
     }
 
     private ulong SamplesToNs(long samples)
