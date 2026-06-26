@@ -14,6 +14,11 @@ namespace RetroFormats.Plugin.Search;
 // AlbumRemoteSearchProvider: the singleton search index resolves hits to ids, then a short-lived scope
 // turns those ids back into displayable summaries/tracks. Emits two result types — "retrocollection"
 // and "retrotrack" — which the web client filters and icons separately.
+//
+// Collection ids cross the remote boundary as bare guids (the remote handlers and ITrackStore both deal
+// in Guid, via Guid.TryParse), so a RetroCollectionId must be unwrapped — its prefixed ToString() would
+// fail Guid.TryParse and the play/browse call would 404. Track ids stay in their prefixed TrackId form:
+// the play handler round-trips them through TrackId.Parse and matches RetroTrack.Id.
 internal sealed class RetroRemoteSearchProvider(
     RetroSearchService searchService, IServiceScopeFactory scopeFactory) : IRemoteSearchProvider
 {
@@ -43,7 +48,7 @@ internal sealed class RetroRemoteSearchProvider(
             }
 
             results.Add(new RemoteSearchResult(
-                summary.Id.ToString(),
+                ((Guid)summary.Id).ToString(),
                 "retrocollection",
                 RetroCollectionNaming.DisplayName(summary.CustomName, summary.Name),
                 summary.CustomArtist,
@@ -73,7 +78,7 @@ internal sealed class RetroRemoteSearchProvider(
                 track.CustomName is { Length: > 0 } ? track.CustomName : track.DisplayFileName,
                 summary?.CustomArtist,
                 summary is null ? null : RetroCollectionNaming.DisplayName(summary.CustomName, summary.Name),
-                collectionId.ToString()));
+                ((Guid)collectionId).ToString()));
         }
 
         return results;
