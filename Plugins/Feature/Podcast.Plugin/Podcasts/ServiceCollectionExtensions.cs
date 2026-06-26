@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.Remote;
 using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Podcast.Plugin.Artwork;
@@ -13,6 +14,7 @@ internal static class ServiceCollectionExtensions
     public static IServiceCollection AddPodcastServices(this IServiceCollection services)
     {
         return services
+            .AddSingleton<IRemoteSearchProvider, PodcastRemoteSearchProvider>()
             // Per-feed view model: artwork cache from DI, runtime feed + callbacks from the grid VM.
             .AddSingleton<PodcastFeedViewModelFactory>(sp =>
             {

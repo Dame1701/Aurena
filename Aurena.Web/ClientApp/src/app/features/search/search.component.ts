@@ -6,6 +6,7 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {debounceTime, distinctUntilChanged} from 'rxjs';
 import {ConnectionBannerComponent} from '../../shared/connection-banner/connection-banner.component';
 import {PlaybackService} from '../../core/services/playback.service';
@@ -13,7 +14,18 @@ import {SearchService} from '../../core/services/search.service';
 import {SearchResultItemComponent} from './search-result-item/search-result-item.component';
 import {RemoteSearchResult} from '../../core/models/models';
 
-type FilterType = 'all' | 'album' | 'track' | 'playlist';
+type FilterType =
+  'all' | 'album' | 'track' | 'playlist' | 'retrocollection' | 'retrotrack' | 'podcast';
+
+// Icon-only filter chips. A bare icon is a collection; the same icon paired with a music note (note:
+// true) is that collection's track-level variant — album↔track and retro↔retro-track read as
+// parent-vs-children. label doubles as tooltip and aria-label.
+interface SearchFilter {
+  value: FilterType;
+  icon: string;
+  note?: boolean;
+  label: string;
+}
 
 @Component({
   selector: 'app-search',
@@ -25,6 +37,7 @@ type FilterType = 'all' | 'album' | 'track' | 'playlist';
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    MatTooltipModule,
     ConnectionBannerComponent,
     SearchResultItemComponent
   ],
@@ -33,11 +46,14 @@ type FilterType = 'all' | 'album' | 'track' | 'playlist';
   styleUrl: './search.component.css'
 })
 export class SearchComponent {
-  readonly filters: { label: string; value: FilterType }[] = [
-    {label: 'All', value: 'all'},
-    {label: 'Albums', value: 'album'},
-    {label: 'Tracks', value: 'track'},
-    {label: 'Playlists', value: 'playlist'}
+  readonly filters: SearchFilter[] = [
+    {value: 'all', icon: 'apps', label: 'All'},
+    {value: 'album', icon: 'album', label: 'Albums'},
+    {value: 'track', icon: 'album', note: true, label: 'Album tracks'},
+    {value: 'playlist', icon: 'queue_music', label: 'Playlists'},
+    {value: 'retrocollection', icon: 'memory', label: 'Retro collections'},
+    {value: 'retrotrack', icon: 'memory', note: true, label: 'Retro tracks'},
+    {value: 'podcast', icon: 'podcasts', label: 'Podcasts'}
   ];
   protected searchService = inject(SearchService);
   protected queryControl = new FormControl('');
@@ -64,7 +80,9 @@ export class SearchComponent {
   }
 
   onResultSelected(result: RemoteSearchResult): void {
-    if (result.type === 'track' && result.collectionId) {
+    // Only track-level results (album track, retro track) carry a collectionId; everything else is a
+    // collection played by its own id.
+    if (result.collectionId) {
       this.playback.playTrack(result.collectionId, result.id);
     } else {
       this.playback.playCollection(result.id);
@@ -73,8 +91,7 @@ export class SearchComponent {
   }
 
   onResultBrowsed(result: RemoteSearchResult): void {
-    const id = result.type === 'track' ? result.collectionId : result.id;
-    if (id) this.playback.browseCollection(id);
+    this.playback.browseCollection(result.collectionId ?? result.id);
   }
 
   private doSearch(query: string): void {
