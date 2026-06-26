@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Aurena.Core;
-using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Scan;

@@ -19,8 +19,6 @@ internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
 
     public RetroTrack Track { get; } = track;
 
-    public TrackId TrackId => Track.Id;
-
     public bool IsEditMode
     {
         get => _isEditMode;
@@ -41,14 +39,6 @@ internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = track.Rating;
 
-    // True only for the row that is the currently-playing track while playback is active and this
-    // is the playing collection. Drives the breathing row-highlight animation in the view.
-    public bool IsBreathing
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public int DisplayTrackNumber => Track.SubsongIndex + 1;
 
     public string DisplayName => Track.CustomName ?? SubsongSuffix.Replace(Track.Name, "");
@@ -58,6 +48,16 @@ internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = track.CustomName ?? track.Name;
+
+    public TrackId TrackId => Track.Id;
+
+    // True only for the row that is the currently-playing track while playback is active and this
+    // is the playing collection. Drives the breathing row-highlight animation in the view.
+    public bool IsBreathing
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     public void RaiseDisplayNameChanged()
     {

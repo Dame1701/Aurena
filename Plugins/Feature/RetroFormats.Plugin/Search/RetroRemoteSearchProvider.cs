@@ -25,9 +25,9 @@ internal sealed class RetroRemoteSearchProvider(
     RetroFormatsSettings settings,
     IServiceScopeFactory scopeFactory) : IRemoteSearchProvider, IJukeboxTrackSource
 {
-    public string ProviderName => "Retro";
 
     public IReadOnlyCollection<string> JukeboxTrackTypes => ["retrotrack"];
+    public string ProviderName => "Retro";
 
     public async Task<IEnumerable<RemoteSearchResult>> SearchAsync(string query, CancellationToken ct = default)
     {
