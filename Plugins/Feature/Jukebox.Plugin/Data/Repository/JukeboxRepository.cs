@@ -77,7 +77,7 @@ internal sealed class JukeboxRepository(JukeboxContext context) : IJukeboxReposi
     private static JukeboxEntry ToEntry(JukeboxQueueEntry e)
         => new(
             e.Id, e.UserId, e.Username, e.CollectionId, e.TrackIndex,
-            e.TrackTitle, e.Artist, e.CollectionName, e.DurationSeconds, e.AddedAt);
+            e.TrackTitle, e.Artist, e.CollectionName, e.ArtworkPath, e.DurationSeconds, e.AddedAt);
 
     private static JukeboxQueueEntry ToRow(JukeboxEntry e, int position)
         => new()
@@ -90,6 +90,7 @@ internal sealed class JukeboxRepository(JukeboxContext context) : IJukeboxReposi
             TrackTitle = e.TrackTitle,
             Artist = e.Artist,
             CollectionName = e.CollectionName,
+            ArtworkPath = e.ArtworkPath,
             DurationSeconds = e.DurationSeconds,
             AddedAt = e.AddedAt,
             Position = position

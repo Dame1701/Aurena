@@ -353,13 +353,6 @@
   background: var(--surface-2);
 }
 
-.np-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
 .np-main {
   flex: 1;
   min-width: 0;
@@ -528,10 +521,8 @@
   background: var(--surface-2);
 }
 
-.add-row .thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.add-row .thumb app-track-art {
+  font-size: 22px;
 }
 
 .a-main {

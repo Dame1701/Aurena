@@ -20,7 +20,7 @@ namespace Jukebox.Plugin.CompiledModels
                 "Jukebox.Plugin.Data.Models.JukeboxQueueEntry",
                 typeof(JukeboxQueueEntry),
                 baseEntityType,
-                propertyCount: 11,
+                propertyCount: 12,
                 unnamedIndexCount: 1,
                 keyCount: 1);
 
@@ -46,6 +46,13 @@ namespace Jukebox.Plugin.CompiledModels
                 typeof(string),
                 propertyInfo: typeof(JukeboxQueueEntry).GetProperty("Artist", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(JukeboxQueueEntry).GetField("<Artist>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var artworkPath = runtimeEntityType.AddProperty(
+                "ArtworkPath",
+                typeof(string),
+                propertyInfo: typeof(JukeboxQueueEntry).GetProperty("ArtworkPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(JukeboxQueueEntry).GetField("<ArtworkPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
 
             var collectionId = runtimeEntityType.AddProperty(

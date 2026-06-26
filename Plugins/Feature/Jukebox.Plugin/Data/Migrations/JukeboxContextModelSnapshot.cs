@@ -29,6 +29,9 @@ namespace Jukebox.Plugin.Data.Migrations
                     b.Property<string>("Artist")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ArtworkPath")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("CollectionId")
                         .HasColumnType("TEXT");
 

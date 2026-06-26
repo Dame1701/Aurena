@@ -81,7 +81,7 @@ public sealed class JukeboxFairnessPolicyTests
             .Select(userId => new JukeboxEntry(
                 Guid.NewGuid(), userId, $"{userId}-name",
                 Guid.NewGuid(), 0,
-                $"{userId}-track", null, null, null,
+                $"{userId}-track", null, null, null, null,
                 DateTime.UtcNow))
             .ToList();
     }

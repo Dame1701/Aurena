@@ -95,7 +95,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
     public async Task<AddTrackResult> AddTrackAsync(
         string userId, string username,
         Guid collectionId, int trackIndex,
-        string trackTitle, string? artist, string? collectionName, double? durationSeconds)
+        string trackTitle, string? artist, string? collectionName, string? artworkPath, double? durationSeconds)
     {
         // Hydrate the collection's tracks up front (outside the lock) so the synchronous play paths
         // can resolve the queued track even though the resident store holds only a summary.
@@ -134,7 +134,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
             addedEntry = new JukeboxEntry(
                 Guid.NewGuid(), userId, username,
                 collectionId, trackIndex,
-                trackTitle, artist, collectionName, durationSeconds,
+                trackTitle, artist, collectionName, artworkPath, durationSeconds,
                 DateTime.UtcNow);
 
             _queue.Insert(pos, addedEntry);
