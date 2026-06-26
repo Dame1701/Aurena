@@ -1,10 +1,10 @@
 <Window
     Background="{DynamicResource AurenaWindowBackgroundBrush}"
-    Height="900"
+    Height="768"
     Icon="/Assets/aurena.ico"
     Title="Aurena"
     TransparencyLevelHint="Transparent"
-    Width="1440"
+    Width="1280"
     WindowStartupLocation="CenterScreen"
     d:DesignHeight="450"
     d:DesignWidth="800"
