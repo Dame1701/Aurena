@@ -3,19 +3,23 @@
 // --------------------------------------------------------------
 
 using System.Text.RegularExpressions;
+using Aurena.Core.TypedIds;
+using Aurena.UI.TrackList;
 using Avalonia;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
 
 namespace RetroFormats.Plugin.Library;
 
-internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
+internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject, ITrackRowViewModel
 {
     private static readonly Regex SubsongSuffix = new(@" \(\d+\)$", RegexOptions.Compiled);
 
     private bool _isEditMode;
 
     public RetroTrack Track { get; } = track;
+
+    public TrackId TrackId => Track.Id;
 
     public bool IsEditMode
     {

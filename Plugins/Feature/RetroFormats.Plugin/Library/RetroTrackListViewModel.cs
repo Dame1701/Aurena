@@ -6,7 +6,6 @@ using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
@@ -16,6 +15,7 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
+using Aurena.UI.TrackList;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -36,7 +36,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly CompositeDisposable _trackSubscriptions = new();
-    private readonly Subject<int> _scrollToListIndex = new();
+    private readonly PlayingRowPresenter _playingRow;
     private RetroCollection? _collection;
     private bool _isEditMode;
     private List<RetroTrack>? _orderedTracks;
@@ -57,6 +57,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
         _dispatcher = dispatcher;
+        _playingRow = new PlayingRowPresenter(audioPlayService);
 
         messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
 
@@ -67,9 +68,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         // on the UI thread, so the dispatcher, not the bus queue, is what guards this VM's state.
         messageBus.SubscribeAsync<RetroSettingsChangedEvent>(_ => ReloadOpenCollectionForFilterAsync());
 
-        messageBus.Subscribe<TrackChangedEvent>(_ => _dispatcher.Post(OnPlayingTrackChanged));
+        messageBus.Subscribe<TrackChangedEvent>(_ => _dispatcher.Post(() =>
+            _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedItemIndex = -1)));
 
-        messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ => _dispatcher.Post(UpdatePlayingHighlight));
+        messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ =>
+            _dispatcher.Post(() => _playingRow.RefreshGlow(Items, OpenCollectionId)));
 
         messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
 
@@ -142,9 +145,10 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = -1;
 
-    // Emits the Items-list index the view should scroll into view when playback advances to a new row.
-    // A track change clears the selection, so the selection binding can't carry the scroll — this does.
-    public IObservable<int> ScrollToListIndex => _scrollToListIndex;
+    // The view subscribes to scroll the playing (or focused) row into view; the presenter raises it.
+    public IObservable<int> ScrollToItemIndex => _playingRow.ScrollToItemIndex;
+
+    private Guid? OpenCollectionId => _collection is { } c ? (Guid)c.Id : null;
 
     public ReactiveCommand<Unit, Unit> BackCommand { get; }
     public ReactiveCommand<Unit, Unit> EditCommand { get; }
@@ -163,26 +167,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         }
 
         // Re-opening the collection already shown (e.g. transport "back to playing"): the items are
-        // unchanged and SelectedItemIndex is already kept current by TrackChanged, so don't reload —
-        // just re-assert the selection so the ListBox reflects the playing track.
+        // unchanged, so don't reload — just re-resolve the selection/scroll (focus a searched row, else
+        // bring the playing row into view).
         if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
         {
-            // Already open: a search "go to subsong" still focuses the requested row. Otherwise re-sync
-            // the ListBox to a surviving manual selection, or — if a track change has since cleared it —
-            // just bring the playing row back into view.
-            if (focusTrackId is not null)
-            {
-                ReassertSelection(focusTrackId);
-            }
-            else if (SelectedItemIndex >= 0)
-            {
-                this.RaisePropertyChanged(nameof(SelectedItemIndex));
-            }
-            else
-            {
-                ScrollPlayingTrackIntoView();
-            }
-
+            ReassertSelection(focusTrackId);
             return;
         }
 
@@ -432,84 +421,24 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         }
     }
 
-    // Selects the focused subsong (search "go to subsong") or, by default, the playing track.
+    // Resolves what the list shows after a (re-)open: a search "go to subsong" selects the requested row
+    // and scrolls to it; otherwise the selection is cleared and the playing row — marked by the breathing
+    // glow, matched by identity — is brought into view. The selection never stands in for the playing
+    // track, so a positional map across the re-grouped/filtered rows can't highlight the wrong one.
     private void ReassertSelection(TrackId? focusTrackId)
     {
-        if (focusTrackId is { } focusId && _orderedTracks is not null)
+        if (focusTrackId is { } focusId && _orderedTracks is not null
+            && _orderedTracks.FindIndex(t => t.Id == focusId) is var trackIndex && trackIndex >= 0)
         {
-            var trackIndex = _orderedTracks.FindIndex(t => t.Id == focusId);
-            if (trackIndex >= 0)
-            {
-                SelectedItemIndex = TrackIndexToListIndex(trackIndex);
-                return;
-            }
-        }
-
-        // No focus target: select the playing subsong only when this collection is the one playing.
-        // Matched by track identity (not by the audio service's positional index) — the displayed rows
-        // are grouped/ordered differently from the playing snapshot, and a live filter change can shift
-        // every index, so a positional map would highlight the wrong row. Opening any other collection,
-        // or a playing track that isn't in the (filtered) list, clears the selection.
-        SelectedItemIndex = PlayingTrackIdInOpenCollection() is { } playingId && _orderedTracks is not null
-            ? TrackIndexToListIndex(_orderedTracks.FindIndex(t => t.Id == playingId))
-            : -1;
-        UpdatePlayingHighlight();
-    }
-
-    // The currently-playing subsong's id when this open collection is the one playing; null otherwise.
-    private TrackId? PlayingTrackIdInOpenCollection()
-        => _collection is { } open
-           && _audioPlayService.PlayingTrackCollection is { } playing
-           && playing.CollectionId == (Guid)open.Id
-            ? _audioPlayService.GetTrackFromIndex(_audioPlayService.PlayingTrackIndex)?.Id
-            : null;
-
-    // A transport track change (next/previous, or auto-advance). The playing row is shown by the
-    // breathing glow alone, so a manual selection must not follow playback: clear it (the highlighted
-    // row simply disappears) and scroll the new playing row into view instead — but only while this
-    // open collection is the one playing, so a skip in some other collection leaves our selection be.
-    private void OnPlayingTrackChanged()
-    {
-        UpdatePlayingHighlight();
-
-        // Only react when our open collection is the one playing — a skip elsewhere leaves us alone.
-        if (PlayingTrackIdInOpenCollection() is null)
-        {
+            var listIndex = TrackIndexToListIndex(trackIndex);
+            SelectedItemIndex = listIndex;
+            _playingRow.RefreshGlow(Items, OpenCollectionId);
+            _playingRow.ScrollTo(listIndex);
             return;
         }
 
         SelectedItemIndex = -1;
-        ScrollPlayingTrackIntoView();
-    }
-
-    // Scrolls the breathing (currently-playing) row into view, but only while this open collection is
-    // the one playing. Used both as playback advances and when the collection is re-opened (e.g. the
-    // transport's "back to playing"), where the cleared selection can no longer carry the scroll.
-    private void ScrollPlayingTrackIntoView()
-    {
-        if (PlayingTrackIdInOpenCollection() is { } playingId && _orderedTracks is not null)
-        {
-            var listIndex = TrackIndexToListIndex(_orderedTracks.FindIndex(t => t.Id == playingId));
-            if (listIndex >= 0)
-            {
-                _scrollToListIndex.OnNext(listIndex);
-            }
-        }
-    }
-
-    // Marks the single playing row as breathing — but only while playback is active and the open
-    // collection is the one being played. Any other state clears every row, so the animation stops
-    // on pause and never runs on a collection that isn't playing.
-    private void UpdatePlayingHighlight()
-    {
-        var playingId = _audioPlayService.State == PlayerState.Playing
-            ? PlayingTrackIdInOpenCollection()
-            : null;
-
-        foreach (var item in Items.OfType<RetroTrackItemViewModel>())
-        {
-            item.IsBreathing = playingId is { } id && item.Track.Id == id;
-        }
+        _playingRow.ScrollToPlaying(Items, OpenCollectionId);
     }
 
     // Live re-sync when the already-open collection is re-broadcast (e.g. the playing track moved).
@@ -525,8 +454,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         {
             if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
             {
-                this.RaisePropertyChanged(nameof(SelectedItemIndex));
-                UpdatePlayingHighlight();
+                _playingRow.RefreshGlow(Items, OpenCollectionId);
             }
         });
     }

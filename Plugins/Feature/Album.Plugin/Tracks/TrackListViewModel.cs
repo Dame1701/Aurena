@@ -16,6 +16,7 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Aurena.UI.TrackList;
 using Avalonia.Threading;
 using DynamicData;
 using Microsoft.Extensions.Logging;
@@ -27,7 +28,6 @@ namespace Album.Plugin.Tracks;
 internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAlbumEditorHost
 {
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumViewModelFactory;
-    private readonly IAudioPlayService _audioPlayService;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<TrackListViewModel> _logger;
@@ -38,6 +38,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     private readonly ISidecarService _sidecarService;
     private readonly ITrackStore _trackStore;
     private readonly CompositeDisposable _trackSubscriptions = new();
+    private readonly PlayingRowPresenter _playingRow;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
 
     // Items list for UI binding — may include DiscGroupHeaderViewModel entries when multi-disc.
@@ -66,7 +67,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
         _mediaPoolService = mediaPoolService;
         _sidecarService = sidecarService;
         _trackStore = trackStore;
-        _audioPlayService = audioPlayService;
+        _playingRow = new PlayingRowPresenter(audioPlayService);
 
         Editor = editorFactory(this);
         _reorder = new TrackReorderController(Tracks, GetEffectiveDiscNumber);
@@ -181,6 +182,11 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     public bool ShowEditButton => CanEdit && !Editor.IsActive;
 
     public IReadOnlyList<object> Items => _items;
+
+    // The view subscribes to scroll the playing (or focused) row into view; the presenter raises it.
+    public IObservable<int> ScrollToItemIndex => _playingRow.ScrollToItemIndex;
+
+    private Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
 
     public TrackCollection? SelectedTrackCollection { get; private set; }
 
@@ -384,37 +390,36 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             RebuildItems();
             UpdateCurrentAlbumViewModel();
             ReassertSelection(focusTrackId);
-            UpdatePlayingHighlight();
             TracksOpacity = 1;
         });
     }
 
-    // Selects the focused track (search "go to track") or the playing track. Resets the backing
-    // field first so the setter always fires even when the index is unchanged, and defers to
-    // Background so the ListBox has realized the new items.
+    // Resolves what the list shows after a (re-)open: a search "go to track" selects the requested row
+    // and scrolls to it; otherwise the selection is cleared and the playing row — marked by the breathing
+    // glow — is brought into view. Resets the backing field first so the setter always fires even when
+    // the index is unchanged, and defers to Background so the ListBox has realized the new items.
     private void ReassertSelection(TrackId? focusTrackId)
     {
-        int trackIndex;
-        if (focusTrackId.HasValue)
-        {
-            trackIndex = Tracks
-                .Select((vm, i) => (vm, i))
-                .FirstOrDefault(x => x.vm.Track.Id == focusTrackId.Value).i;
-        }
-        else
-        {
-            // No focus target: select the playing track only when this album is the one playing.
-            // Opening any other album clears the selection rather than highlighting the row that
-            // merely shares the playing index.
-            var isPlayingAlbum =
-                _audioPlayService.PlayingTrackCollection?.CollectionId == SelectedTrackCollection?.CollectionId;
-            trackIndex = isPlayingAlbum ? _audioPlayService.PlayingTrackIndex : -1;
-        }
+        var trackIndex = focusTrackId is { } id
+            ? Tracks.Select((vm, i) => (vm, i)).FirstOrDefault(x => x.vm.Track.Id == id, (null!, -1)).i
+            : -1;
 
-        // Reset to a sentinel that never equals the target so the setter always fires — even when
-        // clearing the selection (-1).
         _selectedTrackIndex = int.MinValue;
-        _dispatcher.Post(() => SelectedTrackIndex = trackIndex, DispatcherPriority.Background);
+        _dispatcher.Post(
+            () =>
+            {
+                SelectedTrackIndex = trackIndex;
+                if (trackIndex >= 0)
+                {
+                    _playingRow.RefreshGlow(Items, OpenCollectionId);
+                    _playingRow.ScrollTo(TrackItemsBuilder.TrackIndexToItemIndex(Items, trackIndex));
+                }
+                else
+                {
+                    _playingRow.ScrollToPlaying(Items, OpenCollectionId);
+                }
+            },
+            DispatcherPriority.Background);
     }
 
     // Live reload of the collection already open when a HYDRATED copy is broadcast with a changed
@@ -450,13 +455,14 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             Tracks.Clear();
             Tracks.AddRange(album.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
-            // Restore selection after the ListBox has processed the new items.
-            _selectedTrackIndex = -1;
+            // Clear the selection and bring the playing row (marked by the glow) into view, after the
+            // ListBox has processed the new items.
+            _selectedTrackIndex = int.MinValue;
             _dispatcher.Post(
                 () =>
                 {
-                    SelectedTrackIndex = _audioPlayService.PlayingTrackIndex;
-                    UpdatePlayingHighlight();
+                    SelectedTrackIndex = -1;
+                    _playingRow.ScrollToPlaying(Items, OpenCollectionId);
                 },
                 DispatcherPriority.Background);
         });
@@ -510,33 +516,13 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
 
     private void TrackChanged(TrackChangedEvent e)
     {
-        // Delivered off the UI thread; UpdatePlayingHighlight reads the Tracks collection, so marshal
-        // it onto the dispatcher to avoid racing a concurrent rebuild.
-        _dispatcher.Post(() =>
-        {
-            SelectedTrackIndex = e.TrackIndex;
-            UpdatePlayingHighlight();
-        });
+        // Delivered off the UI thread; the presenter reads Items, so marshal it onto the dispatcher to
+        // avoid racing a concurrent rebuild. A skip clears the selection — the glow marks the playing row.
+        _dispatcher.Post(() => _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedTrackIndex = -1));
     }
 
     private void OnPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
-        _dispatcher.Post(UpdatePlayingHighlight);
-    }
-
-    // Marks the single playing row as breathing — but only while playback is active and the open
-    // collection is the one being played. Any other state clears every row, so the animation stops
-    // on pause and never runs on a collection that isn't playing.
-    private void UpdatePlayingHighlight()
-    {
-        var breathing = _audioPlayService.State == PlayerState.Playing
-                        && _audioPlayService.PlayingTrackCollection is { } playing
-                        && playing.CollectionId == SelectedTrackCollection?.CollectionId;
-        var playingIndex = _audioPlayService.PlayingTrackIndex;
-
-        for (var i = 0; i < Tracks.Count; i++)
-        {
-            Tracks[i].IsBreathing = breathing && i == playingIndex;
-        }
+        _dispatcher.Post(() => _playingRow.RefreshGlow(Items, OpenCollectionId));
     }
 }
