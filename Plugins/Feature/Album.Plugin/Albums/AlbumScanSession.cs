@@ -128,13 +128,17 @@ internal sealed class AlbumScanSession : IMediaScanSession
         IMediaPoolService mediaPoolService,
         AlbumCache cache,
         ILogger logger,
+        IReadOnlyCollection<MediaPoolId> scannedPoolIds,
         Action onCompleted)
     {
         var scope = ScanScope<AlbumContext>.Open(scopeFactory);
         try
         {
             var repository = scope.Services.GetRequiredService<IAlbumRepository>();
+            // Only the pools this run actually walks are in scope for pruning — a pool the caller didn't
+            // select is left untouched rather than reconciled against disk on a partial scan.
             var pools = (await mediaPoolService.GetAllAsync())
+                .Where(p => scannedPoolIds.Contains(p.Id))
                 .Where(p => Directory.Exists(p.RootPath))
                 .ToList();
 

@@ -291,7 +291,7 @@ public sealed class ScanHubViewModelTests
             consumer.Icon.Returns(PackIconPhosphorIconsKind.File);
             consumer.Mode.Returns(ScanMode.ByDirectory);
             consumer.FileExtensions.Returns(new HashSet<string>());
-            consumer.BeginScanAsync(Arg.Any<CancellationToken>())
+            consumer.BeginScanAsync(Arg.Any<IReadOnlyCollection<MediaPoolId>>(), Arg.Any<CancellationToken>())
                 .Returns(NoOpMediaScanSession.Instance);
             return consumer;
         }

@@ -128,7 +128,8 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
 
     public IReadOnlySet<string> FileExtensions => FileTypes.MusicExtensions;
 
-    public async Task<IMediaScanSession> BeginScanAsync(CancellationToken ct)
+    public async Task<IMediaScanSession> BeginScanAsync(
+        IReadOnlyCollection<MediaPoolId> scannedPoolIds, CancellationToken ct)
     {
         bool skip;
         lock (_scanLock)
@@ -151,7 +152,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         {
             return await AlbumScanSession.BeginAsync(
                 _serviceScopeFactory, _scanner, _searchService, _messageBus, _mediaPoolService, _cache, _logger,
-                () => State = ScannerState.Idle);
+                scannedPoolIds, () => State = ScannerState.Idle);
         }
         catch
         {

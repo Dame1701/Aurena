@@ -88,7 +88,8 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
 
     public IReadOnlySet<string> FileExtensions => _scanService.Extensions;
 
-    public async Task<IMediaScanSession> BeginScanAsync(CancellationToken ct)
+    public async Task<IMediaScanSession> BeginScanAsync(
+        IReadOnlyCollection<MediaPoolId> scannedPoolIds, CancellationToken ct)
     {
         bool skip;
         lock (_scanLock)
@@ -111,6 +112,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
             // The session owns the scan scope for the whole run; the coordinator disposes it in a
             // finally, which clears the scanning flag (onDisposed) even if the scan never completes.
             return await _scanService.BeginScanAsync(
+                scannedPoolIds,
                 BuildIndexAsync,
                 () =>
                 {

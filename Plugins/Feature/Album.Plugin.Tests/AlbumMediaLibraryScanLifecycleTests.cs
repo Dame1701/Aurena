@@ -60,7 +60,7 @@ public sealed class AlbumMediaLibraryScanLifecycleTests
         await entered.Task;
 
         // Act — a scan starting mid-rebuild must opt out rather than corrupt the index the rebuild owns.
-        var session = await library.BeginScanAsync(CancellationToken.None);
+        var session = await library.BeginScanAsync([], CancellationToken.None);
 
         // Assert — it got the no-op session and never claimed the scanner (state stays Idle).
         Assert.Same(NoOpMediaScanSession.Instance, session);
@@ -96,7 +96,7 @@ public sealed class AlbumMediaLibraryScanLifecycleTests
         var library = NewLibrary();
 
         // Act / Assert — the fault surfaces...
-        await Assert.ThrowsAsync<InvalidOperationException>(() => library.BeginScanAsync(CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => library.BeginScanAsync([], CancellationToken.None));
 
         // ...and the library unwound the state it set, so it isn't stuck reporting a scan that never ran.
         Assert.Equal(ScannerState.Idle, library.State);
