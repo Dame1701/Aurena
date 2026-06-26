@@ -35,7 +35,7 @@ public sealed class JukeboxFairnessTests
         => service.AddTrackAsync(
             userId, $"{userId}-name",
             Guid.NewGuid(), 0,
-            $"{userId}-track", null, null, null);
+            $"{userId}-track", null, null, null, null);
 
     private static List<string> QueueUsers(JukeboxService service)
     {

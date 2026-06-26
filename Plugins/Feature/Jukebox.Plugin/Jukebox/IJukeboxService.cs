@@ -10,7 +10,7 @@ internal interface IJukeboxService
     Task<AddTrackResult> AddTrackAsync(
         string userId, string username,
         Guid collectionId, int trackIndex,
-        string trackTitle, string? artist, string? collectionName, double? durationSeconds);
+        string trackTitle, string? artist, string? collectionName, string? artworkPath, double? durationSeconds);
 
     bool RemoveEntry(Guid entryId, string userId);
 

@@ -150,6 +150,7 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
                 collection.CollectionId, trackIndex,
                 track.Name ?? string.Empty, (collection as IAttributedCollection)?.Artist ?? string.Empty,
                 collection.Name,
+                (collection as IArtworkCollection)?.ArtworkPath,
                 track.Duration.TotalSeconds);
 
             if (!result.Success)

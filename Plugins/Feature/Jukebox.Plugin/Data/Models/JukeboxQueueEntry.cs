@@ -19,6 +19,7 @@ internal sealed class JukeboxQueueEntry
     public string TrackTitle { get; set; } = string.Empty;
     public string? Artist { get; set; }
     public string? CollectionName { get; set; }
+    public string? ArtworkPath { get; set; }
     public double? DurationSeconds { get; set; }
     public DateTime AddedAt { get; set; }
     public int Position { get; set; }

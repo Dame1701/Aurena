@@ -82,7 +82,8 @@ public sealed class JukeboxRepositoryTests : IDisposable
     {
         var entry = new JukeboxEntry(
             Guid.NewGuid(), "user-1", "Ada", Guid.NewGuid(), 4,
-            "Some Track", "Some Artist", "Some Album", 213.5, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc));
+            "Some Track", "Some Artist", "Some Album", "/art/cover.jpg", 213.5,
+            new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc));
         await ReplaceAsync(entry);
 
         var loaded = Assert.Single(await LoadAsync());
@@ -105,5 +106,5 @@ public sealed class JukeboxRepositoryTests : IDisposable
     private static JukeboxEntry Entry(string username)
         => new(
             Guid.NewGuid(), $"{username}-id", username, Guid.NewGuid(), 0,
-            $"{username}-track", null, null, null, DateTime.UtcNow);
+            $"{username}-track", null, null, null, null, DateTime.UtcNow);
 }
