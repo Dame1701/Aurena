@@ -61,8 +61,16 @@ public interface IMediaScanConsumer
     ///     carries that per-scan state. The coordinator owns the returned session for the whole run and
     ///     disposes it in a <c>finally</c>, so the consumer's scope is freed even if the walk faults or
     ///     <see cref="IMediaScanSession.CompleteScanAsync" /> is never reached.
+    ///     <para>
+    ///         <paramref name="scannedPoolIds" /> is the set of pools this run will actually walk — the
+    ///         caller's selection, narrowed to those whose root exists on disk. A consumer <b>must</b>
+    ///         scope its orphan pruning to these: a configured pool absent from this set was not scanned,
+    ///         so its items were never offered for matching and must be left untouched — never mistaken
+    ///         for "everything deleted". Pruning all pools on a partial scan silently wipes the libraries
+    ///         of every pool the user didn't select.
+    ///     </para>
     /// </summary>
-    Task<IMediaScanSession> BeginScanAsync(CancellationToken ct);
+    Task<IMediaScanSession> BeginScanAsync(IReadOnlyCollection<MediaPoolId> scannedPoolIds, CancellationToken ct);
 }
 
 /// <summary>

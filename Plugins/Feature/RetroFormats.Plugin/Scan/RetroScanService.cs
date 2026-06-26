@@ -19,6 +19,7 @@ using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Engine;
 using RetroFormats.Plugin.Registry;
+using RetroFormats.Plugin.Search;
 
 namespace RetroFormats.Plugin.Scan;
 
@@ -27,6 +28,7 @@ internal sealed class RetroScanService(
     IServiceScopeFactory serviceScopeFactory,
     IMediaPoolService mediaPoolService,
     IMemoryMessageBus messageBus,
+    RetroSearchService searchService,
     ILogger<RetroScanService> logger)
 {
     // Flush the staged tracks to disk and clear the change tracker this often (in files), so a full
@@ -42,6 +44,7 @@ internal sealed class RetroScanService(
     // name="buildIndex" /> re-indexes the newly-scanned collections on a full run; <paramref
     // name="onDisposed" /> runs when the session is disposed (the library clears its scanning flag).
     public async Task<RetroScanSession> BeginScanAsync(
+        IReadOnlyCollection<MediaPoolId> scannedPoolIds,
         Func<CancellationToken, Task> buildIndex, Action onDisposed, CancellationToken ct)
     {
         var scope = ScanScope<RetroContext>.Open(serviceScopeFactory);
@@ -54,7 +57,12 @@ internal sealed class RetroScanService(
             // Add, so a 58k-subsong scan doesn't re-scan a growing graph per entity.
             context.ChangeTracker.AutoDetectChangesEnabled = false;
 
-            var pools = (await mediaPoolService.GetAllAsync()).ToList();
+            // Only the pools this run actually walks are in scope for pruning. A configured pool the
+            // caller didn't select is excluded here, so its collections are never seen as "scanned but
+            // untouched" and wrongly pruned — the bug that wiped the library on a single-pool scan.
+            var pools = (await mediaPoolService.GetAllAsync())
+                .Where(p => scannedPoolIds.Contains(p.Id))
+                .ToList();
 
             var existing = await repo.GetAllCollectionsAsync(ct);
             var collectionCache = existing
@@ -97,8 +105,10 @@ internal sealed class RetroScanService(
         state.Context.ChangeTracker.Clear();
     }
 
-    internal static async Task RemoveOrphanedTracksAsync(RetroRepository repo, List<MediaPool> pools,
-        CancellationToken ct)
+    // Returns the ids of the tracks it removed, so the caller can drop them from the search index once the
+    // delete is committed.
+    internal static async Task<List<TrackId>> RemoveOrphanedTracksAsync(RetroRepository repo,
+        List<MediaPool> pools, CancellationToken ct)
     {
         // Only pools whose root exists on disk are reconciled. A track whose pool is gone from config
         // (removed, perhaps by mistake) or unmounted this scan is left alone — a config edit or an
@@ -106,6 +116,7 @@ internal sealed class RetroScanService(
         // play until its pool returns; a future pass may surface these as offline rather than missing.
         var poolLookup = pools.Where(p => Directory.Exists(p.RootPath)).ToDictionary(p => p.Id);
         var allTracks = await repo.GetAllTracksAsync(ct);
+        var removed = new List<TrackId>();
 
         foreach (var track in allTracks)
         {
@@ -118,15 +129,31 @@ internal sealed class RetroScanService(
             if (!File.Exists(absolutePath))
             {
                 repo.RemoveTrack(track);
+                removed.Add(track.Id);
             }
         }
+
+        return removed;
     }
 
-    internal static async Task RemoveOrphanedCollectionsAsync(RetroRepository repo, RetroScanState state,
-        CancellationToken ct)
+    // Returns the ids of the collections it removed, so the caller can drop them (and their track docs)
+    // from the search index once the delete is committed.
+    internal static async Task<List<RetroCollectionId>> RemoveOrphanedCollectionsAsync(RetroRepository repo,
+        RetroScanState state, CancellationToken ct)
     {
         var orphaned = await repo.GetOrphanedCollectionsAsync(state.ScannedPoolIds, state.TouchedCollectionIds, ct);
         repo.RemoveCollections(orphaned);
+        return orphaned.Select(c => c.Id).ToList();
+    }
+
+    // Mirrors the committed DB prune in the search index. Run after the DB save (never before), so the
+    // index only ever loses what the database actually dropped. The resumable index build only adds, so
+    // without this a pruned collection/track keeps matching searches that then fail to hydrate.
+    internal void RemoveFromSearchIndex(
+        IReadOnlyCollection<RetroCollectionId> removedCollectionIds, IReadOnlyCollection<TrackId> removedTrackIds)
+    {
+        searchService.RemoveCollections(removedCollectionIds);
+        searchService.RemoveTracks(removedTrackIds);
     }
 
     internal async Task ScanFileIntoCollectionAsync(RetroRepository repo, MediaPool pool, string absolutePath,
