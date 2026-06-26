@@ -118,11 +118,24 @@ public class AnimatedHeightContentControl : ContentControl
             reported = _naturalHeight;
         }
 
-        // Re-measure the content at the height we're about to report. The infinite measure above
-        // left a tall * child (e.g. a list) sized for natural height, which would overflow and
-        // push an Auto footer past the clip. Measuring at the real height makes the * child shrink
-        // (and scroll) while the Auto footer keeps its height — so the footer stays on-screen.
-        base.MeasureOverride(new Size(availableSize.Width, reported));
+        // Only when reporting LESS than natural (host-constrained, or closed): re-measure the
+        // content at the reduced height. The infinite measure above left a tall * child (e.g. a
+        // list) sized for natural height, which would overflow and push an Auto footer past the
+        // clip. Measuring at the real height makes the * child shrink (and scroll) while the Auto
+        // footer keeps its height — so the footer stays on-screen.
+        //
+        // When reporting the full natural height there is nothing to shrink, so we must NOT plant
+        // a finite constraint here: hosts like SectionPanel wrap our content in a "*,Auto" grid,
+        // and a finite constraint caps that * row at the current height. Later within-content
+        // growth (a row toggling visible) would then be clamped by the grid and never propagate
+        // back up to re-trigger growth detection — the panel would stay stuck until a full
+        // re-layout. Leaving the content measured at its natural height keeps the * row unbounded
+        // so growth flows through.
+        if (reported < _naturalHeight)
+        {
+            base.MeasureOverride(new Size(availableSize.Width, reported));
+        }
+
         return natural.WithHeight(reported);
     }
 
