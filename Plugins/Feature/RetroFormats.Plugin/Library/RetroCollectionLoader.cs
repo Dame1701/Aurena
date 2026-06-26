@@ -17,13 +17,14 @@ namespace RetroFormats.Plugin.Library;
 internal sealed class RetroCollectionLoader(
     IMediaPoolService mediaPoolService,
     RetroScanService scanService,
+    IAudioPlayService audioPlayService,
     RetroFormatsSettings settings)
 {
     public async Task<RetroTrackCollection?> LoadAsync(RetroCollectionId id)
     {
         var pools = (await mediaPoolService.GetAllAsync()).ToDictionary(p => p.Id);
         var collection = await scanService.LoadCollectionWithTracksAsync(
-            id, pools, settings.MinSubsongDurationSeconds);
+            id, pools, settings.MinSubsongDurationSeconds, PlayingTrackIdIn(id));
         if (collection is null)
         {
             return null;
@@ -37,4 +38,11 @@ internal sealed class RetroCollectionLoader(
             SourceCollection = collection
         };
     }
+
+    // The currently-playing subsong's id when (and only when) the collection being loaded is the one
+    // playing — so the duration filter exempts it. Null for any other collection, which filters normally.
+    private TrackId? PlayingTrackIdIn(RetroCollectionId id)
+        => audioPlayService.PlayingTrackCollection is { } playing && playing.CollectionId == (Guid)id
+            ? audioPlayService.GetTrackFromIndex(audioPlayService.PlayingTrackIndex)?.Id
+            : null;
 }

@@ -439,34 +439,37 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             }
         }
 
-        // No focus target: select the playing track only when this collection is the one playing.
-        // Opening any other collection clears the selection rather than highlighting the row that
-        // merely shares the playing index.
-        var isPlayingCollection = _collection is { } open
-                                  && _audioPlayService.PlayingTrackCollection is { } playing
-                                  && playing.CollectionId == (Guid)open.Id;
-        SelectedItemIndex = isPlayingCollection
-            ? TrackIndexToListIndex(_audioPlayService.PlayingTrackIndex)
+        // No focus target: select the playing subsong only when this collection is the one playing.
+        // Matched by track identity (not by the audio service's positional index) — the displayed rows
+        // are grouped/ordered differently from the playing snapshot, and a live filter change can shift
+        // every index, so a positional map would highlight the wrong row. Opening any other collection,
+        // or a playing track that isn't in the (filtered) list, clears the selection.
+        SelectedItemIndex = PlayingTrackIdInOpenCollection() is { } playingId && _orderedTracks is not null
+            ? TrackIndexToListIndex(_orderedTracks.FindIndex(t => t.Id == playingId))
             : -1;
         UpdatePlayingHighlight();
     }
+
+    // The currently-playing subsong's id when this open collection is the one playing; null otherwise.
+    private TrackId? PlayingTrackIdInOpenCollection()
+        => _collection is { } open
+           && _audioPlayService.PlayingTrackCollection is { } playing
+           && playing.CollectionId == (Guid)open.Id
+            ? _audioPlayService.GetTrackFromIndex(_audioPlayService.PlayingTrackIndex)?.Id
+            : null;
 
     // Marks the single playing row as breathing — but only while playback is active and the open
     // collection is the one being played. Any other state clears every row, so the animation stops
     // on pause and never runs on a collection that isn't playing.
     private void UpdatePlayingHighlight()
     {
-        var breathing = _audioPlayService.State == PlayerState.Playing
-                        && _collection is { } open
-                        && _audioPlayService.PlayingTrackCollection is { } playing
-                        && playing.CollectionId == (Guid)open.Id;
-        var playingIndex = _audioPlayService.PlayingTrackIndex;
+        var playingId = _audioPlayService.State == PlayerState.Playing
+            ? PlayingTrackIdInOpenCollection()
+            : null;
 
-        var i = 0;
         foreach (var item in Items.OfType<RetroTrackItemViewModel>())
         {
-            item.IsBreathing = breathing && i == playingIndex;
-            i++;
+            item.IsBreathing = playingId is { } id && item.Track.Id == id;
         }
     }
 
