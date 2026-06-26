@@ -65,14 +65,21 @@ internal sealed class RetroScanSession(
         // pruning then would delete collections that were simply not reached yet. Only prune on a full
         // run; either way, persist what was staged (with None, so a cancelled token can't abort the save
         // of work already done).
+        var removedTrackIds = new List<TrackId>();
+        var removedCollectionIds = new List<RetroCollectionId>();
         if (!ct.IsCancellationRequested)
         {
-            await RetroScanService.RemoveOrphanedTracksAsync(repository, pools, ct);
-            await RetroScanService.RemoveOrphanedCollectionsAsync(repository, state, ct);
+            removedTrackIds = await RetroScanService.RemoveOrphanedTracksAsync(repository, pools, ct);
+            removedCollectionIds = await RetroScanService.RemoveOrphanedCollectionsAsync(repository, state, ct);
         }
 
         state.Context.ChangeTracker.DetectChanges();
         await scope.UnitOfWork.SaveChangesAsync(CancellationToken.None);
+
+        // With the prune committed to the DB, drop the same rows from the search index — the build below
+        // only adds, so otherwise a pruned collection/track keeps surfacing in search but no longer
+        // hydrates (the stale-hit "ghost" the data-loss incident surfaced through).
+        service.RemoveFromSearchIndex(removedCollectionIds, removedTrackIds);
 
         var changed = state.NewlyCreatedCollectionIds.Count + state.ReportedUpdatedCollectionIds.Count;
 

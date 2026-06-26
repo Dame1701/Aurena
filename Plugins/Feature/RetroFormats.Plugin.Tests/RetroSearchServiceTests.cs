@@ -101,7 +101,7 @@ public sealed class RetroSearchServiceTests : IDisposable
         var collection = Collection("Removable", "Tune");
         _search.IndexCollection(collection);
 
-        _search.RemoveCollection(collection.Id, collection.Tracks.Select(t => t.Id));
+        _search.RemoveCollections([collection.Id]);
 
         Assert.DoesNotContain(collection.Id, _search.SearchCollections("Removable"));
     }
@@ -202,7 +202,7 @@ public sealed class RetroSearchServiceTests : IDisposable
         _search.IndexCollection(a);
         _search.IndexCollection(b);
 
-        _search.RemoveCollection(b.Id, b.Tracks.Select(t => t.Id));
+        _search.RemoveCollections([b.Id]);
 
         Assert.Equal(new HashSet<RetroCollectionId> { a.Id }, _search.GetIndexedCollectionIds([a.Id, b.Id]));
     }

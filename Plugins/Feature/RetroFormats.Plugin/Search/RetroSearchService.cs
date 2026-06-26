@@ -66,17 +66,42 @@ internal sealed class RetroSearchService : EntitySearchService<RetroCollectionId
         IndexCollections([collection]);
     }
 
-    public void RemoveCollection(RetroCollectionId id, IEnumerable<TrackId> trackIds)
+    // Removes pruned collections from the index: each collection doc plus every track doc that points at
+    // it, matched on the stored CollectionId term so no track-id list is needed. Keeps the index in step
+    // with a scan that deleted whole collections from the DB, so search stops returning hits that no
+    // longer hydrate.
+    public void RemoveCollections(IReadOnlyCollection<RetroCollectionId> ids)
     {
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var id in ids)
+        {
+            TrackIndex.Delete(CollectionIdField, id.ToString());
+            CollectionIndex.Delete(CollectionIdField, id.ToString());
+        }
+
+        TrackIndex.Commit();
+        CollectionIndex.Commit();
+    }
+
+    // Removes individually-pruned subsongs (their file gone, but their collection survives) from the
+    // track index by track id, leaving the collection doc intact.
+    public void RemoveTracks(IReadOnlyCollection<TrackId> trackIds)
+    {
+        if (trackIds.Count == 0)
+        {
+            return;
+        }
+
         foreach (var trackId in trackIds)
         {
             TrackIndex.Delete(TrackIdField, trackId.ToString());
         }
 
         TrackIndex.Commit();
-
-        CollectionIndex.Delete(CollectionIdField, id.ToString());
-        CollectionIndex.Commit();
     }
 
     private void StageCollection(RetroCollection collection)

@@ -12,6 +12,7 @@ using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
+using RetroFormats.Plugin.Search;
 
 namespace RetroFormats.Plugin.Tests;
 
@@ -27,6 +28,7 @@ public sealed class RetroScanServiceTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly ServiceProvider _provider;
+    private readonly RetroSearchService _searchService;
     private readonly List<string> _tempDirs = [];
 
     public RetroScanServiceTests()
@@ -40,10 +42,15 @@ public sealed class RetroScanServiceTests : IDisposable
         _provider = services.BuildServiceProvider();
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<RetroContext>().Database.EnsureCreated();
+
+        var indexRoot = Path.Combine(Path.GetTempPath(), $"aurena-retro-idx-{Guid.NewGuid():N}");
+        _tempDirs.Add(indexRoot);
+        _searchService = new RetroSearchService(indexRoot);
     }
 
     public void Dispose()
     {
+        _searchService.Dispose();
         _provider.Dispose();
         _connection.Dispose();
         foreach (var dir in _tempDirs.Where(Directory.Exists))
@@ -55,7 +62,7 @@ public sealed class RetroScanServiceTests : IDisposable
     private RetroScanService CreateService()
         => new(
             new RetroAgentRegistry(), _provider.GetRequiredService<IServiceScopeFactory>(),
-            _mediaPool, _bus, NullLogger<RetroScanService>.Instance);
+            _mediaPool, _bus, _searchService, NullLogger<RetroScanService>.Instance);
 
     private MediaPool PoolWithDirectory(string name = "Retro")
     {
@@ -183,10 +190,10 @@ public sealed class RetroScanServiceTests : IDisposable
     // (BeginScanAsync loads the caches and the scanned-pool set, CompleteScanAsync prunes and saves)
     // with no retro files on disk, so reconciliation runs with nothing freshly scanned.
 
-    private static async Task ReconcileAsync(RetroScanService service)
+    private static async Task ReconcileAsync(RetroScanService service, params MediaPoolId[] scannedPoolIds)
     {
         await using var session = await service.BeginScanAsync(
-            _ => Task.CompletedTask, () => { }, CancellationToken.None);
+            scannedPoolIds, _ => Task.CompletedTask, () => { }, CancellationToken.None);
         await session.CompleteScanAsync(CancellationToken.None);
     }
 
@@ -201,7 +208,7 @@ public sealed class RetroScanServiceTests : IDisposable
         _mediaPool.GetAllAsync().Returns([pool]);
 
         // Act
-        await ReconcileAsync(CreateService());
+        await ReconcileAsync(CreateService(), pool.Id);
 
         // Assert
         await using var verify = NewContext();
@@ -222,7 +229,7 @@ public sealed class RetroScanServiceTests : IDisposable
         _mediaPool.GetAllAsync().Returns([scannedPool]);
 
         // Act
-        await ReconcileAsync(CreateService());
+        await ReconcileAsync(CreateService(), scannedPool.Id);
 
         // Assert — the track (and its collection) survive untouched.
         await using var verify = NewContext();
@@ -239,7 +246,7 @@ public sealed class RetroScanServiceTests : IDisposable
         _mediaPool.GetAllAsync().Returns([pool]);
 
         // Act
-        await ReconcileAsync(CreateService());
+        await ReconcileAsync(CreateService(), pool.Id);
 
         // Assert
         await using var verify = NewContext();
@@ -256,11 +263,57 @@ public sealed class RetroScanServiceTests : IDisposable
         _mediaPool.GetAllAsync().Returns([scannedPool]);
 
         // Act
-        await ReconcileAsync(CreateService());
+        await ReconcileAsync(CreateService(), scannedPool.Id);
 
         // Assert — only collections in a scanned pool are reconciled, so this one survives.
         await using var verify = NewContext();
         Assert.Single(verify.Collections);
+    }
+
+    [Fact]
+    public async Task Scan_KeepsCollection_InAConfiguredPoolThatWasNotSelectedForThisScan()
+    {
+        // Arrange — two configured pools that BOTH exist on disk and are both returned by the pool
+        // service. A collection lives in the second, but only the first is selected for this scan. This
+        // is the regression for the data-loss bug: scanning a single pool pruned every other pool's
+        // collections as "scanned but untouched", silently wiping the library.
+        var selectedPool = PoolWithDirectory("Selected");
+        var unselectedPool = PoolWithDirectory("Unselected");
+        await SeedAsync(new RetroCollection { Name = "Keep", MediaPoolId = unselectedPool.Id });
+        _mediaPool.GetAllAsync().Returns([selectedPool, unselectedPool]);
+
+        // Act — scan only the selected pool.
+        await ReconcileAsync(CreateService(), selectedPool.Id);
+
+        // Assert — the unselected pool's collection is untouched.
+        await using var verify = NewContext();
+        Assert.Single(verify.Collections);
+    }
+
+    [Fact]
+    public async Task Scan_PruningACollection_AlsoRemovesItFromTheSearchIndex()
+    {
+        // Arrange — a collection present in both the DB and the search index, in a scanned pool that is
+        // now empty on disk so the scan prunes it. The index must drop it too: the build only adds, so
+        // otherwise it keeps matching searches that no longer hydrate (the "ghost" the incident surfaced).
+        var pool = PoolWithDirectory();
+        var collection = new RetroCollection { Name = "Ghostbusters", DirectoryPath = "old", MediaPoolId = pool.Id };
+        collection.Tracks.Add(new RetroTrack("old/theme.mod") { Name = "Theme", Index = 1, MediaPoolId = pool.Id });
+        await SeedAsync(collection);
+        _searchService.IndexCollection(collection);
+        _mediaPool.GetAllAsync().Returns([pool]);
+
+        // Precondition — the index returns it before the prune.
+        Assert.Contains(collection.Id, _searchService.SearchCollections("Ghostbusters"));
+
+        // Act
+        await ReconcileAsync(CreateService(), pool.Id);
+
+        // Assert — gone from the DB and from the index.
+        await using var verify = NewContext();
+        Assert.Empty(verify.Collections);
+        Assert.Empty(_searchService.SearchCollections("Ghostbusters"));
+        Assert.Empty(_searchService.GetIndexedCollectionIds([collection.Id]));
     }
 
     [Fact]
@@ -280,7 +333,7 @@ public sealed class RetroScanServiceTests : IDisposable
         _mediaPool.GetAllAsync().Returns([pool]);
 
         // Act
-        await ReconcileAsync(CreateService());
+        await ReconcileAsync(CreateService(), pool.Id);
 
         // Assert — both the track and its collection survive untouched.
         await using var verify = NewContext();

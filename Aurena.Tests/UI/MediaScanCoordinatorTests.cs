@@ -65,6 +65,25 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task PartialScan_ScopesConsumersToSelectedPoolsOnly()
+    {
+        // Arrange — two configured pools that both exist; only the first is selected to scan. A consumer
+        // must be told to scope its orphan pruning to the selection, or the unselected pool's library is
+        // silently wiped (the data-loss bug this guards).
+        var selected = PoolWith(("Album", "a.flac"));
+        var other = PoolWith(("Album", "b.flac"));
+        _mediaPool.GetAllAsync().Returns([selected, other]);
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+
+        // Act — scan only the selected pool.
+        await CreateCoordinator(album).ScanAsync([selected.Id]);
+
+        // Assert — the consumer saw only the selected pool, both as walked files and as its prune scope.
+        Assert.Equal(["a.flac"], album.ConsumedFiles.Select(Path.GetFileName));
+        Assert.Equal([selected.Id], album.ReceivedScannedPoolIds);
+    }
+
+    [Fact]
     public async Task ByDirectory_GetsOneCallPerDirectory_ByFile_OnePerFile()
     {
         // Arrange — one directory with two album files and two retro files.
@@ -267,9 +286,12 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         public ScanMode Mode => mode;
         public IReadOnlySet<string> FileExtensions { get; } = new HashSet<string>(extensions, StringComparer.OrdinalIgnoreCase);
 
-        public Task<IMediaScanSession> BeginScanAsync(CancellationToken ct)
+        public IReadOnlyCollection<MediaPoolId> ReceivedScannedPoolIds { get; private set; } = [];
+
+        public Task<IMediaScanSession> BeginScanAsync(IReadOnlyCollection<MediaPoolId> scannedPoolIds, CancellationToken ct)
         {
             _began = true;
+            ReceivedScannedPoolIds = scannedPoolIds;
             return Task.FromResult<IMediaScanSession>(this);
         }
 

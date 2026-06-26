@@ -95,9 +95,13 @@ public sealed class MediaScanCoordinator(
 
             messageBus.Publish(new MediaScanStartedEvent(CountClaimedFiles(pools, scanConsumers, errors)));
 
+            // The pools this run actually walks — the consumers must scope their orphan pruning to these,
+            // or a partial scan (a subset selected) would prune the libraries of every unscanned pool.
+            var scannedPoolIds = pools.Select(p => p.Id).ToList();
+
             foreach (var consumer in scanConsumers)
             {
-                participants.Add(new ScanParticipant(consumer, await consumer.BeginScanAsync(ct)));
+                participants.Add(new ScanParticipant(consumer, await consumer.BeginScanAsync(scannedPoolIds, ct)));
             }
 
             try
