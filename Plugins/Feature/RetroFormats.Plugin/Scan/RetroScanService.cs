@@ -325,8 +325,13 @@ internal sealed class RetroScanService(
 
     // Hydrates one collection on open: loads its tracks, resolves paths to absolute via the pool, and
     // applies the same ordering + min-duration filter the old load-everything path did per collection.
+    // exemptTrackId, when set, is kept in the result regardless of the minimum-duration filter. The
+    // open path passes the currently-playing subsong so a live filter change can never drop the track
+    // under the user's feet — it stays visible (and the playing snapshot stays consistent) until the
+    // track changes, after which it is filtered like any other.
     public async Task<RetroCollection?> LoadCollectionWithTracksAsync(RetroCollectionId id,
-        IReadOnlyDictionary<MediaPoolId, MediaPool> pools, int minSubsongDurationSeconds = 0)
+        IReadOnlyDictionary<MediaPoolId, MediaPool> pools, int minSubsongDurationSeconds = 0,
+        TrackId? exemptTrackId = null)
     {
         using var scope = serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
@@ -351,7 +356,8 @@ internal sealed class RetroScanService(
 
         var ordered = collection.Tracks.OrderBy(t => t.Index).ThenBy(t => t.SubsongIndex);
         collection.Tracks = minDuration > TimeSpan.Zero
-            ? [.. ordered.Where(t => t.Duration == TimeSpan.Zero || t.Duration >= minDuration)]
+            ? [.. ordered.Where(t =>
+                t.Duration == TimeSpan.Zero || t.Duration >= minDuration || t.Id == exemptTrackId)]
             : [.. ordered];
 
         return collection;
