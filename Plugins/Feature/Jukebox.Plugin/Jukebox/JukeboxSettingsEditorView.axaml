@@ -8,14 +8,35 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Jukebox.Plugin.Jukebox"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <valueConverters:ScrollBarGapConverter x:Key="ScrollBarGapConverter" />
+    </UserControl.Resources>
 
-    <common:SectionPanel
-        IsExpandable="False"
-        Padding="12,12"
-        Title="Jukebox"
-        VerticalAlignment="Top">
-        <StackPanel Spacing="10">
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto"
+        x:Name="Scroller">
+        <!--  Right margin appears (animated) only while the overlay scrollbar is showing, so
+              content stays symmetric when it fits and slides clear of the bar when it doesn't.  -->
+        <common:SectionPanel
+            IsExpandable="False"
+            Padding="12,12"
+            Title="Jukebox"
+            VerticalAlignment="Top">
+            <common:SectionPanel.Margin>
+                <MultiBinding Converter="{StaticResource ScrollBarGapConverter}">
+                    <Binding ElementName="Scroller" Path="Extent" />
+                    <Binding ElementName="Scroller" Path="Viewport" />
+                </MultiBinding>
+            </common:SectionPanel.Margin>
+            <common:SectionPanel.Transitions>
+                <Transitions>
+                    <ThicknessTransition Duration="0:0:0.25" Easing="CubicEaseOut" Property="Margin" />
+                </Transitions>
+            </common:SectionPanel.Transitions>
+            <StackPanel Spacing="10">
 
             <!--  Cooldown toggle  -->
             <common:SettingRow Description="Limits how quickly a user can add consecutive tracks"
@@ -48,7 +69,8 @@
                 </Button>
             </Grid>
 
-        </StackPanel>
-    </common:SectionPanel>
+            </StackPanel>
+        </common:SectionPanel>
+    </ScrollViewer>
 
 </UserControl>
