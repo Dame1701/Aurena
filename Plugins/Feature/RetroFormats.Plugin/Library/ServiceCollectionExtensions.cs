@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Services;
 using Aurena.UI;
@@ -15,6 +16,8 @@ internal static class ServiceCollectionExtensions
     {
         services.AddSingleton<ITrackSource, RetroTrackSource>();
         services.AddSingleton<RetroCollectionLoader>();
+        // Lets remote browse/play resolve a retro collection to its hydrated tracks.
+        services.AddSingleton<ITrackStore, RetroTrackStore>();
 
         services.AddSingleton<RetroTrackListViewModel>();
         services.AddSingleton<RetroLibraryPluginViewModel>();

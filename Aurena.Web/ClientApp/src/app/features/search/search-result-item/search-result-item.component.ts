@@ -27,8 +27,25 @@ export class SearchResultItemComponent {
         return 'album';
       case 'playlist':
         return 'queue_music';
+      case 'retrocollection':
+      case 'retrotrack':
+        return 'memory';
+      case 'podcast':
+        return 'podcasts';
       default:
         return 'music_note';
+    }
+  };
+
+  // The type pill: collapse the wire types into short, human labels.
+  protected typeLabel = () => {
+    switch (this.result().type) {
+      case 'retrocollection':
+        return 'retro';
+      case 'retrotrack':
+        return 'retro track';
+      default:
+        return this.result().type;
     }
   };
 }
