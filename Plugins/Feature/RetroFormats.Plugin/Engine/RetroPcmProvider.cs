@@ -176,6 +176,18 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         // inside InitSound) registers the SID chips, so InstalledSids() is 0 before it runs.
         _agent.SetOutputFormat((uint)sampleRate, channelCount);
 
+        // BufferDirect players that advertise EnableChannels (HivelyTracker → AHX/THX/HVL) start with
+        // every voice muted and only unmute inside ChangeMixerConfiguration. The full NostalgicPlayer
+        // pushes that config through its mixer; here we drive the agent directly, so without this call
+        // every Hively track renders pure silence. Also carries stereo separation to the direct path.
+        var mixerConfig = new PlayerMixerInfo
+        {
+            StereoSeparator = stereoSeparation,
+            InterpolationMode = InterpolationMode.None
+        };
+        Array.Fill(mixerConfig.ChannelsEnabled, true);
+        _agent.ChangeMixerConfiguration(mixerConfig);
+
         _agent.HasEndReached = false;
     }
 
