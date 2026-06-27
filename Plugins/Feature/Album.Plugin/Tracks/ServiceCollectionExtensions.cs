@@ -14,7 +14,13 @@ internal static class ServiceCollectionExtensions
     public static void AddTrackServices(this IServiceCollection services)
     {
         services
-            .AddSingleton<ITrackStore, AlbumTrackStore>()
+            // In-plugin consumers (TrackListViewModel, AlbumArtworkCacheService) depend on the concrete
+            // AlbumTrackStore so they always get *this* store. The polymorphic ITrackStore (resolved as a
+            // set by cross-plugin aggregators like Jukebox) routes through the same singleton — never as a
+            // standalone registration, or a single-instance consumer would get whichever plugin registered
+            // last (filesystem-ordered plugin discovery), which silently broke album hydration on Windows.
+            .AddSingleton<AlbumTrackStore>()
+            .AddSingleton<ITrackStore>(sp => sp.GetRequiredService<AlbumTrackStore>())
             .AddSingleton<ITrackSource, AlbumTrackSource>()
             // Pushes album tracks into the smart-playlist facet index as albums change.
             .AddHostedService<AlbumTrackIndexer>()
