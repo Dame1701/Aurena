@@ -1,6 +1,7 @@
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
+using Album.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
@@ -33,15 +34,15 @@ internal class AlbumArtworkCacheService : IAlbumArtworkCacheService
     private readonly Subject<Unit> _evictionTrigger = new();
     private readonly ILogger<AlbumArtworkCacheService> _logger;
     private readonly Lock _sync = new();
-    private readonly ITrackStore _trackStore;
+    private readonly AlbumTrackStore _trackStore;
 
     // Monotonic access stamp for LRU ordering; only ever touched under _sync.
     private long _accessSeq;
 
-    public AlbumArtworkCacheService(ITrackStore albumsVm, ILogger<AlbumArtworkCacheService> logger)
+    public AlbumArtworkCacheService(AlbumTrackStore trackStore, ILogger<AlbumArtworkCacheService> logger)
     {
         _logger = logger;
-        _trackStore = albumsVm;
+        _trackStore = trackStore;
 
         _evictionTrigger
             .Sample(_evictionPeriod)

@@ -46,14 +46,4 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
             .RegisterTemplate(typeof(Mp3SettingsViewModel), typeof(Mp3SettingsView))
             .RegisterTemplate(typeof(OggSettingsViewModel), typeof(OggSettingsView));
     }
-
-    // Register every IEncodingFormatDescriptor explicitly (alphabetical) so the
-    // trimmer/AOT can see each concrete type. Add a new format here when you implement one.
-    private static void RegisterEncodingFormats(IServiceCollection services)
-    {
-        services.AddSingleton<IEncodingFormatDescriptor, AacFormatDescriptor>();
-        services.AddSingleton<IEncodingFormatDescriptor, FlacFormatDescriptor>();
-        services.AddSingleton<IEncodingFormatDescriptor, Mp3FormatDescriptor>();
-        services.AddSingleton<IEncodingFormatDescriptor, OggFormatDescriptor>();
-    }
 }

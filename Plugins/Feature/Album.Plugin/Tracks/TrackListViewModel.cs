@@ -36,7 +36,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     private readonly IRatingService _ratingService;
     private readonly TrackReorderController _reorder;
     private readonly ISidecarService _sidecarService;
-    private readonly ITrackStore _trackStore;
+    private readonly AlbumTrackStore _trackStore;
     private readonly CompositeDisposable _trackSubscriptions = new();
     private readonly PlayingRowPresenter _playingRow;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
@@ -54,7 +54,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
         IMediaPoolService mediaPoolService,
         ISidecarService sidecarService,
         IRatingService ratingService,
-        ITrackStore trackStore,
+        AlbumTrackStore trackStore,
         Func<IAlbumEditorHost, AlbumMetadataEditorViewModel> editorFactory,
         ILogger<TrackListViewModel> logger)
     {
