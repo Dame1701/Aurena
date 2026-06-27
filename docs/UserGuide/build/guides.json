@@ -1,0 +1,7 @@
+{
+  "title": "Aurena User Guide",
+  "subtitle": "Configuring and testing the features",
+  "guides": [
+    "01-remote-web.md"
+  ]
+}

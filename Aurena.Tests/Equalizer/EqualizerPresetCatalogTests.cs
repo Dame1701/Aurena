@@ -15,7 +15,7 @@ public sealed class EqualizerPresetCatalogTests
         Assert.Contains(_catalog.Presets, p => p.Name == "Flat");
         Assert.Contains(_catalog.Presets, p => p.Name == "Rock");
         Assert.Contains(_catalog.Presets, p => p.Name == "Electronic/Dance");
-        Assert.Equal(16, _catalog.Presets.Count);
+        Assert.Equal(17, _catalog.Presets.Count);
     }
 
     [Fact]
