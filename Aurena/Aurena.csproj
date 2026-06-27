@@ -275,16 +275,19 @@
          Runs after all post-publish targets (plugins, R2R copy-back) via DependsOnTargets,
          mirroring the same ordering pattern as CreateMacAppBundle. The zip is placed one level
          above PublishDir (beside it), named Aurena-win-x64.zip.
-         Retry loop via PowerShell: Windows Defender (and other AV) briefly holds newly-written DLLs
-         open after crossgen, causing ZipFile to fail with "file in use". PowerShell is used instead
-         of an inline RoslynCodeTaskFactory task because RoslynCodeTaskFactory cannot resolve
-         System.IO.Compression by assembly name — it needs file paths. -->
+         The zip work (with an AV retry loop) lives in scripts/zip-publish.ps1 — see that file for why
+         a .ps1 rather than an inline command, and why PowerShell rather than a RoslynCodeTaskFactory task. -->
     <Target Name="ZipWindowsPublish" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != ''">
         <PropertyGroup>
             <_PublishDirFull>$([System.IO.Path]::GetFullPath('$(PublishDir)'))</_PublishDirFull>
             <_ZipDestFile>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName('$(_PublishDirFull)')))), '$(AssemblyName)-$(RuntimeIdentifier).zip'))</_ZipDestFile>
+            <_ZipScript>$(MSBuildProjectDirectory)/../scripts/zip-publish.ps1</_ZipScript>
+            <!-- PowerShell is `powershell.exe` on Windows but `pwsh` (PowerShell Core) on macOS/Linux,
+                 where this target also runs when cross-publishing for win-x64. -->
+            <_PwshExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">powershell.exe</_PwshExe>
+            <_PwshExe Condition="!$([MSBuild]::IsOSPlatform('Windows'))">pwsh</_PwshExe>
         </PropertyGroup>
-        <Exec Command="powershell.exe -NoProfile -NonInteractive -Command &quot;for ($i = 1; $i -le 5; $i++) { try { if (Test-Path '$(_ZipDestFile)') { Remove-Item -Force '$(_ZipDestFile)' }; try { Add-Type -AssemblyName System.IO.Compression.FileSystem } catch {}; [System.IO.Compression.ZipFile]::CreateFromDirectory('$(_PublishDirFull)', '$(_ZipDestFile)'); break } catch { if ($i -ge 5) { Write-Error $_.Exception.Message; exit 1 }; Start-Sleep -Seconds $i } }&quot;"/>
+        <Exec Command="$(_PwshExe) -NoProfile -NonInteractive -File &quot;$(_ZipScript)&quot; -PublishDir &quot;$(_PublishDirFull)&quot; -ZipDest &quot;$(_ZipDestFile)&quot;"/>
         <Message Importance="high" Text="Zipped publish output to: $(_ZipDestFile)"/>
         <!-- Open Explorer with the zip selected. Set OpenPublishFolder=false to suppress (e.g. CI).
              Also gated on the host OS — cross-compiling for win-x64 from Linux/macOS skips this. -->
