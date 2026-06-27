@@ -79,6 +79,25 @@
     ]
   },
   {
+    "Name": "Metal",
+    "Gains": [
+      5,
+      4,
+      2,
+      -2,
+      -3,
+      0,
+      3,
+      4,
+      4,
+      3
+    ],
+    "GenreAliases": [
+      "metal",
+      "industrial"
+    ]
+  },
+  {
     "Name": "Pop",
     "Gains": [
       3,
@@ -94,6 +113,26 @@
     ],
     "GenreAliases": [
       "pop"
+    ]
+  },
+  {
+    "Name": "Soul/R&B/Funk",
+    "Gains": [
+      4,
+      3,
+      2,
+      1,
+      0,
+      1,
+      2,
+      2,
+      2,
+      2
+    ],
+    "GenreAliases": [
+      "soul",
+      "r&b",
+      "funk"
     ]
   },
   {
@@ -152,25 +191,21 @@
     ]
   },
   {
-    "Name": "Classical",
+    "Name": "Reggae/Dub",
     "Gains": [
-      4,
+      6,
+      5,
       3,
-      2,
+      0,
+      -1,
+      0,
       1,
-      0,
-      0,
-      -1,
-      -1,
+      1,
       2,
-      3
+      2
     ],
     "GenreAliases": [
-      "classical",
-      "chamber",
-      "symphonic",
-      "minimalism",
-      "orchestral"
+      "reggae"
     ]
   },
   {
@@ -196,21 +231,21 @@
     ]
   },
   {
-    "Name": "Jazz",
+    "Name": "Country",
     "Gains": [
       3,
       2,
       1,
-      1,
-      -1,
-      -1,
       0,
       1,
       2,
-      3
+      2,
+      3,
+      2,
+      2
     ],
     "GenreAliases": [
-      "jazz"
+      "country"
     ]
   },
   {
@@ -232,78 +267,43 @@
     ]
   },
   {
-    "Name": "Metal",
-    "Gains": [
-      5,
-      4,
-      2,
-      -2,
-      -3,
-      0,
-      3,
-      4,
-      4,
-      3
-    ],
-    "GenreAliases": [
-      "metal",
-      "industrial"
-    ]
-  },
-  {
-    "Name": "Country",
+    "Name": "Jazz",
     "Gains": [
       3,
       2,
       1,
-      0,
       1,
-      2,
-      2,
-      3,
-      2,
-      2
-    ],
-    "GenreAliases": [
-      "country"
-    ]
-  },
-  {
-    "Name": "Soul/R&B/Funk",
-    "Gains": [
-      4,
-      3,
-      2,
-      1,
-      0,
-      1,
-      2,
-      2,
-      2,
-      2
-    ],
-    "GenreAliases": [
-      "soul",
-      "r&b",
-      "funk"
-    ]
-  },
-  {
-    "Name": "Reggae/Dub",
-    "Gains": [
-      6,
-      5,
-      3,
-      0,
+      -1,
       -1,
       0,
       1,
-      1,
       2,
-      2
+      3
     ],
     "GenreAliases": [
-      "reggae"
+      "jazz"
+    ]
+  },
+  {
+    "Name": "Classical",
+    "Gains": [
+      4,
+      3,
+      2,
+      1,
+      0,
+      0,
+      -1,
+      -1,
+      2,
+      3
+    ],
+    "GenreAliases": [
+      "classical",
+      "chamber",
+      "symphonic",
+      "minimalism",
+      "orchestral"
     ]
   },
   {
@@ -324,6 +324,29 @@
       "ambient",
       "new age",
       "drone"
+    ]
+  },
+  {
+    "Name": "Voice",
+    "Gains": [
+      -4,
+      -3,
+      -1,
+      0,
+      1,
+      2,
+      3,
+      3,
+      1,
+      -1
+    ],
+    "GenreAliases": [
+      "podcast",
+      "spoken word",
+      "spoken-word",
+      "audiobook",
+      "speech",
+      "talk"
     ]
   }
 ]

@@ -293,10 +293,11 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     // Ticking or unticking any preset is a manual choice. Blend the ticked presets into one curve and
     // apply it (the engine takes it and our own subscription moves the sliders); unticking the last one
-    // leaves the current curve in place as a custom one. Either way, refresh the caption and persist.
+    // falls back to Flat so the flyout always has exactly one preset active. Refresh caption and persist.
     private void OnPresetToggled(PresetOption toggled)
     {
         EnforceFlatExclusivity(toggled);
+        SelectFlatIfNothingSelected();
         var names = SelectedPresetNames;
         DropToManualOnEdit();
 
@@ -310,6 +311,20 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
         RaiseSelectionDisplayChanged();
         PublishEqualizerSettings();
+    }
+
+    // Unticking the last preset in the flyout would leave nothing selected; rather than fall through to
+    // an untracked "Custom" curve, snap to Flat (its zero curve is then applied like any other pick).
+    private void SelectFlatIfNothingSelected()
+    {
+        if (PresetOptions.Any(o => o.IsSelected))
+        {
+            return;
+        }
+
+        var flat = PresetOptions.FirstOrDefault(o =>
+            string.Equals(o.Name, FlatPresetName, StringComparison.OrdinalIgnoreCase));
+        flat?.SetSelectedSilent(true);
     }
 
     // "Flat" is the zero curve — blending it with anything just attenuates that curve, which is never

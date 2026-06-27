@@ -98,6 +98,30 @@ public sealed class AudioProcessingEditorViewModelTests
     }
 
     [Fact]
+    public void UntickingTheLastPreset_FallsBackToFlat()
+    {
+        // Arrange — a single genre preset is ticked.
+        var vm = CreateViewModel();
+        var flat = _catalog.Find("Flat")!;
+        var rock = vm.PresetOptions.First(o => o.Name == "Rock");
+        rock.IsSelected = true;
+
+        // Act — untick it, leaving nothing selected.
+        rock.IsSelected = false;
+
+        // Assert — the flyout snaps to Flat rather than an untracked custom curve...
+        Assert.Equal(new[] { "Flat" }, vm.PresetOptions.Where(o => o.IsSelected).Select(o => o.Name));
+        Assert.Equal("Flat", vm.PresetSummary);
+
+        // ...and Flat's zero curve is applied and persisted.
+        var gainsEvent = _bus.Published.OfType<EqualizerGainsChangedEvent>().Last();
+        Assert.Equal("Flat", gainsEvent.SourceLabel);
+        Assert.Equal(flat.Gains, gainsEvent.Gains);
+        var settingsEvent = _bus.Published.OfType<EqualizerSettingsChangedEvent>().Last();
+        Assert.Equal(new[] { "Flat" }, settingsEvent.SelectedPresetNames);
+    }
+
+    [Fact]
     public void DraggingABand_ClearsTheSelectedPresets_AndAppliesLive()
     {
         // Arrange — start from a ticked preset.
