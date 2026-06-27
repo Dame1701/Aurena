@@ -223,6 +223,10 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _orchestrator.ClearNext();
         _bridge.SetPrimary(null);
         _bridge.ClearFade();
+        // Discard the previous track's already-rendered tail from the sink's ring buffer before the new
+        // provider's audio is pushed; without this, swapping tracks plays a brief blip of the old track
+        // (most audible on the retro engine, which renders well ahead). Mirrors the flush in Stop().
+        _bridge.Flush();
 
         var newEngine = CreateEngineFor(track.FilePath);
         _logger.LogInformation("Routing: Load '{Ext}' (prev={Prev}) via {Engine}",
