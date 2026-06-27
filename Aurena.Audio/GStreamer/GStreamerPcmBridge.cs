@@ -275,10 +275,11 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _pipeline.SetState(GstState.Paused);
     }
 
-    // Discards audio already rendered into the sink's ring buffer so a resume after Stop doesn't play
-    // a stale tail. The timeline resets to zero alongside our sample counter (mirroring the recovery
-    // path) so the next buffer's PTS lines up with the post-flush running time. Only for Stop — a user
-    // pause must keep its buffer so resume continues seamlessly, so this is never called from Pause().
+    // Discards audio already rendered into the sink's ring buffer so the next thing to play doesn't begin
+    // with a stale tail — on Stop (a resume would otherwise blip) and on a hard Load swap (the new track
+    // would otherwise start under the old track's leftover tail). The timeline resets to zero alongside our
+    // sample counter (mirroring the recovery path) so the next buffer's PTS lines up with the post-flush
+    // running time. Never called from Pause(): a user pause must keep its buffer so resume is seamless.
     public void Flush()
     {
         _pipeline.SendEvent(Event.NewFlushStart());
