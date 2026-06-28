@@ -59,7 +59,9 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     // through Interlocked — a plain read/modify here would lose an increment against a concurrent reset.
     private long _samplesWritten;
     private volatile bool _seekPending;
-    private GstState _targetState = GstState.Paused;
+    // Ready, not Paused: the bridge holds the audio device closed until the first Play (see the ctor's
+    // SetState(Ready) note). Recovery/rebuild targets _targetState, so this keeps the device deferred there too.
+    private GstState _targetState = GstState.Ready;
     private float _volumeLevel = 1f;
 
     internal GStreamerPcmBridge(
@@ -121,7 +123,13 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _bus.AddSignalWatch();
         _bus.Message += OnBusMessage;
 
-        _pipeline.SetState(GstState.Paused);
+        // READY, not PAUSED: PAUSED acquires the audio sink's ring buffer, which anchors its timeline and
+        // starts the device clock running. Doing that at construction means the clock accrues all the
+        // idle time before the user's first play, so the first buffer (PTS 0) lands that many seconds into
+        // the ring buffer — leading silence equal to the launch-to-first-play gap (exposed by the older
+        // GStreamer bundled in the Linux AppImage; newer sinks mask it). Staying in READY defers the
+        // ring-buffer acquire to the first Play, so its position 0 lines up with when playback starts.
+        _pipeline.SetState(GstState.Ready);
     }
 
     public void Dispose()
