@@ -39,11 +39,13 @@
                     <DataTemplate x:DataType="scan:PoolScanTabViewModel">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <CheckBox
-                                Content="{CompiledBinding Name}"
                                 IsChecked="{CompiledBinding IncludeInScan}"
+                                IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
                                 MinWidth="0"
+                                Padding="0"
                                 ToolTip.Tip="Include this media pool in the scan"
                                 VerticalAlignment="Center" />
+                            <TextBlock Text="{CompiledBinding Name}" VerticalAlignment="Center" />
                             <Border
                                 Background="{DynamicResource IconBarBackgroundBrush}"
                                 CornerRadius="8"

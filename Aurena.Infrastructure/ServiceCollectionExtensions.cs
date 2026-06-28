@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Equalizer;
 using Aurena.Core.MessageBus;
@@ -10,6 +11,7 @@ using Aurena.Infrastructure.MessageBus;
 using Aurena.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure;
 
@@ -21,7 +23,9 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IMemoryMessageBus, MemoryMessageBus>()
             .AddSingleton<SettingsPersistenceService>()
             .AddSingleton<ISettingsPersistenceService>(sp => sp.GetRequiredService<SettingsPersistenceService>())
-            .AddSingleton<IEqualizerPresetCatalog, JsonEqualizerPresetCatalog>()
+            .AddSingleton<IEqualizerPresetCatalog>(sp => new JsonEqualizerPresetCatalog(
+                AurenaPaths.EqualizerPresetsFilePath,
+                sp.GetRequiredService<ILogger<JsonEqualizerPresetCatalog>>()))
             .AddSingleton<IGenrePresetResolver, GenrePresetResolver>()
             .AddSingleton<IEmailService, SmtpEmailService>();
     }
