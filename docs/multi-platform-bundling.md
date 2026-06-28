@@ -69,10 +69,32 @@ on the third-party single-maintainer preview NuGet `GstSharpBundle` (`1.24.3-pre
 | **Windows** | **Bundle** — own runtime, DLLs on `PATH` (DLLs are position-independent, no relocation) | `UseBundledGStreamer` + win-x64 source. Easy; replaces the NuGet. |
 | **macOS** | **Bundle** — official *relocatable* `GStreamer.framework` into `Aurena.app/Contents/Frameworks`, env via the existing re-exec, **sign + notarize** | `UseBundledGStreamer` + osx-arm64 source. The real work; do first. |
 | **Linux — Flatpak / .deb / .rpm / Snap** | **Depend** — declare GStreamer via the freedesktop runtime / distro deps (idiomatic; do NOT hand-bundle) | ~no code change; keeps current `gstreamer-sharp-netcore` against provided GStreamer |
+| **Linux — AppImage** | **Bundle** — portable single file; `linuxdeploy-plugin-gstreamer` bundles the trimmed plugin set + transitive `.so`s and wires the env via an AppRun hook | **no code change** — `EnsureBundledGStreamer` is a no-op off macOS, so the AppRun env (`LD_LIBRARY_PATH` + `GST_*`, set before launch) is sufficient. See `scripts/linux/build-appimage.sh`. |
 | **Linux — Pi 5 kiosk** | **Depend** — apt via existing `deploy/pi5/*` provisioning | **unchanged** |
 
-Bundling is scoped to **Windows + macOS only**. All Linux channels (Pi included) keep
-depending on a provided GStreamer — which is exactly the current "system GStreamer" path.
+Bundling covers **Windows + macOS + the Linux AppImage**. The *other* Linux channels (Flatpak,
+`.deb`/`.rpm`, Snap, Pi) keep depending on a provided GStreamer — the current "system GStreamer"
+path. The AppImage is the exception: its whole premise is "double-click on a bare desktop", so it
+bundles GStreamer like the Win/mac artifacts do.
+
+### Implementation progress — Linux AppImage
+
+- **`scripts/linux/build-appimage.sh`** publishes a self-contained `linux-x64` (R2R) payload into an
+  AppDir, stages a **trimmed** GStreamer plugin set (the §D inventory projected to Linux: core +
+  base + good + gst-libav, plus the Linux-only `pulseaudio`/`alsa`/`cdparanoia` sinks; `fdkaac` +
+  -ugly excluded), runs `linuxdeploy --plugin gstreamer` to bundle those plugins + every transitive
+  dep and install the env-setting AppRun hook, then **verifies all required elements resolve** with
+  `gst-inspect-1.0` against the bundled set before sealing. No `install_name`/`patchelf` rewrite of
+  GStreamer is needed — the AppRun's `LD_LIBRARY_PATH` resolves the binding's by-leaf-name P/Invoke.
+- **glibc floor.** An AppImage links the *target's* glibc but bundles the *build host's* libs, so its
+  floor = the build host's glibc. `scripts/linux/build-appimage-in-container.sh` runs the build in an
+  Ubuntu 22.04 container (glibc 2.35, GStreamer 1.20) so the artifact runs on 22.04+/Debian 12+/recent
+  Fedora/Arch. Microsoft publishes **no** 22.04 (.NET 10) SDK image (only noble/2.39, Debian
+  bookworm/2.36, Azure Linux, Alpine — none at 2.35), so `scripts/linux/Containerfile` starts from
+  plain `ubuntu:22.04` and installs the .NET 10 SDK via `dotnet-install.sh`. The wrapper `podman
+  build`s that into a cached local image (built once, reused per run), then runs it over the bind-
+  mounted repo. Running the script natively is fast-iteration only; its floor is the dev box's glibc.
+- **No signing.** Linux has no Gatekeeper equivalent — none of the DMG's sign/notarize complexity.
 
 ### Why not fork `GstSharpBundle`?
 
