@@ -40,6 +40,31 @@ dotnet publish Aurena/Aurena.csproj -p:PublishProfile=macOS-Arm64-R2R
 | `Windows`         | `win-x64`   | no         | plain IL   | `bin/Release/net10.0/win-x64/publish/`       |
 | `macOS-Arm64-R2R` | `osx-arm64` | yes        | crossgen'd | `bin/Release/net10.0/osx-arm64/publish-r2r/` |
 
+## Distributable bundles (macOS DMG, Linux AppImage)
+
+The profiles above produce framework-dependent folders for the `.deb`/Flatpak/zip channels. Two
+extra scripts wrap a publish into a **self-contained, portable single artifact** that bundles both
+the .NET runtime and a trimmed GStreamer, so the user installs nothing:
+
+```bash
+# macOS — .app + .dmg (run on an arm64 Mac; see scripts/macos/build-dmg.sh header)
+scripts/macos/build-dmg.sh
+
+# Linux — portable .AppImage built in an Ubuntu 22.04 container (glibc 2.35 floor → runs on
+# 22.04+, Debian 12+, recent Fedora/Arch). Output: dist/linux/Aurena-<version>-x86_64.AppImage
+scripts/linux/build-appimage-in-container.sh
+
+# Linux — same script natively (FAST iteration only): glibc floor = THIS box's glibc, so the
+# AppImage won't run on older systems. Don't ship this one.
+scripts/linux/build-appimage.sh
+```
+
+The AppImage bundles GStreamer (unlike the `.deb`/Flatpak/Pi channels, which depend on system
+GStreamer). It needs no code change: `Program.EnsureBundledGStreamer` is a no-op off macOS, so the
+`linuxdeploy-plugin-gstreamer` AppRun hook setting `LD_LIBRARY_PATH` + `GST_*` before launch is all
+that's required. The plugin set is trimmed to the app's element inventory and verified with
+`gst-inspect-1.0` before the image is sealed. See `docs/multi-platform-bundling.md`.
+
 ## Notes
 
 - **Framework-dependent.** All four profiles are `SelfContained=false`; the target machine needs

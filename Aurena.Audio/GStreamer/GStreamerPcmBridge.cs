@@ -231,7 +231,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             }
         }
     }
-
+1 
     public void SetFade(IPcmSampleProvider? provider)
     {
         lock (_lock)

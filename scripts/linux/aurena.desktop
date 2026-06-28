@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Aurena
+GenericName=Music Player
+Comment=Music library and player
+Exec=Aurena
+Icon=aurena
+Categories=AudioVideo;Audio;Player;
+Terminal=false
+StartupWMClass=Aurena
+Keywords=music;audio;player;library;
