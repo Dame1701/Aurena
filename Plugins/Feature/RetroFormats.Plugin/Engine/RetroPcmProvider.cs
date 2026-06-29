@@ -29,8 +29,12 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private static readonly ReadOnlyDictionary<SpeakerFlag, int> SpeakerMap =
         new(new Dictionary<SpeakerFlag, int>
         {
-            { SpeakerFlag.FrontLeft, 0 },
-            { SpeakerFlag.FrontRight, 1 }
+            {
+                SpeakerFlag.FrontLeft, 0
+            },
+            {
+                SpeakerFlag.FrontRight, 1
+            }
         });
 
     private readonly IModulePlayerAgent _agent;
@@ -100,7 +104,10 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         }
 
         _isBufferDirect = (_agent.SupportFlags & ModulePlayerSupportFlag.BufferDirect) != 0;
-        _mixerInfo = new MixerInfo { InterpolationMode = InterpolationMode.None };
+        _mixerInfo = new MixerInfo
+        {
+            InterpolationMode = InterpolationMode.None
+        };
 
         var maxSamplesPerTick = sampleRate / 10 + 64;
 

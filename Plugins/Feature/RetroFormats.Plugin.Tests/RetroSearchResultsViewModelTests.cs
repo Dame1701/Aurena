@@ -26,7 +26,10 @@ public sealed class RetroSearchResultsViewModelTests
 
     private static RetroTrackSearchResult TrackResult(RetroCollectionSummary collection, string trackName)
     {
-        var track = new RetroTrack($"{trackName}.sid") { Name = trackName };
+        var track = new RetroTrack($"{trackName}.sid")
+        {
+            Name = trackName
+        };
         return new RetroTrackSearchResult(track, collection);
     }
 

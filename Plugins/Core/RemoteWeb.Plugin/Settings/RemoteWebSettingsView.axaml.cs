@@ -66,8 +66,14 @@ internal partial class RemoteWebSettingsView : UserControl
             SuggestedStartLocation = homeFolder,
             FileTypeFilter =
             [
-                new FilePickerFileType("PFX Certificate") { Patterns = ["*.pfx", "*.p12"] },
-                new FilePickerFileType("All Files") { Patterns = ["*"] }
+                new FilePickerFileType("PFX Certificate")
+                {
+                    Patterns = ["*.pfx", "*.p12"]
+                },
+                new FilePickerFileType("All Files")
+                {
+                    Patterns = ["*"]
+                }
             ]
         });
 

@@ -43,7 +43,12 @@ public sealed class PodcastTrackStoreTests : IDisposable
 
     private async Task<PodcastFeed> SubscribeAsync(string name, params string[] episodeNames)
     {
-        var feed = new PodcastFeed { Name = name, FeedUrl = $"https://{name}", ArtworkPath = $"/art/{name}.png" };
+        var feed = new PodcastFeed
+        {
+            Name = name,
+            FeedUrl = $"https://{name}",
+            ArtworkPath = $"/art/{name}.png"
+        };
         var index = 0;
         foreach (var episodeName in episodeNames)
         {

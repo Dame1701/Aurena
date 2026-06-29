@@ -126,7 +126,11 @@ public sealed class AlbumRepositoryTests : IDisposable
     {
         // Arrange
         var album = Album("Debut", "Newcomer");
-        album.Tracks.Add(new TrackEntity("Newcomer/Debut/01.flac") { Name = "Opener", Index = 1 });
+        album.Tracks.Add(new TrackEntity("Newcomer/Debut/01.flac")
+        {
+            Name = "Opener",
+            Index = 1
+        });
 
         // Act
         await using (var context = NewContext())
@@ -167,7 +171,11 @@ public sealed class AlbumRepositoryTests : IDisposable
         // production caller does (scan, tag-write, detail edit). AddOrUpdate re-derives the artist FK
         // and sort key; the field edits and the newly-added track ride on the change tracker.
         var album = Album("Mix", "Old Artist");
-        album.Tracks.Add(new TrackEntity("Mix/keep.flac") { Name = "Keep", Index = 1 });
+        album.Tracks.Add(new TrackEntity("Mix/keep.flac")
+        {
+            Name = "Keep",
+            Index = 1
+        });
         await SeedAsync(album);
 
         // Act
@@ -177,7 +185,11 @@ public sealed class AlbumRepositoryTests : IDisposable
             var tracked = await repo.GetAlbumByIdAsync(album.Id);
             tracked!.Name = "Remix";
             tracked.Artist = "New Artist";
-            tracked.Tracks.Add(new TrackEntity("Mix/new.flac") { Name = "New", Index = 2 });
+            tracked.Tracks.Add(new TrackEntity("Mix/new.flac")
+            {
+                Name = "New",
+                Index = 2
+            });
 
             await repo.AddOrUpdateAsync(tracked);
             await context.SaveChangesAsync();
@@ -269,8 +281,16 @@ public sealed class AlbumRepositoryTests : IDisposable
     {
         // Arrange
         var album = Album("Folder");
-        album.Tracks.Add(new TrackEntity("Folder/a.flac") { Name = "A", Index = 1 });
-        var stale = new TrackEntity("Folder/gone.flac") { Name = "Gone", Index = 2 };
+        album.Tracks.Add(new TrackEntity("Folder/a.flac")
+        {
+            Name = "A",
+            Index = 1
+        });
+        var stale = new TrackEntity("Folder/gone.flac")
+        {
+            Name = "Gone",
+            Index = 2
+        };
         album.Tracks.Add(stale);
         await SeedAsync(album);
 
@@ -297,7 +317,11 @@ public sealed class AlbumRepositoryTests : IDisposable
     {
         // Arrange
         var album = Album("Durations");
-        var track = new TrackEntity("Durations/t.flac") { Name = "T", Index = 1 };
+        var track = new TrackEntity("Durations/t.flac")
+        {
+            Name = "T",
+            Index = 1
+        };
         album.Tracks.Add(track);
         await SeedAsync(album);
 
@@ -319,7 +343,12 @@ public sealed class AlbumRepositoryTests : IDisposable
     {
         // Arrange
         var album = Album("Details");
-        var track = new TrackEntity("Details/t.flac") { Name = "Old", Index = 1, DiscNumber = 1 };
+        var track = new TrackEntity("Details/t.flac")
+        {
+            Name = "Old",
+            Index = 1,
+            DiscNumber = 1
+        };
         album.Tracks.Add(track);
         await SeedAsync(album);
 
@@ -346,7 +375,12 @@ public sealed class AlbumRepositoryTests : IDisposable
         // Regression: a plain metadata save (no sidecar) must not wipe a recording id already on the row
         // from a scan import. UpdateTrackDetailsAsync only stamps the id when one is supplied.
         var album = Album("Keep");
-        var track = new TrackEntity("Keep/t.flac") { Name = "T", Index = 1, MbRecordingId = "rec-keep" };
+        var track = new TrackEntity("Keep/t.flac")
+        {
+            Name = "T",
+            Index = 1,
+            MbRecordingId = "rec-keep"
+        };
         album.Tracks.Add(track);
         await SeedAsync(album);
 
@@ -372,7 +406,11 @@ public sealed class AlbumRepositoryTests : IDisposable
     {
         // Arrange
         var album = Album("Doomed");
-        var track = new TrackEntity("Doomed/t.flac") { Name = "T", Index = 1 };
+        var track = new TrackEntity("Doomed/t.flac")
+        {
+            Name = "T",
+            Index = 1
+        };
         album.Tracks.Add(track);
         await SeedAsync(album);
 
@@ -588,10 +626,19 @@ public sealed class AlbumRepositoryTests : IDisposable
     public async Task GetAllAlbumsWithTracksAsyncEnumerable_StreamsAlbumsWithTracksAndArtist()
     {
         var paranoid = Album("Paranoid", "Black Sabbath");
-        paranoid.Tracks.Add(new TrackEntity("war-pigs.flac") { Name = "War Pigs" });
-        paranoid.Tracks.Add(new TrackEntity("iron-man.flac") { Name = "Iron Man" });
+        paranoid.Tracks.Add(new TrackEntity("war-pigs.flac")
+        {
+            Name = "War Pigs"
+        });
+        paranoid.Tracks.Add(new TrackEntity("iron-man.flac")
+        {
+            Name = "Iron Man"
+        });
         var berlin = Album("Berlin", "Lou Reed");
-        berlin.Tracks.Add(new TrackEntity("berlin.flac") { Name = "Berlin" });
+        berlin.Tracks.Add(new TrackEntity("berlin.flac")
+        {
+            Name = "Berlin"
+        });
         await SeedAsync(paranoid, berlin);
 
         await using var context = NewContext();
@@ -622,7 +669,10 @@ public sealed class AlbumRepositoryTests : IDisposable
     }
 
     private static AlbumEntity Album(string name, string artist = "Various", uint year = 2000, DateTime dateAdded = default)
-        => new(name, artist, year) { DateAdded = dateAdded };
+        => new(name, artist, year)
+        {
+            DateAdded = dateAdded
+        };
 
     private async Task<List<string>> SortedNamesAsync(AlbumSortMode mode, bool descending)
     {

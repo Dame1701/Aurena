@@ -175,7 +175,11 @@ public sealed class RemoteWebHandlersTests
         // Arrange — a two-track collection; request the second track.
         var t1 = SharedTestData.Track();
         var t2 = SharedTestData.Track();
-        var collection = SharedTestData.Album(tracks: new[] { t1, t2 });
+        var collection = SharedTestData.Album(tracks: new[]
+        {
+            t1,
+            t2
+        });
         var store = Substitute.For<ITrackStore>();
         store.GetHydratedItemAsync(collection.CollectionId).Returns(collection);
 

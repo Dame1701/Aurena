@@ -18,7 +18,12 @@ public sealed class WriteTagsWorkflowTests
     private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
     private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly MediaPool _pool = new() { Id = MediaPoolId.Generate(), Name = "Main", RootPath = "/pool" };
+    private readonly MediaPool _pool = new()
+    {
+        Id = MediaPoolId.Generate(),
+        Name = "Main",
+        RootPath = "/pool"
+    };
     private readonly TrackEditSession _session;
     private readonly ISidecarTagWriter _tagWriter = Substitute.For<ISidecarTagWriter>();
     private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
@@ -37,12 +42,26 @@ public sealed class WriteTagsWorkflowTests
 
     private AlbumEntity OpenAlbumWithTrack()
     {
-        var album = new AlbumEntity("Album", "Artist", 2000) { MediaPool = _pool, MediaPoolId = _pool.Id };
+        var album = new AlbumEntity("Album", "Artist", 2000)
+        {
+            MediaPool = _pool,
+            MediaPoolId = _pool.Id
+        };
         var track = new TrackEntity("Artist/Album/01.flac")
         {
-            Name = "One", Index = 1, MediaPoolId = _pool.Id
+            Name = "One",
+            Index = 1,
+            MediaPoolId = _pool.Id
         };
-        var vm = new TrackViewModel(track) { OriginalSidecar = new Models.TrackSidecar { Title = "One", TrackNumber = 1, DiscNumber = 1 } };
+        var vm = new TrackViewModel(track)
+        {
+            OriginalSidecar = new Models.TrackSidecar
+            {
+                Title = "One",
+                TrackNumber = 1,
+                DiscNumber = 1
+            }
+        };
         _host.Tracks.Add(vm);
         _host.SelectedTrackCollection.Returns(album);
         return album;

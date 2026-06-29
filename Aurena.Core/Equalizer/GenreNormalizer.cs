@@ -17,13 +17,22 @@ public static class GenreNormalizer
     // Bucket/placeholder tags that map to no curve — dropped so they don't count as unmatched genres.
     private static readonly HashSet<string> Junk = new(StringComparer.Ordinal)
     {
-        "other", "general", "genre", "misc", "game", "comedy", "musical", "soundtrack", "soundtracks"
+        "other",
+        "general",
+        "genre",
+        "misc",
+        "game",
+        "comedy",
+        "musical",
+        "soundtrack",
+        "soundtracks"
     };
 
     // Genres whose names legitimately contain a separator and must not be split apart.
     private static readonly HashSet<string> DoNotSplit = new(StringComparer.Ordinal)
     {
-        "r&b", "drum & bass"
+        "r&b",
+        "drum & bass"
     };
 
     /// <summary>The distinct normalised tokens, in first-seen order.</summary>

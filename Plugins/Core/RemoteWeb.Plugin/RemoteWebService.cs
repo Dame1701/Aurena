@@ -204,8 +204,14 @@ internal sealed class RemoteWebService : IHostedService
         if (Directory.Exists(wwwrootPath))
         {
             var fileProvider = new PhysicalFileProvider(wwwrootPath);
-            app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = fileProvider });
-            app.UseStaticFiles(new StaticFileOptions { FileProvider = fileProvider });
+            app.UseDefaultFiles(new DefaultFilesOptions
+            {
+                FileProvider = fileProvider
+            });
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = fileProvider
+            });
         }
 
         var audioService = _parentServices.GetRequiredService<IAudioPlayService>();

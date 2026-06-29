@@ -150,7 +150,11 @@ public class FileUtilitiesTests
     public void ResolveNameConflict_AppendsFirstFreeSuffix()
     {
         // Arrange
-        var taken = new HashSet<string> { "Album", "Album_1" };
+        var taken = new HashSet<string>
+        {
+            "Album",
+            "Album_1"
+        };
 
         // Act
         var result = FileUtilities.ResolveNameConflict("Album", taken.Contains);

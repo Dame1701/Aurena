@@ -31,7 +31,11 @@ public class TrackItemViewModel : ReactiveObject
 
     // "Artist — Album" for the row's second line, collapsing gracefully when one or both are missing.
     public string Subtitle => string.Join(
-        " — ", new[] { ArtistName, AlbumName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        " — ", new[]
+        {
+            ArtistName,
+            AlbumName
+        }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
     public TimeSpan Duration => TimeSpan.FromTicks(PlaylistTrack.DurationTicks);
 

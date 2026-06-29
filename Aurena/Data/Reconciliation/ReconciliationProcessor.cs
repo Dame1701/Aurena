@@ -126,7 +126,11 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
             var parked = await context.PendingReconciliations
                 .Where(x => x.Attempts >= MaxAttempts)
                 .GroupBy(x => x.Kind)
-                .Select(g => new { Kind = g.Key, Count = g.Count() })
+                .Select(g => new
+                {
+                    Kind = g.Key,
+                    Count = g.Count()
+                })
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 

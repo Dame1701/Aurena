@@ -16,7 +16,17 @@ public class TrackCollectionSnapshotTests
         {
             CollectionId = Guid.NewGuid(),
             Name = "Greatest Hits",
-            OrderedTracks = [new FakeTrack { Name = "One" }, new FakeTrack { Name = "Two" }]
+            OrderedTracks =
+            [
+                new FakeTrack
+                {
+                    Name = "One"
+                },
+                new FakeTrack
+                {
+                    Name = "Two"
+                }
+            ]
         };
 
         var snapshot = TrackCollectionSnapshot.From(source);
@@ -64,13 +74,22 @@ public class TrackCollectionSnapshotTests
         var source = new FullCollection
         {
             Genres = ["Rock"],
-            OrderedTracks = [new FakeTrack { Name = "One" }]
+            OrderedTracks =
+            [
+                new FakeTrack
+                {
+                    Name = "One"
+                }
+            ]
         };
         var snapshot = TrackCollectionSnapshot.From(source);
 
         // Mutate the source after the snapshot was taken.
         source.Genres = ["Jazz"];
-        source.OrderedTracks.Add(new FakeTrack { Name = "Two" });
+        source.OrderedTracks.Add(new FakeTrack
+        {
+            Name = "Two"
+        });
 
         Assert.Equal(["Rock"], snapshot.Genres);
         Assert.Single(snapshot.OrderedTracks);

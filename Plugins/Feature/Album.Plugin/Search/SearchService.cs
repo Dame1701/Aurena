@@ -43,7 +43,10 @@ internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISe
     {
         foreach (var album in albums)
         {
-            var fields = new List<LuceneField> { new("Name", album.Name, true) };
+            var fields = new List<LuceneField>
+            {
+                new("Name", album.Name, true)
+            };
             if (!string.IsNullOrEmpty(album.Artist))
             {
                 fields.Add(new LuceneField("Artist", album.Artist, true));

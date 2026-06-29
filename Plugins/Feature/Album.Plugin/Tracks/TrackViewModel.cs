@@ -27,8 +27,6 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ITrackRowViewM
 
     public AlbumTrack Track { get; } = track;
 
-    public TrackId TrackId => Track.Id;
-
     public bool IsEditMode
     {
         get => _isEditMode;
@@ -41,14 +39,6 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ITrackRowViewM
     }
 
     public bool IsNotEditMode => !_isEditMode;
-
-    // True only for the row that is the currently-playing track while playback is active and this
-    // is the playing collection. Drives the breathing row-highlight animation in the view.
-    public bool IsBreathing
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
 
     public int Rating
     {
@@ -225,6 +215,16 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ITrackRowViewM
 
     public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; init; } = [];
     public bool HasContextActions => ContextActions.Count > 0;
+
+    public TrackId TrackId => Track.Id;
+
+    // True only for the row that is the currently-playing track while playback is active and this
+    // is the playing collection. Drives the breathing row-highlight animation in the view.
+    public bool IsBreathing
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     // Stamps a recording id onto the underlying track in memory and refreshes the computed
     // IsFingerprinted flag, so the view-mode badge appears immediately after a save rather than only

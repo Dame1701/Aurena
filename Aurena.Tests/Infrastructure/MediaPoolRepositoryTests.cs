@@ -35,7 +35,12 @@ public sealed class MediaPoolRepositoryTests : IDisposable
 
     private async Task<MediaPool> SeedAsync(string name, string root, bool isDefault = false)
     {
-        var pool = new MediaPool { Name = name, RootPath = root, IsDefault = isDefault };
+        var pool = new MediaPool
+        {
+            Name = name,
+            RootPath = root,
+            IsDefault = isDefault
+        };
         await using var context = NewContext();
         new MediaPoolRepository(context).Add(pool);
         await context.SaveChangesAsync();
@@ -99,7 +104,11 @@ public sealed class MediaPoolRepositoryTests : IDisposable
     public async Task Update_UnknownPool_IsNoOp()
     {
         // Arrange
-        var orphan = new MediaPool { Name = "Ghost", RootPath = "/ghost" };
+        var orphan = new MediaPool
+        {
+            Name = "Ghost",
+            RootPath = "/ghost"
+        };
 
         // Act / Assert — updating a pool that was never persisted must not throw or create a row.
         await using var context = NewContext();

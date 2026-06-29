@@ -30,7 +30,10 @@ public class TrackViewModelTests
     public void ApplyMbRecordingId_EmptyOrNull_IsNoOp_AndKeepsExistingId()
     {
         // A plain metadata save (no sidecar id) must not clear an id already on the track.
-        var vm = new TrackViewModel(new AlbumTrack("a.flac") { MbRecordingId = "rec-keep" });
+        var vm = new TrackViewModel(new AlbumTrack("a.flac")
+        {
+            MbRecordingId = "rec-keep"
+        });
         var raised = Changes(vm);
 
         vm.ApplyMbRecordingId(null);
@@ -44,7 +47,10 @@ public class TrackViewModelTests
     public void ApplyMbRecordingId_UnchangedId_DoesNotRaise()
     {
         // Re-applying the same id is a no-op — no redundant change notification.
-        var vm = new TrackViewModel(new AlbumTrack("a.flac") { MbRecordingId = "rec-1" });
+        var vm = new TrackViewModel(new AlbumTrack("a.flac")
+        {
+            MbRecordingId = "rec-1"
+        });
         var raised = Changes(vm);
 
         vm.ApplyMbRecordingId("rec-1");

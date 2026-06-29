@@ -45,14 +45,19 @@ public sealed class MergeAlbumServiceTests : IDisposable
     private static MergeTrackViewModel SourceTrack(string dir, string fileName, int trackNumber, string title)
         => new(Path.Combine(dir, fileName), true)
         {
-            TrackNumber = trackNumber, DiscNumber = 1, TrackName = title
+            TrackNumber = trackNumber,
+            DiscNumber = 1,
+            TrackName = title
         };
 
     private static MergeTrackViewModel AddedTrack(
         string dir, string originalFileName, string newFileName, int trackNumber, string title)
         => new(Path.Combine(dir, originalFileName), false)
         {
-            FileName = newFileName, TrackNumber = trackNumber, DiscNumber = 1, TrackName = title
+            FileName = newFileName,
+            TrackNumber = trackNumber,
+            DiscNumber = 1,
+            TrackName = title
         };
 
     // ── Publish location + atomic rename ─────────────────────────────────────────
@@ -62,7 +67,10 @@ public sealed class MergeAlbumServiceTests : IDisposable
     {
         // Arrange
         var source = SeedAlbumDir("Album", "01.flac");
-        var tracks = new[] { SourceTrack(source, "01.flac", 1, "One") };
+        var tracks = new[]
+        {
+            SourceTrack(source, "01.flac", 1, "One")
+        };
 
         // Act
         var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
@@ -80,7 +88,10 @@ public sealed class MergeAlbumServiceTests : IDisposable
         // Arrange — a "{source}_merged" directory already exists.
         var source = SeedAlbumDir("Album", "01.flac");
         Directory.CreateDirectory(Path.Combine(_root, "Album_merged"));
-        var tracks = new[] { SourceTrack(source, "01.flac", 1, "One") };
+        var tracks = new[]
+        {
+            SourceTrack(source, "01.flac", 1, "One")
+        };
 
         // Act
         var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
@@ -161,7 +172,10 @@ public sealed class MergeAlbumServiceTests : IDisposable
     {
         // Arrange
         var source = SeedAlbumDir("Album", "01.flac");
-        var tracks = new[] { SourceTrack(source, "01.flac", 5, "Fifth Song") };
+        var tracks = new[]
+        {
+            SourceTrack(source, "01.flac", 5, "Fifth Song")
+        };
 
         // Act
         var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
@@ -181,8 +195,16 @@ public sealed class MergeAlbumServiceTests : IDisposable
         // preserved through the merge (only numbering/title are overlaid).
         var source = SeedAlbumDir("Album", "01.flac");
         await new SidecarService(NullLogger<SidecarService>.Instance).WriteAsync(Path.Combine(source, "01.flac"),
-            new TrackSidecar { MbRecordingId = "rec-keep", Title = "Old", Genres = ["Rock"] });
-        var tracks = new[] { SourceTrack(source, "01.flac", 3, "New Title") };
+            new TrackSidecar
+            {
+                MbRecordingId = "rec-keep",
+                Title = "Old",
+                Genres = ["Rock"]
+            });
+        var tracks = new[]
+        {
+            SourceTrack(source, "01.flac", 3, "New Title")
+        };
 
         // Act
         var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
@@ -203,7 +225,10 @@ public sealed class MergeAlbumServiceTests : IDisposable
         // Arrange
         var source = SeedAlbumDir("Album", "01.flac");
         await File.WriteAllTextAsync(FileTypes.CreateArtworkFilename(source), "jpeg");
-        var tracks = new[] { SourceTrack(source, "01.flac", 1, "One") };
+        var tracks = new[]
+        {
+            SourceTrack(source, "01.flac", 1, "One")
+        };
 
         // Act
         var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");

@@ -125,8 +125,14 @@ public sealed class LuceneTextIndex : IDisposable
 
                 foreach (var field in searchFields)
                 {
-                    booleanQuery.Add(new PrefixQuery(new Term(field, escaped)) { Boost = 1.5f }, Occur.SHOULD);
-                    booleanQuery.Add(new FuzzyQuery(new Term(field, escaped), 1) { Boost = 1.0f }, Occur.SHOULD);
+                    booleanQuery.Add(new PrefixQuery(new Term(field, escaped))
+                    {
+                        Boost = 1.5f
+                    }, Occur.SHOULD);
+                    booleanQuery.Add(new FuzzyQuery(new Term(field, escaped), 1)
+                    {
+                        Boost = 1.0f
+                    }, Occur.SHOULD);
                 }
             }
 

@@ -20,7 +20,10 @@ internal partial class FixDurationsDialog : WindowDialog
         FixDurationsViewModel vm,
         Func<IProgress<DurationFixProgress>, CancellationToken, Task<DurationFixResult>> run)
     {
-        var dialog = new FixDurationsDialog { DataContext = vm };
+        var dialog = new FixDurationsDialog
+        {
+            DataContext = vm
+        };
 
         vm.CloseCommand.Subscribe(_ => dialog.Close());
 

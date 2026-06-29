@@ -43,7 +43,11 @@ public class CrossfadeSettingsTests
     [Fact]
     public void WillCrossfade_InstanceMethod_MatchesStatic()
     {
-        var settings = new CrossfadeSettings { Enabled = true, DurationSeconds = 5 };
+        var settings = new CrossfadeSettings
+        {
+            Enabled = true,
+            DurationSeconds = 5
+        };
 
         Assert.False(settings.WillCrossfade(TimeSpan.FromSeconds(9)));
         Assert.True(settings.WillCrossfade(TimeSpan.FromSeconds(10)));

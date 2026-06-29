@@ -245,7 +245,10 @@ public class AnimatedHeightContentControl : ContentControl
         const double durationMs = 350;
         var startTime = DateTime.UtcNow;
 
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        var timer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(16)
+        };
         timer.Tick += (_, _) =>
         {
             if (token.IsCancellationRequested)

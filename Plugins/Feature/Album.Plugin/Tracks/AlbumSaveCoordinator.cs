@@ -182,7 +182,11 @@ internal sealed class AlbumSaveCoordinator(
             };
             searchService.AddAlbumsToSearchIndex(indexAlbum);
             searchService.AddTracksToSearchIndex(snapshots.Select(s =>
-                (new Models.AlbumTrack(s.FilePath) { Id = s.Id, Name = s.EditName }, indexAlbum)));
+                (new Models.AlbumTrack(s.FilePath)
+                {
+                    Id = s.Id,
+                    Name = s.EditName
+                }, indexAlbum)));
         }
 
         reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);

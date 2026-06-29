@@ -18,7 +18,10 @@ internal partial class FingerprintMatchDialog : WindowDialog
     internal static async Task<bool> ShowAsync(FingerprintMatchDialogViewModel vm)
     {
         var confirmed = false;
-        var dialog = new FingerprintMatchDialog { DataContext = vm };
+        var dialog = new FingerprintMatchDialog
+        {
+            DataContext = vm
+        };
 
         vm.ConfirmCommand.Subscribe(_ =>
         {

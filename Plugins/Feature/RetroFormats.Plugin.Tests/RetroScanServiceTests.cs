@@ -69,7 +69,12 @@ public sealed class RetroScanServiceTests : IDisposable
         var dir = Path.Combine(Path.GetTempPath(), $"aurena-retro-{Guid.NewGuid():N}");
         Directory.CreateDirectory(dir);
         _tempDirs.Add(dir);
-        return new MediaPool { Id = MediaPoolId.Generate(), Name = name, RootPath = dir };
+        return new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = name,
+            RootPath = dir
+        };
     }
 
     private RetroContext NewContext()
@@ -104,11 +109,29 @@ public sealed class RetroScanServiceTests : IDisposable
     public async Task StreamCollectionSummaries_ReturnsTrackCounts_OrderedByName()
     {
         // Arrange — two collections with differing track counts, seeded out of name order.
-        var zeta = new RetroCollection { Name = "Zeta" };
-        zeta.Tracks.Add(new RetroTrack("z1.mod") { Name = "Z1", Index = 1 });
-        zeta.Tracks.Add(new RetroTrack("z2.mod") { Name = "Z2", Index = 2 });
-        var alpha = new RetroCollection { Name = "Alpha" };
-        alpha.Tracks.Add(new RetroTrack("a1.mod") { Name = "A1", Index = 1 });
+        var zeta = new RetroCollection
+        {
+            Name = "Zeta"
+        };
+        zeta.Tracks.Add(new RetroTrack("z1.mod")
+        {
+            Name = "Z1",
+            Index = 1
+        });
+        zeta.Tracks.Add(new RetroTrack("z2.mod")
+        {
+            Name = "Z2",
+            Index = 2
+        });
+        var alpha = new RetroCollection
+        {
+            Name = "Alpha"
+        };
+        alpha.Tracks.Add(new RetroTrack("a1.mod")
+        {
+            Name = "A1",
+            Index = 1
+        });
         await SeedAsync(zeta, alpha);
 
         // Act
@@ -123,10 +146,28 @@ public sealed class RetroScanServiceTests : IDisposable
     public async Task StreamCollectionSummaries_MinDuration_CountsOnlyQualifyingSubsongs()
     {
         // Arrange — a long, a short, and an unknown-duration subsong (unknown is kept like the open path).
-        var collection = new RetroCollection { Name = "Tunes" };
-        collection.Tracks.Add(new RetroTrack("long.mod") { Name = "Long", Index = 1, Duration = TimeSpan.FromSeconds(120) });
-        collection.Tracks.Add(new RetroTrack("short.mod") { Name = "Short", Index = 2, Duration = TimeSpan.FromSeconds(5) });
-        collection.Tracks.Add(new RetroTrack("unknown.mod") { Name = "Unknown", Index = 3, Duration = TimeSpan.Zero });
+        var collection = new RetroCollection
+        {
+            Name = "Tunes"
+        };
+        collection.Tracks.Add(new RetroTrack("long.mod")
+        {
+            Name = "Long",
+            Index = 1,
+            Duration = TimeSpan.FromSeconds(120)
+        });
+        collection.Tracks.Add(new RetroTrack("short.mod")
+        {
+            Name = "Short",
+            Index = 2,
+            Duration = TimeSpan.FromSeconds(5)
+        });
+        collection.Tracks.Add(new RetroTrack("unknown.mod")
+        {
+            Name = "Unknown",
+            Index = 3,
+            Duration = TimeSpan.Zero
+        });
         await SeedAsync(collection);
 
         // Act — count subsongs of at least 30s (zero/unknown duration counts).
@@ -143,14 +184,33 @@ public sealed class RetroScanServiceTests : IDisposable
     {
         // Arrange
         var pool = PoolWithDirectory();
-        var collection = new RetroCollection { Name = "Demos", MediaPoolId = pool.Id };
-        collection.Tracks.Add(new RetroTrack("b.mod") { Name = "B", Index = 2, SubsongIndex = 0, MediaPoolId = pool.Id });
-        collection.Tracks.Add(new RetroTrack("a.mod") { Name = "A", Index = 1, SubsongIndex = 0, MediaPoolId = pool.Id });
+        var collection = new RetroCollection
+        {
+            Name = "Demos",
+            MediaPoolId = pool.Id
+        };
+        collection.Tracks.Add(new RetroTrack("b.mod")
+        {
+            Name = "B",
+            Index = 2,
+            SubsongIndex = 0,
+            MediaPoolId = pool.Id
+        });
+        collection.Tracks.Add(new RetroTrack("a.mod")
+        {
+            Name = "A",
+            Index = 1,
+            SubsongIndex = 0,
+            MediaPoolId = pool.Id
+        });
         await SeedAsync(collection);
 
         // Act
         var loaded = await CreateService().LoadCollectionWithTracksAsync(
-            collection.Id, new Dictionary<MediaPoolId, MediaPool> { [pool.Id] = pool });
+            collection.Id, new Dictionary<MediaPoolId, MediaPool>
+            {
+                [pool.Id] = pool
+            });
 
         // Assert — ordered by index, paths resolved to absolute.
         Assert.NotNull(loaded);
@@ -171,10 +231,28 @@ public sealed class RetroScanServiceTests : IDisposable
     public async Task LoadCollectionWithTracks_MinDuration_FiltersShortSubsongs_ButKeepsUnknown()
     {
         // Arrange
-        var collection = new RetroCollection { Name = "Tunes" };
-        collection.Tracks.Add(new RetroTrack("long.mod") { Name = "Long", Index = 1, Duration = TimeSpan.FromSeconds(120) });
-        collection.Tracks.Add(new RetroTrack("short.mod") { Name = "Short", Index = 2, Duration = TimeSpan.FromSeconds(5) });
-        collection.Tracks.Add(new RetroTrack("unknown.mod") { Name = "Unknown", Index = 3, Duration = TimeSpan.Zero });
+        var collection = new RetroCollection
+        {
+            Name = "Tunes"
+        };
+        collection.Tracks.Add(new RetroTrack("long.mod")
+        {
+            Name = "Long",
+            Index = 1,
+            Duration = TimeSpan.FromSeconds(120)
+        });
+        collection.Tracks.Add(new RetroTrack("short.mod")
+        {
+            Name = "Short",
+            Index = 2,
+            Duration = TimeSpan.FromSeconds(5)
+        });
+        collection.Tracks.Add(new RetroTrack("unknown.mod")
+        {
+            Name = "Unknown",
+            Index = 3,
+            Duration = TimeSpan.Zero
+        });
         await SeedAsync(collection);
 
         // Act
@@ -202,8 +280,18 @@ public sealed class RetroScanServiceTests : IDisposable
     {
         // Arrange — a track in a scanned pool whose backing file is gone.
         var pool = PoolWithDirectory();
-        var collection = new RetroCollection { Name = "C", DirectoryPath = "", MediaPoolId = pool.Id };
-        collection.Tracks.Add(new RetroTrack("missing.mod") { Name = "Gone", Index = 1, MediaPoolId = pool.Id });
+        var collection = new RetroCollection
+        {
+            Name = "C",
+            DirectoryPath = "",
+            MediaPoolId = pool.Id
+        };
+        collection.Tracks.Add(new RetroTrack("missing.mod")
+        {
+            Name = "Gone",
+            Index = 1,
+            MediaPoolId = pool.Id
+        });
         await SeedAsync(collection);
         _mediaPool.GetAllAsync().Returns([pool]);
 
@@ -223,8 +311,17 @@ public sealed class RetroScanServiceTests : IDisposable
         // resolved to a path until the pool returns.
         var scannedPool = PoolWithDirectory();
         var orphanPoolId = MediaPoolId.Generate();
-        var collection = new RetroCollection { Name = "C", MediaPoolId = orphanPoolId };
-        collection.Tracks.Add(new RetroTrack("x.mod") { Name = "Orphan", Index = 1, MediaPoolId = orphanPoolId });
+        var collection = new RetroCollection
+        {
+            Name = "C",
+            MediaPoolId = orphanPoolId
+        };
+        collection.Tracks.Add(new RetroTrack("x.mod")
+        {
+            Name = "Orphan",
+            Index = 1,
+            MediaPoolId = orphanPoolId
+        });
         await SeedAsync(collection);
         _mediaPool.GetAllAsync().Returns([scannedPool]);
 
@@ -242,7 +339,12 @@ public sealed class RetroScanServiceTests : IDisposable
     {
         // Arrange — an empty scanned pool means its stale collection is no longer present on disk.
         var pool = PoolWithDirectory();
-        await SeedAsync(new RetroCollection { Name = "Stale", DirectoryPath = "old", MediaPoolId = pool.Id });
+        await SeedAsync(new RetroCollection
+        {
+            Name = "Stale",
+            DirectoryPath = "old",
+            MediaPoolId = pool.Id
+        });
         _mediaPool.GetAllAsync().Returns([pool]);
 
         // Act
@@ -259,7 +361,11 @@ public sealed class RetroScanServiceTests : IDisposable
         // Arrange — a collection in a pool that isn't part of this scan must be left alone.
         var scannedPool = PoolWithDirectory();
         var otherPoolId = MediaPoolId.Generate();
-        await SeedAsync(new RetroCollection { Name = "Keep", MediaPoolId = otherPoolId });
+        await SeedAsync(new RetroCollection
+        {
+            Name = "Keep",
+            MediaPoolId = otherPoolId
+        });
         _mediaPool.GetAllAsync().Returns([scannedPool]);
 
         // Act
@@ -279,7 +385,11 @@ public sealed class RetroScanServiceTests : IDisposable
         // collections as "scanned but untouched", silently wiping the library.
         var selectedPool = PoolWithDirectory("Selected");
         var unselectedPool = PoolWithDirectory("Unselected");
-        await SeedAsync(new RetroCollection { Name = "Keep", MediaPoolId = unselectedPool.Id });
+        await SeedAsync(new RetroCollection
+        {
+            Name = "Keep",
+            MediaPoolId = unselectedPool.Id
+        });
         _mediaPool.GetAllAsync().Returns([selectedPool, unselectedPool]);
 
         // Act — scan only the selected pool.
@@ -297,8 +407,18 @@ public sealed class RetroScanServiceTests : IDisposable
         // now empty on disk so the scan prunes it. The index must drop it too: the build only adds, so
         // otherwise it keeps matching searches that no longer hydrate (the "ghost" the incident surfaced).
         var pool = PoolWithDirectory();
-        var collection = new RetroCollection { Name = "Ghostbusters", DirectoryPath = "old", MediaPoolId = pool.Id };
-        collection.Tracks.Add(new RetroTrack("old/theme.mod") { Name = "Theme", Index = 1, MediaPoolId = pool.Id });
+        var collection = new RetroCollection
+        {
+            Name = "Ghostbusters",
+            DirectoryPath = "old",
+            MediaPoolId = pool.Id
+        };
+        collection.Tracks.Add(new RetroTrack("old/theme.mod")
+        {
+            Name = "Theme",
+            Index = 1,
+            MediaPoolId = pool.Id
+        });
         await SeedAsync(collection);
         _searchService.IndexCollection(collection);
         _mediaPool.GetAllAsync().Returns([pool]);
@@ -327,8 +447,18 @@ public sealed class RetroScanServiceTests : IDisposable
             Name = "Unmounted",
             RootPath = Path.Combine(Path.GetTempPath(), $"aurena-missing-{Guid.NewGuid():N}")
         };
-        var collection = new RetroCollection { Name = "C", DirectoryPath = "tunes", MediaPoolId = pool.Id };
-        collection.Tracks.Add(new RetroTrack("tunes/song.mod") { Name = "Song", Index = 1, MediaPoolId = pool.Id });
+        var collection = new RetroCollection
+        {
+            Name = "C",
+            DirectoryPath = "tunes",
+            MediaPoolId = pool.Id
+        };
+        collection.Tracks.Add(new RetroTrack("tunes/song.mod")
+        {
+            Name = "Song",
+            Index = 1,
+            MediaPoolId = pool.Id
+        });
         await SeedAsync(collection);
         _mediaPool.GetAllAsync().Returns([pool]);
 

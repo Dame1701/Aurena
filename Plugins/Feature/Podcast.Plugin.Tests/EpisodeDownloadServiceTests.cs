@@ -33,7 +33,12 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
     {
         _root = Path.Combine(Path.GetTempPath(), $"aurena-podcast-dl-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
-        _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Main", RootPath = _root };
+        _pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Main",
+            RootPath = _root
+        };
         _mediaPool.GetById(_pool.Id).Returns(_pool);
 
         _connection = new SqliteConnection("DataSource=:memory:;Foreign Keys=False");
@@ -70,7 +75,12 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
     // the download pool and persist local paths.
     private async Task<PodcastFeed> SubscribeFeedAsync(MediaPoolId? poolId, params PodcastEpisode[] episodes)
     {
-        var feed = new PodcastFeed { Name = "Show", FeedUrl = "https://feed", DownloadPoolId = poolId };
+        var feed = new PodcastFeed
+        {
+            Name = "Show",
+            FeedUrl = "https://feed",
+            DownloadPoolId = poolId
+        };
         feed.Episodes.AddRange(episodes);
         using var scope = _provider.CreateScope();
         var subscribed = await scope.ServiceProvider.GetRequiredService<IPodcastRepository>().SubscribeAsync(feed);
@@ -80,7 +90,12 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
 
     private static PodcastEpisode Episode(Guid feedId, string url = "https://cdn/ep.mp3", string guid = "ep-1")
         => new()
-            { FeedId = feedId, EnclosureUrl = url, EpisodeGuid = guid, Name = "Episode" };
+        {
+            FeedId = feedId,
+            EnclosureUrl = url,
+            EpisodeGuid = guid,
+            Name = "Episode"
+        };
 
     // ── Download success ─────────────────────────────────────────────────────────
 
@@ -99,7 +114,12 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
         // path is persisted on the episode + in the DB.
         Assert.NotNull(path);
         Assert.StartsWith(Path.Combine(_root, "Podcasts", feed.CollectionId.ToString()), path);
-        Assert.Equal(new byte[] { 10, 20, 30 }, await File.ReadAllBytesAsync(path!));
+        Assert.Equal(new byte[]
+        {
+            10,
+            20,
+            30
+        }, await File.ReadAllBytesAsync(path!));
         Assert.Equal(path, episode.LocalPath);
 
         using var scope = _provider.CreateScope();
@@ -261,7 +281,10 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
                 content.Headers.ContentLength = null;
             }
 
-            return Task.FromResult(new HttpResponseMessage(status) { Content = content });
+            return Task.FromResult(new HttpResponseMessage(status)
+            {
+                Content = content
+            });
         }
     }
 }

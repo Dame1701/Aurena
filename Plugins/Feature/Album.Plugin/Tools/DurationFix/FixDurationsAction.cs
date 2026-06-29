@@ -48,7 +48,12 @@ internal sealed class FixDurationsAction(
 
         var allPools = await mediaPoolService.GetAllAsync();
         var poolsById = allPools.ToDictionary(p => p.Id,
-            p => new MediaPool { Id = p.Id, Name = p.Name, RootPath = p.RootPath });
+            p => new MediaPool
+            {
+                Id = p.Id,
+                Name = p.Name,
+                RootPath = p.RootPath
+            });
 
         var poolRoot = albumInfo.MediaPoolId.HasValue &&
                        poolsById.TryGetValue(albumInfo.MediaPoolId.Value, out var selectedPool)
@@ -65,7 +70,10 @@ internal sealed class FixDurationsAction(
             })
             .ToList();
 
-        var vm = new FixDurationsViewModel { TotalCount = tracks.Count };
+        var vm = new FixDurationsViewModel
+        {
+            TotalCount = tracks.Count
+        };
 
         await FixDurationsDialog.ShowAsync(vm, (progress, ct) => fixService.FixAsync(tracks, progress, ct));
 

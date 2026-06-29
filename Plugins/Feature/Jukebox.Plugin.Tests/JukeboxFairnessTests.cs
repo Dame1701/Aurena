@@ -20,7 +20,10 @@ public sealed class JukeboxFairnessTests
     private readonly IAudioPlayService _audio = Substitute.For<IAudioPlayService>();
     private readonly SyncBus _bus = new();
     private readonly IServiceScopeFactory _scopeFactory = Substitute.For<IServiceScopeFactory>();
-    private readonly JukeboxSettings _settings = new() { CooldownEnabled = false };
+    private readonly JukeboxSettings _settings = new()
+    {
+        CooldownEnabled = false
+    };
 
     private JukeboxService CreateActiveService()
     {
@@ -156,7 +159,15 @@ public sealed class JukeboxFairnessTests
         // Arrange — fill the first five slots with distinct users (the protected up-next window),
         // with user A sitting at the head.
         var service = CreateActiveService();
-        foreach (var user in new[] { "A", "B", "C", "D", "E", "F" })
+        foreach (var user in new[]
+                 {
+                     "A",
+                     "B",
+                     "C",
+                     "D",
+                     "E",
+                     "F"
+                 })
         {
             await Add(service, user);
         }

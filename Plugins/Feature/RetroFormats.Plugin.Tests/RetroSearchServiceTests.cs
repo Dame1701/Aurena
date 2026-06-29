@@ -30,7 +30,10 @@ public sealed class RetroSearchServiceTests : IDisposable
 
     private static RetroCollection Collection(string name, params string[] trackNames)
     {
-        var collection = new RetroCollection { Name = name };
+        var collection = new RetroCollection
+        {
+            Name = name
+        };
         var index = 0;
         foreach (var trackName in trackNames)
         {
@@ -70,7 +73,11 @@ public sealed class RetroSearchServiceTests : IDisposable
     [Fact]
     public void SearchCollections_MatchesOnCustomName()
     {
-        var collection = new RetroCollection { Name = "Disk001", CustomName = "Commando" };
+        var collection = new RetroCollection
+        {
+            Name = "Disk001",
+            CustomName = "Commando"
+        };
         _search.IndexCollection(collection);
 
         Assert.Contains(collection.Id, _search.SearchCollections("Commando"));
@@ -79,7 +86,11 @@ public sealed class RetroSearchServiceTests : IDisposable
     [Fact]
     public void SearchCollections_MatchesOnCustomArtist()
     {
-        var collection = new RetroCollection { Name = "Disk001", CustomArtist = "Martin Galway" };
+        var collection = new RetroCollection
+        {
+            Name = "Disk001",
+            CustomArtist = "Martin Galway"
+        };
         _search.IndexCollection(collection);
 
         Assert.Contains(collection.Id, _search.SearchCollections("Galway"));
@@ -109,7 +120,11 @@ public sealed class RetroSearchServiceTests : IDisposable
     [Fact]
     public void IndexCollection_SameId_UpdatesInPlace()
     {
-        var collection = new RetroCollection { Name = "Disk001", CustomName = "Old Title" };
+        var collection = new RetroCollection
+        {
+            Name = "Disk001",
+            CustomName = "Old Title"
+        };
         _search.IndexCollection(collection);
 
         collection.CustomName = "Commando";
@@ -150,8 +165,15 @@ public sealed class RetroSearchServiceTests : IDisposable
     [Fact]
     public void SearchTracks_SkipsSubsongsWithNoUsableFileName()
     {
-        var collection = new RetroCollection { Name = "Findable" };
-        collection.Tracks.Add(new RetroTrack("Findable/.sid") { Name = "", CollectionId = collection.Id });
+        var collection = new RetroCollection
+        {
+            Name = "Findable"
+        };
+        collection.Tracks.Add(new RetroTrack("Findable/.sid")
+        {
+            Name = "",
+            CollectionId = collection.Id
+        });
         _search.IndexCollection(collection);
 
         Assert.Empty(_search.SearchTracks("Findable"));
@@ -160,8 +182,15 @@ public sealed class RetroSearchServiceTests : IDisposable
     [Fact]
     public void SearchTracks_FindsUnnamedSubsongByFileName()
     {
-        var collection = new RetroCollection { Name = "Hubbard_Rob" };
-        var track = new RetroTrack("Hubbard_Rob/Commando.sid") { Name = "", CollectionId = collection.Id };
+        var collection = new RetroCollection
+        {
+            Name = "Hubbard_Rob"
+        };
+        var track = new RetroTrack("Hubbard_Rob/Commando.sid")
+        {
+            Name = "",
+            CollectionId = collection.Id
+        };
         collection.Tracks.Add(track);
         _search.IndexCollection(collection);
 
@@ -191,7 +220,11 @@ public sealed class RetroSearchServiceTests : IDisposable
 
         var present = _search.GetIndexedCollectionIds([a.Id, b.Id, notIndexed.Id]);
 
-        Assert.Equal(new HashSet<RetroCollectionId> { a.Id, b.Id }, present);
+        Assert.Equal(new HashSet<RetroCollectionId>
+        {
+            a.Id,
+            b.Id
+        }, present);
     }
 
     [Fact]
@@ -204,7 +237,10 @@ public sealed class RetroSearchServiceTests : IDisposable
 
         _search.RemoveCollections([b.Id]);
 
-        Assert.Equal(new HashSet<RetroCollectionId> { a.Id }, _search.GetIndexedCollectionIds([a.Id, b.Id]));
+        Assert.Equal(new HashSet<RetroCollectionId>
+        {
+            a.Id
+        }, _search.GetIndexedCollectionIds([a.Id, b.Id]));
     }
 
     [Fact]
@@ -216,6 +252,9 @@ public sealed class RetroSearchServiceTests : IDisposable
 
         using var reopened = new RetroSearchService(_indexRoot);
 
-        Assert.Equal(new HashSet<RetroCollectionId> { a.Id }, reopened.GetIndexedCollectionIds([a.Id]));
+        Assert.Equal(new HashSet<RetroCollectionId>
+        {
+            a.Id
+        }, reopened.GetIndexedCollectionIds([a.Id]));
     }
 }

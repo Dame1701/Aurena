@@ -42,7 +42,13 @@ public sealed class SubsonicSerializationTests
     [Fact]
     public void NullCreatedAndGenres_AreOmitted()
     {
-        var album = new SubsonicAlbumDto { Id = "al-1", Name = "Album", Created = null, Genres = null };
+        var album = new SubsonicAlbumDto
+        {
+            Id = "al-1",
+            Name = "Album",
+            Created = null,
+            Genres = null
+        };
 
         var json = Serialize(Ok(album));
 
@@ -54,7 +60,11 @@ public sealed class SubsonicSerializationTests
     [Fact]
     public void Response_CarriesOpenSubsonicMarkers()
     {
-        var json = Serialize(Ok(new SubsonicAlbumDto { Id = "al-1", Name = "Album" }));
+        var json = Serialize(Ok(new SubsonicAlbumDto
+        {
+            Id = "al-1",
+            Name = "Album"
+        }));
 
         Assert.Contains("\"openSubsonic\":true", json);
         Assert.Contains("\"serverVersion\":\"1.0.0\"", json);

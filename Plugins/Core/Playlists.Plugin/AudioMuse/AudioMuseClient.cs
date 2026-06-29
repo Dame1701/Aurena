@@ -42,7 +42,10 @@ internal sealed class ChatPlaylistInner
 
 public sealed class AudioMuseClient
 {
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(2) };
+    private readonly HttpClient _http = new()
+    {
+        Timeout = TimeSpan.FromMinutes(2)
+    };
     private readonly ILogger<AudioMuseClient> _logger;
     private readonly AudioMuseSettings _settings;
 

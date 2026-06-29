@@ -60,7 +60,10 @@ public sealed class LargeLibrarySeeder
         for (var i = 0; i < artistCount; i++)
         {
             var artistName = $"Artist {i:D5}";
-            artists.Add(new ArtistEntity(artistName) { SortName = AlbumSortKey.For(artistName) });
+            artists.Add(new ArtistEntity(artistName)
+            {
+                SortName = AlbumSortKey.For(artistName)
+            });
         }
 
         context.AddRange(artists);

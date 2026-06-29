@@ -10,7 +10,10 @@ public class FilenameSyncPlannerTests
     private static readonly string Root = Path.Combine("music", "pool");
 
     private static IReadOnlyDictionary<MediaPoolId, string> Lookup =>
-        new Dictionary<MediaPoolId, string> { [Pool] = Root };
+        new Dictionary<MediaPoolId, string>
+        {
+            [Pool] = Root
+        };
 
     [Fact]
     public void ComputeRenames_AlreadyCorrectName_IsExcluded()
@@ -55,7 +58,12 @@ public class FilenameSyncPlannerTests
     public void ComputeRenames_TrackInUnknownPool_IsExcluded()
     {
         // Arrange — track references a pool not present in the lookup
-        var orphan = new AlbumTrack("track.flac") { MediaPoolId = MediaPoolId.Generate(), Index = 1, Name = "X" };
+        var orphan = new AlbumTrack("track.flac")
+        {
+            MediaPoolId = MediaPoolId.Generate(),
+            Index = 1,
+            Name = "X"
+        };
 
         // Act / Assert
         Assert.Empty(AlbumFolderSyncService.ComputeRenames([orphan], Lookup));
@@ -76,5 +84,10 @@ public class FilenameSyncPlannerTests
     }
 
     private static AlbumTrack Track(string relativePath, int index, string name)
-        => new(relativePath) { MediaPoolId = Pool, Index = index, Name = name };
+        => new(relativePath)
+        {
+            MediaPoolId = Pool,
+            Index = index,
+            Name = name
+        };
 }

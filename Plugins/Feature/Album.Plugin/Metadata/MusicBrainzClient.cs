@@ -147,7 +147,11 @@ internal class MusicBrainzClient(
     public async Task<IReadOnlyList<ReleaseCandidate>> SearchRecordingsAsync(
         string title, string artist, CancellationToken ct = default)
     {
-        var parts = new[] { ("recording", title), ("artist", artist) }
+        var parts = new[]
+            {
+                ("recording", title),
+                ("artist", artist)
+            }
             .Where(p => !string.IsNullOrWhiteSpace(p.Item2))
             .Select(p => $"{p.Item1}:\"{EscapeLucene(p.Item2)}\"")
             .ToList();

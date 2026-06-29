@@ -25,13 +25,19 @@ internal static class SubsonicAlbumEndpoints
     private static async Task GetAlbumListAsync(HttpContext ctx)
     {
         var albums = await QueryAlbumListAsync(ctx);
-        await WriteSubsonicAsync(ctx, Ok() with { AlbumList = new SubsonicAlbumList(albums) });
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            AlbumList = new SubsonicAlbumList(albums)
+        });
     }
 
     private static async Task GetAlbumList2Async(HttpContext ctx)
     {
         var albums = await QueryAlbumListAsync(ctx);
-        await WriteSubsonicAsync(ctx, Ok() with { AlbumList2 = new SubsonicAlbumList2(albums) });
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            AlbumList2 = new SubsonicAlbumList2(albums)
+        });
     }
 
     private static async Task<SubsonicAlbumDto[]> QueryAlbumListAsync(HttpContext ctx)
@@ -94,7 +100,10 @@ internal static class SubsonicAlbumEndpoints
         var (album, songs) = result.Value;
         await WriteSubsonicAsync(ctx, Ok() with
         {
-            Album = MapAlbum(album) with { Song = songs.Select(MapSong).ToArray() }
+            Album = MapAlbum(album) with
+            {
+                Song = songs.Select(MapSong).ToArray()
+            }
         });
     }
 
@@ -114,6 +123,9 @@ internal static class SubsonicAlbumEndpoints
             return;
         }
 
-        await WriteSubsonicAsync(ctx, Ok() with { Song = MapSong(song) });
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            Song = MapSong(song)
+        });
     }
 }

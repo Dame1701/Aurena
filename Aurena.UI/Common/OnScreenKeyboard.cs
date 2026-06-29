@@ -21,7 +21,11 @@ internal sealed class OnScreenKeyboard : UserControl
 
     public OnScreenKeyboard()
     {
-        _root = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
+        _root = new StackPanel
+        {
+            Spacing = 6,
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
         Content = _root;
         Build();
     }

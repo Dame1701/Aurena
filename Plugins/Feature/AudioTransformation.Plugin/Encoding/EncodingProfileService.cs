@@ -24,7 +24,12 @@ internal class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEnco
     {
         using var scope = scopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<EncodingProfileRepository>();
-        var profile = new EncodingProfile { Name = name, Format = format, Data = data };
+        var profile = new EncodingProfile
+        {
+            Name = name,
+            Format = format,
+            Data = data
+        };
         var added = repo.Add(profile);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<EncodingProfileContext>>().SaveChangesAsync();
         return ToItem(added);
@@ -55,5 +60,10 @@ internal class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEnco
 
     private static EncodingProfileItem ToItem(EncodingProfile profile)
         => new()
-            { Id = profile.Id, Name = profile.Name, Format = profile.Format, Data = profile.Data };
+        {
+            Id = profile.Id,
+            Name = profile.Name,
+            Format = profile.Format,
+            Data = profile.Data
+        };
 }

@@ -46,7 +46,11 @@ public sealed class MusicBrainzClientTests
         Assert.NotNull(info);
         Assert.Equal("rg-1", info!.ReleaseGroupId);
         Assert.Equal("1979-09-14", info.FirstReleaseDate);
-        Assert.Equal(new[] { "post-punk", "rock" }, info.Genres);
+        Assert.Equal(new[]
+        {
+            "post-punk",
+            "rock"
+        }, info.Genres);
     }
 
     [Fact]
@@ -144,7 +148,11 @@ public sealed class MusicBrainzClientTests
         var candidates = await client.SearchRecordingsAsync("Song", "Artist");
 
         // Assert
-        Assert.Equal(new[] { "shared", "other" }, candidates.Select(c => c.MbReleaseId));
+        Assert.Equal(new[]
+        {
+            "shared",
+            "other"
+        }, candidates.Select(c => c.MbReleaseId));
         Assert.Equal("Album One", candidates[0].ReleaseName);
     }
 
@@ -189,7 +197,11 @@ public sealed class MusicBrainzClientTests
         Assert.Equal(1999u, recording.Year);
         Assert.Equal(3, recording.TrackNumber);
         Assert.Equal(0.82, recording.Confidence);
-        Assert.Equal(new[] { "indie", "pop" }, recording.Genres);
+        Assert.Equal(new[]
+        {
+            "indie",
+            "pop"
+        }, recording.Genres);
         Assert.Equal(2, recording.ReleaseCandidates.Count);
     }
 
@@ -224,7 +236,10 @@ public sealed class MusicBrainzClientTests
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
             RequestCount++;
-            return Task.FromResult(new HttpResponseMessage(_status) { Content = new StringContent(_body) });
+            return Task.FromResult(new HttpResponseMessage(_status)
+            {
+                Content = new StringContent(_body)
+            });
         }
     }
 }

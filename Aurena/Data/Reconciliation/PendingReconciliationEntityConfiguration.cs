@@ -15,6 +15,10 @@ internal sealed class PendingReconciliationEntityConfiguration : IEntityTypeConf
         builder.HasKey(x => x.Id);
 
         // One pending entry per (Kind, TargetId): re-queuing the same target is idempotent.
-        builder.HasIndex(x => new { x.Kind, x.TargetId }).IsUnique();
+        builder.HasIndex(x => new
+        {
+            x.Kind,
+            x.TargetId
+        }).IsUnique();
     }
 }

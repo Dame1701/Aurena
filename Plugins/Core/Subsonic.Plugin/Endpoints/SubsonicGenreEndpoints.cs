@@ -26,7 +26,11 @@ internal static class SubsonicGenreEndpoints
         {
             Genres = new SubsonicGenres(genres
                 .Select(g => new SubsonicGenreDto
-                    { Value = g.Name, SongCount = g.SongCount, AlbumCount = g.AlbumCount })
+                {
+                    Value = g.Name,
+                    SongCount = g.SongCount,
+                    AlbumCount = g.AlbumCount
+                })
                 .ToArray())
         });
     }

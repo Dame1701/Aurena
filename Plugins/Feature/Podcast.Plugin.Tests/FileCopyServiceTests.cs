@@ -63,7 +63,10 @@ public sealed class FileCopyServiceTests : IDisposable
 
         // Act
         var result = await _service.CopyDirectoryAsync(
-            source, dest, new FileCopyOptions { DeleteSourceOnSuccess = true });
+            source, dest, new FileCopyOptions
+            {
+                DeleteSourceOnSuccess = true
+            });
 
         // Assert
         Assert.True(result.Success);

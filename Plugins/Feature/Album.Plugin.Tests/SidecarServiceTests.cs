@@ -44,8 +44,12 @@ public sealed class SidecarServiceTests : IDisposable
         // Arrange
         var sidecar = new TrackSidecar
         {
-            MbRecordingId = "rec-1", Title = "Song", TrackNumber = 3, DiscNumber = 1,
-            Confidence = 0.95, Genres = ["Rock", "Pop"]
+            MbRecordingId = "rec-1",
+            Title = "Song",
+            TrackNumber = 3,
+            DiscNumber = 1,
+            Confidence = 0.95,
+            Genres = ["Rock", "Pop"]
         };
 
         // Act
@@ -111,7 +115,11 @@ public sealed class SidecarServiceTests : IDisposable
     public async Task ReadAsRecording_NoMbRecordingId_ReturnsNull()
     {
         // Arrange — a sidecar without a recording id cannot be a MusicBrainz recording.
-        await _service.WriteAsync(TrackPath(), new TrackSidecar { Title = "X", MbRecordingId = "" });
+        await _service.WriteAsync(TrackPath(), new TrackSidecar
+        {
+            Title = "X",
+            MbRecordingId = ""
+        });
 
         // Act / Assert
         Assert.Null(await _service.ReadAsRecordingAsync(TrackPath()));
@@ -123,7 +131,10 @@ public sealed class SidecarServiceTests : IDisposable
         // Arrange
         await _service.WriteAsync(TrackPath(), new TrackSidecar
         {
-            MbRecordingId = "rec-9", Title = "Mapped", TrackNumber = 5, Confidence = 0.7,
+            MbRecordingId = "rec-9",
+            Title = "Mapped",
+            TrackNumber = 5,
+            Confidence = 0.7,
             Genres = ["Jazz"]
         });
 
@@ -146,8 +157,11 @@ public sealed class SidecarServiceTests : IDisposable
         // Arrange
         var sidecar = new AlbumSidecar
         {
-            MbReleaseGroupId = "rg-1", ReleaseName = "Album", ArtistName = "Artist",
-            TotalTracks = 10, Genres = ["Indie"]
+            MbReleaseGroupId = "rg-1",
+            ReleaseName = "Album",
+            ArtistName = "Artist",
+            TotalTracks = 10,
+            Genres = ["Indie"]
         };
 
         // Act
@@ -255,5 +269,7 @@ public sealed class SidecarServiceTests : IDisposable
 
     private static TrackSidecar Sidecar(params string[] genres)
         => new()
-            { Genres = [..genres] };
+        {
+            Genres = [..genres]
+        };
 }

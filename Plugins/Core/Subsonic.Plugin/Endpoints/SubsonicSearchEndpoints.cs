@@ -24,7 +24,12 @@ internal static class SubsonicSearchEndpoints
         var (artists, albums, songs) = await SearchAsync(ctx);
         await WriteSubsonicAsync(ctx, Ok() with
         {
-            SearchResult2 = new SubsonicSearchResult2 { Artist = artists, Album = albums, Song = songs }
+            SearchResult2 = new SubsonicSearchResult2
+            {
+                Artist = artists,
+                Album = albums,
+                Song = songs
+            }
         });
     }
 
@@ -33,7 +38,12 @@ internal static class SubsonicSearchEndpoints
         var (artists, albums, songs) = await SearchAsync(ctx);
         await WriteSubsonicAsync(ctx, Ok() with
         {
-            SearchResult3 = new SubsonicSearchResult3 { Artist = artists, Album = albums, Song = songs }
+            SearchResult3 = new SubsonicSearchResult3
+            {
+                Artist = artists,
+                Album = albums,
+                Song = songs
+            }
         });
     }
 

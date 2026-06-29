@@ -32,13 +32,25 @@ internal static class SubsonicSystemEndpoints
     }
 
     private static Task GetLicenseAsync(HttpContext ctx)
-        => WriteSubsonicAsync(ctx, Ok() with { License = new SubsonicLicense(true, ctx.Settings().Username) });
+        => WriteSubsonicAsync(ctx, Ok() with
+        {
+            License = new SubsonicLicense(true, ctx.Settings().Username)
+        });
 
     private static Task GetOpenSubsonicExtensionsAsync(HttpContext ctx)
-        => WriteSubsonicAsync(ctx, Ok() with { OpenSubsonicExtensions = OpenExtensions });
+        => WriteSubsonicAsync(ctx, Ok() with
+        {
+            OpenSubsonicExtensions = OpenExtensions
+        });
 
     private static Task GetUserAsync(HttpContext ctx)
-        => WriteSubsonicAsync(ctx, Ok() with { User = new SubsonicUser { Username = ctx.Settings().Username } });
+        => WriteSubsonicAsync(ctx, Ok() with
+        {
+            User = new SubsonicUser
+            {
+                Username = ctx.Settings().Username
+            }
+        });
 
     private static Task GetMusicFoldersAsync(HttpContext ctx)
         => WriteSubsonicAsync(ctx, Ok() with
@@ -49,5 +61,8 @@ internal static class SubsonicSystemEndpoints
     // The library is always current (Aurena scans it itself), so report a finished, non-scanning state.
     // Clients that gate sync on this then proceed to browse.
     private static Task GetScanStatusAsync(HttpContext ctx)
-        => WriteSubsonicAsync(ctx, Ok() with { ScanStatus = new SubsonicScanStatus(false, null) });
+        => WriteSubsonicAsync(ctx, Ok() with
+        {
+            ScanStatus = new SubsonicScanStatus(false, null)
+        });
 }

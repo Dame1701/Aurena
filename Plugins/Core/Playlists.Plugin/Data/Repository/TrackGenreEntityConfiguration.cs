@@ -13,7 +13,12 @@ internal sealed class TrackGenreEntityConfiguration : IEntityTypeConfiguration<T
     public void Configure(EntityTypeBuilder<TrackGenreEntity> builder)
     {
         builder.ToTable("Pls_TrackGenre");
-        builder.HasKey(x => new { x.SourceId, x.TrackId, x.Genre });
+        builder.HasKey(x => new
+        {
+            x.SourceId,
+            x.TrackId,
+            x.Genre
+        });
 
         // Genre rules compile to EXISTS over this table; index the genre for the lookup.
         builder.HasIndex(x => x.Genre);

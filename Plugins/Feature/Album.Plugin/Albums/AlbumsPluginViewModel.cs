@@ -81,23 +81,31 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
         var artist = new SortOption
         {
-            Label = "Artist", Tooltip = "Order albums alphabetically by artist name",
-            IconKind = PackIconPhosphorIconsKind.UserSound, SelectCommand = null!
+            Label = "Artist",
+            Tooltip = "Order albums alphabetically by artist name",
+            IconKind = PackIconPhosphorIconsKind.UserSound,
+            SelectCommand = null!
         };
         var album = new SortOption
         {
-            Label = "Album", Tooltip = "Order albums alphabetically by album title", IconKind = PackIconPhosphorIconsKind.VinylRecord,
+            Label = "Album",
+            Tooltip = "Order albums alphabetically by album title",
+            IconKind = PackIconPhosphorIconsKind.VinylRecord,
             SelectCommand = null!
         };
         var year = new SortOption
         {
-            Label = "Year", Tooltip = "Order albums by release year", IconKind = PackIconPhosphorIconsKind.Calendar,
+            Label = "Year",
+            Tooltip = "Order albums by release year",
+            IconKind = PackIconPhosphorIconsKind.Calendar,
             SelectCommand = null!
         };
         var dateAdded = new SortOption
         {
-            Label = "Date Added", Tooltip = "Order albums by when they were added to the library",
-            IconKind = PackIconPhosphorIconsKind.CalendarPlus, SelectCommand = null!
+            Label = "Date Added",
+            Tooltip = "Order albums by when they were added to the library",
+            IconKind = PackIconPhosphorIconsKind.CalendarPlus,
+            SelectCommand = null!
         };
         _sortOptions = [artist, album, year, dateAdded];
 

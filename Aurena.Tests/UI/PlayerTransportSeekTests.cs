@@ -13,8 +13,8 @@ namespace Aurena.Tests.UI;
 // rather than only the client that asked for the seek moving its own bar.
 public sealed class PlayerTransportSeekTests
 {
-    private readonly SyncBus _bus = new();
     private readonly IAudioPlayService _audio = Substitute.For<IAudioPlayService>();
+    private readonly SyncBus _bus = new();
 
     private PlayerTransportViewModel CreateViewModel()
         => new(

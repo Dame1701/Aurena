@@ -52,7 +52,10 @@ internal sealed class NmcliWifiService(ILogger<NmcliWifiService> logger) : IWifi
             {
                 byStrongest[ssid] = existing is null
                     ? network
-                    : network with { IsActive = existing.IsActive || isActive };
+                    : network with
+                    {
+                        IsActive = existing.IsActive || isActive
+                    };
             }
         }
 
@@ -65,7 +68,13 @@ internal sealed class NmcliWifiService(ILogger<NmcliWifiService> logger) : IWifi
     public async Task<WifiActionResult> ConnectAsync(string ssid, string? password, bool hidden,
         CancellationToken cancellationToken = default)
     {
-        var args = new List<string> { "device", "wifi", "connect", ssid };
+        var args = new List<string>
+        {
+            "device",
+            "wifi",
+            "connect",
+            ssid
+        };
         if (!string.IsNullOrEmpty(password))
         {
             args.Add("password");

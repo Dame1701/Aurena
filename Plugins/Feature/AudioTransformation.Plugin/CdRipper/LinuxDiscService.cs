@@ -93,7 +93,10 @@ internal class LinuxDiscService : IDiscService
             });
         }
 
-        var disc = new Disc { Tracks = tracks };
+        var disc = new Disc
+        {
+            Tracks = tracks
+        };
         _logger.LogInformation("Disc loaded: {TrackCount} track(s) from device '{Device}'", tracks.Count, device);
 
         var discId = ComputeDiscId(toc);
@@ -242,7 +245,13 @@ internal class LinuxDiscService : IDiscService
             // Try the requested device then common alternatives, same as TOC reading.
             // O_RDONLY | O_NONBLOCK is required — a plain O_RDONLY open can stall or
             // cause the eject ioctl to be refused while the drive is settling.
-            var candidates = new[] { device, "/dev/sr0", "/dev/sr1", "/dev/cdrom" }
+            var candidates = new[]
+                {
+                    device,
+                    "/dev/sr0",
+                    "/dev/sr1",
+                    "/dev/cdrom"
+                }
                 .Distinct();
 
             foreach (var dev in candidates)
@@ -599,7 +608,13 @@ internal class LinuxDiscService : IDiscService
     {
         // Build candidate list: requested device first, then common alternatives.
         // /dev/sr0 is the raw SCSI optical device; /dev/cdrom is usually a symlink to it.
-        var candidates = new[] { device, "/dev/sr0", "/dev/sr1", "/dev/cdrom" }
+        var candidates = new[]
+            {
+                device,
+                "/dev/sr0",
+                "/dev/sr1",
+                "/dev/cdrom"
+            }
             .Distinct()
             .ToArray();
 
@@ -665,7 +680,11 @@ internal class LinuxDiscService : IDiscService
                 offsets[i] = entry.Lba;
             }
 
-            var leadout = new CdromTocentry { Track = CdromLeadout, Format = CdromLba };
+            var leadout = new CdromTocentry
+            {
+                Track = CdromLeadout,
+                Format = CdromLba
+            };
             if (ioctl(fd, CdromReadTocentry, ref leadout) < 0)
             {
                 return null;

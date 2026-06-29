@@ -226,7 +226,10 @@ public class RoutingMediaPlayerEngineTests
         public static IEngineContributor Contributor(string extension, Func<IMediaPlayerEngine> factory)
         {
             var contributor = Substitute.For<IEngineContributor>();
-            contributor.Extensions.Returns(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { extension });
+            contributor.Extensions.Returns(new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                extension
+            });
             contributor.CreateEngine().Returns(_ => factory());
             return contributor;
         }

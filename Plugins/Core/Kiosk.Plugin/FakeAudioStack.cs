@@ -38,7 +38,10 @@ internal sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
         await Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken);
         for (var i = 0; i < _outputs.Count; i++)
         {
-            _outputs[i] = _outputs[i] with { IsDefault = _outputs[i].Id == id };
+            _outputs[i] = _outputs[i] with
+            {
+                IsDefault = _outputs[i].Id == id
+            };
         }
     }
 

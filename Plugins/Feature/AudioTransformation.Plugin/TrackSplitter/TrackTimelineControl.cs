@@ -570,7 +570,10 @@ internal class TrackTimelineControl : Control
 
         if (markerIndex >= 0)
         {
-            var deleteItem = new MenuItem { Header = "Delete split" };
+            var deleteItem = new MenuItem
+            {
+                Header = "Delete split"
+            };
             deleteItem.Click += (_, _) =>
             {
                 if (markerIndex < SplitPoints.Count)
@@ -583,7 +586,10 @@ internal class TrackTimelineControl : Control
         else
         {
             var time = XToTime(pointerX);
-            var addItem = new MenuItem { Header = "Add split" };
+            var addItem = new MenuItem
+            {
+                Header = "Add split"
+            };
             addItem.Click += (_, _) => SplitPoints.Add(time);
             menu.Items.Add(addItem);
         }

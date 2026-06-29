@@ -224,7 +224,10 @@ internal sealed class Program
 
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            .With(new X11PlatformOptions { RenderingMode = renderingMode })
+            .With(new X11PlatformOptions
+            {
+                RenderingMode = renderingMode
+            })
             .UseSkia()
             .WithInterFont()
             .LogToTrace()

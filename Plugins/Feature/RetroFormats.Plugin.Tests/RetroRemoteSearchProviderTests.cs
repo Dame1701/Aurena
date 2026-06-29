@@ -52,15 +52,24 @@ public sealed class RetroRemoteSearchProviderTests : IDisposable
     private RetroRemoteSearchProvider CreateProvider(int minSubsongDurationSeconds = 0)
         => new(
             _search,
-            new RetroFormatsSettings { MinSubsongDurationSeconds = minSubsongDurationSeconds },
+            new RetroFormatsSettings
+            {
+                MinSubsongDurationSeconds = minSubsongDurationSeconds
+            },
             _provider.GetRequiredService<IServiceScopeFactory>());
 
     private async Task<(RetroCollection Collection, RetroTrack Track)> SeedAndIndexAsync()
     {
-        var collection = new RetroCollection { Name = "Commando" };
+        var collection = new RetroCollection
+        {
+            Name = "Commando"
+        };
         var track = new RetroTrack("Commando/theme.sid")
         {
-            Name = "Theme", Index = 1, SubsongIndex = 0, CollectionId = collection.Id
+            Name = "Theme",
+            Index = 1,
+            SubsongIndex = 0,
+            CollectionId = collection.Id
         };
         collection.Tracks.Add(track);
 
@@ -102,20 +111,32 @@ public sealed class RetroRemoteSearchProviderTests : IDisposable
     [Fact]
     public async Task TrackResults_ShortSubsongsBelowTheMinimumAreFiltered_UnknownLengthKept()
     {
-        var collection = new RetroCollection { Name = "Commando" };
+        var collection = new RetroCollection
+        {
+            Name = "Commando"
+        };
         var longTrack = new RetroTrack("Commando/long.sid")
         {
-            Name = "Long", Index = 1, SubsongIndex = 0, CollectionId = collection.Id,
+            Name = "Long",
+            Index = 1,
+            SubsongIndex = 0,
+            CollectionId = collection.Id,
             Duration = TimeSpan.FromSeconds(120)
         };
         var shortTrack = new RetroTrack("Commando/short.sid")
         {
-            Name = "Short", Index = 2, SubsongIndex = 0, CollectionId = collection.Id,
+            Name = "Short",
+            Index = 2,
+            SubsongIndex = 0,
+            CollectionId = collection.Id,
             Duration = TimeSpan.FromSeconds(5)
         };
         var unknownTrack = new RetroTrack("Commando/unknown.sid")
         {
-            Name = "Unknown", Index = 3, SubsongIndex = 0, CollectionId = collection.Id,
+            Name = "Unknown",
+            Index = 3,
+            SubsongIndex = 0,
+            CollectionId = collection.Id,
             Duration = TimeSpan.Zero
         };
         collection.Tracks.Add(longTrack);

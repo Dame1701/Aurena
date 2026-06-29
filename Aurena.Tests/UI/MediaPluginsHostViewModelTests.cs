@@ -32,9 +32,17 @@ public sealed class MediaPluginsHostViewModelTests
         // hydrates the playing id back to a distinct native collection instance.
         var bus = new SyncBus();
         var collectionId = Guid.NewGuid();
-        var native = new FakeCollection { CollectionId = collectionId, Name = "Native" };
+        var native = new FakeCollection
+        {
+            CollectionId = collectionId,
+            Name = "Native"
+        };
         var snapshot = TrackCollectionSnapshot.From(
-            new FakeCollection { CollectionId = collectionId, Name = "Playing snapshot" });
+            new FakeCollection
+            {
+                CollectionId = collectionId,
+                Name = "Playing snapshot"
+            });
         var details = new CapturingDetails();
         var plugin = new FakePlugin("Retro", details);
         var host = CreateHost(plugin, new FakeStore(native), bus);
@@ -54,7 +62,11 @@ public sealed class MediaPluginsHostViewModelTests
         // still open the collection it was handed rather than dropping the navigation.
         var bus = new SyncBus();
         var snapshot = TrackCollectionSnapshot.From(
-            new FakeCollection { CollectionId = Guid.NewGuid(), Name = "Playing snapshot" });
+            new FakeCollection
+            {
+                CollectionId = Guid.NewGuid(),
+                Name = "Playing snapshot"
+            });
         var details = new CapturingDetails();
         var plugin = new FakePlugin("Playlists", details);
         var host = CreateHost(plugin, new FakeStore(null), bus);

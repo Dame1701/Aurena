@@ -97,7 +97,10 @@ public sealed class MetadataManagementServiceTests
         _fpcalc.GetFingerprintAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new FpcalcResult("fp", 180));
         _acoustId.LookupAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<double>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { new AcoustIdMatchDto("rec-low", 0.2) });
+            .Returns(new[]
+            {
+                new AcoustIdMatchDto("rec-low", 0.2)
+            });
 
         // Act
         var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key");
@@ -117,7 +120,10 @@ public sealed class MetadataManagementServiceTests
         _fpcalc.GetFingerprintAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new FpcalcResult("fp", 200));
         _acoustId.LookupAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<double>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { new AcoustIdMatchDto("rec-1", 0.95) });
+            .Returns(new[]
+            {
+                new AcoustIdMatchDto("rec-1", 0.95)
+            });
         _musicBrainz.GetRecordingAsync("rec-1", 0.95, Arg.Any<CancellationToken>())
             .Returns(Recording("rec-1", "Song", "Artist", 0.95));
         // No extra recordings from the supplement search.
@@ -175,7 +181,10 @@ public sealed class MetadataManagementServiceTests
     public async Task IdentifyByTags_WithReleases_ReturnsSynthesizedRecordingFromTags()
     {
         // Arrange
-        var candidates = new[] { Candidate("rel-1") };
+        var candidates = new[]
+        {
+            Candidate("rel-1")
+        };
         _musicBrainz.SearchRecordingsAsync("My Song", "My Artist", Arg.Any<CancellationToken>())
             .Returns(candidates);
 

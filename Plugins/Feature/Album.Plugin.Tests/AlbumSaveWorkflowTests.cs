@@ -25,7 +25,12 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
     private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
     private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly MediaPool _pool = new() { Id = MediaPoolId.Generate(), Name = "Main", RootPath = "/pool" };
+    private readonly MediaPool _pool = new()
+    {
+        Id = MediaPoolId.Generate(),
+        Name = "Main",
+        RootPath = "/pool"
+    };
     private readonly TrackEditSession _session;
     private readonly List<string> _tempDirs = [];
     private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
@@ -58,10 +63,20 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
     // left Guid.Empty so the concurrency gate passes without a dialog.
     private AlbumEntity OpenAlbum(string artist = "Artist", string directoryPath = "Artist/Album")
     {
-        var album = new AlbumEntity("Album", artist, 2000) { DirectoryPath = directoryPath, MediaPool = _pool, MediaPoolId = _pool.Id };
+        var album = new AlbumEntity("Album", artist, 2000)
+        {
+            DirectoryPath = directoryPath,
+            MediaPool = _pool,
+            MediaPoolId = _pool.Id
+        };
         // The album's track entities and the host's track view models wrap the same instances, as they do
         // in the running editor — so a moved-path update on album.Tracks is seen through the host.
-        var track = new TrackEntity($"{directoryPath}/01.flac") { Name = "One", Index = 1, MediaPoolId = _pool.Id };
+        var track = new TrackEntity($"{directoryPath}/01.flac")
+        {
+            Name = "One",
+            Index = 1,
+            MediaPoolId = _pool.Id
+        };
         album.Tracks.Add(track);
         _host.Tracks.Add(new TrackViewModel(track));
         _host.SelectedTrackCollection.Returns(album);
@@ -166,7 +181,10 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
         var dir = SeedTempDirWithFile();
         _mediaPool.Resolve(_pool.Id, "Artist/Album").Returns(dir);
         var track = _host.Tracks[0].Track;
-        var moved = new Dictionary<TrackId, string> { [track.Id] = "New Artist/Album/01.flac" };
+        var moved = new Dictionary<TrackId, string>
+        {
+            [track.Id] = "New Artist/Album/01.flac"
+        };
 
         AlbumSaveRequest? captured = null;
         _coordinator.ExecuteAsync(Arg.Any<ISaveAlbumProgressReporter>(), Arg.Do<AlbumSaveRequest>(r => captured = r))

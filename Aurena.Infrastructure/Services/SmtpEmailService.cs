@@ -53,7 +53,10 @@ public sealed class SmtpEmailService : IEmailService
         message.To.Add(new MailboxAddress(string.Empty, to));
         message.Subject = subject;
 
-        var builder = new BodyBuilder { TextBody = body };
+        var builder = new BodyBuilder
+        {
+            TextBody = body
+        };
         if (attachmentPath is not null && File.Exists(attachmentPath))
         {
             await builder.Attachments.AddAsync(attachmentPath, ct);

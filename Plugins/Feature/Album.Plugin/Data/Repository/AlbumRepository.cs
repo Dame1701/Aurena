@@ -207,7 +207,11 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         var indexed = (await genreSet.Select(g => g.AlbumId).Distinct().ToListAsync()).ToHashSet();
 
         var albums = await _dbSet.AsNoTracking()
-            .Select(a => new { a.Id, a.Genres })
+            .Select(a => new
+            {
+                a.Id,
+                a.Genres
+            })
             .ToListAsync();
 
         foreach (var album in albums)
@@ -220,7 +224,11 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
             foreach (var name in album.Genres.Where(g => !string.IsNullOrWhiteSpace(g))
                          .Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                genreSet.Add(new AlbumGenre { AlbumId = album.Id, Name = name });
+                genreSet.Add(new AlbumGenre
+                {
+                    AlbumId = album.Id,
+                    Name = name
+                });
             }
         }
     }
@@ -359,7 +367,11 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         var existingNames = existing.Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var name in desired.Where(n => !existingNames.Contains(n)))
         {
-            genreSet.Add(new AlbumGenre { AlbumId = album.Id, Name = name });
+            genreSet.Add(new AlbumGenre
+            {
+                AlbumId = album.Id,
+                Name = name
+            });
         }
     }
 
@@ -379,7 +391,10 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
             return artist;
         }
 
-        artist = new Artist(name) { SortName = AlbumSortKey.For(name) };
+        artist = new Artist(name)
+        {
+            SortName = AlbumSortKey.For(name)
+        };
         await artistSet.AddAsync(artist);
         return artist;
     }

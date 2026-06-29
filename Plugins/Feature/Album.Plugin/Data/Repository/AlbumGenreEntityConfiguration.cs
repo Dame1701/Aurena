@@ -15,7 +15,11 @@ internal class AlbumGenreEntityConfiguration : IEntityTypeConfiguration<AlbumGen
         builder.ToTable("Alb_AlbumGenre");
 
         // An album lists each genre once; the composite key enforces that and indexes the lookup by album.
-        builder.HasKey(x => new { x.AlbumId, x.Name });
+        builder.HasKey(x => new
+        {
+            x.AlbumId,
+            x.Name
+        });
 
         // Genre browsing (getGenres / getSongsByGenre / byGenre) filters and groups on Name.
         builder.HasIndex(x => x.Name);

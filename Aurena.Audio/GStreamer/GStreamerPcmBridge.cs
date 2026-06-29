@@ -90,7 +90,12 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _audioSink = CreateAudioSink(_outputDevice);
         _pipeline = new Pipeline(GStreamerNames.Elements.Pipeline);
 
-        var chain = new List<Element> { _appSrc, audioConvert, audioResample };
+        var chain = new List<Element>
+        {
+            _appSrc,
+            audioConvert,
+            audioResample
+        };
         if (_equalizer != null)
         {
             chain.Add(_equalizer);

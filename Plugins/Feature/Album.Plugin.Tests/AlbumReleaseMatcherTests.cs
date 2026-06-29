@@ -116,7 +116,10 @@ public class AlbumReleaseMatcherTests
     {
         // Arrange — a recording listing the same release twice must only contribute one to coverage.
         var dup = Candidate("dup");
-        var recordings = new List<MusicBrainzRecording> { Recording(dup, dup) };
+        var recordings = new List<MusicBrainzRecording>
+        {
+            Recording(dup, dup)
+        };
 
         // Act
         var result = _matcher.FindCandidateReleases(recordings, 1);
@@ -130,7 +133,10 @@ public class AlbumReleaseMatcherTests
     {
         // Arrange
         var only = Candidate("only");
-        var recordings = new List<MusicBrainzRecording> { Recording(only) };
+        var recordings = new List<MusicBrainzRecording>
+        {
+            Recording(only)
+        };
 
         // Act — 1 covering track out of 10 is far below the 80% threshold.
         var result = _matcher.FindCandidateReleases(recordings, 10);

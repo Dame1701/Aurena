@@ -22,8 +22,18 @@ public sealed class ScanHubViewModelTests
 {
     private readonly SyncBus _bus = new();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly MediaPool _poolA = new() { Id = MediaPoolId.Generate(), Name = "Pool A", RootPath = "/a" };
-    private readonly MediaPool _poolB = new() { Id = MediaPoolId.Generate(), Name = "Pool B", RootPath = "/b" };
+    private readonly MediaPool _poolA = new()
+    {
+        Id = MediaPoolId.Generate(),
+        Name = "Pool A",
+        RootPath = "/a"
+    };
+    private readonly MediaPool _poolB = new()
+    {
+        Id = MediaPoolId.Generate(),
+        Name = "Pool B",
+        RootPath = "/b"
+    };
 
     private ScanHubViewModel CreateViewModel(string? tabOrder = null)
     {

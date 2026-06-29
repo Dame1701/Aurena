@@ -29,8 +29,14 @@ public sealed class AudioMuseClientTests : IDisposable
     public void IsConfigured_reflectsWhetherUrlIsSet()
     {
         // Arrange
-        var configured = CreateClient(new AudioMuseSettings { Url = "http://host" }, new SyncBus());
-        var unconfigured = CreateClient(new AudioMuseSettings { Url = "  " }, new SyncBus());
+        var configured = CreateClient(new AudioMuseSettings
+        {
+            Url = "http://host"
+        }, new SyncBus());
+        var unconfigured = CreateClient(new AudioMuseSettings
+        {
+            Url = "  "
+        }, new SyncBus());
 
         // Act / Assert
         Assert.True(configured.IsConfigured);
@@ -51,7 +57,10 @@ public sealed class AudioMuseClientTests : IDisposable
                                                  }
                                                }
                                                """);
-        var client = CreateClient(new AudioMuseSettings { Url = _server.BaseUrl }, new SyncBus());
+        var client = CreateClient(new AudioMuseSettings
+        {
+            Url = _server.BaseUrl
+        }, new SyncBus());
 
         // Act
         var songs = await client.GeneratePlaylistAsync("happy songs");
@@ -67,7 +76,11 @@ public sealed class AudioMuseClientTests : IDisposable
     {
         // Arrange
         _server.RespondWith(HttpStatusCode.OK, """{ "response": { "query_results": [] } }""");
-        var settings = new AudioMuseSettings { Url = _server.BaseUrl, ApiToken = "secret-token" };
+        var settings = new AudioMuseSettings
+        {
+            Url = _server.BaseUrl,
+            ApiToken = "secret-token"
+        };
         var client = CreateClient(settings, new SyncBus());
 
         // Act
@@ -84,7 +97,10 @@ public sealed class AudioMuseClientTests : IDisposable
     {
         // Arrange
         _server.RespondWith(HttpStatusCode.InternalServerError, "boom");
-        var client = CreateClient(new AudioMuseSettings { Url = _server.BaseUrl }, new SyncBus());
+        var client = CreateClient(new AudioMuseSettings
+        {
+            Url = _server.BaseUrl
+        }, new SyncBus());
 
         // Act / Assert
         await Assert.ThrowsAsync<HttpRequestException>(() => client.GeneratePlaylistAsync("anything"));
@@ -95,7 +111,10 @@ public sealed class AudioMuseClientTests : IDisposable
     {
         // Arrange
         var bus = new SyncBus();
-        var client = CreateClient(new AudioMuseSettings { Url = "  " }, bus);
+        var client = CreateClient(new AudioMuseSettings
+        {
+            Url = "  "
+        }, bus);
         Assert.False(client.IsConfigured);
 
         // Act

@@ -17,7 +17,15 @@ public static class FileTypes
     // behind IsMusicFile.
     public static readonly IReadOnlySet<string> MusicExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        "mp3", "ogg", "wav", "mp4", "m4a", "aac", "flac", "wma", "opus"
+        "mp3",
+        "ogg",
+        "wav",
+        "mp4",
+        "m4a",
+        "aac",
+        "flac",
+        "wma",
+        "opus"
     };
 
     public static string GetArtworkStorePath(string poolRootPath, AlbumId albumId)

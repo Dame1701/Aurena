@@ -32,7 +32,13 @@ internal class FpcalcService(ILogger<FpcalcService> logger, FingerprintingSettin
         process.StartInfo = new ProcessStartInfo
         {
             FileName = _fpcalcPath,
-            ArgumentList = { "-json", "-length", "120", filePath },
+            ArgumentList =
+            {
+                "-json",
+                "-length",
+                "120",
+                filePath
+            },
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,

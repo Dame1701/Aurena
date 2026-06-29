@@ -23,8 +23,17 @@ public sealed class EditorStateLoaderTests
 
     private static (AlbumEntity Album, TrackEditSession Session) AlbumWithFolder(string root, string directoryPath)
     {
-        var pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Main", RootPath = root };
-        var album = new AlbumEntity("Album", "Artist", 2000) { DirectoryPath = directoryPath, MediaPool = pool };
+        var pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Main",
+            RootPath = root
+        };
+        var album = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = directoryPath,
+            MediaPool = pool
+        };
         var session = new TrackEditSession(new ObservableCollection<TrackViewModel>());
         return (album, session);
     }
@@ -72,7 +81,10 @@ public sealed class EditorStateLoaderTests
     public void ResolveAlbumDir_Resolvable_ReturnsAbsolutePath()
     {
         // Arrange
-        var album = new AlbumEntity("Album", "Artist", 2000) { DirectoryPath = "Artist/Album" };
+        var album = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Artist/Album"
+        };
         _mediaPool.Resolve(album.MediaPoolId, "Artist/Album").Returns("/pool/Artist/Album");
 
         // Act / Assert
@@ -83,7 +95,10 @@ public sealed class EditorStateLoaderTests
     public void ResolveAlbumDir_Unresolvable_ReturnsNull()
     {
         // Arrange — an empty resolution (e.g. unknown pool) yields no usable directory.
-        var album = new AlbumEntity("Album", "Artist", 2000) { DirectoryPath = "Artist/Album" };
+        var album = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Artist/Album"
+        };
         _mediaPool.Resolve(album.MediaPoolId, "Artist/Album").Returns(string.Empty);
 
         // Act / Assert

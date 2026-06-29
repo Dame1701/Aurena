@@ -42,7 +42,10 @@ internal static class CertificateGenerator
         serverReq.CertificateExtensions.Add(new X509KeyUsageExtension(
             X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, false));
         serverReq.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(
-            new OidCollection { new Oid("1.3.6.1.5.5.7.3.1") }, false));
+            new OidCollection
+            {
+                new Oid("1.3.6.1.5.5.7.3.1")
+            }, false));
 
         var san = new SubjectAlternativeNameBuilder();
         san.AddDnsName($"{hostname}.local");

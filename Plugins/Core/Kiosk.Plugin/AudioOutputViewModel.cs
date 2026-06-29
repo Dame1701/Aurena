@@ -131,7 +131,10 @@ internal sealed class AudioOutputViewModel : ReactiveObject
             : outputs.FirstOrDefault(o => o.IsDefault)?.Id;
 
         Outputs.ReplaceWith(outputs.Select(output =>
-            new AudioDeviceViewModel(output with { IsDefault = output.Id == currentId }, OnSelectAsync)));
+            new AudioDeviceViewModel(output with
+            {
+                IsDefault = output.Id == currentId
+            }, OnSelectAsync)));
 
         IsSupported = Outputs.Count > 0;
 

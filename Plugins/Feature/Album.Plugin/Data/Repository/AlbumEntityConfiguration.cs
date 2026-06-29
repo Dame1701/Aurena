@@ -54,8 +54,16 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(x => new { x.Name, x.ArtistId });
-        builder.HasIndex(x => new { x.MediaPoolId, x.DirectoryPath });
+        builder.HasIndex(x => new
+        {
+            x.Name,
+            x.ArtistId
+        });
+        builder.HasIndex(x => new
+        {
+            x.MediaPoolId,
+            x.DirectoryPath
+        });
         builder.HasIndex(x => x.MbReleaseGroupId);
         builder.HasIndex(x => x.SortName);
     }

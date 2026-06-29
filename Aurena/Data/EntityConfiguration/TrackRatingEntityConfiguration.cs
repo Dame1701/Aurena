@@ -12,7 +12,11 @@ internal class TrackRatingEntityConfiguration : IEntityTypeConfiguration<TrackRa
 {
     public void Configure(EntityTypeBuilder<TrackRating> builder)
     {
-        builder.HasKey(x => new { x.SourceId, x.TrackId });
+        builder.HasKey(x => new
+        {
+            x.SourceId,
+            x.TrackId
+        });
         builder.ToTable("Aud_TrackRating");
     }
 }

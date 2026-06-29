@@ -56,7 +56,11 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        app.MapGet("/api/jukebox/available", () => Results.Ok(new { available = true, trackTypes }));
+        app.MapGet("/api/jukebox/available", () => Results.Ok(new
+        {
+            available = true,
+            trackTypes
+        }));
 
         app.MapPost("/api/jukebox/auth",
             async (AuthRequest body, IJukeboxRepository repo, IUnitOfWork<JukeboxContext> unitOfWork) =>
@@ -157,13 +161,18 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
             {
                 return Results.Ok(new
                 {
-                    success = false, message = result.Message,
+                    success = false,
+                    message = result.Message,
                     cooldownRemainingSeconds = result.CooldownRemainingSeconds
                 });
             }
 
             return Results.Ok(new
-                { success = true, entry = result.Entry, cooldownRemainingSeconds = result.CooldownRemainingSeconds });
+            {
+                success = true,
+                entry = result.Entry,
+                cooldownRemainingSeconds = result.CooldownRemainingSeconds
+            });
         });
 
         app.MapDelete("/api/jukebox/entry/{entryId}", async (string entryId, HttpContext ctx, IJukeboxRepository repo,

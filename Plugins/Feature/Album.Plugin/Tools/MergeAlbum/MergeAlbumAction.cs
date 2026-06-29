@@ -107,7 +107,10 @@ internal sealed class MergeAlbumAction(
         }
 
         var sourceLabel = !string.IsNullOrEmpty(albumSidecar?.ReleaseName) ? albumSidecar!.ReleaseName : source.Name;
-        var trackItems = new List<object> { new MergeSectionHeaderViewModel(sourceLabel, sourceTracks) };
+        var trackItems = new List<object>
+        {
+            new MergeSectionHeaderViewModel(sourceLabel, sourceTracks)
+        };
         trackItems.AddRange(sourceTracks);
 
         var additionalDirs = new List<string>();

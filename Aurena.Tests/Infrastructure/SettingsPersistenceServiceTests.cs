@@ -22,7 +22,11 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
 
     public void Dispose()
     {
-        foreach (var path in new[] { _settingsPath, _settingsPath + ".tmp" }.Where(File.Exists))
+        foreach (var path in new[]
+                 {
+                     _settingsPath,
+                     _settingsPath + ".tmp"
+                 }.Where(File.Exists))
         {
             File.Delete(path);
         }
@@ -94,7 +98,19 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
         // Arrange
         SeedFile("{}");
         var service = CreateService();
-        var gains = new[] { 5d, 4, 3, 1, -2, -1, 2, 3, 4, 5 };
+        var gains = new[]
+        {
+            5d,
+            4,
+            3,
+            1,
+            -2,
+            -1,
+            2,
+            3,
+            4,
+            5
+        };
 
         // Act
         _bus.Publish(new EqualizerSettingsChangedEvent(
@@ -105,7 +121,11 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
         Assert.True((bool)eq["Bypassed"]!);
         Assert.Equal("Auto", (string)eq["Mode"]!);
         Assert.Equal("BlendTop2", (string)eq["AutoStrategy"]!);
-        Assert.Equal(new[] { "Rock", "Jazz" }, eq["SelectedPresetNames"]!.AsArray().Select(n => (string)n!).ToArray());
+        Assert.Equal(new[]
+        {
+            "Rock",
+            "Jazz"
+        }, eq["SelectedPresetNames"]!.AsArray().Select(n => (string)n!).ToArray());
         Assert.Equal(gains, eq["ManualGains"]!.AsArray().Select(n => (double)n!).ToArray());
     }
 

@@ -40,7 +40,12 @@ public sealed class MediaScanCoordinatorTests : IDisposable
             File.WriteAllText(Path.Combine(dir, fileName), "x");
         }
 
-        return new MediaPool { Id = MediaPoolId.Generate(), Name = "Pool", RootPath = root };
+        return new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Pool",
+            RootPath = root
+        };
     }
 
     private MediaScanCoordinator CreateCoordinator(params IMediaScanConsumer[] consumers)
