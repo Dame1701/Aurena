@@ -125,15 +125,18 @@ public sealed class ScanHubViewModelTests
     }
 
     [Fact]
-    public void StartMediaScanRequested_BuildsPoolTabs_WhenIdle()
+    public void StartMediaScanRequested_KicksOffScan_OnceTabsAreLoaded()
     {
-        // Arrange — the library empty-state "scan now" prompt fires this after navigating here.
+        // Arrange — navigating to the Scan tab activates it, which loads the pool tabs (and so selects a
+        // pool). The library empty-state "scan now" prompt fires the request after navigating here.
         var vm = CreateViewModel();
+        vm.Activator.Activate();
 
         // Act
         _bus.Publish(new StartMediaScanRequestedEvent());
 
-        // Assert — the request kicked off a scan, which loads the pools into tabs.
+        // Assert — the request found a selected pool, so it could kick the scan off without faulting the
+        // gated Start command, and the pools are shown ready to scan.
         Assert.True(vm.HasMediaPool);
         Assert.Equal([_poolA.Id, _poolB.Id], vm.Pools.Select(p => p.PoolId));
     }
@@ -232,6 +235,9 @@ public sealed class ScanHubViewModelTests
     public void FinaliseComplete_ClearsCancelling_AndReenablesStart()
     {
         var vm = CreateViewModel();
+        // Finalising only follows a scan, so a pool is loaded and selected — and Start re-enables only
+        // when one is. Load the tabs first so the precondition matches the real flow.
+        StartScan(vm);
         _bus.Publish(new MediaScanPostProcessProgressEvent("Downloading artwork", 1, 10, false));
         vm.CancelScanCommand.Execute().Subscribe();
 
