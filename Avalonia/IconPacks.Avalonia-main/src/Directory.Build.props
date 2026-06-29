@@ -1,7 +1,7 @@
 <Project>
 
     <PropertyGroup>
-        <TargetFrameworks>net8.0;net6.0;netstandard2.0</TargetFrameworks>
+        <TargetFrameworks>net8.0</TargetFrameworks>
 
         <AnalysisLevel>latest</AnalysisLevel>
         <LangVersion>latest</LangVersion>
@@ -17,6 +17,11 @@
         <NoWarn>$(NoWarn);CS1591</NoWarn>
         <NoError>$(NoError);CS1591</NoError>
     </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Avalonia 12 relocated ConstructorArgumentAttribute to Avalonia.Metadata. -->
+        <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.cs" />
+    </ItemGroup>
 
     <Import Project="..\build\SignAssembly.props"/>
     <Import Project="..\build\SourceLink.props"/>

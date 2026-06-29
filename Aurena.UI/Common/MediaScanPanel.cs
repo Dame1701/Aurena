@@ -23,8 +23,8 @@ namespace Aurena.UI.Common;
 ///     and supplies the bits that differ between media types: the per-source tallies
 ///     (<see cref="SummarySource" />), the column-header row (<see cref="ResultsHeader" />) and the row
 ///     <see cref="ItemTemplate" /> for <see cref="ResultsSource" />. The found-list uses an
-///     <c>ItemsRepeater</c> inside a <c>ScrollViewer</c>, so it is UI-virtualised — a scan that turns
-///     up tens of thousands of items only ever realises the rows in view.
+///     <c>ItemsControl</c> over a <c>VirtualizingStackPanel</c> inside a <c>ScrollViewer</c>, so it is
+///     UI-virtualised — a scan that turns up tens of thousands of items only ever realises the rows in view.
 /// </remarks>
 public class MediaScanPanel : TemplatedControl
 {

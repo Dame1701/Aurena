@@ -6,7 +6,8 @@
     <!--
         ── MediaScanPanel ───────────────────────────────────────────────────────────
         Per-pool found-list for the scan tab: an error banner, the per-source tallies and a striped,
-        UI-virtualised found-list. Each pool tab binds its own results and supplies the per-media-type
+        UI-virtualised found-list (an ItemsControl over a VirtualizingStackPanel). Each pool tab binds
+        its own results and supplies the per-media-type
         bits — the ResultsHeader column row and the row ItemTemplate for ResultsSource. The scan-wide
         chrome (progress, start/cancel) lives in the scan hub's footer, not here.
     -->
@@ -65,12 +66,14 @@
                             Grid.Row="1"
                             Margin="0,0,0,8" />
                         <ScrollViewer Grid.Row="2" x:Name="PART_ResultsScroller">
-                            <ItemsRepeater ItemTemplate="{TemplateBinding ItemTemplate}"
-                                           ItemsSource="{TemplateBinding ResultsSource}">
-                                <ItemsRepeater.Layout>
-                                    <StackLayout Spacing="0" />
-                                </ItemsRepeater.Layout>
-                            </ItemsRepeater>
+                            <ItemsControl ItemTemplate="{TemplateBinding ItemTemplate}"
+                                          ItemsSource="{TemplateBinding ResultsSource}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
                         </ScrollViewer>
                     </Grid>
 
