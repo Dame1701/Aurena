@@ -20,7 +20,10 @@ internal partial class MergeAlbumDialog : WindowDialog
         MergeAlbumViewModel vm,
         Func<MergeAlbumViewModel, IProgress<MergeProgressReport>, Task<string>> runMerge)
     {
-        var dialog = new MergeAlbumDialog { DataContext = vm };
+        var dialog = new MergeAlbumDialog
+        {
+            DataContext = vm
+        };
         string? result = null;
 
         vm.ConfirmCommand.Subscribe(unit =>

@@ -2,7 +2,6 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Album.Plugin.Tracks;
-using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using Aurena.UI;

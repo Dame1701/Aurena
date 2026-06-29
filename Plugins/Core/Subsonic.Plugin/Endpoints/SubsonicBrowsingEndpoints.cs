@@ -25,7 +25,10 @@ internal static class SubsonicBrowsingEndpoints
     private static async Task GetArtistsAsync(HttpContext ctx)
     {
         var artists = await ctx.Library().GetArtistsAsync();
-        await WriteSubsonicAsync(ctx, Ok() with { Artists = new SubsonicArtistsIndex(BuildIndex(artists)) });
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            Artists = new SubsonicArtistsIndex(BuildIndex(artists))
+        });
     }
 
     private static async Task GetIndexesAsync(HttpContext ctx)

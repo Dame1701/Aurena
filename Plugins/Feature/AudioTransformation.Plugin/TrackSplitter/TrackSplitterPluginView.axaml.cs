@@ -50,7 +50,10 @@ internal partial class TrackSplitterPluginView : ReactiveUserControl<TrackSplitt
                             {
                                 Patterns = ["*.flac", "*.mp3", "*.wav", "*.aiff", "*.ogg", "*.m4a"]
                             },
-                            new FilePickerFileType("All files") { Patterns = ["*"] }
+                            new FilePickerFileType("All files")
+                            {
+                                Patterns = ["*"]
+                            }
                         ]
                     });
 

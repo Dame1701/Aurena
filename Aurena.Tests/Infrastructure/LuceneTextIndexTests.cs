@@ -195,7 +195,11 @@ public sealed class LuceneTextIndexTests : IDisposable
 
         var present = _index.GetIndexedIds(IdField, ["A", "B", "C"]);
 
-        Assert.Equal(new HashSet<string> { "A", "B" }, present);
+        Assert.Equal(new HashSet<string>
+        {
+            "A",
+            "B"
+        }, present);
     }
 
     [Fact]
@@ -203,11 +207,21 @@ public sealed class LuceneTextIndexTests : IDisposable
     {
         Upsert("A", "Alpha");
         Upsert("B", "Beta");
-        Assert.Equal(new HashSet<string> { "A", "B" }, _index.GetIndexedIds(IdField, ["A", "B", "C", "D"]));
+        Assert.Equal(new HashSet<string>
+        {
+            "A",
+            "B"
+        }, _index.GetIndexedIds(IdField, ["A", "B", "C", "D"]));
 
         Upsert("C", "Gamma");
         Upsert("D", "Delta");
-        Assert.Equal(new HashSet<string> { "A", "B", "C", "D" },
+        Assert.Equal(new HashSet<string>
+            {
+                "A",
+                "B",
+                "C",
+                "D"
+            },
             _index.GetIndexedIds(IdField, ["A", "B", "C", "D"]));
     }
 
@@ -220,7 +234,10 @@ public sealed class LuceneTextIndexTests : IDisposable
         _index.Delete(IdField, "B");
         _index.Commit();
 
-        Assert.Equal(new HashSet<string> { "A" }, _index.GetIndexedIds(IdField, ["A", "B"]));
+        Assert.Equal(new HashSet<string>
+        {
+            "A"
+        }, _index.GetIndexedIds(IdField, ["A", "B"]));
     }
 
     [Fact]
@@ -232,6 +249,10 @@ public sealed class LuceneTextIndexTests : IDisposable
 
         using var reopened = new LuceneTextIndex(_indexRoot, "items");
 
-        Assert.Equal(new HashSet<string> { "A", "B" }, reopened.GetIndexedIds(IdField, ["A", "B"]));
+        Assert.Equal(new HashSet<string>
+        {
+            "A",
+            "B"
+        }, reopened.GetIndexedIds(IdField, ["A", "B"]));
     }
 }

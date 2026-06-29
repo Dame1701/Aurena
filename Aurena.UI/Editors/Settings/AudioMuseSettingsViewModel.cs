@@ -19,7 +19,10 @@ internal class AudioMuseSettingsViewModel : ReactiveObject
 {
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly HttpClient _verifyHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private readonly HttpClient _verifyHttp = new()
+    {
+        Timeout = TimeSpan.FromSeconds(10)
+    };
     private string _audioMuseAiModel;
     private string _audioMuseAiProvider;
     private string _audioMuseApiToken;

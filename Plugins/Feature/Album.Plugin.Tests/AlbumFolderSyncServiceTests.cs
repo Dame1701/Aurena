@@ -37,7 +37,11 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
 
     private static AlbumEntity Album(MediaPool? pool, string directoryPath, params TrackEntity[] tracks)
     {
-        var album = new AlbumEntity("Album", "Artist", 2000) { DirectoryPath = directoryPath, MediaPool = pool };
+        var album = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = directoryPath,
+            MediaPool = pool
+        };
         album.Tracks.AddRange(tracks);
         return album;
     }
@@ -48,12 +52,21 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         var abs = Path.Combine(pool.RootPath, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(abs)!);
         File.WriteAllText(abs, "audio");
-        return new TrackEntity(relativePath) { Name = name, Index = index, MediaPoolId = pool.Id };
+        return new TrackEntity(relativePath)
+        {
+            Name = name,
+            Index = index,
+            MediaPoolId = pool.Id
+        };
     }
 
     private MediaPool Pool()
         => new()
-            { Id = MediaPoolId.Generate(), Name = "Main", RootPath = _root };
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Main",
+            RootPath = _root
+        };
 
     // ── SyncFolderAsync: guards ──────────────────────────────────────────────────
 
@@ -135,8 +148,16 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
     {
         // Arrange — a track whose file is "track.flac" should become "01 - One.flac".
         var pool = Pool();
-        var track = new TrackEntity("Artist/Album/track.flac") { Name = "One", Index = 1, MediaPoolId = pool.Id };
-        var lookup = new Dictionary<MediaPoolId, string> { [pool.Id] = pool.RootPath };
+        var track = new TrackEntity("Artist/Album/track.flac")
+        {
+            Name = "One",
+            Index = 1,
+            MediaPoolId = pool.Id
+        };
+        var lookup = new Dictionary<MediaPoolId, string>
+        {
+            [pool.Id] = pool.RootPath
+        };
 
         // Act
         var renames = AlbumFolderSyncService.ComputeRenames([track], lookup);
@@ -151,8 +172,16 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
     {
         // Arrange — the file already matches "{index} - {title}.{ext}".
         var pool = Pool();
-        var track = new TrackEntity("Artist/Album/01 - One.flac") { Name = "One", Index = 1, MediaPoolId = pool.Id };
-        var lookup = new Dictionary<MediaPoolId, string> { [pool.Id] = pool.RootPath };
+        var track = new TrackEntity("Artist/Album/01 - One.flac")
+        {
+            Name = "One",
+            Index = 1,
+            MediaPoolId = pool.Id
+        };
+        var lookup = new Dictionary<MediaPoolId, string>
+        {
+            [pool.Id] = pool.RootPath
+        };
 
         // Act
         var renames = AlbumFolderSyncService.ComputeRenames([track], lookup);
@@ -165,7 +194,12 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
     public void ComputeRenames_SkipsTracksWhosePoolIsUnknown()
     {
         // Arrange — the track's pool is not in the lookup, so it cannot be resolved to a path.
-        var track = new TrackEntity("x/track.flac") { Name = "One", Index = 1, MediaPoolId = MediaPoolId.Generate() };
+        var track = new TrackEntity("x/track.flac")
+        {
+            Name = "One",
+            Index = 1,
+            MediaPoolId = MediaPoolId.Generate()
+        };
 
         // Act
         var renames = AlbumFolderSyncService.ComputeRenames([track], new Dictionary<MediaPoolId, string>());

@@ -19,7 +19,10 @@ internal partial class SmartPlaylistDialog : WindowDialog
     // existing definition before showing so the form is populated when it opens.
     public static async Task<bool> ShowAsync(SmartPlaylistEditorViewModel vm)
     {
-        var dialog = new SmartPlaylistDialog { DataContext = vm };
+        var dialog = new SmartPlaylistDialog
+        {
+            DataContext = vm
+        };
         vm.CloseRequested = () => dialog.Close();
 
         var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;

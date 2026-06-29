@@ -32,7 +32,10 @@ internal static class SubsonicXml
     public static string Serialize(SubsonicEnvelope envelope)
     {
         var output = new Utf8StringWriter();
-        using (var writer = XmlWriter.Create(output, new XmlWriterSettings { Indent = false }))
+        using (var writer = XmlWriter.Create(output, new XmlWriterSettings
+               {
+                   Indent = false
+               }))
         {
             // The envelope's sole property carries the JsonPropertyName "subsonic-response" — the root tag.
             var root = Properties(typeof(SubsonicEnvelope))[0];

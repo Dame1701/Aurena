@@ -126,11 +126,41 @@ public sealed class PlaylistsEditorViewModelTests
     [Theory]
     // from, target (-1 means dropped into empty space → move to end), insertBefore, and the expected
     // order afterwards expressed as the original row indices.
-    [InlineData(0, 2, true, new[] { 1, 0, 2, 3 })]
-    [InlineData(0, 2, false, new[] { 1, 2, 0, 3 })]
-    [InlineData(3, 1, true, new[] { 0, 3, 1, 2 })]
-    [InlineData(1, 3, false, new[] { 0, 2, 3, 1 })]
-    [InlineData(1, -1, false, new[] { 0, 2, 3, 1 })]
+    [InlineData(0, 2, true, new[]
+    {
+        1,
+        0,
+        2,
+        3
+    })]
+    [InlineData(0, 2, false, new[]
+    {
+        1,
+        2,
+        0,
+        3
+    })]
+    [InlineData(3, 1, true, new[]
+    {
+        0,
+        3,
+        1,
+        2
+    })]
+    [InlineData(1, 3, false, new[]
+    {
+        0,
+        2,
+        3,
+        1
+    })]
+    [InlineData(1, -1, false, new[]
+    {
+        0,
+        2,
+        3,
+        1
+    })]
     public void MoveTrack_ReordersTracksAndRequestsSave(int from, int target, bool insertBefore,
         int[] expectedOrder)
     {
@@ -244,7 +274,11 @@ public sealed class PlaylistsEditorViewModelTests
 
         // A refreshed copy of the same playlist (same Id) with a new version and different tracks —
         // e.g. an external Subsonic change reloaded from the database.
-        var refreshed = new Playlist("P") { Id = playlists["P"].Playlist.Id, Version = Guid.NewGuid() };
+        var refreshed = new Playlist("P")
+        {
+            Id = playlists["P"].Playlist.Id,
+            Version = Guid.NewGuid()
+        };
         refreshed.SyncTracks(
         [
             new PlaylistTrack("album", Guid.NewGuid().ToString("N")),
@@ -270,7 +304,10 @@ public sealed class PlaylistsEditorViewModelTests
         var shownBefore = vm.PlaylistTracks.ToList();
 
         // The update targets P1, which is not selected.
-        var refreshed = new Playlist("P1") { Id = playlists["P1"].Playlist.Id };
+        var refreshed = new Playlist("P1")
+        {
+            Id = playlists["P1"].Playlist.Id
+        };
         refreshed.SyncTracks([new PlaylistTrack("album", Guid.NewGuid().ToString("N"))]);
         bus.Publish(new PlaylistUpdatedEvent(refreshed));
 
@@ -332,7 +369,10 @@ public sealed class PlaylistsEditorViewModelTests
         {
             var playlist = new Playlist(spec.name);
             playlist.SyncTracks(Enumerable.Range(0, spec.trackCount)
-                .Select(i => new PlaylistTrack("album", Guid.NewGuid().ToString("N")) { Name = $"Track {i}" })
+                .Select(i => new PlaylistTrack("album", Guid.NewGuid().ToString("N"))
+                {
+                    Name = $"Track {i}"
+                })
                 .ToList());
             return playlist;
         }).ToList();

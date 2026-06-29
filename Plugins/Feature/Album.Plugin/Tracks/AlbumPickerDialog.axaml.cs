@@ -21,7 +21,10 @@ internal partial class AlbumPickerDialog : WindowDialog
         string currentName, string currentArtist, string currentYear)
     {
         var vm = new AlbumPickerDialogViewModel(releases, currentName, currentArtist, currentYear);
-        var dialog = new AlbumPickerDialog { DataContext = vm };
+        var dialog = new AlbumPickerDialog
+        {
+            DataContext = vm
+        };
         ReleaseCandidate? result = null;
 
         vm.ConfirmCommand.Subscribe(_ =>

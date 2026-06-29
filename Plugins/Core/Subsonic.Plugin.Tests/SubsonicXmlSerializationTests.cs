@@ -11,7 +11,11 @@ public sealed class SubsonicXmlSerializationTests
 
     private static SubsonicResponse Ok()
         => new()
-            { Status = "ok", Version = "1.16.1", ServerVersion = "1.0.0" };
+        {
+            Status = "ok",
+            Version = "1.16.1",
+            ServerVersion = "1.0.0"
+        };
 
     [Fact]
     public void Root_CarriesNamespaceAndScalarMarkersAsAttributes()
@@ -39,7 +43,10 @@ public sealed class SubsonicXmlSerializationTests
             Genres = [new SubsonicItemGenre("Rock"), new SubsonicItemGenre("Pop")]
         };
 
-        var xml = Serialize(Ok() with { AlbumList2 = new SubsonicAlbumList2([album]) });
+        var xml = Serialize(Ok() with
+        {
+            AlbumList2 = new SubsonicAlbumList2([album])
+        });
 
         Assert.Contains("<albumList2>", xml);
         Assert.Contains("<album id=\"al-1\" name=\"Album\"", xml);
@@ -50,9 +57,18 @@ public sealed class SubsonicXmlSerializationTests
     [Fact]
     public void NullScalarsAndCollections_AreOmitted()
     {
-        var album = new SubsonicAlbumDto { Id = "al-1", Name = "Album", Created = null, Genres = null };
+        var album = new SubsonicAlbumDto
+        {
+            Id = "al-1",
+            Name = "Album",
+            Created = null,
+            Genres = null
+        };
 
-        var xml = Serialize(Ok() with { AlbumList2 = new SubsonicAlbumList2([album]) });
+        var xml = Serialize(Ok() with
+        {
+            AlbumList2 = new SubsonicAlbumList2([album])
+        });
 
         Assert.DoesNotContain("created=", xml);
         Assert.DoesNotContain("<genres>", xml);
@@ -65,7 +81,14 @@ public sealed class SubsonicXmlSerializationTests
     {
         var response = Ok() with
         {
-            Genres = new SubsonicGenres([new SubsonicGenreDto { Value = "Rock", SongCount = 10, AlbumCount = 2 }])
+            Genres = new SubsonicGenres([
+                new SubsonicGenreDto
+                {
+                    Value = "Rock",
+                    SongCount = 10,
+                    AlbumCount = 2
+                }
+            ])
         };
 
         var xml = Serialize(response);
@@ -78,7 +101,11 @@ public sealed class SubsonicXmlSerializationTests
     [Fact]
     public void Error_IsSerialisedAsChildElementWithAttributes()
     {
-        var response = Ok() with { Status = "failed", Error = new SubsonicError(70, "Album not found") };
+        var response = Ok() with
+        {
+            Status = "failed",
+            Error = new SubsonicError(70, "Album not found")
+        };
 
         var xml = Serialize(response);
 

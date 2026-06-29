@@ -486,7 +486,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
-        var playlist = new Playlist(result.Name) { DefinitionJson = result.DefinitionJson };
+        var playlist = new Playlist(result.Name)
+        {
+            DefinitionJson = result.DefinitionJson
+        };
         _messageBus.Publish(new AddPlaylistEvent(playlist));
     }
 
@@ -549,7 +552,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         // A (user) smart playlist copies its query; a manual playlist copies its tracks. Either way the
         // copy is a fresh, editable, non-built-in playlist. Built-ins are gated out of the command.
-        var copy = new Playlist($"{source.Name} (copy)") { DefinitionJson = source.DefinitionJson };
+        var copy = new Playlist($"{source.Name} (copy)")
+        {
+            DefinitionJson = source.DefinitionJson
+        };
         if (!source.IsSmart)
         {
             copy.SyncTracks(source.PlaylistTracks

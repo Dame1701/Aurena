@@ -137,7 +137,10 @@ public sealed class AcoustIdClientTests
                 LastRequestBody = await request.Content.ReadAsStringAsync(cancellationToken);
             }
 
-            return new HttpResponseMessage(_status) { Content = new StringContent(_body) };
+            return new HttpResponseMessage(_status)
+            {
+                Content = new StringContent(_body)
+            };
         }
     }
 }

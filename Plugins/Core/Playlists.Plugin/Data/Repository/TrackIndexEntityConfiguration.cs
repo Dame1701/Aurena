@@ -13,7 +13,11 @@ internal sealed class TrackIndexEntityConfiguration : IEntityTypeConfiguration<T
     public void Configure(EntityTypeBuilder<TrackIndexEntity> builder)
     {
         builder.ToTable("Pls_TrackIndex");
-        builder.HasKey(x => new { x.SourceId, x.TrackId });
+        builder.HasKey(x => new
+        {
+            x.SourceId,
+            x.TrackId
+        });
 
         // Indexes on the filterable/sortable columns so the engine's WHERE/ORDER scales on large
         // libraries (the same approach the album grid takes with SortName).

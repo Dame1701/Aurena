@@ -230,7 +230,11 @@ public sealed class MediaScanCoordinator(
     private static int CountClaimedFiles(
         IReadOnlyList<MediaPool> pools, IReadOnlyList<IMediaScanConsumer> scanConsumers, List<string> errors)
     {
-        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true
+        };
         var total = 0;
         foreach (var pool in pools)
         {

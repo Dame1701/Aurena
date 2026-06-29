@@ -50,7 +50,12 @@ public sealed class TrackScanServiceTests : IDisposable
 
         _root = Path.Combine(Path.GetTempPath(), $"aurena_scan_{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
-        _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = _root };
+        _pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Test",
+            RootPath = _root
+        };
 
         _sidecars.ReadAlbumAsync(Arg.Any<string>())
             .Returns(ci => _albumSidecars.GetValueOrDefault((string)ci[0]));

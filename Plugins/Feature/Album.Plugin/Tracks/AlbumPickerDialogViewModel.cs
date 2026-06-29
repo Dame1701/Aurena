@@ -19,7 +19,10 @@ internal class AlbumPickerDialogViewModel : ReactiveObject
         var keepCurrent = new ReleaseCandidateItemViewModel(
             $"{currentName} ({currentYear}) — {currentArtist}  [keep current]");
 
-        Releases = new[] { keepCurrent }
+        Releases = new[]
+            {
+                keepCurrent
+            }
             .Concat(releases.Select(r => new ReleaseCandidateItemViewModel(r)))
             .ToList();
 

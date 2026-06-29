@@ -8,7 +8,10 @@ namespace Album.Plugin.Tests;
 
 public class TrackFingerprintCoordinatorTests
 {
-    private static readonly AcoustIdSettings Settings = new() { MinimumConfidence = 0.8 };
+    private static readonly AcoustIdSettings Settings = new()
+    {
+        MinimumConfidence = 0.8
+    };
 
     [Fact]
     public void BuildTooltip_NoMatch_UsesFallbackText()
@@ -55,7 +58,10 @@ public class TrackFingerprintCoordinatorTests
         var identification = Substitute.For<ITrackIdentificationService>();
         var coordinator = Build(identification);
         var rec = Recording("r1", "Comfortably Numb", 6, genres: ["Jazz"]);
-        var inputs = new List<FingerprintTrackInput> { new("k1", rec, "", 2) };
+        var inputs = new List<FingerprintTrackInput>
+        {
+            new("k1", rec, "", 2)
+        };
 
         // Act
         var outcome = await coordinator.ResolveOutcomeAsync(null, inputs, CancellationToken.None);
@@ -90,7 +96,10 @@ public class TrackFingerprintCoordinatorTests
 
         var winner = Candidate("rel1");
         var rec = Recording("r1", "Hey You", 1, candidates: [Candidate("rel1")]);
-        var inputs = new List<FingerprintTrackInput> { new("k1", rec, "5", 1) };
+        var inputs = new List<FingerprintTrackInput>
+        {
+            new("k1", rec, "5", 1)
+        };
 
         // Act
         var outcome = await coordinator.ResolveOutcomeAsync(winner, inputs, CancellationToken.None);
@@ -134,7 +143,9 @@ public class TrackFingerprintCoordinatorTests
         var coordinator = Build(Substitute.For<ITrackIdentificationService>());
         var sidecar = new TrackSidecar
         {
-            MbRecordingId = "r1", Confidence = 0.5, FingerprintedAt = DateTimeOffset.UtcNow
+            MbRecordingId = "r1",
+            Confidence = 0.5,
+            FingerprintedAt = DateTimeOffset.UtcNow
         };
 
         var (status, tooltip) = coordinator.DescribePersistedMatch(sidecar);
@@ -147,7 +158,11 @@ public class TrackFingerprintCoordinatorTests
     public void DescribePersistedMatch_NoRecordingId_None()
     {
         var coordinator = Build(Substitute.For<ITrackIdentificationService>());
-        var sidecar = new TrackSidecar { Confidence = 0.97, FingerprintedAt = DateTimeOffset.UtcNow };
+        var sidecar = new TrackSidecar
+        {
+            Confidence = 0.97,
+            FingerprintedAt = DateTimeOffset.UtcNow
+        };
 
         var (status, tooltip) = coordinator.DescribePersistedMatch(sidecar);
 
@@ -159,7 +174,10 @@ public class TrackFingerprintCoordinatorTests
     public void DescribePersistedMatch_LegacySidecarWithoutConfidence_None()
     {
         var coordinator = Build(Substitute.For<ITrackIdentificationService>());
-        var sidecar = new TrackSidecar { MbRecordingId = "r1" }; // Confidence 0, FingerprintedAt default
+        var sidecar = new TrackSidecar
+        {
+            MbRecordingId = "r1"
+        }; // Confidence 0, FingerprintedAt default
 
         var (status, _) = coordinator.DescribePersistedMatch(sidecar);
 
@@ -172,15 +190,23 @@ public class TrackFingerprintCoordinatorTests
         // The same stored confidence flips verdict when the minimum-confidence setting changes.
         var sidecar = new TrackSidecar
         {
-            MbRecordingId = "r1", Confidence = 0.7, FingerprintedAt = DateTimeOffset.UtcNow
+            MbRecordingId = "r1",
+            Confidence = 0.7,
+            FingerprintedAt = DateTimeOffset.UtcNow
         };
         var matcher = new AlbumReleaseMatcher();
         var identification = Substitute.For<ITrackIdentificationService>();
 
         var strict = new TrackFingerprintCoordinator(
-            identification, matcher, new AcoustIdSettings { MinimumConfidence = 0.8 });
+            identification, matcher, new AcoustIdSettings
+            {
+                MinimumConfidence = 0.8
+            });
         var lenient = new TrackFingerprintCoordinator(
-            identification, matcher, new AcoustIdSettings { MinimumConfidence = 0.6 });
+            identification, matcher, new AcoustIdSettings
+            {
+                MinimumConfidence = 0.6
+            });
 
         Assert.Equal(TrackFingerprintStatus.LowConfidence, strict.DescribePersistedMatch(sidecar).Status);
         Assert.Equal(TrackFingerprintStatus.Matched, lenient.DescribePersistedMatch(sidecar).Status);

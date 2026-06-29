@@ -33,7 +33,10 @@ internal sealed class KscreenDisplayService(ILogger<KscreenDisplayService> logge
             return new DisplayResolutionState(null, new HashSet<ResolutionTier>());
         }
 
-        var supported = new HashSet<ResolutionTier> { ResolutionTier.Native };
+        var supported = new HashSet<ResolutionTier>
+        {
+            ResolutionTier.Native
+        };
         foreach (var (tier, size) in TierSizes)
         {
             if (output.Modes.Any(m => m.Size?.Width == size.Width && m.Size?.Height == size.Height))

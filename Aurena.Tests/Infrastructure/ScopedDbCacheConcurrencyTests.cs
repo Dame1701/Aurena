@@ -70,7 +70,10 @@ public sealed class ScopedDbCacheConcurrencyTests
     {
         // Arrange — load hands back a fresh, internally consistent snapshot every time.
         var cache = new ScopedDbCache<Box>(ScopeFactory(),
-            _ => Task.FromResult(new Box { Marker = 42 }), NullLogger.Instance);
+            _ => Task.FromResult(new Box
+            {
+                Marker = 42
+            }), NullLogger.Instance);
         var failures = new ConcurrentQueue<Exception>();
 
         // Act — readers, reloaders, and mutators all contend on the gate simultaneously.

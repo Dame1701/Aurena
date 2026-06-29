@@ -128,7 +128,10 @@ internal sealed class SubsonicHostedService : IHostedService
 
     private WebApplication BuildWebApp(int port)
     {
-        var builder = WebApplication.CreateSlimBuilder(new[] { $"--urls=http://0.0.0.0:{port}" });
+        var builder = WebApplication.CreateSlimBuilder(new[]
+        {
+            $"--urls=http://0.0.0.0:{port}"
+        });
 
         // Suppress ASP.NET Core's own logging to avoid noise in Aurena's log output.
         builder.Logging.ClearProviders();

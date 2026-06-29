@@ -21,7 +21,11 @@ internal static class SubsonicResponseWriter
 
     public static SubsonicResponse Ok()
         => new()
-            { Status = "ok", Version = ApiVersion, ServerVersion = ServerVersion };
+        {
+            Status = "ok",
+            Version = ApiVersion,
+            ServerVersion = ServerVersion
+        };
 
     public static Task WriteOkAsync(HttpContext ctx)
         => WriteSubsonicAsync(ctx, Ok());

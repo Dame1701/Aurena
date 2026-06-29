@@ -35,7 +35,11 @@ public sealed class EncodingProfileRepositoryTests : IDisposable
 
     private static EncodingProfile Profile(string name, EncodingFormat format = EncodingFormat.Flac)
         => new()
-            { Name = name, Format = format, Data = "{}" };
+        {
+            Name = name,
+            Format = format,
+            Data = "{}"
+        };
 
     [Fact]
     public async Task Add_AssignsIdAndPersists()

@@ -25,7 +25,11 @@ public sealed class TrackIdentificationServiceTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly IMetadataManagementService _metadata = Substitute.For<IMetadataManagementService>();
     private readonly ServiceProvider _provider;
-    private readonly AcoustIdSettings _settings = new() { ApiKey = "key", MinimumConfidence = 0.8 };
+    private readonly AcoustIdSettings _settings = new()
+    {
+        ApiKey = "key",
+        MinimumConfidence = 0.8
+    };
     private readonly ISidecarService _sidecar = Substitute.For<ISidecarService>();
     private readonly string _tempDir;
 

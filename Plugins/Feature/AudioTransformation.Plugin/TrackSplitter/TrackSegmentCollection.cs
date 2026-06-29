@@ -176,7 +176,10 @@ internal sealed class TrackSegmentCollection : ReactiveObject
     private int TrackSlotAt(TimeSpan clickedTime)
     {
         var ordered = SplitPoints.OrderBy(t => t).ToList();
-        var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
+        var boundaries = new List<TimeSpan>(ordered.Count + 2)
+        {
+            TimeSpan.Zero
+        };
         boundaries.AddRange(ordered);
         boundaries.Add(_duration);
 
@@ -241,7 +244,10 @@ internal sealed class TrackSegmentCollection : ReactiveObject
             .OrderBy(t => t)
             .ToList();
 
-        var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
+        var boundaries = new List<TimeSpan>(ordered.Count + 2)
+        {
+            TimeSpan.Zero
+        };
         boundaries.AddRange(ordered);
         boundaries.Add(_duration);
 

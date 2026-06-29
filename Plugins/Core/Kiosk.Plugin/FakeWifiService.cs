@@ -51,7 +51,10 @@ internal sealed class FakeWifiService : IWifiService
         {
             if (_networks[i].IsActive)
             {
-                _networks[i] = _networks[i] with { IsActive = false };
+                _networks[i] = _networks[i] with
+                {
+                    IsActive = false
+                };
             }
         }
 
@@ -64,7 +67,11 @@ internal sealed class FakeWifiService : IWifiService
         var index = _networks.FindIndex(n => n.Ssid == ssid);
         if (index >= 0)
         {
-            _networks[index] = _networks[index] with { IsActive = false, IsSaved = false };
+            _networks[index] = _networks[index] with
+            {
+                IsActive = false,
+                IsSaved = false
+            };
         }
 
         return new WifiActionResult(true, null);
@@ -76,14 +83,21 @@ internal sealed class FakeWifiService : IWifiService
         {
             if (_networks[i].IsActive)
             {
-                _networks[i] = _networks[i] with { IsActive = false };
+                _networks[i] = _networks[i] with
+                {
+                    IsActive = false
+                };
             }
         }
 
         var index = _networks.FindIndex(n => n.Ssid == ssid);
         if (index >= 0)
         {
-            _networks[index] = _networks[index] with { IsActive = true, IsSaved = true };
+            _networks[index] = _networks[index] with
+            {
+                IsActive = true,
+                IsSaved = true
+            };
         }
         else
         {

@@ -41,7 +41,10 @@ public sealed class PlaylistRepositoryTests : IDisposable
         var playlist = new Playlist(name);
         for (var i = 0; i < trackIds.Length; i++)
         {
-            playlist.PlaylistTracks.Add(new PlaylistTrack("album", trackIds[i]) { Index = i });
+            playlist.PlaylistTracks.Add(new PlaylistTrack("album", trackIds[i])
+            {
+                Index = i
+            });
         }
 
         await using var context = NewContext();
@@ -77,10 +80,24 @@ public sealed class PlaylistRepositoryTests : IDisposable
         var seeded = await SeedPlaylistAsync("Mix", "t1", "t2", "t3");
         var kept1 = seeded.PlaylistTracks.Single(t => t.TrackId == "t1");
         var kept3 = seeded.PlaylistTracks.Single(t => t.TrackId == "t3");
-        var revised = new Playlist("Mix") { Id = seeded.Id };
-        revised.PlaylistTracks.Add(new PlaylistTrack("album", "t1") { Id = kept1.Id, Index = 0 });
-        revised.PlaylistTracks.Add(new PlaylistTrack("album", "t3") { Id = kept3.Id, Index = 1 });
-        revised.PlaylistTracks.Add(new PlaylistTrack("album", "t4") { Index = 2 });
+        var revised = new Playlist("Mix")
+        {
+            Id = seeded.Id
+        };
+        revised.PlaylistTracks.Add(new PlaylistTrack("album", "t1")
+        {
+            Id = kept1.Id,
+            Index = 0
+        });
+        revised.PlaylistTracks.Add(new PlaylistTrack("album", "t3")
+        {
+            Id = kept3.Id,
+            Index = 1
+        });
+        revised.PlaylistTracks.Add(new PlaylistTrack("album", "t4")
+        {
+            Index = 2
+        });
 
         // Act
         await using (var context = NewContext())
@@ -103,7 +120,11 @@ public sealed class PlaylistRepositoryTests : IDisposable
     {
         // Arrange
         var seeded = await SeedPlaylistAsync("Original");
-        var revised = new Playlist("Renamed") { Id = seeded.Id, ArtworkPath = "cover.jpg" };
+        var revised = new Playlist("Renamed")
+        {
+            Id = seeded.Id,
+            ArtworkPath = "cover.jpg"
+        };
 
         // Act
         await using (var context = NewContext())
@@ -129,7 +150,11 @@ public sealed class PlaylistRepositoryTests : IDisposable
         Assert.NotEqual(Guid.Empty, seeded.Version);
 
         // Client A saves first and moves the row to a new version.
-        var clientA = new Playlist("Mix (A)") { Id = seeded.Id, Version = seeded.Version };
+        var clientA = new Playlist("Mix (A)")
+        {
+            Id = seeded.Id,
+            Version = seeded.Version
+        };
         await using (var context = NewContext())
         {
             await new PlaylistRepository(context).AddOrUpdateAsync(clientA);
@@ -137,7 +162,11 @@ public sealed class PlaylistRepositoryTests : IDisposable
         }
 
         // Act / Assert — client B still holds the original version and must be rejected.
-        var clientB = new Playlist("Mix (B)") { Id = seeded.Id, Version = seeded.Version };
+        var clientB = new Playlist("Mix (B)")
+        {
+            Id = seeded.Id,
+            Version = seeded.Version
+        };
         await using (var context = NewContext())
         {
             await new PlaylistRepository(context).AddOrUpdateAsync(clientB);
@@ -155,7 +184,11 @@ public sealed class PlaylistRepositoryTests : IDisposable
     {
         // Arrange
         var seeded = await SeedPlaylistAsync("Mix", "t1");
-        var revised = new Playlist("Mix v2") { Id = seeded.Id, Version = seeded.Version };
+        var revised = new Playlist("Mix v2")
+        {
+            Id = seeded.Id,
+            Version = seeded.Version
+        };
 
         // Act
         await using (var context = NewContext())
@@ -175,7 +208,11 @@ public sealed class PlaylistRepositoryTests : IDisposable
         // Arrange — a caller that carries no version (e.g. a row created before the token existed)
         // opts out of the check rather than always conflicting, and still gets a fresh version.
         var seeded = await SeedPlaylistAsync("Legacy");
-        var revised = new Playlist("Legacy renamed") { Id = seeded.Id, Version = Guid.Empty };
+        var revised = new Playlist("Legacy renamed")
+        {
+            Id = seeded.Id,
+            Version = Guid.Empty
+        };
 
         // Act
         await using (var context = NewContext())
@@ -341,7 +378,11 @@ public sealed class PlaylistRepositoryTests : IDisposable
     {
         // Arrange — one playlist with a described row, one with an empty-Name row.
         var described = new Playlist("Described");
-        described.PlaylistTracks.Add(new PlaylistTrack("album", "t1") { Index = 0, Name = "Has Name" });
+        described.PlaylistTracks.Add(new PlaylistTrack("album", "t1")
+        {
+            Index = 0,
+            Name = "Has Name"
+        });
         var bare = await SeedPlaylistAsync("Bare", "t2"); // SeedPlaylistAsync leaves Name empty
 
         await using (var context = NewContext())

@@ -38,7 +38,12 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         _root = Path.Combine(Path.GetTempPath(), $"aurena-save-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
-        _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Main", RootPath = _root };
+        _pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Main",
+            RootPath = _root
+        };
         _mediaPool.GetAllAsync().Returns([_pool]);
         _indexRoot = Path.Combine(Path.GetTempPath(), $"aurena-save-idx-{Guid.NewGuid():N}");
         _search = new SearchService(_indexRoot);
@@ -99,7 +104,13 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         // Arrange
         var snap = Snapshot("Artist/Album/01.flac", "New Title", "7",
-            new TrackSidecar { MbRecordingId = "rec-1", Title = "Old", TrackNumber = 1, DiscNumber = 1 });
+            new TrackSidecar
+            {
+                MbRecordingId = "rec-1",
+                Title = "Old",
+                TrackNumber = 1,
+                DiscNumber = 1
+            });
 
         // Act
         await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
@@ -117,7 +128,11 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         // Arrange — a non-numeric edit index falls back to the sidecar's existing track number.
         var snap = Snapshot("Artist/Album/01.flac", "Title", "A-side",
-            new TrackSidecar { TrackNumber = 4, DiscNumber = 1 });
+            new TrackSidecar
+            {
+                TrackNumber = 4,
+                DiscNumber = 1
+            });
 
         // Act
         await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
@@ -134,7 +149,11 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         // track reads back with a null MbRecordingId and the view-mode badge never shows.
         var album = new AlbumEntity("Album", "Artist", 2000);
         var snap = Snapshot("Artist/Album/01.flac", "New Title", "1",
-            new TrackSidecar { MbRecordingId = "rec-99", DiscNumber = 1 });
+            new TrackSidecar
+            {
+                MbRecordingId = "rec-99",
+                DiscNumber = 1
+            });
 
         // Act
         await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
@@ -168,7 +187,10 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     public async Task Execute_WritesAlbumSidecar_WithCollectionDetails_AndReturnsIt()
     {
         // Arrange
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        {
+            DiscNumber = 1
+        });
 
         // Act
         var result = await CreateCoordinator().ExecuteAsync(
@@ -188,9 +210,18 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     public async Task Execute_PrefersProposedAlbumSidecar_OverOriginal()
     {
         // Arrange — the proposed sidecar's MB ids should carry through (proposed wins over original).
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
-        var proposed = new AlbumSidecar { MbReleaseGroupId = "rg-proposed" };
-        var original = new AlbumSidecar { MbReleaseGroupId = "rg-original" };
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        {
+            DiscNumber = 1
+        });
+        var proposed = new AlbumSidecar
+        {
+            MbReleaseGroupId = "rg-proposed"
+        };
+        var original = new AlbumSidecar
+        {
+            MbReleaseGroupId = "rg-original"
+        };
 
         // Act
         var result = await CreateCoordinator().ExecuteAsync(
@@ -204,8 +235,14 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     public async Task Execute_YearZero_LeavesReleaseDateUnchanged()
     {
         // Arrange — a 0 year must not overwrite an existing release date with "0".
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
-        var original = new AlbumSidecar { ReleaseDate = "1985" };
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        {
+            DiscNumber = 1
+        });
+        var original = new AlbumSidecar
+        {
+            ReleaseDate = "1985"
+        };
 
         // Act
         var result = await CreateCoordinator().ExecuteAsync(
@@ -221,7 +258,10 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         // Arrange — a snapshot whose pool is unknown yields no album directory, so nothing is written.
         var snap = new TrackSaveSnapshot(
             TrackId.Generate(), MediaPoolId.Generate(), "x/01.flac", 1, "T", "1",
-            new TrackSidecar { DiscNumber = 1 });
+            new TrackSidecar
+            {
+                DiscNumber = 1
+            });
 
         // Act
         var result = await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
@@ -237,7 +277,10 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         // Arrange
         var album = new AlbumEntity("Album", "Artist", 2000);
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        {
+            DiscNumber = 1
+        });
 
         // Act
         await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
@@ -259,12 +302,20 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         // Arrange — a track indexed under its scan-time name, then renamed in the editor. Without a
         // re-index the search index keeps the old name and the new title is unfindable.
         var album = new AlbumEntity("Music for the Jilted Generation", "The Prodigy", 1994);
-        var track = new TrackEntity("Prodigy/Jilted/02.flac") { Name = "Track 02", Index = 2, MediaPoolId = _pool.Id };
+        var track = new TrackEntity("Prodigy/Jilted/02.flac")
+        {
+            Name = "Track 02",
+            Index = 2,
+            MediaPoolId = _pool.Id
+        };
         album.Tracks.Add(track);
         _search.AddTracksToSearchIndex([(track, album)]);
 
         var snap = new TrackSaveSnapshot(track.Id, _pool.Id, "Prodigy/Jilted/02.flac", 1,
-            "No Good (Start the Dance)", "2", new TrackSidecar { DiscNumber = 1 });
+            "No Good (Start the Dance)", "2", new TrackSidecar
+            {
+                DiscNumber = 1
+            });
 
         // Act
         await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
@@ -281,7 +332,10 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         // Arrange — an album renamed in the editor must become findable under its new name.
         var album = new AlbumEntity("Untitled Bootleg", "Artist", 2000);
         _search.AddAlbumsToSearchIndex(album);
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        {
+            DiscNumber = 1
+        });
 
         // Act
         await CreateCoordinator().ExecuteAsync(
@@ -299,11 +353,22 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         // Arrange — the album has one track; the folder sync reports a successful move with a new path.
         var album = new AlbumEntity("Album", "Artist", 2000);
-        var track = new TrackEntity("Artist/Album/01.flac") { Name = "T", Index = 1, MediaPoolId = _pool.Id };
+        var track = new TrackEntity("Artist/Album/01.flac")
+        {
+            Name = "T",
+            Index = 1,
+            MediaPoolId = _pool.Id
+        };
         album.Tracks.Add(track);
         var snap = new TrackSaveSnapshot(track.Id, _pool.Id, "Artist/Album/01.flac", 1, "T", "1",
-            new TrackSidecar { DiscNumber = 1 });
-        var newRelative = new Dictionary<TrackId, string> { [track.Id] = "New Artist/New Album/01.flac" };
+            new TrackSidecar
+            {
+                DiscNumber = 1
+            });
+        var newRelative = new Dictionary<TrackId, string>
+        {
+            [track.Id] = "New Artist/New Album/01.flac"
+        };
         _folderSync.SyncFolderAsync(album, "New Artist", "Album",
                 Arg.Any<IProgress<(int, string)>>(), CancellationToken.None)
             .Returns(new AlbumFolderSyncResult(true, Path.Combine(_root, "New Artist/New Album"),
@@ -337,7 +402,10 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         // A save with no move reports no path changes, so the caller applies nothing to the model.
         var album = new AlbumEntity("Album", "Artist", 2000);
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        {
+            DiscNumber = 1
+        });
 
         var result = await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
 
@@ -350,7 +418,10 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         // Arrange — the sync returns an error, which must abort the save before the DB stage.
         var album = new AlbumEntity("Album", "Artist", 2000);
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        {
+            DiscNumber = 1
+        });
         _folderSync.SyncFolderAsync(album, "Artist", "Album",
                 Arg.Any<IProgress<(int, string)>>(), CancellationToken.None)
             .Returns(new AlbumFolderSyncResult(false, null, null, Error: "disk full"));

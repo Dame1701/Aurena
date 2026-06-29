@@ -52,7 +52,10 @@ public sealed class AlbumTrackSourceTests : IDisposable
         var album = new AlbumEntity("Paranoid", "Black Sabbath", 1970);
         var track = new TrackEntity("Black Sabbath/Paranoid/01.flac")
         {
-            AlbumId = album.Id, Name = "War Pigs", Index = 1, DiscNumber = 1
+            AlbumId = album.Id,
+            Name = "War Pigs",
+            Index = 1,
+            DiscNumber = 1
         };
         album.Tracks.Add(track);
 
@@ -70,7 +73,10 @@ public sealed class AlbumTrackSourceTests : IDisposable
         {
             var track = new TrackEntity($"Black Sabbath/Paranoid/{i + 1:00}.flac")
             {
-                AlbumId = album.Id, Name = trackNames[i], Index = i + 1, DiscNumber = 1
+                AlbumId = album.Id,
+                Name = trackNames[i],
+                Index = i + 1,
+                DiscNumber = 1
             };
             album.Tracks.Add(track);
             tracks.Add(track);
@@ -132,7 +138,11 @@ public sealed class AlbumTrackSourceTests : IDisposable
 
         Assert.Equal(2, resolved.Count);
         Assert.Equal(
-            new[] { tracks[0].Id, tracks[1].Id }.OrderBy(id => id.ToString()),
+            new[]
+            {
+                tracks[0].Id,
+                tracks[1].Id
+            }.OrderBy(id => id.ToString()),
             resolved.Select(t => t.Id).OrderBy(id => id.ToString()));
     }
 

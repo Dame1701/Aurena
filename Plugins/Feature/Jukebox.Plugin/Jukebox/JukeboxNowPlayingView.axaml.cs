@@ -75,12 +75,18 @@ internal partial class JukeboxNowPlayingView : ReactiveUserControl<JukeboxPlugin
                     new KeyFrame
                     {
                         Cue = new Cue(0d),
-                        Setters = { new Setter(OpacityProperty, 0d) }
+                        Setters =
+                        {
+                            new Setter(OpacityProperty, 0d)
+                        }
                     },
                     new KeyFrame
                     {
                         Cue = new Cue(1d),
-                        Setters = { new Setter(OpacityProperty, 1d) }
+                        Setters =
+                        {
+                            new Setter(OpacityProperty, 1d)
+                        }
                     }
                 }
             };

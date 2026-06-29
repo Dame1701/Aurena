@@ -41,7 +41,10 @@ public sealed class SmartPlaylistEditorBehaviorTests
 
     private static Playlist SmartPlaylistWithTracks(int trackCount)
     {
-        var playlist = new Playlist("My Smart") { DefinitionJson = SmartDefinition };
+        var playlist = new Playlist("My Smart")
+        {
+            DefinitionJson = SmartDefinition
+        };
         playlist.SyncTracks(Enumerable.Range(0, trackCount)
             .Select(i => new PlaylistTrack("album", Guid.NewGuid().ToString("N"))
             {

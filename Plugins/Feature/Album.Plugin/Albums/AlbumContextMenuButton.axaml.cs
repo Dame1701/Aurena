@@ -104,10 +104,19 @@ internal partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridIte
 
         foreach (var action in actions)
         {
-            var item = new MenuItem { Header = action.Label, Command = action.Command };
+            var item = new MenuItem
+            {
+                Header = action.Label,
+                Command = action.Command
+            };
             if (action.IconKind is { } kind)
             {
-                item.Icon = new AppIcon { Width = 16, Height = 16, Kind = kind };
+                item.Icon = new AppIcon
+                {
+                    Width = 16,
+                    Height = 16,
+                    Kind = kind
+                };
             }
 
             menu.Items.Insert(insertAt++, item);

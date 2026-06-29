@@ -182,7 +182,12 @@ internal class MetadataManagementService(
     {
         if (_recordingCache.TryGetValue(mbRecordingId, out var cached))
         {
-            return cached is null ? null : cached with { Confidence = score };
+            return cached is null
+                ? null
+                : cached with
+                {
+                    Confidence = score
+                };
         }
 
         var recording = await musicBrainzClient.GetRecordingAsync(mbRecordingId, score, ct);
@@ -205,7 +210,10 @@ internal class MetadataManagementService(
 
         var newCandidates = extra.Where(r => !existingIds.Contains(r.MbReleaseId)).ToList();
         return newCandidates.Count > 0
-            ? recording with { ReleaseCandidates = [..recording.ReleaseCandidates, ..newCandidates] }
+            ? recording with
+            {
+                ReleaseCandidates = [..recording.ReleaseCandidates, ..newCandidates]
+            }
             : recording;
     }
 
@@ -241,7 +249,17 @@ internal class MetadataManagementService(
 
     private static double TokenOverlap(string a, string b)
     {
-        var sep = new[] { ' ', '-', '_', '.', ',', '\'', '(', ')' };
+        var sep = new[]
+        {
+            ' ',
+            '-',
+            '_',
+            '.',
+            ',',
+            '\'',
+            '(',
+            ')'
+        };
         var aWords = a.ToLowerInvariant().Split(sep, StringSplitOptions.RemoveEmptyEntries).ToHashSet();
         var bWords = b.ToLowerInvariant().Split(sep, StringSplitOptions.RemoveEmptyEntries);
 

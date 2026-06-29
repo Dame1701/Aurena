@@ -51,7 +51,10 @@ internal partial class AlbumSearchDialog : WindowDialog
         IAlbumArtworkCacheService artworkCache)
     {
         var vm = new AlbumPickerViewModel(artworkCache, searchService, scopeFactory, excludeId, true, 5);
-        var dialog = new AlbumSearchDialog { DataContext = vm };
+        var dialog = new AlbumSearchDialog
+        {
+            DataContext = vm
+        };
 
         IReadOnlyList<AlbumId> result = [];
 

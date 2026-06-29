@@ -31,7 +31,10 @@ public class MemoryMessageBusTests
             {
                 for (var eventIndex = 0; eventIndex < EventsPerThread; eventIndex++)
                 {
-                    messageBus.Publish(new TestEvent { Data = $"Event {threadIndex}-{eventIndex}" });
+                    messageBus.Publish(new TestEvent
+                    {
+                        Data = $"Event {threadIndex}-{eventIndex}"
+                    });
                 }
             }));
         }
@@ -65,7 +68,10 @@ public class MemoryMessageBusTests
             {
                 for (var eventIndex = 0; eventIndex < EventsPerThread; eventIndex++)
                 {
-                    messageBus.Publish(new TestEvent { Data = $"Event {threadIndex}-{eventIndex}" });
+                    messageBus.Publish(new TestEvent
+                    {
+                        Data = $"Event {threadIndex}-{eventIndex}"
+                    });
                 }
             }));
         }

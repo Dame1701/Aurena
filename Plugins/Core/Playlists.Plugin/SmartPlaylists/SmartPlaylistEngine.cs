@@ -4,7 +4,6 @@
 
 using System.Linq.Expressions;
 using System.Reflection;
-using Aurena.Core.TrackIndex;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Playlists.Plugin.Data.Repository;
@@ -47,7 +46,15 @@ internal sealed class SmartPlaylistEngine(
             .Take(ResolveLimit(definition.MaxTracks));
 
         var rows = await query
-            .Select(x => new { x.SourceId, x.TrackId, x.Name, x.ArtistName, x.AlbumName, x.DurationTicks })
+            .Select(x => new
+            {
+                x.SourceId,
+                x.TrackId,
+                x.Name,
+                x.ArtistName,
+                x.AlbumName,
+                x.DurationTicks
+            })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -113,7 +120,15 @@ internal sealed class SmartPlaylistEngine(
         return
             from i in index
             join p in context.TrackPlayHistory.AsNoTracking()
-                on new { i.SourceId, i.TrackId } equals new { p.SourceId, p.TrackId } into plays
+                on new
+                {
+                    i.SourceId,
+                    i.TrackId
+                } equals new
+                {
+                    p.SourceId,
+                    p.TrackId
+                } into plays
             from p in plays.DefaultIfEmpty()
             select new TrackQueryRow
             {

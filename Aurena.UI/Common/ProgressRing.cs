@@ -91,7 +91,10 @@ public class ProgressRing : Control
             return;
         }
 
-        var pen = new Pen(foreground, Thickness) { LineCap = PenLineCap.Round };
+        var pen = new Pen(foreground, Thickness)
+        {
+            LineCap = PenLineCap.Round
+        };
         if (progress >= 1)
         {
             context.DrawEllipse(null, pen, center, radius, radius);

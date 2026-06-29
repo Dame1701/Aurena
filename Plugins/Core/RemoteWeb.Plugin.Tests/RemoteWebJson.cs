@@ -6,7 +6,10 @@ namespace RemoteWeb.Plugin.Tests;
 // case-insensitively — mirroring how the web client reads them.
 internal static class RemoteWebJson
 {
-    public static readonly JsonSerializerOptions CaseInsensitive = new() { PropertyNameCaseInsensitive = true };
+    public static readonly JsonSerializerOptions CaseInsensitive = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     public static T Deserialize<T>(string json)
         => JsonSerializer.Deserialize<T>(json, CaseInsensitive)!;

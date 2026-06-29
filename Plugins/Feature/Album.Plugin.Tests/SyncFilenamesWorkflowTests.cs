@@ -24,7 +24,12 @@ public sealed class SyncFilenamesWorkflowTests
     private readonly IAlbumFolderSyncService _folderSync = Substitute.For<IAlbumFolderSyncService>();
     private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly MediaPool _pool = new() { Id = MediaPoolId.Generate(), Name = "Main", RootPath = "/pool" };
+    private readonly MediaPool _pool = new()
+    {
+        Id = MediaPoolId.Generate(),
+        Name = "Main",
+        RootPath = "/pool"
+    };
     private readonly TrackEditSession _session;
     private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
 
@@ -40,8 +45,17 @@ public sealed class SyncFilenamesWorkflowTests
 
     private TrackEntity OpenAlbumWithTrack()
     {
-        var album = new AlbumEntity("Album", "Artist", 2000) { MediaPool = _pool, MediaPoolId = _pool.Id };
-        var track = new TrackEntity("Artist/Album/track.flac") { Name = "One", Index = 1, MediaPoolId = _pool.Id };
+        var album = new AlbumEntity("Album", "Artist", 2000)
+        {
+            MediaPool = _pool,
+            MediaPoolId = _pool.Id
+        };
+        var track = new TrackEntity("Artist/Album/track.flac")
+        {
+            Name = "One",
+            Index = 1,
+            MediaPoolId = _pool.Id
+        };
         album.Tracks.Add(track);
         _host.Tracks.Add(new TrackViewModel(track));
         _host.SelectedTrackCollection.Returns(album);
@@ -75,8 +89,14 @@ public sealed class SyncFilenamesWorkflowTests
         _folderSync.PlanFilenameSync(Arg.Any<IReadOnlyList<TrackEntity>>(), Arg.Any<IReadOnlyDictionary<MediaPoolId, string>>())
             .Returns(plan);
         _folderSync.ExecuteFilenameSync(plan).Returns(new FilenameSyncResult(
-            new Dictionary<TrackId, string> { [track.Id] = "Artist/Album/01 - One.flac" },
-            new Dictionary<TrackId, string> { [track.Id] = "/pool/Artist/Album/01 - One.flac" },
+            new Dictionary<TrackId, string>
+            {
+                [track.Id] = "Artist/Album/01 - One.flac"
+            },
+            new Dictionary<TrackId, string>
+            {
+                [track.Id] = "/pool/Artist/Album/01 - One.flac"
+            },
             []));
 
         // Act

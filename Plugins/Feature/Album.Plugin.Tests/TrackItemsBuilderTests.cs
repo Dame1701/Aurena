@@ -8,15 +8,27 @@ public class TrackItemsBuilderTests
     public void IsMultiDisc_TrueOnlyWhenMoreThanOnePositiveDiscNumber()
     {
         // Act & Assert
-        Assert.False(TrackItemsBuilder.IsMultiDisc(new[] { new FakeTrack(1, "a"), new FakeTrack(1, "b") }, DiscOf));
-        Assert.True(TrackItemsBuilder.IsMultiDisc(new[] { new FakeTrack(1, "a"), new FakeTrack(2, "b") }, DiscOf));
+        Assert.False(TrackItemsBuilder.IsMultiDisc(new[]
+        {
+            new FakeTrack(1, "a"),
+            new FakeTrack(1, "b")
+        }, DiscOf));
+        Assert.True(TrackItemsBuilder.IsMultiDisc(new[]
+        {
+            new FakeTrack(1, "a"),
+            new FakeTrack(2, "b")
+        }, DiscOf));
     }
 
     [Fact]
     public void IsMultiDisc_IgnoresNonPositiveDiscNumbers()
     {
         // Arrange — disc 0 / unset must not count toward "multi-disc".
-        var tracks = new[] { new FakeTrack(0, "a"), new FakeTrack(1, "b") };
+        var tracks = new[]
+        {
+            new FakeTrack(0, "a"),
+            new FakeTrack(1, "b")
+        };
 
         // Act & Assert
         Assert.False(TrackItemsBuilder.IsMultiDisc(tracks, DiscOf));
@@ -26,7 +38,11 @@ public class TrackItemsBuilderTests
     public void Build_SingleDisc_ReturnsTracksWithNoHeaders()
     {
         // Arrange
-        var tracks = new[] { new FakeTrack(1, "a"), new FakeTrack(1, "b") };
+        var tracks = new[]
+        {
+            new FakeTrack(1, "a"),
+            new FakeTrack(1, "b")
+        };
 
         // Act
         var items = TrackItemsBuilder.Build(tracks, DiscOf);
@@ -63,7 +79,11 @@ public class TrackItemsBuilderTests
     public void TrackIndexToItemIndex_SkipsHeaders()
     {
         // Arrange
-        var tracks = new[] { new FakeTrack(1, "a"), new FakeTrack(2, "b") };
+        var tracks = new[]
+        {
+            new FakeTrack(1, "a"),
+            new FakeTrack(2, "b")
+        };
         var items = TrackItemsBuilder.Build(tracks, DiscOf); // header, a, header, b
 
         // Act & Assert
@@ -75,7 +95,10 @@ public class TrackItemsBuilderTests
     public void TrackIndexToItemIndex_ReturnsMinusOneWhenOutOfRange()
     {
         // Arrange
-        var items = TrackItemsBuilder.Build(new[] { new FakeTrack(1, "a") }, DiscOf);
+        var items = TrackItemsBuilder.Build(new[]
+        {
+            new FakeTrack(1, "a")
+        }, DiscOf);
 
         // Act & Assert
         Assert.Equal(-1, TrackItemsBuilder.TrackIndexToItemIndex(items, 5));
@@ -85,7 +108,11 @@ public class TrackItemsBuilderTests
     public void ItemIndexToTrackIndex_MapsBackSkippingHeaders()
     {
         // Arrange
-        var tracks = new[] { new FakeTrack(1, "a"), new FakeTrack(2, "b") };
+        var tracks = new[]
+        {
+            new FakeTrack(1, "a"),
+            new FakeTrack(2, "b")
+        };
         var items = TrackItemsBuilder.Build(tracks, DiscOf); // header, a, header, b
 
         // Act & Assert
@@ -97,7 +124,11 @@ public class TrackItemsBuilderTests
     public void ItemIndexToTrackIndex_ReturnsMinusOneForHeaderOrOutOfRange()
     {
         // Arrange
-        var tracks = new[] { new FakeTrack(1, "a"), new FakeTrack(2, "b") };
+        var tracks = new[]
+        {
+            new FakeTrack(1, "a"),
+            new FakeTrack(2, "b")
+        };
         var items = TrackItemsBuilder.Build(tracks, DiscOf); // header at 0 and 2
 
         // Act & Assert

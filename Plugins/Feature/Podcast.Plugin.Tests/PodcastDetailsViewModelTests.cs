@@ -52,12 +52,19 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
 
     private async Task<PodcastFeed> SubscribeFeedAsync(string name, string author, int episodeCount)
     {
-        var feed = new PodcastFeed { Name = name, Artist = author, FeedUrl = "https://feed" };
+        var feed = new PodcastFeed
+        {
+            Name = name,
+            Artist = author,
+            FeedUrl = "https://feed"
+        };
         for (var i = 0; i < episodeCount; i++)
         {
             feed.Episodes.Add(new PodcastEpisode
             {
-                EpisodeGuid = $"ep-{i}", Index = i, Name = $"Episode {i}",
+                EpisodeGuid = $"ep-{i}",
+                Index = i,
+                Name = $"Episode {i}",
                 EnclosureUrl = $"https://cdn/{i}.mp3"
             });
         }
@@ -92,7 +99,12 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
         using (var scope = _provider.CreateScope())
         {
             await scope.ServiceProvider.GetRequiredService<IPodcastRepository>()
-                .SaveListenStateAsync(new ListenState { EpisodeGuid = "ep-0", Played = true, PositionSeconds = 0 });
+                .SaveListenStateAsync(new ListenState
+                {
+                    EpisodeGuid = "ep-0",
+                    Played = true,
+                    PositionSeconds = 0
+                });
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
         }
 
@@ -110,7 +122,11 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
     public async Task LoadFeed_UnknownFeed_LeavesEpisodesEmpty()
     {
         // Arrange — a feed header that was never persisted.
-        var ghost = new PodcastFeed { Name = "Ghost", FeedUrl = "https://ghost" };
+        var ghost = new PodcastFeed
+        {
+            Name = "Ghost",
+            FeedUrl = "https://ghost"
+        };
         ghost.CollectionId = Guid.NewGuid();
         var vm = CreateViewModel();
 

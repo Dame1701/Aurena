@@ -80,7 +80,10 @@ public sealed class PlaylistSourceTests : IDisposable
         var playlist = new Playlist(name);
         for (var i = 0; i < trackIds.Length; i++)
         {
-            playlist.PlaylistTracks.Add(new PlaylistTrack("album", trackIds[i]) { Index = i });
+            playlist.PlaylistTracks.Add(new PlaylistTrack("album", trackIds[i])
+            {
+                Index = i
+            });
         }
 
         using var scope = _provider.CreateScope();

@@ -12,7 +12,14 @@ internal sealed class AlbumEngineContributor : IEngineContributor
     private static readonly IReadOnlySet<string> SupportedExtensions =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "mp3", "flac", "ogg", "m4a", "aac", "wav", "wma", "opus"
+            "mp3",
+            "flac",
+            "ogg",
+            "m4a",
+            "aac",
+            "wav",
+            "wma",
+            "opus"
         };
 
     private readonly ILoggerFactory _loggerFactory;

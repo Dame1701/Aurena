@@ -277,7 +277,10 @@ internal sealed class TrackScanService(
         reporter?.OnFileProcessed();
 
         var relativeFilePath = pool.ToRelative(filePath);
-        var track = new Models.AlbumTrack(relativeFilePath) { MediaPoolId = pool.Id };
+        var track = new Models.AlbumTrack(relativeFilePath)
+        {
+            MediaPoolId = pool.Id
+        };
 
         var tagTitle = string.Empty;
         List<string> tagGenres = [];

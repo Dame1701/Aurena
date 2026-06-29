@@ -161,7 +161,10 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             parent[parts[^1]] = sectionObj;
             var tempPath = _settingsPath + ".tmp";
             await File.WriteAllTextAsync(tempPath,
-                root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+                root.ToJsonString(new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                }));
             File.Move(tempPath, _settingsPath, true);
         }
         catch (Exception ex)

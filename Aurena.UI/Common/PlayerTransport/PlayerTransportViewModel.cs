@@ -222,6 +222,15 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         }
     }
 
+    public bool ShowTrackPlayInfo => _audioPlayService.PlayingTrackCollection is not null;
+
+    public void Dispose()
+    {
+        _busSubscriptions.Dispose();
+        _interpolationSubscription?.Dispose();
+        PlaybackWarning.Dispose();
+    }
+
     // Moves the bar (and time label) to a seek target in UI space and freezes it there until the engine
     // confirms the new position. The single place this VM reacts to a seek, whatever its source: the
     // local Position setter calls it directly, SeekRequested calls it for seeks made elsewhere. A reseek
@@ -236,15 +245,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _awaitingSeekConfirmation = true;
         UpdateTrackPlayedDuration(uiPosition, _currentTrackDuration);
         this.RaisePropertyChanged(nameof(Position));
-    }
-
-    public bool ShowTrackPlayInfo => _audioPlayService.PlayingTrackCollection is not null;
-
-    public void Dispose()
-    {
-        _busSubscriptions.Dispose();
-        _interpolationSubscription?.Dispose();
-        PlaybackWarning.Dispose();
     }
 
     /// <summary>

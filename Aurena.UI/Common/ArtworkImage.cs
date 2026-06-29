@@ -31,7 +31,11 @@ public class ArtworkImage : Control, IDisposable
     private readonly Transitions _fadeInTransitions = new()
     {
         new DoubleTransition
-            { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(200), Easing = new CubicEaseOut() }
+        {
+            Property = OpacityProperty,
+            Duration = TimeSpan.FromMilliseconds(200),
+            Easing = new CubicEaseOut()
+        }
     };
 
     private AlbumIdAndService? _heldAlbumIdAndService;

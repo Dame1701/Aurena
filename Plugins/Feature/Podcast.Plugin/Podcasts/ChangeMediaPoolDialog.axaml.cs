@@ -22,7 +22,10 @@ internal partial class ChangeMediaPoolDialog : WindowDialog
         MediaPoolId? current)
     {
         var vm = new ChangeMediaPoolDialogViewModel(pools, current);
-        var dialog = new ChangeMediaPoolDialog { DataContext = vm };
+        var dialog = new ChangeMediaPoolDialog
+        {
+            DataContext = vm
+        };
         MediaPoolId? result = null;
 
         vm.ConfirmCommand.Subscribe(_ =>

@@ -13,7 +13,11 @@ internal sealed class TrackPlayHistoryEntityConfiguration : IEntityTypeConfigura
     public void Configure(EntityTypeBuilder<TrackPlayHistoryEntity> builder)
     {
         builder.ToTable("Pls_TrackPlayHistory");
-        builder.HasKey(x => new { x.SourceId, x.TrackId });
+        builder.HasKey(x => new
+        {
+            x.SourceId,
+            x.TrackId
+        });
 
         // No secondary index on PlayCount / LastPlayedUtc. The smart-playlist engine joins this table from
         // Pls_TrackIndex on (SourceId, TrackId) — served by the primary key — and its play-count / last-played

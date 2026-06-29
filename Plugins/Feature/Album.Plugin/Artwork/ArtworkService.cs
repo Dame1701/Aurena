@@ -246,7 +246,10 @@ internal sealed class ArtworkService : IArtworkService
     private static void PrepareForEvent(Models.Album album, string poolRootPath)
     {
         // Attach the pool reference for consumers; track FilePaths stay pool-relative.
-        album.MediaPool = new MediaPool { RootPath = poolRootPath };
+        album.MediaPool = new MediaPool
+        {
+            RootPath = poolRootPath
+        };
     }
 
     private static void EnsureArtworkDirectory(string poolRootPath)

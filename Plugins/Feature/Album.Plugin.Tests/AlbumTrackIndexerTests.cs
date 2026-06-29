@@ -60,7 +60,11 @@ public sealed class AlbumTrackIndexerTests
             ArtistId = SabbathId
         };
         album.Genres.Add("Metal");
-        track = new AlbumTrack("war-pigs.flac") { Name = "War Pigs", Duration = TimeSpan.FromMinutes(7) };
+        track = new AlbumTrack("war-pigs.flac")
+        {
+            Name = "War Pigs",
+            Duration = TimeSpan.FromMinutes(7)
+        };
         album.Tracks.Add(track);
         return album;
     }
@@ -100,7 +104,11 @@ public sealed class AlbumTrackIndexerTests
     public void TracksRemoved_removes_from_index_under_album_source()
     {
         NewIndexer();
-        var ids = new[] { TrackId.Generate(), TrackId.Generate() };
+        var ids = new[]
+        {
+            TrackId.Generate(),
+            TrackId.Generate()
+        };
 
         _bus.Publish(new TracksRemovedEvent(ids.ToImmutableArray()));
 

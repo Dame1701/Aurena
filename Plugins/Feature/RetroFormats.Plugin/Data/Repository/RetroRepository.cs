@@ -66,7 +66,11 @@ internal sealed class RetroRepository(RetroContext context)
         var pairs = await context.Tracks
             .AsNoTracking()
             .Where(t => t.CollectionId != null)
-            .Select(t => new { t.CollectionId, t.Duration })
+            .Select(t => new
+            {
+                t.CollectionId,
+                t.Duration
+            })
             .ToListAsync(ct);
         var filteredCounts = pairs
             .Where(p => p.Duration == TimeSpan.Zero || p.Duration >= minDuration)
@@ -74,7 +78,15 @@ internal sealed class RetroRepository(RetroContext context)
             .ToDictionary(g => g.Key, g => g.Count());
 
         var rows = query
-            .Select(c => new { c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId })
+            .Select(c => new
+            {
+                c.Id,
+                c.Name,
+                c.CustomName,
+                c.CustomArtist,
+                c.CustomYear,
+                c.MediaPoolId
+            })
             .AsAsyncEnumerable();
         await foreach (var c in rows.WithCancellation(ct))
         {

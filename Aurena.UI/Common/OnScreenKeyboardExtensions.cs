@@ -44,7 +44,10 @@ public static class OnScreenKeyboardExtensions
     {
         var style = new Style(selector => selector.OfType<TextBox>())
         {
-            Setters = { new Setter(AttachProperty, true) }
+            Setters =
+            {
+                new Setter(AttachProperty, true)
+            }
         };
 
         application.Styles.Add(style);
@@ -61,12 +64,20 @@ public static class OnScreenKeyboardExtensions
         var flyout = new Flyout
         {
             Placement = PlacementMode.Bottom,
-            Content = new OnScreenKeyboard { Target = textBox }
+            Content = new OnScreenKeyboard
+            {
+                Target = textBox
+            }
         };
 
         var button = new Button
         {
-            Content = new AppIcon { Width = 18, Height = 18, Kind = PackIconPhosphorIconsKind.Keyboard },
+            Content = new AppIcon
+            {
+                Width = 18,
+                Height = 18,
+                Kind = PackIconPhosphorIconsKind.Keyboard
+            },
             Focusable = false,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),

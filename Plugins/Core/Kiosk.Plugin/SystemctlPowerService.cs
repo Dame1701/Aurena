@@ -25,7 +25,10 @@ internal sealed class SystemctlPowerService(ILogger<SystemctlPowerService> logge
     {
         try
         {
-            using var _ = Process.Start(new ProcessStartInfo("systemctl", verb) { UseShellExecute = false });
+            using var _ = Process.Start(new ProcessStartInfo("systemctl", verb)
+            {
+                UseShellExecute = false
+            });
         }
         catch (Exception ex)
         {

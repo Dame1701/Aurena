@@ -32,7 +32,11 @@ public sealed class SearchServiceQueryTests : IDisposable
         => new(name, artist, 2020);
 
     private static TrackEntity Track(string name)
-        => new($"{name}.flac") { Name = name, Index = 1 };
+        => new($"{name}.flac")
+        {
+            Name = name,
+            Index = 1
+        };
 
     // ── SearchAlbums ─────────────────────────────────────────────────────────────
 
@@ -197,7 +201,11 @@ public sealed class SearchServiceQueryTests : IDisposable
     {
         // Arrange — a track with no name is not indexed, so nothing about its album matches it.
         var album = Album("Findable Album");
-        var blank = new TrackEntity("blank.flac") { Name = "", Index = 1 };
+        var blank = new TrackEntity("blank.flac")
+        {
+            Name = "",
+            Index = 1
+        };
         _search.AddTracksToSearchIndex([(blank, album)]);
 
         // Act / Assert — searching the album name yields no track (the blank track was skipped).

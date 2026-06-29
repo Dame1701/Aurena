@@ -44,7 +44,11 @@ public sealed class PodcastRepositoryTests : IDisposable
 
     private static PodcastFeed Feed(string name, string url, params PodcastEpisode[] episodes)
     {
-        var feed = new PodcastFeed { Name = name, FeedUrl = url };
+        var feed = new PodcastFeed
+        {
+            Name = name,
+            FeedUrl = url
+        };
         feed.Episodes.AddRange(episodes);
         return feed;
     }
@@ -114,7 +118,12 @@ public sealed class PodcastRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new PodcastRepository(context).SaveListenStateAsync(
-                new ListenState { EpisodeGuid = "e1", PositionSeconds = 30, Played = false });
+                new ListenState
+                {
+                    EpisodeGuid = "e1",
+                    PositionSeconds = 30,
+                    Played = false
+                });
             await context.SaveChangesAsync();
         }
 
@@ -183,7 +192,12 @@ public sealed class PodcastRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new PodcastRepository(context).SaveListenStateAsync(
-                new ListenState { EpisodeGuid = "e1", PositionSeconds = 10, Played = false });
+                new ListenState
+                {
+                    EpisodeGuid = "e1",
+                    PositionSeconds = 10,
+                    Played = false
+                });
             await context.SaveChangesAsync();
         }
 
@@ -191,7 +205,12 @@ public sealed class PodcastRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new PodcastRepository(context).SaveListenStateAsync(
-                new ListenState { EpisodeGuid = "e1", PositionSeconds = 120, Played = true });
+                new ListenState
+                {
+                    EpisodeGuid = "e1",
+                    PositionSeconds = 120,
+                    Played = true
+                });
             await context.SaveChangesAsync();
         }
 

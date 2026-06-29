@@ -34,7 +34,11 @@ internal partial class TrackView : ReactiveUserControl<TrackViewModel>
         menu.Items.Clear();
         foreach (var action in vm.ContextActions)
         {
-            menu.Items.Add(new MenuItem { Header = action.Label, Command = action.Command });
+            menu.Items.Add(new MenuItem
+            {
+                Header = action.Label,
+                Command = action.Command
+            });
         }
 
         if (menu.Items.Count == 0)

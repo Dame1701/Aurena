@@ -54,8 +54,14 @@ public class AlbumEditOperationsTests
     {
         // Arrange
         var vm = Track("song");
-        vm.OriginalSidecar = new TrackSidecar { Title = "original" };
-        vm.ProposedSidecar = new TrackSidecar { Title = "proposed" };
+        vm.OriginalSidecar = new TrackSidecar
+        {
+            Title = "original"
+        };
+        vm.ProposedSidecar = new TrackSidecar
+        {
+            Title = "proposed"
+        };
 
         // Act
         var snapshot = AlbumEditOperations.BuildSnapshots([vm]).Single();
@@ -109,7 +115,11 @@ public class AlbumEditOperationsTests
         // Arrange
         var collection = new AlbumEntity("Album", "Artist", 2000);
         var vm = Track("song");
-        vm.ProposedSidecar = new TrackSidecar { Title = "song", MbRecordingId = "rec-123" };
+        vm.ProposedSidecar = new TrackSidecar
+        {
+            Title = "song",
+            MbRecordingId = "rec-123"
+        };
 
         // Act
         AlbumEditOperations.ApplyToInMemoryModel(collection, [vm], "Album", "Artist", 2000);
@@ -125,9 +135,18 @@ public class AlbumEditOperationsTests
     public void ApplyMovedPaths_RepointsTracksAndDirectory()
     {
         // Arrange — an album whose folder moved; each track has a new pool-relative path.
-        var album = new AlbumEntity("Album", "Artist", 2000) { DirectoryPath = "Old Artist/Album" };
-        var t1 = new TrackEntity("Old Artist/Album/01.flac") { Index = 1 };
-        var t2 = new TrackEntity("Old Artist/Album/02.flac") { Index = 2 };
+        var album = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Old Artist/Album"
+        };
+        var t1 = new TrackEntity("Old Artist/Album/01.flac")
+        {
+            Index = 1
+        };
+        var t2 = new TrackEntity("Old Artist/Album/02.flac")
+        {
+            Index = 2
+        };
         album.Tracks.AddRange([t1, t2]);
         var newPaths = new Dictionary<TrackId, string>
         {
@@ -148,14 +167,26 @@ public class AlbumEditOperationsTests
     public void ApplyMovedPaths_LeavesUnlistedTracksAndNullDirectoryUntouched()
     {
         // Arrange — only one track moved, and no new directory is supplied.
-        var album = new AlbumEntity("Album", "Artist", 2000) { DirectoryPath = "Artist/Album" };
-        var moved = new TrackEntity("Artist/Album/01.flac") { Index = 1 };
-        var kept = new TrackEntity("Artist/Album/02.flac") { Index = 2 };
+        var album = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Artist/Album"
+        };
+        var moved = new TrackEntity("Artist/Album/01.flac")
+        {
+            Index = 1
+        };
+        var kept = new TrackEntity("Artist/Album/02.flac")
+        {
+            Index = 2
+        };
         album.Tracks.AddRange([moved, kept]);
 
         // Act
         AlbumEditOperations.ApplyMovedPaths(
-            album, new Dictionary<TrackId, string> { [moved.Id] = "Artist/Renamed/01.flac" }, null);
+            album, new Dictionary<TrackId, string>
+            {
+                [moved.Id] = "Artist/Renamed/01.flac"
+            }, null);
 
         // Assert — only the listed track moved; the directory is unchanged when none is given.
         Assert.Equal("Artist/Renamed/01.flac", moved.FilePath);
@@ -198,7 +229,10 @@ public class AlbumEditOperationsTests
     {
         // Arrange
         var vm = Track("a");
-        var trackPaths = new List<(TrackViewModel Vm, string AbsPath)> { (vm, "/pool/a.flac") };
+        var trackPaths = new List<(TrackViewModel Vm, string AbsPath)>
+        {
+            (vm, "/pool/a.flac")
+        };
         var results = new Dictionary<string, FileScanResult>();
 
         // Act
@@ -219,16 +253,25 @@ public class AlbumEditOperationsTests
             "Resolved Album",
             "Resolved Artist",
             "1999",
-            new AlbumSidecar { ReleaseName = "Resolved Album" },
+            new AlbumSidecar
+            {
+                ReleaseName = "Resolved Album"
+            },
             [
                 new FingerprintTrackOutcome(
                     "/pool/a.flac", null, "Resolved Title",
-                    new TrackSidecar { Title = "Resolved Title" })
+                    new TrackSidecar
+                    {
+                        Title = "Resolved Title"
+                    })
             ]);
 
         // Act
         AlbumEditOperations.ApplyFingerprintOutcome(
-            outcome, session, new Dictionary<string, TrackViewModel> { ["/pool/a.flac"] = vm });
+            outcome, session, new Dictionary<string, TrackViewModel>
+            {
+                ["/pool/a.flac"] = vm
+            });
 
         // Assert
         Assert.Equal("Resolved Album", session.EditCollectionName);
@@ -250,12 +293,18 @@ public class AlbumEditOperationsTests
             [
                 new FingerprintTrackOutcome(
                     "/pool/a.flac", null, "Track Only",
-                    new TrackSidecar { Title = "Track Only" })
+                    new TrackSidecar
+                    {
+                        Title = "Track Only"
+                    })
             ]);
 
         // Act
         AlbumEditOperations.ApplyFingerprintOutcome(
-            outcome, session, new Dictionary<string, TrackViewModel> { ["/pool/a.flac"] = vm });
+            outcome, session, new Dictionary<string, TrackViewModel>
+            {
+                ["/pool/a.flac"] = vm
+            });
 
         // Assert — album fields unchanged, but the per-track result still applied
         Assert.Equal(originalName, session.EditCollectionName);
@@ -272,12 +321,18 @@ public class AlbumEditOperationsTests
             null, null, null, null,
             [
                 new FingerprintTrackOutcome(
-                    "/pool/missing.flac", null, "Ghost", new TrackSidecar { Title = "Ghost" })
+                    "/pool/missing.flac", null, "Ghost", new TrackSidecar
+                    {
+                        Title = "Ghost"
+                    })
             ]);
 
         // Act
         AlbumEditOperations.ApplyFingerprintOutcome(
-            outcome, session, new Dictionary<string, TrackViewModel> { ["/pool/a.flac"] = vm });
+            outcome, session, new Dictionary<string, TrackViewModel>
+            {
+                ["/pool/a.flac"] = vm
+            });
 
         // Assert — the present track is untouched, the missing one silently ignored
         Assert.Equal("song", vm.EditName);
@@ -306,8 +361,16 @@ public class AlbumEditOperationsTests
 
     private static (TrackEditSession Session, TrackViewModel Vm) ActiveSession(string path)
     {
-        var vm = new TrackViewModel(new TrackEntity(path) { Name = "song", Index = 1, DiscNumber = 1 });
-        var tracks = new ObservableCollection<TrackViewModel> { vm };
+        var vm = new TrackViewModel(new TrackEntity(path)
+        {
+            Name = "song",
+            Index = 1,
+            DiscNumber = 1
+        });
+        var tracks = new ObservableCollection<TrackViewModel>
+        {
+            vm
+        };
         var session = new TrackEditSession(tracks);
         session.EditCollectionName = "Album";
         session.EditCollectionArtist = "Artist";

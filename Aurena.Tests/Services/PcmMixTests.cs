@@ -24,7 +24,11 @@ public class PcmMixTests
         var mixed = PcmMix.MixS16Le(primary, 1f, fade, 1f);
 
         // Assert
-        Assert.Equal(new short[] { 3000, -250 }, Samples(mixed));
+        Assert.Equal(new short[]
+        {
+            3000,
+            -250
+        }, Samples(mixed));
     }
 
     [Fact]
@@ -38,7 +42,10 @@ public class PcmMixTests
         var mixed = PcmMix.MixS16Le(primary, 0.5f, fade, 0.25f);
 
         // Assert
-        Assert.Equal(new short[] { 1000 }, Samples(mixed));
+        Assert.Equal(new short[]
+        {
+            1000
+        }, Samples(mixed));
     }
 
     [Fact]
@@ -52,7 +59,11 @@ public class PcmMixTests
         var mixed = PcmMix.MixS16Le(primary, 1f, fade, 1f);
 
         // Assert
-        Assert.Equal(new[] { short.MaxValue, short.MinValue }, Samples(mixed));
+        Assert.Equal(new[]
+        {
+            short.MaxValue,
+            short.MinValue
+        }, Samples(mixed));
     }
 
     [Fact]
@@ -66,7 +77,12 @@ public class PcmMixTests
         var mixed = PcmMix.MixS16Le(primary, 1f, fade, 1f);
 
         // Assert
-        Assert.Equal(new short[] { 1500, 2000, 3000 }, Samples(mixed));
+        Assert.Equal(new short[]
+        {
+            1500,
+            2000,
+            3000
+        }, Samples(mixed));
     }
 
     [Fact]
@@ -79,7 +95,12 @@ public class PcmMixTests
         PcmMix.ApplySoftwareVolume(data, 1f, false);
 
         // Assert
-        Assert.Equal(new short[] { 1000, -2000, 3000 }, Samples(data));
+        Assert.Equal(new short[]
+        {
+            1000,
+            -2000,
+            3000
+        }, Samples(data));
     }
 
     [Fact]
@@ -92,7 +113,11 @@ public class PcmMixTests
         PcmMix.ApplySoftwareVolume(data, 0.5f, false);
 
         // Assert
-        Assert.Equal(new short[] { 500, -1000 }, Samples(data));
+        Assert.Equal(new short[]
+        {
+            500,
+            -1000
+        }, Samples(data));
     }
 
     [Fact]
@@ -105,7 +130,12 @@ public class PcmMixTests
         PcmMix.ApplySoftwareVolume(data, 0.8f, true);
 
         // Assert
-        Assert.Equal(new short[] { 0, 0, 0 }, Samples(data));
+        Assert.Equal(new short[]
+        {
+            0,
+            0,
+            0
+        }, Samples(data));
     }
 
     [Fact]
@@ -118,7 +148,11 @@ public class PcmMixTests
         PcmMix.ApplySoftwareVolume(data, 0f, false);
 
         // Assert
-        Assert.Equal(new short[] { 0, 0 }, Samples(data));
+        Assert.Equal(new short[]
+        {
+            0,
+            0
+        }, Samples(data));
     }
 
     [Fact]
@@ -134,7 +168,13 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(4));
 
         // Assert
-        Assert.Equal(new short[] { 1, 2, 3, 4 }, Samples(block));
+        Assert.Equal(new short[]
+        {
+            1,
+            2,
+            3,
+            4
+        }, Samples(block));
         Assert.Empty(leftover);
         Assert.False(provider.WasPulled);
     }
@@ -152,7 +192,15 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(6));
 
         // Assert
-        Assert.Equal(new short[] { 1, 2, 3, 4, 5, 6 }, Samples(block));
+        Assert.Equal(new short[]
+        {
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+        }, Samples(block));
         Assert.Empty(leftover);
     }
 
@@ -169,8 +217,18 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(4));
 
         // Assert
-        Assert.Equal(new short[] { 1, 2, 3, 4 }, Samples(block));
-        Assert.Equal(new short[] { 5, 6 }, Samples(leftover));
+        Assert.Equal(new short[]
+        {
+            1,
+            2,
+            3,
+            4
+        }, Samples(block));
+        Assert.Equal(new short[]
+        {
+            5,
+            6
+        }, Samples(leftover));
     }
 
     [Fact]
@@ -186,7 +244,13 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(4));
 
         // Assert
-        Assert.Equal(new short[] { 7, 8, 1, 2 }, Samples(block));
+        Assert.Equal(new short[]
+        {
+            7,
+            8,
+            1,
+            2
+        }, Samples(block));
         Assert.Empty(leftover);
         Assert.False(provider.WasPulled);
     }
@@ -204,7 +268,13 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(6));
 
         // Assert
-        Assert.Equal(new short[] { 1, 2, 3, 4 }, Samples(block));
+        Assert.Equal(new short[]
+        {
+            1,
+            2,
+            3,
+            4
+        }, Samples(block));
         Assert.True(ended);
         Assert.Empty(leftover);
     }
@@ -222,7 +292,11 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(6));
 
         // Assert
-        Assert.Equal(new short[] { 1, 2 }, Samples(block));
+        Assert.Equal(new short[]
+        {
+            1,
+            2
+        }, Samples(block));
         Assert.False(ended);
         Assert.Empty(leftover);
     }

@@ -6,7 +6,6 @@ using System.Reactive.Disposables.Fluent;
 using Aurena.UI.Reactive;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using ReactiveUI;
 using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Tracks;

@@ -176,7 +176,10 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
             var result = await _fileCopyService.CopyDirectoryAsync(
                 oldDir,
                 newDir,
-                new FileCopyOptions { DeleteSourceOnSuccess = true },
+                new FileCopyOptions
+                {
+                    DeleteSourceOnSuccess = true
+                },
                 progress,
                 cancellationToken);
 

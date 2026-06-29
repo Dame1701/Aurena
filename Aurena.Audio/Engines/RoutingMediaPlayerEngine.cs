@@ -248,7 +248,11 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             _bridge.SetPrimary(pce.Provider);
         }
 
-        foreach (var e in new HashSet<IMediaPlayerEngine?> { prevEngine, prevNext })
+        foreach (var e in new HashSet<IMediaPlayerEngine?>
+                 {
+                     prevEngine,
+                     prevNext
+                 })
         {
             if (e == null || e == newEngine)
             {
@@ -309,7 +313,11 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _bridge.Flush();
         _bridge.Pause();
 
-        foreach (var e in new HashSet<IMediaPlayerEngine?> { prevEngine, prevNext })
+        foreach (var e in new HashSet<IMediaPlayerEngine?>
+                 {
+                     prevEngine,
+                     prevNext
+                 })
         {
             if (e == null)
             {

@@ -93,7 +93,10 @@ public class TrackEditSessionTests
         var session = ActiveSession(Track("a"));
 
         // Act
-        session.ProposedAlbumSidecar = new AlbumSidecar { ReleaseName = "X" };
+        session.ProposedAlbumSidecar = new AlbumSidecar
+        {
+            ReleaseName = "X"
+        };
 
         // Assert
         Assert.True(session.HasUnsavedChanges);
@@ -116,7 +119,10 @@ public class TrackEditSessionTests
         var session = ActiveSession(Track("a"));
 
         // Act
-        session.ProposedAlbumSidecar = new AlbumSidecar { ReleaseName = "X" };
+        session.ProposedAlbumSidecar = new AlbumSidecar
+        {
+            ReleaseName = "X"
+        };
 
         // Assert
         Assert.True(session.HasAlbumSidecarChanges);
@@ -127,7 +133,11 @@ public class TrackEditSessionTests
     {
         // Arrange
         var session = ActiveSession(Track("a"));
-        var original = new AlbumSidecar { ReleaseName = "X", Genres = ["rock"] };
+        var original = new AlbumSidecar
+        {
+            ReleaseName = "X",
+            Genres = ["rock"]
+        };
         session.OriginalAlbumSidecar = original;
 
         // Act
@@ -142,10 +152,16 @@ public class TrackEditSessionTests
     {
         // Arrange
         var session = ActiveSession(Track("a"));
-        session.OriginalAlbumSidecar = new AlbumSidecar { ReleaseName = "X" };
+        session.OriginalAlbumSidecar = new AlbumSidecar
+        {
+            ReleaseName = "X"
+        };
 
         // Act
-        session.ProposedAlbumSidecar = new AlbumSidecar { ReleaseName = "Y" };
+        session.ProposedAlbumSidecar = new AlbumSidecar
+        {
+            ReleaseName = "Y"
+        };
 
         // Assert
         Assert.True(session.HasAlbumSidecarChanges);
@@ -156,8 +172,14 @@ public class TrackEditSessionTests
     {
         // Arrange
         var track = Track("a");
-        track.OriginalSidecar = new TrackSidecar { Title = "a" };
-        track.ProposedSidecar = new TrackSidecar { Title = "b" };
+        track.OriginalSidecar = new TrackSidecar
+        {
+            Title = "a"
+        };
+        track.ProposedSidecar = new TrackSidecar
+        {
+            Title = "b"
+        };
         var session = ActiveSession(track);
 
         // Assert
@@ -190,7 +212,11 @@ public class TrackEditSessionTests
     {
         // Arrange
         var track = Track("a");
-        track.OriginalSidecar = new TrackSidecar { Title = "a", TrackNumber = 1 };
+        track.OriginalSidecar = new TrackSidecar
+        {
+            Title = "a",
+            TrackNumber = 1
+        };
         var sess111ion = ActiveSession(track);
 
         // Act
@@ -206,7 +232,11 @@ public class TrackEditSessionTests
     {
         // Arrange
         var session = ActiveSession(Track("a"));
-        session.OriginalAlbumSidecar = new AlbumSidecar { ReleaseName = "Album", ArtistName = "Artist" };
+        session.OriginalAlbumSidecar = new AlbumSidecar
+        {
+            ReleaseName = "Album",
+            ArtistName = "Artist"
+        };
         session.ProposedAlbumSidecar = session.OriginalAlbumSidecar.Clone();
 
         // Act
@@ -455,7 +485,11 @@ public class TrackEditSessionTests
     {
         // Arrange
         var track = Track("a");
-        track.OriginalSidecar = new TrackSidecar { Title = "a", TrackNumber = 1 };
+        track.OriginalSidecar = new TrackSidecar
+        {
+            Title = "a",
+            TrackNumber = 1
+        };
         var (session, tracks) = ActiveSessionWith(track);
         SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
 

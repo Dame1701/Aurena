@@ -14,9 +14,9 @@ namespace Album.Plugin.Search;
 internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IServiceScopeFactory scopeFactory)
     : IRemoteSearchProvider, IJukeboxTrackSource
 {
-    public string ProviderName => "Albums";
 
     public IReadOnlyCollection<string> JukeboxTrackTypes => ["track"];
+    public string ProviderName => "Albums";
 
     public async Task<IEnumerable<RemoteSearchResult>> SearchAsync(string query, CancellationToken ct = default)
     {

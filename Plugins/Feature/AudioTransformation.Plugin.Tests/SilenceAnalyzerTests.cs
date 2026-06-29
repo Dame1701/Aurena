@@ -177,7 +177,10 @@ public sealed class SilenceAnalyzerTests
     [Fact]
     public void ApplyMinTrackDuration_ZeroMinimum_ReturnsInputUnchanged()
     {
-        var splits = new List<TimeSpan> { TimeSpan.FromSeconds(10) };
+        var splits = new List<TimeSpan>
+        {
+            TimeSpan.FromSeconds(10)
+        };
 
         Assert.Same(splits, SilenceAnalyzer.ApplyMinTrackDuration(splits, TimeSpan.FromSeconds(60), TimeSpan.Zero));
     }
@@ -188,7 +191,11 @@ public sealed class SilenceAnalyzerTests
         // Arrange — 10 s split makes a 10 s first segment (< 12 s min) so it is dropped; 15 s and 40 s
         // both produce long-enough segments and are kept.
         var splits = new List<TimeSpan>
-            { TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(40) };
+        {
+            TimeSpan.FromSeconds(10),
+            TimeSpan.FromSeconds(15),
+            TimeSpan.FromSeconds(40)
+        };
 
         // Act
         var result = SilenceAnalyzer.ApplyMinTrackDuration(
@@ -202,7 +209,10 @@ public sealed class SilenceAnalyzerTests
     public void ApplyMinTrackDuration_DropsTrailingSplitWhenTailTooShort()
     {
         // Arrange — a split at 20 s leaves only a 5 s tail (< 10 s min), so the split is dropped.
-        var splits = new List<TimeSpan> { TimeSpan.FromSeconds(20) };
+        var splits = new List<TimeSpan>
+        {
+            TimeSpan.FromSeconds(20)
+        };
 
         // Act
         var result = SilenceAnalyzer.ApplyMinTrackDuration(

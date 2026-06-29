@@ -213,8 +213,17 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
         // One GROUP BY over albums: only artists that own albums, each with its album count. ArtistRef
         // carries the name (Album.Artist is [NotMapped]).
         var rows = await context.Set<Models.Album>().AsNoTracking()
-            .GroupBy(a => new { a.ArtistId, a.ArtistRef!.Name })
-            .Select(g => new { g.Key.ArtistId, g.Key.Name, AlbumCount = g.Count() })
+            .GroupBy(a => new
+            {
+                a.ArtistId,
+                a.ArtistRef!.Name
+            })
+            .Select(g => new
+            {
+                g.Key.ArtistId,
+                g.Key.Name,
+                AlbumCount = g.Count()
+            })
             .ToListAsync();
 
         return rows
@@ -263,7 +272,12 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
         // grouped queries merged by the lowercase key.
         var albumCounts = await context.Set<Models.AlbumGenre>().AsNoTracking()
             .GroupBy(g => g.Name.ToLower())
-            .Select(g => new { g.Key, Display = g.Min(x => x.Name)!, AlbumCount = g.Count() })
+            .Select(g => new
+            {
+                g.Key,
+                Display = g.Min(x => x.Name)!,
+                AlbumCount = g.Count()
+            })
             .ToListAsync();
 
         var songCounts = await (
@@ -271,7 +285,11 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
                 join t in context.Set<Models.AlbumTrack>().AsNoTracking() on g.AlbumId equals t.AlbumId
                 group t by g.Name.ToLower()
                 into grp
-                select new { grp.Key, SongCount = grp.Count() })
+                select new
+                {
+                    grp.Key,
+                    SongCount = grp.Count()
+                })
             .ToListAsync();
         var songByKey = songCounts.ToDictionary(x => x.Key, x => x.SongCount);
 

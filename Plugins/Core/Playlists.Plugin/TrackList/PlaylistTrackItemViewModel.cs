@@ -13,16 +13,6 @@ public class PlaylistTrackItemViewModel(ITrack track, int position) : ReactiveOb
 {
     public ITrack Track { get; } = track;
 
-    public TrackId TrackId => Track.Id;
-
-    // True only for the row that is the currently-playing track while playback is active and this is the
-    // playing playlist. Drives the breathing row-highlight animation in the view.
-    public bool IsBreathing
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     // The track's position within the playlist (1-based).
     public int Position { get; } = position;
 
@@ -36,4 +26,14 @@ public class PlaylistTrackItemViewModel(ITrack track, int position) : ReactiveOb
                 (Track as IDescribedTrack)?.AlbumName
             }
             .Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    public TrackId TrackId => Track.Id;
+
+    // True only for the row that is the currently-playing track while playback is active and this is the
+    // playing playlist. Drives the breathing row-highlight animation in the view.
+    public bool IsBreathing
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 }

@@ -16,7 +16,10 @@ public sealed class VuMeterViewModelTests
 
     private VuMeterViewModel CreateViewModel(bool pinkNoise = false)
         => new(_bus, new ImmediateDispatcher(),
-            new VuMeterSettings { PinkNoiseCorrection = pinkNoise });
+            new VuMeterSettings
+            {
+                PinkNoiseCorrection = pinkNoise
+            });
 
     // A 10-band level array (matches the view model's band count) with one band raised.
     private static ImmutableArray<float> Levels(int band, float level)

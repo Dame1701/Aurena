@@ -32,7 +32,11 @@ public sealed class SearchIndexResumeTests : IDisposable
     public void GetIndexedAlbumIds_EmptyIndex_ReturnsNonePresent()
     {
         // Arrange / Act
-        var candidates = new[] { MakeAlbum("A").Id, MakeAlbum("B").Id };
+        var candidates = new[]
+        {
+            MakeAlbum("A").Id,
+            MakeAlbum("B").Id
+        };
 
         Assert.Empty(_searchService.GetIndexedAlbumIds(candidates));
     }
@@ -41,7 +45,11 @@ public sealed class SearchIndexResumeTests : IDisposable
     public void GetIndexedAlbumIds_ReturnsOnlyTheIndexedCandidates()
     {
         // Arrange: index two albums; query for them plus an unindexed one.
-        var indexed = new List<AlbumEntity> { MakeAlbum("A"), MakeAlbum("B") };
+        var indexed = new List<AlbumEntity>
+        {
+            MakeAlbum("A"),
+            MakeAlbum("B")
+        };
         var notIndexed = MakeAlbum("C");
         _searchService.AddAlbumsToSearchIndex([.. indexed]);
 
@@ -57,8 +65,16 @@ public sealed class SearchIndexResumeTests : IDisposable
     public void GetIndexedAlbumIds_ReflectsIncrementalAdds_AsAResumeWould()
     {
         // Arrange: simulate a build that got partway, then a resume that indexes the rest.
-        var first = new List<AlbumEntity> { MakeAlbum("A"), MakeAlbum("B") };
-        var second = new List<AlbumEntity> { MakeAlbum("C"), MakeAlbum("D") };
+        var first = new List<AlbumEntity>
+        {
+            MakeAlbum("A"),
+            MakeAlbum("B")
+        };
+        var second = new List<AlbumEntity>
+        {
+            MakeAlbum("C"),
+            MakeAlbum("D")
+        };
         var all = first.Concat(second).Select(a => a.Id).ToList();
 
         // Act + Assert: after the first batch, only those two are seen as present...
@@ -74,7 +90,12 @@ public sealed class SearchIndexResumeTests : IDisposable
     public void GetIndexedAlbumIds_ExcludesRemovedAlbums()
     {
         // Arrange
-        var albums = new List<AlbumEntity> { MakeAlbum("A"), MakeAlbum("B"), MakeAlbum("C") };
+        var albums = new List<AlbumEntity>
+        {
+            MakeAlbum("A"),
+            MakeAlbum("B"),
+            MakeAlbum("C")
+        };
         _searchService.AddAlbumsToSearchIndex([.. albums]);
 
         // Act
@@ -82,7 +103,11 @@ public sealed class SearchIndexResumeTests : IDisposable
 
         // Assert: the removed album is no longer reported, so the build would re-index it.
         Assert.Equal(
-            new[] { albums[0].Id, albums[2].Id }.ToHashSet(),
+            new[]
+            {
+                albums[0].Id,
+                albums[2].Id
+            }.ToHashSet(),
             _searchService.GetIndexedAlbumIds(albums.Select(a => a.Id).ToList()));
     }
 
@@ -90,7 +115,11 @@ public sealed class SearchIndexResumeTests : IDisposable
     public void GetIndexedAlbumIds_IsReReadableFromDiskAfterReopen()
     {
         // Arrange: index, then dispose so everything is flushed/committed to disk.
-        var albums = new List<AlbumEntity> { MakeAlbum("A"), MakeAlbum("B") };
+        var albums = new List<AlbumEntity>
+        {
+            MakeAlbum("A"),
+            MakeAlbum("B")
+        };
         _searchService.AddAlbumsToSearchIndex([.. albums]);
         _searchService.Dispose();
 

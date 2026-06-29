@@ -99,8 +99,22 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
             FillMode = FillMode.Forward,
             Children =
             {
-                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(OpacityProperty, 0.0) } },
-                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(OpacityProperty, 1.0) } }
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters =
+                    {
+                        new Setter(OpacityProperty, 0.0)
+                    }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters =
+                    {
+                        new Setter(OpacityProperty, 1.0)
+                    }
+                }
             }
         };
         await anim.RunAsync(this, CancellationToken.None).ContinueWith(_ => tcs.SetResult());
@@ -118,8 +132,22 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
             FillMode = FillMode.Forward,
             Children =
             {
-                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(EditorColumnWidthProperty, startWidth) } },
-                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(EditorColumnWidthProperty, targetWidth) } }
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters =
+                    {
+                        new Setter(EditorColumnWidthProperty, startWidth)
+                    }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters =
+                    {
+                        new Setter(EditorColumnWidthProperty, targetWidth)
+                    }
+                }
             }
         };
 

@@ -81,7 +81,12 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
 
         foreach (var genre in genres ?? [])
         {
-            ctx.TrackGenres.Add(new TrackGenreEntity { SourceId = Source, TrackId = trackId, Genre = genre });
+            ctx.TrackGenres.Add(new TrackGenreEntity
+            {
+                SourceId = Source,
+                TrackId = trackId,
+                Genre = genre
+            });
         }
 
         if (playCount > 0 || lastPlayed is not null)

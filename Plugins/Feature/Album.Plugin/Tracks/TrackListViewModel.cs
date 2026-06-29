@@ -33,12 +33,12 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     private readonly ILogger<TrackListViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly PlayingRowPresenter _playingRow;
     private readonly IRatingService _ratingService;
     private readonly TrackReorderController _reorder;
     private readonly ISidecarService _sidecarService;
     private readonly AlbumTrackStore _trackStore;
     private readonly CompositeDisposable _trackSubscriptions = new();
-    private readonly PlayingRowPresenter _playingRow;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
 
     // Items list for UI binding — may include DiscGroupHeaderViewModel entries when multi-disc.
@@ -262,7 +262,10 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             .Where(a => a.CanExecute(track))
             .Select(a => new TrackContextActionViewModel(a, track))
             .ToList();
-        var vm = new TrackViewModel(track) { ContextActions = actions };
+        var vm = new TrackViewModel(track)
+        {
+            ContextActions = actions
+        };
         var notLocked = this.WhenAnyValue(x => x.Editor.EditSession.IsLocked, locked => !locked);
         vm.MoveUpCommand = ReactiveCommand.Create(() => MoveTrackUp(vm), notLocked);
         vm.MoveDownCommand = ReactiveCommand.Create(() => MoveTrackDown(vm), notLocked);

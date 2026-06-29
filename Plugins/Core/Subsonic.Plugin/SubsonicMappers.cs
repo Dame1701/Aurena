@@ -61,11 +61,20 @@ internal static class SubsonicMappers
 
     public static SubsonicArtistEntry MapArtistEntry(LibraryArtist a)
         => new()
-            { Id = a.Id, Name = a.Name, CoverArt = a.Id, AlbumCount = a.AlbumCount };
+        {
+            Id = a.Id,
+            Name = a.Name,
+            CoverArt = a.Id,
+            AlbumCount = a.AlbumCount
+        };
 
     public static SubsonicPlaylistDto MapPlaylistSummary(PlaylistSummary p)
         => new()
-            { Id = p.Id, Name = p.Name, SongCount = p.SongCount };
+        {
+            Id = p.Id,
+            Name = p.Name,
+            SongCount = p.SongCount
+        };
 
     public static List<SubsonicIndexEntry> BuildIndex(IReadOnlyList<LibraryArtist> artists)
     {

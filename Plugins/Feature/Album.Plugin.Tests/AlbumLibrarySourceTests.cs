@@ -74,7 +74,10 @@ public sealed class AlbumLibrarySourceTests : IDisposable
     private async Task<AlbumEntity> SeedAlbumWithGenresAsync(string name, string artist, string[] genres,
         params (string Name, int Seconds)[] tracks)
     {
-        var album = new AlbumEntity(name, artist, 2000) { Genres = [.. genres] };
+        var album = new AlbumEntity(name, artist, 2000)
+        {
+            Genres = [.. genres]
+        };
         var index = 1;
         foreach (var (trackName, seconds) in tracks)
         {
@@ -92,9 +95,17 @@ public sealed class AlbumLibrarySourceTests : IDisposable
 
     private async Task<AlbumEntity> SeedAlbumWithDateAsync(string name, string artist, DateTime dateAdded)
     {
-        var album = new AlbumEntity(name, artist, 2000) { DateAdded = dateAdded };
+        var album = new AlbumEntity(name, artist, 2000)
+        {
+            DateAdded = dateAdded
+        };
         album.Tracks.Add(new TrackEntity($"{artist}/{name}/01.flac")
-            { Name = "t", Index = 1, DiscNumber = 1, Duration = TimeSpan.FromSeconds(60) });
+        {
+            Name = "t",
+            Index = 1,
+            DiscNumber = 1,
+            Duration = TimeSpan.FromSeconds(60)
+        });
         return await PersistAsync(album);
     }
 
@@ -441,7 +452,16 @@ public sealed class AlbumLibrarySourceTests : IDisposable
     public async Task GetAlbumList_PagesCoverEveryAlbumOnceAcrossOffsets()
     {
         // Arrange — more albums than one page; a client walks them with offset += size.
-        foreach (var name in new[] { "Echo", "Alpha", "Delta", "Bravo", "Foxtrot", "Charlie", "Golf" })
+        foreach (var name in new[]
+                 {
+                     "Echo",
+                     "Alpha",
+                     "Delta",
+                     "Bravo",
+                     "Foxtrot",
+                     "Charlie",
+                     "Golf"
+                 })
         {
             await SeedAlbumAsync(name, "Artist", 2000, ("t", 60));
         }

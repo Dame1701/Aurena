@@ -27,7 +27,11 @@ public sealed class SearchResultsViewModelTests
 
     private static TrackSearchResult TrackResult(AlbumEntity album, string trackName)
     {
-        var track = new TrackEntity($"{trackName}.flac") { Name = trackName, Index = 1 };
+        var track = new TrackEntity($"{trackName}.flac")
+        {
+            Name = trackName,
+            Index = 1
+        };
         return new TrackSearchResult(track, album);
     }
 

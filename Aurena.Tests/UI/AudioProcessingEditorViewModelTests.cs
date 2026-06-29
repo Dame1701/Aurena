@@ -42,7 +42,10 @@ public sealed class AudioProcessingEditorViewModelTests
         // ...and the persisted state is Manual + the ticked preset.
         var settingsEvent = _bus.Published.OfType<EqualizerSettingsChangedEvent>().Last();
         Assert.Equal(EqualizerMode.Manual, settingsEvent.Mode);
-        Assert.Equal(new[] { "Rock" }, settingsEvent.SelectedPresetNames);
+        Assert.Equal(new[]
+        {
+            "Rock"
+        }, settingsEvent.SelectedPresetNames);
         Assert.Equal(rock.Gains, settingsEvent.ManualGains);
     }
 
@@ -66,7 +69,11 @@ public sealed class AudioProcessingEditorViewModelTests
         Assert.Equal("Rock + Jazz", vm.PresetSummary);
 
         var settingsEvent = _bus.Published.OfType<EqualizerSettingsChangedEvent>().Last();
-        Assert.Equal(new[] { "Rock", "Jazz" }, settingsEvent.SelectedPresetNames);
+        Assert.Equal(new[]
+        {
+            "Rock",
+            "Jazz"
+        }, settingsEvent.SelectedPresetNames);
     }
 
     [Fact]
@@ -80,7 +87,10 @@ public sealed class AudioProcessingEditorViewModelTests
         vm.PresetOptions.First(o => o.Name == "Flat").IsSelected = true;
 
         // Assert — Flat stands alone.
-        Assert.Equal(new[] { "Flat" }, vm.PresetOptions.Where(o => o.IsSelected).Select(o => o.Name));
+        Assert.Equal(new[]
+        {
+            "Flat"
+        }, vm.PresetOptions.Where(o => o.IsSelected).Select(o => o.Name));
     }
 
     [Fact]
@@ -94,7 +104,10 @@ public sealed class AudioProcessingEditorViewModelTests
         vm.PresetOptions.First(o => o.Name == "Rock").IsSelected = true;
 
         // Assert — Flat drops out, leaving just the genre.
-        Assert.Equal(new[] { "Rock" }, vm.PresetOptions.Where(o => o.IsSelected).Select(o => o.Name));
+        Assert.Equal(new[]
+        {
+            "Rock"
+        }, vm.PresetOptions.Where(o => o.IsSelected).Select(o => o.Name));
     }
 
     [Fact]
@@ -110,7 +123,10 @@ public sealed class AudioProcessingEditorViewModelTests
         rock.IsSelected = false;
 
         // Assert — the flyout snaps to Flat rather than an untracked custom curve...
-        Assert.Equal(new[] { "Flat" }, vm.PresetOptions.Where(o => o.IsSelected).Select(o => o.Name));
+        Assert.Equal(new[]
+        {
+            "Flat"
+        }, vm.PresetOptions.Where(o => o.IsSelected).Select(o => o.Name));
         Assert.Equal("Flat", vm.PresetSummary);
 
         // ...and Flat's zero curve is applied and persisted.
@@ -118,7 +134,10 @@ public sealed class AudioProcessingEditorViewModelTests
         Assert.Equal("Flat", gainsEvent.SourceLabel);
         Assert.Equal(flat.Gains, gainsEvent.Gains);
         var settingsEvent = _bus.Published.OfType<EqualizerSettingsChangedEvent>().Last();
-        Assert.Equal(new[] { "Flat" }, settingsEvent.SelectedPresetNames);
+        Assert.Equal(new[]
+        {
+            "Flat"
+        }, settingsEvent.SelectedPresetNames);
     }
 
     [Fact]
@@ -143,7 +162,10 @@ public sealed class AudioProcessingEditorViewModelTests
     public void Construction_SeedsSlidersFromSavedManualGains()
     {
         // Arrange
-        var saved = new EqualizerSettings { ManualGains = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
+        var saved = new EqualizerSettings
+        {
+            ManualGains = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        };
 
         // Act
         var vm = CreateViewModel(saved);
@@ -186,7 +208,10 @@ public sealed class AudioProcessingEditorViewModelTests
     public void DraggingABand_WhileInAuto_DropsToManual()
     {
         // Arrange
-        var vm = CreateViewModel(new EqualizerSettings { Mode = EqualizerMode.Auto });
+        var vm = CreateViewModel(new EqualizerSettings
+        {
+            Mode = EqualizerMode.Auto
+        });
 
         // Act — the user grabs a slider.
         vm.Bands[2].Gain = 6;
@@ -200,7 +225,10 @@ public sealed class AudioProcessingEditorViewModelTests
     {
         // Arrange — a manual curve is loaded.
         var vm = CreateViewModel(new EqualizerSettings
-            { Mode = EqualizerMode.Manual, ManualGains = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3] });
+        {
+            Mode = EqualizerMode.Manual,
+            ManualGains = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+        });
 
         // Act
         vm.IsBypassed = true;
@@ -224,7 +252,9 @@ public sealed class AudioProcessingEditorViewModelTests
         // Arrange — bypassed, but the saved mode is Manual with a curve.
         var vm = CreateViewModel(new EqualizerSettings
         {
-            Bypassed = true, Mode = EqualizerMode.Manual, ManualGains = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            Bypassed = true,
+            Mode = EqualizerMode.Manual,
+            ManualGains = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
         });
         Assert.False(vm.IsManual);
 
@@ -235,14 +265,29 @@ public sealed class AudioProcessingEditorViewModelTests
         Assert.True(vm.IsManual);
         Assert.True(vm.CanEditEqualizer);
         var gainsEvent = _bus.Published.OfType<EqualizerGainsChangedEvent>().Last();
-        Assert.Equal(new[] { 3d, 3, 3, 3, 3, 3, 3, 3, 3, 3 }, gainsEvent.Gains);
+        Assert.Equal(new[]
+        {
+            3d,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+        }, gainsEvent.Gains);
     }
 
     [Fact]
     public void Bypass_PreservesTheAutoModeChoice()
     {
         // Arrange — Auto mode.
-        var vm = CreateViewModel(new EqualizerSettings { Mode = EqualizerMode.Auto });
+        var vm = CreateViewModel(new EqualizerSettings
+        {
+            Mode = EqualizerMode.Auto
+        });
 
         // Act — bypass, then un-bypass.
         vm.IsBypassed = true;
@@ -257,7 +302,10 @@ public sealed class AudioProcessingEditorViewModelTests
     public void ChangingStrategy_PersistsIt()
     {
         // Arrange
-        var vm = CreateViewModel(new EqualizerSettings { Mode = EqualizerMode.Auto });
+        var vm = CreateViewModel(new EqualizerSettings
+        {
+            Mode = EqualizerMode.Auto
+        });
 
         // Act
         vm.AutoStrategy = GenreBlendStrategy.BlendAll;

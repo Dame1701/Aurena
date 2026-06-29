@@ -54,7 +54,12 @@ public sealed class AlbumScanSessionTests : IDisposable
 
         _root = Path.Combine(Path.GetTempPath(), $"aurena_session_{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
-        _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = _root };
+        _pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Test",
+            RootPath = _root
+        };
 
         _sidecars.ReadAlbumAsync(Arg.Any<string>())
             .Returns(ci => _albumSidecars.GetValueOrDefault((string)ci[0]));
@@ -185,8 +190,15 @@ public sealed class AlbumScanSessionTests : IDisposable
 
     private async Task<AlbumEntity> SeedOrphanAlbumAsync()
     {
-        var album = new AlbumEntity("Vanished", "Nobody", 2000) { MediaPoolId = _pool.Id };
-        album.Tracks.Add(new TrackEntity("Vanished/gone.flac") { Name = "Gone", Index = 1 });
+        var album = new AlbumEntity("Vanished", "Nobody", 2000)
+        {
+            MediaPoolId = _pool.Id
+        };
+        album.Tracks.Add(new TrackEntity("Vanished/gone.flac")
+        {
+            Name = "Gone",
+            Index = 1
+        });
 
         await using var context = new AlbumContext(_options);
         var repo = new AlbumRepository(context);

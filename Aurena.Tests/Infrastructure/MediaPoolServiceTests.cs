@@ -89,7 +89,11 @@ public sealed class MediaPoolServiceTests : IDisposable
         using (var scope = _provider.CreateScope())
         {
             var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
-            repo.Add(new MediaPool { Name = "Seeded", RootPath = "/seed" });
+            repo.Add(new MediaPool
+            {
+                Name = "Seeded",
+                RootPath = "/seed"
+            });
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AurenaContext>>().SaveChangesAsync();
         }
 

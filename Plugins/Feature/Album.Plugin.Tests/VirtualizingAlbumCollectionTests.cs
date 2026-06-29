@@ -134,7 +134,10 @@ public sealed class VirtualizingAlbumCollectionTests
         sut.ResetTo(albums);
         _ = sut[1]; // materialize so there is a cached VM to update
         var events = CaptureChanges(sut);
-        var replacement = new AlbumEntity("Renamed", "Artist 1", 2001) { Id = albums[1].Id };
+        var replacement = new AlbumEntity("Renamed", "Artist 1", 2001)
+        {
+            Id = albums[1].Id
+        };
 
         // Act
         var added = sut.Upsert(replacement);
