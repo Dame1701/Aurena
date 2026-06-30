@@ -1,0 +1,6 @@
+# Local static qemu-aarch64 shim fetched by build-image.sh (regenerable).
+.qemu/
+
+# Staged build artifacts: the published app + copies of the deploy/pi5 config
+# files (single source of truth stays in deploy/pi5/). Regenerated each build.
+stage-aurena/*/files/
