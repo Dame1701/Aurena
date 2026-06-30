@@ -22,7 +22,7 @@ app so users need **no `brew install`** step. For the strategy and design behind
 From the repo root:
 
 ```sh
-./scripts/macos/build-dmg.sh
+./build-scripts/macos/build-dmg.sh
 ```
 
 That's it. The script:
@@ -43,7 +43,7 @@ The default is a Release build with ReadyToRun (crossgen), which is slow. For a 
 turn R2R off:
 
 ```sh
-PUBLISH_READY_TO_RUN=false ./scripts/macos/build-dmg.sh
+PUBLISH_READY_TO_RUN=false ./build-scripts/macos/build-dmg.sh
 ```
 
 ### Useful environment variables
@@ -61,7 +61,7 @@ PUBLISH_READY_TO_RUN=false ./scripts/macos/build-dmg.sh
 
 ## The scripts
 
-All live in `scripts/macos/`.
+All live in `build-scripts/macos/`.
 
 - **`fetch-gstreamer-framework.sh`** — downloads the official GStreamer macOS `.pkg`, assembles a
   relocatable `GStreamer.framework` from its component payloads, trims it to just the plugins and
@@ -82,7 +82,7 @@ the window styling.
 ## Bumping the GStreamer version
 
 The pinned version lives in **one place**: `GST_VERSION` near the top of
-`scripts/macos/fetch-gstreamer-framework.sh` (currently `1.28.4`). To bump it:
+`build-scripts/macos/fetch-gstreamer-framework.sh` (currently `1.28.4`). To bump it:
 
 1. **Pick a stable version.** List what's published:
 
@@ -95,7 +95,7 @@ The pinned version lives in **one place**: `GST_VERSION` near the top of
 2. **Set the version.** Either edit `GST_VERSION` in the script, or pass it for a one-off:
 
    ```sh
-   GST_VERSION=1.28.5 ./scripts/macos/fetch-gstreamer-framework.sh
+   GST_VERSION=1.28.5 ./build-scripts/macos/fetch-gstreamer-framework.sh
    ```
 
 3. **Let the script verify.** It re-downloads, re-trims, and runs two checks that fail the build if
@@ -120,7 +120,7 @@ The pinned version lives in **one place**: `GST_VERSION` near the top of
 5. **Rebuild the DMG** and smoke-test playback (see [Verifying](#verifying-a-build)):
 
    ```sh
-   ./scripts/macos/build-dmg.sh
+   ./build-scripts/macos/build-dmg.sh
    ```
 
 6. **Commit the script change** (the `GST_VERSION` bump and any list edits). The framework binary
@@ -155,7 +155,7 @@ ID** to sign and notarize:
 ```sh
 CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
 NOTARY_PROFILE="aurena-notary" \
-./scripts/macos/build-dmg.sh
+./build-scripts/macos/build-dmg.sh
 ```
 
 ⚠️ **Notarization is not yet working** — it is blocked by the bundle layout (everything lives in

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build a distributable Linux .AppImage for Aurena — the Linux analogue of scripts/macos/build-dmg.sh.
+# Build a distributable Linux .AppImage for Aurena — the Linux analogue of build-scripts/macos/build-dmg.sh.
 #
 # Unlike Aurena's other Linux channels (.deb / Flatpak / Pi), which DEPEND on a system GStreamer
 # (see docs/multi-platform-bundling.md), the AppImage is a *portable single file*: it bundles both
@@ -20,6 +20,7 @@
 #
 # Env: CONFIGURATION (Release), PUBLISH_READY_TO_RUN (true), VERSION (read from macOS/Info.plist),
 #      OUTPUT_DIR (dist/linux), OPEN_DIR (1; 0 on headless CI), KEEP_ALL_PLUGINS (0; 1 = skip the trim).
+# Output: the .AppImage is copied to dist/builds/ (the shared collection folder for every OS's build).
 
 set -euo pipefail
 
@@ -33,13 +34,15 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 CSPROJ="$REPO_ROOT/Aurena/Aurena.csproj"
 # A pre-sized 256x256 square PNG — linuxdeploy rejects non-square / non-standard icon sizes, and the
 # source Assets/aurena-icon.png is 388x386. Regenerate with: magick Aurena/Assets/aurena-icon.png
-# -background none -gravity center -extent 388x388 -resize 256x256 scripts/linux/aurena.png
+# -background none -gravity center -extent 388x388 -resize 256x256 build-scripts/linux/aurena.png
 ICON_SRC="$SCRIPT_DIR/aurena.png"
 DESKTOP_SRC="$SCRIPT_DIR/aurena.desktop"
 PLIST="$REPO_ROOT/Aurena/macOS/Info.plist"      # single source of truth for the version string
 
 DIST="${OUTPUT_DIR:-$REPO_ROOT/dist/linux}"
 PUBLISH_DIR="$DIST/publish"
+BUILDS_DIR="$REPO_ROOT/dist/builds"     # every OS's final distributable is collected here
+source "$REPO_ROOT/build-scripts/lib/reveal.sh"
 APPDIR="$DIST/AppDir"
 CACHE_DIR="${CACHE_DIR:-$HOME/.cache/aurena/appimage}"
 
@@ -257,12 +260,9 @@ log "Done: $APPIMAGE ($(du -sh "$APPIMAGE" | cut -f1))"
 GLIBC_VER="$(ldd --version 2>/dev/null | awk 'NR==1{print $NF}')"
 warn "Built against this host's glibc ($GLIBC_VER) — the AppImage needs glibc >= that to run. For a"
 warn "portable build, use build-appimage-in-container.sh (Ubuntu 22.04 / glibc 2.35)."
-# Reveal the output folder (skip with OPEN_DIR=0 — e.g. headless/container). Prefer Dolphin, with the
-# AppImage selected; fall back to the desktop's default file manager.
-if [[ "${OPEN_DIR:-1}" != "0" ]]; then
-    if command -v dolphin >/dev/null; then
-        dolphin --select "$APPIMAGE" >/dev/null 2>&1 &
-    else
-        xdg-open "$DIST" >/dev/null 2>&1 || true
-    fi
-fi
+# Collect into dist/builds so every OS's build lands in one folder, then reveal it (skip with
+# OPEN_DIR=0 — headless/container, or when build-all.sh drives this and reveals once at the end).
+mkdir -p "$BUILDS_DIR"
+cp -f "$APPIMAGE" "$BUILDS_DIR/"
+log "Collected: $BUILDS_DIR/$(basename "$APPIMAGE")"
+reveal_file "$BUILDS_DIR/$(basename "$APPIMAGE")"

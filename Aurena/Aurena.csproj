@@ -274,14 +274,22 @@
     <!-- Windows only: zip the publish output for distribution.
          Runs after all post-publish targets (plugins, R2R copy-back) via DependsOnTargets,
          mirroring the same ordering pattern as CreateMacAppBundle. The zip is placed one level
-         above PublishDir (beside it), named Aurena-win-x64.zip.
-         The zip work (with an AV retry loop) lives in scripts/zip-publish.ps1 — see that file for why
+         above PublishDir (beside it), named Aurena-&lt;version&gt;-win-x64.zip (version from Info.plist).
+         The zip work (with an AV retry loop) lives in build-scripts/windows/zip-publish.ps1 — see that file for why
          a .ps1 rather than an inline command, and why PowerShell rather than a RoslynCodeTaskFactory task. -->
     <Target Name="ZipWindowsPublish" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != ''">
         <PropertyGroup>
             <_PublishDirFull>$([System.IO.Path]::GetFullPath('$(PublishDir)'))</_PublishDirFull>
-            <_ZipDestFile>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName('$(_PublishDirFull)')))), '$(AssemblyName)-$(RuntimeIdentifier).zip'))</_ZipDestFile>
-            <_ZipScript>$(MSBuildProjectDirectory)/../scripts/zip-publish.ps1</_ZipScript>
+            <!-- Version from the single source of truth (macOS/Info.plist), so the zip name matches the
+                 macOS .dmg / Linux .AppImage convention: Aurena-&lt;version&gt;-win-x64.zip. Read here
+                 (not from an MSBuild $(Version)) so a direct `dotnet publish` and the build-zip.sh /
+                 build-all.sh scripts all produce the identical name. -->
+            <_DistPlist>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/macOS/Info.plist'))</_DistPlist>
+            <_DistVersion>$([System.Text.RegularExpressions.Regex]::Match($(_DistPlist), 'CFBundleShortVersionString&lt;/key&gt;\s*&lt;string&gt;([^&lt;]+)').Groups[1].Value)</_DistVersion>
+            <_DistVersion Condition="'$(_DistVersion)' == ''">0.0.0</_DistVersion>
+            <_ZipDestFile>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName('$(_PublishDirFull)')))), '$(AssemblyName)-$(_DistVersion)-$(RuntimeIdentifier).zip'))</_ZipDestFile>
+            <_ZipDestDir>$([System.IO.Path]::GetDirectoryName('$(_ZipDestFile)'))</_ZipDestDir>
+            <_ZipScript>$(MSBuildProjectDirectory)/../build-scripts/windows/zip-publish.ps1</_ZipScript>
             <!-- PowerShell is `powershell.exe` on Windows but `pwsh` (PowerShell Core) on macOS/Linux,
                  where this target also runs when cross-publishing for win-x64. -->
             <_PwshExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">powershell.exe</_PwshExe>
@@ -289,9 +297,13 @@
         </PropertyGroup>
         <Exec Command="$(_PwshExe) -NoProfile -NonInteractive -File &quot;$(_ZipScript)&quot; -PublishDir &quot;$(_PublishDirFull)&quot; -ZipDest &quot;$(_ZipDestFile)&quot;"/>
         <Message Importance="high" Text="Zipped publish output to: $(_ZipDestFile)"/>
-        <!-- Open Explorer with the zip selected. Set OpenPublishFolder=false to suppress (e.g. CI).
-             Also gated on the host OS — cross-compiling for win-x64 from Linux/macOS skips this. -->
+        <!-- Reveal the zip in the host's file manager. Set OpenPublishFolder=false to suppress (e.g. CI).
+             One line per host OS (win-x64 is routinely cross-published from macOS/Linux): Windows Explorer
+             and macOS Finder select the file itself; Linux's xdg-open has no file-select, so it opens the
+             containing folder. IgnoreExitCode so a missing/odd file manager never fails the publish. -->
         <Exec Command="explorer /select,&quot;$(_ZipDestFile)&quot;" Condition="'$(OpenPublishFolder)' != 'false' and $([MSBuild]::IsOSPlatform('Windows'))" IgnoreExitCode="true"/>
+        <Exec Command="open -R &quot;$(_ZipDestFile)&quot;" Condition="'$(OpenPublishFolder)' != 'false' and $([MSBuild]::IsOSPlatform('OSX'))" IgnoreExitCode="true"/>
+        <Exec Command="xdg-open &quot;$(_ZipDestDir)&quot;" Condition="'$(OpenPublishFolder)' != 'false' and $([MSBuild]::IsOSPlatform('Linux'))" IgnoreExitCode="true"/>
     </Target>
 
     <!-- macOS only: wrap the published output in a .app bundle.
@@ -357,7 +369,7 @@
 
     <Target Name="StageBundledGStreamerFramework" Condition="'$(UseBundledGStreamer)' == 'true' and $(RuntimeIdentifier.StartsWith('osx'))">
         <Error Condition="!Exists('$(GStreamerFrameworkPath)')"
-               Text="UseBundledGStreamer=true but no GStreamer.framework at '$(GStreamerFrameworkPath)'. Produce it with scripts/macos/fetch-gstreamer-framework.sh (Phase 3) or set GStreamerFrameworkPath."/>
+               Text="UseBundledGStreamer=true but no GStreamer.framework at '$(GStreamerFrameworkPath)'. Produce it with build-scripts/macos/fetch-gstreamer-framework.sh (Phase 3) or set GStreamerFrameworkPath."/>
         <!-- ditto preserves the framework's internal symlinks (Versions/Current, the top-level dylib
              alias) and permissions — a plain MSBuild Copy would flatten them and break load + signing. -->
         <Exec Command="ditto &quot;$(GStreamerFrameworkPath)&quot; &quot;$(PublishDir)$(AssemblyName).app/Contents/Frameworks/GStreamer.framework&quot;"/>

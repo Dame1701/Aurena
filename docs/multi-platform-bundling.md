@@ -19,7 +19,7 @@ Linux (Flatpak/distro) manifests can all be built from one source of truth.
   `Contents/Frameworks` via `ditto` (preserves the framework's symlinks). Off by default — the
   unbundled "depend on system GStreamer" path is unchanged. Errors clearly if the switch is on but
   the framework is absent.
-- **Phase 3 — framework fetch/trim: done.** `scripts/macos/fetch-gstreamer-framework.sh` downloads
+- **Phase 3 — framework fetch/trim: done.** `build-scripts/macos/fetch-gstreamer-framework.sh` downloads
   the official 1.28.4 universal `.pkg` (cached), assembles the framework from its component payloads
   (skipping the GPL/patent-restricted and non-audio components), trims plugins to a 24-module
   allowlist, prunes orphan shared libs via an `otool -L` dependency closure (keeping dlopen'd libs
@@ -28,12 +28,12 @@ Linux (Flatpak/distro) manifests can all be built from one source of truth.
   Relocation works purely via the locator's env (absolute install names fall back by leaf name when
   `/Library/Frameworks/GStreamer.framework` is absent) — no `install_name_tool` rewrite needed.
 - **Phase 4 — DMG: ad-hoc done; notarization blocked on a layout change.**
-  `scripts/macos/build-dmg.sh` publishes the self-contained bundled `.app`, strips `.pdb`s, signs
+  `build-scripts/macos/build-dmg.sh` publishes the self-contained bundled `.app`, strips `.pdb`s, signs
   every Mach-O + the framework, and builds a styled drag-to-Applications DMG. The window styling
   (background art, icon layout, volume icon) is applied with `create-dmg` — a `brew` dependency that
   drives Finder, so `STYLED=0` falls back to a plain `hdiutil` image for headless CI. The background
   is authored @2x (`Aurena/macOS/aurena-dmg-background@2x.png`) and DPI-tagged to 144 at build time
-  so it renders at the window's point size; re-tune the layout with `scripts/macos/dmg-arrange.sh`.
+  so it renders at the window's point size; re-tune the layout with `build-scripts/macos/dmg-arrange.sh`.
   With no `CODESIGN_IDENTITY` it produces a working **ad-hoc** DMG (`Aurena-1.0.0-arm64.dmg`) that
   runs locally — verified to mount, launch, and load the bundled framework. Entitlements live in
   `Aurena/macOS/Aurena.entitlements` (JIT + unsigned-exec-memory for CoreCLR, disable-library-
@@ -69,7 +69,7 @@ on the third-party single-maintainer preview NuGet `GstSharpBundle` (`1.24.3-pre
 | **Windows** | **Bundle** — own runtime, DLLs on `PATH` (DLLs are position-independent, no relocation) | `UseBundledGStreamer` + win-x64 source. Easy; replaces the NuGet. |
 | **macOS** | **Bundle** — official *relocatable* `GStreamer.framework` into `Aurena.app/Contents/Frameworks`, env via the existing re-exec, **sign + notarize** | `UseBundledGStreamer` + osx-arm64 source. The real work; do first. |
 | **Linux — Flatpak / .deb / .rpm / Snap** | **Depend** — declare GStreamer via the freedesktop runtime / distro deps (idiomatic; do NOT hand-bundle) | ~no code change; keeps current `gstreamer-sharp-netcore` against provided GStreamer |
-| **Linux — AppImage** | **Bundle** — portable single file; `linuxdeploy-plugin-gstreamer` bundles the trimmed plugin set + transitive `.so`s and wires the env via an AppRun hook | **no code change** — `EnsureBundledGStreamer` is a no-op off macOS, so the AppRun env (`LD_LIBRARY_PATH` + `GST_*`, set before launch) is sufficient. See `scripts/linux/build-appimage.sh`. |
+| **Linux — AppImage** | **Bundle** — portable single file; `linuxdeploy-plugin-gstreamer` bundles the trimmed plugin set + transitive `.so`s and wires the env via an AppRun hook | **no code change** — `EnsureBundledGStreamer` is a no-op off macOS, so the AppRun env (`LD_LIBRARY_PATH` + `GST_*`, set before launch) is sufficient. See `build-scripts/linux/build-appimage.sh`. |
 | **Linux — Pi 5 kiosk** | **Depend** — apt via existing `deploy/pi5/*` provisioning | **unchanged** |
 
 Bundling covers **Windows + macOS + the Linux AppImage**. The *other* Linux channels (Flatpak,
@@ -79,7 +79,7 @@ bundles GStreamer like the Win/mac artifacts do.
 
 ### Implementation progress — Linux AppImage
 
-- **`scripts/linux/build-appimage.sh`** publishes a self-contained `linux-x64` (R2R) payload into an
+- **`build-scripts/linux/build-appimage.sh`** publishes a self-contained `linux-x64` (R2R) payload into an
   AppDir, stages a **trimmed** GStreamer plugin set (the §D inventory projected to Linux: core +
   base + good + gst-libav, plus the Linux-only `pulseaudio`/`alsa`/`cdparanoia` sinks; `fdkaac` +
   -ugly excluded), runs `linuxdeploy --plugin gstreamer` to bundle those plugins + every transitive
@@ -87,10 +87,10 @@ bundles GStreamer like the Win/mac artifacts do.
   `gst-inspect-1.0` against the bundled set before sealing. No `install_name`/`patchelf` rewrite of
   GStreamer is needed — the AppRun's `LD_LIBRARY_PATH` resolves the binding's by-leaf-name P/Invoke.
 - **glibc floor.** An AppImage links the *target's* glibc but bundles the *build host's* libs, so its
-  floor = the build host's glibc. `scripts/linux/build-appimage-in-container.sh` runs the build in an
+  floor = the build host's glibc. `build-scripts/linux/build-appimage-in-container.sh` runs the build in an
   Ubuntu 22.04 container (glibc 2.35, GStreamer 1.20) so the artifact runs on 22.04+/Debian 12+/recent
   Fedora/Arch. Microsoft publishes **no** 22.04 (.NET 10) SDK image (only noble/2.39, Debian
-  bookworm/2.36, Azure Linux, Alpine — none at 2.35), so `scripts/linux/Containerfile` starts from
+  bookworm/2.36, Azure Linux, Alpine — none at 2.35), so `build-scripts/linux/Containerfile` starts from
   plain `ubuntu:22.04` and installs the .NET 10 SDK via `dotnet-install.sh`. The wrapper `podman
   build`s that into a cached local image (built once, reused per run), then runs it over the bind-
   mounted repo. Running the script natively is fast-iteration only; its floor is the dev box's glibc.
