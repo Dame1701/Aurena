@@ -388,7 +388,7 @@ MigrationBackup/
 deploy/pi5/app/
 deploy/pi5/*.tar.gz
 
-# macOS bundling: the trimmed GStreamer.framework is fetched by scripts/macos (too large to check in)
+# macOS bundling: the trimmed GStreamer.framework is fetched by build-scripts/macos (too large to check in)
 Aurena/macOS/GStreamer.framework/
 
 # macOS packaging output (published .app + .dmg)

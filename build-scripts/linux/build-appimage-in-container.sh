@@ -52,7 +52,7 @@ echo "[container] Running the AppImage build…"
     -e OPEN_DIR=0 \
     -e DOTNET_NUGET_SIGNATURE_VERIFICATION=false \
     "$IMAGE_TAG" \
-    scripts/linux/build-appimage.sh
+    build-scripts/linux/build-appimage.sh
 
 # Build succeeded (set -e would have aborted otherwise) — reveal the AppImage on the host desktop.
 # Skip with OPEN_DIR=0 (e.g. CI). Prefer Dolphin with the file selected; else the default manager.

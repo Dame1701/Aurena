@@ -47,16 +47,16 @@ extra scripts wrap a publish into a **self-contained, portable single artifact**
 the .NET runtime and a trimmed GStreamer, so the user installs nothing:
 
 ```bash
-# macOS — .app + .dmg (run on an arm64 Mac; see scripts/macos/build-dmg.sh header)
-scripts/macos/build-dmg.sh
+# macOS — .app + .dmg (run on an arm64 Mac; see build-scripts/macos/build-dmg.sh header)
+build-scripts/macos/build-dmg.sh
 
 # Linux — portable .AppImage built in an Ubuntu 22.04 container (glibc 2.35 floor → runs on
 # 22.04+, Debian 12+, recent Fedora/Arch). Output: dist/linux/Aurena-<version>-x86_64.AppImage
-scripts/linux/build-appimage-in-container.sh
+build-scripts/linux/build-appimage-in-container.sh
 
 # Linux — same script natively (FAST iteration only): glibc floor = THIS box's glibc, so the
 # AppImage won't run on older systems. Don't ship this one.
-scripts/linux/build-appimage.sh
+build-scripts/linux/build-appimage.sh
 ```
 
 The AppImage bundles GStreamer (unlike the `.deb`/Flatpak/Pi channels, which depend on system

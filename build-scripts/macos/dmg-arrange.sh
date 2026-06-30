@@ -83,7 +83,7 @@ APPLESCRIPT
     hdiutil attach "$SCRATCH" -quiet
     open "$MOUNT"
     log "Arrange the icons / resize the window in Finder, then run:"
-    log "    scripts/macos/dmg-arrange.sh capture"
+    log "    build-scripts/macos/dmg-arrange.sh capture"
     ;;
 
   *) die "Unknown command '$1' — use build | capture | clean." ;;

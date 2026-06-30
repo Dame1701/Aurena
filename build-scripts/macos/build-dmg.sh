@@ -27,7 +27,9 @@
 # headless runner to fall back to a plain hdiutil image. Re-tune the layout with dmg-arrange.sh.
 #
 # Env: CODESIGN_IDENTITY, NOTARY_PROFILE, CONFIGURATION (Release), PUBLISH_READY_TO_RUN (true),
-#      GST_FRAMEWORK (path; auto-fetched if absent), STYLED (1), BACKGROUND (path to @2x png).
+#      GST_FRAMEWORK (path; auto-fetched if absent), STYLED (1), BACKGROUND (path to @2x png),
+#      OPEN_DIR (1; 0 skips revealing dist/builds — headless CI, or when build-all.sh drives this).
+# Output: the .dmg is copied to dist/builds/ (the shared collection folder for every OS's build).
 
 set -euo pipefail
 
@@ -45,6 +47,8 @@ ENTITLEMENTS="$REPO_ROOT/Aurena/macOS/Aurena.entitlements"
 GST_FRAMEWORK="${GST_FRAMEWORK:-$REPO_ROOT/Aurena/macOS/GStreamer.framework}"
 DIST="$REPO_ROOT/dist/macos"
 PUBLISH_DIR="$DIST/publish"
+BUILDS_DIR="$REPO_ROOT/dist/builds"     # every OS's final distributable is collected here
+source "$REPO_ROOT/build-scripts/lib/reveal.sh"
 
 log()  { printf '\033[1;34m[build-dmg]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[build-dmg] WARN:\033[0m %s\n' "$*" >&2; }
@@ -201,8 +205,11 @@ if [[ -z "$IDENTITY" ]]; then
 NOTE
 fi
 
-# Mount the DMG and show its window in Finder (what a user double-clicking it sees). Skip with
-# OPEN_DMG=0 — e.g. on a headless CI runner where there is no Finder.
-if [[ "${OPEN_DMG:-1}" != "0" ]]; then
-    open "$DMG"
-fi
+# --- 8. Collect into dist/builds + reveal ---------------------------------------------------------
+# Every OS's build script drops its final artifact in dist/builds so a release is one folder. Reveal
+# it in Finder with the DMG selected. Skip with OPEN_DIR=0 — a headless runner, or when build-all.sh
+# drives this and reveals the folder once at the end.
+mkdir -p "$BUILDS_DIR"
+cp -f "$DMG" "$BUILDS_DIR/"
+log "Collected: $BUILDS_DIR/$(basename "$DMG")"
+reveal_file "$BUILDS_DIR/$(basename "$DMG")"
