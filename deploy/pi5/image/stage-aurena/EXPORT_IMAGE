@@ -1,0 +1,4 @@
+# Presence of this file tells pi-gen to export a flashable image from this stage.
+# (stage2's own EXPORT_IMAGE is suppressed by build-image.sh via SKIP_IMAGES so
+# we don't also emit the bare Lite image.)
+IMG_SUFFIX=""

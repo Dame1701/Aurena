@@ -1,0 +1,33 @@
+# Aurena Pi 5 kiosk image — pi-gen configuration (sourced shell file).
+#
+# Built from the pi-gen `arm64` branch (64-bit, Raspberry Pi 5). The arm64 branch
+# already defaults ARCH=arm64 and RELEASE=trixie; we set the values we care about
+# explicitly. See ./README.md and .claude/memory/pi-gen-image-release-plan.md.
+
+IMG_NAME="Aurena-Pi5"
+
+# Trixie = current-stable Pi OS, ships KWin/Plasma 6 — the exact compositor the
+# kiosk display-chain is already tuned against. Do NOT drop to bookworm (KWin 5.27).
+RELEASE="trixie"
+
+# Lite base (stage0-2) + our appliance layer. stage-aurena is synced into the
+# pi-gen tree by build-image.sh so it sits inside the Docker build mount.
+STAGE_LIST="stage0 stage1 stage2 stage-aurena"
+
+TARGET_HOSTNAME="aurena"
+LOCALE_DEFAULT="en_GB.UTF-8"
+KEYBOARD_KEYMAP="gb"
+KEYBOARD_LAYOUT="English (UK)"
+TIMEZONE_DEFAULT="Europe/London"
+
+# --- First-run / credentials -------------------------------------------------
+# SECURITY: the image ships with NO usable login baked in. We deliberately leave
+# FIRST_USER_PASS unset, which forces Pi OS's first-boot user configuration. The
+# supported flow is Raspberry Pi Imager OS-customisation (the flasher sets their
+# own username / password / Wi-Fi / SSH at flash time). The `aurena` kiosk user
+# (added later in stage-aurena) stays passwordless + autologin and is NOT an SSH
+# login. Finalised in Phase 3 of the plan.
+FIRST_USER_NAME="aurenaadmin"
+# FIRST_USER_PASS intentionally unset -> first-boot config required.
+DISABLE_FIRST_BOOT_USER_RENAME=0
+ENABLE_SSH=0
