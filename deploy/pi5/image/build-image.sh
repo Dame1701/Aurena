@@ -155,6 +155,10 @@ if isinstance(acoustid, dict) and "ApiKey" in acoustid:
 # Turnkey default media pool = the Samba music share.
 cfg.setdefault("MediaPools", {})["DefaultRootPath"] = "/srv/aurena/music"
 
+# Ship dark theme by default — the appliance look. Source ships "System", which resolves to light on
+# the minimal KWin kiosk (no full Plasma/portal for reliable system-theme detection).
+cfg.setdefault("Theme", {})["Mode"] = "Dark"
+
 with open(path, "w") as f:
     json.dump(cfg, f, indent=2)
     f.write("\n")
