@@ -99,7 +99,12 @@ systemctl enable avahi-daemon
 systemctl enable smbd nmbd
 systemctl enable bluetooth
 systemctl enable sddm
-systemctl set-default graphical.target
+
+# Boot to the graphical target (SDDM -> Aurena kiosk). `systemctl set-default`
+# silently no-ops in the build chroot (leaving the base Lite default of
+# multi-user.target, which drops you at a console login), so create the symlink
+# it would have made directly — this is what makes the appliance boot into the UI.
+ln -sf /lib/systemd/system/graphical.target /etc/systemd/system/default.target
 
 # Traceability marker.
 install -d /etc/aurena
