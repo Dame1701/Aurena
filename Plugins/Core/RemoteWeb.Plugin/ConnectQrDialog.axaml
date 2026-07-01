@@ -1,0 +1,59 @@
+<local:WindowDialog
+    ShowInTaskbar="False"
+    SizeToContent="Height"
+    Title="Connect a device"
+    Width="340"
+    d:DesignHeight="400"
+    d:DesignWidth="340"
+    mc:Ignorable="d"
+    x:Class="RemoteWeb.Plugin.ConnectQrDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:Aurena.UI.Common"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel HorizontalAlignment="Center" Spacing="16">
+        <TextBlock
+            FontSize="{StaticResource LabelFontSize}"
+            HorizontalAlignment="Center"
+            Text="Scan with your phone's camera"
+            TextAlignment="Center" />
+
+        <!--  White backing + quiet zone so the code scans reliably on any theme.  -->
+        <Border
+            Background="White"
+            CornerRadius="8"
+            HorizontalAlignment="Center"
+            Padding="12">
+            <Image
+                Height="240"
+                RenderOptions.BitmapInterpolationMode="None"
+                Width="240"
+                x:Name="QrImage" />
+        </Border>
+
+        <SelectableTextBlock
+            FontSize="{StaticResource CaptionFontSize}"
+            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+            HorizontalAlignment="Center"
+            TextAlignment="Center"
+            TextWrapping="Wrap"
+            x:Name="UrlText" />
+
+        <TextBlock
+            FontSize="{StaticResource CaptionFontSize}"
+            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+            HorizontalAlignment="Center"
+            Text="Remote Web must be enabled and running."
+            TextAlignment="Center"
+            TextWrapping="Wrap" />
+
+        <StackPanel Classes="dialog-buttons">
+            <Button
+                Click="CloseButton_Click"
+                Content="Close"
+                IsDefault="True"
+                Theme="{DynamicResource DialogDefaultButtonTheme}" />
+        </StackPanel>
+    </StackPanel>
+</local:WindowDialog>

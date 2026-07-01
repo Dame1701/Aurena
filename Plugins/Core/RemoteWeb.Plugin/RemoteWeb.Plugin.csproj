@@ -20,10 +20,12 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- Host-supplied shared assets are excluded (slim plugin output); only this plugin's own
-             private dependency (ImageSharp, for artwork resizing) ships with it — copied explicitly
-             in a target below since slim output otherwise drops NuGet runtime assets. -->
+        <!-- Host-supplied shared assets are excluded (slim plugin output); this plugin's own private
+             dependencies (ImageSharp for artwork resizing; QRCoder for the "connect a device" QR code)
+             ship with it — copied explicitly in targets below since slim output otherwise drops NuGet
+             runtime assets. -->
         <PackageReference Include="SixLabors.ImageSharp" GeneratePathProperty="true"/>
+        <PackageReference Include="QRCoder" GeneratePathProperty="true"/>
         <PackageReference Include="Avalonia">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
@@ -66,6 +68,14 @@
             <_ImageSharpDll Include="$(PkgSixLabors_ImageSharp)\lib\net6.0\*.dll"/>
         </ItemGroup>
         <Copy SourceFiles="@(_ImageSharpDll)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="'@(_ImageSharpDll)' != ''"/>
+    </Target>
+
+    <!-- Ship the private QRCoder assembly with the plugin (same reason as ImageSharp above). -->
+    <Target Name="CopyQrCoderToOutput" BeforeTargets="CopyPluginAfterBuild;Build">
+        <ItemGroup>
+            <_QrCoderDll Include="$(PkgQRCoder)\lib\net6.0\*.dll"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(_QrCoderDll)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="'@(_QrCoderDll)' != ''"/>
     </Target>
 
     <!-- Copy the Angular build output (emitted into wwwroot/ by Aurena.Web) into this plugin's output dir

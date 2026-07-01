@@ -9,14 +9,15 @@
           dialogs supply only Title + Content; drag/resize wiring lives in
           WindowDialog.cs. ':is' so the style reaches every subclass, since the base
           type itself is never instantiated.  -->
+    <!--  SizeToContent + WindowStartupLocation are set as LOCAL values in WindowDialog.cs, NOT here:
+          on X11 a style-set SizeToContent/CenterOwner is applied after the initial layout pass, too late
+          to size or centre the window (it comes up stretched to screen height + off-centre).  -->
     <Style Selector=":is(common|WindowDialog)">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="CanResize" Value="False" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="SizeToContent" Value="Height" />
         <Setter Property="TransparencyLevelHint" Value="Transparent" />
         <Setter Property="WindowDecorations" Value="None" />
-        <Setter Property="WindowStartupLocation" Value="CenterOwner" />
         <Setter Property="Template">
             <ControlTemplate>
                 <!--  Outer grid provides transparent bleed space for the drop shadow  -->
