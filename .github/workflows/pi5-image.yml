@@ -64,10 +64,15 @@ jobs:
           mkdir -p out
           shopt -s nullglob
           found=0
-          for img in "$deploy_dir"/*.img "$deploy_dir"/*.img.zip; do
-            ext="${img##*.img}"        # "" for .img, ".zip" for .img.zip
-            cp "$img" "out/Aurena-Pi5-${ver}.img${ext}"
-            found=1
+          # pi-gen's default output is a single `.zip` (e.g. image_<date>-Aurena-Pi5.zip);
+          # accept the uncompressed/other-compression names too, and keep the real extension.
+          for f in "$deploy_dir"/*; do
+            case "${f##*/}" in
+              *.img|*.img.zip|*.img.gz|*.img.xz|*.zip)
+                ext="${f##*/}"; ext="${ext#*.}"   # zip | img | img.xz | ...
+                cp "$f" "out/Aurena-Pi5-${ver}.${ext}"
+                found=1 ;;
+            esac
           done
           [ "$found" = 1 ] || { echo "No image produced in $deploy_dir"; ls -la "$deploy_dir" || true; exit 1; }
           ( cd out && sha256sum * > SHA256SUMS.txt )
