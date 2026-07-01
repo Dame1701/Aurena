@@ -11,6 +11,10 @@ master's secrets (Wi-Fi PSK, SSH host keys, `appsettings.json`). See the full
 rationale and phase plan in
 `.claude/memory/pi-gen-image-release-plan.md`.
 
+**End users flashing a released image** want [`FLASHING.md`](FLASHING.md), not this
+file — that's the non-technical download-and-flash guide. This README is for
+*building* the image.
+
 ## Layout
 
 ```
