@@ -23,11 +23,12 @@ commands from the repo root (`/home/damien/Development/AurenaMusic/Aurena`).
 10. [Updating without re-imaging](#updating-without-re-imaging)
 11. [Reboot, shutdown & volume](#reboot-shutdown--volume)
 12. [Audio output & Bluetooth (in-app)](#audio-output--bluetooth-in-app)
-13. [Making a golden image](#making-a-golden-image)
-14. [How it works (architecture)](#how-it-works)
-15. [Collecting logs & diagnostics](#collecting-logs--diagnostics)
-16. [Troubleshooting](#troubleshooting)
-17. [File reference](#file-reference)
+13. [Building the downloadable image (pi-gen)](#building-the-downloadable-image)
+14. [Making a golden image](#making-a-golden-image)
+15. [How it works (architecture)](#how-it-works)
+16. [Collecting logs & diagnostics](#collecting-logs--diagnostics)
+17. [Troubleshooting](#troubleshooting)
+18. [File reference](#file-reference)
 
 ---
 
@@ -268,7 +269,68 @@ sudo systemctl restart sddm
 
 ---
 
+## Building the downloadable image
+
+Everything above provisions **one** Pi you control, over SSH. To produce a
+**publicly downloadable SD image** — flash-and-boot-into-Aurena, Lakka-style — use
+the **pi-gen** build under `deploy/pi5/image/` instead. It builds the image
+*reproducibly from a clean Raspberry Pi OS base*, so it carries none of your
+machine's state.
+
+**Why not just clone a card (the golden image below)?** A clone is a snapshot of
+*your* Pi and ships *your* secrets to strangers — Wi-Fi PSK, your user's password
+hash + `authorized_keys`, `appsettings.json` (API keys), plus shared SSH host keys
+and machine-id (identical fingerprints across every device). pi-gen fixes all of
+that by construction: a clean base (your secrets were never in it), a build-time
+secret scrub of the shipped `appsettings.json`, no baked login (the flasher sets
+their own via Raspberry Pi Imager), and per-device host keys/machine-id + rootfs
+auto-expand on first boot. Cloning stays fine for **personal / fleet-you-control**
+imaging only — see [Making a golden image](#making-a-golden-image).
+
+**Build it:**
+
+```bash
+# one-time: pull the pinned pi-gen submodule
+git submodule update --init deploy/pi5/image/pi-gen
+
+# one-time, if a cross-arch build errors early on exec-format/qemu:
+docker run --privileged --rm tonistiigi/binfmt --install arm64
+
+# build (publishes the app, strips secrets, runs the pi-gen Docker build)
+deploy/pi5/image/build-image.sh
+```
+
+`build-image.sh` publishes `Linux-Pi5-Arm64`, stages it plus the kiosk config into
+the stage, **scrubs secrets from the shipped `appsettings.json`** and sets the
+default media pool to `/srv/aurena/music`, then runs pi-gen. Output lands in
+`deploy/pi5/image/pi-gen/deploy/` as `image_<date>-Aurena-Pi5.zip`. A cold build
+on x86 is ~70 min (it debootstraps an arm64 rootfs under emulation); a native
+arm64 machine is much faster.
+
+**Publishing:** images are cut occasionally and uploaded by hand (no CI). After the
+build, generate a checksum and attach both files to a **GitHub Release**:
+
+```bash
+cd deploy/pi5/image/pi-gen/deploy
+sha256sum image_*-Aurena-Pi5.zip > SHA256SUMS.txt
+```
+
+End users then follow `FLASHING.md`. Remember most updates don't need a fresh
+image at all — the app in `/opt/aurena` is separate from user data, so an
+already-running Pi can take a new build in place (see
+[Updating without re-imaging](#updating-without-re-imaging)).
+
+Full detail (layout, config, gotchas, phase plan) is in
+[`deploy/pi5/image/README.md`](../deploy/pi5/image/README.md). The end-user
+download-and-flash guide is [`deploy/pi5/image/FLASHING.md`](../deploy/pi5/image/FLASHING.md).
+
+---
+
 ## Making a golden image
+
+> **For personal / fleet-you-control imaging only.** For any shared or public image,
+> build with pi-gen instead — see [Building the downloadable image](#building-the-downloadable-image)
+> — a clone leaks your secrets (Wi-Fi PSK, SSH host keys, `appsettings.json`).
 
 Once everything works, clone the card to a reusable image:
 
@@ -422,4 +484,6 @@ deploy/pi5/
   smb.conf               open-guest Samba Music share
   RASPBERRY-PI.md        this guide
   app/                   (gitignored) the published app, staged for packaging
+  image/                 pi-gen build for the downloadable image (build-image.sh,
+                         config, stage-aurena/, README.md, FLASHING.md)
 ```

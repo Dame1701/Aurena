@@ -40,6 +40,7 @@ public static class HostDataServiceCollectionExtensions
                 .AddSingleton<ReconciliationProcessor>()
                 .AddHostedService(sp => sp.GetRequiredService<ReconciliationProcessor>())
                 .AddHostedService<MediaPoolServiceInitializer>()
+                .AddHostedService<DefaultMediaPoolSeeder>()
                 .AddHostedService<RatingServiceInitializer>();
         }
     }

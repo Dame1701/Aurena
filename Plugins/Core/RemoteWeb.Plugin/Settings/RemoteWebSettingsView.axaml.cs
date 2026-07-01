@@ -35,7 +35,8 @@ internal partial class RemoteWebSettingsView : UserControl
             _interactions = new CompositeDisposable(
                 vm.BrowseCertInteraction.RegisterHandler(HandleBrowseCert),
                 vm.SelectCertFolderInteraction.RegisterHandler(HandleSelectCertFolder),
-                vm.ConfirmOverwriteInteraction.RegisterHandler(HandleConfirmOverwrite)
+                vm.ConfirmOverwriteInteraction.RegisterHandler(HandleConfirmOverwrite),
+                vm.ShowConnectInteraction.RegisterHandler(HandleShowConnect)
             );
         }
     }
@@ -108,5 +109,15 @@ internal partial class RemoteWebSettingsView : UserControl
         var dialog = new ConfirmationDialog(context.Input);
         var confirmed = await dialog.ShowDialog<bool?>(owner);
         context.SetOutput(confirmed is true);
+    }
+
+    private async Task HandleShowConnect(IInteractionContext<string, Unit> context)
+    {
+        if (TopLevel.GetTopLevel(this) is Window owner)
+        {
+            await new ConnectQrDialog(context.Input).ShowDialog(owner);
+        }
+
+        context.SetOutput(Unit.Default);
     }
 }

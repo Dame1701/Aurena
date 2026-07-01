@@ -1,0 +1,4 @@
+[submodule "deploy/pi5/image/pi-gen"]
+	path = deploy/pi5/image/pi-gen
+	url = https://github.com/RPi-Distro/pi-gen
+	branch = arm64

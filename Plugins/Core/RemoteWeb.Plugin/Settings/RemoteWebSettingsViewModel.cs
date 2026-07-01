@@ -32,6 +32,7 @@ internal class RemoteWebSettingsViewModel : ReactiveObject, ISettingsSection
     private int _remoteApiPort;
     private string _remoteApiStatus = string.Empty;
     private bool _remoteApiStatusIsError;
+    private bool _remoteApiRunning;
 
     public RemoteWebSettingsViewModel(IMemoryMessageBus messageBus, RemoteWebSettings settings,
         IEmailService emailService)
@@ -60,6 +61,7 @@ internal class RemoteWebSettingsViewModel : ReactiveObject, ISettingsSection
         ClearCertificateCommand = ReactiveCommand.Create(ClearCertificate);
         BrowseCertCommand = ReactiveCommand.CreateFromTask(BrowseCertAsync);
         GenerateCertCommand = ReactiveCommand.CreateFromTask(GenerateCertAsync);
+        ShowConnectCommand = ReactiveCommand.CreateFromTask(ShowConnectAsync);
 
         messageBus.Subscribe<RemoteWebStateChangedEvent>(OnRemoteWebStateChanged);
     }
@@ -117,6 +119,14 @@ internal class RemoteWebSettingsViewModel : ReactiveObject, ISettingsSection
         set => this.RaiseAndSetIfChanged(ref _remoteApiStatusIsError, value);
     }
 
+    // True only while the server is actually listening — gates the "connect a device" QR button, which
+    // is meaningless (nothing to connect to) unless Remote Web is enabled, applied, and running.
+    public bool IsRemoteWebRunning
+    {
+        get => _remoteApiRunning;
+        private set => this.RaiseAndSetIfChanged(ref _remoteApiRunning, value);
+    }
+
     public string RemoteWebCaCertificatePath
     {
         get => _remoteApiCaCertificatePath;
@@ -155,12 +165,14 @@ internal class RemoteWebSettingsViewModel : ReactiveObject, ISettingsSection
     public Interaction<Unit, string?> BrowseCertInteraction { get; } = new();
     public Interaction<Unit, string?> SelectCertFolderInteraction { get; } = new();
     public Interaction<string, bool> ConfirmOverwriteInteraction { get; } = new();
+    public Interaction<string, Unit> ShowConnectInteraction { get; } = new();
 
     public ReactiveCommand<Unit, Unit> ApplyRemoteWebCommand { get; }
     public ReactiveCommand<Unit, Unit> BrowseCertCommand { get; }
     public ReactiveCommand<Unit, Unit> ClearCertificateCommand { get; }
     public ReactiveCommand<Unit, Unit> EmailCaCertificateCommand { get; }
     public ReactiveCommand<Unit, Unit> GenerateCertCommand { get; }
+    public ReactiveCommand<Unit, Unit> ShowConnectCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleCertificatePasswordVisibilityCommand { get; }
 
     public void Initialise()
@@ -171,6 +183,20 @@ internal class RemoteWebSettingsViewModel : ReactiveObject, ISettingsSection
     private void ToggleCertificatePasswordVisibility()
     {
         IsCertificatePasswordVisible = !IsCertificatePasswordVisible;
+    }
+
+    private async Task ShowConnectAsync()
+    {
+        await ShowConnectInteraction.Handle(BuildConnectUrl());
+    }
+
+    // Build the URL a phone should open. Uses the raw LAN IPv4, not the `.local` mDNS name, because
+    // phones (Android especially) can't resolve `.local` — the QR/text must carry the IP to work.
+    private string BuildConnectUrl()
+    {
+        var host = LocalNetwork.GetPrimaryLanIp()?.ToString() ?? "localhost";
+        var scheme = _remoteApiHttpsEnabled ? "https" : "http";
+        return $"{scheme}://{host}:{_remoteApiPort}/player";
     }
 
     private void ClearCertificate()
@@ -198,8 +224,10 @@ internal class RemoteWebSettingsViewModel : ReactiveObject, ISettingsSection
         }
 
         const string subject = "Aurena CA Certificate";
-        var hostname = Dns.GetHostName();
-        var webUiUrl = $"https://{hostname}.local:{_remoteApiPort}/player";
+        // Use the LAN IP, not `{hostname}.local` — the recipient is almost always a phone, which can't
+        // resolve `.local`. The generated cert carries this IP in its SAN, so HTTPS still validates.
+        var host = LocalNetwork.GetPrimaryLanIp()?.ToString() ?? Dns.GetHostName();
+        var webUiUrl = $"https://{host}:{_remoteApiPort}/player";
         var body =
             $"Please install the attached certificate on your device to allow HTTPS connections to Aurena.\n\n" +
             $"Once installed, open the Aurena web UI at:\n{webUiUrl}";
@@ -233,6 +261,7 @@ internal class RemoteWebSettingsViewModel : ReactiveObject, ISettingsSection
 
     private void OnRemoteWebStateChanged(RemoteWebStateChangedEvent e)
     {
+        IsRemoteWebRunning = e.Running;
         RemoteWebStatusIsError = e.ErrorMessage is not null;
         RemoteWebStatus = e switch
         {
