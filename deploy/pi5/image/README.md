@@ -50,25 +50,32 @@ docker run --privileged --rm tonistiigi/binfmt --install arm64
 deploy/pi5/image/build-image.sh
 ```
 
-Output lands in `deploy/pi5/image/pi-gen/deploy/` (an `.img`/`.img.zip` plus a
-`.sha256`). A cold local build on x86 is slow (~70 min — it debootstraps a Trixie
-arm64 rootfs under emulation) and needs several GB of free disk.
+Output lands in `deploy/pi5/image/pi-gen/deploy/` as `image_<date>-Aurena-Pi5.zip`
+(the `.zip` contains the flashable `.img`). A cold build on x86 is slow (~70 min —
+it debootstraps a Trixie arm64 rootfs under emulation) and needs several GB of
+free disk. Building on a native arm64 machine is much faster (no emulation), if
+you have one.
 
-## Continuous integration
+## Publishing a release
 
-`.github/workflows/pi5-image.yml` builds the image on a **native arm64** hosted
-runner (`ubuntu-24.04-arm`), so pi-gen runs without emulation — a cold build is
-~10-15 min instead of ~70. It's not a per-push build (the image is a release
-artifact): trigger it manually via **workflow_dispatch**, or push a **`pi5-v*`**
-tag to build and attach the image to a GitHub Release. The `.img` + a
-`SHA256SUMS.txt` are always uploaded as a workflow artifact. arm64 hosted runners
-are free for public repos; a private repo needs a paid plan or a self-hosted
-arm64 runner.
+Images are cut occasionally and uploaded **by hand** — there's no CI build (a
+native-arm64 build farm isn't worth it for a private repo / infrequent releases).
+After `build-image.sh` finishes:
+
+```bash
+cd deploy/pi5/image/pi-gen/deploy
+sha256sum image_*-Aurena-Pi5.zip > SHA256SUMS.txt
+```
+
+Create a **GitHub Release** and attach both the `.zip` and `SHA256SUMS.txt`.
+End users follow [`FLASHING.md`](FLASHING.md) (download → verify → flash). Note
+most updates don't need a whole new image — see the update paths in
+`Aurena/RASPBERRY-PI.md` (the app in `/opt/aurena` is separate from user data).
 
 ## Status
 
 Phases 1-3 done: scaffold + full appliance install + first-run seeding/hardening
 (open Samba trimmed to a file share, secrets stripped from the shipped
-appsettings, default media pool pre-seeded). Phase 4 (this arm64 CI workflow) in.
-Next: Phase 5 — validate on real hardware and write the user flashing guide. See
+appsettings, default media pool pre-seeded). Build + release = local build →
+manual Release upload (above). Next: Phase 5 — validate on real hardware. See
 `.claude/memory/pi-gen-image-release-plan.md`.
