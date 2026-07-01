@@ -64,6 +64,44 @@ for f in aurena-session aurena-run aurena-collect-logs \
 	cp "$DEPLOY_PI5/$f" "$STAGE_FILES/$f"
 done
 
+# Harden the SHIPPED appsettings.json (only the staged copy — the source repo file is
+# untouched). A public image must carry NO baked credentials (the whole point of building
+# with pi-gen instead of cloning): blank every secret-bearing field, and set the turnkey
+# default media-pool root so the appliance boots into a usable library (DefaultMediaPoolSeeder
+# creates the pool on first run). This is a fail-closed allowlist — if a secret field is ever
+# added, add it here too.
+echo "==> Hardening staged appsettings.json (strip secrets, set default media pool)"
+command -v python3 >/dev/null 2>&1 || { echo "python3 required to sanitise appsettings.json" >&2; exit 1; }
+python3 - "$STAGE_FILES/app/appsettings.json" <<'PY'
+import json, sys
+
+path = sys.argv[1]
+with open(path) as f:
+    cfg = json.load(f)
+
+def blank(section, *keys):
+    node = cfg.get(section)
+    if isinstance(node, dict):
+        for k in keys:
+            if k in node:
+                node[k] = ""
+
+# Secrets that must never ship in a public image.
+blank("AudioMuse", "ApiToken")
+blank("Subsonic.Plugin", "Username", "Password")
+blank("Smtp", "Username", "Password")
+acoustid = cfg.get("Album.Plugin", {}).get("AcoustId")
+if isinstance(acoustid, dict) and "ApiKey" in acoustid:
+    acoustid["ApiKey"] = ""
+
+# Turnkey default media pool = the Samba music share.
+cfg.setdefault("MediaPools", {})["DefaultRootPath"] = "/srv/aurena/music"
+
+with open(path, "w") as f:
+    json.dump(cfg, f, indent=2)
+    f.write("\n")
+PY
+
 # stage-aurena is version-controlled here in our repo. Sync it INTO the pi-gen
 # tree so it sits inside the Docker build mount (build-docker.sh only mounts the
 # pi-gen directory). The synced copy is a build artifact, never committed.

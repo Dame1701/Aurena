@@ -24,7 +24,6 @@ pipewire-alsa
 pulseaudio-utils
 bluez
 libspa-0.2-bluetooth
-samba
 avahi-daemon
 avahi-utils
 network-manager
