@@ -184,6 +184,7 @@
         <entry key="Plugins/AudioTransformation.Plugin/CdRipper/RipperPluginView.axaml" value="Plugins/AudioTransformation.Plugin.Tests/AudioTransformation.Plugin.Tests.csproj" />
         <entry key="Plugins/AudioTransformation.Plugin/CdRipper/Settings/CdRipperSettingsEditorView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/AudioTransformation.Plugin/Encoding/EncodingProfilesEditorView.axaml" value="Aurena/Aurena.csproj" />
+        <entry key="Plugins/Feature/Album.Plugin/Tools/MergeAlbum/MergeAlbumDialog.axaml" value="Plugins/Feature/Album.Plugin.Tests/Album.Plugin.Tests.csproj" />
         <entry key="Plugins/Jukebox.Plugin/Jukebox/JukeboxNowPlayingView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/Playlist.Plugin/Editor/PlaylistTracksView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/Playlist.Plugin/Editor/PlaylistsEditorView.axaml" value="Aurena/Aurena.csproj" />

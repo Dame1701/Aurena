@@ -143,7 +143,7 @@
             </Grid>
 
             <!--  Apply + status  -->
-            <Grid ColumnDefinitions="*,Auto,6,Auto">
+            <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     Classes.error="{CompiledBinding RemoteWebStatusIsError}"
                     FontSize="{StaticResource CaptionFontSize}"
@@ -157,27 +157,40 @@
                         </Style>
                     </TextBlock.Styles>
                 </TextBlock>
-                <Button
-                    Command="{CompiledBinding GenerateCertCommand}"
+                <StackPanel
                     Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    IsVisible="{CompiledBinding ShowGenerateCertButton}"
-                    Width="35">
-                    <ToolTip.Tip>Generate a new certificate into a folder</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor ShieldCheck}"
-                        Size="Medium" />
-                </Button>
-                <Button
-                    Command="{CompiledBinding ApplyRemoteWebCommand}"
-                    Grid.Column="3"
-                    Height="{StaticResource StandardControlHeight}"
-                    Width="35">
-                    <ToolTip.Tip>Apply Remote Web settings</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
-                        Size="Medium" />
-                </Button>
+                    Orientation="Horizontal"
+                    Spacing="6">
+                    <Button
+                        Command="{CompiledBinding GenerateCertCommand}"
+                        Height="{StaticResource StandardControlHeight}"
+                        IsVisible="{CompiledBinding ShowGenerateCertButton}"
+                        Width="35">
+                        <ToolTip.Tip>Generate a new certificate into a folder</ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor ShieldCheck}"
+                            Size="Medium" />
+                    </Button>
+                    <Button
+                        Command="{CompiledBinding ShowConnectCommand}"
+                        Height="{StaticResource StandardControlHeight}"
+                        IsEnabled="{CompiledBinding IsRemoteWebRunning}"
+                        Width="35">
+                        <ToolTip.Tip>Show a QR code to connect a phone or tablet (Remote Web must be running)</ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor QrCode}"
+                            Size="Medium" />
+                    </Button>
+                    <Button
+                        Command="{CompiledBinding ApplyRemoteWebCommand}"
+                        Height="{StaticResource StandardControlHeight}"
+                        Width="35">
+                        <ToolTip.Tip>Apply Remote Web settings</ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor FloppyDisk}"
+                            Size="Medium" />
+                    </Button>
+                </StackPanel>
             </Grid>
 
         </StackPanel>

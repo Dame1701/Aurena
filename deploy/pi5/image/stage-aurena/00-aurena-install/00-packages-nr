@@ -1,0 +1,7 @@
+# Packages installed with --no-install-recommends (pi-gen `*-packages-nr`).
+#
+# samba's recommends pull in the full Active Directory domain-controller stack
+# (samba-ad-dc / samba-ad-provision / samba-dsdb-modules) — dead weight for a
+# single guest file share, and it inflates the image by tens of MB. We only need
+# smbd/nmbd, which the base `samba` package provides on its own.
+samba
