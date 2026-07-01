@@ -24,14 +24,14 @@ If you can flash an SD card, you can do this.
 
 ## Step 1 — Download and check the image
 
-1. Download the latest release image — a file named like **`Aurena-Pi5-<version>.zip`** —
+1. Download the latest release image — a `.zip` with **`Aurena-Pi5`** in its name —
    and the **`SHA256SUMS.txt`** next to it, from the project's Releases page.
 2. *(Recommended)* Verify the download isn't corrupted. In a terminal, from the
    folder you downloaded them to:
 
    - **Windows (PowerShell):**
      ```powershell
-     Get-FileHash .\Aurena-Pi5-*.zip -Algorithm SHA256
+     Get-FileHash .\*Aurena-Pi5*.zip -Algorithm SHA256
      ```
      Compare the printed hash against the matching line in `SHA256SUMS.txt`.
    - **macOS / Linux:**
@@ -49,7 +49,7 @@ You do **not** need to unzip the image — Raspberry Pi Imager reads the `.zip` 
 1. Insert the SD card into your computer and open **Raspberry Pi Imager**.
 2. **Choose Device:** Raspberry Pi 5.
 3. **Choose OS:** scroll to the bottom → **Use custom** → pick the
-   `Aurena-Pi5-<version>.zip` you downloaded.
+   `Aurena-Pi5` `.zip` you downloaded.
 4. **Choose Storage:** select your SD card. **Double-check this is the card and not
    another drive — flashing erases it completely.**
 5. Click **Next**. Imager asks *"Would you like to apply OS customisation settings?"* —

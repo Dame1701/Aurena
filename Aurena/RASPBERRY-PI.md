@@ -303,14 +303,22 @@ deploy/pi5/image/build-image.sh
 `build-image.sh` publishes `Linux-Pi5-Arm64`, stages it plus the kiosk config into
 the stage, **scrubs secrets from the shipped `appsettings.json`** and sets the
 default media pool to `/srv/aurena/music`, then runs pi-gen. Output lands in
-`deploy/pi5/image/pi-gen/deploy/` as `image_<date>-Aurena-Pi5.zip`. A cold local
-build on x86 is ~70 min (it debootstraps an arm64 rootfs under emulation).
+`deploy/pi5/image/pi-gen/deploy/` as `image_<date>-Aurena-Pi5.zip`. A cold build
+on x86 is ~70 min (it debootstraps an arm64 rootfs under emulation); a native
+arm64 machine is much faster.
 
-**Or build in CI (much faster):** `.github/workflows/pi5-image.yml` runs the same
-build on a **native arm64** hosted runner (`ubuntu-24.04-arm`), ~10-15 min instead
-of ~70. It's not a per-push build — trigger it from the Actions tab
-(*workflow_dispatch*), or push a **`pi5-v*`** tag to build and attach the image to a
-GitHub Release. The `.zip` + a `SHA256SUMS.txt` are uploaded either way.
+**Publishing:** images are cut occasionally and uploaded by hand (no CI). After the
+build, generate a checksum and attach both files to a **GitHub Release**:
+
+```bash
+cd deploy/pi5/image/pi-gen/deploy
+sha256sum image_*-Aurena-Pi5.zip > SHA256SUMS.txt
+```
+
+End users then follow `FLASHING.md`. Remember most updates don't need a fresh
+image at all — the app in `/opt/aurena` is separate from user data, so an
+already-running Pi can take a new build in place (see
+[Updating without re-imaging](#updating-without-re-imaging)).
 
 Full detail (layout, config, gotchas, phase plan) is in
 [`deploy/pi5/image/README.md`](../deploy/pi5/image/README.md). The end-user
