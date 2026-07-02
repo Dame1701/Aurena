@@ -10,6 +10,7 @@ using Polycode.NostalgicPlayer.Agent.Player.Xmp;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Interfaces;
 using Polycode.NostalgicPlayer.Kit.Streams;
+using Polycode.NostalgicPlayer.Agent.Player.Ay;
 using Polycode.NostalgicPlayer.Ports.LibXmp;
 using RetroFormats.Plugin.Engine;
 
@@ -36,12 +37,16 @@ internal sealed class RetroAgentRegistry
     private static readonly HashSet<string> TfmxExtensions =
         new(new Tfmx().FileExtensions, StringComparer.OrdinalIgnoreCase);
 
+    private static readonly HashSet<string> AyExtensions =
+        new(["ay"], StringComparer.OrdinalIgnoreCase);
+
     public IReadOnlySet<string> Extensions { get; } = new HashSet<string>(
         XmpExtensions
             .Concat(ModTrackerExtensions)
             .Concat(SidExtensions)
             .Concat(HivelyExtensions)
-            .Concat(TfmxExtensions),
+            .Concat(TfmxExtensions)
+            .Concat(AyExtensions),
         StringComparer.OrdinalIgnoreCase);
 
     public IModulePlayerAgent? CreateAgent(string filePath)
@@ -84,7 +89,23 @@ internal sealed class RetroAgentRegistry
             return CreateTfmxAgent(filePath);
         }
 
+        if (AyExtensions.Contains(ext))
+        {
+            return CreateAyAgent(filePath);
+        }
+
         return null;
+    }
+
+    private static IModulePlayerAgent? CreateAyAgent(string filePath)
+    {
+        using var loader = new SimpleLoader(filePath);
+        using var stream = loader.OpenFile();
+        var moduleStream = new ModuleStream(stream, false);
+        var fileInfo = new PlayerFileInfo(filePath, moduleStream, loader);
+
+        var agent = (IModulePlayerAgent)new Ay(NostalgicPlayerBootstrap.AgentWorkerFactory).CreateInstance(Guid.Empty);
+        return agent.Identify(fileInfo) == AgentResult.Ok ? agent : null;
     }
 
     private static IModulePlayerAgent? CreateXmpAgent(string filePath)

@@ -31,6 +31,10 @@ internal static class ServiceCollectionExtensions
             s["BugListEnabled"] = e.BugListEnabled;
             s["SongLengthEnabled"] = e.SongLengthEnabled;
             s["MinSubsongDurationSeconds"] = e.MinSubsongDurationSeconds;
+            s["AyVolume"] = e.AyVolume;
+            s["BeeperVolume"] = e.BeeperVolume;
+            s["AyStereoSeparation"] = e.AyStereoSeparation;
+            s["DefaultAyLengthSeconds"] = e.DefaultAyLengthSeconds;
         });
 
         services.AddSingleton<RetroSettingsEditorViewModel>(sp =>

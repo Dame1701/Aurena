@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="xunit"/>
+        <PackageReference Include="xunit.runner.visualstudio"/>
+    </ItemGroup>
+    
+    <ItemGroup>
+       <ProjectReference Include="..\RetroFormats.Plugin\RetroFormats.Plugin.csproj" />
+       <ProjectReference Include="..\RetroFormats.Plugin\Ay\Ay.csproj" />
+    </ItemGroup>
+
+</Project>
