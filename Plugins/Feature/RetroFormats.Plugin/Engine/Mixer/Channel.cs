@@ -11,17 +11,18 @@ namespace RetroFormats.Plugin.Engine.Mixer;
 
 internal class Channel : IChannel
 {
-    protected sbyte currentNote = -1;
-    protected sbyte currentOctave = -1;
-    protected short currentSampleNumber;
-
-    protected ChannelFlag flags;
-    protected uint frequency;
-    protected SampleInfo? newSampleInfo;
-    protected uint panning;
-    protected SampleInfo sampleInfo = new();
-    protected int samplePosition;
-    protected ushort volume;
+    private short _currentSampleNumber;
+    
+    protected sbyte CurrentNote = -1;
+    protected sbyte CurrentOctave = -1;
+    
+    protected ChannelFlag Flags;
+    protected uint Frequency;
+    protected SampleInfo? NewSampleInfo;
+    protected uint Panning;
+    protected SampleInfo CurrentSampleInfo = new();
+    protected int SamplePosition;
+    protected ushort Volume;
 
     public void PlayBuffer(Array adr, uint startOffset, uint length, PlayBufferFlag flag = PlayBufferFlag.None)
     {
@@ -40,22 +41,22 @@ internal class Channel : IChannel
         ArgumentNullException.ThrowIfNull(adr);
         if (adr.GetType() != typeof(sbyte[]) && adr.GetType() != typeof(short[]) && adr.GetType() != typeof(byte[]))
         {
-            throw new ArgumentException("Type of array must be sbyte[], short[] or byte[]", nameof(adr));
+            throw new ArgumentException(@"Type of array must be sbyte[], short[] or byte[]", nameof(adr));
         }
 
         if (length == 0)
         {
-            throw new ArgumentException("Length may not be zero", nameof(length));
+            throw new ArgumentException(@"Length may not be zero", nameof(length));
         }
 
         if (startOffset >= adr.Length)
         {
-            throw new ArgumentException("startOffset is bigger than sample array", nameof(startOffset));
+            throw new ArgumentException(@"startOffset is bigger than sample array", nameof(startOffset));
         }
 
         if (startOffset + length > adr.Length)
         {
-            throw new ArgumentException("startOffset+length is bigger than sample array", nameof(length));
+            throw new ArgumentException(@"startOffset+length is bigger than sample array", nameof(length));
         }
 
         SetPlaySampleInfo(sampleNumber, adr, startOffset, length, flag);
@@ -65,11 +66,11 @@ internal class Channel : IChannel
     {
         if (length == 0)
         {
-            throw new ArgumentException("Length may not be zero", nameof(length));
+            throw new ArgumentException(@"Length may not be zero", nameof(length));
         }
 
-        SetNewSampleInfo(sampleInfo.Sample.SampleData!, startOffset, length, PlaySampleFlag.None);
-        newSampleInfo!.Flags = sampleInfo.Flags;
+        SetNewSampleInfo(CurrentSampleInfo.Sample.SampleData!, startOffset, length, PlaySampleFlag.None);
+        NewSampleInfo!.Flags = CurrentSampleInfo.Flags;
     }
 
     public void SetSample(Array adr, uint startOffset, uint length, PlaySampleFlag flag = PlaySampleFlag.None)
@@ -77,7 +78,7 @@ internal class Channel : IChannel
         ArgumentNullException.ThrowIfNull(adr);
         if (length == 0)
         {
-            throw new ArgumentException("Length may not be zero", nameof(length));
+            throw new ArgumentException(@"Length may not be zero", nameof(length));
         }
 
         SetNewSampleInfo(adr, startOffset, length, flag);
@@ -85,7 +86,7 @@ internal class Channel : IChannel
 
     public void SetLoop(uint startOffset, uint length, ChannelLoopType type = ChannelLoopType.Normal)
     {
-        var sampleInf = newSampleInfo ?? sampleInfo;
+        var sampleInf = NewSampleInfo ?? CurrentSampleInfo;
         SetLoopInfo(sampleInf, sampleInf.Sample.SampleData!, startOffset, length, type);
     }
 
@@ -94,10 +95,10 @@ internal class Channel : IChannel
         ArgumentNullException.ThrowIfNull(adr);
         if (length == 0)
         {
-            throw new ArgumentException("Length may not be zero", nameof(length));
+            throw new ArgumentException(@"Length may not be zero", nameof(length));
         }
 
-        var sampleInf = newSampleInfo ?? sampleInfo;
+        var sampleInf = NewSampleInfo ?? CurrentSampleInfo;
         SetLoopInfo(sampleInf, adr, startOffset, length, type);
     }
 
@@ -105,14 +106,14 @@ internal class Channel : IChannel
     {
         if (!relative && position < 0)
         {
-            throw new ArgumentException("Position may not be negative for absolute positions", nameof(position));
+            throw new ArgumentException(@"Position may not be negative for absolute positions", nameof(position));
         }
 
-        samplePosition = position;
-        flags |= ChannelFlag.ChangePosition;
+        SamplePosition = position;
+        Flags |= ChannelFlag.ChangePosition;
         if (relative)
         {
-            flags |= ChannelFlag.Relative;
+            Flags |= ChannelFlag.Relative;
         }
     }
 
@@ -120,39 +121,39 @@ internal class Channel : IChannel
     {
         if (vol > 256)
         {
-            throw new ArgumentException("Volume should be between 0 and 256", nameof(vol));
+            throw new ArgumentException(@"Volume should be between 0 and 256", nameof(vol));
         }
 
-        volume = vol;
-        flags |= ChannelFlag.Volume;
+        Volume = vol;
+        Flags |= ChannelFlag.Volume;
     }
 
     public void SetAmigaVolume(ushort vol)
     {
         if (vol > 64)
         {
-            throw new ArgumentException("Volume should be between 0 and 64", nameof(vol));
+            throw new ArgumentException(@"Volume should be between 0 and 64", nameof(vol));
         }
 
-        volume = (ushort)(vol * 4);
-        flags |= ChannelFlag.Volume;
+        Volume = (ushort)(vol * 4);
+        Flags |= ChannelFlag.Volume;
     }
 
     public void SetPanning(ushort pan)
     {
         if (pan > 256 && pan != (ushort)ChannelPanningType.Surround)
         {
-            throw new ArgumentException("Panning should be between 0 and 256 or 512 (Surround)", nameof(pan));
+            throw new ArgumentException(@"Panning should be between 0 and 256 or 512 (Surround)", nameof(pan));
         }
 
-        panning = pan;
-        flags |= ChannelFlag.Panning;
+        Panning = pan;
+        Flags |= ChannelFlag.Panning;
     }
 
     public void SetFrequency(uint freq)
     {
-        frequency = freq;
-        flags |= ChannelFlag.Frequency;
+        Frequency = freq;
+        Flags |= ChannelFlag.Frequency;
     }
 
     public void SetAmigaPeriod(uint period)
@@ -164,74 +165,74 @@ internal class Channel : IChannel
                 period = 113;
             }
 
-            frequency = 3546895 / period;
+            Frequency = 3546895 / period;
         }
         else
         {
-            frequency = 0;
+            Frequency = 0;
         }
 
-        flags |= ChannelFlag.Frequency;
+        Flags |= ChannelFlag.Frequency;
     }
 
     public void SetSampleNumber(short sampleNumber)
     {
-        currentSampleNumber = sampleNumber;
-        flags |= ChannelFlag.VirtualTrig;
+        _currentSampleNumber = sampleNumber;
+        Flags |= ChannelFlag.VirtualTrig;
     }
 
     public void SetNote(byte octave, byte note)
     {
-        currentOctave = (sbyte)octave;
-        currentNote = (sbyte)note;
+        CurrentOctave = (sbyte)octave;
+        CurrentNote = (sbyte)note;
     }
 
-    public bool IsActive => (flags & ChannelFlag.Active) != 0;
-    public bool IsMuted => (flags & ChannelFlag.MuteIt) != 0;
+    public bool IsActive => (Flags & ChannelFlag.Active) != 0;
+    public bool IsMuted => (Flags & ChannelFlag.MuteIt) != 0;
 
     public void Mute()
     {
-        flags |= ChannelFlag.MuteIt;
-        flags &= ~ChannelFlag.Active;
+        Flags |= ChannelFlag.MuteIt;
+        Flags &= ~ChannelFlag.Active;
     }
 
     public short GetSampleNumber()
-        => currentSampleNumber;
+        => _currentSampleNumber;
 
     public ushort GetVolume()
-        => volume;
+        => Volume;
 
     public uint GetFrequency()
-        => frequency;
+        => Frequency;
 
     public uint GetSampleLength()
-        => sampleInfo.Sample.Length;
+        => CurrentSampleInfo.Sample.Length;
 
     public int GetSamplePosition()
-        => samplePosition;
+        => SamplePosition;
 
     public IChannel.InterruptHandler? Interrupt { get; set; }
 
     private void SetPlaySampleInfo(short sampleNumber, Array sampleData, uint startOffset, uint length,
         PlaySampleFlag playFlag)
     {
-        currentSampleNumber = sampleNumber;
-        currentOctave = -1;
-        currentNote = -1;
+        _currentSampleNumber = sampleNumber;
+        CurrentOctave = -1;
+        CurrentNote = -1;
 
-        flags |= ChannelFlag.TrigIt;
-        flags &= ~ChannelFlag.MuteIt;
+        Flags |= ChannelFlag.TrigIt;
+        Flags &= ~ChannelFlag.MuteIt;
 
-        newSampleInfo = null;
-        sampleInfo.Loop = null;
+        NewSampleInfo = null;
+        CurrentSampleInfo.Loop = null;
 
-        SetSampleInfo(sampleInfo, sampleData, startOffset, length, playFlag);
+        SetSampleInfo(CurrentSampleInfo, sampleData, startOffset, length, playFlag);
     }
 
     private void SetNewSampleInfo(Array sampleData, uint startOffset, uint length, PlaySampleFlag playFlag)
     {
-        newSampleInfo = new SampleInfo();
-        SetSampleInfo(newSampleInfo, sampleData, startOffset, length, playFlag);
+        NewSampleInfo = new SampleInfo();
+        SetSampleInfo(NewSampleInfo, sampleData, startOffset, length, playFlag);
     }
 
     private static void SetSampleInfo(SampleInfo sampleInf, Array sampleData, uint startOffset, uint length,
@@ -273,18 +274,18 @@ internal class Channel : IChannel
             sampleInf.Flags |= ChannelSampleFlag.PingPong;
         }
     }
+}
 
-    protected class Sample
-    {
-        public Array? SampleData { get; set; }
-        public uint Start { get; set; }
-        public uint Length { get; set; }
-    }
+internal class Sample
+{
+    public Array? SampleData { get; set; }
+    public uint Start { get; set; }
+    public uint Length { get; set; }
+}
 
-    protected class SampleInfo
-    {
-        public ChannelSampleFlag Flags { get; set; }
-        public Sample Sample { get; } = new();
-        public Sample? Loop { get; set; }
-    }
+internal class SampleInfo
+{
+    public ChannelSampleFlag Flags { get; set; }
+    public Sample Sample { get; } = new();
+    public Sample? Loop { get; set; }
 }
