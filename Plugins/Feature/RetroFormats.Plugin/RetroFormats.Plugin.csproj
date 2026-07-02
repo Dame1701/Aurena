@@ -11,7 +11,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="RetroFormats.Plugin.Tests"/>
-        <InternalsVisibleTo Include="..\Ay.Tests"/>
+        <InternalsVisibleTo Include="Ay.Tests"/>
     </ItemGroup>
 
     <ItemGroup>

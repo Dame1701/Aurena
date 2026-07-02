@@ -58,6 +58,7 @@ public sealed class AyWorkerTests(ITestOutputHelper output)
 
         output.WriteLine($"{Fixtures.Rel(file)}: SubSongs={worker.SubSongs.Number} (loader said {expected}) " +
                          $"default={worker.SubSongs.DefaultStartSong}");
+        
         Assert.Equal(expected, worker.SubSongs.Number);
     }
 }

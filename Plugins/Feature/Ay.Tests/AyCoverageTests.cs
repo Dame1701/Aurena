@@ -4,11 +4,13 @@
 
 #if DEBUG
 using Polycode.NostalgicPlayer.Agent.Player.Ay;
+using Xunit;
 using Xunit.Abstractions;
 
-namespace RetroFormats.Plugin.Tests;
+namespace Ay.Tests;
 
-// Honest playback coverage: for a large sample per category, does the driver actually produce audio?
+// Honest playback coverage over the full local library (opt-in): for a large sample per category, does the
+// driver actually produce audio? Skips when the corpus is absent; heavy, so kept DEBUG-only.
 public sealed class AyCoverageTests(ITestOutputHelper output)
 {
     private const string CorpusRoot = "/Users/damien/Music/AY";

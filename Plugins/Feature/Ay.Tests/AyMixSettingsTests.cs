@@ -14,9 +14,9 @@ public sealed class AyMixSettingsTests(ITestOutputHelper output)
 {
     private const int SampleRate = 44100;
 
-    // Burnin'Rubber is a CPC tune (pure AY, no beeper); Arkanoid is a Spectrum beeper tune (no AY writes).
+    // Burnin'Rubber is a CPC tune (pure AY, no beeper); Athena is a Spectrum beeper tune (no AY writes).
     private const string AyTune = "CPC/Games/Burnin'Rubber.ay";
-    private const string BeeperTune = "Spectrum/Games/Arkanoid.AY";
+    private const string BeeperTune = "Spectrum/Games/Athena.AY";
 
     private static (long nonZero, int peak, long stereoDiff) Render(
         string rel, float ayVolume, float beeperVolume, float stereoSeparation)
@@ -30,7 +30,7 @@ public sealed class AyMixSettingsTests(ITestOutputHelper output)
         long nonZero = 0, stereoDiff = 0;
         var peak = 0;
 
-        for (var f = 0; f < 200; f++)
+        for (var f = 0; f < 400; f++)
         {
             var count = driver.RenderFrame(left, right);
             for (var i = 0; i < count; i++)
