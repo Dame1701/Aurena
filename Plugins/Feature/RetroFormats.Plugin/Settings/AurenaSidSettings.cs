@@ -71,7 +71,16 @@ internal sealed class AurenaSidSettings(RetroFormatsSettings settings) : ISettin
     }
 
     public int GetIntEntry(string section, string entry, int defaultValue = 0)
-        => defaultValue;
+    {
+        return (section, entry) switch
+        {
+            ("Ay", "AyVolume") => settings.AyVolume,
+            ("Ay", "BeeperVolume") => settings.BeeperVolume,
+            ("Ay", "StereoSeparation") => settings.AyStereoSeparation,
+            ("Ay", "DefaultLengthSeconds") => settings.DefaultAyLengthSeconds,
+            _ => defaultValue
+        };
+    }
 
     public long GetLongEntry(string section, string entry, long defaultValue = 0)
         => defaultValue;
@@ -110,6 +119,13 @@ internal sealed class AurenaSidSettings(RetroFormatsSettings settings) : ISettin
 
     public void SetIntEntry(string section, string entry, int value)
     {
+        switch (section, entry)
+        {
+            case ("Ay", "AyVolume"): settings.AyVolume = value; break;
+            case ("Ay", "BeeperVolume"): settings.BeeperVolume = value; break;
+            case ("Ay", "StereoSeparation"): settings.AyStereoSeparation = value; break;
+            case ("Ay", "DefaultLengthSeconds"): settings.DefaultAyLengthSeconds = value; break;
+        }
     }
 
     public void SetLongEntry(string section, string entry, long value)

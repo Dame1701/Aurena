@@ -14,17 +14,17 @@ namespace RetroFormats.Plugin.Engine.Mixer;
 internal abstract class MixerBase
 {
     protected const int MasterVolume = 256;
-    protected int mixerChannelCount;
-    protected int mixerFrequency;
-    protected int stereoSeparation = 128;
-    protected int virtualChannelCount;
-    protected VoiceInfo[] voiceInfo = null!;
+    protected int MixerChannelCount;
+    protected int MixerFrequency;
+    protected int StereoSeparation = 128;
+    protected int VirtualChannelCount;
+    protected VoiceInfo[] VoiceInfo = null!;
 
     public void Initialize(int virtualChannels, int mixerChannels)
     {
-        virtualChannelCount = virtualChannels;
-        mixerChannelCount = mixerChannels;
-        voiceInfo = new VoiceInfo[virtualChannelCount];
+        VirtualChannelCount = virtualChannels;
+        MixerChannelCount = mixerChannels;
+        VoiceInfo = new VoiceInfo[VirtualChannelCount];
         ClearVoices();
         InitMixer();
     }
@@ -32,14 +32,14 @@ internal abstract class MixerBase
     public void Cleanup()
     {
         CleanupMixer();
-        voiceInfo = null!;
+        VoiceInfo = null!;
     }
 
     public void ClearVoices()
     {
-        for (var i = 0; i < virtualChannelCount; i++)
+        for (var i = 0; i < VirtualChannelCount; i++)
         {
-            voiceInfo[i] = new VoiceInfo
+            VoiceInfo[i] = new VoiceInfo
             {
                 Enabled = true,
                 Kick = false,
@@ -50,8 +50,8 @@ internal abstract class MixerBase
                 Volume = 0,
                 Panning = (int)((i & 3) == 0 || (i & 3) == 3 ? ChannelPanningType.Left : ChannelPanningType.Right),
                 RampVolume = 0,
-                PanningVolume = new int[mixerChannelCount],
-                OldPanningVolume = new int[mixerChannelCount],
+                PanningVolume = new int[MixerChannelCount],
+                OldPanningVolume = new int[MixerChannelCount],
                 Current = 0,
                 Increment = 0
             };
@@ -60,7 +60,7 @@ internal abstract class MixerBase
 
     public void SetOutputFormat(OutputInfo outputInformation)
     {
-        mixerFrequency = outputInformation.Frequency;
+        MixerFrequency = outputInformation.Frequency;
     }
 
     public void SetStereoSeparation(int separation)
@@ -70,18 +70,18 @@ internal abstract class MixerBase
             separation = 100;
         }
 
-        stereoSeparation = separation * 128 / 100;
+        StereoSeparation = separation * 128 / 100;
     }
 
     public VoiceInfo[] GetMixerChannels()
-        => voiceInfo;
+        => VoiceInfo;
 
     public bool IsActive(int channel)
-        => voiceInfo[channel].Active;
+        => VoiceInfo[channel].Active;
 
     public void EnableChannel(int channel, bool enable)
     {
-        voiceInfo[channel].Enabled = enable;
+        VoiceInfo[channel].Enabled = enable;
     }
 
     protected abstract void InitMixer();

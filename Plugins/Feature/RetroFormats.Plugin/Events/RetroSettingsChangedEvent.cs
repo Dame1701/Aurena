@@ -20,4 +20,8 @@ internal sealed record RetroSettingsChangedEvent(
     bool StilEnabled,
     bool BugListEnabled,
     bool SongLengthEnabled,
-    int MinSubsongDurationSeconds) : AppEvent, IDomainEvent;
+    int MinSubsongDurationSeconds,
+    int AyVolume,
+    int BeeperVolume,
+    int AyStereoSeparation,
+    int DefaultAyLengthSeconds) : AppEvent, IDomainEvent;

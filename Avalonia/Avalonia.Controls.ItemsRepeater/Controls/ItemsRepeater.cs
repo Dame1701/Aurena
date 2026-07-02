@@ -523,7 +523,7 @@ public class ItemsRepeater : Panel, IChildIndexProvider
     {
         if (index >= 0 && index >= (ItemsSourceView?.Count ?? 0))
         {
-            throw new ArgumentException("Argument index is invalid.", nameof(index));
+            throw new ArgumentException(@"Argument index is invalid.", nameof(index));
         }
 
         if (_isLayoutInProgress)

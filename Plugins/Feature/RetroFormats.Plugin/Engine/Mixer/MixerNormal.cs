@@ -33,9 +33,9 @@ internal sealed class MixerNormal : MixerBase
     public override void Mixing(MixerInfo currentMixerInfo, int[][][] channelMap, int offsetInFrames, int todoInFrames,
         ReadOnlyDictionary<SpeakerFlag, int> playerSpeakerToChannelMap)
     {
-        for (var t = 0; t < virtualChannelCount; t++)
+        for (var t = 0; t < VirtualChannelCount; t++)
         {
-            var vnf = voiceInfo[t];
+            var vnf = VoiceInfo[t];
             var vsi = vnf.SampleInfo;
 
             if (vnf.Kick)
@@ -52,7 +52,7 @@ internal sealed class MixerNormal : MixerBase
 
             if (vnf.Active)
             {
-                vnf.Increment = ((long)vnf.Frequency << FracBits) / mixerFrequency;
+                vnf.Increment = ((long)vnf.Frequency << FracBits) / MixerFrequency;
 
                 if ((vsi.Flags & SampleFlag.Reverse) != 0)
                 {
@@ -85,7 +85,7 @@ internal sealed class MixerNormal : MixerBase
 
                 if (vnf.Panning != (int)ChannelPanningType.Surround)
                 {
-                    var pan = (vnf.Panning - 128) * stereoSeparation / 128 + 128;
+                    var pan = (vnf.Panning - 128) * StereoSeparation / 128 + 128;
                     vnf.PanningVolume[frontLeft] = vol * ((int)ChannelPanningType.Right - pan) >> 8;
                     vnf.PanningVolume[frontRight] = vol * pan >> 8;
                 }

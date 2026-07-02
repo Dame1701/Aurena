@@ -142,6 +142,107 @@
                 </StackPanel>
             </common:SectionPanel>
 
+            <!--  AY (.ay Spectrum / Amstrad CPC)  -->
+            <common:SectionPanel Title="AY (Spectrum / Amstrad)">
+                <StackPanel Spacing="10">
+
+                    <!--  AY volume  -->
+                    <common:SettingRow Description="AY-3-8910 chip level (100% = unity)" Title="AY volume">
+                        <Grid
+                            ColumnDefinitions="*,Auto"
+                            ColumnSpacing="8"
+                            Width="200">
+                            <Slider
+                                Grid.Column="0"
+                                LargeChange="10"
+                                Maximum="200"
+                                Minimum="0"
+                                SmallChange="5"
+                                TickFrequency="10"
+                                Value="{CompiledBinding AyVolume,
+                                                        Mode=TwoWay}" />
+                            <TextBlock
+                                FontSize="{StaticResource LabelFontSize}"
+                                Grid.Column="1"
+                                MinWidth="36"
+                                Text="{CompiledBinding AyVolume,
+                                                       StringFormat='{}{0}%'}"
+                                TextAlignment="Right"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                    </common:SettingRow>
+
+                    <!--  Beeper volume  -->
+                    <common:SettingRow
+                        Description="ZX Spectrum 1-bit beeper level — balance against the AY (the machine's fixed mix was a known flaw)"
+                        Title="Beeper volume">
+                        <Grid
+                            ColumnDefinitions="*,Auto"
+                            ColumnSpacing="8"
+                            Width="200">
+                            <Slider
+                                Grid.Column="0"
+                                LargeChange="10"
+                                Maximum="200"
+                                Minimum="0"
+                                SmallChange="5"
+                                TickFrequency="10"
+                                Value="{CompiledBinding BeeperVolume,
+                                                        Mode=TwoWay}" />
+                            <TextBlock
+                                FontSize="{StaticResource LabelFontSize}"
+                                Grid.Column="1"
+                                MinWidth="36"
+                                Text="{CompiledBinding BeeperVolume,
+                                                       StringFormat='{}{0}%'}"
+                                TextAlignment="Right"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                    </common:SettingRow>
+
+                    <!--  AY stereo separation  -->
+                    <common:SettingRow
+                        Description="Spreads the AY's three channels (0% = mono, as the real Spectrum was; CPC was stereo)"
+                        Title="Stereo separation">
+                        <Grid
+                            ColumnDefinitions="*,Auto"
+                            ColumnSpacing="8"
+                            Width="200">
+                            <Slider
+                                Grid.Column="0"
+                                LargeChange="10"
+                                Maximum="100"
+                                Minimum="0"
+                                SmallChange="5"
+                                TickFrequency="5"
+                                Value="{CompiledBinding AyStereoSeparation,
+                                                        Mode=TwoWay}" />
+                            <TextBlock
+                                FontSize="{StaticResource LabelFontSize}"
+                                Grid.Column="1"
+                                MinWidth="36"
+                                Text="{CompiledBinding AyStereoSeparation,
+                                                       StringFormat='{}{0}%'}"
+                                TextAlignment="Right"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                    </common:SettingRow>
+
+                    <!--  Default length for tunes that declare none  -->
+                    <common:SettingRow
+                        Description="Play time for tunes that declare no length (chiptunes loop forever). Applied on the next rescan."
+                        Title="Default length (seconds)">
+                        <common:NumericStepper
+                            Maximum="600"
+                            Minimum="5"
+                            Step="5"
+                            Value="{CompiledBinding DefaultAyLengthSeconds,
+                                                    Mode=TwoWay}" />
+                    </common:SettingRow>
+
+                </StackPanel>
+            </common:SectionPanel>
+
             <!--  HVSC Catalog  -->
             <common:SectionPanel Title="HVSC Catalog">
                 <StackPanel Spacing="10">
