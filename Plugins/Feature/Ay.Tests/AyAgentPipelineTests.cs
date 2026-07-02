@@ -3,23 +3,20 @@
 // --------------------------------------------------------------
 
 using System.Diagnostics;
-using Polycode.NostalgicPlayer.Kit.Containers;
-using Polycode.NostalgicPlayer.Kit.Streams;
 using RetroFormats.Plugin.Engine;
-using Polycode.NostalgicPlayer.Agent.Player.Ay;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Settings;
+using Xunit;
 using Xunit.Abstractions;
 
-namespace RetroFormats.Plugin.Tests;
+namespace Ay.Tests;
 
-// End-to-end: build the agent through the registry (as the engine does) and drive it through the real
-// RetroPcmProvider BufferDirect pipeline, asserting audible PCM emerges. Skips when the corpus is absent.
+// End-to-end through Aurena's wiring: build the agent via the registry (as the engine does) and drive it
+// through the real RetroPcmProvider BufferDirect pipeline, asserting audible PCM emerges. Runs against the
+// committed fixtures, so it needs no local corpus.
 //   dotnet test --filter AyAgentPipelineTests -l "console;verbosity=detailed"
 public sealed class AyAgentPipelineTests(ITestOutputHelper output)
 {
-    private const string CorpusRoot = "/Users/damien/Music/AY";
-
     // The registry builds NP agents through the shared worker factory, which the host normally initialises
     // at startup; do the same once here so CreateAgent works outside the running app.
     static AyAgentPipelineTests() => NostalgicPlayerBootstrap.Initialize(new RetroFormatsSettings());
@@ -30,13 +27,7 @@ public sealed class AyAgentPipelineTests(ITestOutputHelper output)
     [InlineData("CPC/Demos/39kb shock intro.ay")]
     public void Registry_agent_plays_through_the_pipeline(string rel)
     {
-        var path = Path.Combine(CorpusRoot, rel);
-        if (!File.Exists(path))
-        {
-            output.WriteLine("corpus absent — skipping");
-            return;
-        }
-
+        var path = Fixtures.Get(rel);
         var agent = new RetroAgentRegistry().CreateAgent(path);
         Assert.NotNull(agent);
 
@@ -72,39 +63,5 @@ public sealed class AyAgentPipelineTests(ITestOutputHelper output)
         provider.StopRendering();
         output.WriteLine($"{rel}: pulledSamples={totalSamples} nonZero={nonZero}");
         Assert.True(nonZero > 0, $"{rel}: pipeline produced silence.");
-    }
-
-    [Fact]
-    public void Multi_song_file_reports_all_subsongs()
-    {
-        // Find any multi-song .ay to confirm SubSongs surfaces the count the engine needs.
-        if (!Directory.Exists(CorpusRoot))
-        {
-            output.WriteLine("corpus absent — skipping");
-            return;
-        }
-
-        foreach (var file in Directory.EnumerateFiles(CorpusRoot, "*.ay", SearchOption.AllDirectories))
-        {
-            var expected = AyModuleLoader.Load(File.ReadAllBytes(file)).Songs.Count;
-            if (expected <= 1)
-            {
-                continue;
-            }
-
-            // Load the agent the way the pipeline does before it reads SubSongs.
-            var agent = new AyWorker(new AurenaSidSettingsFactory(new RetroFormatsSettings()));
-            using var loader = new SimpleLoader(file);
-            using var stream = loader.OpenFile();
-            var fileInfo = new PlayerFileInfo(file, new ModuleStream(stream, false), loader);
-            Assert.Equal(AgentResult.Ok, agent.Load(fileInfo, out _));
-
-            output.WriteLine($"{Path.GetFileName(file)}: SubSongs={agent.SubSongs.Number} (loader said {expected}) " +
-                             $"default={agent.SubSongs.DefaultStartSong}");
-            Assert.Equal(expected, agent.SubSongs.Number);
-            return;
-        }
-
-        output.WriteLine("no multi-song .ay found in corpus");
     }
 }

@@ -283,6 +283,7 @@ internal sealed class AyReplayDriver : IDisposable
         {
             if ((slice == 0 || IsHaltedInNativeCode) && _cpu.iff_1)
             {
+                RouteIm2InterruptToHandler();
                 _cpu.Interrupt(); // wakes any HALT and vectors per the tune's own IM
             }
 
@@ -292,6 +293,28 @@ internal sealed class AyReplayDriver : IDisposable
                 _cpu.Step();
             }
         }
+    }
+
+    // Some game rips install their own IM2 handler + main loop (init never returns to the scaffold, so the
+    // scaffold's CALL-interrupt never runs), and set I to a vector-table page that lived in the game's RAM
+    // but points into our ROM area — where the 0xC9 fill makes the vector read as garbage, so the periodic
+    // interrupt never reaches the music. The .ay environment is responsible for routing the interrupt to the
+    // declared handler, so when a tune is in IM2 with its vector page in ROM (I < 0x40 — no real table can
+    // live there), point (I*256 + 0xFF) at InterruptAddress. Self-running IM2 tunes (InterruptAddress == 0)
+    // and tunes with a genuine RAM table (I >= 0x40) are left untouched.
+    private void RouteIm2InterruptToHandler()
+    {
+        var intr = _song.InterruptAddress;
+        // Only when the tune runs its own loop (PC in native code, not the scaffold, whose CALL-interrupt
+        // already drives the handler — routing there too would double-invoke it).
+        if (intr == 0 || _cpu.interrupt_mode != 2 || _cpu.regs.I >= 0x40 || _cpu.regs.PC <= 0x000D)
+        {
+            return;
+        }
+
+        var ptr = (ushort)((_cpu.regs.I << 8) | 0xFF);
+        _mem[ptr] = (byte)intr;
+        _mem[(ushort)(ptr + 1)] = (byte)(intr >> 8);
     }
 
     // Replays the frame's timestamped AY writes one output sample at a time, so a DAC-style write stream is
@@ -404,14 +427,21 @@ internal sealed class AyReplayDriver : IDisposable
         return _chip;
     }
 
+    internal string? LastFault { get; private set; }
+
     private void RunGuarded(Action step)
     {
         try
         {
             step();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            if (LastFault == null)
+            {
+                LastFault = $"{ex.GetType().Name}: {ex.Message} @PC=0x{_cpu.regs.PC:X4}";
+            }
+
             Faulted = true;
         }
     }
@@ -453,6 +483,9 @@ internal sealed class AyReplayDriver : IDisposable
             _machine = ClassifyPort(addr);
         }
 
+        // Still Unknown means this OUT matched neither the CPC PPI nor the Spectrum AY decode — it isn't an
+        // AY register write (a pure beeper write lands here, already captured above), so ignore it. Throwing
+        // here would fault the whole tune on its first non-AY port write, silencing beeper-led players.
         switch (_machine)
         {
             case Machine.Spectrum:
@@ -461,17 +494,17 @@ internal sealed class AyReplayDriver : IDisposable
             case Machine.Cpc:
                 DecodeCpc(addr, value);
                 break;
-            default:
-                throw new ArgumentOutOfRangeException($"'{_machine}' is an unrecognised machine type");
         }
     }
 
-    // CPC PPI ports (0xF4/0xF6/0xF7 high byte) are checked first; everything else with A15 set and A1 clear
-    // is the Spectrum AY (partial-decoded, so not just 0xFF/0xBF).
+    // CPC is identified by its PPI *data* (0xF4xx, port A) and *function* (0xF6xx, port C) ports — every CPC
+    // AY driver uses both. The PPI *control* port (0xF7xx) is deliberately NOT a trigger: some Spectrum beeper
+    // tunes hit 0xF7FF incidentally, and misreading that as CPC suppresses their beeper. Everything else with
+    // A15 set and A1 clear is the Spectrum AY (partial-decoded, so not just 0xFF/0xBF).
     private static Machine ClassifyPort(ushort port)
     {
         var high = port & 0xFF00;
-        if (high is 0xF400 or 0xF600 or 0xF700)
+        if (high is 0xF400 or 0xF600)
         {
             return Machine.Cpc;
         }

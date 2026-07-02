@@ -15,5 +15,6 @@ internal sealed record RetroCollectionSummary(
     string? CustomName,
     string? CustomArtist,
     string? CustomYear,
+    string DirectoryPath,
     MediaPoolId? MediaPoolId,
     int TrackCount);

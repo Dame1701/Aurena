@@ -3,9 +3,10 @@
 // --------------------------------------------------------------
 
 using Polycode.NostalgicPlayer.Agent.Player.Ay;
+using Xunit;
 using Xunit.Abstractions;
 
-namespace RetroFormats.Plugin.Tests;
+namespace Ay.Tests;
 
 // Renders a few representative .ay files to .wav so the audio can actually be listened to (the one check the
 // test harness can't make). Output lands in ~/Music/Retro/ay-spike-wav/. Run:
