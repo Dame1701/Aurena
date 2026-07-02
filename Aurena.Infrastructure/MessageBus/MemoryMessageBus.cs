@@ -249,7 +249,7 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
             if (parameters.Length != 1)
             {
                 throw new ArgumentException(
-                    $"Handler '{method.Name}' must have exactly one parameter but has {parameters.Length}.",
+                    $@"Handler '{method.Name}' must have exactly one parameter but has {parameters.Length}.",
                     nameof(method));
             }
 

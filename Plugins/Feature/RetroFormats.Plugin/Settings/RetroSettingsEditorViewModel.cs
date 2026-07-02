@@ -44,6 +44,10 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         BugListEnabled = settings.BugListEnabled;
         SongLengthEnabled = settings.SongLengthEnabled;
         MinSubsongDurationSeconds = settings.MinSubsongDurationSeconds;
+        AyVolume = settings.AyVolume;
+        BeeperVolume = settings.BeeperVolume;
+        AyStereoSeparation = settings.AyStereoSeparation;
+        DefaultAyLengthSeconds = settings.DefaultAyLengthSeconds;
 
         ApplyCommand = ReactiveCommand.Create(Apply);
         BrowseHvscCommand =
@@ -156,6 +160,33 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    // AY (.ay) mix, percentages. Volumes 0-200 (100 = unity, allowing a quiet source to be boosted);
+    // separation 0-100 (0 = mono, as the real Spectrum was).
+    public int AyVolume
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public int BeeperVolume
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public int AyStereoSeparation
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    // Fallback play time (seconds) for .ay tunes with no declared length. Takes effect on the next rescan.
+    public int DefaultAyLengthSeconds
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ICommand BrowseHvscCommand { get; }
 
@@ -182,6 +213,10 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         _settings.BugListEnabled = BugListEnabled;
         _settings.SongLengthEnabled = SongLengthEnabled;
         _settings.MinSubsongDurationSeconds = MinSubsongDurationSeconds;
+        _settings.AyVolume = AyVolume;
+        _settings.BeeperVolume = BeeperVolume;
+        _settings.AyStereoSeparation = AyStereoSeparation;
+        _settings.DefaultAyLengthSeconds = DefaultAyLengthSeconds;
 
         _messageBus.Publish(new RetroSettingsChangedEvent(
             _settings.CiaModel,
@@ -197,7 +232,11 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
             _settings.StilEnabled,
             _settings.BugListEnabled,
             _settings.SongLengthEnabled,
-            MinSubsongDurationSeconds));
+            MinSubsongDurationSeconds,
+            _settings.AyVolume,
+            _settings.BeeperVolume,
+            _settings.AyStereoSeparation,
+            _settings.DefaultAyLengthSeconds));
     }
 
     private static int IndexOf(string[] values, string value)
