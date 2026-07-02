@@ -37,12 +37,21 @@
                                         Margin="0,0,10,0"
                                         Opacity="0.5"
                                         VerticalAlignment="Center" />
-                                    <TextBlock
-                                        FontWeight="SemiBold"
+                                    <StackPanel
                                         Grid.Column="1"
-                                        Text="{CompiledBinding Name}"
-                                        TextTrimming="CharacterEllipsis"
-                                        VerticalAlignment="Center" />
+                                        Spacing="2"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            FontWeight="SemiBold"
+                                            Text="{CompiledBinding Name}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Classes="muted"
+                                            FontSize="{StaticResource CaptionFontSize}"
+                                            IsVisible="{CompiledBinding HasRelativePath}"
+                                            Text="{CompiledBinding RelativePath}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
                                     <TextBlock
                                         Classes="subtle"
                                         FontSize="{StaticResource CaptionFontSize}"

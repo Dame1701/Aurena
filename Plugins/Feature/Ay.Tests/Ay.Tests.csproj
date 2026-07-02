@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <!-- RetroFormats.Plugin excludes its host-provided runtime assets (Avalonia etc.); force the
+             test to copy the full resolved closure so the plugin assembly can load standalone. -->
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+        <PackageReference Include="xunit"/>
+        <PackageReference Include="xunit.runner.visualstudio"/>
+    </ItemGroup>
+    
+    <ItemGroup>
+       <ProjectReference Include="..\RetroFormats.Plugin\RetroFormats.Plugin.csproj" />
+       <ProjectReference Include="..\RetroFormats.Plugin\Ay\Ay.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="TestData\**\*.ay;TestData\**\*.AY">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+    </ItemGroup>
+
+</Project>

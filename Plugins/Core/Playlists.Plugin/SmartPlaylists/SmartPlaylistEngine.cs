@@ -97,7 +97,7 @@ internal sealed class SmartPlaylistEngine(
         if (!result.IsValid)
         {
             throw new ArgumentException(
-                $"Invalid smart playlist definition: {string.Join("; ", result.Errors)}", nameof(definition));
+                $@"Invalid smart playlist definition: {string.Join("; ", result.Errors)}", nameof(definition));
         }
     }
 

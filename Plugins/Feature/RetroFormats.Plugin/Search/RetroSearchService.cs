@@ -124,6 +124,17 @@ internal sealed class RetroSearchService : EntitySearchService<RetroCollectionId
                 new("Name", fileName, true),
                 new("Collection", collectionName, true)
             };
+
+            // AY (and other multi-subsong formats) give each subsong its own title in Name, e.g.
+            // "Burnin' Rubber - Title"; index it so those titles are searchable. SID subsongs are
+            // untitled and fall back to the file-derived name, so only index Name when it adds a real
+            // label beyond the file name.
+            if (!string.IsNullOrWhiteSpace(track.Name)
+                && !string.Equals(track.Name, fileName, StringComparison.Ordinal))
+            {
+                trackFields.Add(new LuceneField("Name", track.Name, true));
+            }
+
             if (!string.IsNullOrEmpty(track.CustomName))
             {
                 trackFields.Add(new LuceneField("Name", track.CustomName, true));

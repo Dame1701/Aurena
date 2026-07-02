@@ -51,8 +51,8 @@ internal sealed class RetroRepository(RetroContext context)
         {
             var summaries = query
                 .Select(c => new RetroCollectionSummary(
-                    c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId,
-                    c.Tracks.Count))
+                    c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.DirectoryPath,
+                    c.MediaPoolId, c.Tracks.Count))
                 .AsAsyncEnumerable();
             await foreach (var summary in summaries.WithCancellation(ct))
             {
@@ -85,14 +85,15 @@ internal sealed class RetroRepository(RetroContext context)
                 c.CustomName,
                 c.CustomArtist,
                 c.CustomYear,
+                c.DirectoryPath,
                 c.MediaPoolId
             })
             .AsAsyncEnumerable();
         await foreach (var c in rows.WithCancellation(ct))
         {
             yield return new RetroCollectionSummary(
-                c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId,
-                filteredCounts.GetValueOrDefault(c.Id));
+                c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.DirectoryPath,
+                c.MediaPoolId, filteredCounts.GetValueOrDefault(c.Id));
         }
     }
 
@@ -119,7 +120,8 @@ internal sealed class RetroRepository(RetroContext context)
             .AsNoTracking()
             .Where(c => ids.Contains(c.Id))
             .Select(c => new RetroCollectionSummary(
-                c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId, c.Tracks.Count))
+                c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.DirectoryPath,
+                c.MediaPoolId, c.Tracks.Count))
             .ToListAsync(ct);
     }
 
