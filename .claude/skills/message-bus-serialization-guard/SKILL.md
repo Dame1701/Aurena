@@ -117,9 +117,23 @@ When writing or reviewing any of the three hatches above:
 
 ---
 
-## Why this isn't caught by the compiler
+## Enforcement (AURBUS001) and where this skill still carries the load
 
-The invariant is enforced by *convention*, not the type system: nothing stops you writing
-`_ = XxxAsync()`. `EventClassificationAssert` polices which events exist, but not whether a
-subscriber's state is only ever mutated on its serial queue. This skill is the check for that gap —
-apply it at write time, when you reach for one of the three escape hatches, not just in review.
+A Roslyn analyzer — `BusSerializationGuardAnalyzer` (**AURBUS001**, build **error**, in `Aurena.CodeGeneration`)
+— now flags the syntactic escape hatches inside a class that subscribes to `IMemoryMessageBus`:
+fire-and-forget async (`_ = XxxAsync()`, `_ = Task.Run(...)`, a bare unawaited `Task`-returning
+statement) and `async void`. It is **scoped to services**: types deriving from `ViewModelBase` or an
+Avalonia `StyledElement` are excluded, because their fire-and-forget is dispatcher-confined and is the
+UI-threading analyzer's (AURUI001) concern instead.
+
+The analyzer catches the *shape*; it can't judge **intent** — whether the escaping work actually touches
+state a handler also touches (required check #2), which is what turns a shape into a defect. So:
+
+- **On an AURBUS001 warning**, apply this skill to decide the fix: funnel through the bus (preferred),
+  add a lock, or — only when the work provably shares no state with any handler (e.g. a genuinely
+  independent one-time startup task) — justify and suppress with a comment.
+- **The analyzer does not police ViewModels.** For a VM that subscribes and does fire-and-forget onto
+  shared state, this skill is still the only check — apply it at write time.
+
+`EventClassificationAssert` remains orthogonal: it polices which events exist, not whether a
+subscriber's state is only ever mutated on its serial queue.

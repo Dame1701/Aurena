@@ -55,6 +55,9 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
         _messageBus.SubscribeAsync<RemovePlaylistEvent>(RemovePlaylistAsync);
         _messageBus.SubscribeAsync<TracksRemovedEvent>(OnTracksRemovedAsync);
         _messageBus.SubscribeAsync<PlaylistChangedExternallyEvent>(OnPlaylistChangedExternallyAsync);
+        // The one-time display-column backfill runs on this serial queue too — it writes the same rows the
+        // save/remove handlers do, so it can't be fire-and-forget (see StartAsync).
+        _messageBus.SubscribeAsync<PlaylistDisplayBackfillRequestedEvent>(_ => BackfillDisplayColumnsAsync());
     }
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
@@ -63,9 +66,11 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        // One-time fill of the denormalised display columns for rows created before they existed. Runs in
-        // the background so it never blocks host startup; ongoing adds populate the columns at write time.
-        _ = Task.Run(() => BackfillDisplayColumnsAsync(cancellationToken), CancellationToken.None);
+        // One-time fill of the denormalised display columns for rows created before they existed. Dispatched
+        // onto this subscriber's serial queue (not run inline) so host startup isn't blocked, while still
+        // serialising against the save/remove handlers that touch the same rows. Ongoing adds populate the
+        // columns at write time, so on a warm library this dispatch resolves to a no-op query.
+        _messageBus.Publish(new PlaylistDisplayBackfillRequestedEvent());
         return Task.CompletedTask;
     }
 
@@ -85,7 +90,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     // Resolves the tracks of any manual playlist whose rows lack display columns and writes those columns
     // back, so a library that pre-dates the denormalisation renders without per-load resolution. Idempotent:
     // once filled, a playlist is no longer returned by the query, so this is a no-op on subsequent starts.
-    private async Task BackfillDisplayColumnsAsync(CancellationToken cancellationToken)
+    private async Task BackfillDisplayColumnsAsync()
     {
         try
         {
@@ -99,15 +104,11 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
 
             foreach (var playlist in playlists)
             {
-                cancellationToken.ThrowIfCancellationRequested();
                 await BackfillRowsAsync(playlist);
             }
 
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>()
-                .SaveChangesAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
+                .SaveChangesAsync();
         }
         catch (Exception ex)
         {
