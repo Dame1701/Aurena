@@ -305,8 +305,11 @@ publish/subscribe backbone that lets the host and plugins stay decoupled. The fu
 The practical payoff: a stateful subscriber can do a read-modify-write **without its own lock**,
 because the bus guarantees its handlers never overlap.
 
-The default publish path, `Publish<T>`, is fire-and-forget — it enqueues to each subscriber's serial
-queue and returns without awaiting the handlers. The bus also exposes a `PublishSync<T>` that runs
+The default publish path, `Publish<T>`, is an **asynchronous dispatch** — it enqueues to each
+subscriber's serial queue and returns immediately, without awaiting the handlers. (This is *not*
+fire-and-forget in the `_ = SomethingAsync()` sense: the caller returns early, but the work is still
+tracked and serialised on the subscriber's lane — the bus awaits each handler's `Task`. See
+`docs/message-bus.md` for the dispatch-vs-fire-and-forget distinction.) The bus also exposes a `PublishSync<T>` that runs
 *synchronous* handlers inline on the calling thread (for high-frequency producers such as audio
 callbacks), while async handlers still go through their serial queues. Because inline sync handlers
 bypass the queues, `PublishSync` gives **no ordering guarantee relative to `Publish`** — it is only for

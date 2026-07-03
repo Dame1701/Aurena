@@ -62,6 +62,11 @@ internal class AudioPlayService : IAudioPlayService
         // async — they run on this subscriber's serial queue alongside MediaTrackChanged.
         _messageBus.SubscribeAsync<TransitionCompletedEvent>(OnTransitionCompleted);
         _messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
+        // Coalesce every out-of-band "recompute the next track" trigger onto this subscriber's serial
+        // queue. UpdateNextTrack() and the TrackPlayMode setter publish PreloadNextRequestedEvent
+        // instead of calling PreloadNextAsync fire-and-forget, so the preload can't run concurrently
+        // with the handlers above — which also mutate _pendingNextTrack and the engine's preroll slot.
+        _messageBus.SubscribeAsync<PreloadNextRequestedEvent>(_ => PreloadNextAsync());
     }
 
     // The playing collection's ordered tracks. PlayingTrackCollection is a TrackCollectionSnapshot whose
@@ -71,7 +76,7 @@ internal class AudioPlayService : IAudioPlayService
 
     public void UpdateNextTrack()
     {
-        _ = PreloadNextAsync();
+        _messageBus.Publish(new PreloadNextRequestedEvent());
     }
 
     public Func<ITrack?>? NextTrackProvider { get; set; }
@@ -94,7 +99,7 @@ internal class AudioPlayService : IAudioPlayService
             }
 
             field = value;
-            _ = PreloadNextAsync();
+            _messageBus.Publish(new PreloadNextRequestedEvent());
         }
     }
 
