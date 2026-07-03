@@ -38,8 +38,7 @@ internal sealed class PlayHistoryService(
 
             var context = scope.GetRequiredService<PlaylistContext>();
             var existing = await context.TrackPlayHistory
-                .FindAsync(sourceId, trackId)
-                .ConfigureAwait(false);
+                .FindAsync(sourceId, trackId);
 
             if (existing is null)
             {
@@ -59,7 +58,7 @@ internal sealed class PlayHistoryService(
                 cache[(sourceId, trackId)] = (existing.PlayCount, now);
             }
 
-            await context.SaveChangesAsync().ConfigureAwait(false);
+            await context.SaveChangesAsync();
         });
     }
 
@@ -71,7 +70,7 @@ internal sealed class PlayHistoryService(
         LoadFromDbAsync(IServiceProvider scope)
     {
         var context = scope.GetRequiredService<PlaylistContext>();
-        var rows = await context.TrackPlayHistory.AsNoTracking().ToListAsync().ConfigureAwait(false);
+        var rows = await context.TrackPlayHistory.AsNoTracking().ToListAsync();
         return new ConcurrentDictionary<(string, TrackId), (int PlayCount, DateTime LastPlayedUtc)>(
             rows.Select(r => new KeyValuePair<(string, TrackId), (int PlayCount, DateTime LastPlayedUtc)>(
                 (r.SourceId, r.TrackId), (r.PlayCount, r.LastPlayedUtc))));

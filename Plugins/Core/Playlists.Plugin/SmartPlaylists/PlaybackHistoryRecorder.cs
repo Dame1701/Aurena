@@ -55,7 +55,7 @@ internal sealed class PlaybackHistoryRecorder : IHostedService
 
         try
         {
-            await _playHistory.RecordPlayAsync(track.SourceId, track.Id).ConfigureAwait(false);
+            await _playHistory.RecordPlayAsync(track.SourceId, track.Id);
         }
         catch (Exception ex)
         {

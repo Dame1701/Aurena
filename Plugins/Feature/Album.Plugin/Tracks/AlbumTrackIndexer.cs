@@ -66,9 +66,9 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            if (await _index.CountAsync(SourceId).ConfigureAwait(false) == 0)
+            if (await _index.CountAsync(SourceId) == 0)
             {
-                await ReconcileAsync().ConfigureAwait(false);
+                await ReconcileAsync();
             }
         }
         catch (Exception ex)
@@ -81,15 +81,14 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            await _index.UpsertAsync(AlbumFacetMapper.ToFacets(album)).ConfigureAwait(false);
+            await _index.UpsertAsync(AlbumFacetMapper.ToFacets(album));
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to index album {AlbumId} for smart playlists; queuing for retry",
                 album.Id);
             await _reconciliationQueue
-                .EnqueueAsync(AlbumIndexReconciliationHandler.ReconciliationKind, album.Id.ToString(), ex.Message)
-                .ConfigureAwait(false);
+                .EnqueueAsync(AlbumIndexReconciliationHandler.ReconciliationKind, album.Id.ToString(), ex.Message);
         }
     }
 
@@ -97,7 +96,7 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            await _index.RemoveAsync(SourceId, e.TrackIds).ConfigureAwait(false);
+            await _index.RemoveAsync(SourceId, e.TrackIds);
         }
         catch (Exception ex)
         {
@@ -120,14 +119,14 @@ internal sealed class AlbumTrackIndexer : IHostedService
             var batch = new List<TrackFacets>();
             var batchAlbums = new List<Models.Album>();
 
-            await foreach (var album in repository.GetAllAlbumsWithTracksAsyncEnumerable().ConfigureAwait(false))
+            await foreach (var album in repository.GetAllAlbumsWithTracksAsyncEnumerable())
             {
                 batch.AddRange(AlbumFacetMapper.ToFacets(album));
                 batchAlbums.Add(album);
 
                 if (batch.Count >= UpsertBatchSize)
                 {
-                    await FlushBatchAsync(batch, batchAlbums).ConfigureAwait(false);
+                    await FlushBatchAsync(batch, batchAlbums);
                     batch = [];
                     batchAlbums = [];
                 }
@@ -135,7 +134,7 @@ internal sealed class AlbumTrackIndexer : IHostedService
 
             if (batch.Count > 0)
             {
-                await FlushBatchAsync(batch, batchAlbums).ConfigureAwait(false);
+                await FlushBatchAsync(batch, batchAlbums);
             }
         }
         catch (Exception ex)
@@ -148,7 +147,7 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            await _index.UpsertAsync(facets).ConfigureAwait(false);
+            await _index.UpsertAsync(facets);
         }
         catch (Exception ex)
         {
@@ -160,8 +159,7 @@ internal sealed class AlbumTrackIndexer : IHostedService
             foreach (var album in albums)
             {
                 await _reconciliationQueue
-                    .EnqueueAsync(AlbumIndexReconciliationHandler.ReconciliationKind, album.Id.ToString(), ex.Message)
-                    .ConfigureAwait(false);
+                    .EnqueueAsync(AlbumIndexReconciliationHandler.ReconciliationKind, album.Id.ToString(), ex.Message);
             }
         }
     }

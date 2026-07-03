@@ -32,7 +32,7 @@ internal sealed class SmartPlaylistEngine(
         Validate(definition);
         using var scope = scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
-        return await Filtered(context, definition).CountAsync(cancellationToken).ConfigureAwait(false);
+        return await Filtered(context, definition).CountAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<SmartTrackRow>> ExecuteAsync(
@@ -55,8 +55,7 @@ internal sealed class SmartPlaylistEngine(
                 x.AlbumName,
                 x.DurationTicks
             })
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
 
         return rows.ConvertAll(r =>
             new SmartTrackRow(r.SourceId, r.TrackId.ToString(), r.Name, r.ArtistName, r.AlbumName, r.DurationTicks));
@@ -74,8 +73,7 @@ internal sealed class SmartPlaylistEngine(
 
         return await query
             .Select(x => new SmartPreviewRow(x.Name, x.ArtistName, x.AlbumName))
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<string>> GetGenresAsync(CancellationToken cancellationToken = default)
@@ -87,8 +85,7 @@ internal sealed class SmartPlaylistEngine(
             .Select(g => g.Genre)
             .Distinct()
             .OrderBy(g => g)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
     }
 
     private void Validate(SmartPlaylistDefinition definition)

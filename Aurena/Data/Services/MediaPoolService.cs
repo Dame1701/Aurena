@@ -29,7 +29,7 @@ internal sealed class MediaPoolService(
 
     public async Task<IReadOnlyList<MediaPool>> GetAllAsync()
     {
-        var pools = await _cache.GetAsync().ConfigureAwait(false);
+        var pools = await _cache.GetAsync();
         return pools.Values.InDisplayOrder().ToList();
     }
 
@@ -58,12 +58,12 @@ internal sealed class MediaPoolService(
         {
             if (isDefault)
             {
-                await repo.SetDefaultAsync(MediaPoolId.Empty).ConfigureAwait(false);
+                await repo.SetDefaultAsync(MediaPoolId.Empty);
             }
 
             repo.Add(pool);
-        }).ConfigureAwait(false);
-        await ReloadAndAnnounceAsync().ConfigureAwait(false);
+        });
+        await ReloadAndAnnounceAsync();
         return pool;
     }
 
@@ -73,37 +73,37 @@ internal sealed class MediaPoolService(
         {
             if (pool.IsDefault)
             {
-                await repo.SetDefaultAsync(pool.Id).ConfigureAwait(false);
+                await repo.SetDefaultAsync(pool.Id);
             }
 
-            await repo.UpdateAsync(pool).ConfigureAwait(false);
-        }).ConfigureAwait(false);
-        await ReloadAndAnnounceAsync().ConfigureAwait(false);
+            await repo.UpdateAsync(pool);
+        });
+        await ReloadAndAnnounceAsync();
     }
 
     public async Task DeleteAsync(MediaPoolId id)
     {
-        await WithRepositoryAsync(repo => repo.DeleteAsync(id)).ConfigureAwait(false);
-        await ReloadAndAnnounceAsync().ConfigureAwait(false);
+        await WithRepositoryAsync(repo => repo.DeleteAsync(id));
+        await ReloadAndAnnounceAsync();
     }
 
     public async Task SetDefaultAsync(MediaPoolId id)
     {
-        await WithRepositoryAsync(repo => repo.SetDefaultAsync(id)).ConfigureAwait(false);
-        await ReloadAndAnnounceAsync().ConfigureAwait(false);
+        await WithRepositoryAsync(repo => repo.SetDefaultAsync(id));
+        await ReloadAndAnnounceAsync();
     }
 
     // Only ever called after a mutation, so this is the single place to announce the change.
     private async Task ReloadAndAnnounceAsync()
     {
-        await _cache.ReloadAsync().ConfigureAwait(false);
+        await _cache.ReloadAsync();
         messageBus.Publish(new MediaPoolsChangedEvent());
     }
 
     private static async Task<Dictionary<MediaPoolId, MediaPool>> LoadFromDbAsync(IServiceProvider scope)
     {
         var repo = scope.GetRequiredService<IMediaPoolRepository>();
-        var pools = await repo.GetAllAsync().ConfigureAwait(false);
+        var pools = await repo.GetAllAsync();
         return pools.ToDictionary(p => p.Id);
     }
 
@@ -111,8 +111,8 @@ internal sealed class MediaPoolService(
     {
         using var scope = scopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
-        await action(repo).ConfigureAwait(false);
+        await action(repo);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AurenaContext>>()
-            .SaveChangesAsync().ConfigureAwait(false);
+            .SaveChangesAsync();
     }
 }

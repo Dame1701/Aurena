@@ -45,7 +45,10 @@ public sealed class ScopedDbCache<TValue>(
             }
 
             WarnUnprimed();
-            return _cache = LoadInScopeAsync().GetAwaiter().GetResult();
+            // Run the load on the pool, off this (possibly UI-thread) caller, so the blocking wait
+            // can't deadlock against a captured synchronization context — the sync read path is thus
+            // self-contained and does not rely on ConfigureAwait(false) further down the load chain.
+            return _cache = Task.Run(LoadInScopeAsync).GetAwaiter().GetResult();
         }
         finally
         {
@@ -60,10 +63,18 @@ public sealed class ScopedDbCache<TValue>(
             return _cache;
         }
 
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync();
         try
         {
-            return _cache ??= await LoadInScopeAsync().ConfigureAwait(false);
+            // Double-checked under the gate. Kept as a separate read and write rather than a compound
+            // ??= so the volatile field never takes a read-modify-write: mutual exclusion (the gate),
+            // not volatility, is what makes this atomic. volatile is only for the lock-free reader above.
+            if (_cache is null)
+            {
+                _cache = await LoadInScopeAsync();
+            }
+
+            return _cache;
         }
         finally
         {
@@ -75,10 +86,10 @@ public sealed class ScopedDbCache<TValue>(
     // write path (e.g. a repository + unit of work) to refresh the cached view.
     public async Task ReloadAsync()
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync();
         try
         {
-            _cache = await LoadInScopeAsync().ConfigureAwait(false);
+            _cache = await LoadInScopeAsync();
         }
         finally
         {
@@ -91,12 +102,17 @@ public sealed class ScopedDbCache<TValue>(
     // a fresh scope's provider (to do its database work).
     public async Task MutateAsync(Func<TValue, IServiceProvider, Task> mutate)
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync();
         try
         {
-            var cache = _cache ??= await LoadInScopeAsync().ConfigureAwait(false);
+            if (_cache is null)
+            {
+                _cache = await LoadInScopeAsync();
+            }
+
+            var cache = _cache;
             using var scope = scopeFactory.CreateScope();
-            await mutate(cache, scope.ServiceProvider).ConfigureAwait(false);
+            await mutate(cache, scope.ServiceProvider);
         }
         finally
         {
@@ -107,7 +123,7 @@ public sealed class ScopedDbCache<TValue>(
     private async Task<TValue> LoadInScopeAsync()
     {
         using var scope = scopeFactory.CreateScope();
-        return await load(scope.ServiceProvider).ConfigureAwait(false);
+        return await load(scope.ServiceProvider);
     }
 
     // Reaching the synchronous blocking load means no startup initializer primed this cache before a
@@ -120,7 +136,7 @@ public sealed class ScopedDbCache<TValue>(
     {
         logger.LogError(
             "ScopedDbCache<{Cache}> was read synchronously before being primed — add a startup " +
-            "initializer that calls GetAsync/LoadAsync for it. Falling back to a blocking load.",
+            "initializer that calls GetAsync/LoadAsync for it. Falling back to a blocking load",
             typeof(TValue).Name);
         Debug.Assert(false,
             $"ScopedDbCache<{typeof(TValue).Name}> read before priming — add a startup initializer for it.");

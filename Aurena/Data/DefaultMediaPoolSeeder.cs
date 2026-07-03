@@ -27,13 +27,13 @@ internal sealed class DefaultMediaPoolSeeder(
             return;
         }
 
-        var pools = await mediaPoolService.GetAllAsync().ConfigureAwait(false);
+        var pools = await mediaPoolService.GetAllAsync();
         if (pools.Count > 0)
         {
             return;
         }
 
-        await mediaPoolService.AddAsync("Music", rootPath, isDefault: true).ConfigureAwait(false);
+        await mediaPoolService.AddAsync("Music", rootPath, isDefault: true);
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

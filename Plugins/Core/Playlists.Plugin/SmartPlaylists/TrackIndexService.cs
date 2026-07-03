@@ -39,13 +39,11 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
 
             var existingIndex = await context.TrackIndex
                 .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
-                .ToDictionaryAsync(x => x.TrackId, cancellationToken)
-                .ConfigureAwait(false);
+                .ToDictionaryAsync(x => x.TrackId, cancellationToken);
 
             var existingGenres = (await context.TrackGenres
                     .Where(g => g.SourceId == sourceId && trackIds.Contains(g.TrackId))
-                    .ToListAsync(cancellationToken)
-                    .ConfigureAwait(false))
+                    .ToListAsync(cancellationToken))
                 .GroupBy(g => g.TrackId)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<TrackGenreEntity>)g.ToList());
 
@@ -76,7 +74,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
             }
         }
 
-        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task RemoveAsync(
@@ -94,20 +92,17 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
         // and genre deletes would otherwise be two separate transactions — a crash between them could
         // leave orphan genre rows. Wrap both in one transaction so the removal is all-or-nothing.
         await using var transaction = await context.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .BeginTransactionAsync(cancellationToken);
 
         await context.TrackIndex
             .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteDeleteAsync(cancellationToken);
 
         await context.TrackGenres
             .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteDeleteAsync(cancellationToken);
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<int> CountAsync(string sourceId, CancellationToken cancellationToken = default)
@@ -115,8 +110,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
         using var scope = scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
         return await context.TrackIndex
-            .CountAsync(x => x.SourceId == sourceId, cancellationToken)
-            .ConfigureAwait(false);
+            .CountAsync(x => x.SourceId == sourceId, cancellationToken);
     }
 
     // Reconcile a track's genre rows to its pushed set, touching only the difference: an unchanged set
