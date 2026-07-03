@@ -4,9 +4,6 @@
          and the EfTooling copy-local flip are all inherited from Plugins/Directory.Build.{props,targets}. -->
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
         <IsAotCompatible>true</IsAotCompatible>
     </PropertyGroup>
 

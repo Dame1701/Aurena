@@ -1,4 +1,10 @@
 <Project>
+
+    <!-- Chain the repo-root defaults (net10.0 / ImplicitUsings / Nullable=enable). MSBuild only
+         auto-imports the *nearest* Directory.Build.props, so without this explicit import the plugins
+         would stop at this file and never inherit the root one. -->
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))"/>
+
     <PropertyGroup>
         <!-- Plugins omit shared/NuGet deps from their output (the host supplies them) to avoid bin bloat.
              Two switches flip this back to a full closure:

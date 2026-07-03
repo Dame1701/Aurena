@@ -5,9 +5,6 @@
          core (ZiggyZ80.cs) is a vendored MIT source file; the only external dependency is RetroSound (the
          ayumi AY chip core). -->
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
         <AssemblyName>Ay</AssemblyName>
         <RootNamespace>Polycode.NostalgicPlayer.Agent.Player.Ay</RootNamespace>
     </PropertyGroup>
