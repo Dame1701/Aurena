@@ -20,7 +20,7 @@ namespace Aurena.CodeGeneration;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UiThreadMarshallingAnalyzer : DiagnosticAnalyzer
 {
-    public const string StaticDispatcherInViewModelId = "AURUI001";
+    private const string StaticDispatcherInViewModelId = "AURUI001";
 
     private static readonly DiagnosticDescriptor StaticDispatcherRule = new(
         StaticDispatcherInViewModelId,
@@ -36,7 +36,7 @@ public sealed class UiThreadMarshallingAnalyzer : DiagnosticAnalyzer
         + "Dispatcher.UIThread. See docs/ui-threading.md.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics
-        => ImmutableArray.Create(StaticDispatcherRule);
+        => [StaticDispatcherRule];
 
     public override void Initialize(AnalysisContext context)
     {

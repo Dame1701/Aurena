@@ -4,7 +4,6 @@
 
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
-using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -30,7 +29,7 @@ namespace Aurena.CodeGeneration;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BusSerializationGuardAnalyzer : DiagnosticAnalyzer
 {
-    public const string FireAndForgetInSubscriberId = "AURBUS001";
+    private const string FireAndForgetInSubscriberId = "AURBUS001";
 
     private static readonly DiagnosticDescriptor FireAndForgetRule = new(
         FireAndForgetInSubscriberId,
@@ -48,7 +47,7 @@ public sealed class BusSerializationGuardAnalyzer : DiagnosticAnalyzer
         + "queue and defeat the guard. See docs/message-bus.md and the message-bus-serialization-guard skill.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics
-        => ImmutableArray.Create(FireAndForgetRule);
+        => [FireAndForgetRule];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -113,8 +112,7 @@ public sealed class BusSerializationGuardAnalyzer : DiagnosticAnalyzer
         symbolStart.RegisterOperationAction(op =>
         {
             var assignment = (ISimpleAssignmentOperation)op.Operation;
-            if (assignment.Target is IDiscardOperation
-                && assignment.Value is not IAwaitOperation
+            if (assignment is { Target: IDiscardOperation, Value: not IAwaitOperation }
                 && IsAwaitable(assignment.Value.Type, awaitableTypes))
             {
                 candidates.Add((assignment.Syntax.GetLocation(), "fire-and-forget async work (a discarded Task)"));
@@ -158,7 +156,7 @@ public sealed class BusSerializationGuardAnalyzer : DiagnosticAnalyzer
     }
 
     private static bool IsBusSubscribe(IMethodSymbol method, INamedTypeSymbol bus)
-        => method.Name.StartsWith("Subscribe", System.StringComparison.Ordinal)
+        => method.Name.StartsWith("Subscribe", StringComparison.Ordinal)
            && SymbolEqualityComparer.Default.Equals(method.ContainingType, bus);
 
     private static bool IsAwaitable(ITypeSymbol? type, ImmutableArray<INamedTypeSymbol?> awaitableTypes)
