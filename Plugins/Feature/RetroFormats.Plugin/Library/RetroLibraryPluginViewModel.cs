@@ -32,7 +32,6 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     private readonly RetroCollectionLoader _collectionLoader;
     private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
         _collections;
-    private readonly IDispatcher _dispatcher;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroSearchResultsViewModel _searchResults;
@@ -48,6 +47,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         IMediaPoolService mediaPoolService,
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
         _collectionLoader = collectionLoader;
@@ -56,7 +56,6 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         _settings = settings;
         _trackListViewModel = trackListViewModel;
         _searchResults = searchResults;
-        _dispatcher = dispatcher;
 
         _collections = new VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>(
             CreateCollectionViewModel, summary => summary.Id);
@@ -138,7 +137,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     private async Task RefreshHasMediaPoolAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
-        await _dispatcher.InvokeAsync(() => HasMediaPool = pools.Count > 0);
+        await RunOnUi(() => HasMediaPool = pools.Count > 0);
     }
 
     private void RequestCollections()
@@ -156,7 +155,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 
     private void OnCollectionsAdded(RetroCollectionsAddedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             // First batch resets the grid (dropping any stale tiles); later batches append in order.
             // No view models are created here — the collection materializes them lazily as the grid
@@ -186,7 +185,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         }
         catch (Exception ex)
         {
-            _dispatcher.Post(() => OperationInfo = $"Failed to open collection: {ex.Message}");
+            OnUi(() => OperationInfo = $"Failed to open collection: {ex.Message}");
         }
     }
 

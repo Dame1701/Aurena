@@ -2,13 +2,14 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using Playlists.Plugin.Data.Models;
 using ReactiveUI;
 
 namespace Playlists.Plugin.Editor;
 
-public class TrackItemViewModel : ReactiveObject
+public class TrackItemViewModel : ViewModelBase
 {
     public TrackItemViewModel(PlaylistTrack playlistTrack, Action<TrackItemViewModel> onDelete, bool isEditable = true)
     {

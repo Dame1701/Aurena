@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.UI.Extensions;
@@ -12,7 +13,7 @@ namespace Kiosk.Plugin;
 // The kiosk Wi-Fi panel: scans visible networks, connects (with an on-screen-keyboard password prompt
 // for secured ones), and manages saved networks (disconnect / forget). Lives on its own rather than
 // inside KioskControlsViewModel so the network flow stays single-responsibility.
-internal sealed class WifiSettingsViewModel : ReactiveObject
+internal sealed class WifiSettingsViewModel : ViewModelBase
 {
     private readonly IWifiService _wifiService;
     private string _connectTargetSsid = string.Empty;

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
@@ -11,7 +12,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.MediaScan;
 
-internal class MediaScanSettingsViewModel : ReactiveObject, ISettingsSection
+internal class MediaScanSettingsViewModel : ViewModelBase, ISettingsSection
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly AcoustIdSettings _settings;

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Linq;
@@ -9,7 +10,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-internal sealed class MergeAlbumViewModel : ReactiveObject
+internal sealed class MergeAlbumViewModel : ViewModelBase
 {
     private readonly HashSet<string> _sourceExistingFileNames;
 

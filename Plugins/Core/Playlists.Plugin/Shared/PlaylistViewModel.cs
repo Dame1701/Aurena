@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Reactive.Linq;
 using System.Windows.Input;
@@ -17,7 +18,7 @@ using ReactiveUI;
 
 namespace Playlists.Plugin.Shared;
 
-public class PlaylistViewModel : ReactiveObject
+public class PlaylistViewModel : ViewModelBase
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly ISmartPlaylistRefresher _refresher;

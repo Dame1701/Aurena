@@ -40,7 +40,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
     // sees the latest tab on subscribe.
     private readonly BehaviorSubject<string?> _activePluginName = new(null);
     private readonly AudioMuseClient _audioMuseClient;
-    private readonly IDispatcher _dispatcher;
 
     // Whether the editor panel is expanded, tracked off EditorPanelExpandedChangedEvent. A collapsed panel
     // shows no editor, so it counts as "this editor isn't active" for the auto-open gate below — switching
@@ -69,6 +68,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         Func<Playlist, PlaylistViewModel> playlistFactory,
         IDispatcher dispatcher,
         IScheduler uiScheduler)
+        : base(dispatcher)
     {
         _logger = logger;
         _messageBus = messageBus;
@@ -77,7 +77,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _smartEditorLauncher = smartEditorLauncher;
         _refresher = refresher;
         _playlistFactory = playlistFactory;
-        _dispatcher = dispatcher;
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         NewSmartPlaylistCommand = ReactiveCommand.CreateFromTask(NewSmartPlaylistAsync);
@@ -588,7 +587,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             try
             {
@@ -610,7 +609,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             var playlistVm = _playlistFactory(e.Playlist);
             Playlists.Add(playlistVm);
@@ -627,7 +626,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             // The selection may have moved between the guard above and this dispatch; only refresh if
             // the updated playlist is still the one on screen.
@@ -651,7 +650,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void PlaylistRemoved(PlaylistRemovedEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             var playlist = Playlists.FirstOrDefault(p => p.Playlist.Id == e.Id);
             if (playlist is null)

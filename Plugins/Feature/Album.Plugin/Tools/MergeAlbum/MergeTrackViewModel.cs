@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using Aurena.Core;
 using ReactiveUI;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-internal sealed class MergeTrackViewModel : ReactiveObject
+internal sealed class MergeTrackViewModel : ViewModelBase
 {
     public MergeTrackViewModel(string originalFilePath, bool isFromSource)
     {

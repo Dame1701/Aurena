@@ -73,6 +73,7 @@
              in the host load context, where the Remote and Jukebox plugins resolve it (Private=false). -->
         <ProjectReference Include="..\Aurena.Remote.Abstractions\Aurena.Remote.Abstractions.csproj"/>
         <ProjectReference Include="..\Aurena.UI\Aurena.UI.csproj"/>
+        <ProjectReference Include="..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
     </ItemGroup>
 
     <!-- Defensively prune `*.Tests` directories from the host Plugins output.

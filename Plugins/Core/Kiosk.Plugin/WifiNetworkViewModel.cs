@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
@@ -12,7 +13,7 @@ namespace Kiosk.Plugin;
 // One Wi-Fi network row in the kiosk Wi-Fi panel. The toggle action connects (or prompts for a
 // password) when disconnected and disconnects when this is the active network; saved networks expose a
 // Forget action. Toggle/Forget call back into WifiSettingsViewModel.
-internal sealed class WifiNetworkViewModel : ReactiveObject
+internal sealed class WifiNetworkViewModel : ViewModelBase
 {
     public WifiNetworkViewModel(
         WifiNetwork network,

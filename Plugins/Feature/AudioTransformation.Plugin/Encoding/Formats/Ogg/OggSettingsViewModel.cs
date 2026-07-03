@@ -2,11 +2,12 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Ogg;
 
-internal class OggSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
+internal class OggSettingsViewModel : ViewModelBase, IFormatSettingsViewModel
 {
     private static readonly (OggMode Mode, string Label)[] Modes =
         [(OggMode.Quality, "Quality"), (OggMode.Bitrate, "Bitrate")];

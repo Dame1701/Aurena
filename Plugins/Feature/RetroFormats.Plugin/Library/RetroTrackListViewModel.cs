@@ -25,11 +25,10 @@ using RetroFormats.Plugin.Events;
 
 namespace RetroFormats.Plugin.Library;
 
-internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsViewModel
+internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly RetroCollectionLoader _collectionLoader;
-    private readonly IDispatcher _dispatcher;
     private readonly ILogger<RetroTrackListViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly PlayingRowPresenter _playingRow;
@@ -48,6 +47,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         IServiceScopeFactory serviceScopeFactory,
         ILogger<RetroTrackListViewModel> logger,
         IDispatcher dispatcher)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
@@ -55,7 +55,6 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         _ratingService = ratingService;
         _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
-        _dispatcher = dispatcher;
         _playingRow = new PlayingRowPresenter(audioPlayService);
 
         messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
@@ -67,11 +66,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         // on the UI thread, so the dispatcher, not the bus queue, is what guards this VM's state.
         messageBus.SubscribeAsync<RetroSettingsChangedEvent>(_ => ReloadOpenCollectionForFilterAsync());
 
-        messageBus.Subscribe<TrackChangedEvent>(_ => _dispatcher.Post(() =>
+        messageBus.Subscribe<TrackChangedEvent>(_ => OnUi(() =>
             _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedItemIndex = -1)));
 
         messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ =>
-            _dispatcher.Post(() => _playingRow.RefreshGlow(Items, OpenCollectionId)));
+            OnUi(() => _playingRow.RefreshGlow(Items, OpenCollectionId)));
 
         messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
 
@@ -400,7 +399,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
                 return;
             }
 
-            _dispatcher.Post(() =>
+            OnUi(() =>
             {
                 // The user may have navigated away or entered edit mode while we loaded.
                 if (_isEditMode || _collection is not { } current || current.Id != id)
@@ -447,7 +446,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             return;
         }
 
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
             {
@@ -484,7 +483,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             return;
         }
 
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             foreach (var item in Items.OfType<RetroTrackItemViewModel>())
             {

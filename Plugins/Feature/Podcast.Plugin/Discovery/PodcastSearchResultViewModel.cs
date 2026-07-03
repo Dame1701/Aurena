@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using ReactiveUI;
 
 namespace Podcast.Plugin.Discovery;
 
-internal sealed class PodcastSearchResultViewModel : ReactiveObject
+internal sealed class PodcastSearchResultViewModel : ViewModelBase
 {
     public PodcastSearchResultViewModel(PodcastSearchResult result,
         Func<PodcastSearchResultViewModel, Task> onSubscribe)

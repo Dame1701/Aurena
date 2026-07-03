@@ -12,7 +12,6 @@ using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
-using Microsoft.Extensions.Logging;
 using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Events;
 using Playlists.Plugin.Shared;
@@ -23,8 +22,6 @@ namespace Playlists.Plugin.MainView;
 
 public class PlaylistsViewModel : MediaPluginViewModel
 {
-    private readonly IDispatcher _dispatcher;
-    private readonly ILogger<PlaylistsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Func<Playlist, PlaylistViewModel> _playlistFactory;
     private readonly PlaylistTrackListViewModel _trackListViewModel;
@@ -33,14 +30,12 @@ public class PlaylistsViewModel : MediaPluginViewModel
         IMemoryMessageBus messageBus,
         PlaylistTrackListViewModel trackListViewModel,
         Func<Playlist, PlaylistViewModel> playlistFactory,
-        IDispatcher dispatcher,
-        ILogger<PlaylistsViewModel> logger)
+        IDispatcher dispatcher)
+        : base(dispatcher)
     {
-        _logger = logger;
         _messageBus = messageBus;
         _playlistFactory = playlistFactory;
         _trackListViewModel = trackListViewModel;
-        _dispatcher = dispatcher;
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
@@ -87,24 +82,24 @@ public class PlaylistsViewModel : MediaPluginViewModel
     }
 
     private void PlaylistsAdded(PlaylistsAddedEvent e) =>
-        _dispatcher.PostGuarded(_logger, "add playlists batch", () =>
+        OnUi(() =>
             Playlists.AddRange(e.Playlists
                 .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
                 .Select(a => _playlistFactory(a))));
 
     private void PlaylistAdded(PlaylistAddedEvent e) =>
-        _dispatcher.PostGuarded(_logger, "add playlist", () =>
+        OnUi(() =>
             Playlists.Add(_playlistFactory(e.Playlist)));
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e) =>
-        _dispatcher.PostGuarded(_logger, "update playlist", () =>
+        OnUi(() =>
         {
             var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
             existingPlaylist.Playlist = e.Playlist;
         });
 
     private void PlaylistRemoved(PlaylistRemovedEvent e) =>
-        _dispatcher.PostGuarded(_logger, "remove playlist", () =>
+        OnUi(() =>
         {
             var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Id);
             Playlists.Remove(existingPlaylist);

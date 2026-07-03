@@ -14,13 +14,12 @@ namespace Podcast.Plugin.Discovery;
 ///     Holds the Podcast Index discovery results shown in the host's search-results area while the
 ///     Podcasts tab is active. The plugin view model drives the search and populates this collection.
 /// </summary>
-internal sealed class PodcastSearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
+internal sealed class PodcastSearchResultsViewModel : ViewModelBase, ISearchResultsViewModel
 {
-    private readonly IDispatcher _dispatcher;
 
     public PodcastSearchResultsViewModel(IDispatcher dispatcher)
+        : base(dispatcher)
     {
-        _dispatcher = dispatcher;
     }
 
     public ObservableCollection<PodcastSearchResultViewModel> Results { get; } = [];
@@ -33,7 +32,7 @@ internal sealed class PodcastSearchResultsViewModel : ReactiveObject, ISearchRes
 
     public void Clear()
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             Results.Clear();
             IsSearching = false;

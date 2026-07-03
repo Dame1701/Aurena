@@ -14,7 +14,7 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Common;
 
-public class VuMeterViewModel : ReactiveObject, IDisposable
+public class VuMeterViewModel : ViewModelBase
 {
     private const float DecayPerTick = 0.025f; // bar fall per 33 ms tick  (~0.75/s)
     private const float PeakFallPerTick = 0.014f; // peak fall per 33 ms tick (~0.42/s)
@@ -38,7 +38,6 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     private readonly CompositeDisposable _busSubscriptions = new();
     private readonly IDisposable _decaySubscription;
 
-    private readonly IDispatcher _dispatcher;
     private readonly DateTime[] _peakSetTimes; // when each band's peak was last raised
     private DateTime _lastSpectrumUpdate = DateTime.MinValue;
     private double _opacity = 1.0;
@@ -51,8 +50,8 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     }
 
     public VuMeterViewModel(IMemoryMessageBus messageBus, IDispatcher dispatcher, VuMeterSettings settings)
+        : base(dispatcher)
     {
-        _dispatcher = dispatcher;
         _pinkNoiseCorrection = settings.PinkNoiseCorrection;
 
         Bands = FrequencyLabels.Select(l => new VuBandViewModel(l)).ToArray();
@@ -77,10 +76,11 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
         private set => this.RaiseAndSetIfChanged(ref _opacity, value);
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
         _busSubscriptions.Dispose();
         _decaySubscription.Dispose();
+        base.Dispose();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -89,7 +89,7 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
 
     private void OnSpectrumLevelChanged(SpectrumLevelChangedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             var now = DateTime.UtcNow;
             _lastSpectrumUpdate = now;
@@ -115,13 +115,13 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
 
     private void OnMediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
             _targetOpacity = e.State == PlayerState.Playing ? 1.0 : 0.0);
     }
 
     private void OnVuMeterSettingsChanged(VuMeterSettingsChangedEvent e)
     {
-        _dispatcher.Post(() => _pinkNoiseCorrection = e.PinkNoiseCorrection);
+        OnUi(() => _pinkNoiseCorrection = e.PinkNoiseCorrection);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using Album.Plugin.Data.Models;
 using ReactiveUI;
 
@@ -26,7 +27,7 @@ internal class ReleaseCandidateItemViewModel
     public string DisplayText { get; }
 }
 
-internal class TrackReleaseChoiceViewModel : ReactiveObject
+internal class TrackReleaseChoiceViewModel : ViewModelBase
 {
     public TrackReleaseChoiceViewModel(
         string trackName,

@@ -2,12 +2,13 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using Gst;
 using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Aac;
 
-internal class AacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
+internal class AacSettingsViewModel : ViewModelBase, IFormatSettingsViewModel
 {
     private static readonly (AacRateControl Mode, string Label)[] RateControls =
         [(AacRateControl.CBR, "CBR"), (AacRateControl.VBR, "VBR")];

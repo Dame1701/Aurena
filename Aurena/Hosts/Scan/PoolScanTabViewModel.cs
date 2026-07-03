@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Collections.ObjectModel;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
@@ -43,7 +44,7 @@ internal sealed class PoolSourceCount(string label) : ReactiveObject
 }
 
 // One tab in the Scan hub: everything a single media pool turned up during the current scan.
-internal sealed class PoolScanTabViewModel : ReactiveObject
+internal sealed class PoolScanTabViewModel : ViewModelBase
 {
     public PoolScanTabViewModel(MediaPoolId poolId, string name, IEnumerable<string> sourceLabels)
     {
