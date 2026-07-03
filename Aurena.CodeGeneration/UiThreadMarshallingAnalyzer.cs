@@ -28,7 +28,9 @@ public sealed class UiThreadMarshallingAnalyzer : DiagnosticAnalyzer
         "'{0}' is a ViewModel but uses static Dispatcher.UIThread — marshal via OnUi/RunOnUi so the "
         + "injected dispatcher seam is used and tests can substitute it",
         "Threading",
-        DiagnosticSeverity.Warning,
+        // Error, not Warning: our house analyzers gate check-in — a violation must fail the build, not
+        // ride along in it. Justified exceptions use #pragma warning disable / [SuppressMessage].
+        DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         "ViewModels marshal UI writes through ViewModelBase (OnUi/RunOnUi/SubscribeOnUi), not static "
         + "Dispatcher.UIThread. See docs/ui-threading.md.");

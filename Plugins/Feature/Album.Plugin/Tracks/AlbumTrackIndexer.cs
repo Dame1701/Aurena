@@ -51,11 +51,13 @@ internal sealed class AlbumTrackIndexer : IHostedService
         _messageBus.SubscribeAsync<AlbumUpdatedEvent>(e => UpsertAsync(e.Album));
         _messageBus.SubscribeAsync<TracksRemovedEvent>(OnTracksRemovedAsync);
         _messageBus.SubscribeAsync<MediaLibraryScanCompletedEvent>(_ => ReconcileAsync());
+        _messageBus.SubscribeAsync<AlbumIndexBackfillRequestedEvent>(_ => BackfillIfEmptyAsync());
 
-        // One-time back-fill for a library that pre-dates the index (no scan has happened since the
-        // feature shipped, so none of the events above have populated it). Runs in the background so it
-        // never blocks host startup; ongoing changes stay event-driven. Skipped once the index is warm.
-        _ = Task.Run(BackfillIfEmptyAsync, CancellationToken.None);
+        // One-time back-fill for a library that pre-dates the index (no scan has happened since the feature
+        // shipped, so none of the events above have populated it). Dispatched onto this subscriber's serial
+        // queue (not run inline) so host startup isn't blocked, while still serialising against the
+        // upsert/remove/reconcile handlers that touch the same index. Skipped once the index is warm.
+        _messageBus.Publish(new AlbumIndexBackfillRequestedEvent());
         return Task.CompletedTask;
     }
 

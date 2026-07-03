@@ -9,6 +9,13 @@
         <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
     </ItemGroup>
 
+    <!-- The bus-serialization guard (AURBUS001) polices this assembly's IMemoryMessageBus subscribers
+         (AudioPlayService et al.). See docs/message-bus.md. -->
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"
+                          UndefineProperties="PublishTrimmed;RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="Aurena.Tests"/>
         <!-- Lets NSubstitute/Castle proxy internal interfaces (e.g. IPcmBridge) in tests. -->

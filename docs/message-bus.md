@@ -2,8 +2,10 @@
 
 `IMemoryMessageBus` (implemented by `MemoryMessageBus` in `Aurena.Infrastructure`) is the
 in-process publish/subscribe backbone that the host and plugins use to stay decoupled. Most of it is
-unremarkable pub/sub; this note exists for the one property that is **load-bearing and not enforced by
-the compiler**, so it is easy to break by accident.
+unremarkable pub/sub; this note exists for the one property that is **load-bearing and only partly
+enforceable by tooling**, so it is easy to break by accident. A Roslyn analyzer catches the common
+syntactic slips (see [Enforcement](#enforcement-aurbus001)); the *intent* check it can't make is what
+the rest of this note is for.
 
 ## The invariant: per-subscriber serial dispatch
 
@@ -55,6 +57,20 @@ concurrency guard"), and it is the reason those handlers are `async Task` and `a
 3. **Background, genuinely independent work is fine** *only* if it shares no state with other handlers on
    the same subscriber (e.g. a one-time startup backfill kicked off with `Task.Run` that touches a
    different table). When in doubt, keep it inline.
+
+## Enforcement (AURBUS001)
+
+`BusSerializationGuardAnalyzer` (`AURBUS001`, build **error**, in `Aurena.CodeGeneration`) flags the syntactic
+escape hatches — `_ = XxxAsync()`, `_ = Task.Run(...)`, a bare unawaited `Task`-returning statement, and
+`async void` — **inside any class that subscribes to `IMemoryMessageBus`**. It is scoped to *services*:
+ViewModels and Avalonia controls are excluded (their fire-and-forget is the UI-threading analyzer's
+concern, AURUI001).
+
+The analyzer sees the *shape*, not the *intent* — it cannot tell whether the offloaded work shares state
+with a handler (rule 2) or is genuinely independent (rule 3). So an AURBUS001 warning is a prompt to make
+that call, not an automatic bug. When the work provably shares no state (a one-time startup backfill on a
+different table is the usual case), suppress it with a justifying comment; otherwise funnel it through the
+bus or run it inline. The `message-bus-serialization-guard` skill walks the decision.
 
 ## `PublishSync` caveat
 

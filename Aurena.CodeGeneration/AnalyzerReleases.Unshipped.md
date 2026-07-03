@@ -5,4 +5,5 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
-AURUI001 | Threading | Warning | ViewModel uses static Dispatcher.UIThread; marshal via ViewModelBase (docs/ui-threading.md)
+AURUI001 | Threading | Error | ViewModel uses static Dispatcher.UIThread; marshal via ViewModelBase (docs/ui-threading.md)
+AURBUS001 | Concurrency | Error | Fire-and-forget work in an IMemoryMessageBus subscriber escapes its serial queue (docs/message-bus.md)
