@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Aurena.UI.Extensions;
@@ -13,7 +14,7 @@ namespace Playlists.Plugin.SmartPlaylists;
 // operators and which value editor shows are driven entirely by the chosen property's descriptor, so the
 // row can only express valid combinations — the user picks from dropdowns rather than typing free-form
 // queries.
-internal sealed class RuleRowViewModel : ReactiveObject
+internal sealed class RuleRowViewModel : ViewModelBase
 {
     private readonly ITrackPropertyCatalog _catalog;
     private FilterOption _selectedFilter = null!;

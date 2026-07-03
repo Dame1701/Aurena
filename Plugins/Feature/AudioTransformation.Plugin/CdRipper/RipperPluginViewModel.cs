@@ -35,7 +35,6 @@ internal enum RipperState
 internal class RipperPluginViewModel : MediaPluginViewModel
 {
     private readonly IDiscService _discService;
-    private readonly IDispatcher _dispatcher;
     private readonly IEncodingProfileService _encodingProfileService;
     private readonly IReadOnlyList<IEncodingFormatDescriptor> _formatDescriptors;
     private readonly ObservableAsPropertyHelper<bool> _isDiscReady;
@@ -64,6 +63,7 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         CdRipperSettings settings,
         IEnumerable<IEncodingFormatDescriptor> formatDescriptors,
         IDispatcher dispatcher)
+        : base(dispatcher)
     {
         _discService = discService;
         _messageBus = messageBus;
@@ -71,7 +71,6 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         _mediaPoolService = mediaPoolService;
         _settings = settings;
         _formatDescriptors = formatDescriptors.ToList();
-        _dispatcher = dispatcher;
 
         AvailableProfiles = [];
         AvailablePools = [];
@@ -264,7 +263,7 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         var profiles = await encodingProfileService.GetAllAsync();
         var currentId = SelectedProfile?.Id;
 
-        await _dispatcher.InvokeAsync(() =>
+        await RunOnUi(() =>
         {
             AvailableProfiles.ReplaceWith(profiles);
 
@@ -279,7 +278,7 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         var pools = await mediaPoolService.GetAllAsync();
         var currentId = SelectedPool?.Id;
 
-        await _dispatcher.InvokeAsync(() =>
+        await RunOnUi(() =>
         {
             AvailablePools.ReplaceWith(pools);
 
@@ -394,14 +393,14 @@ internal class RipperPluginViewModel : MediaPluginViewModel
             StatusMessage = $"Ripping track {trackVm.Number}: {trackVm.Title}…";
 
             var reporter = new Progress<double>(pct =>
-                _dispatcher.Post(() => trackVm.Progress = pct * 100));
+                OnUi(() => trackVm.Progress = pct * 100));
 
             try
             {
                 await _discService.RipTrackAsync(
                     trackVm.Track, _settings.Device, outputPath, SelectedProfile, reporter, _ripCts.Token);
 
-                await _dispatcher.InvokeAsync(() =>
+                await RunOnUi(() =>
                 {
                     trackVm.IsRipping = false;
                     trackVm.IsComplete = true;
@@ -413,13 +412,13 @@ internal class RipperPluginViewModel : MediaPluginViewModel
             }
             catch (OperationCanceledException)
             {
-                await _dispatcher.InvokeAsync(() => trackVm.IsRipping = false);
+                await RunOnUi(() => trackVm.IsRipping = false);
                 cancelled = true;
                 break;
             }
             catch (Exception ex)
             {
-                await _dispatcher.InvokeAsync(() =>
+                await RunOnUi(() =>
                 {
                     trackVm.IsRipping = false;
                     trackVm.HasError = true;

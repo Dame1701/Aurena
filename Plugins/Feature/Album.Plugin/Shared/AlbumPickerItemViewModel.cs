@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using ReactiveUI;
 
 namespace Album.Plugin.Shared;
 
-internal sealed class AlbumPickerItemViewModel : ReactiveObject
+internal sealed class AlbumPickerItemViewModel : ViewModelBase
 {
     private readonly AlbumPickerViewModel _owner;
 

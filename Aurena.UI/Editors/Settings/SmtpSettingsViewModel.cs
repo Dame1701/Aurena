@@ -13,7 +13,7 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
-internal class SmtpSettingsViewModel : ReactiveObject
+internal class SmtpSettingsViewModel : ViewModelBase
 {
     private readonly IEmailService _emailService;
     private readonly IMemoryMessageBus _messageBus;

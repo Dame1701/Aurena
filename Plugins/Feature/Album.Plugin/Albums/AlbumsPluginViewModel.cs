@@ -38,7 +38,6 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     private readonly VirtualizingItemsSource<Models.Album, AlbumGridItemViewModel, AlbumId> _albums;
     private readonly IArtworkService _artworkService;
-    private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -62,10 +61,10 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         IConfiguration configuration,
         IEnumerable<ILibraryScanAction> libraryScanActions,
         SearchResultsViewModel searchResultsViewModel)
+        : base(dispatcher)
     {
         _searchResultsViewModel = searchResultsViewModel;
         _logger = logger;
-        _dispatcher = dispatcher;
         _messageBus = messageBus;
         _artworkService = artworkService;
         _mediaPoolService = mediaPoolService;
@@ -246,7 +245,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     private async Task RefreshHasMediaPoolAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
-        await _dispatcher.InvokeAsync(() => HasMediaPool = pools.Count > 0);
+        await RunOnUi(() => HasMediaPool = pools.Count > 0);
     }
 
     public override void PerformSearch(string searchterms)
@@ -262,7 +261,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumsAdded(AlbumsAddedEvent e)
     {
-        _dispatcher.PostGuarded(_logger, "add albums batch", () =>
+        OnUi(() =>
         {
             // A fresh full load starts here (ResetTo drops any partial state from an overlapping
             // earlier load); subsequent streamed batches append in order. No VMs are created here —
@@ -285,7 +284,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumAdded(AlbumAddedEvent e)
     {
-        _dispatcher.PostGuarded(_logger, "add album", () =>
+        OnUi(() =>
         {
             _albums.Upsert(e.Album);
             _sortTrigger.OnNext(Unit.Default);
@@ -294,7 +293,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumUpdated(AlbumUpdatedEvent e)
     {
-        _dispatcher.PostGuarded(_logger, "update album", () =>
+        OnUi(() =>
         {
             // Upsert updates the model and any cached VM in place (VM.Album setter raises the bound
             // property changes); a brand-new album is appended and needs a re-sort.
@@ -317,12 +316,12 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumRemoved(AlbumRemovedEvent e)
     {
-        _dispatcher.PostGuarded(_logger, "remove album", () => _albums.Remove(e.Id));
+        OnUi(() => _albums.Remove(e.Id));
     }
 
     private void OnAlbumDeleteFailed(AlbumDeleteFailedEvent e)
     {
-        _dispatcher.Post(() => ShowErrorInteraction.Handle(e.Message).Subscribe());
+        OnUi(() => ShowErrorInteraction.Handle(e.Message).Subscribe());
     }
 
     protected override void OnSortDirectionChanged()
@@ -406,7 +405,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     private async Task RunArtworkScanAsync()
     {
         _artworkCts = new CancellationTokenSource();
-        await _dispatcher.InvokeAsync(() => IsArtworkScanning = true);
+        await RunOnUi(() => IsArtworkScanning = true);
 
         // Report artwork progress to the scan hub, which owns the progress UI for the finalising phase
         // regardless of which tab is open.
@@ -427,7 +426,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         }
         finally
         {
-            await _dispatcher.InvokeAsync(() => IsArtworkScanning = false);
+            await RunOnUi(() => IsArtworkScanning = false);
             _artworkCts = null;
 
             // Close out the hub's finalising phase whatever the outcome (success, cancel, error).

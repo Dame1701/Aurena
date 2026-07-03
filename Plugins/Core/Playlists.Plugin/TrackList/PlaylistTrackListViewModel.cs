@@ -21,9 +21,8 @@ using ReactiveUI;
 
 namespace Playlists.Plugin.TrackList;
 
-public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewModel
+public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
 {
-    private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
     private readonly PlayingRowPresenter _playingRow;
     private string _editingPlaylistName = string.Empty;
@@ -37,9 +36,9 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
-        _dispatcher = dispatcher;
         _playingRow = new PlayingRowPresenter(audioPlayService);
 
         // Navigation comes through ShowCollection (called directly by the host); live edits to the
@@ -48,7 +47,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
         _messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ =>
-            _dispatcher.Post(() => _playingRow.RefreshGlow(Items, OpenCollectionId)));
+            OnUi(() => _playingRow.RefreshGlow(Items, OpenCollectionId)));
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToPlaylists);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
@@ -163,7 +162,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             : -1;
 
         _selectedTrackIndex = int.MinValue;
-        _dispatcher.Post(
+        OnUi(
             () =>
             {
                 SelectedTrackIndex = targetIndex;
@@ -258,7 +257,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
 
         var playlist = e.Playlist;
 
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
@@ -277,7 +276,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
     {
         // Delivered off the UI thread; the presenter reads Items, so marshal it onto the dispatcher. A
         // skip clears the selection — the breathing glow, not the selection, marks the playing row.
-        _dispatcher.Post(() => _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedTrackIndex = -1));
+        OnUi(() => _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedTrackIndex = -1));
     }
 
     private void BeginRenamePlaylist()

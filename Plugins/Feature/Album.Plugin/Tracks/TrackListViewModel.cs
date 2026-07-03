@@ -25,11 +25,10 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
 
-internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAlbumEditorHost
+internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlbumEditorHost
 {
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
-    private readonly IDispatcher _dispatcher;
     private readonly ILogger<TrackListViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -57,12 +56,12 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
         AlbumTrackStore trackStore,
         Func<IAlbumEditorHost, AlbumMetadataEditorViewModel> editorFactory,
         ILogger<TrackListViewModel> logger)
+        : base(dispatcher)
     {
         _contextActions = contextActions.ToList();
         _ratingService = ratingService;
         _logger = logger;
         _albumViewModelFactory = albumViewModelFactory;
-        _dispatcher = dispatcher;
         _messageBus = messageBus;
         _mediaPoolService = mediaPoolService;
         _sidecarService = sidecarService;
@@ -304,7 +303,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             return;
         }
 
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             foreach (var vm in Tracks)
             {
@@ -370,7 +369,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     {
         var hydrated = await _trackStore.GetHydratedItemAsync(album.CollectionId) as Models.Album;
 
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             if (SelectedTrackCollection?.CollectionId != album.CollectionId)
             {
@@ -408,7 +407,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             : -1;
 
         _selectedTrackIndex = int.MinValue;
-        _dispatcher.Post(
+        OnUi(
             () =>
             {
                 SelectedTrackIndex = trackIndex;
@@ -437,7 +436,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
 
         // The bus delivers on a background thread; all access to the UI-bound Tracks collection must
         // run on the dispatcher, or it races the load lambda enumerating Tracks in RebuildItems.
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             if (album.CollectionId != SelectedTrackCollection?.CollectionId)
             {
@@ -461,7 +460,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             // Clear the selection and bring the playing row (marked by the glow) into view, after the
             // ListBox has processed the new items.
             _selectedTrackIndex = int.MinValue;
-            _dispatcher.Post(
+            OnUi(
                 () =>
                 {
                     SelectedTrackIndex = -1;
@@ -485,7 +484,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             return;
         }
 
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             // Update metadata fields in-place so SelectedTrackCollection retains its
             // resolved absolute file paths. DB-fetched albums carry relative paths and
@@ -521,11 +520,11 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     {
         // Delivered off the UI thread; the presenter reads Items, so marshal it onto the dispatcher to
         // avoid racing a concurrent rebuild. A skip clears the selection — the glow marks the playing row.
-        _dispatcher.Post(() => _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedTrackIndex = -1));
+        OnUi(() => _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedTrackIndex = -1));
     }
 
     private void OnPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
-        _dispatcher.Post(() => _playingRow.RefreshGlow(Items, OpenCollectionId));
+        OnUi(() => _playingRow.RefreshGlow(Items, OpenCollectionId));
     }
 }

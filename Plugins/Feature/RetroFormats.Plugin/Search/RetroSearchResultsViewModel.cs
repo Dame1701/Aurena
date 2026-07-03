@@ -20,10 +20,9 @@ namespace RetroFormats.Plugin.Search;
 // The host renders this in its search-results area while the Retro tab is active. Subscribes to the
 // two retro results events, exposes collection + subsong result lists, and opens the chosen result via
 // the shared on-demand hydrate path (subsong results open focused on that subsong).
-internal sealed class RetroSearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
+internal sealed class RetroSearchResultsViewModel : ViewModelBase, ISearchResultsViewModel
 {
     private readonly RetroCollectionLoader _collectionLoader;
-    private readonly IDispatcher _dispatcher;
     private readonly ILogger<RetroSearchResultsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
 
@@ -32,10 +31,10 @@ internal sealed class RetroSearchResultsViewModel : ReactiveObject, ISearchResul
         RetroCollectionLoader collectionLoader,
         IDispatcher dispatcher,
         ILogger<RetroSearchResultsViewModel> logger)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
         _collectionLoader = collectionLoader;
-        _dispatcher = dispatcher;
         _logger = logger;
 
         CollectionResults.CollectionChanged += (_, _) =>
@@ -62,7 +61,7 @@ internal sealed class RetroSearchResultsViewModel : ReactiveObject, ISearchResul
 
     public void Clear()
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             CollectionResults.Clear();
             TrackResults.Clear();
@@ -71,7 +70,7 @@ internal sealed class RetroSearchResultsViewModel : ReactiveObject, ISearchResul
 
     private void OnCollectionResults(RetroCollectionSearchResultsEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             CollectionResults.Clear();
             CollectionResults.AddRange(e.Collections.Select(summary =>
@@ -85,7 +84,7 @@ internal sealed class RetroSearchResultsViewModel : ReactiveObject, ISearchResul
 
     private void OnTrackResults(RetroTrackSearchResultsEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             TrackResults.Clear();
             TrackResults.AddRange(e.Results.Select(result =>

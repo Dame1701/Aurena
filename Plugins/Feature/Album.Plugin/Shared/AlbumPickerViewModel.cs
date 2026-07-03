@@ -17,7 +17,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Shared;
 
-internal sealed class AlbumPickerViewModel : ReactiveObject
+internal sealed class AlbumPickerViewModel : ViewModelBase
 {
     private readonly bool _allowMultiSelect;
     private readonly IAlbumArtworkCacheService _artworkCache;

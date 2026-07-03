@@ -19,9 +19,8 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena;
 
-public class MediaPluginsHostViewModel : ReactiveObject
+public class MediaPluginsHostViewModel : ViewModelBase
 {
-    private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
 
     private readonly ObservableAsPropertyHelper<bool> _showMediaPanels;
@@ -41,9 +40,9 @@ public class MediaPluginsHostViewModel : ReactiveObject
         IEnumerable<MediaPluginViewModel> mediaPlugins,
         IEnumerable<ITrackStore> trackStores,
         IDispatcher dispatcher)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
-        _dispatcher = dispatcher;
         _trackStores = trackStores.ToList();
 
         ClearSearchCommand = ReactiveCommand.Create(() => SearchText = string.Empty);
@@ -167,7 +166,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
             return;
         }
 
-        _dispatcher.Post(() => OpenCollectionInDetail(plugin, e.Collection, e.FocusTrackId));
+        OnUi(() => OpenCollectionInDetail(plugin, e.Collection, e.FocusTrackId));
     }
 
     // Shared navigation core. Must run on the UI thread (it mutates the detail's bound collections).
@@ -213,7 +212,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
         // browse/play uses, then open that.
         var collection = await ResolveNativeCollectionAsync(e.Collection);
 
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             if (!string.IsNullOrEmpty(SearchText))
             {
@@ -255,7 +254,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
                 // emitted the collection-changed broadcast, so re-publishing it here would double it.
                 var plugin = SelectedMediaPlugin;
                 var collection = args.Collection;
-                _dispatcher.Post(() =>
+                OnUi(() =>
                 {
                     plugin.DetailsViewModel?.ShowCollection(collection, null);
                     SelectedMediaBrowserView = MediaBrowserViewType.Tracks;

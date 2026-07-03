@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
@@ -10,7 +11,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Metadata;
 
-internal class AlbumSidecarEditorViewModel : ReactiveObject
+internal class AlbumSidecarEditorViewModel : ViewModelBase
 {
     private const string ReleaseNameField = "ReleaseName";
     private const string ArtistField = "Artist";

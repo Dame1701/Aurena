@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Collections.Concurrent;
 using System.Windows.Input;
 using Album.Plugin.MediaScan;
@@ -17,9 +18,8 @@ namespace Album.Plugin.Tracks;
 // album's tracks, and writes the resolved outcome back through the shared TrackEditSession. Touches the
 // rest of the editor only through that session (whose IsLocked it raises while a scan runs, so every
 // mutating edit command is disabled) and the host's track list.
-internal sealed class TrackFingerprintViewModel : ReactiveObject
+internal sealed class TrackFingerprintViewModel : ViewModelBase
 {
-    private readonly IDispatcher _dispatcher;
     private readonly TrackEditSession _editSession;
     private readonly ITrackFingerprintCoordinator _fingerprintCoordinator;
     private readonly IAlbumEditorHost _host;
@@ -34,10 +34,10 @@ internal sealed class TrackFingerprintViewModel : ReactiveObject
         IMediaPoolService mediaPoolService,
         ITrackFingerprintCoordinator fingerprintCoordinator,
         ITrackIdentificationService trackIdentificationService)
+        : base(dispatcher)
     {
         _host = host;
         _editSession = editSession;
-        _dispatcher = dispatcher;
         _mediaPoolService = mediaPoolService;
         _fingerprintCoordinator = fingerprintCoordinator;
         _trackIdentificationService = trackIdentificationService;
@@ -191,7 +191,7 @@ internal sealed class TrackFingerprintViewModel : ReactiveObject
             result =>
             {
                 results[result.FilePath] = result;
-                _dispatcher.Post(() =>
+                OnUi(() =>
                 {
                     if (!pathToVm.TryGetValue(result.FilePath, out var vm))
                     {

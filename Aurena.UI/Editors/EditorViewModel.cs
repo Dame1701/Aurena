@@ -5,15 +5,18 @@
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Aurena.Core.MessageBus;
 using Aurena.UI.Icons;
+using Avalonia.Threading;
 using ReactiveUI;
 using Serilog;
 
 namespace Aurena.UI.Editors;
 
-public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
+public abstract class EditorViewModel : ViewModelBase
 {
-    protected EditorViewModel()
+    protected EditorViewModel(IDispatcher? dispatcher = null, IMemoryMessageBus? messageBus = null)
+        : base(dispatcher, messageBus)
     {
         this.WhenActivated(disposables =>
         {
@@ -45,8 +48,6 @@ public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
     }
 
     public ICommand? SelectCommand { get; set; }
-
-    public ViewModelActivator Activator { get; } = new();
 
     /// <summary>
     ///     Override to perform async initialisation when the editor is first activated.

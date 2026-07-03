@@ -25,7 +25,6 @@ namespace Aurena.Hosts.Scan;
 internal sealed class ScanHubViewModel : MediaPluginViewModel
 {
     private readonly MediaScanCoordinator _coordinator;
-    private readonly IDispatcher _dispatcher;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
 
@@ -41,11 +40,11 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         IMemoryMessageBus messageBus,
         IConfiguration configuration,
         IDispatcher dispatcher)
+        : base(dispatcher)
     {
         _coordinator = coordinator;
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
-        _dispatcher = dispatcher;
         _sources = OrderByTabOrder(consumers.ToList(), configuration["Shell:PluginTabOrder"])
             .Select(c => (c.Id, c.Label))
             .ToList();
@@ -63,13 +62,13 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
         _messageBus.Subscribe<MediaScanStartedEvent>(OnScanStarted);
-        _messageBus.Subscribe<MediaScanProgressEvent>(_ => _dispatcher.Post(() => Processed++));
+        _messageBus.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
         _messageBus.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
         _messageBus.Subscribe<MediaScanPostProcessProgressEvent>(OnPostProcess);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
 
         // The library empty-state "scan now" prompts navigate here and ask for an immediate scan.
-        _messageBus.Subscribe<StartMediaScanRequestedEvent>(_ => _dispatcher.Post(StartScanIfIdle));
+        _messageBus.Subscribe<StartMediaScanRequestedEvent>(_ => OnUi(StartScanIfIdle));
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.MagnifyingGlass;
@@ -201,7 +200,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     private async Task LoadPoolsAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
-        await _dispatcher.InvokeAsync(() =>
+        await RunOnUi(() =>
         {
             SyncPoolTabs(pools.Select(p => (p.Id, p.Name)).ToList());
             HasMediaPool = pools.Count > 0;
@@ -271,7 +270,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     private void OnScanStarted(MediaScanStartedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             Total = e.Total;
             Processed = 0;
@@ -280,7 +279,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     private void OnItemFound(MediaScanItemFoundEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             var tab = Pools.FirstOrDefault(p => p.PoolId == e.PoolId);
             if (tab is null)
@@ -295,7 +294,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     private void OnPostProcess(MediaScanPostProcessProgressEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             if (e.Complete)
             {

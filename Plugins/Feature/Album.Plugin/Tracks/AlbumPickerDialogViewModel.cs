@@ -2,13 +2,14 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using Album.Plugin.Data.Models;
 using ReactiveUI;
 
 namespace Album.Plugin.Tracks;
 
-internal class AlbumPickerDialogViewModel : ReactiveObject
+internal class AlbumPickerDialogViewModel : ViewModelBase
 {
     private ReleaseCandidateItemViewModel? _selectedRelease;
 

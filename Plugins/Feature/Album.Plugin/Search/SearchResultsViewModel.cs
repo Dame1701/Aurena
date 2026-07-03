@@ -19,9 +19,8 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;
 
-internal class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
+internal class SearchResultsViewModel : ViewModelBase, ISearchResultsViewModel
 {
-    private readonly IDispatcher _dispatcher;
     private readonly ILogger<SearchResultsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private Dictionary<AlbumId, Models.Album> _albumMap = new();
@@ -31,9 +30,9 @@ internal class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
         IAlbumArtworkCacheService artworkCache,
         IDispatcher dispatcher,
         ILogger<SearchResultsViewModel> logger)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
-        _dispatcher = dispatcher;
         _logger = logger;
 
         AlbumPicker = new AlbumPickerViewModel(artworkCache);
@@ -77,7 +76,7 @@ internal class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     public void Clear()
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             AlbumPicker.ClearResults();
             TrackResults.Clear();
@@ -87,7 +86,7 @@ internal class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     private void OnAlbumSearchResults(AlbumSearchResultsEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             try
             {
@@ -103,7 +102,7 @@ internal class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     private void OnTrackSearchResults(TrackSearchResultsEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             try
             {
@@ -119,7 +118,7 @@ internal class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     private void OnAlbumDeleted(DeleteAlbumRequestEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             _albumMap.Remove(e.Id);
             AlbumPicker.RemoveResult(e.Id);
@@ -134,7 +133,7 @@ internal class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     private void OnAlbumUpdated(AlbumUpdatedEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             if (!_albumMap.ContainsKey(e.Album.Id))
             {
