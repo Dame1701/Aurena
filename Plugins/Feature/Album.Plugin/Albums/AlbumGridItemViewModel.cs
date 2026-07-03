@@ -16,7 +16,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
 
-internal class AlbumGridItemViewModel : ReactiveObject
+internal class AlbumGridItemViewModel : ViewModelBase
 {
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IReadOnlyList<IAlbumContextAction> _contextActions;

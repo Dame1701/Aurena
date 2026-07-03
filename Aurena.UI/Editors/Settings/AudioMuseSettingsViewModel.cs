@@ -15,9 +15,8 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
-internal class AudioMuseSettingsViewModel : ReactiveObject
+internal class AudioMuseSettingsViewModel : ViewModelBase
 {
-    private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
     private readonly HttpClient _verifyHttp = new()
     {
@@ -36,9 +35,9 @@ internal class AudioMuseSettingsViewModel : ReactiveObject
     }
 
     public AudioMuseSettingsViewModel(IMemoryMessageBus messageBus, AudioMuseSettings settings, IDispatcher dispatcher)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
-        _dispatcher = dispatcher;
         _audioMuseUrl = settings.Url;
         _audioMuseApiToken = settings.ApiToken;
         _audioMuseAiProvider = settings.AiProvider;
@@ -127,7 +126,7 @@ internal class AudioMuseSettingsViewModel : ReactiveObject
 
     private async Task VerifyAudioMuseAsync()
     {
-        await _dispatcher.InvokeAsync(() => VerificationChecks.Clear());
+        await RunOnUi(() => VerificationChecks.Clear());
         IsVerifying = true;
 
         try
@@ -192,6 +191,6 @@ internal class AudioMuseSettingsViewModel : ReactiveObject
 
     private void AddCheck(string label, bool passed, string detail)
     {
-        _dispatcher.InvokeAsync(() => VerificationChecks.Add(new VerificationCheck(label, passed, detail)));
+        RunOnUi(() => VerificationChecks.Add(new VerificationCheck(label, passed, detail)));
     }
 }

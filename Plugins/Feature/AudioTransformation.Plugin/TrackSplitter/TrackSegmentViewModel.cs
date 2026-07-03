@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using ReactiveUI;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
-internal class TrackSegmentViewModel : ReactiveObject
+internal class TrackSegmentViewModel : ViewModelBase
 {
     public int TrackNumber { get; init; }
     public TimeSpan Start { get; init; }

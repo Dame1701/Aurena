@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using Album.Plugin.MediaScan;
 using Aurena.Core.Models;
@@ -15,7 +16,7 @@ namespace Album.Plugin.Tracks;
 // the shared Conflict gate, and the saved-state load shared with edit-mode entry. Shares the editor's
 // host and edit session; the editor delegates into it one-directionally (LoadSavedStateAsync on entry).
 // The view binds to it through Editor.Persistence.
-internal sealed class AlbumPersistenceViewModel : ReactiveObject
+internal sealed class AlbumPersistenceViewModel : ViewModelBase
 {
     private readonly TrackEditSession _editSession;
     private readonly IAlbumEditorHost _host;

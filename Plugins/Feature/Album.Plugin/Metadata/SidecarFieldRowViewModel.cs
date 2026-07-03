@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using ReactiveUI;
 
 namespace Album.Plugin.Metadata;
 
-internal class SidecarFieldRowViewModel : ReactiveObject
+internal class SidecarFieldRowViewModel : ViewModelBase
 {
     private readonly string _initialProposedValue;
 

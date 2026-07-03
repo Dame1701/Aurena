@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
@@ -10,7 +11,7 @@ namespace RetroFormats.Plugin.Search;
 
 // A collection hit row: name + subsong count. SelectCommand opens the collection (handled by the
 // results VM, which owns the hydrate path).
-internal sealed class RetroCollectionSearchResultViewModel : ReactiveObject
+internal sealed class RetroCollectionSearchResultViewModel : ViewModelBase
 {
     public RetroCollectionSearchResultViewModel(RetroCollectionSummary summary)
     {
@@ -35,7 +36,7 @@ internal sealed class RetroCollectionSearchResultViewModel : ReactiveObject
 
 // A subsong hit row: subsong name + owning collection + duration. SelectCommand opens the collection
 // focused on this subsong.
-internal sealed class RetroTrackSearchResultViewModel : ReactiveObject
+internal sealed class RetroTrackSearchResultViewModel : ViewModelBase
 {
     public RetroTrackSearchResultViewModel(RetroTrack track, RetroCollectionSummary collection)
     {

@@ -46,7 +46,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     // but the settings file write is debounced so we don't rewrite appsettings.json on every tick.
     private static readonly TimeSpan GainPersistDelay = TimeSpan.FromMilliseconds(500);
 
-    private readonly IDispatcher _dispatcher;
     private readonly EqualizerSettings _equalizerSettings;
     private readonly Subject<Unit> _gainChanged = new();
     private readonly IDisposable _gainPersistSubscription;
@@ -78,12 +77,12 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         IEqualizerPresetCatalog presetCatalog,
         VuMeterViewModel vuMeterViewModel,
         IDispatcher dispatcher)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
         _vuMeterSettings = vuMeterSettings;
         _equalizerSettings = equalizerSettings;
         _presetCatalog = presetCatalog;
-        _dispatcher = dispatcher;
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
         _pinkNoiseCorrection = vuMeterSettings.PinkNoiseCorrection;
@@ -395,7 +394,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private void OnGainsApplied(EqualizerGainsChangedEvent e)
     {
         // May arrive off the UI thread (auto-mode publishes from a track-change handler).
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             foreach (var band in Bands)
             {

@@ -9,7 +9,7 @@ using ReactiveUI;
 
 namespace Podcast.Plugin.Podcasts;
 
-internal sealed class ChangeMediaPoolDialogViewModel : ReactiveObject
+internal sealed class ChangeMediaPoolDialogViewModel : ViewModelBase
 {
     public ChangeMediaPoolDialogViewModel(IReadOnlyList<MediaPoolItem> pools, MediaPoolId? current)
     {

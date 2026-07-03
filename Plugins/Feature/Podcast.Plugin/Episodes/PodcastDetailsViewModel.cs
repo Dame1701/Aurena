@@ -24,13 +24,12 @@ using ReactiveUI;
 
 namespace Podcast.Plugin.Episodes;
 
-internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsViewModel
+internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsViewModel
 {
     private const double PlayedThresholdPercent = 98.0;
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(10);
     private readonly IPodcastArtworkCache _artworkCache;
     private readonly IAudioPlayService _audioPlayService;
-    private readonly IDispatcher _dispatcher;
     private readonly IEpisodeDownloadService _downloadService;
 
     private readonly Dictionary<TrackId, PodcastEpisodeViewModel> _episodesByTrackId = new();
@@ -51,13 +50,13 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
         IPodcastArtworkCache artworkCache,
         IDispatcher dispatcher,
         ILogger<PodcastDetailsViewModel> logger)
+        : base(dispatcher)
     {
         _scopeFactory = scopeFactory;
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
         _downloadService = downloadService;
         _artworkCache = artworkCache;
-        _dispatcher = dispatcher;
         _logger = logger;
 
         // Navigation comes through ShowCollection (called directly by the host); this VM no longer
@@ -137,7 +136,7 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
 
             var artworkPath = await _artworkCache.GetLocalPathAsync(feed.ImageUrl);
 
-            await _dispatcher.InvokeAsync(() =>
+            await RunOnUi(() =>
             {
                 _feed = feed;
                 FeedName = feed.Name;
@@ -253,7 +252,7 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
     {
         // Delivered off the UI thread on frequent position ticks. The rows it updates are bound, and
         // the lookup dictionary is (re)built on the dispatcher, so run the whole handler there.
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             if (!_episodesByTrackId.TryGetValue(e.TrackId, out var row))
             {

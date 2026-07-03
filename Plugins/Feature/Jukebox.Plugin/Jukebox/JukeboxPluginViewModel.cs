@@ -19,7 +19,6 @@ namespace Jukebox.Plugin.Jukebox;
 
 internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
 {
-    private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
     private Bitmap? _artworkBitmap;
     private bool _hasQueueNext;
@@ -28,9 +27,9 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
         IMemoryMessageBus messageBus,
         IDispatcher dispatcher,
         IJukeboxService jukeboxService)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
-        _dispatcher = dispatcher;
         ClearQueueCommand = ReactiveCommand.Create(jukeboxService.ClearQueue);
         messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync);
     }
@@ -91,7 +90,7 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
 
     private Task OnQueueChangedAsync(JukeboxQueueChangedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             UpdateFromState(e.State);
 

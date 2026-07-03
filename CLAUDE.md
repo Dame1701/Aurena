@@ -27,6 +27,7 @@ C#/.NET app: host + plugins sharing one DI container, EF Core per-plugin context
 ## Conventions
 
 - Repository write methods **stage only**; the caller that owns the scope commits once via `IUnitOfWork<TContext>`.
+- **ViewModels derive from `ViewModelBase` and marshal UI writes through it** (`OnUi` / `RunOnUi` / `SubscribeOnUi`), never static `Dispatcher.UIThread` — bus handlers arrive off the UI thread, so an un-marshalled `ObservableCollection`/bound-property write races Avalonia. Views, controls, dialog code-behind and design-time ctors may use `Dispatcher.UIThread`. See `docs/ui-threading.md` (build-checked by `UiThreadMarshallingAnalyzer`).
 
 > Fuller rationale and worked examples live in the `writing-clean-code` skill (local sessions only).
 

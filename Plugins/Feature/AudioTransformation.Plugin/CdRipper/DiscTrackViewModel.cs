@@ -2,6 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using AudioTransformation.Plugin.Data.Models;
 using Aurena.UI.Icons;
@@ -10,7 +11,7 @@ using ReactiveUI;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
-internal class DiscTrackViewModel : ReactiveObject
+internal class DiscTrackViewModel : ViewModelBase
 {
     private string _artist;
     private bool _isComplete;

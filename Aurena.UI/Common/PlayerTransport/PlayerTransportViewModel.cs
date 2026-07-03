@@ -21,7 +21,7 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Common;
 
-public class PlayerTransportViewModel : ReactiveObject, IDisposable
+public class PlayerTransportViewModel : ViewModelBase
 {
 
     // A position report this far (in UI %) from the just-requested seek target, arriving inside the
@@ -33,7 +33,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private const float SeekEchoTolerance = 0.01f;
     private readonly IAudioPlayService _audioPlayService;
     private readonly CompositeDisposable _busSubscriptions = new();
-    private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
 
     // Time-anchored extrapolation: position = _anchorPosition + (now - _anchorTime) * rate
@@ -76,9 +75,9 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         CrossfadeSettings crossfadeSettings,
         VuMeterViewModel vuMeterViewModel,
         PlaybackWarningViewModel playbackWarningViewModel)
+        : base(dispatcher)
     {
         _audioPlayService = audioPlayService;
-        _dispatcher = dispatcher;
         VuMeter = vuMeterViewModel;
         PlaybackWarning = playbackWarningViewModel;
 
@@ -224,11 +223,12 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     public bool ShowTrackPlayInfo => _audioPlayService.PlayingTrackCollection is not null;
 
-    public void Dispose()
+    public override void Dispose()
     {
         _busSubscriptions.Dispose();
         _interpolationSubscription?.Dispose();
         PlaybackWarning.Dispose();
+        base.Dispose();
     }
 
     // Moves the bar (and time label) to a seek target in UI space and freezes it there until the engine
@@ -375,7 +375,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             if (e.State == PlayerState.Playing)
             {
@@ -401,7 +401,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void OnEqualizerGainsChanged(EqualizerGainsChangedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             EqualizerLabel = ToTransportLabel(e.SourceLabel);
             this.RaisePropertyChanged(nameof(EqualizerLabel));
@@ -423,7 +423,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void TrackChanged(TrackChangedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             // A new track invalidates any seek awaiting confirmation on the previous one.
             _awaitingSeekConfirmation = false;
@@ -464,7 +464,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void TrackPositionChanged(MediaEngineTrackPositionChangedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             if (e.TrackId != _currentTrackId)
             {
@@ -510,7 +510,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     // where the bar is otherwise left sitting at the old position while the engine renders the seek.
     private void SeekRequested(MediaEngineSeekRequestedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             var uiPosition = EngineToUiPosition(e.Position);
             if (_awaitingSeekConfirmation && Math.Abs(uiPosition - _smoothPosition) < SeekEchoTolerance)
@@ -539,13 +539,13 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         // gapless swap replaces the pipeline immediately, so position events are already correct.
         if (e.FadeSeconds > 0)
         {
-            _dispatcher.Post(() => _crossfadeInProgress = true);
+            OnUi(() => _crossfadeInProgress = true);
         }
     }
 
     private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             _crossfadeEnabled = e.Enabled;
             _crossfadeDurationSeconds = e.DurationSeconds;
@@ -560,7 +560,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void OnVolumeChanged(VolumeChangedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             this.RaisePropertyChanged(nameof(Volume));
             this.RaisePropertyChanged(nameof(VolumeIcon));
@@ -571,7 +571,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void OnShellModeChanged(ShellModeChangedEvent e)
     {
-        _dispatcher.Post(() =>
+        OnUi(() =>
         {
             _shellMode = e.Mode;
             this.RaisePropertyChanged(nameof(IsBackButtonVisible));

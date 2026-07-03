@@ -2,13 +2,14 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using ReactiveUI;
 
 namespace Playlists.Plugin.SmartPlaylists;
 
 // One ordering level in the Sorting section: a property and a direction.
-internal sealed class SortRowViewModel : ReactiveObject
+internal sealed class SortRowViewModel : ViewModelBase
 {
     private bool _descending;
 

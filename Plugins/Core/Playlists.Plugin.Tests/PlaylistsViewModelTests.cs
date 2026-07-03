@@ -25,8 +25,7 @@ public sealed class PlaylistsViewModelTests
             _bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher());
         var refresher = Substitute.For<ISmartPlaylistRefresher>();
         return new PlaylistsViewModel(
-            _bus, trackList, p => new PlaylistViewModel(_bus, refresher, p), new ImmediateDispatcher(),
-            NullLogger<PlaylistsViewModel>.Instance);
+            _bus, trackList, p => new PlaylistViewModel(_bus, refresher, p), new ImmediateDispatcher());
     }
 
     private static Playlist Playlist(string name)

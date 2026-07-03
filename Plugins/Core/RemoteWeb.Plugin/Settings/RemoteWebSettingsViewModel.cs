@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Diagnostics;
 using System.Net;
 using System.Reactive;
@@ -18,7 +19,7 @@ using RemoteWeb.Plugin.Events;
 
 namespace RemoteWeb.Plugin;
 
-internal class RemoteWebSettingsViewModel : ReactiveObject, ISettingsSection
+internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
 {
     private readonly IEmailService _emailService;
     private readonly IMemoryMessageBus _messageBus;

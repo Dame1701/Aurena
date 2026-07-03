@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using Avalonia.Threading;
 using ReactiveUI;
@@ -14,10 +15,9 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 ///     <see cref="TrackPreviewService" /> and stamps <see cref="TrackSegmentViewModel.IsPlaying" /> /
 ///     <see cref="TrackSegmentViewModel.IsPaused" /> onto the segment rows it is given.
 /// </summary>
-internal sealed class SegmentPlaybackController : ReactiveObject
+internal sealed class SegmentPlaybackController : ViewModelBase
 {
     private const int NoTrackPlaying = -1;
-    private readonly IDispatcher _dispatcher;
     private readonly TrackPreviewService _previewService;
 
     private string _filePath = string.Empty;
@@ -27,9 +27,9 @@ internal sealed class SegmentPlaybackController : ReactiveObject
     private IReadOnlyList<TrackSegmentViewModel> _segments = [];
 
     public SegmentPlaybackController(TrackPreviewService previewService, IDispatcher dispatcher)
+        : base(dispatcher)
     {
         _previewService = previewService;
-        _dispatcher = dispatcher;
 
         StopCommand = ReactiveCommand.Create(
             Stop,
@@ -147,14 +147,14 @@ internal sealed class SegmentPlaybackController : ReactiveObject
 
         _previewService.PlaySegment(
             _filePath, startFrom, segment.End,
-            pos => _dispatcher.Post(() =>
+            pos => OnUi(() =>
             {
                 if (_playingTrackNumber == segment.TrackNumber)
                 {
                     PlaybackPosition = pos;
                 }
             }, DispatcherPriority.Background),
-            () => _dispatcher.Post(() =>
+            () => OnUi(() =>
             {
                 if (_playingTrackNumber == segment.TrackNumber)
                 {

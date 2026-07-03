@@ -21,7 +21,7 @@ internal delegate PodcastFeedViewModel PodcastFeedViewModelFactory(
     Func<Task<IReadOnlyList<MediaPoolItem>>> getMediaPools,
     Action<PodcastFeed> onRevealLocation);
 
-internal sealed class PodcastFeedViewModel : ReactiveObject
+internal sealed class PodcastFeedViewModel : ViewModelBase
 {
     private readonly Func<Task<IReadOnlyList<MediaPoolItem>>> _getMediaPools;
     private readonly Func<PodcastFeed, MediaPoolId, Task> _onChangeMediaPool;

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Windows.Input;
@@ -16,12 +17,11 @@ namespace Playlists.Plugin.SmartPlaylists;
 // The dialog's view model: builds a SmartPlaylistDefinition from the Rules / Sorting / Limit sections,
 // tests it against the engine for a live match count and preview, and yields the finished definition on
 // save. It owns no persistence — the editor view model turns a saved result into a playlist.
-internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
+internal sealed class SmartPlaylistEditorViewModel : ViewModelBase
 {
     private const int PreviewCount = 50;
 
     private readonly ITrackPropertyCatalog _catalog;
-    private readonly IDispatcher _dispatcher;
     private readonly ISmartPlaylistEngine _engine;
     private readonly ILogger<SmartPlaylistEditorViewModel> _logger;
     private readonly SmartPlaylistValidator _validator;
@@ -34,11 +34,11 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
         SmartPlaylistValidator validator,
         IDispatcher dispatcher,
         ILogger<SmartPlaylistEditorViewModel> logger)
+        : base(dispatcher)
     {
         _catalog = catalog;
         _engine = engine;
         _validator = validator;
-        _dispatcher = dispatcher;
         _logger = logger;
 
         // Genre has no scalar column to order by, so it isn't offered as a sort property.
@@ -252,7 +252,7 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
             var count = await _engine.CountAsync(definition);
             var preview = await _engine.PreviewAsync(definition, PreviewCount);
 
-            await _dispatcher.InvokeAsync(() =>
+            await RunOnUi(() =>
             {
                 MatchCountText = $"Matches {count} track{(count == 1 ? string.Empty : "s")}";
                 PreviewRows.ReplaceWith(preview);

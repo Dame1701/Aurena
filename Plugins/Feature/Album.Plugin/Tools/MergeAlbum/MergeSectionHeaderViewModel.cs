@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive.Linq;
 using ReactiveUI;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-internal sealed class MergeSectionHeaderViewModel : ReactiveObject
+internal sealed class MergeSectionHeaderViewModel : ViewModelBase
 {
     public MergeSectionHeaderViewModel(string label, IReadOnlyList<MergeTrackViewModel> tracks)
     {

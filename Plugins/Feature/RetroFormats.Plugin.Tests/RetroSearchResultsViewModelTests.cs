@@ -22,7 +22,7 @@ public sealed class RetroSearchResultsViewModelTests
 
     private static RetroCollectionSummary Summary(string name)
         => new(
-            RetroCollectionId.Generate(), name, null, null, null, null, 3);
+            RetroCollectionId.Generate(), name, null, null, null, string.Empty, null, 3);
 
     private static RetroTrackSearchResult TrackResult(RetroCollectionSummary collection, string trackName)
     {

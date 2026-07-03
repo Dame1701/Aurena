@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
@@ -10,7 +11,7 @@ using Subsonic.Plugin.Events;
 
 namespace Subsonic.Plugin;
 
-internal class SubsonicSettingsViewModel : ReactiveObject, ISettingsSection
+internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
 {
     private readonly IMemoryMessageBus _messageBus;
     private string _subsonicApiKey;

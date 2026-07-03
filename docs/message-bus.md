@@ -64,3 +64,9 @@ returns:
 The per-subscriber serial dispatcher is still keyed weakly (`ConditionalWeakTable`): because the handler
 list holds the subscriber strongly until its subscription is disposed, the dispatcher entry is collected
 together with the subscriber once nothing roots it — no manual cleanup needed.
+
+## See also
+
+Because delivery has no UI-thread affinity, a **ViewModel** handler runs off the UI thread and must
+marshal its UI-bound writes — see `docs/ui-threading.md` and `ViewModelBase`
+(`OnUi` / `RunOnUi` / `SubscribeOnUi`).

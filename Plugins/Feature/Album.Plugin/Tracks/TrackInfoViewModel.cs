@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using Album.Plugin.Data.Models;
 using Gst.PbUtils;
 using ReactiveUI;
@@ -11,7 +12,7 @@ using Task = System.Threading.Tasks.Task;
 
 namespace Album.Plugin.Tracks;
 
-internal class TrackInfoViewModel : ReactiveObject
+internal class TrackInfoViewModel : ViewModelBase
 {
     private readonly string _filePath;
 
