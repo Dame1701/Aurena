@@ -1,0 +1,21 @@
+<Project>
+
+    <!-- Repo-root defaults inherited by every Aurena project (host, Core/Infrastructure, and — via the
+         explicit import in Plugins/Directory.Build.props — the plugins). Kept here so a new project
+         picks these up automatically; the failure mode we're guarding against is a project silently
+         missing Nullable/ImplicitUsings and drifting from the rest.
+
+         A project overrides any of these by redeclaring it (e.g. Aurena.CodeGeneration targets
+         netstandard2.0 for the Roslyn generator).
+
+         Vendored third-party trees under Avalonia/ are deliberately shielded from these defaults:
+         Avalonia/Directory.Build.props halts MSBuild's upward discovery so this file never reaches
+         the ItemsRepeater fork or the IconPacks projects (which build under their own conventions,
+         e.g. Nullable=disable). -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+<Project>
+
+    <!-- Deliberately empty. This halts MSBuild's upward Directory.Build.props discovery so the repo-root
+         defaults (net10.0 / ImplicitUsings / Nullable=enable) never reach the vendored third-party trees
+         under Avalonia/ (the ItemsRepeater fork, IconPacks.Phosphor.Bridge, and the IconPacks projects).
+         Those build under their own conventions — forcing our defaults on them breaks their compile.
+         Do NOT add shared settings here. -->
+
+</Project>

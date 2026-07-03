@@ -3,9 +3,6 @@
     <!-- Shared test helpers (deterministic message bus, common fakes) reused by every focused test
          project. Not a test project itself, so it does not pull in xunit/runner. -->
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
     </PropertyGroup>
 

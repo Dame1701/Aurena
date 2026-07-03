@@ -1,10 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
         <LangVersion>latest</LangVersion>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
         <!-- RetroFormats.Plugin excludes its host-provided runtime assets (Avalonia etc.); force the
              test to copy the full resolved closure so the plugin assembly can load standalone. -->
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
