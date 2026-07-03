@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging;
 namespace Aurena.Data.Services;
 
 // Singleton cache + write-through over the (internal) IMediaPoolRepository. Reads are lock-free against
-// an immutable snapshot; the snapshot is replaced wholesale on mutation (the ScopedDbCache reloads it).
+// an immutable snapshot; the snapshot is replaced wholesale on mutation (the WriteGatedCache reloads it).
 // First read primes the cache once (call GetAllAsync at startup to avoid the blocking path).
 internal sealed class MediaPoolService(
     IServiceScopeFactory scopeFactory,
@@ -24,7 +24,7 @@ internal sealed class MediaPoolService(
     ILogger<MediaPoolService> logger)
     : IMediaPoolService
 {
-    private readonly ScopedDbCache<Dictionary<MediaPoolId, MediaPool>> _cache =
+    private readonly WriteGatedCache<Dictionary<MediaPoolId, MediaPool>> _cache =
         new(scopeFactory, LoadFromDbAsync, logger);
 
     public async Task<IReadOnlyList<MediaPool>> GetAllAsync()
