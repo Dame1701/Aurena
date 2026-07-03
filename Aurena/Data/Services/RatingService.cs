@@ -20,14 +20,14 @@ namespace Aurena.Data.Services;
 // Mutations publish a TrackRatingChangedEvent so open views refresh in place.
 //
 // The cache is a ConcurrentDictionary so the lock-free GetRating read path is safe against the in-place
-// mutations made under the ScopedDbCache gate, which serialises the DB read-modify-write and the
+// mutations made under the WriteGatedCache gate, which serialises the DB read-modify-write and the
 // one-time lazy load.
 internal sealed class RatingService(
     IServiceScopeFactory scopeFactory,
     IMemoryMessageBus messageBus,
     ILogger<RatingService> logger) : IRatingService
 {
-    private readonly ScopedDbCache<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> _cache =
+    private readonly WriteGatedCache<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> _cache =
         new(scopeFactory, LoadFromDbAsync, logger);
 
     public int GetRating(string sourceId, TrackId trackId)

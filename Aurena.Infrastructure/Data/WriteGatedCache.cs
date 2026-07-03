@@ -8,16 +8,17 @@ using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure.Data;
 
-// Lazy, thread-safe singleton cache over a scoped database read. Centralises the load-once / reload
-// concurrency shared by the singleton services that front a table with an in-memory snapshot
-// (MediaPoolService, RatingService, PlayHistoryService): a volatile snapshot for lock-free reads, a
-// gate that serialises the one-time lazy load / reload / read-modify-write, and a fresh DI scope per
-// database access. This is the single place that subtle locking bug could hide, instead of three.
+// Lazy, thread-safe in-memory cache of DB-backed data, kept current for its owning singleton service.
+// A SemaphoreSlim gate serialises the writers — the one-time lazy load, wholesale reloads, and
+// read-modify-write mutations — while readers run lock-free off a volatile field; each DB access opens
+// its own DI scope. Centralises the load-once / reload / gate concurrency shared by the singleton
+// services that front a table with an in-memory view (MediaPoolService, RatingService,
+// PlayHistoryService): the single place that subtle locking bug could hide, instead of three.
 //
-// TValue is the whole snapshot (e.g. a Dictionary the caller reads lock-free). Callers either mutate
+// TValue is the whole cached value (e.g. a Dictionary the caller reads lock-free). Callers either mutate
 // it in place under MutateAsync — safe only if TValue tolerates concurrent reads during the mutation,
 // e.g. a ConcurrentDictionary — or replace it wholesale via ReloadAsync after a separate write path.
-public sealed class ScopedDbCache<TValue>(
+public sealed class WriteGatedCache<TValue>(
     IServiceScopeFactory scopeFactory,
     Func<IServiceProvider, Task<TValue>> load,
     ILogger logger)
@@ -135,10 +136,10 @@ public sealed class ScopedDbCache<TValue>(
     private void WarnUnprimed()
     {
         logger.LogError(
-            "ScopedDbCache<{Cache}> was read synchronously before being primed — add a startup " +
+            "WriteGatedCache<{Cache}> was read synchronously before being primed — add a startup " +
             "initializer that calls GetAsync/LoadAsync for it. Falling back to a blocking load",
             typeof(TValue).Name);
         Debug.Assert(false,
-            $"ScopedDbCache<{typeof(TValue).Name}> read before priming — add a startup initializer for it.");
+            $"WriteGatedCache<{typeof(TValue).Name}> read before priming — add a startup initializer for it.");
     }
 }

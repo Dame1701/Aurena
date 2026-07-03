@@ -5,12 +5,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.Infrastructure;
 
-// ScopedDbCache fronts a singleton in-memory snapshot with a SemaphoreSlim gate that serialises the
+// WriteGatedCache fronts a singleton in-memory cache with a SemaphoreSlim gate that serialises the
 // one-time lazy load, wholesale reloads, and read-modify-write mutations. These tests hammer the gate
 // from many threads to pin its two guarantees: the load runs exactly once under a concurrent prime,
 // and mutations never overlap each other or the load. The synchronous Get() blocking path is excluded
 // on purpose — it now asserts when reached unprimed, so it is exercised only via its priming contract.
-public sealed class ScopedDbCacheConcurrencyTests
+public sealed class WriteGatedCacheConcurrencyTests
 {
     private const int ThreadCount = 16;
     private const int IterationsPerThread = 100;
@@ -20,7 +20,7 @@ public sealed class ScopedDbCacheConcurrencyTests
     {
         // Arrange — a swarm of async readers will hit the unprimed cache together.
         var loadCount = 0;
-        var cache = new ScopedDbCache<Box>(ScopeFactory(), _ =>
+        var cache = new WriteGatedCache<Box>(ScopeFactory(), _ =>
         {
             Interlocked.Increment(ref loadCount);
             return Task.FromResult(new Box());
@@ -41,7 +41,7 @@ public sealed class ScopedDbCacheConcurrencyTests
     public async Task ConcurrentMutate_NeverOverlaps()
     {
         // Arrange
-        var cache = new ScopedDbCache<Box>(ScopeFactory(), _ => Task.FromResult(new Box()), NullLogger.Instance);
+        var cache = new WriteGatedCache<Box>(ScopeFactory(), _ => Task.FromResult(new Box()), NullLogger.Instance);
         var active = 0;
         var maxConcurrent = 0;
 
@@ -69,7 +69,7 @@ public sealed class ScopedDbCacheConcurrencyTests
     public async Task ConcurrentGetAsyncReloadAndMutate_NeverThrowsOrTearsState()
     {
         // Arrange — load hands back a fresh, internally consistent snapshot every time.
-        var cache = new ScopedDbCache<Box>(ScopeFactory(),
+        var cache = new WriteGatedCache<Box>(ScopeFactory(),
             _ => Task.FromResult(new Box
             {
                 Marker = 42

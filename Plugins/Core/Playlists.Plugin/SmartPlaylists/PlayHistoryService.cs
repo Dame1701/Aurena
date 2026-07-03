@@ -15,12 +15,12 @@ namespace Playlists.Plugin.SmartPlaylists;
 
 // Singleton in-memory cache + write-through over Pls_TrackPlayHistory, keyed by (SourceId, TrackId).
 // Mirrors RatingService: a ConcurrentDictionary lock-free read path, safe against in-place mutations
-// made under the ScopedDbCache gate which serialises the DB read-modify-write and the one-time lazy load.
+// made under the WriteGatedCache gate which serialises the DB read-modify-write and the one-time lazy load.
 internal sealed class PlayHistoryService(
     IServiceScopeFactory scopeFactory,
     ILogger<PlayHistoryService> logger) : IPlayHistoryService
 {
-    private readonly ScopedDbCache<
+    private readonly WriteGatedCache<
         ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>> _cache =
         new(scopeFactory, LoadFromDbAsync, logger);
 
