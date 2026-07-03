@@ -50,10 +50,10 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
             return;
         }
 
-        await _cts.CancelAsync().ConfigureAwait(false);
+        await _cts.CancelAsync();
         if (_loop is not null)
         {
-            await _loop.ConfigureAwait(false);
+            await _loop;
         }
     }
 
@@ -68,8 +68,7 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
         var pending = await context.PendingReconciliations
             .Where(x => x.Attempts < MaxAttempts)
             .OrderBy(x => x.CreatedUtc)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
 
         foreach (var entry in pending)
         {
@@ -82,7 +81,7 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
 
             try
             {
-                await handler.ReconcileAsync(entry.TargetId, cancellationToken).ConfigureAwait(false);
+                await handler.ReconcileAsync(entry.TargetId, cancellationToken);
                 context.PendingReconciliations.Remove(entry);
             }
             catch (Exception ex)
@@ -109,7 +108,7 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
             }
         }
 
-        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     // Parked entries (those at the attempt cap) are never reloaded by a drain, so a failure that persists
@@ -131,8 +130,7 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
                     Kind = g.Key,
                     Count = g.Count()
                 })
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+                .ToListAsync(cancellationToken);
 
             if (parked.Count == 0)
             {
@@ -152,14 +150,14 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
 
     private async Task RunAsync(CancellationToken cancellationToken)
     {
-        await LogParkedSummaryAsync(cancellationToken).ConfigureAwait(false);
+        await LogParkedSummaryAsync(cancellationToken);
 
         using var timer = new PeriodicTimer(Interval);
         do
         {
             try
             {
-                await DrainAsync(cancellationToken).ConfigureAwait(false);
+                await DrainAsync(cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -169,14 +167,14 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
             {
                 _logger.LogError(ex, "Retry processor pass failed");
             }
-        } while (await SafeWaitAsync(timer, cancellationToken).ConfigureAwait(false));
+        } while (await SafeWaitAsync(timer, cancellationToken));
     }
 
     private static async Task<bool> SafeWaitAsync(PeriodicTimer timer, CancellationToken cancellationToken)
     {
         try
         {
-            return await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+            return await timer.WaitForNextTickAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {

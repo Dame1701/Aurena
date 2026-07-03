@@ -20,8 +20,7 @@ internal sealed class ReconciliationQueue(IServiceScopeFactory scopeFactory) : I
         var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
 
         var existing = await context.PendingReconciliations
-            .FirstOrDefaultAsync(x => x.Kind == kind && x.TargetId == targetId, cancellationToken)
-            .ConfigureAwait(false);
+            .FirstOrDefaultAsync(x => x.Kind == kind && x.TargetId == targetId, cancellationToken);
 
         if (existing is null)
         {
@@ -42,7 +41,7 @@ internal sealed class ReconciliationQueue(IServiceScopeFactory scopeFactory) : I
 
         try
         {
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await context.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {

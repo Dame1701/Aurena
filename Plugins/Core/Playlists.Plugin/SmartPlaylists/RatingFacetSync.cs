@@ -52,8 +52,7 @@ internal sealed class RatingFacetSync : IHostedService
             var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
             await context.TrackIndex
                 .Where(x => x.SourceId == e.SourceId && x.TrackId == e.TrackId)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Rating, e.Rating))
-                .ConfigureAwait(false);
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Rating, e.Rating));
         }
         catch (Exception ex)
         {

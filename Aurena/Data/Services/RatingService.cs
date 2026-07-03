@@ -41,8 +41,7 @@ internal sealed class RatingService(
         {
             var context = scope.GetRequiredService<AurenaContext>();
             var existing = await context.TrackRatings
-                .FindAsync(sourceId, trackId)
-                .ConfigureAwait(false);
+                .FindAsync(sourceId, trackId);
 
             if (rating == 0)
             {
@@ -71,8 +70,8 @@ internal sealed class RatingService(
                 cache[(sourceId, trackId)] = rating;
             }
 
-            await context.SaveChangesAsync().ConfigureAwait(false);
-        }).ConfigureAwait(false);
+            await context.SaveChangesAsync();
+        });
 
         messageBus.Publish(new TrackRatingChangedEvent(sourceId, trackId, rating));
     }
@@ -84,7 +83,7 @@ internal sealed class RatingService(
         IServiceProvider scope)
     {
         var context = scope.GetRequiredService<AurenaContext>();
-        var ratings = await context.TrackRatings.AsNoTracking().ToListAsync().ConfigureAwait(false);
+        var ratings = await context.TrackRatings.AsNoTracking().ToListAsync();
         return new ConcurrentDictionary<(string SourceId, TrackId TrackId), int>(
             ratings.Select(r => new KeyValuePair<(string, TrackId), int>((r.SourceId, r.TrackId), r.Rating)));
     }

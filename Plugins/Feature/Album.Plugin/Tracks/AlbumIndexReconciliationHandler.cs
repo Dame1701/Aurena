@@ -31,7 +31,7 @@ internal sealed class AlbumIndexReconciliationHandler(IServiceScopeFactory scope
 
         using var scope = scopeFactory.CreateScope();
         var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        var album = await repository.GetAlbumByIdReadOnlyAsync(albumId).ConfigureAwait(false);
+        var album = await repository.GetAlbumByIdReadOnlyAsync(albumId);
 
         if (album is null)
         {
@@ -40,6 +40,6 @@ internal sealed class AlbumIndexReconciliationHandler(IServiceScopeFactory scope
             return;
         }
 
-        await index.UpsertAsync(AlbumFacetMapper.ToFacets(album), cancellationToken).ConfigureAwait(false);
+        await index.UpsertAsync(AlbumFacetMapper.ToFacets(album), cancellationToken);
     }
 }

@@ -18,7 +18,7 @@ public interface ITrackSource
         var resolved = new List<ITrack>(trackIds.Count);
         foreach (var trackId in trackIds)
         {
-            if (await ResolveAsync(trackId).ConfigureAwait(false) is { } track)
+            if (await ResolveAsync(trackId) is { } track)
             {
                 resolved.Add(track);
             }
