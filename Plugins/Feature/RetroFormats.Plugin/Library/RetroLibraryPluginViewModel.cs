@@ -73,7 +73,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         // request → stream → reset-then-append flow, so there is one load path, not several.
         _messageBus.Subscribe<RetroLibraryLoadedEvent>(_ => RequestCollections());
 
-        _messageBus.Subscribe<RetroSettingsChangedEvent>(OnSettingsChanged);
+        _messageBus.SubscribeAsync<RetroSettingsChangedEvent>(OnSettingsChangedAsync);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
 
         // Empty-state shortcut: jump to the unified Scan tab and start scanning every media pool in
@@ -190,11 +190,15 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         }
     }
 
-    private void OnSettingsChanged(RetroSettingsChangedEvent e)
+    // Async so the bus serialises it on this VM's lane and the refresh runs inline: two rapid settings
+    // changes then complete their refresh in order rather than racing two concurrent reloads. Unlike the
+    // UI-collection handlers, this work isn't confined to the dispatcher (it touches audio-domain state
+    // and publishes a collection-refresh), so the serial lane is what keeps it ordered.
+    private async Task OnSettingsChangedAsync(RetroSettingsChangedEvent e)
     {
         _settings.MinSubsongDurationSeconds = e.MinSubsongDurationSeconds;
         RequestCollections();
-        _ = RefreshPlayingCollectionForFilterAsync();
+        await RefreshPlayingCollectionForFilterAsync();
     }
 
     // The min-subsong-duration filter changed: the collection currently playing (if it is a retro one)

@@ -456,8 +456,8 @@ enforcement metadata only, not a routing key.
 
 The idea was a routing facade — `if (e is IIntegrationEvent) _messageBus.Publish(e); else
 _domainDispatcher.Dispatch(e);` — with a throw for anything unclassified. Rejected because, today, the
-two kinds have **identical delivery semantics** (in-process, in-memory, fire-and-forget, per-subscriber
-serial FIFO, weak-ref), so a second dispatcher is the same mechanism twice. It would also:
+two kinds have **identical delivery semantics** (in-process, in-memory, non-blocking dispatch,
+per-subscriber serial FIFO, weak-ref), so a second dispatcher is the same mechanism twice. It would also:
 
 - Add a silent failure mode — subscribers must pick the right bus; subscribing on the wrong one means
   the event is never received, with no compile error. That cuts against the "obvious at a glance" goal.

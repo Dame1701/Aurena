@@ -17,6 +17,21 @@ Every subscriber **instance** gets its own serial FIFO queue. The bus:
 This is deliberate. It means a stateful subscriber can run a **read-modify-write without its own
 lock**, because the bus already guarantees its handlers never overlap.
 
+## Terminology: *dispatch* vs *fire-and-forget*
+
+Two things get loosely called "fire-and-forget"; they are opposites and must be named apart.
+
+- **Dispatch** — what `Publish<T>` does. The **caller** returns immediately, but the work is *not*
+  forgotten: it is enqueued on the subscriber's serial lane and the bus **awaits** each handler's
+  `Task` before starting the next (the `await work()` in `MemoryMessageBus`'s drain loop). Deferred,
+  tracked, ordered. This is the safe, intended path — the caller walks away, the bus does not.
+- **Fire-and-forget** — a raw `_ = SomethingAsync()` (or a handler that wraps its work in
+  `Task.Run(...)`) that drops the `Task`. **Nobody** holds it: it runs off the lane, can overlap a
+  handler, and its exceptions are swallowed. Inside — or reachable from — a bus subscriber that mutates
+  shared state, this defeats the serial-dispatch guarantee and reintroduces the race (see rule 2).
+
+Reserve "fire-and-forget" for the dropped-`Task` case only. The `Publish` path is a **dispatch**.
+
 ## Why it matters — a worked example
 
 `PlaylistMediaLibrary` (`Playlists.Plugin`) handles `AddPlaylistEvent`, `SavePlaylistEvent`,
