@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using Album.Plugin.Metadata;
 using ReactiveUI;
@@ -14,7 +15,7 @@ namespace Album.Plugin.Tracks;
 // through IAlbumEditorHost; the list, selection, playback and navigation stay on TrackListViewModel.
 // The fingerprint scan and the write workflows (save, write-tags, filename/folder sync) live on the
 // Fingerprint and Persistence child view models, which share this editor's EditSession.
-internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
+internal sealed class AlbumMetadataEditorViewModel : ViewModelBase
 {
     private readonly IAlbumEditorHost _host;
 

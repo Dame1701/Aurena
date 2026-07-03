@@ -20,7 +20,6 @@ namespace Podcast.Plugin.Settings;
 
 internal class PodcastSettingsEditorViewModel : EditorViewModel
 {
-    private readonly IDispatcher _dispatcher;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly PodcastSettings _settings;
@@ -30,10 +29,10 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
         IMediaPoolService mediaPoolService,
         IDispatcher dispatcher,
         PodcastSettings settings)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
         _mediaPoolService = mediaPoolService;
-        _dispatcher = dispatcher;
         _settings = settings;
 
         ApiKey = settings.ApiKey;
@@ -93,7 +92,7 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
         // Preserve the in-flight selection across a live reload; fall back to the saved default.
         var currentId = SelectedPool?.Id ?? _settings.DefaultPoolId;
 
-        await _dispatcher.InvokeAsync(() =>
+        await RunOnUi(() =>
         {
             AvailablePools.ReplaceWith(pools.Select(pool => new MediaPoolItem
             {

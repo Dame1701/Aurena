@@ -2,13 +2,14 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using Podcast.Plugin.Data.Models;
 using ReactiveUI;
 
 namespace Podcast.Plugin.Episodes;
 
-internal sealed class PodcastEpisodeViewModel : ReactiveObject
+internal sealed class PodcastEpisodeViewModel : ViewModelBase
 {
     private CancellationTokenSource? _downloadCts;
 

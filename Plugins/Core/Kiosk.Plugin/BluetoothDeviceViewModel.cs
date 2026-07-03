@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using ReactiveUI;
 
@@ -9,7 +10,7 @@ namespace Kiosk.Plugin;
 
 // One discovered, not-yet-connected Bluetooth device in the kiosk audio section. Tapping it pairs and
 // connects; IsConnecting drives a per-row spinner while that runs.
-internal sealed class BluetoothDeviceViewModel : ReactiveObject
+internal sealed class BluetoothDeviceViewModel : ViewModelBase
 {
     private bool _isConnecting;
 

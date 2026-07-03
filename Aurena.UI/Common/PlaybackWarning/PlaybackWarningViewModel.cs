@@ -21,15 +21,14 @@ namespace Aurena.UI.Common;
 ///         unsupported track — driven entirely by what is actually playing, with no per-track bookkeeping.
 ///     </para>
 /// </summary>
-public class PlaybackWarningViewModel : ReactiveObject, IDisposable
+public class PlaybackWarningViewModel : ViewModelBase
 {
-    private readonly IDispatcher _dispatcher;
-    private readonly IDisposable _subscription;
-
     public PlaybackWarningViewModel(IMemoryMessageBus messageBus, IDispatcher dispatcher)
+        : base(dispatcher, messageBus)
     {
-        _dispatcher = dispatcher;
-        _subscription = messageBus.Subscribe<DummyPlaybackChangedEvent>(OnDummyPlaybackChanged);
+        // SubscribeOnUi marshals every delivery onto the UI thread, so the handler mutates bound state
+        // directly — no per-call OnUi, and the subscription's lifetime is owned by the base.
+        SubscribeOnUi<DummyPlaybackChangedEvent>(OnDummyPlaybackChanged);
     }
 
     /// <summary>All-caps banner text while a track is playing silently, or null when playback is fine.</summary>
@@ -37,15 +36,8 @@ public class PlaybackWarningViewModel : ReactiveObject, IDisposable
 
     public bool IsVisible => Warning is not null;
 
-    public void Dispose()
-    {
-        _subscription.Dispose();
-    }
-
     private void OnDummyPlaybackChanged(DummyPlaybackChangedEvent e)
-    {
-        _dispatcher.Post(() => SetWarning(e.IsFallback ? WarningFor(e.TrackType) : null));
-    }
+        => SetWarning(e.IsFallback ? WarningFor(e.TrackType) : null);
 
     private static string WarningFor(string trackType)
     {

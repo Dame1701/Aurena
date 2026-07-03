@@ -6,18 +6,21 @@ using System.Reactive;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Shell;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
+using Avalonia.Threading;
 using ReactiveUI;
 using Serilog;
 
 namespace Aurena.UI;
 
-public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewModel
+public abstract class MediaPluginViewModel : ViewModelBase
 {
-    protected MediaPluginViewModel()
+    protected MediaPluginViewModel(IDispatcher? dispatcher = null, IMemoryMessageBus? messageBus = null)
+        : base(dispatcher, messageBus)
     {
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
         ToggleSortDirectionCommand = ReactiveCommand.Create(() =>
@@ -113,8 +116,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     public ICommand? SelectCommand { get; set; }
 
     public ICommand ScanForMediaCommand { get; }
-
-    public ViewModelActivator Activator { get; } = new();
 
     /// <summary>
     ///     Whether this plugin owns the given collection (its tracks belong to this plugin's library).

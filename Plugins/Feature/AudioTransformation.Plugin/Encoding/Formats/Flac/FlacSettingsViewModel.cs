@@ -2,11 +2,12 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Flac;
 
-internal class FlacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
+internal class FlacSettingsViewModel : ViewModelBase, IFormatSettingsViewModel
 {
     public int CompressionLevel
     {

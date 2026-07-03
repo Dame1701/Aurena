@@ -2,11 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using ReactiveUI;
 
 namespace Aurena;
 
-public class SplashWindowViewModel : ReactiveObject
+public class SplashWindowViewModel : ViewModelBase
 {
     public string Version
     {

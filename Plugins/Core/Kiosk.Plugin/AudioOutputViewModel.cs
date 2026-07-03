@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Concurrency;
@@ -19,7 +20,7 @@ namespace Kiosk.Plugin;
 // The kiosk audio-output section: lists the system outputs (switches the default on tap, so playback
 // follows immediately) and offers a Bluetooth scan that pairs/connects a speaker, which then appears as
 // a selectable output. Lives on its own so the output flow stays single-responsibility.
-internal sealed class AudioOutputViewModel : ReactiveObject
+internal sealed class AudioOutputViewModel : ViewModelBase
 {
     private readonly IAudioOutputService _audioService;
     private readonly IBluetoothService _bluetoothService;

@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using ReactiveUI;
 
 namespace Album.Plugin.Tools.DurationFix;
 
-internal sealed class FixDurationsViewModel : ReactiveObject
+internal sealed class FixDurationsViewModel : ViewModelBase
 {
     private readonly CancellationTokenSource _cts = new();
     private int _failedCount;

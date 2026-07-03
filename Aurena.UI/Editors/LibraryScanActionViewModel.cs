@@ -8,7 +8,7 @@ using ReactiveUI;
 
 namespace Aurena.UI;
 
-public class LibraryScanActionViewModel : ReactiveObject
+public class LibraryScanActionViewModel : ViewModelBase
 {
     public LibraryScanActionViewModel(ILibraryScanAction action)
     {

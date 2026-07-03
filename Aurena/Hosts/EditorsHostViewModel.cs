@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Reactive.Linq;
 using System.Windows.Input;
@@ -16,11 +17,10 @@ using ReactiveUI;
 
 namespace Aurena;
 
-public class EditorsHostViewModel : ReactiveObject
+public class EditorsHostViewModel : ViewModelBase
 {
     private readonly ObservableAsPropertyHelper<IconDescriptor> _collapseIcon;
 
-    private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
     private readonly ObservableAsPropertyHelper<double> _selectedEditorMinWidth;
     private readonly ObservableAsPropertyHelper<bool> _selectedEditorResizable;
@@ -30,9 +30,9 @@ public class EditorsHostViewModel : ReactiveObject
         IMemoryMessageBus messageBus,
         IDispatcher dispatcher,
         IEnumerable<EditorViewModel> editors)
+        : base(dispatcher)
     {
         _messageBus = messageBus;
-        _dispatcher = dispatcher;
 
         CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
 
@@ -66,7 +66,7 @@ public class EditorsHostViewModel : ReactiveObject
         // Plugins (e.g. an empty library tab) can ask the host to surface a specific editor so
         // the user can act on it — bus handlers run off the UI thread, so marshal the selection.
         _messageBus.Subscribe<OpenEditorRequestedEvent>(e =>
-            _dispatcher.Post(() => OpenEditorByName(e.EditorName)));
+            OnUi(() => OpenEditorByName(e.EditorName)));
 
         // Answer a state request by re-broadcasting the current expand state, so a late-constructed
         // subscriber can learn the collapse state the host restored silently from config at startup.

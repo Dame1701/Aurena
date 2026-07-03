@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using ReactiveUI;
 
 namespace Album.Plugin.Tracks;
 
-internal class FingerprintMatchDialogViewModel : ReactiveObject
+internal class FingerprintMatchDialogViewModel : ViewModelBase
 {
     public FingerprintMatchDialogViewModel(IReadOnlyList<TrackReleaseChoiceViewModel> tracks)
     {

@@ -18,9 +18,8 @@ namespace Aurena.UI.Editors;
 // a button. Rebuilders run one at a time so the LibraryIndexingProgressEvent stream they emit can be
 // attributed to the library currently building; the bound progress bar reflects it live. ReactiveCommand
 // disables the button until every rebuild completes, then it re-enables.
-internal class IndexingSettingsViewModel : ReactiveObject
+internal class IndexingSettingsViewModel : ViewModelBase
 {
-    private readonly IDispatcher _dispatcher;
     private readonly IReadOnlyList<ISearchIndexRebuilder> _rebuilders;
     private string _currentLabel = string.Empty;
     private bool _isRebuilding;
@@ -33,9 +32,9 @@ internal class IndexingSettingsViewModel : ReactiveObject
 
     public IndexingSettingsViewModel(
         IEnumerable<ISearchIndexRebuilder> rebuilders, IMemoryMessageBus messageBus, IDispatcher dispatcher)
+        : base(dispatcher)
     {
         _rebuilders = rebuilders.ToArray();
-        _dispatcher = dispatcher;
         messageBus.Subscribe<LibraryIndexingProgressEvent>(OnIndexingProgress);
 
         // ReactiveCommand reports CanExecute=false while the task runs, so the bound button disables
@@ -72,7 +71,7 @@ internal class IndexingSettingsViewModel : ReactiveObject
         }
 
         // The build publishes from a background thread; marshal to the UI thread to touch bound state.
-        _dispatcher.InvokeAsync(() =>
+        RunOnUi(() =>
         {
             if (e.Total <= 0)
             {

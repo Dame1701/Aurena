@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using Aurena.Core.TypedIds;
 using ReactiveUI;
@@ -9,7 +10,7 @@ using RetroFormats.Plugin.Data.Models;
 
 namespace RetroFormats.Plugin.Library;
 
-internal sealed class RetroCollectionViewModel : ReactiveObject
+internal sealed class RetroCollectionViewModel : ViewModelBase
 {
     public RetroCollectionViewModel(RetroCollectionSummary summary)
     {

@@ -29,4 +29,9 @@
         <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3"/>
         <PackageReference Include="SQLitePCLRaw.core"/>
     </ItemGroup>
+
+    <!-- The UI-threading analyzer (AURUI001) polices every plugin's ViewModels. See docs/ui-threading.md. -->
+    <ItemGroup>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
+    </ItemGroup>
 </Project>

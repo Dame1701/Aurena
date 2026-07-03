@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Reactive;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
@@ -10,7 +11,7 @@ using ReactiveUI;
 namespace Kiosk.Plugin;
 
 // One selectable audio output row in the kiosk system menu. Tapping it makes this the default output.
-internal sealed class AudioDeviceViewModel : ReactiveObject
+internal sealed class AudioDeviceViewModel : ViewModelBase
 {
     public AudioDeviceViewModel(AudioOutput output, Func<AudioDeviceViewModel, Task> select)
     {

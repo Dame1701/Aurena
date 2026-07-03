@@ -2,6 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using Avalonia;
 using ReactiveUI;
 
@@ -14,7 +15,7 @@ namespace AudioTransformation.Plugin.Encoding;
 ///     segmented-button corner styling is applied via bindable properties rather than CSS classes
 ///     (which are not bindable in Avalonia).
 /// </summary>
-internal class FormatSelectorItemViewModel : ReactiveObject
+internal class FormatSelectorItemViewModel : ViewModelBase
 {
     private readonly Action<IEncodingFormatDescriptor> _onSelected;
     private bool _isSelected;

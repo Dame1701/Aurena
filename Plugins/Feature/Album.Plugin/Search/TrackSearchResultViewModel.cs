@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI;
 using System.Windows.Input;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -10,7 +11,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;
 
-internal class TrackSearchResultViewModel : ReactiveObject
+internal class TrackSearchResultViewModel : ViewModelBase
 {
     private readonly IMemoryMessageBus _messageBus;
 
