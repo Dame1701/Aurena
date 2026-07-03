@@ -18,4 +18,15 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
+    <!-- Silence the Native-AOT / trim / single-file readiness analyzers (IL2026, IL3050, IL3000, …).
+         Every project sets IsAotCompatible=true, which implicitly turns these on, but we only ship
+         ReadyToRun — not Native AOT, trimmed, or single-file — so the warnings are pure noise today.
+         The IsAotCompatible markers are left in place to record intent; delete these three lines to
+         turn the warnings back on if we revisit Native AOT. -->
+    <PropertyGroup>
+        <EnableAotAnalyzer>false</EnableAotAnalyzer>
+        <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+        <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    </PropertyGroup>
+
 </Project>
