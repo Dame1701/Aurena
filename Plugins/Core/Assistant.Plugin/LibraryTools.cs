@@ -72,39 +72,59 @@ internal sealed class LibraryTools
     }
 
     [McpServerTool(Name = "play")]
-    [Description("Plays a track or album returned by search_library. Pass the exact 'ref' token from one "
-                + "of that tool's results.")]
+    [Description("Plays music. Pass the NAME of a song or album (e.g. \"Sweet Child O' Mine\") and the best "
+                + "match is found and played automatically — no need to search first. Alternatively pass an "
+                + "exact 'ref' token from a search_library result. Prefer passing the name directly.")]
     public static async Task<string> Play(
-        [Description("A 'ref' token from a search_library result.")] string reference,
+        [Description("A song or album name to play, or a 'ref' token from a search_library result.")] string reference,
+        IEnumerable<IRemoteSearchProvider> providers,
         IEnumerable<ITrackStore> trackStores,
-        IMemoryMessageBus bus)
+        IMemoryMessageBus bus,
+        CancellationToken ct)
     {
+        // A search_library ref is "<collectionId>" (album) or "<collectionId>:<trackId>" (track). Anything
+        // that isn't a ref is treated as free text: we search and resolve the best match ourselves, so a
+        // small model never has to pick from a list or echo a ~77-char compound ref (both unreliable).
+        // Stays stateless — we re-resolve rather than caching the last search.
+        Guid collectionGuid;
+        TrackId? trackId = null;
+
         var parts = reference.Split(RefSeparator);
-        if (!Guid.TryParse(parts[0], out var collectionGuid))
+        if (Guid.TryParse(parts[0], out collectionGuid))
         {
-            return $"ERROR: \"{reference}\" is not a valid ref. Use a ref token from a search_library result.";
+            if (parts.Length > 1)
+            {
+                try
+                {
+                    trackId = TrackId.Parse(parts[1]);
+                }
+                catch
+                {
+                    return $"ERROR: \"{parts[1]}\" is not a valid track id.";
+                }
+            }
+        }
+        else
+        {
+            var match = await ResolveBestMatchAsync(reference, providers, ct);
+            if (match is null)
+            {
+                return $"No music found for \"{reference}\".";
+            }
+
+            (collectionGuid, trackId) = match.Value;
         }
 
         var collection = await ResolveCollectionAsync(collectionGuid, trackStores);
         if (collection is null)
         {
-            return $"ERROR: nothing found for ref \"{reference}\". Run search_library again to get a fresh ref.";
+            return $"ERROR: nothing found for \"{reference}\". Try a different name, or search_library first.";
         }
 
         var trackIndex = 0;
-        if (parts.Length > 1)
+        if (trackId is not null)
         {
-            TrackId trackId;
-            try
-            {
-                trackId = TrackId.Parse(parts[1]);
-            }
-            catch
-            {
-                return $"ERROR: \"{parts[1]}\" is not a valid track id.";
-            }
-
-            trackIndex = collection.OrderedTracks.FindIndex(t => t.Id == trackId);
+            trackIndex = collection.OrderedTracks.FindIndex(t => t.Id == trackId.Value);
             if (trackIndex < 0)
             {
                 return $"ERROR: that track is no longer in \"{collection.Name}\". Search again for a fresh ref.";
@@ -121,6 +141,50 @@ internal sealed class LibraryTools
         var track = collection.OrderedTracks.ElementAtOrDefault(trackIndex);
         return $"Playing \"{track?.Name}\" from \"{collection.Name}\".";
     }
+
+    // Resolves a free-text play request to a specific (collection, track?) pair. Prefers the track whose
+    // title matches the request — an exact match (ignoring case and punctuation) first, else the top-ranked
+    // track result — so "play sweet child o mine" lands on that song rather than a same-word neighbour
+    // ("Destiny's Child") or an album's first track. Falls back to the best non-track result (an album),
+    // played from its first track. Returns null when nothing matched. Doing the pick here rather than in
+    // the model keeps ref-selection out of the probabilistic core, where it proved unreliable.
+    private static async Task<(Guid Collection, TrackId? Track)?> ResolveBestMatchAsync(
+        string query, IEnumerable<IRemoteSearchProvider> providers, CancellationToken ct)
+    {
+        var perProvider = await Task.WhenAll(
+            providers.Select(async p => (await p.SearchAsync(query, ct)).ToList()));
+
+        // Each provider's list is already relevance-ordered; concatenate preserving that order.
+        var results = perProvider.SelectMany(list => list).ToList();
+        if (results.Count == 0)
+        {
+            return null;
+        }
+
+        // A track result carries its owning CollectionId; an album/collection result is its own id.
+        var tracks = results.Where(r => r.CollectionId is not null).ToList();
+        var normalizedQuery = Normalize(query);
+
+        var best =
+            tracks.FirstOrDefault(r => Normalize(r.Title) == normalizedQuery)
+            ?? tracks.FirstOrDefault()
+            ?? results[0];
+
+        if (best.CollectionId is null)
+        {
+            // An album/collection: play it from the first track (no specific track id).
+            return Guid.TryParse(best.Id, out var albumGuid) ? (albumGuid, (TrackId?)null) : null;
+        }
+
+        return Guid.TryParse(best.CollectionId, out var trackCollectionGuid)
+            ? (trackCollectionGuid, TrackId.Parse(best.Id))
+            : null;
+    }
+
+    // Collapses text to lowercase letters and digits so a spoken title matches the indexed one despite
+    // punctuation and case: "sweet child o mine" == "Sweet Child O' Mine".
+    private static string Normalize(string text) =>
+        new string(text.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
 
     // Takes one result from each provider's list in turn (all first hits, then all seconds, …) so a
     // broad query surfaces a mix of sources rather than exhausting one before the next. Each provider's

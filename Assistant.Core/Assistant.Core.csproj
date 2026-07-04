@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RootNamespace>Assistant.Core</RootNamespace>
+        <!-- Shared agent loop used by BOTH the standalone console (Assistant.Agent) and the in-process
+             plugin (Assistant.Plugin): the prompt -> model -> execute-tool-calls loop, the Ollama chat
+             client, the system prompt and the iteration cap. Purely an MCP *client* + an Ollama HTTP
+             caller, so it references only the MCP client SDK — not Aurena.Core, the plugin, or AspNetCore.
+             Extracted so an agent-behaviour tweak (system prompt, temperature, cap) is one edit, not two. -->
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- The MCP *client* SDK (McpClient / HttpClientTransport / McpClientTool). Version is central. -->
+        <PackageReference Include="ModelContextProtocol"/>
+    </ItemGroup>
+
+</Project>

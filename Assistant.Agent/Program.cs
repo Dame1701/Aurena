@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Assistant.Agent;
+using Assistant.Core;
 using ModelContextProtocol.Client;
 
 const string mcpEndpoint = "http://localhost:3900/";
@@ -39,7 +39,9 @@ while (true)
 
     try
     {
-        var answer = await agent.RunAsync(prompt);
+        // Print each tool call and its result so the user sees what ACTUALLY ran, not the model's
+        // narration (execution transparency). ⚙ = the call as issued, ↳ = its output.
+        var answer = await agent.RunAsync(prompt, PrintActivity);
         Console.WriteLine($"\n{answer}");
     }
     catch (Exception ex)
@@ -47,3 +49,13 @@ while (true)
         Console.WriteLine($"\n(error: {ex.Message})");
     }
 }
+
+return;
+
+static void PrintActivity(ToolActivity activity) => Console.WriteLine(
+    activity.Result is null
+        ? $"   ⚙ {activity.Tool}({activity.Arguments})"
+        : $"   ↳ {Truncate(activity.Result)}");
+
+static string Truncate(string text) =>
+    text.Length <= 200 ? text : text[..200] + "…";

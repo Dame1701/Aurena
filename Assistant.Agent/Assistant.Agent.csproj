@@ -15,4 +15,9 @@
         <PackageReference Include="ModelContextProtocol"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <!-- The shared agent loop + Ollama client + system prompt, also used by the in-process plugin. -->
+        <ProjectReference Include="..\Assistant.Core\Assistant.Core.csproj"/>
+    </ItemGroup>
+
 </Project>
