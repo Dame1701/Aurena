@@ -75,41 +75,82 @@
         </ItemsControl>
 
         <!--
-            App-level "About" affordance, pinned to the top-right corner (symmetric to the kiosk's
-            top-left hot corner). This is the only way to reach the About window on Windows/Linux,
-            where the macOS application NativeMenu does not render. Small, faint accent glyph that
-            brightens on hover so it sits quietly over the transport corner.
+            App chrome button bar, pinned to the top-left corner. Holds the mini-player and About
+            affordances. The whole bar is hidden until the pointer is over it, then the glyphs fade in
+            together — the same quiet reveal as the kiosk hot corner (now on the right). A transparent
+            background makes the small strip the hover zone; its footprint is just the two glyphs, so it
+            steals little from the transport beneath. The kiosk's system menu owns the top-right corner.
         -->
-        <Button
+        <StackPanel
             Background="Transparent"
-            BorderThickness="0"
-            Click="OnAboutClicked"
             Grid.Row="0"
             Grid.RowSpan="2"
-            Height="28"
-            HorizontalAlignment="Right"
-            Margin="0,4,6,0"
-            Padding="0"
-            ToolTip.Tip="About Aurena"
-            VerticalAlignment="Top"
-            Width="28">
-            <Button.Styles>
-                <Style Selector="Button > common|AppIcon">
-                    <Setter Property="Opacity" Value="0.55" />
+            HorizontalAlignment="Left"
+            Margin="6,4,0,0"
+            Orientation="Horizontal"
+            Spacing="4"
+            VerticalAlignment="Top">
+            <StackPanel.Styles>
+                <Style Selector="common|AppIcon.chrome">
+                    <Setter Property="Opacity" Value="0" />
                     <Setter Property="Transitions">
                         <Transitions>
-                            <DoubleTransition Duration="0:0:0.2" Property="Opacity" />
+                            <DoubleTransition Duration="0:0:0.25" Property="Opacity" />
                         </Transitions>
                     </Setter>
                 </Style>
-                <Style Selector="Button:pointerover > common|AppIcon">
+                <Style Selector="StackPanel:pointerover common|AppIcon.chrome">
                     <Setter Property="Opacity" Value="1" />
                 </Style>
-            </Button.Styles>
-            <common:AppIcon
-                Foreground="{DynamicResource SemiColorPrimary}"
-                Kind="{icons:Phosphor Info}"
-                Size="Medium" />
-        </Button>
+            </StackPanel.Styles>
+            <Button
+                Background="Transparent"
+                BorderThickness="0"
+                Click="OnMiniPlayerClicked"
+                Height="28"
+                IsVisible="{CompiledBinding !IsKiosk}"
+                Padding="0"
+                ToolTip.Tip="Mini player"
+                Width="28">
+                <common:AppIcon
+                    Classes="chrome"
+                    Foreground="{DynamicResource SemiColorPrimary}"
+                    Kind="{icons:Phosphor CornersIn}"
+                    Size="Medium" />
+            </Button>
+            <!--
+                Kiosk system-menu gear. Takes the mini player's slot in kiosk mode (the two are mutually
+                exclusive), and only appears when the kiosk plugin contributed a system menu to toggle.
+            -->
+            <Button
+                Background="Transparent"
+                BorderThickness="0"
+                Command="{CompiledBinding ToggleSystemMenuCommand}"
+                Height="28"
+                IsVisible="{CompiledBinding HasSystemMenu}"
+                Padding="0"
+                ToolTip.Tip="System menu"
+                Width="28">
+                <common:AppIcon
+                    Classes="chrome"
+                    Foreground="{DynamicResource SemiColorPrimary}"
+                    Kind="{icons:Phosphor GearSix}"
+                    Size="Medium" />
+            </Button>
+            <Button
+                Background="Transparent"
+                BorderThickness="0"
+                Click="OnAboutClicked"
+                Height="28"
+                Padding="0"
+                ToolTip.Tip="About Aurena"
+                Width="28">
+                <common:AppIcon
+                    Classes="chrome"
+                    Foreground="{DynamicResource SemiColorPrimary}"
+                    Kind="{icons:Phosphor Info}"
+                    Size="Medium" />
+            </Button>
+        </StackPanel>
     </Grid>
 </Window>

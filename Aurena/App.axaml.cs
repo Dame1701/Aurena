@@ -31,6 +31,9 @@ public class App : Application
     // Single live About window, shown non-modally over the main window. Reused (re-activated) on a
     // second click rather than spawning a duplicate, and cleared on close so it can reopen.
     private AboutWindow? _aboutWindow;
+    // Single live mini-player window, mutually exclusive with the visible main window (entering mini mode
+    // hides the main window; restoring shows it again). Cleared on close so it can reopen.
+    private MiniPlayerWindow? _miniWindow;
     // Keeps the ServiceProvider — and therefore every singleton it owns — alive for the application
     // lifetime. Singletons not otherwise reachable through the UI object graph (the message bus, its
     // bus-only subscribers such as SettingsPersistenceService, and the hosted services) are rooted only
@@ -192,6 +195,48 @@ public class App : Application
     private void OnQuitClicked(object? sender, EventArgs e)
     {
         (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+    }
+
+    // Enters "mini player" mode: hides the main window and shows the compact floating window. The mini
+    // player is a host feature and always available; its AI prompt lane appears only when the Assistant
+    // plugin has contributed an IAssistantAgent (the mini view-model resolves it optionally).
+    internal void ShowMiniPlayer()
+    {
+        if (_services is null)
+        {
+            return;
+        }
+
+        if (_miniWindow is not null)
+        {
+            _miniWindow.Activate();
+            return;
+        }
+
+        var mainWindow = (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+
+        _miniWindow = new MiniPlayerWindow
+        {
+            DataContext = _services.GetRequiredService<MiniPlayerViewModel>()
+        };
+        _miniWindow.Closed += (_, _) =>
+        {
+            _miniWindow = null;
+            // Whether the mini window closed via its restore button or the window chrome, bring the main
+            // window back so the app is never left with no visible window.
+            mainWindow?.Show();
+        };
+
+        _miniWindow.Show();
+        mainWindow?.Hide();
+    }
+
+    // Leaves mini mode: shows the main window and closes the mini one (its Closed handler also re-shows
+    // the main window, so this is safe if called from either side).
+    internal void RestoreMainWindow()
+    {
+        (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow?.Show();
+        _miniWindow?.Close();
     }
 
     // The splash/window side of startup: marshals status updates to the UI thread and, once services
