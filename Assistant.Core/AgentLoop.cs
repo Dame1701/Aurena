@@ -6,14 +6,19 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
-namespace Assistant.Agent;
+namespace Assistant.Core;
 
 // The orchestrator: the deterministic loop wrapped around a probabilistic core. It sends the prompt to
 // the model with the MCP tool menu, executes whatever tool calls the model emits *against Aurena's MCP
 // server*, feeds the results back, and repeats until the model stops calling tools — bounded by a hard
 // iteration cap. The model only decides; this loop is what actually runs anything, so it reports what
-// truly executed rather than trusting the model's narration.
-internal sealed class AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<McpClientTool> tools)
+// truly executed (via ToolActivity) rather than trusting the model's narration.
+//
+// Shared by both hosts: the standalone console (Assistant.Agent) and the in-process plugin
+// (Assistant.Plugin). Keeping the loop, the system prompt and the cap here means an agent-behaviour tweak
+// is a single edit. The only thing the hosts do differently — how they surface progress — is left to them
+// via the onActivity callback.
+public sealed class AgentLoop
 {
     // An agent loop has no intrinsic stopping guarantee — it ends only when the model chooses to stop
     // emitting tool calls, and a confused model may never choose to. So the orchestrator imposes the
@@ -23,14 +28,32 @@ internal sealed class AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<Mc
 
     private const string SystemPrompt =
         "You control the Aurena music player through the provided tools. " +
-        "To play music you must FIRST call search_library to find it, THEN call play with a 'ref' token " +
-        "taken from one of those results — never invent a ref. Prefer acting through tools over talking. " +
+        "To play a specific song or album, call play with its NAME directly (e.g. play \"Sweet Child O' " +
+        "Mine\") — the player finds and plays the best match, so you do not need to search first or copy a " +
+        "ref token. Use search_library only when the user wants to browse or see what is available; you " +
+        "may then call play with a ref from those results. " +
+        "Act decisively: when asked to play something, play it immediately — do not list options or ask " +
+        "the user to choose. Prefer acting through tools over talking. " +
+        "When confirming what you played, state only the track and album names exactly as they appear in " +
+        "the play tool's result — never restate the title the user asked for unless the tool result " +
+        "confirms it. " +
         "When you have done what was asked, reply with one short sentence. " +
         "Always respond in English, whatever language the request is in.";
 
-    private readonly JsonArray _toolDefs = BuildToolDefs(tools);
+    private readonly OllamaChatClient _ollama;
+    private readonly McpClient _mcp;
+    private readonly JsonArray _toolDefs;
 
-    public async Task<string> RunAsync(string userPrompt, CancellationToken ct = default)
+    public AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<McpClientTool> tools)
+    {
+        _ollama = ollama;
+        _mcp = mcp;
+        _toolDefs = BuildToolDefs(tools);
+    }
+
+    // Runs one request to completion. onActivity, if supplied, is invoked twice per tool call (before and
+    // after execution) so the caller can show what ran; formatting is the caller's concern.
+    public async Task<string> RunAsync(string userPrompt, Action<ToolActivity>? onActivity = null, CancellationToken ct = default)
     {
         var messages = new JsonArray
         {
@@ -40,7 +63,7 @@ internal sealed class AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<Mc
 
         for (var iteration = 1; iteration <= MaxIterations; iteration++)
         {
-            var response = await ollama.ChatAsync(messages, _toolDefs, ct);
+            var response = await _ollama.ChatAsync(messages, _toolDefs, ct);
             var message = response["message"]!.AsObject();
             messages.Add(message.DeepClone());
 
@@ -56,10 +79,11 @@ internal sealed class AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<Mc
                 var function = call!["function"]!.AsObject();
                 var name = function["name"]!.GetValue<string>();
                 var arguments = function["arguments"];
+                var argsText = arguments?.ToJsonString() ?? "{}";
 
-                Console.WriteLine($"   ⚙ {name}({arguments?.ToJsonString() ?? "{}"})");
+                onActivity?.Invoke(new ToolActivity(name, argsText, null));
                 var result = await CallToolAsync(name, arguments, ct);
-                Console.WriteLine($"   ↳ {Truncate(result)}");
+                onActivity?.Invoke(new ToolActivity(name, argsText, result));
 
                 // Append the tool's output as a tool message. On an error the output is a model-readable
                 // ERROR string (from the MCP tool or the catch below), which the model reads on the next
@@ -68,7 +92,7 @@ internal sealed class AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<Mc
             }
         }
 
-        return "(Sorry — I couldn't complete that within the step limit.)";
+        return "Sorry — I couldn't complete that within the step limit.";
     }
 
     private async Task<string> CallToolAsync(string name, JsonNode? arguments, CancellationToken ct)
@@ -84,7 +108,7 @@ internal sealed class AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<Mc
 
         try
         {
-            var result = await mcp.CallToolAsync(name, argMap, cancellationToken: ct);
+            var result = await _mcp.CallToolAsync(name, argMap, cancellationToken: ct);
             return string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
         }
         catch (Exception ex)
@@ -122,7 +146,4 @@ internal sealed class AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<Mc
 
     private static JsonObject ToolMessage(string toolName, string content) =>
         new() { ["role"] = "tool", ["tool_name"] = toolName, ["content"] = content };
-
-    private static string Truncate(string text) =>
-        text.Length <= 200 ? text : text[..200] + "…";
 }
