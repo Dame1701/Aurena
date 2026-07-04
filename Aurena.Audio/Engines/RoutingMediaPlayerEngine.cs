@@ -174,7 +174,11 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             float effective;
             lock (_lock)
             {
-                _userVolume = value;
+                // Clamp here, in the layer that owns the device: the user volume is a 0–1 scale and the
+                // bridge expects it in range. This makes the invariant structural for every caller — the
+                // UI slider, Remote Web, the MCP assistant, any future client — rather than relying on
+                // each one to bound its own input (the slider's range was previously the only guard).
+                _userVolume = Math.Clamp(value, 0f, 1f);
                 effective = EffectiveVolumeLocked();
             }
 

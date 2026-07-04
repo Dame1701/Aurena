@@ -5,6 +5,8 @@
 using System.ComponentModel;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
+using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
 using ModelContextProtocol.Server;
 
 namespace Assistant.Plugin;
@@ -68,5 +70,65 @@ internal sealed class PlaybackTools
     {
         audioService.SkipPreviousTrack();
         return "Skipped to the previous track.";
+    }
+
+    // Volume. Intent-shaped rather than making the model do arithmetic: relative up/down tools own the
+    // step size, and set_volume takes a human percent. None of these clamp — the audio engine owns the
+    // 0–1 invariant for every client, so an out-of-range value from the model is caught there, not here.
+    // Each change is announced with VolumeChangedEvent, the same way the UI and Remote Web do it, so the
+    // desktop volume slider and any connected remote client follow the assistant live.
+    private const float VolumeStep = 0.1f;
+
+    [McpServerTool(Name = "set_volume")]
+    [Description("Sets the volume to an absolute level as a percentage from 0 to 100.")]
+    public static string SetVolume(
+        [Description("Volume percentage, 0-100.")] double percent,
+        IAudioPlayService audioService,
+        IMemoryMessageBus bus)
+    {
+        audioService.Volume = (float)(percent / 100.0);
+        return $"Volume set to {Announce(audioService, bus)}%.";
+    }
+
+    [McpServerTool(Name = "increase_volume")]
+    [Description("Turns the volume up a step.")]
+    public static string IncreaseVolume(IAudioPlayService audioService, IMemoryMessageBus bus)
+    {
+        audioService.Volume += VolumeStep;
+        return $"Volume increased to {Announce(audioService, bus)}%.";
+    }
+
+    [McpServerTool(Name = "decrease_volume")]
+    [Description("Turns the volume down a step.")]
+    public static string DecreaseVolume(IAudioPlayService audioService, IMemoryMessageBus bus)
+    {
+        audioService.Volume -= VolumeStep;
+        return $"Volume decreased to {Announce(audioService, bus)}%.";
+    }
+
+    [McpServerTool(Name = "mute")]
+    [Description("Mutes the audio.")]
+    public static string Mute(IAudioPlayService audioService, IMemoryMessageBus bus)
+    {
+        audioService.IsMuted = true;
+        Announce(audioService, bus);
+        return "Muted.";
+    }
+
+    [McpServerTool(Name = "unmute")]
+    [Description("Unmutes the audio.")]
+    public static string Unmute(IAudioPlayService audioService, IMemoryMessageBus bus)
+    {
+        audioService.IsMuted = false;
+        Announce(audioService, bus);
+        return "Unmuted.";
+    }
+
+    // Publishes the volume-changed fact and returns the resulting level as a percentage for the reply.
+    // Volume is read back after the set so the reported figure reflects the engine's clamp.
+    private static int Announce(IAudioPlayService audioService, IMemoryMessageBus bus)
+    {
+        bus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
+        return (int)Math.Round(audioService.Volume * 100);
     }
 }
