@@ -108,6 +108,7 @@
         <ProjectReference Include="..\Plugins\Core\Subsonic.Plugin\Subsonic.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Core\Playlists.Plugin\Playlists.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Core\RemoteWeb.Plugin\RemoteWeb.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Core\Assistant.Plugin\Assistant.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Core\Kiosk.Plugin\Kiosk.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
     </ItemGroup>
 
