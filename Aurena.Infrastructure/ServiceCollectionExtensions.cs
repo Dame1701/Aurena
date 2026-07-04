@@ -60,6 +60,10 @@ public static class ServiceCollectionExtensions
             .GetSection(EqualizerSettings.SectionName)
             .Get<EqualizerSettings>() ?? new EqualizerSettings();
 
+        var volumeSettings = configuration
+            .GetSection(VolumeSettings.SectionName)
+            .Get<VolumeSettings>() ?? new VolumeSettings();
+
         services.AddSingleton(mediaEngineSettings);
         services.AddSingleton(crossfadeSettings);
         services.AddSingleton(themeSettings);
@@ -67,6 +71,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(audioMuseSettings);
         services.AddSingleton(smtpSettings);
         services.AddSingleton(equalizerSettings);
+        services.AddSingleton(volumeSettings);
     }
 
     extension(IServiceCollection services)

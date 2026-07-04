@@ -63,6 +63,22 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
     }
 
     [Fact]
+    public void VolumeEvent_WritesLevelAndMute()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new VolumeChangedEvent(0.42f, true));
+
+        // Assert
+        var volume = ReadFile()["Volume"]!.AsObject();
+        Assert.Equal(0.42f, (float)volume["Level"]!, 3);
+        Assert.True((bool)volume["IsMuted"]!);
+    }
+
+    [Fact]
     public void VuMeterEvent_WritesBothFlags()
     {
         // Arrange
