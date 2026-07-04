@@ -28,18 +28,6 @@
         <Style Selector="Button.icon:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
-        <!--  The hot-corner gear is invisible until the pointer is over the corner, then fades in.  -->
-        <Style Selector="common|AppIcon.hotcorner">
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Duration="0:0:0.25" Property="Opacity" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Button:pointerover common|AppIcon.hotcorner">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
         <!--
             Dim backdrop: a full-screen, click-through-when-closed layer that fades in with the menu.
             Its background is pinned across pointer states so hovering it doesn't brighten the dim.
@@ -87,22 +75,10 @@
     -->
     <Grid>
         <!--
-            Invisible top-left hot corner: tap to reveal the system menu. Kept small so it steals
-            as little as possible from the controls underneath it.
+            The trigger lives in the host's top-left chrome bar (the gear button, shown only in kiosk
+            mode) and toggles this menu through IShellSystemMenu — so there is no in-overlay hot corner
+            here any more, only the dim backdrop and the flyout below.
         -->
-        <Button
-            Classes="icon"
-            Command="{CompiledBinding ToggleMenuCommand}"
-            Height="32"
-            HorizontalAlignment="Left"
-            ToolTip.Tip="System menu"
-            VerticalAlignment="Top"
-            Width="32">
-            <common:AppIcon
-                Classes="hotcorner"
-                Kind="{icons:Phosphor GearSix}"
-                Size="Medium" />
-        </Button>
 
         <!--  Dim backdrop while the menu is open; click anywhere to dismiss.  -->
         <Button

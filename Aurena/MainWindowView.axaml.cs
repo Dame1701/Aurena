@@ -40,6 +40,9 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
     private void OnAboutClicked(object? sender, RoutedEventArgs e) =>
         (Application.Current as App)?.ShowAboutWindow();
 
+    private void OnMiniPlayerClicked(object? sender, RoutedEventArgs e) =>
+        (Application.Current as App)?.ShowMiniPlayer();
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);

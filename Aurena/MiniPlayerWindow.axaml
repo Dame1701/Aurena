@@ -1,0 +1,105 @@
+<Window
+    Background="{DynamicResource AurenaWindowBackgroundBrush}"
+    CanResize="True"
+    Icon="/Assets/aurena.ico"
+    MinWidth="480"
+    SizeToContent="Height"
+    Title="Aurena Mini UI"
+    Topmost="True"
+    Width="1080"
+    WindowStartupLocation="CenterScreen"
+    d:DesignWidth="620"
+    mc:Ignorable="d"
+    x:Class="Aurena.MiniPlayerWindow"
+    x:DataType="aurena:MiniPlayerViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:aurena="using:Aurena"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="12" Spacing="10">
+
+        <!-- The real transport, bound to the shared singleton view-model — in sync with the main window.
+             The restore-to-full-window glyph is overlaid at the transport's top-left corner, mirroring
+             the main window's chrome bar and hidden until hovered — so there's no header row and the
+             window is a little shorter. -->
+        <Grid>
+            <common:PlayerTransportView
+                Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderThickness="1"
+                CornerRadius="5"
+                DataContext="{CompiledBinding Transport}"
+                Padding="5" />
+            <Button
+                Background="Transparent"
+                BorderThickness="0"
+                Click="OnRestoreClicked"
+                Height="28"
+                HorizontalAlignment="Left"
+                Margin="6,4,0,0"
+                Padding="0"
+                ToolTip.Tip="Back to the full window"
+                VerticalAlignment="Top"
+                Width="28">
+                <Button.Styles>
+                    <Style Selector="Button > common|AppIcon">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="Transitions">
+                            <Transitions>
+                                <DoubleTransition Duration="0:0:0.25" Property="Opacity" />
+                            </Transitions>
+                        </Setter>
+                    </Style>
+                    <Style Selector="Button:pointerover > common|AppIcon">
+                        <Setter Property="Opacity" Value="1" />
+                    </Style>
+                </Button.Styles>
+                <common:AppIcon
+                    Foreground="{DynamicResource SemiColorPrimary}"
+                    Kind="{icons:Phosphor CornersOut}"
+                    Size="Medium" />
+            </Button>
+        </Grid>
+
+        <!-- AI lane: only present when the Assistant plugin contributed an agent. -->
+        <StackPanel IsVisible="{CompiledBinding AssistantAvailable}" Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBox
+                    Grid.Column="0"
+                    IsEnabled="{CompiledBinding !IsBusy}"
+                    Margin="0,0,6,0"
+                    Text="{CompiledBinding Prompt}"
+                    PlaceholderText="Ask Aurena to do something…">
+                    <TextBox.KeyBindings>
+                        <!-- Enter sends the prompt, same as the Send button. -->
+                        <KeyBinding Command="{CompiledBinding SendCommand}" Gesture="Enter" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+                <Button
+                    Command="{CompiledBinding SendCommand}"
+                    Content="Send"
+                    Grid.Column="1"
+                    IsEnabled="{CompiledBinding !IsBusy}"
+                    VerticalAlignment="Stretch" />
+            </Grid>
+            <Border
+                Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderThickness="1"
+                CornerRadius="5"
+                Height="72"
+                Padding="8">
+                <!-- Fixed height + scroll so a long reply doesn't change the (pinned) window height. -->
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <SelectableTextBlock
+                        Opacity="0.85"
+                        Text="{CompiledBinding Feedback}"
+                        TextWrapping="Wrap" />
+                </ScrollViewer>
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -12,10 +12,11 @@ using ReactiveUI;
 
 namespace Kiosk.Plugin;
 
-// Hidden kiosk controls (power + display resolution) for the Pi kiosk. Surfaced as a full-window
-// shell overlay (IShellOverlay) via an invisible top-left corner tap-zone, and only when running as the
-// kiosk (IsKiosk) — on a normal desktop launch the whole control is collapsed.
-internal sealed class KioskControlsViewModel : ViewModelBase, IShellOverlay
+// Hidden kiosk controls (power + display resolution) for the Pi kiosk. The menu flyout is surfaced as a
+// full-window shell overlay (IShellOverlay); its trigger is the host's chrome-bar gear button, which
+// toggles it through IShellSystemMenu. Active only when running as the kiosk (IsKiosk) — on a normal
+// desktop launch the whole control is collapsed and the host hides the gear.
+internal sealed class KioskControlsViewModel : ViewModelBase, IShellOverlay, IShellSystemMenu
 {
     private readonly IDisplayService _displayService;
     private readonly IPowerService _powerService;
@@ -92,6 +93,9 @@ internal sealed class KioskControlsViewModel : ViewModelBase, IShellOverlay
         get => _isMenuOpen;
         set => this.RaiseAndSetIfChanged(ref _isMenuOpen, value);
     }
+
+    // IShellSystemMenu: the host chrome-bar gear button calls this to open/close the kiosk menu.
+    public void Toggle() => IsMenuOpen = !IsMenuOpen;
 
     public bool HasResolutionControls
     {

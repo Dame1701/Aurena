@@ -38,6 +38,9 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<AudioOutputViewModel>();
         services.AddSingleton<KioskControlsViewModel>();
         services.AddSingleton<IShellOverlay>(sp => sp.GetRequiredService<KioskControlsViewModel>());
+        // Also expose the same VM as the host's optional system-menu trigger, so the chrome-bar gear
+        // button opens this menu. Dropping the plugin removes the trigger from the host bar automatically.
+        services.AddSingleton<IShellSystemMenu>(sp => sp.GetRequiredService<KioskControlsViewModel>());
 
         services.AddHostedService<KioskBootService>();
     }
