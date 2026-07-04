@@ -21,7 +21,10 @@ internal sealed class OllamaChatClient(HttpClient http, string model)
             ["model"] = model,
             ["stream"] = false,
             ["messages"] = messages.DeepClone(),
-            ["tools"] = toolDefs.DeepClone()
+            ["tools"] = toolDefs.DeepClone(),
+            // Low temperature: an agent should be deterministic — precise tool calls and tight
+            // instruction-following (incl. output language) over creative, varied replies.
+            ["options"] = new JsonObject { ["temperature"] = 0.2 }
         };
 
         using var content = new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json");
