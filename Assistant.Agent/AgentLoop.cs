@@ -25,7 +25,8 @@ internal sealed class AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<Mc
         "You control the Aurena music player through the provided tools. " +
         "To play music you must FIRST call search_library to find it, THEN call play with a 'ref' token " +
         "taken from one of those results — never invent a ref. Prefer acting through tools over talking. " +
-        "When you have done what was asked, reply with one short sentence.";
+        "When you have done what was asked, reply with one short sentence. " +
+        "Always respond in English, whatever language the request is in.";
 
     private readonly JsonArray _toolDefs = BuildToolDefs(tools);
 

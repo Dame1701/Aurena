@@ -26,6 +26,9 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();
+        // The mini player. Its IAssistantAgent dependency is optional (default null) — resolved only when
+        // the Assistant plugin registered one, otherwise the mini player is transport-only.
+        services.AddSingleton<MiniPlayerViewModel>();
         services.AddSingleton<PlaybackWarningViewModel>();
         services.AddSingleton<VuMeterViewModel>();
         services.AddSingleton<EditorsHostViewModel>();
