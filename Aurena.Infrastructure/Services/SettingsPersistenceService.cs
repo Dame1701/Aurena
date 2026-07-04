@@ -65,6 +65,12 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             }
         });
 
+        Register<VolumeChangedEvent>("Volume", (e, s) =>
+        {
+            s["Level"] = e.Volume;
+            s["IsMuted"] = e.IsMuted;
+        });
+
         Register<VuMeterSettingsChangedEvent>("VuMeter", (e, s) =>
         {
             s["PinkNoiseCorrection"] = e.PinkNoiseCorrection;

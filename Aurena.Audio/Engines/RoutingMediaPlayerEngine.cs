@@ -36,12 +36,13 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     private bool _isMuted;
     private DateTime _lastSeekUtc = DateTime.MinValue;
     private ITrack? _pendingNextTrack;
-    private float _userVolume = 1f;
+    private float _userVolume;
 
     public RoutingMediaPlayerEngine(
         IEnumerable<IEngineContributor> contributors,
         CrossfadeOrchestrator orchestrator,
         CrossfadeSettings crossfadeSettings,
+        VolumeSettings volumeSettings,
         IMemoryMessageBus messageBus,
         IPcmBridge bridge,
         IMediaPoolService mediaPoolService,
@@ -55,6 +56,11 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _mediaPoolService = mediaPoolService;
         _logger = logger;
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
+
+        // Restore the persisted user level/mute so the app comes up at the volume it was left at.
+        _userVolume = Math.Clamp(volumeSettings.Level, 0f, 1f);
+        _isMuted = volumeSettings.IsMuted;
+        _bridge.Volume = EffectiveVolumeLocked();
 
         _engineFactories = contributors
             .SelectMany(c => c.Extensions.Select(ext => (ext, c)))
