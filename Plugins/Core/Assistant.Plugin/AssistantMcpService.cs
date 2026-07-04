@@ -1,0 +1,86 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.Core;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Remote;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace Assistant.Plugin;
+
+// Hosts the MCP server inside the Aurena process on a loopback Kestrel endpoint. The LLM never speaks
+// MCP directly: an MCP client (Inspector / Claude Code / the prompt app) connects here, discovers the
+// tools, and calls them; each tool runs in-process against Aurena's live services — no IPC. This is a
+// second Kestrel alongside RemoteWeb's on its own port, deliberately self-contained so the plugin stays
+// removable and works even when Remote Web is disabled.
+internal sealed class AssistantMcpService : IHostedService
+{
+    // Fixed loopback port for the MCP endpoint. Localhost only — this is a control surface for the
+    // machine's own MCP client, not a LAN service like Remote Web.
+    private const int Port = 3900;
+
+    private readonly IServiceProvider _parentServices;
+    private readonly ILogger<AssistantMcpService> _logger;
+    private WebApplication? _webApp;
+
+    public AssistantMcpService(IServiceProvider parentServices, ILogger<AssistantMcpService> logger)
+    {
+        _parentServices = parentServices;
+        _logger = logger;
+    }
+
+    public async Task StartAsync(CancellationToken ct)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Logging.ClearProviders();
+        // ListenLocalhost binds BOTH 127.0.0.1 and [::1]: a loopback-only control surface, but on both
+        // address families. Binding IPv4 alone (IPAddress.Loopback) breaks Node-based MCP clients — the
+        // MCP Inspector's proxy resolves "localhost" to IPv6 ::1 first on macOS and gets connection refused.
+        builder.Services.Configure<KestrelServerOptions>(options => options.ListenLocalhost(Port));
+
+        // Tools resolve their Aurena dependencies from this container, so hand it the parent's live
+        // singletons — the MCP server drives the exact same services the UI does; it is just another
+        // client on the same command surface, never a private copy of anything. Playback commands go out
+        // on the bus (PublishTrackChange), search fans out over every plugin's IRemoteSearchProvider, and
+        // collections are resolved through the shared ITrackStore hydration path.
+        builder.Services.AddSingleton(_parentServices.GetRequiredService<IAudioPlayService>());
+        builder.Services.AddSingleton(_parentServices.GetRequiredService<IMemoryMessageBus>());
+        foreach (var store in _parentServices.GetServices<ITrackStore>())
+        {
+            builder.Services.AddSingleton(store);
+        }
+
+        foreach (var provider in _parentServices.GetServices<IRemoteSearchProvider>())
+        {
+            builder.Services.AddSingleton(provider);
+        }
+
+        builder.Services
+            .AddMcpServer()
+            .WithHttpTransport()
+            .WithTools<PlaybackTools>()
+            .WithTools<LibraryTools>();
+
+        var app = builder.Build();
+        app.MapMcp();
+
+        _webApp = app;
+        await app.StartAsync(ct);
+        _logger.LogInformation("Assistant MCP server listening on http://localhost:{Port}", Port);
+    }
+
+    public async Task StopAsync(CancellationToken ct)
+    {
+        if (_webApp is not null)
+        {
+            await _webApp.StopAsync(ct);
+            await _webApp.DisposeAsync();
+            _webApp = null;
+        }
+    }
+}

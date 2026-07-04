@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <!-- WebApplication / Kestrel for the in-process MCP endpoint, host-supplied (not shipped). -->
+        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Assistant.Plugin.Tests"/>
+        <!-- Lets NSubstitute/Castle proxy internal interfaces in tests. -->
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The MCP SDK is this plugin's own private dependency (not host-supplied like Avalonia/EF), so
+             its assemblies must ship with the plugin. GeneratePathProperty exposes each package's
+             extracted path; the CopyMcpAssembliesToOutput target below copies the specific DLLs into the
+             slim plugin output. ModelContextProtocol.Core + Microsoft.Extensions.AI.Abstractions are
+             transitive, referenced directly only to obtain their path properties. -->
+        <PackageReference Include="ModelContextProtocol.AspNetCore" GeneratePathProperty="true"/>
+        <PackageReference Include="ModelContextProtocol" GeneratePathProperty="true"/>
+        <PackageReference Include="ModelContextProtocol.Core" GeneratePathProperty="true"/>
+        <PackageReference Include="Microsoft.Extensions.AI.Abstractions" GeneratePathProperty="true"/>
+        <PackageReference Include="JetBrains.Annotations">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Aurena.Core\Aurena.Core.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj" Private="false"/>
+    </ItemGroup>
+
+    <!-- Ship the MCP SDK's assemblies (and the one non-framework transitive, Microsoft.Extensions.AI.
+         Abstractions) with the slim plugin output. Everything else the SDK needs — System.Text.Json,
+         the Microsoft.Extensions.* abstractions, System.IO.Pipelines, System.Net.ServerSentEvents — is
+         part of the net10.0 shared framework the host already provides. Runs before the plugin is
+         staged into the host Plugins folder. -->
+    <Target Name="CopyMcpAssembliesToOutput" BeforeTargets="CopyPluginAfterBuild;Build">
+        <ItemGroup>
+            <_McpDll Include="$(PkgModelContextProtocol_AspNetCore)\lib\net10.0\*.dll"/>
+            <_McpDll Include="$(PkgModelContextProtocol)\lib\net10.0\*.dll"/>
+            <_McpDll Include="$(PkgModelContextProtocol_Core)\lib\net10.0\*.dll"/>
+            <_McpDll Include="$(PkgMicrosoft_Extensions_AI_Abstractions)\lib\net10.0\*.dll"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(_McpDll)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="'@(_McpDll)' != ''"/>
+    </Target>
+
+</Project>
