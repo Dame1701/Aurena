@@ -15,11 +15,20 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:aurena="using:Aurena"
     xmlns:common="using:Aurena.UI.Common"
+    xmlns:core="using:Aurena.Core"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Margin="12" Spacing="10">
+    <Window.Styles>
+        <!-- The shared '.subtle' style targets TextBlock only, and SelectableTextBlock is a derived type
+             (Avalonia type selectors don't match subclasses), so give it the same subtle foreground here —
+             used by the command arguments and the assistant's replies. -->
+        <Style Selector="SelectableTextBlock.subtle">
+            <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+        </Style>
+    </Window.Styles>
+    <StackPanel Spacing="10">
 
         <!-- The real transport, bound to the shared singleton view-model — in sync with the main window.
              The restore-to-full-window glyph is overlaid at the transport's top-left corner, mirroring
@@ -69,10 +78,13 @@
             <Grid ColumnDefinitions="*,Auto">
                 <TextBox
                     Grid.Column="0"
+                    Height="{StaticResource StandardControlHeight}"
                     IsEnabled="{CompiledBinding !IsBusy}"
                     Margin="0,0,6,0"
                     Text="{CompiledBinding Prompt}"
-                    PlaceholderText="Ask Aurena to do something…">
+                    PlaceholderText="Ask Aurena to do something…"
+                    VerticalAlignment="Top"
+                    VerticalContentAlignment="Center">
                     <TextBox.KeyBindings>
                         <!-- Enter sends the prompt, same as the Send button. -->
                         <KeyBinding Command="{CompiledBinding SendCommand}" Gesture="Enter" />
@@ -80,25 +92,171 @@
                 </TextBox>
                 <Button
                     Command="{CompiledBinding SendCommand}"
-                    Content="Send"
                     Grid.Column="1"
+                    Height="{StaticResource StandardControlHeight}"
                     IsEnabled="{CompiledBinding !IsBusy}"
-                    VerticalAlignment="Stretch" />
+                    VerticalAlignment="Top"
+                    Width="35">
+                    <ToolTip.Tip>Send</ToolTip.Tip>
+                    <common:AppIcon
+                        Kind="{icons:Phosphor PaperPlaneTilt}"
+                        Size="Medium" />
+                </Button>
             </Grid>
+            <!-- Reply box with the insight toggle to its right, matching the prompt row above. -->
+            <Grid ColumnDefinitions="*,Auto">
+                <Border
+                    Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                    BorderBrush="{DynamicResource DividerForegroundBrush}"
+                    BorderThickness="1"
+                    CornerRadius="5"
+                    Grid.Column="0"
+                    Margin="0,0,6,0"
+                    MaxHeight="72"
+                    MinHeight="{StaticResource StandardControlHeight}"
+                    Padding="8,4">
+                    <!-- Starts at the info button's height (reply vertically centred), grows to ~3 lines for
+                         a longer reply, then scrolls. -->
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <SelectableTextBlock
+                            Opacity="0.85"
+                            Text="{CompiledBinding Feedback}"
+                            TextWrapping="Wrap"
+                            VerticalAlignment="Center" />
+                    </ScrollViewer>
+                </Border>
+                <Button
+                    Command="{CompiledBinding ToggleInsightCommand}"
+                    Grid.Column="1"
+                    Height="{StaticResource StandardControlHeight}"
+                    ToolTip.Tip="Expand / Contract"
+                    VerticalAlignment="Top"
+                    Width="35">
+                    <common:AppIcon
+                        Kind="{CompiledBinding InsightIcon}"
+                        Size="Medium" />
+                </Button>
+            </Grid>
+
+            <!-- The insight panel. Height animates 0 <-> target via the 'open' class; ClipToBounds hides the
+                 content while collapsed, and the window (SizeToContent=Height) grows to follow. -->
+            <!-- Collapsed to Height=0 as a LOCAL value so it is genuinely 0 at the first measure (a style
+                 can apply too late, leaving the window over-tall on open). The code-behind animates this
+                 Height (via the transition) in step with the window's own height on toggle. -->
             <Border
+                x:Name="InsightPanel"
                 Background="{DynamicResource AurenaPanelBackgroundBrush}"
                 BorderBrush="{DynamicResource DividerForegroundBrush}"
                 BorderThickness="1"
+                ClipToBounds="True"
                 CornerRadius="5"
-                Height="72"
-                Padding="8">
-                <!-- Fixed height + scroll so a long reply doesn't change the (pinned) window height. -->
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <SelectableTextBlock
-                        Opacity="0.85"
-                        Text="{CompiledBinding Feedback}"
-                        TextWrapping="Wrap" />
-                </ScrollViewer>
+                Height="0"
+                IsVisible="False">
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition
+                            Duration="0:0:0.22"
+                            Easing="CubicEaseOut"
+                            Property="Height" />
+                    </Transitions>
+                </Border.Transitions>
+
+                <Grid Margin="8" RowDefinitions="Auto,*,Auto,*">
+                    <TextBlock
+                        Classes="subtle"
+                        Grid.Row="2"
+                        Margin="0,8,0,4"
+                        Text="Commands issued to Aurena (last prompt)" />
+                    <Border
+                        Background="{DynamicResource AurenaWindowBackgroundBrush}"
+                        CornerRadius="4"
+                        Grid.Row="3"
+                        Padding="6">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{CompiledBinding LastCommands}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="core:AssistantCommand">
+                                        <!-- One row per call: command, then its JSON arguments, then a one-line
+                                             summary; the full description is on the tooltip. -->
+                                        <StackPanel
+                                            Margin="0,0,0,6"
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            ToolTip.Tip="{CompiledBinding Description}">
+                                            <TextBlock
+                                                FontWeight="SemiBold"
+                                                Text="{CompiledBinding Tool}"
+                                                VerticalAlignment="Center" />
+                                            <SelectableTextBlock
+                                                Classes="subtle"
+                                                Text="{CompiledBinding Arguments}"
+                                                VerticalAlignment="Center" />
+                                            <TextBlock
+                                                Classes="subtle"
+                                                IsVisible="{CompiledBinding HasDescription}"
+                                                Text="{CompiledBinding ShortDescription, StringFormat='({0})'}"
+                                                VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <TextBlock
+                        Classes="subtle"
+                        Grid.Row="0"
+                        Margin="0,0,0,4"
+                        Text="Conversation" />
+                    <Border
+                        Background="{DynamicResource AurenaWindowBackgroundBrush}"
+                        CornerRadius="4"
+                        Grid.Row="1"
+                        Padding="6">
+                        <Grid>
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{CompiledBinding History}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="core:AssistantMessage">
+                                        <StackPanel
+                                            Margin="0,0,0,4"
+                                            Orientation="Horizontal"
+                                            Spacing="6">
+                                            <TextBlock
+                                                Classes.subtle="{CompiledBinding IsAssistant}"
+                                                FontWeight="SemiBold"
+                                                MinWidth="80"
+                                                Text="{CompiledBinding Role, StringFormat='{}{0}:'}"
+                                                VerticalAlignment="Top" />
+                                            <!-- The assistant's own replies render subtle (the command-description grey);
+                                                 the user's prompts stay full-strength. -->
+                                            <SelectableTextBlock
+                                                Classes.subtle="{CompiledBinding IsAssistant}"
+                                                Text="{CompiledBinding Text}"
+                                                TextWrapping="Wrap"
+                                                VerticalAlignment="Top" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <Button
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Command="{CompiledBinding ClearConversationCommand}"
+                                HorizontalAlignment="Right"
+                                Margin="0,0,2,0"
+                                Padding="3"
+                                ToolTip.Tip="Clear the conversation"
+                                VerticalAlignment="Bottom">
+                                <common:AppIcon
+                                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                                    Kind="{icons:Phosphor Trash}"
+                                    Size="Small" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Border>
         </StackPanel>
     </StackPanel>

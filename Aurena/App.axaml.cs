@@ -219,6 +219,9 @@ public class App : Application
         {
             DataContext = _services.GetRequiredService<MiniPlayerViewModel>()
         };
+        // Reopen where it was last left. Height is content-driven (SizeToContent), so only position + width
+        // are remembered.
+        WindowStatePersistence.Apply(_miniWindow, "mini", includeHeight: false);
         _miniWindow.Closed += (_, _) =>
         {
             _miniWindow = null;
@@ -298,6 +301,11 @@ public class App : Application
                     if (_kioskMode)
                     {
                         mainWindow.WindowState = WindowState.FullScreen;
+                    }
+                    else
+                    {
+                        // Reopen where it was last left (kiosk stays fullscreen, so no geometry to restore).
+                        WindowStatePersistence.Apply(mainWindow, "main", includeHeight: true);
                     }
 
                     _desktop.MainWindow = mainWindow;

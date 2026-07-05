@@ -14,4 +14,10 @@
         <PackageReference Include="ModelContextProtocol"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <!-- Conversation's message-list internals (AddUser/Add/TrimToCap/Messages) are exercised by the
+             Assistant plugin's test project, which already references this library transitively. -->
+        <InternalsVisibleTo Include="Assistant.Plugin.Tests"/>
+    </ItemGroup>
+
 </Project>
