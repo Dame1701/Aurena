@@ -36,8 +36,12 @@
          into the host Plugins folder; the scanner then loads that duplicate from the test dir's path,
          colliding with the real plugin in the default load context ("Assembly with same name is already
          loaded") and the plugin's tab disappears. -->
+    <!-- StageAsPlugin=false opts a project out of staging: it sits under Plugins/ but is a dependency of
+         a plugin, not a plugin itself (e.g. the Ay agent, nested inside RetroFormats.Plugin). Staging it
+         would drop an incomplete copy — missing the plugin's CopyLocalLockFileAssemblies transitive NuGet
+         deps — that PluginManager's Assembly.LoadFrom then loads first, breaking dependency probing. -->
     <Target Name="CopyPluginAfterBuild" AfterTargets="Build"
-            Condition="'$(EfTooling)' != 'true' and '$(R2RPluginPublish)' != 'true' and '$(IsTestProject)' != 'true'">
+            Condition="'$(EfTooling)' != 'true' and '$(R2RPluginPublish)' != 'true' and '$(IsTestProject)' != 'true' and '$(StageAsPlugin)' != 'false'">
         <PropertyGroup>
             <!-- This targets file lives at <solution>/Plugins/, so one level up is the solution root —
                  depth-independent, unlike walking up from the (variably-nested) project dir. -->

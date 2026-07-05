@@ -7,6 +7,11 @@
     <PropertyGroup>
         <AssemblyName>Ay</AssemblyName>
         <RootNamespace>Polycode.NostalgicPlayer.Agent.Player.Ay</RootNamespace>
+        <!-- Ay is a dependency of RetroFormats.Plugin, not a plugin. Don't let the CopyPluginAfterBuild
+             target (Plugins/Directory.Build.targets) stage it as its own Plugins/Ay/ dir — that copy is
+             missing RetroFormats.Plugin's transitive NuGet deps (RetroSound) and, loaded first by
+             PluginManager, breaks dependency resolution at play time. -->
+        <StageAsPlugin>false</StageAsPlugin>
     </PropertyGroup>
 
     <ItemGroup>
