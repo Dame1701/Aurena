@@ -8,7 +8,9 @@ using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
 using Aurena.UI.Common;
+using Aurena.UI.Icons;
 using Avalonia.Threading;
+using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 
 namespace Aurena;
@@ -52,8 +54,19 @@ public sealed class MiniPlayerViewModel : ViewModelBase
     public bool IsInsightOpen
     {
         get => _isInsightOpen;
-        private set => this.RaiseAndSetIfChanged(ref _isInsightOpen, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isInsightOpen, value);
+            this.RaisePropertyChanged(nameof(InsightIcon));
+        }
     }
+
+    // Expand/contract glyph mirroring the editor panel's collapse toggle: arrows-out to expand when closed,
+    // arrows-in to contract when open. Uses the vertical arrow variants directly (up/down, matching the
+    // panel's downward expand) so no rotation is needed.
+    public IconDescriptor InsightIcon => _isInsightOpen
+        ? PackIconPhosphorIconsKind.ArrowsInLineVertical
+        : PackIconPhosphorIconsKind.ArrowsOutLineVertical;
 
     public ICommand ToggleInsightCommand { get; }
 
