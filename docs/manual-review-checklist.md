@@ -21,9 +21,9 @@ judge "does the test check the state that actually matters?" If it smells, dig.
       (:114, :124, :203); confirm intended, not accidental partial commits.
 - [ ] `Aurena.Playlists/Services/PlaylistMediaLibrary.cs` — four `SaveChangesAsync` (:109, :231, :257, :342, :360).
 - [ ] Direct `context.SaveChanges` that bypass `IUnitOfWork` — intentional or a convention leak?
-      `Aurena.Infrastructure/Services/RatingService.cs:74`,
-      `Aurena.Infrastructure/SmartPlaylists/PlayHistoryService.cs:64`,
-      `Aurena.Infrastructure/SmartPlaylists/TrackIndexService.cs:70` (+ explicit `transaction.CommitAsync` :101).
+      `Aurena.Infrastructure/Services/RatingService.cs`,
+      `Aurena.Infrastructure/Data/TrackIndex/PlaybackHistoryRecorder.cs`,
+      `Aurena.Infrastructure/Data/TrackIndex/TrackIndexService.cs` (+ explicit `transaction.CommitAsync` in `RemoveAsync`).
 
 **Smell:** UI shows the saved value from the in-memory VM/change-tracker while the DB row is wrong or
 unsaved. Only visible on reload or when another plugin reads the row.

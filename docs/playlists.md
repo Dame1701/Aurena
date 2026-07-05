@@ -41,16 +41,17 @@ Every playlist carries a `Version` GUID, the optimistic-concurrency token (see �
   (suppliers)                         (this feature)                   (shared read model)
 
   AlbumTrackIndexer  ──push facts──►  PlaylistMediaLibrary  ──query──►  SmartPlaylistEngine
-  (IHostedService)        │           (IHostedService,                  (ISmartPlaylistEngine)
-        │                 │            ISmartPlaylistRefresher)               │
-        ▼                 │                  │   │                            ▼
-  ITrackIndex ────────────┘                  │   │                     AurenaContext
-  (write seam,                               │   │                     Aur_TrackIndex
-   TrackIndexService)                        │   │                     Aur_TrackGenre
-                                             │   │                     Aur_TrackPlayHistory
-  AlbumTrackSource   ◄──resolve FilePath──   │   │                     TrackRatings
-  (ITrackSource)        at playback only     │   │
-                                             ▼   ▼
+  (IHostedService)        │           (IHostedService,                  (ISmartPlaylistEngine,
+        │                 │            ISmartPlaylistRefresher)           in Playlists.Plugin)
+        ▼                 │                  │   │                            │ reads via
+  ITrackIndex ────────────┘                  │   │                            ▼ ITrackFacetReader
+  (write seam,                               │   │                     AurenaContext
+   TrackIndexService in                      │   │                     Idx_TrackFacet
+   Aurena.Infrastructure)                    │   │                     Idx_TrackGenre
+                                             │   │                     Idx_TrackPlayHistory
+  AlbumTrackSource   ◄──resolve FilePath──   │   │                     Aud_TrackRating
+  (ITrackSource)        at playback only     │   │                     PlaybackHistoryRecorder
+                                             ▼   ▼                     (play-history write site)
                                    PlaylistRepository      PlaylistsEditorViewModel
                                    (stage-only)            PlaylistsViewModel (grid)
                                         │                  PlaylistTrackListViewModel
@@ -119,18 +120,25 @@ source changes (e.g. an album rename).
 ### 3.3 The facet read model (where smart playlists actually query)
 
 Smart playlists never query the plugin databases. They query a **conformed read model** owned
-by the shared `AurenaContext`:
+by the shared `AurenaContext` (the kernel DbContext in `Aurena.Infrastructure`):
 
-- **`Aur_TrackIndex`** — one row per track: `(SourceId, TrackId)` key plus `Name`, `AlbumName`,
-  `ArtistName`, `ArtistId`, `DurationTicks`, `DateAddedUtc`, `TrackType`.
-- **`Aur_TrackGenre`** — multi-valued genre rows keyed by `(SourceId, TrackId)`.
-- **`Aur_TrackPlayHistory`** — play count / last-played, keyed the same way.
-- **`TrackRatings`** — star ratings, keyed the same way (shared cross-cutting table).
+- **`Idx_TrackFacet`** — one row per track: `(SourceId, TrackId)` key plus `Name`, `AlbumName`,
+  `ArtistName`, `ArtistId`, `DurationTicks`, `DateAddedUtc`, `TrackType`. No `Rating` column —
+  rating is joined from `Aud_TrackRating` at query time (both live in `AurenaContext`).
+- **`Idx_TrackGenre`** — multi-valued genre rows keyed by `(SourceId, TrackId)`.
+- **`Idx_TrackPlayHistory`** — play count / last-played, keyed the same way.
+- **`Aud_TrackRating`** — star ratings, keyed the same way (shared cross-cutting table).
 
 These four tables are joined by **soft `(SourceId, TrackId)` keys**, never FKs, exactly like
 the playlist↔track link. This is what lets *any* source contribute facets without owning a
 schema, and lets the query engine run one SQL statement across ratings/plays/genres that the
 plugins each populate independently.
+
+The engine (in `Playlists.Plugin`) reaches these kernel-owned tables through the **read seam
+`ITrackFacetReader`** (`Aurena.Core/TrackIndex/ITrackFacetReader.cs`): it hands back
+`AsNoTracking` `IQueryable`s (`Tracks` / `Genres` / `Plays` / `Ratings`) inside a kernel scope,
+and the engine composes its predicate, sort and projection over them — the predicate-compilation
+stays on the Playlists side, the context stays internal to the kernel.
 
 ---
 
@@ -141,7 +149,7 @@ There are exactly two Core seams between Playlists and the track-owning plugins,
 
 ### 4.1 Write seam — `ITrackIndex` (supplier push)
 
-`Aurena.Core/SmartPlaylists/ITrackIndex.cs`. Track-owning plugins **push** conformed
+`Aurena.Core/TrackIndex/ITrackIndex.cs`. Track-owning plugins **push** conformed
 `TrackFacets` into the index; the index **never reads back** into a plugin context. This is a
 supplier-push anti-corruption boundary: the mapping from the plugin's rich model down to the
 small, stable `TrackFacets` record lives **on the supplier side**, so `AurenaContext` never
@@ -341,19 +349,19 @@ playlist is no longer returned by the query, so it is a no-op on every subsequen
 
 ## 7. Smart-playlist query execution
 
-`SmartPlaylistDefinition` (`Aurena.Core/SmartPlaylists/QueryModel.cs`) is a serialisable tree:
+`SmartPlaylistDefinition` (`Playlists.Plugin/SmartPlaylists/QueryModel.cs`) is a serialisable tree:
 a `RuleGroup` (AND/OR, arbitrarily nestable) of `Rule`s (`Property` `Operator` `Value`), plus
 `Sorts` and an optional `MaxTracks`. It is `[JsonPolymorphic]` so it round-trips through
 `System.Text.Json` — that JSON is exactly what is stored in `Pls_Playlist.DefinitionJson` and
 what travels over the remote API.
 
-`SmartPlaylistEngine` (`Aurena.Infrastructure/SmartPlaylists`) executes a definition as **one
-SQL query** over the facet read model:
+`SmartPlaylistEngine` (`Playlists.Plugin/SmartPlaylists`) executes a definition as **one
+SQL query** over the facet read model (through `ITrackFacetReader`):
 
 1. `SmartPlaylistValidator` checks the definition (value types match property data types, etc.);
    an invalid definition throws before any query runs.
 2. `QueryTranslator` walks the `RuleGroup` into a single EF-translatable predicate over
-   `TrackIndexEntity`. Cross-cutting facets (rating, play count, last-played, genre) are
+   `TrackFacetRow`. Cross-cutting facets (rating, play count, last-played, genre) are
    **correlated subqueries** over their own tables, so the whole thing stays one SQL statement
    with no client-side evaluation. **Relative dates** (e.g. "within last 30 days") resolve
    against a supplied `now`, so a saved definition re-runs with a **moving window**.
