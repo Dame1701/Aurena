@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
@@ -22,6 +23,7 @@ public sealed class MiniPlayerViewModel : ViewModelBase
     private string _prompt = "";
     private string _feedback = "";
     private bool _isBusy;
+    private bool _isInsightOpen;
 
     public MiniPlayerViewModel(
         PlayerTransportViewModel transport,
@@ -33,9 +35,29 @@ public sealed class MiniPlayerViewModel : ViewModelBase
         Transport = transport;
         _agent = agent;
         SendCommand = ReactiveCommand.CreateFromTask(SendAsync);
+        ToggleInsightCommand = ReactiveCommand.Create(ToggleInsight);
+        ClearConversationCommand = ReactiveCommand.Create(ClearConversation);
     }
 
     public PlayerTransportViewModel Transport { get; }
+
+    // The "under the covers" panel: the tool calls the model issued for the last prompt, and the retained
+    // conversation. Populated on demand (when the panel opens and after each prompt while it is open) so an
+    // idle mini player does no bookkeeping.
+    public ObservableCollection<AssistantCommand> LastCommands { get; } = [];
+
+    public ObservableCollection<AssistantMessage> History { get; } = [];
+
+    // Whether the insight panel below the prompt is expanded. The window grows to fit it while open.
+    public bool IsInsightOpen
+    {
+        get => _isInsightOpen;
+        private set => this.RaiseAndSetIfChanged(ref _isInsightOpen, value);
+    }
+
+    public ICommand ToggleInsightCommand { get; }
+
+    public ICommand ClearConversationCommand { get; }
 
     // Drives the visibility of the whole AI lane (prompt box, send button, feedback). No plugin → no
     // agent registered → this is false and the mini player shows only the transport.
@@ -87,7 +109,52 @@ public sealed class MiniPlayerViewModel : ViewModelBase
         }
         finally
         {
-            OnUi(() => IsBusy = false);
+            OnUi(() =>
+            {
+                IsBusy = false;
+                // Keep the panel live if the user has it open while prompting.
+                if (IsInsightOpen)
+                {
+                    RefreshInsight();
+                }
+            });
+        }
+    }
+
+    private void ToggleInsight()
+    {
+        IsInsightOpen = !IsInsightOpen;
+        if (IsInsightOpen)
+        {
+            RefreshInsight();
+        }
+    }
+
+    private void ClearConversation()
+    {
+        _agent?.ResetConversation();
+        RefreshInsight();
+    }
+
+    // Snapshots the agent's current commands + history into the bound collections. Called on the UI thread
+    // (from a command or inside OnUi), so the ObservableCollection writes are safe for the bindings.
+    private void RefreshInsight()
+    {
+        if (_agent is null)
+        {
+            return;
+        }
+
+        LastCommands.Clear();
+        foreach (var command in _agent.LastCommands)
+        {
+            LastCommands.Add(command);
+        }
+
+        History.Clear();
+        foreach (var message in _agent.History)
+        {
+            History.Add(message);
         }
     }
 }
