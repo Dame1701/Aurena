@@ -30,10 +30,38 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     private McpClient? _mcp;
     private AgentLoop? _loop;
 
+    // Retained until the loop is built (lazily, on first prompt), then it owns the value — so a setting
+    // changed before the first prompt still takes effect.
+    private int _historyTurns = AgentLoop.DefaultHistoryTurns;
+
     public AssistantAgentService()
     {
         _ollama = new OllamaChatClient(_ollamaHttp, Model);
     }
+
+    public int HistoryTurns
+    {
+        get => _loop?.HistoryTurns ?? _historyTurns;
+        set
+        {
+            _historyTurns = value;
+            if (_loop is not null)
+            {
+                _loop.HistoryTurns = value;
+            }
+        }
+    }
+
+    // Before the first prompt (no loop yet) there is nothing to show — an empty list, not a null. The
+    // shared loop's types are mapped to the Core-level DTOs the host UI binds to, keeping the plugin's
+    // MCP/agent types out of Aurena.Core.
+    public IReadOnlyList<AssistantCommand> LastCommands =>
+        _loop?.LastRunCommands.Select(c => new AssistantCommand(c.Tool, c.Arguments, c.Result)).ToList() ?? [];
+
+    public IReadOnlyList<AssistantMessage> History =>
+        _loop?.History.Select(m => new AssistantMessage(m.Role, m.Text)).ToList() ?? [];
+
+    public void ResetConversation() => _loop?.ResetConversation();
 
     public async Task<string> AskAsync(string prompt, IProgress<string>? progress = null, CancellationToken ct = default)
     {
@@ -77,7 +105,7 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
                     cancellationToken: ct);
 
                 _mcp = client;
-                _loop = new AgentLoop(_ollama, client, await client.ListToolsAsync(cancellationToken: ct));
+                _loop = new AgentLoop(_ollama, client, await client.ListToolsAsync(cancellationToken: ct), _historyTurns);
             }
         }
         finally

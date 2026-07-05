@@ -10,7 +10,6 @@
         <!-- Lets NSubstitute/Castle proxy internal interfaces in tests. -->
         <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
     </ItemGroup>
-
     <ItemGroup>
         <!-- The MCP SDK is this plugin's own private dependency (not host-supplied like Avalonia/EF), so
              its assemblies must ship with the plugin. GeneratePathProperty exposes each package's
