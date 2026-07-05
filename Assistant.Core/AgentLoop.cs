@@ -32,6 +32,13 @@ public sealed class AgentLoop
         "Mine\") — the player finds and plays the best match, so you do not need to search first or copy a " +
         "ref token. Use search_library only when the user wants to browse or see what is available; you " +
         "may then call play with a ref from those results. " +
+        "There are three ways to start music, chosen by intent: play for a specific named song or album; " +
+        "play_artist for a mix of an artist's songs in general; play_genre for a style or kind of music. " +
+        "Route on the request — a specific title means play, a general artist or \"some X\"/\"X songs\" " +
+        "means play_artist, and a style word (jazz, classical, rock, 80s pop) means play_genre. " +
+        "Examples: \"play Wish You Were Here\" -> play(\"Wish You Were Here\"); " +
+        "\"play some Pink Floyd\" or \"play Pink Floyd songs\" -> play_artist(\"Pink Floyd\"); " +
+        "\"put on some jazz\" or \"play classical\" -> play_genre(\"jazz\" / \"classical\"). " +
         "Act decisively: when asked to play something, play it immediately — do not list options or ask " +
         "the user to choose. Prefer acting through tools over talking. " +
         "When confirming what you played, state only the track and album names exactly as they appear in " +

@@ -3,8 +3,10 @@
 // --------------------------------------------------------------
 
 using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Remote;
+using Aurena.Core.TrackIndex;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,11 +62,23 @@ internal sealed class AssistantMcpService : IHostedService
             builder.Services.AddSingleton(provider);
         }
 
+        // Each plugin's track source, so the discovery tools can resolve loose facet-index keys to playable
+        // tracks in one batched call per source — the same ResolveManyAsync path a playlist plays through.
+        foreach (var source in _parentServices.GetServices<ITrackSource>())
+        {
+            builder.Services.AddSingleton(source);
+        }
+
+        // The kernel's track-facet read seam, so the discovery tools can browse/play by genre and artist —
+        // the same reader the smart-playlist engine queries, shared from the parent container.
+        builder.Services.AddSingleton(_parentServices.GetRequiredService<ITrackFacetReader>());
+
         builder.Services
             .AddMcpServer()
             .WithHttpTransport()
             .WithTools<PlaybackTools>()
-            .WithTools<LibraryTools>();
+            .WithTools<LibraryTools>()
+            .WithTools<DiscoveryTools>();
 
         var app = builder.Build();
         app.MapMcp();
