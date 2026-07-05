@@ -5,7 +5,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace Assistant.Core;
+namespace Assistant.Plugin.Agent;
 
 // Thin wrapper over Ollama's POST /api/chat. Deliberately dynamic (JsonNode) rather than typed DTOs:
 // the message list carries assistant tool_calls and tool results whose shapes we hand straight back to
@@ -13,7 +13,7 @@ namespace Assistant.Core;
 //
 // The endpoint and model are read fresh each turn (via the two providers) rather than captured, so a host
 // that backs them with live settings can retarget the server or switch models without rebuilding the loop.
-public sealed class OllamaChatClient(HttpClient http, Func<string> endpoint, Func<string> model)
+internal sealed class OllamaChatClient(HttpClient http, Func<string> endpoint, Func<string> model)
 {
     // One non-streaming chat turn. Returns the parsed response object (its "message" holds either the
     // assistant's text or its tool_calls). The tools array is the model's whole menu for this turn.

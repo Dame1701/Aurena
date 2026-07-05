@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Text.Json.Nodes;
-using Assistant.Core;
+using Assistant.Plugin.Agent;
 
 namespace Assistant.Plugin.Tests;
 

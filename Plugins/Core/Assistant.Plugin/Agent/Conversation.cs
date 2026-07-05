@@ -4,7 +4,7 @@
 
 using System.Text.Json.Nodes;
 
-namespace Assistant.Core;
+namespace Assistant.Plugin.Agent;
 
 // The running chat history for one assistant session: the system prompt followed by the user / assistant /
 // tool messages of each turn, in the exact JSON shape the model is sent. Owning it here (rather than
@@ -14,7 +14,7 @@ namespace Assistant.Core;
 //
 // A "turn" is one user message and everything the model produced in reply to it (its assistant message plus
 // any tool call/result messages). The system message is never trimmed.
-public sealed class Conversation
+internal sealed class Conversation
 {
     private int _maxTurns;
 
@@ -115,4 +115,4 @@ public sealed class Conversation
 }
 
 // One displayable line of history: who said it and what they said. Role is "user" or "assistant".
-public readonly record struct ConversationMessage(string Role, string Text);
+internal readonly record struct ConversationMessage(string Role, string Text);

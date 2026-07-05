@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Assistant.Core;
+using Assistant.Plugin.Agent;
 
 namespace Assistant.Plugin;
 
