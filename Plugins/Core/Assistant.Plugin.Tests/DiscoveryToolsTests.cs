@@ -17,6 +17,9 @@ namespace Assistant.Plugin.Tests;
 // never order.
 public class DiscoveryToolsTests
 {
+    // Default settings (TrackLimit 50) for the cases that don't exercise the limit itself.
+    private static readonly AssistantSettings Settings = new();
+
     [Fact]
     public async Task Browse_genres_lists_distinct_genres_alphabetically()
     {
@@ -50,7 +53,7 @@ public class DiscoveryToolsTests
         lib.WithGenre(a, "Jazz").WithGenre(b, "Jazz").WithGenre(other, "Rock");
         var (reader, sources, bus) = lib.Build();
 
-        var result = await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, default);
+        var result = await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, Settings, default);
 
         var played = PlayedCollection(bus);
         Assert.Equal("Jazz", played.Name);
@@ -65,7 +68,7 @@ public class DiscoveryToolsTests
         lib.WithGenre(lib.AddTrack("A"), "Jazz");
         var (reader, sources, bus) = lib.Build();
 
-        await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, default);
+        await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, Settings, default);
 
         // The two nav events LibraryTools.Play also publishes, so the user sees the collection open.
         Assert.Single(bus.Published.OfType<MediaBrowserTrackCollectionChangedEvent>());
@@ -81,7 +84,7 @@ public class DiscoveryToolsTests
         lib.WithGenre(t, "Vocal Jazz");
         var (reader, sources, bus) = lib.Build();
 
-        await DiscoveryTools.PlayGenre("jazz", reader, sources, bus, default);
+        await DiscoveryTools.PlayGenre("jazz", reader, sources, bus, Settings, default);
 
         Assert.Equal(Ids(t), TrackIds(PlayedCollection(bus)));
     }
@@ -94,7 +97,7 @@ public class DiscoveryToolsTests
         lib.WithGenre(t, "Jazz", "Acid Jazz");
         var (reader, sources, bus) = lib.Build();
 
-        await DiscoveryTools.PlayGenre("jazz", reader, sources, bus, default);
+        await DiscoveryTools.PlayGenre("jazz", reader, sources, bus, Settings, default);
 
         Assert.Single(PlayedCollection(bus).OrderedTracks);
     }
@@ -110,9 +113,25 @@ public class DiscoveryToolsTests
 
         var (reader, sources, bus) = lib.Build();
 
-        await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, default);
+        await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, Settings, default);
 
         Assert.Equal(50, PlayedCollection(bus).OrderedTracks.Count);
+    }
+
+    [Fact]
+    public async Task Play_genre_caps_the_queue_at_the_configured_limit()
+    {
+        var lib = new Library();
+        for (var i = 0; i < 20; i++)
+        {
+            lib.WithGenre(lib.AddTrack($"T{i}"), "Jazz");
+        }
+
+        var (reader, sources, bus) = lib.Build();
+
+        await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, new AssistantSettings { TrackLimit = 5 }, default);
+
+        Assert.Equal(5, PlayedCollection(bus).OrderedTracks.Count);
     }
 
     [Fact]
@@ -122,7 +141,7 @@ public class DiscoveryToolsTests
         lib.WithGenre(lib.AddTrack("A"), "Rock");
         var (reader, sources, bus) = lib.Build();
 
-        var result = await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, default);
+        var result = await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, Settings, default);
 
         Assert.Empty(bus.Published);
         Assert.Contains("No tracks found for the genre", result);
@@ -135,7 +154,7 @@ public class DiscoveryToolsTests
     {
         var (reader, sources, bus) = new Library().Build();
 
-        var result = await DiscoveryTools.PlayGenre(genre, reader, sources, bus, default);
+        var result = await DiscoveryTools.PlayGenre(genre, reader, sources, bus, Settings, default);
 
         Assert.Empty(bus.Published);
         Assert.StartsWith("ERROR", result);
@@ -150,7 +169,7 @@ public class DiscoveryToolsTests
         lib.AddTrack("C", artist: "Radiohead");
         var (reader, sources, bus) = lib.Build();
 
-        var result = await DiscoveryTools.PlayArtist("floyd", reader, sources, bus, default);
+        var result = await DiscoveryTools.PlayArtist("floyd", reader, sources, bus, Settings, default);
 
         var played = PlayedCollection(bus);
         Assert.Equal("floyd", played.Name);
@@ -165,7 +184,7 @@ public class DiscoveryToolsTests
         lib.AddTrack("A", artist: "Radiohead");
         var (reader, sources, bus) = lib.Build();
 
-        var result = await DiscoveryTools.PlayArtist("Bowie", reader, sources, bus, default);
+        var result = await DiscoveryTools.PlayArtist("Bowie", reader, sources, bus, Settings, default);
 
         Assert.Empty(bus.Published);
         Assert.Contains("No tracks found", result);
@@ -176,7 +195,7 @@ public class DiscoveryToolsTests
     {
         var (reader, sources, bus) = new Library().Build();
 
-        var result = await DiscoveryTools.PlayArtist("  ", reader, sources, bus, default);
+        var result = await DiscoveryTools.PlayArtist("  ", reader, sources, bus, Settings, default);
 
         Assert.Empty(bus.Published);
         Assert.StartsWith("ERROR", result);

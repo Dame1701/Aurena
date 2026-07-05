@@ -73,6 +73,10 @@ internal sealed class AssistantMcpService : IHostedService
         // the same reader the smart-playlist engine queries, shared from the parent container.
         builder.Services.AddSingleton(_parentServices.GetRequiredService<ITrackFacetReader>());
 
+        // The shared settings singleton (the SAME instance the settings editor mutates), so a changed track
+        // limit is seen live by the discovery tools without rebuilding this server.
+        builder.Services.AddSingleton(_parentServices.GetRequiredService<AssistantSettings>());
+
         builder.Services
             .AddMcpServer()
             .WithHttpTransport()

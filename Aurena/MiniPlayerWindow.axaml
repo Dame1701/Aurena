@@ -20,7 +20,7 @@
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Margin="12" Spacing="10">
+    <StackPanel Spacing="10">
 
         <!-- The real transport, bound to the shared singleton view-model — in sync with the main window.
              The restore-to-full-window glyph is overlaid at the transport's top-left corner, mirroring
@@ -131,7 +131,8 @@
                 BorderThickness="1"
                 ClipToBounds="True"
                 CornerRadius="5"
-                Height="0">
+                Height="0"
+                IsVisible="False">
                 <Border.Transitions>
                     <Transitions>
                         <DoubleTransition
@@ -156,12 +157,26 @@
                             <ItemsControl ItemsSource="{CompiledBinding LastCommands}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="core:AssistantCommand">
-                                        <StackPanel Margin="0,0,0,6">
-                                            <TextBlock FontWeight="SemiBold" Text="{CompiledBinding Tool}" />
+                                        <!-- One row per call: command, then its JSON arguments, then a one-line
+                                             summary; the full description is on the tooltip. -->
+                                        <StackPanel
+                                            Margin="0,0,0,6"
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            ToolTip.Tip="{CompiledBinding Description}">
+                                            <TextBlock
+                                                FontWeight="SemiBold"
+                                                Text="{CompiledBinding Tool}"
+                                                VerticalAlignment="Center" />
                                             <SelectableTextBlock
                                                 Classes="subtle"
                                                 Text="{CompiledBinding Arguments}"
-                                                TextWrapping="Wrap" />
+                                                VerticalAlignment="Center" />
+                                            <TextBlock
+                                                Classes="subtle"
+                                                IsVisible="{CompiledBinding HasDescription}"
+                                                Text="{CompiledBinding ShortDescription, StringFormat='({0})'}"
+                                                VerticalAlignment="Center" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

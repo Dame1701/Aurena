@@ -2,6 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Assistant.Plugin.Events;
+using Aurena.Infrastructure.Services;
+using Aurena.UI.Editors;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Assistant.Plugin;
@@ -10,6 +13,17 @@ internal static class ServiceCollectionExtensions
 {
     public static void AddAssistant(this IServiceCollection services)
     {
+        // User-tunable settings, bound from appsettings.json and persisted back whenever the settings editor
+        // publishes AssistantSettingsChangedEvent. The singleton is shared into the MCP child container so the
+        // discovery tools read the current track limit live.
+        services
+            .AddPluginSettings<AssistantSettings>(AssistantSettings.SectionName)
+            .AddSettingsPersistence<AssistantSettingsChangedEvent>(AssistantSettings.SectionName, (e, s) =>
+            {
+                s["TrackLimit"] = e.TrackLimit;
+                s["HistoryTurns"] = e.HistoryTurns;
+            });
+
         // Registered once and exposed as the hosted service so the host's lifetime starts/stops the
         // in-process MCP server alongside the app (mirrors RemoteWeb.Plugin's RemoteWebService).
         services.AddSingleton<AssistantMcpService>();
@@ -18,5 +32,9 @@ internal static class ServiceCollectionExtensions
         // The agent loop behind the host's mini-player prompt. Registering IAssistantAgent is what makes
         // the mini player show its AI lane; drop this plugin and the mini player is transport-only.
         services.AddSingleton<Aurena.Core.IAssistantAgent, AssistantAgentService>();
+
+        // The "Assistant (MCP)" section in the shared Settings editor.
+        services.AddSingleton<AssistantSettingsViewModel>();
+        services.AddSingleton<ISettingsSection>(sp => sp.GetRequiredService<AssistantSettingsViewModel>());
     }
 }

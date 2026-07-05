@@ -1,0 +1,49 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Assistant.Plugin.AssistantSettingsView"
+    x:DataType="plugin:AssistantSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:plugin="using:Assistant.Plugin"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel Title="Assistant (MCP)">
+        <StackPanel Spacing="10">
+
+            <!--  Genre/artist queue size  -->
+            <common:SettingRow
+                Description="How many tracks the assistant queues when playing a genre or artist. The selection is shuffled, so a smaller number gives a shorter, more varied session."
+                Title="Tracks per genre / artist mix">
+                <NumericUpDown
+                    FormatString="0"
+                    Increment="5"
+                    Maximum="500"
+                    Minimum="1"
+                    Value="{CompiledBinding TrackLimit, Mode=TwoWay}"
+                    Width="130" />
+            </common:SettingRow>
+
+            <!--  Conversation memory  -->
+            <common:SettingRow
+                Description="How many recent exchanges the assistant remembers before the oldest is dropped, so follow-ups like &quot;play some more&quot; are understood. Higher remembers more but is slower and uses more memory."
+                Title="Conversation memory (turns)">
+                <NumericUpDown
+                    FormatString="0"
+                    Increment="1"
+                    Maximum="50"
+                    Minimum="1"
+                    Value="{CompiledBinding HistoryTurns, Mode=TwoWay}"
+                    Width="130" />
+            </common:SettingRow>
+
+            <Button
+                Command="{CompiledBinding ApplyCommand}"
+                Content="Apply"
+                HorizontalAlignment="Right" />
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>
