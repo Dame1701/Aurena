@@ -1,6 +1,7 @@
 using System.Reactive.Concurrency;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
+using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -31,6 +32,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
             NullLogger<PlaylistsEditorViewModel>.Instance,
             audioMuse,
             [TestData.TrackSource()],
+            [],
             Substitute.For<ISmartPlaylistEditorLauncher>(),
             refresher,
             p => new PlaylistViewModel(bus, refresher, p),
@@ -46,7 +48,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
             DefinitionJson = SmartDefinition
         };
         playlist.SyncTracks(Enumerable.Range(0, trackCount)
-            .Select(i => new PlaylistTrack("album", Guid.NewGuid().ToString("N"))
+            .Select(i => new PlaylistTrack(Aurena.Testing.SharedTestData.Source, Guid.NewGuid().ToString("N"))
             {
                 Index = i,
                 Name = $"Track {i}"
@@ -137,9 +139,9 @@ public sealed class SmartPlaylistEditorBehaviorTests
         public static ITrackSource TrackSource()
         {
             var source = Substitute.For<ITrackSource>();
-            source.SourceId.Returns("album");
+            source.SourceId.Returns(Aurena.Testing.SharedTestData.Source);
             source.ResolveAsync(Arg.Any<string>())
-                .Returns(ci => SharedTestData.Track(ci.Arg<string>(), sourceId: "album"));
+                .Returns(ci => SharedTestData.Track(ci.Arg<string>(), sourceId: Aurena.Testing.SharedTestData.Source));
             return source;
         }
     }

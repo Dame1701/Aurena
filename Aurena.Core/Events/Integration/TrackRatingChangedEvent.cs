@@ -6,4 +6,4 @@ using Aurena.Core.TypedIds;
 
 namespace Aurena.Core.Events;
 
-public sealed record TrackRatingChangedEvent(string SourceId, TrackId TrackId, int Rating) : AppEvent, IIntegrationEvent;
+public sealed record TrackRatingChangedEvent(SourceId SourceId, TrackId TrackId, int Rating) : AppEvent, IIntegrationEvent;

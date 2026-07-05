@@ -478,7 +478,7 @@ internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsVie
 
     private void OnTrackRatingChanged(TrackRatingChangedEvent e)
     {
-        if (e.SourceId != "retro")
+        if (e.SourceId != RetroTrack.Source)
         {
             return;
         }

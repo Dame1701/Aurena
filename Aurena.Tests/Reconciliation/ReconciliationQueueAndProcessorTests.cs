@@ -1,6 +1,6 @@
 using Aurena.Core.Reconciliation;
-using Aurena.Data;
-using Aurena.Data.Reconciliation;
+using Aurena.Infrastructure.Data;
+using Aurena.Infrastructure.Data.Reconciliation;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

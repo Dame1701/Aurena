@@ -26,7 +26,7 @@ internal sealed class RetroTrackSource : ITrackSource
         _mediaPoolService = mediaPoolService;
     }
 
-    public string SourceId => "retro";
+    public SourceId SourceId => RetroTrack.Source;
 
     public async Task<ITrack?> ResolveAsync(string trackId)
     {

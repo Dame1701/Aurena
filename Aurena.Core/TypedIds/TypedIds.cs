@@ -16,6 +16,7 @@ internal static class TypedIdPrefixes
     public const string PlaylistTrack = "pt-";
     public const string MediaPool = "mp-";
     public const string RetroCollection = "rc-";
+    public const string Source = "src-";
 }
 
 [PrefixedGuidId(TypedIdPrefixes.MediaLibrary)]
@@ -63,5 +64,18 @@ public readonly partial struct MediaPoolId
 [PrefixedGuidId(TypedIdPrefixes.RetroCollection)]
 [ExcludeFromCodeCoverage]
 public readonly partial struct RetroCollectionId
+{
+}
+
+// The owning source of a track — the plugin that owns it (album, retro, podcast). Unlike the entity ids
+// above it is not generated per row: each owning plugin declares its own value as a fixed constant
+// (`(SourceId)new Guid("…")`), Core never enumerates the set (no registry), and no code outside a plugin
+// constructs one — consumers read it off the capability object they already hold (ITrackSource /
+// ILibrarySource expose it). Guid-backed like the rest so it can't be confused with an arbitrary string
+// and EF value-converts it to a TEXT column; the opaque token in the DB/logs is accepted because the value
+// is an internal discriminator we rarely eyeball there.
+[PrefixedGuidId(TypedIdPrefixes.Source)]
+[ExcludeFromCodeCoverage]
+public readonly partial struct SourceId
 {
 }

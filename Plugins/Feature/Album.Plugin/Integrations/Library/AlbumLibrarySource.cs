@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Repository;
+using Album.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
@@ -20,6 +21,8 @@ namespace Album.Plugin.Integrations.Library;
 internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService)
     : ILibrarySource
 {
+    public SourceId SourceId => AlbumFacetMapper.Source;
+
     public async Task<IReadOnlyList<LibraryAlbum>> GetAlbumListAsync(
         AlbumSortMode sort, bool descending, int size, int offset, int? fromYear = null, int? toYear = null)
     {

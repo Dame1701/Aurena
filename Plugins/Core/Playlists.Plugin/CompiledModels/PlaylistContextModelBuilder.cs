@@ -11,7 +11,7 @@ namespace Playlists.Plugin.CompiledModels
     public partial class PlaylistContextModel
     {
         private PlaylistContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("2de419e3-5a19-4d4d-b44e-d3a267b93f56"), entityTypeCount: 5)
+            : base(skipDetectChanges: false, modelId: new Guid("130e2932-756d-4cec-a589-aa5ebe08fa69"), entityTypeCount: 2)
         {
         }
 
@@ -19,19 +19,13 @@ namespace Playlists.Plugin.CompiledModels
         {
             var playlist = PlaylistEntityType.Create(this);
             var playlistTrack = PlaylistTrackEntityType.Create(this);
-            var trackGenreEntity = TrackGenreEntityEntityType.Create(this);
-            var trackIndexEntity = TrackIndexEntityEntityType.Create(this);
-            var trackPlayHistoryEntity = TrackPlayHistoryEntityEntityType.Create(this);
 
             PlaylistTrackEntityType.CreateForeignKey1(playlistTrack, playlist);
 
             PlaylistEntityType.CreateAnnotations(playlist);
             PlaylistTrackEntityType.CreateAnnotations(playlistTrack);
-            TrackGenreEntityEntityType.CreateAnnotations(trackGenreEntity);
-            TrackIndexEntityEntityType.CreateAnnotations(trackIndexEntity);
-            TrackPlayHistoryEntityEntityType.CreateAnnotations(trackPlayHistoryEntity);
 
-            AddAnnotation("ProductVersion", "10.0.6");
+            AddAnnotation("ProductVersion", "10.0.9");
         }
     }
 }

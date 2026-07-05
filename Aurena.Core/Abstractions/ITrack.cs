@@ -9,7 +9,7 @@ namespace Aurena.Core.Abstractions;
 public interface ITrack
 {
     TrackId Id { get; }
-    string SourceId { get; }
+    SourceId SourceId { get; }
     string Name { get; }
     int Index { get; }
     int DiscNumber { get; }

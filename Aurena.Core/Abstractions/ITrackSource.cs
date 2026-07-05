@@ -2,11 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.TypedIds;
+
 namespace Aurena.Core.Abstractions;
 
 public interface ITrackSource
 {
-    string SourceId { get; }
+    SourceId SourceId { get; }
     Task<ITrack?> ResolveAsync(string trackId);
 
     // Resolve many ids in one call so callers building large track lists (playlists) avoid a per-track

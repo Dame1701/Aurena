@@ -12,7 +12,7 @@ public sealed class PlaylistTrack
 {
     private PlaylistRowTrack? _rowTrack;
 
-    public PlaylistTrack(string sourceId, string trackId)
+    public PlaylistTrack(SourceId sourceId, string trackId)
     {
         Id = PlaylistTrackId.Generate();
         SourceId = sourceId;
@@ -28,7 +28,7 @@ public sealed class PlaylistTrack
 
     public PlaylistTrackId Id { get; init; }
 
-    public string SourceId { get; init; }
+    public SourceId SourceId { get; init; }
 
     public string TrackId { get; init; }
 

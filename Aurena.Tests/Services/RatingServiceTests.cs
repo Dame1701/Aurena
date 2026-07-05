@@ -1,7 +1,7 @@
 using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
-using Aurena.Data;
-using Aurena.Data.Services;
+using Aurena.Infrastructure.Data;
+using Aurena.Infrastructure.Data.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +11,7 @@ namespace Aurena.Tests.Services;
 
 public sealed class RatingServiceTests : IDisposable
 {
-    private const string Source = "album";
+    private static readonly SourceId Source = Aurena.Testing.SharedTestData.Source;
     private readonly SyncBus _bus = new();
 
     private readonly SqliteConnection _connection;
