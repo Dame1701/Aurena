@@ -76,4 +76,8 @@ public readonly record struct AssistantCommand(string Tool, string Arguments, st
 }
 
 /// <summary>One line of remembered conversation. <see cref="Role" /> is "user" or "assistant".</summary>
-public readonly record struct AssistantMessage(string Role, string Text);
+public readonly record struct AssistantMessage(string Role, string Text)
+{
+    /// <summary>True for the assistant's own replies, so the UI can render them more quietly than the user's.</summary>
+    public bool IsAssistant => string.Equals(Role, "assistant", StringComparison.OrdinalIgnoreCase);
+}
