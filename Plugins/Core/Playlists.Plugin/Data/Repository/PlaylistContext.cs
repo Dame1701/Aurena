@@ -6,7 +6,6 @@ using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Playlists.Plugin.CompiledModels;
-using Playlists.Plugin.Data.Models;
 
 namespace Playlists.Plugin.Data.Repository;
 
@@ -20,15 +19,6 @@ public class PlaylistContext : DbContext
     public PlaylistContext(DbContextOptions<PlaylistContext> options) : base(options)
     {
     }
-
-    // The smart-playlist facet read model: descriptive index, multi-valued genres, and play history.
-    // internal — only this plugin's smart-playlist services query them. EF still includes them in the
-    // model via the ApplyConfiguration calls below.
-    internal DbSet<TrackIndexEntity> TrackIndex => Set<TrackIndexEntity>();
-
-    internal DbSet<TrackGenreEntity> TrackGenres => Set<TrackGenreEntity>();
-
-    internal DbSet<TrackPlayHistoryEntity> TrackPlayHistory => Set<TrackPlayHistoryEntity>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
@@ -50,9 +40,6 @@ public class PlaylistContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new PlaylistEntityConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistTrackEntityConfiguration());
-        modelBuilder.ApplyConfiguration(new TrackIndexEntityConfiguration());
-        modelBuilder.ApplyConfiguration(new TrackGenreEntityConfiguration());
-        modelBuilder.ApplyConfiguration(new TrackPlayHistoryEntityConfiguration());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -66,9 +53,6 @@ public class PlaylistContext : DbContext
         configurationBuilder
             .Properties<TrackId>()
             .HaveConversion<TrackIdValueConverter>();
-        configurationBuilder
-            .Properties<ArtistId>()
-            .HaveConversion<ArtistIdValueConverter>();
         configurationBuilder
             .Properties<SourceId>()
             .HaveConversion<SourceIdValueConverter>();

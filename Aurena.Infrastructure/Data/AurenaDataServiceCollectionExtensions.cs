@@ -5,9 +5,11 @@
 using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.Reconciliation;
+using Aurena.Core.TrackIndex;
 using Aurena.Infrastructure.Data.Reconciliation;
 using Aurena.Infrastructure.Data.Repository;
 using Aurena.Infrastructure.Data.Services;
+using Aurena.Infrastructure.Data.TrackIndex;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Aurena.Infrastructure.Data;
@@ -35,6 +37,12 @@ public static class AurenaDataServiceCollectionExtensions
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
                 .AddSingleton<IRatingService, RatingService>()
+                // The track-facet read model: write seam (ITrackIndex) for suppliers, read seam
+                // (ITrackFacetReader) for the smart-playlist engine, and the play-history recorder.
+                .AddSingleton<ITrackIndex, TrackIndexService>()
+                .AddSingleton<ITrackFacetReader, TrackFacetReader>()
+                .AddSingleton<PlaybackHistoryRecorder>()
+                .AddHostedService(sp => sp.GetRequiredService<PlaybackHistoryRecorder>())
                 .AddSingleton<IReconciliationQueue, ReconciliationQueue>()
                 .AddSingleton<ReconciliationProcessor>()
                 .AddHostedService(sp => sp.GetRequiredService<ReconciliationProcessor>())

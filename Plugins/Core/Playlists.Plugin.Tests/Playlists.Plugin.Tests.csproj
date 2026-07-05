@@ -28,6 +28,9 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\Aurena.Testing\Aurena.Testing.csproj"/>
         <ProjectReference Include="..\..\..\Aurena.Core\Aurena.Core.csproj"/>
+        <!-- The engine-test harness maps the Core facet read-models with the kernel's typed-id converters
+             (SmartPlaylistEngineTestBase.FacetTestContext), mirroring AurenaContext. -->
+        <ProjectReference Include="..\..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj"/>
         <ProjectReference Include="..\Playlists.Plugin\Playlists.Plugin.csproj"/>
     </ItemGroup>
 

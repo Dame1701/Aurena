@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Models;
+using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data.CompiledModels;
 using Aurena.Infrastructure.Data.EntityConfiguration;
@@ -28,6 +29,15 @@ internal class AurenaContext : DbContext
 
     internal DbSet<PendingReconciliation> PendingReconciliations => Set<PendingReconciliation>();
 
+    // The track-facet read model: descriptive index, multi-valued genres, and play history. Kernel-owned,
+    // co-located with TrackRating so a rating filter/sort joins in one SQL statement. internal — read
+    // through ITrackFacetReader, written through ITrackIndex / IPlayHistoryService; no plugin sees the set.
+    internal DbSet<TrackFacetRow> TrackFacets => Set<TrackFacetRow>();
+
+    internal DbSet<TrackGenreRow> TrackGenres => Set<TrackGenreRow>();
+
+    internal DbSet<TrackPlayHistoryRow> TrackPlayHistory => Set<TrackPlayHistoryRow>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         if (options.IsConfigured)
@@ -46,6 +56,9 @@ internal class AurenaContext : DbContext
         modelBuilder.ApplyConfiguration(new MediaPoolEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackRatingEntityConfiguration());
         modelBuilder.ApplyConfiguration(new PendingReconciliationEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new TrackFacetRowEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new TrackGenreRowEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new TrackPlayHistoryRowEntityConfiguration());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -59,6 +72,9 @@ internal class AurenaContext : DbContext
         configurationBuilder
             .Properties<SourceId>()
             .HaveConversion<SourceIdValueConverter>();
+        configurationBuilder
+            .Properties<ArtistId>()
+            .HaveConversion<ArtistIdValueConverter>();
         configurationBuilder.ApplyUtcDateTimeConventions();
     }
 }

@@ -2,17 +2,17 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.TrackIndex;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Playlists.Plugin.Data.Models;
 
-namespace Playlists.Plugin.Data.Repository;
+namespace Aurena.Infrastructure.Data.EntityConfiguration;
 
-internal sealed class TrackIndexEntityConfiguration : IEntityTypeConfiguration<TrackIndexEntity>
+internal sealed class TrackFacetRowEntityConfiguration : IEntityTypeConfiguration<TrackFacetRow>
 {
-    public void Configure(EntityTypeBuilder<TrackIndexEntity> builder)
+    public void Configure(EntityTypeBuilder<TrackFacetRow> builder)
     {
-        builder.ToTable("Pls_TrackIndex");
+        builder.ToTable("Idx_TrackFacet");
         builder.HasKey(x => new
         {
             x.SourceId,
@@ -31,9 +31,8 @@ internal sealed class TrackIndexEntityConfiguration : IEntityTypeConfiguration<T
         // that feature queries by it (UPDATE ... WHERE ArtistId = @id) an index would only add write cost on
         // every upsert. Add it alongside the feature that reads it.
 
-        // No index on Rating either. Unlike the descriptive columns above it is fast-changing — every
-        // rating set rewrites it via RatingFacetSync — so an index would add write cost on each change,
-        // and the engine's rating sort runs over the query projection (a temp B-tree) rather than this
-        // column. Add one only if a rating-ordered scan over this table proves hot.
+        // Rating is not a column here — it lives in TrackRating in this same context and joins at query
+        // time — so there is nothing to index for it (the old denormalised Rating column and its index are
+        // gone with the co-location).
     }
 }

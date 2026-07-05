@@ -7,10 +7,10 @@ using Aurena.Core.TypedIds;
 
 namespace Playlists.Plugin.SmartPlaylists;
 
-// The flat row the engine projects each candidate track into: the index columns (Rating is now one of
-// them) plus the play-history facet pulled in by LEFT JOIN. Rules and sorts are expressed over this
-// shape. Genres are not a column here — a Genre rule is an EXISTS subquery over Pls_TrackGenre keyed by
-// (SourceId, TrackId).
+// The flat row the engine projects each candidate track into: the facet columns plus the rating and
+// play-history facets pulled in by LEFT JOIN from the kernel's TrackRating / Idx_TrackPlayHistory tables.
+// Rules and sorts are expressed over this shape. Genres are not a column here — a Genre rule is an EXISTS
+// subquery over Idx_TrackGenre keyed by (SourceId, TrackId).
 internal sealed class TrackQueryRow
 {
     public SourceId SourceId { get; set; }

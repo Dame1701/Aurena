@@ -2,22 +2,19 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.Core;
 using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Data.Repository;
 
-namespace Playlists.Plugin.SmartPlaylists;
+namespace Aurena.Infrastructure.Data.TrackIndex;
 
-// The write side of the facet read model. Suppliers push already-conformed TrackFacets here; this
-// service owns the index tables. Each upsert rebuilds the track's genre rows so the multi-valued genre
-// stays in step with the pushed facts, and seeds the Rating facet from the kernel rating store (the
-// source of truth) so a rating set before the row existed — when RatingFacetSync's UPDATE matched no
-// row — lands on (re-)index. A singleton over scoped contexts, like RatingService.
-internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRatingService ratingService) : ITrackIndex
+// The write side of the kernel facet read model. Suppliers push already-conformed TrackFacets here; this
+// service owns the Idx_TrackFacet / Idx_TrackGenre tables. Each upsert rebuilds the track's genre rows so
+// the multi-valued genre stays in step with the pushed facts. Rating is no longer seeded here — it lives
+// in TrackRating in the same context and joins at query time, so there is nothing to denormalise in. A
+// singleton over scoped contexts, like RatingService.
+internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory) : ITrackIndex
 {
     public async Task UpsertAsync(IReadOnlyList<TrackFacets> facets, CancellationToken cancellationToken = default)
     {
@@ -27,7 +24,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
         }
 
         using var scope = scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
+        var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
 
         // Load the existing index and genre rows for the whole batch in one query each (grouped by source
         // so the key filter stays a simple SourceId + TrackId-IN), rather than a FindAsync and a genre
@@ -37,7 +34,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
             var sourceId = group.Key;
             var trackIds = group.Select(f => f.TrackId).ToList();
 
-            var existingIndex = await context.TrackIndex
+            var existingIndex = await context.TrackFacets
                 .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
                 .ToDictionaryAsync(x => x.TrackId, cancellationToken);
 
@@ -45,14 +42,10 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
                     .Where(g => g.SourceId == sourceId && trackIds.Contains(g.TrackId))
                     .ToListAsync(cancellationToken))
                 .GroupBy(g => g.TrackId)
-                .ToDictionary(g => g.Key, g => (IReadOnlyList<TrackGenreEntity>)g.ToList());
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<TrackGenreRow>)g.ToList());
 
             foreach (var facet in group)
             {
-                // Seed/refresh the rating facet from the kernel store on every (re-)index; cheap in-memory
-                // cache read. Keeps a rating set while the row was absent from being lost.
-                var rating = ratingService.GetRating(facet.SourceId, facet.TrackId);
-
                 if (existingIndex.TryGetValue(facet.TrackId, out var existing))
                 {
                     existing.Name = facet.Name;
@@ -62,11 +55,10 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
                     existing.DurationTicks = facet.Duration.Ticks;
                     existing.DateAddedUtc = facet.DateAddedUtc;
                     existing.TrackType = facet.TrackType;
-                    existing.Rating = rating;
                 }
                 else
                 {
-                    context.TrackIndex.Add(ToEntity(facet, rating));
+                    context.TrackFacets.Add(ToRow(facet));
                 }
 
                 SyncGenres(context, facet,
@@ -86,7 +78,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
         }
 
         using var scope = scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
+        var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
 
         // ExecuteDelete runs immediately as its own statement (outside the change tracker), so the index
         // and genre deletes would otherwise be two separate transactions — a crash between them could
@@ -94,7 +86,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
         await using var transaction = await context.Database
             .BeginTransactionAsync(cancellationToken);
 
-        await context.TrackIndex
+        await context.TrackFacets
             .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
             .ExecuteDeleteAsync(cancellationToken);
 
@@ -108,8 +100,8 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
     public async Task<int> CountAsync(SourceId sourceId, CancellationToken cancellationToken = default)
     {
         using var scope = scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
-        return await context.TrackIndex
+        var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
+        return await context.TrackFacets
             .CountAsync(x => x.SourceId == sourceId, cancellationToken);
     }
 
@@ -118,7 +110,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
     // rewrote every genre row on every upsert. Genres are trimmed and de-duplicated case-insensitively,
     // and an existing row whose casing differs from the pushed value is left as-is rather than churned.
     private static void SyncGenres(
-        PlaylistContext context, TrackFacets facet, IReadOnlyList<TrackGenreEntity> existing)
+        AurenaContext context, TrackFacets facet, IReadOnlyList<TrackGenreRow> existing)
     {
         var desired = facet.Genres
             .Where(g => !string.IsNullOrWhiteSpace(g))
@@ -135,7 +127,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
 
         foreach (var genre in desired.Where(g => !present.Contains(g)))
         {
-            context.TrackGenres.Add(new TrackGenreEntity
+            context.TrackGenres.Add(new TrackGenreRow
             {
                 SourceId = facet.SourceId,
                 TrackId = facet.TrackId,
@@ -144,7 +136,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
         }
     }
 
-    private static TrackIndexEntity ToEntity(TrackFacets facet, int rating)
+    private static TrackFacetRow ToRow(TrackFacets facet)
         => new()
         {
             SourceId = facet.SourceId,
@@ -155,7 +147,6 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
             ArtistId = facet.ArtistId,
             DurationTicks = facet.Duration.Ticks,
             DateAddedUtc = facet.DateAddedUtc,
-            TrackType = facet.TrackType,
-            Rating = rating
+            TrackType = facet.TrackType
         };
 }
