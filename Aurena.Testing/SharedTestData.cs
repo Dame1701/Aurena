@@ -18,7 +18,7 @@ public static class SharedTestData
 {
     // A stable, arbitrary source id for tests that only need a consistent SourceId value (not a specific
     // plugin's). Cross-plugin test projects can't reference a plugin's own Source const, so they share this.
-    public static readonly SourceId Source = new(new Guid("11111111-1111-1111-1111-111111111111"));
+    public static readonly SourceId Source = (SourceId)new Guid("11111111-1111-1111-1111-111111111111");
 
     public static ITrack Track(
         string name = "Track",

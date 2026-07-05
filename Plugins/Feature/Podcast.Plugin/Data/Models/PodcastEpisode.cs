@@ -31,7 +31,7 @@ internal sealed class PodcastEpisode : ITrack
 
     // The canonical podcast source id (stable constant Guid) — the single definition the source and any
     // consumers share.
-    public static readonly SourceId Source = new(new Guid("92efd5a5-9473-4ab6-824b-5f0ec16bed3b"));
+    public static readonly SourceId Source = (SourceId)new Guid("92efd5a5-9473-4ab6-824b-5f0ec16bed3b");
 
     public SourceId SourceId => Source;
 
