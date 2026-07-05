@@ -19,17 +19,33 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly AssistantSettings _settings;
+    private string _endpoint;
     private int _historyTurns;
+    private string _model;
     private int _trackLimit;
 
     public AssistantSettingsViewModel(IMemoryMessageBus messageBus, AssistantSettings settings)
     {
         _messageBus = messageBus;
         _settings = settings;
+        _endpoint = settings.Endpoint;
+        _model = settings.Model;
         _trackLimit = settings.TrackLimit;
         _historyTurns = settings.HistoryTurns;
 
         ApplyCommand = ReactiveCommand.Create(Apply);
+    }
+
+    public string Endpoint
+    {
+        get => _endpoint;
+        set => this.RaiseAndSetIfChanged(ref _endpoint, value);
+    }
+
+    public string Model
+    {
+        get => _model;
+        set => this.RaiseAndSetIfChanged(ref _model, value);
     }
 
     public int TrackLimit
@@ -53,8 +69,10 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
 
     private void Apply()
     {
+        _settings.Endpoint = _endpoint;
+        _settings.Model = _model;
         _settings.TrackLimit = _trackLimit;
         _settings.HistoryTurns = _historyTurns;
-        _messageBus.Publish(new AssistantSettingsChangedEvent(_trackLimit, _historyTurns));
+        _messageBus.Publish(new AssistantSettingsChangedEvent(_endpoint, _model, _trackLimit, _historyTurns));
     }
 }

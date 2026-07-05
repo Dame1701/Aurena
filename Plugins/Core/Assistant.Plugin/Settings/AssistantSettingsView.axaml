@@ -13,6 +13,26 @@
     <common:SectionPanel Title="Assistant (MCP)">
         <StackPanel Spacing="10">
 
+            <!--  Ollama server  -->
+            <common:SettingRow
+                Description="Base URL of the Ollama server that runs the assistant's model. Change it to point at a remote or non-default host. Applies on the next prompt."
+                Title="Ollama server URL">
+                <TextBox
+                    Text="{CompiledBinding Endpoint, Mode=TwoWay}"
+                    Watermark="http://localhost:11434/"
+                    Width="260" />
+            </common:SettingRow>
+
+            <!--  Model  -->
+            <common:SettingRow
+                Description="Ollama model tag the assistant chats with. Must be pulled locally and support tool calling."
+                Title="Model">
+                <TextBox
+                    Text="{CompiledBinding Model, Mode=TwoWay}"
+                    Watermark="qwen2.5:14b"
+                    Width="260" />
+            </common:SettingRow>
+
             <!--  Genre/artist queue size  -->
             <common:SettingRow
                 Description="How many tracks the assistant queues when playing a genre or artist. The selection is shuffled, so a smaller number gives a shorter, more varied session."
