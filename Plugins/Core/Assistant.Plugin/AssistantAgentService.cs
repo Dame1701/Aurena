@@ -18,15 +18,12 @@ namespace Assistant.Plugin;
 internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
 {
     private const string McpEndpoint = "http://localhost:3900/";
-    private const string OllamaEndpoint = "http://localhost:11434/";
-    private const string Model = "qwen2.5:14b";
     private readonly SemaphoreSlim _connectGate = new(1, 1);
 
     private readonly OllamaChatClient _ollama;
 
     private readonly HttpClient _ollamaHttp = new()
     {
-        BaseAddress = new Uri(OllamaEndpoint),
         Timeout = TimeSpan.FromMinutes(5)
     };
 
@@ -39,7 +36,10 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
 
     public AssistantAgentService(AssistantSettings settings, IMemoryMessageBus messageBus)
     {
-        _ollama = new OllamaChatClient(_ollamaHttp, Model);
+        // Endpoint and model are read live off the shared settings singleton (mutated in place by the
+        // settings editor), so retargeting the server or switching models applies to the next prompt with
+        // no rebuild — same reason the discovery tools read TrackLimit off this instance.
+        _ollama = new OllamaChatClient(_ollamaHttp, () => settings.Endpoint, () => settings.Model);
         _historyTurns = settings.HistoryTurns;
         messageBus.Subscribe<AssistantSettingsChangedEvent>(e => ApplyHistoryTurns(e.HistoryTurns));
     }

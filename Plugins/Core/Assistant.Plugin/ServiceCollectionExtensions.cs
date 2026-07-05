@@ -21,6 +21,8 @@ internal static class ServiceCollectionExtensions
             .AddPluginSettings<AssistantSettings>(AssistantSettings.SectionName)
             .AddSettingsPersistence<AssistantSettingsChangedEvent>(AssistantSettings.SectionName, (e, s) =>
             {
+                s["Endpoint"] = e.Endpoint;
+                s["Model"] = e.Model;
                 s["TrackLimit"] = e.TrackLimit;
                 s["HistoryTurns"] = e.HistoryTurns;
             });

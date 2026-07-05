@@ -26,10 +26,9 @@ Console.WriteLine($"Discovered {tools.Count} tools: {string.Join(", ", tools.Sel
 
 using var http = new HttpClient
 {
-    BaseAddress = new Uri(ollamaEndpoint),
     Timeout = TimeSpan.FromMinutes(5)
 };
-var agent = new AgentLoop(new OllamaChatClient(http, model), mcp, tools);
+var agent = new AgentLoop(new OllamaChatClient(http, () => ollamaEndpoint, () => model), mcp, tools);
 
 Console.WriteLine($"Model: {model}. Type a request, or 'quit' to exit.");
 while (true)
