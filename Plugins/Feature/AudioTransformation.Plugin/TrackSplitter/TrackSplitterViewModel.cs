@@ -9,7 +9,6 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.UI;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 using Serilog;

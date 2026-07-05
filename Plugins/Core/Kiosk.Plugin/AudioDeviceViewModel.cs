@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Reactive;
+using Aurena.UI;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;

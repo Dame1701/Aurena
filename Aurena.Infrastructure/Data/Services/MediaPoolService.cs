@@ -9,7 +9,6 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data.Repository;
-using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 

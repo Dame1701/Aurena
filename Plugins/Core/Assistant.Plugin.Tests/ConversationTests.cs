@@ -27,7 +27,11 @@ public class ConversationTests
         AddTurn(conversation, "play jazz", "Playing jazz.");
 
         Assert.Equal(
-            new[] { ("user", "play jazz"), ("assistant", "Playing jazz.") },
+            new[]
+            {
+                ("user", "play jazz"),
+                ("assistant", "Playing jazz.")
+            },
             conversation.Snapshot().Select(m => (m.Role, m.Text)));
     }
 
@@ -41,7 +45,11 @@ public class ConversationTests
 
         // Only the two most recent turns survive; the oldest is gone entirely.
         Assert.Equal(
-            new[] { "two", "three" },
+            new[]
+            {
+                "two",
+                "three"
+            },
             conversation.Snapshot().Where(m => m.Role == "user").Select(m => m.Text));
     }
 
@@ -67,7 +75,10 @@ public class ConversationTests
 
         conversation.MaxTurns = 1;
 
-        Assert.Equal(new[] { "three" }, conversation.Snapshot().Where(m => m.Role == "user").Select(m => m.Text));
+        Assert.Equal(new[]
+        {
+            "three"
+        }, conversation.Snapshot().Where(m => m.Role == "user").Select(m => m.Text));
     }
 
     [Fact]
@@ -101,10 +112,28 @@ public class ConversationTests
         conversation.Add(new JsonObject
         {
             ["role"] = "assistant",
-            ["tool_calls"] = new JsonArray { new JsonObject { ["function"] = new JsonObject { ["name"] = "play" } } }
+            ["tool_calls"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["function"] = new JsonObject
+                    {
+                        ["name"] = "play"
+                    }
+                }
+            }
         });
-        conversation.Add(new JsonObject { ["role"] = "tool", ["tool_name"] = "play", ["content"] = "Playing." });
-        conversation.Add(new JsonObject { ["role"] = "assistant", ["content"] = finalReply });
+        conversation.Add(new JsonObject
+        {
+            ["role"] = "tool",
+            ["tool_name"] = "play",
+            ["content"] = "Playing."
+        });
+        conversation.Add(new JsonObject
+        {
+            ["role"] = "assistant",
+            ["content"] = finalReply
+        });
         conversation.TrimToCap();
     }
 }

@@ -31,7 +31,7 @@ public sealed class UiThreadMarshallingAnalyzer : DiagnosticAnalyzer
         // Error, not Warning: our house analyzers gate check-in — a violation must fail the build, not
         // ride along in it. Justified exceptions use #pragma warning disable / [SuppressMessage].
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
+        true,
         "ViewModels marshal UI writes through ViewModelBase (OnUi/RunOnUi/SubscribeOnUi), not static "
         + "Dispatcher.UIThread. See docs/ui-threading.md.");
 

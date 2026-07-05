@@ -11,7 +11,6 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

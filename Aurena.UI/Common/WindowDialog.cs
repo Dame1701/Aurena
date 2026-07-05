@@ -19,12 +19,6 @@ public class WindowDialog : Window
     public static readonly StyledProperty<double> HeightFractionProperty =
         AvaloniaProperty.Register<WindowDialog, double>(nameof(HeightFraction), double.NaN);
 
-    public double HeightFraction
-    {
-        get => GetValue(HeightFractionProperty);
-        set => SetValue(HeightFractionProperty, value);
-    }
-
     public WindowDialog()
     {
         // SizeToContent and WindowStartupLocation MUST be local values, not style setters. On X11
@@ -43,6 +37,12 @@ public class WindowDialog : Window
                 WindowState = WindowState.Normal;
             }
         });
+    }
+
+    public double HeightFraction
+    {
+        get => GetValue(HeightFractionProperty);
+        set => SetValue(HeightFractionProperty, value);
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)

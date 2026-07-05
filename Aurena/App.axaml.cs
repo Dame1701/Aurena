@@ -221,7 +221,7 @@ public class App : Application
         };
         // Reopen where it was last left. Height is content-driven (SizeToContent), so only position + width
         // are remembered.
-        WindowStatePersistence.Apply(_miniWindow, "mini", includeHeight: false);
+        WindowStatePersistence.Apply(_miniWindow, "mini", false);
         _miniWindow.Closed += (_, _) =>
         {
             _miniWindow = null;
@@ -305,7 +305,7 @@ public class App : Application
                     else
                     {
                         // Reopen where it was last left (kiosk stays fullscreen, so no geometry to restore).
-                        WindowStatePersistence.Apply(mainWindow, "main", includeHeight: true);
+                        WindowStatePersistence.Apply(mainWindow, "main", true);
                     }
 
                     _desktop.MainWindow = mainWindow;

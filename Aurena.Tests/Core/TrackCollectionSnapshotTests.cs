@@ -106,7 +106,7 @@ public class TrackCollectionSnapshotTests
     private sealed class FakeTrack : ITrack
     {
         public TrackId Id { get; } = TrackId.Generate();
-        public SourceId SourceId { get; } = Aurena.Testing.SharedTestData.Source;
+        public SourceId SourceId { get; } = SharedTestData.Source;
         public string Name { get; init; } = "track";
         public int Index { get; init; }
         public int DiscNumber { get; init; }

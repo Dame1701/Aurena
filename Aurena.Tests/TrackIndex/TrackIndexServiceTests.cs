@@ -14,7 +14,7 @@ namespace Aurena.Tests.TrackIndex;
 // query time — so these tests cover insert/update/remove and genre reconciliation only.
 public sealed class TrackIndexServiceTests : IDisposable
 {
-    private static readonly SourceId Source = Aurena.Testing.SharedTestData.Source;
+    private static readonly SourceId Source = SharedTestData.Source;
 
     private readonly SqliteConnection _connection;
     private readonly ServiceProvider _provider;

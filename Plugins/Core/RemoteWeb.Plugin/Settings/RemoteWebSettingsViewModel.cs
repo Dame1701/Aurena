@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Diagnostics;
 using System.Net;
 using System.Reactive;
@@ -10,6 +9,7 @@ using System.Reactive.Linq;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
+using Aurena.UI;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
@@ -31,9 +31,9 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
     private bool _remoteApiEnabled;
     private bool _remoteApiHttpsEnabled;
     private int _remoteApiPort;
+    private bool _remoteApiRunning;
     private string _remoteApiStatus = string.Empty;
     private bool _remoteApiStatusIsError;
-    private bool _remoteApiRunning;
 
     public RemoteWebSettingsViewModel(IMemoryMessageBus messageBus, RemoteWebSettings settings,
         IEmailService emailService)

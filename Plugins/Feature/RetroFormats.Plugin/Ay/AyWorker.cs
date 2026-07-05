@@ -11,10 +11,10 @@ using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
 namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
 
 /// <summary>
-/// NostalgicPlayer player-agent worker for <c>.ay</c> (ZX Spectrum / Amstrad CPC) chiptunes. It runs the
-/// tune's embedded Z80 code (via <see cref="AyReplayDriver"/>), renders the AY chip plus the Spectrum beeper
-/// to PCM, and — in BufferDirect mode, the same path SID uses — hands each 50 Hz frame of samples to the
-/// virtual channels for the host to consume.
+///     NostalgicPlayer player-agent worker for <c>.ay</c> (ZX Spectrum / Amstrad CPC) chiptunes. It runs the
+///     tune's embedded Z80 code (via <see cref="AyReplayDriver" />), renders the AY chip plus the Spectrum beeper
+///     to PCM, and — in BufferDirect mode, the same path SID uses — hands each 50 Hz frame of samples to the
+///     virtual channels for the host to consume.
 /// </summary>
 public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAgentBase, IDuration, IAgentSettingsRegistrar
 {
@@ -27,18 +27,18 @@ public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAge
     // chiptune players conventionally handle looping tunes. Read from settings so a track (re)start / rescan
     // picks up changes; seeded here for the brief window before the first read.
     private int _defaultLengthFrames = (int)(FallbackDefaultLengthSeconds * FramesPerSecond);
-
-    private AyModule? _module;
-    private int _songIndex;
-    private int _sampleRate;
     private AyReplayDriver? _driver;
-    private short[] _left = [];
-    private short[] _right = [];
+    private long? _endFrame;
 
     // Playback position and end, both counted in 50 Hz frames (one per Play). A song with a declared length
     // ends after its play + fade frames; a zero length means "unknown", so it loops until the user moves on.
     private long _framesPlayed;
-    private long? _endFrame;
+    private short[] _left = [];
+
+    private AyModule? _module;
+    private short[] _right = [];
+    private int _sampleRate;
+    private int _songIndex;
 
     public override ModulePlayerSupportFlag SupportFlags =>
         base.SupportFlags | ModulePlayerSupportFlag.BufferMode | ModulePlayerSupportFlag.BufferDirect;
@@ -54,6 +54,14 @@ public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAge
     public override string Title => _module != null && _songIndex < _module.Songs.Count ? _module.Songs[_songIndex].Name : string.Empty;
 
     public override string Author => _module?.Author ?? string.Empty;
+
+    #region IAgentSettingsRegistrar
+
+    // Identifies the settings owner to the host. In NostalgicPlayer this selects the settings window; hosts
+    // like Aurena drive the same keys through their own editor.
+    public Guid GetSettingsAgentId() => Guid.Parse("64E0D77F-FA02-4202-9A4C-FACEACA6C324");
+
+    #endregion
 
     public override AgentResult Identify(PlayerFileInfo fileInfo)
     {
@@ -85,7 +93,7 @@ public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAge
             // Read the host's default-length setting now, before CalculateDuration (scan) or InitSound use it.
             var defaultSeconds = settingsFactory.GetSettings()
                 .GetIntEntry("Ay", "DefaultLengthSeconds", FallbackDefaultLengthSeconds);
-            
+
             _defaultLengthFrames = (int)(Math.Max(1, defaultSeconds) * FramesPerSecond);
 
             errorMessage = string.Empty;
@@ -172,6 +180,23 @@ public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAge
         base.CleanupPlayer();
     }
 
+    private void BuildDriver()
+    {
+        if (_module == null || _sampleRate <= 0)
+        {
+            return; // wait until both the module and the output rate are known
+        }
+
+        // Mix levels are host settings (percent). Read them here so a track (re)start picks up any change.
+        var settings = settingsFactory.GetSettings();
+        var ayVolume = settings.GetIntEntry("Ay", "AyVolume", 100) / 100f;
+        var beeperVolume = settings.GetIntEntry("Ay", "BeeperVolume", 100) / 100f;
+        var stereoSeparation = settings.GetIntEntry("Ay", "StereoSeparation", 100) / 100f;
+
+        _driver?.Dispose();
+        _driver = new AyReplayDriver(_module.Songs[_songIndex], _sampleRate, ayVolume, beeperVolume, stereoSeparation);
+    }
+
     #region IDuration
 
     public DurationInfo[] CalculateDuration()
@@ -208,28 +233,4 @@ public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAge
 
     #endregion
 
-    #region IAgentSettingsRegistrar
-
-    // Identifies the settings owner to the host. In NostalgicPlayer this selects the settings window; hosts
-    // like Aurena drive the same keys through their own editor.
-    public Guid GetSettingsAgentId() => Guid.Parse("64E0D77F-FA02-4202-9A4C-FACEACA6C324");
-
-    #endregion
-
-    private void BuildDriver()
-    {
-        if (_module == null || _sampleRate <= 0)
-        {
-            return; // wait until both the module and the output rate are known
-        }
-
-        // Mix levels are host settings (percent). Read them here so a track (re)start picks up any change.
-        var settings = settingsFactory.GetSettings();
-        var ayVolume = settings.GetIntEntry("Ay", "AyVolume", 100) / 100f;
-        var beeperVolume = settings.GetIntEntry("Ay", "BeeperVolume", 100) / 100f;
-        var stereoSeparation = settings.GetIntEntry("Ay", "StereoSeparation", 100) / 100f;
-
-        _driver?.Dispose();
-        _driver = new AyReplayDriver(_module.Songs[_songIndex], _sampleRate, ayVolume, beeperVolume, stereoSeparation);
-    }
 }

@@ -25,9 +25,9 @@ internal sealed class AssistantMcpService : IHostedService
     // Fixed loopback port for the MCP endpoint. Localhost only — this is a control surface for the
     // machine's own MCP client, not a LAN service like Remote Web.
     private const int Port = 3900;
+    private readonly ILogger<AssistantMcpService> _logger;
 
     private readonly IServiceProvider _parentServices;
-    private readonly ILogger<AssistantMcpService> _logger;
     private WebApplication? _webApp;
 
     public AssistantMcpService(IServiceProvider parentServices, ILogger<AssistantMcpService> logger)

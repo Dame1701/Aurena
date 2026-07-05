@@ -94,9 +94,6 @@ internal sealed class KioskControlsViewModel : ViewModelBase, IShellOverlay, ISh
         set => this.RaiseAndSetIfChanged(ref _isMenuOpen, value);
     }
 
-    // IShellSystemMenu: the host chrome-bar gear button calls this to open/close the kiosk menu.
-    public void Toggle() => IsMenuOpen = !IsMenuOpen;
-
     public bool HasResolutionControls
     {
         get => _hasResolutionControls;
@@ -143,6 +140,9 @@ internal sealed class KioskControlsViewModel : ViewModelBase, IShellOverlay, ISh
     public ReactiveCommand<Unit, Unit> CloseWifiCommand { get; }
     public ReactiveCommand<Unit, Unit> DetectWifiCommand { get; }
     public ReactiveCommand<Unit, Unit> RefreshAudioCommand { get; }
+
+    // IShellSystemMenu: the host chrome-bar gear button calls this to open/close the kiosk menu.
+    public void Toggle() => IsMenuOpen = !IsMenuOpen;
 
     private async Task ApplyResolutionAsync(ResolutionTier tier)
     {

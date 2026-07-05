@@ -7,7 +7,6 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using DynamicData;
 using Microsoft.Extensions.Logging;

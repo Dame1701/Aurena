@@ -12,7 +12,6 @@ using Aurena.Infrastructure.Data;
 using Aurena.UI;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;

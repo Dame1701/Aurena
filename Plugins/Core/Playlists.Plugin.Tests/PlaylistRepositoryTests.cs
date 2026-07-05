@@ -1,4 +1,5 @@
 using Aurena.Core.TypedIds;
+using Aurena.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Playlists.Plugin.Data.Models;
@@ -41,7 +42,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
         var playlist = new Playlist(name);
         for (var i = 0; i < trackIds.Length; i++)
         {
-            playlist.PlaylistTracks.Add(new PlaylistTrack(Aurena.Testing.SharedTestData.Source, trackIds[i])
+            playlist.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, trackIds[i])
             {
                 Index = i
             });
@@ -84,17 +85,17 @@ public sealed class PlaylistRepositoryTests : IDisposable
         {
             Id = seeded.Id
         };
-        revised.PlaylistTracks.Add(new PlaylistTrack(Aurena.Testing.SharedTestData.Source, "t1")
+        revised.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, "t1")
         {
             Id = kept1.Id,
             Index = 0
         });
-        revised.PlaylistTracks.Add(new PlaylistTrack(Aurena.Testing.SharedTestData.Source, "t3")
+        revised.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, "t3")
         {
             Id = kept3.Id,
             Index = 1
         });
-        revised.PlaylistTracks.Add(new PlaylistTrack(Aurena.Testing.SharedTestData.Source, "t4")
+        revised.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, "t4")
         {
             Index = 2
         });
@@ -344,7 +345,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
     {
         // Arrange — a row carrying full display facts (the shape Describing produces).
         var playlist = new Playlist("Mix");
-        playlist.PlaylistTracks.Add(new PlaylistTrack(Aurena.Testing.SharedTestData.Source, "t1")
+        playlist.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, "t1")
         {
             Index = 0,
             Name = "War Pigs",
@@ -378,7 +379,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
     {
         // Arrange — one playlist with a described row, one with an empty-Name row.
         var described = new Playlist("Described");
-        described.PlaylistTracks.Add(new PlaylistTrack(Aurena.Testing.SharedTestData.Source, "t1")
+        described.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, "t1")
         {
             Index = 0,
             Name = "Has Name"

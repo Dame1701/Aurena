@@ -16,7 +16,6 @@ using Aurena.Core.Models;
 using Aurena.UI;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Avalonia;

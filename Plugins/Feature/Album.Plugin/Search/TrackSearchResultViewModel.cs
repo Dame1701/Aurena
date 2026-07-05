@@ -2,10 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Windows.Input;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.UI;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;
 

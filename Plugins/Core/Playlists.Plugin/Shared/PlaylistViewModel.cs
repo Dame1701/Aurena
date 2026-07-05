@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.UI;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 using Playlists.Plugin.Data.Models;

@@ -2,9 +2,9 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Windows.Input;
 using AudioTransformation.Plugin.Data.Models;
+using Aurena.UI;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;

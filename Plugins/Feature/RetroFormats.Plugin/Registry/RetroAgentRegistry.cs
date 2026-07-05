@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Polycode.NostalgicPlayer.Agent.Player.Ay;
 using Polycode.NostalgicPlayer.Agent.Player.HivelyTracker;
 using Polycode.NostalgicPlayer.Agent.Player.ModTracker;
 using Polycode.NostalgicPlayer.Agent.Player.SidPlay;
@@ -10,7 +11,6 @@ using Polycode.NostalgicPlayer.Agent.Player.Xmp;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Interfaces;
 using Polycode.NostalgicPlayer.Kit.Streams;
-using Polycode.NostalgicPlayer.Agent.Player.Ay;
 using Polycode.NostalgicPlayer.Ports.LibXmp;
 using RetroFormats.Plugin.Engine;
 

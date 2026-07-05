@@ -2,11 +2,11 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Collections.Concurrent;
 using System.Windows.Input;
 using Album.Plugin.MediaScan;
 using Aurena.Core;
+using Aurena.UI;
 using Avalonia.Threading;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;

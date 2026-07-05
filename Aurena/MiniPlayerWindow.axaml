@@ -216,28 +216,28 @@
                         <Grid>
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{CompiledBinding History}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="core:AssistantMessage">
-                                        <StackPanel
-                                            Margin="0,0,0,4"
-                                            Orientation="Horizontal"
-                                            Spacing="6">
-                                            <TextBlock
-                                                Classes.subtle="{CompiledBinding IsAssistant}"
-                                                FontWeight="SemiBold"
-                                                MinWidth="80"
-                                                Text="{CompiledBinding Role, StringFormat='{}{0}:'}"
-                                                VerticalAlignment="Top" />
-                                            <!-- The assistant's own replies render subtle (the command-description grey);
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="core:AssistantMessage">
+                                            <StackPanel
+                                                Margin="0,0,0,4"
+                                                Orientation="Horizontal"
+                                                Spacing="6">
+                                                <TextBlock
+                                                    Classes.subtle="{CompiledBinding IsAssistant}"
+                                                    FontWeight="SemiBold"
+                                                    MinWidth="80"
+                                                    Text="{CompiledBinding Role, StringFormat='{}{0}:'}"
+                                                    VerticalAlignment="Top" />
+                                                <!-- The assistant's own replies render subtle (the command-description grey);
                                                  the user's prompts stay full-strength. -->
-                                            <SelectableTextBlock
-                                                Classes.subtle="{CompiledBinding IsAssistant}"
-                                                Text="{CompiledBinding Text}"
-                                                TextWrapping="Wrap"
-                                                VerticalAlignment="Top" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
+                                                <SelectableTextBlock
+                                                    Classes.subtle="{CompiledBinding IsAssistant}"
+                                                    Text="{CompiledBinding Text}"
+                                                    TextWrapping="Wrap"
+                                                    VerticalAlignment="Top" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </ScrollViewer>
                             <Button

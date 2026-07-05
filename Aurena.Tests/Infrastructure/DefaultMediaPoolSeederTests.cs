@@ -21,7 +21,7 @@ public sealed class DefaultMediaPoolSeederTests
 
         await seeder.StartAsync(CancellationToken.None);
 
-        await _mediaPoolService.Received(1).AddAsync("Music", "/srv/aurena/music", isDefault: true);
+        await _mediaPoolService.Received(1).AddAsync("Music", "/srv/aurena/music", true);
     }
 
     [Fact]
@@ -40,7 +40,12 @@ public sealed class DefaultMediaPoolSeederTests
     {
         _mediaPoolService.GetAllAsync().Returns(new[]
         {
-            new MediaPool { Name = "Existing", RootPath = "/music", IsDefault = true }
+            new MediaPool
+            {
+                Name = "Existing",
+                RootPath = "/music",
+                IsDefault = true
+            }
         });
         var seeder = CreateSeeder("/srv/aurena/music");
 

@@ -22,10 +22,10 @@ namespace Aurena;
 public sealed class MiniPlayerViewModel : ViewModelBase
 {
     private readonly IAssistantAgent? _agent;
-    private string _prompt = "";
     private string _feedback = "";
     private bool _isBusy;
     private bool _isInsightOpen;
+    private string _prompt = "";
 
     public MiniPlayerViewModel(
         PlayerTransportViewModel transport,

@@ -20,7 +20,6 @@ using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Configuration;

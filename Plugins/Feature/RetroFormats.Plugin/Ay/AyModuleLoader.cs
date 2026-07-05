@@ -7,27 +7,27 @@ using System.Text;
 namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
 
 /// <summary>
-/// Thrown when a file claims to be an <c>.ay</c> (EMUL) module but its structure is malformed.
+///     Thrown when a file claims to be an <c>.ay</c> (EMUL) module but its structure is malformed.
 /// </summary>
 internal sealed class AyFormatException(string message) : Exception(message);
 
 /// <summary>
-/// Parses the <c>.ay</c> (EMUL) file format into an <see cref="AyModule"/>.
+///     Parses the <c>.ay</c> (EMUL) file format into an <see cref="AyModule" />.
 /// </summary>
 /// <remarks>
-/// Layout reference: the "EMUL" subtype of the ZXAY format (World of Spectrum Project AY). All multi-byte
-/// values are big-endian. "Relative pointers" are signed 16-bit offsets added to the file offset of the
-/// pointer field itself; a stored value of 0 denotes a null pointer.
-/// <para>
-/// Header:  0x00 "ZXAY" · 0x04 "EMUL" · 0x08 FileVersion · 0x09 PlayerVersion · 0x0A pSpecialPlayer(rel)
-/// · 0x0C pAuthor(rel) · 0x0E pMisc(rel) · 0x10 NumOfSongs(count-1) · 0x11 FirstSong · 0x12 pSongsStructure(rel).
-/// </para>
-/// <para>
-/// Song table entry (4 bytes): pName(rel) · pData(rel). Song data: AChan,BChan,CChan,Noise (bytes) ·
-/// SongLength,FadeLength (be16) · HiReg,LoReg (bytes) · pPoints(rel) · pAddresses(rel). Points: Stack,
-/// Init, Interrupt (be16 absolute Z80 addresses). Address blocks (6 bytes each, terminated by Address==0):
-/// Address(be16) · Length(be16) · pData(rel).
-/// </para>
+///     Layout reference: the "EMUL" subtype of the ZXAY format (World of Spectrum Project AY). All multi-byte
+///     values are big-endian. "Relative pointers" are signed 16-bit offsets added to the file offset of the
+///     pointer field itself; a stored value of 0 denotes a null pointer.
+///     <para>
+///         Header:  0x00 "ZXAY" · 0x04 "EMUL" · 0x08 FileVersion · 0x09 PlayerVersion · 0x0A pSpecialPlayer(rel)
+///         · 0x0C pAuthor(rel) · 0x0E pMisc(rel) · 0x10 NumOfSongs(count-1) · 0x11 FirstSong · 0x12 pSongsStructure(rel).
+///     </para>
+///     <para>
+///         Song table entry (4 bytes): pName(rel) · pData(rel). Song data: AChan,BChan,CChan,Noise (bytes) ·
+///         SongLength,FadeLength (be16) · HiReg,LoReg (bytes) · pPoints(rel) · pAddresses(rel). Points: Stack,
+///         Init, Interrupt (be16 absolute Z80 addresses). Address blocks (6 bytes each, terminated by Address==0):
+///         Address(be16) · Length(be16) · pData(rel).
+///     </para>
 /// </remarks>
 internal static class AyModuleLoader
 {
@@ -35,7 +35,7 @@ internal static class AyModuleLoader
     private static readonly byte[] EmulSignature = "EMUL"u8.ToArray();
 
     /// <summary>
-    /// Cheap header check used by the agent registry to claim <c>.ay</c> files without a full parse.
+    ///     Cheap header check used by the agent registry to claim <c>.ay</c> files without a full parse.
     /// </summary>
     public static bool IsAyFile(ReadOnlySpan<byte> data) =>
         data.Length >= 8 &&
@@ -147,7 +147,7 @@ internal static class AyModuleLoader
         return blocks;
     }
 
-    private static ushort Be16(byte[] d, int at) => (ushort)((d[at] << 8) | d[at + 1]);
+    private static ushort Be16(byte[] d, int at) => (ushort)(d[at] << 8 | d[at + 1]);
 
     // Signed relative pointer: absolute file offset = field offset + signed16(stored value); 0 => null.
     private static int RelPtr(byte[] d, int at)

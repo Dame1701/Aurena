@@ -2,6 +2,7 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
+using Aurena.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,7 +41,7 @@ public sealed class PlaylistSourceTests : IDisposable
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<PlaylistContext>().Database.EnsureCreated();
 
-        _albumSource.SourceId.Returns(Aurena.Testing.SharedTestData.Source);
+        _albumSource.SourceId.Returns(SharedTestData.Source);
     }
 
     public void Dispose()
@@ -62,7 +63,7 @@ public sealed class PlaylistSourceTests : IDisposable
         foreach (var id in trackIds)
         {
             var track = Substitute.For<ITrack>();
-            track.SourceId.Returns(Aurena.Testing.SharedTestData.Source);
+            track.SourceId.Returns(SharedTestData.Source);
             track.Id.Returns(TrackId.Parse(id));
             _resolvable[id] = track;
             _albumSource.ResolveAsync(id).Returns(track);
@@ -80,7 +81,7 @@ public sealed class PlaylistSourceTests : IDisposable
         var playlist = new Playlist(name);
         for (var i = 0; i < trackIds.Length; i++)
         {
-            playlist.PlaylistTracks.Add(new PlaylistTrack(Aurena.Testing.SharedTestData.Source, trackIds[i])
+            playlist.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, trackIds[i])
             {
                 Index = i
             });
