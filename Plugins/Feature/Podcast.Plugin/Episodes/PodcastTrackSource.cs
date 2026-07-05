@@ -20,7 +20,7 @@ internal sealed class PodcastTrackSource : ITrackSource
         _scopeFactory = scopeFactory;
     }
 
-    public string SourceId => "podcast";
+    public SourceId SourceId => PodcastEpisode.Source;
 
     public async Task<ITrack?> ResolveAsync(string trackId)
     {

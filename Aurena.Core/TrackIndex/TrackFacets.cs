@@ -17,7 +17,7 @@ namespace Aurena.Core.TrackIndex;
 // of matching on the name that just changed. Sources without an artist table (retro, podcast) leave
 // ArtistId as the default Empty.
 public sealed record TrackFacets(
-    string SourceId,
+    SourceId SourceId,
     TrackId TrackId,
     string Name,
     string AlbumName,

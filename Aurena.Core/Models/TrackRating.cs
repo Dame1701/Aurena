@@ -10,7 +10,7 @@ namespace Aurena.Core.Models;
 // track id so any plugin's tracks can be rated without per-plugin schema changes.
 public sealed class TrackRating
 {
-    public string SourceId { get; set; } = string.Empty;
+    public SourceId SourceId { get; set; }
     public TrackId TrackId { get; set; }
     public int Rating { get; set; }
     public DateTime UpdatedUtc { get; set; }

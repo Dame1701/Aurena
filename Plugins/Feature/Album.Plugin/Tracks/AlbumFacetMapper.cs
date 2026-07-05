@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.TrackIndex;
+using Aurena.Core.TypedIds;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
@@ -12,12 +13,14 @@ namespace Album.Plugin.Tracks;
 // the live indexer and the retry handler so both produce identical facets.
 internal static class AlbumFacetMapper
 {
-    public const string SourceId = "album";
+    // The canonical album source id (stable constant Guid) — the single definition every album-owned track
+    // and the indexer share.
+    public static readonly SourceId Source = (SourceId)new Guid("4acbfecd-1114-4813-afeb-220fc1ab263f");
 
     public static List<TrackFacets> ToFacets(Models.Album album)
     {
         return album.Tracks.ConvertAll(track => new TrackFacets(
-            SourceId,
+            Source,
             track.Id,
             track.Name,
             album.Name,

@@ -11,9 +11,9 @@ namespace Aurena.Core;
 // A rating of 0 means unrated and is stored as the absence of a row.
 public interface IRatingService
 {
-    int GetRating(string sourceId, TrackId trackId);
+    int GetRating(SourceId sourceId, TrackId trackId);
 
-    Task SetRatingAsync(string sourceId, TrackId trackId, int rating);
+    Task SetRatingAsync(SourceId sourceId, TrackId trackId, int rating);
 
     Task LoadAsync();
 }

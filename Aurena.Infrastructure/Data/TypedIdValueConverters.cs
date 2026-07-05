@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.TypedIds;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Aurena.Infrastructure.Data;
@@ -25,3 +26,6 @@ public class MediaPoolIdValueConverter() : ValueConverter<MediaPoolId, Guid>(v =
 
 public class RetroCollectionIdValueConverter()
     : ValueConverter<RetroCollectionId, Guid>(v => (Guid)v, v => (RetroCollectionId)v);
+
+// SourceId is a bare Guid (not a prefixed TypedId), stored as a Guid column like the ids above.
+public class SourceIdValueConverter() : ValueConverter<SourceId, Guid>(v => (Guid)v, v => (SourceId)v);

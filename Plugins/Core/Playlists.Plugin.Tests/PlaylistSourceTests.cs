@@ -40,7 +40,7 @@ public sealed class PlaylistSourceTests : IDisposable
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<PlaylistContext>().Database.EnsureCreated();
 
-        _albumSource.SourceId.Returns("album");
+        _albumSource.SourceId.Returns(Aurena.Testing.SharedTestData.Source);
     }
 
     public void Dispose()
@@ -62,7 +62,7 @@ public sealed class PlaylistSourceTests : IDisposable
         foreach (var id in trackIds)
         {
             var track = Substitute.For<ITrack>();
-            track.SourceId.Returns("album");
+            track.SourceId.Returns(Aurena.Testing.SharedTestData.Source);
             track.Id.Returns(TrackId.Parse(id));
             _resolvable[id] = track;
             _albumSource.ResolveAsync(id).Returns(track);
@@ -80,7 +80,7 @@ public sealed class PlaylistSourceTests : IDisposable
         var playlist = new Playlist(name);
         for (var i = 0; i < trackIds.Length; i++)
         {
-            playlist.PlaylistTracks.Add(new PlaylistTrack("album", trackIds[i])
+            playlist.PlaylistTracks.Add(new PlaylistTrack(Aurena.Testing.SharedTestData.Source, trackIds[i])
             {
                 Index = i
             });
@@ -147,7 +147,7 @@ public sealed class PlaylistSourceTests : IDisposable
         SetupResolvableTracks(t1, t2);
 
         // Act
-        var summary = await CreateService().CreatePlaylistAsync("New", [t1, t2]);
+        var summary = await CreateService().CreatePlaylistAsync(_albumSource.SourceId, "New", [t1, t2]);
 
         // Assert
         Assert.Equal("New", summary.Name);
@@ -169,7 +169,7 @@ public sealed class PlaylistSourceTests : IDisposable
         _albumSource.ResolveAsync("unknown").Returns((ITrack?)null);
 
         // Act
-        var summary = await CreateService().CreatePlaylistAsync("Partial", [t1, "unknown"]);
+        var summary = await CreateService().CreatePlaylistAsync(_albumSource.SourceId, "Partial", [t1, "unknown"]);
 
         // Assert
         Assert.Equal(1, summary.SongCount);
@@ -187,7 +187,7 @@ public sealed class PlaylistSourceTests : IDisposable
         SetupResolvableTracks(added);
 
         // Act
-        await CreateService().UpdatePlaylistAsync(playlistId.ToString(), [added]);
+        await CreateService().UpdatePlaylistAsync(_albumSource.SourceId, playlistId.ToString(), [added]);
 
         // Assert — the appended track sits after the original, with a continuing index.
         await using var verify = _provider.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
@@ -202,7 +202,7 @@ public sealed class PlaylistSourceTests : IDisposable
     public async Task UpdatePlaylist_InvalidId_IsNoOp()
     {
         // Arrange / Act / Assert — a malformed id must not throw, and announces nothing.
-        await CreateService().UpdatePlaylistAsync("not-a-playlist-id", [TrackId.Generate().ToString()]);
+        await CreateService().UpdatePlaylistAsync(_albumSource.SourceId, "not-a-playlist-id", [TrackId.Generate().ToString()]);
         _messageBus.DidNotReceive().Publish(Arg.Any<PlaylistChangedExternallyEvent>());
     }
 
@@ -210,7 +210,7 @@ public sealed class PlaylistSourceTests : IDisposable
     public async Task UpdatePlaylist_UnknownPlaylist_IsNoOp()
     {
         // Arrange / Act / Assert — a valid-format id that no playlist uses must not throw.
-        await CreateService().UpdatePlaylistAsync(PlaylistId.Generate().ToString(), []);
+        await CreateService().UpdatePlaylistAsync(_albumSource.SourceId, PlaylistId.Generate().ToString(), []);
     }
 
     // ── DeletePlaylist ───────────────────────────────────────────────────────────

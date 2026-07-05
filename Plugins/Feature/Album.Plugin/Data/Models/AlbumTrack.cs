@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.Tracks;
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 
@@ -38,7 +39,7 @@ internal sealed class AlbumTrack : IFileTrack, IRatableTrack, IDescribedTrack
 
     public TrackId Id { get; init; }
 
-    public string SourceId => "album";
+    public SourceId SourceId => AlbumFacetMapper.Source;
 
     public string Name { get; set; } = string.Empty;
 

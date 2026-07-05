@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.TypedIds;
+
 namespace Aurena.Core.MediaLibrary;
 
 /// <summary>Song DTO returned by a library source, decoupled from any plugin-specific entity.</summary>
@@ -51,6 +53,13 @@ public sealed record LibraryGenre(string Name, int SongCount, int AlbumCount);
 /// </summary>
 public interface ILibrarySource
 {
+    /// <summary>
+    ///     The source that owns this library — the same discriminator its tracks carry
+    ///     (<see cref="Aurena.Core.Abstractions.ITrackSource.SourceId" />). Lets a consumer act on the
+    ///     library's tracks (e.g. rate one) without naming the owning plugin.
+    /// </summary>
+    SourceId SourceId { get; }
+
     /// <summary>
     ///     Returns a page of albums ordered by <paramref name="sort" /> / <paramref name="descending" />.
     ///     <paramref name="fromYear" /> / <paramref name="toYear" /> bound a year range (used with

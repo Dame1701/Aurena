@@ -667,7 +667,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     private sealed class ResolvedTrack(ITrack inner, string filePath) : ITrack
     {
         public TrackId Id => inner.Id;
-        public string SourceId => inner.SourceId;
+        public SourceId SourceId => inner.SourceId;
         public string Name => inner.Name;
         public int Index => inner.Index;
         public int DiscNumber => inner.DiscNumber;

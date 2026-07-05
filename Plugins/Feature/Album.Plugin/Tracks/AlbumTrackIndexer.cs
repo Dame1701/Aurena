@@ -8,6 +8,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Reconciliation;
 using Aurena.Core.TrackIndex;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -22,7 +23,7 @@ namespace Album.Plugin.Tracks;
 // batch queues its albums for durable per-album retry rather than aborting the whole library.
 internal sealed class AlbumTrackIndexer : IHostedService
 {
-    private const string SourceId = AlbumFacetMapper.SourceId;
+    private static readonly SourceId Source = AlbumFacetMapper.Source;
     private const int UpsertBatchSize = 500;
 
     private readonly ITrackIndex _index;
@@ -68,7 +69,7 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            if (await _index.CountAsync(SourceId) == 0)
+            if (await _index.CountAsync(Source) == 0)
             {
                 await ReconcileAsync();
             }
@@ -98,7 +99,7 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            await _index.RemoveAsync(SourceId, e.TrackIds);
+            await _index.RemoveAsync(Source, e.TrackIds);
         }
         catch (Exception ex)
         {

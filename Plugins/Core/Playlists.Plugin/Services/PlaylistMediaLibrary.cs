@@ -28,7 +28,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly ISmartPlaylistEngine _smartEngine;
-    private readonly Dictionary<string, ITrackSource> _trackSources;
+    private readonly Dictionary<SourceId, ITrackSource> _trackSources;
 
     // Cancelled and replaced each time a new load request arrives, so an
     // in-progress load yields immediately when a newer request supersedes it.

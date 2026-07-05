@@ -17,8 +17,13 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\NostalgicPlayer\Source\NostalgicPlayer.Kit\NostalgicPlayer.Kit.csproj"/>
         <ProjectReference Include="..\..\..\..\..\NostalgicPlayer\Source\NostalgicPlayer.Kit.Utility\NostalgicPlayer.Kit.Utility.csproj"/>
-        <ProjectReference Include="..\..\..\..\..\RetroSound\src\RetroSound.Core\RetroSound.Core.csproj"/>
-        <ProjectReference Include="..\..\..\..\..\RetroSound\src\RetroSound.Ayumi\RetroSound.Ayumi.csproj"/>
+    </ItemGroup>
+
+    <!-- RetroSound (ayumi AY chip core) from NuGet rather than a source checkout, so the build needs no
+         sibling RetroSound repo. -->
+    <ItemGroup>
+        <PackageReference Include="RetroSound.Core"/>
+        <PackageReference Include="RetroSound.Ayumi"/>
     </ItemGroup>
 
 </Project>

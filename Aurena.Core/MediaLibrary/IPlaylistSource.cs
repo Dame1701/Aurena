@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.TypedIds;
+
 namespace Aurena.Core.MediaLibrary;
 
 /// <summary>Playlist summary (header + song count).</summary>
@@ -31,11 +33,17 @@ public interface IPlaylistSource
     /// <summary>Returns a single playlist with its ordered song ids, or <c>null</c> if not found.</summary>
     Task<PlaylistDetail?> GetPlaylistAsync(string playlistId);
 
-    /// <summary>Creates a new playlist containing <paramref name="songIds" /> and returns its summary.</summary>
-    Task<PlaylistSummary> CreatePlaylistAsync(string name, IReadOnlyList<string> songIds);
+    /// <summary>
+    ///     Creates a new playlist containing <paramref name="songIds" /> (opaque ids owned by
+    ///     <paramref name="sourceId" />) and returns its summary.
+    /// </summary>
+    Task<PlaylistSummary> CreatePlaylistAsync(SourceId sourceId, string name, IReadOnlyList<string> songIds);
 
-    /// <summary>Appends <paramref name="songIdsToAdd" /> to an existing playlist.</summary>
-    Task UpdatePlaylistAsync(string playlistId, IReadOnlyList<string> songIdsToAdd);
+    /// <summary>
+    ///     Appends <paramref name="songIdsToAdd" /> (opaque ids owned by <paramref name="sourceId" />) to an
+    ///     existing playlist.
+    /// </summary>
+    Task UpdatePlaylistAsync(SourceId sourceId, string playlistId, IReadOnlyList<string> songIdsToAdd);
 
     /// <summary>Deletes a playlist by its id.</summary>
     Task DeletePlaylistAsync(string playlistId);

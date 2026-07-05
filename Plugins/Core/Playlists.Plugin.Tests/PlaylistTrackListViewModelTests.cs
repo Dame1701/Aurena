@@ -20,7 +20,7 @@ public sealed class PlaylistTrackListViewModelTests
         var playlist = new Playlist("Mix");
         for (var i = 0; i < trackIds.Length; i++)
         {
-            playlist.PlaylistTracks.Add(new PlaylistTrack("album", trackIds[i].ToString())
+            playlist.PlaylistTracks.Add(new PlaylistTrack(Aurena.Testing.SharedTestData.Source, trackIds[i].ToString())
             {
                 Index = i,
                 Name = $"Track {i}"

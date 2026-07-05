@@ -21,7 +21,7 @@ public sealed class AlbumTrackIndexerTests
     private readonly SyncBus _bus = new();
     private readonly ITrackIndex _index = Substitute.For<ITrackIndex>();
     private readonly IReconciliationQueue _reconciliationQueue = Substitute.For<IReconciliationQueue>();
-    private readonly List<(string Source, IReadOnlyList<TrackId> Ids)> _removed = [];
+    private readonly List<(SourceId Source, IReadOnlyList<TrackId> Ids)> _removed = [];
     private readonly List<TrackFacets> _upserted = [];
 
     public AlbumTrackIndexerTests()
@@ -32,15 +32,15 @@ public sealed class AlbumTrackIndexerTests
                 _upserted.AddRange(ci.Arg<IReadOnlyList<TrackFacets>>());
                 return Task.CompletedTask;
             });
-        _index.RemoveAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<TrackId>>(), Arg.Any<CancellationToken>())
+        _index.RemoveAsync(Arg.Any<SourceId>(), Arg.Any<IReadOnlyList<TrackId>>(), Arg.Any<CancellationToken>())
             .Returns(ci =>
             {
-                _removed.Add((ci.ArgAt<string>(0), ci.ArgAt<IReadOnlyList<TrackId>>(1)));
+                _removed.Add((ci.ArgAt<SourceId>(0), ci.ArgAt<IReadOnlyList<TrackId>>(1)));
                 return Task.CompletedTask;
             });
         // Report the index as warm so the background startup back-fill no-ops — these tests exercise the
         // event-driven push path, and a racing reconcile would otherwise touch the (empty) scope factory.
-        _index.CountAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(1);
+        _index.CountAsync(Arg.Any<SourceId>(), Arg.Any<CancellationToken>()).Returns(1);
     }
 
     private AlbumTrackIndexer NewIndexer()
@@ -78,7 +78,7 @@ public sealed class AlbumTrackIndexerTests
         _bus.Publish(new AlbumAddedEvent(album));
 
         var facet = Assert.Single(_upserted);
-        Assert.Equal("album", facet.SourceId);
+        Assert.Equal(AlbumFacetMapper.Source, facet.SourceId);
         Assert.Equal(track.Id, facet.TrackId);
         Assert.Equal("War Pigs", facet.Name);
         Assert.Equal("Paranoid", facet.AlbumName);
@@ -113,7 +113,7 @@ public sealed class AlbumTrackIndexerTests
         _bus.Publish(new TracksRemovedEvent(ids.ToImmutableArray()));
 
         var (source, removed) = Assert.Single(_removed);
-        Assert.Equal("album", source);
+        Assert.Equal(AlbumFacetMapper.Source, source);
         Assert.Equal(ids, removed);
     }
 

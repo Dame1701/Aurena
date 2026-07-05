@@ -1,6 +1,6 @@
 using Aurena.Core;
 using Aurena.Core.Models;
-using Aurena.Data;
+using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
 

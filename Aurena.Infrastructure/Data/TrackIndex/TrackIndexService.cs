@@ -1,0 +1,152 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.Core.TrackIndex;
+using Aurena.Core.TypedIds;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Aurena.Infrastructure.Data.TrackIndex;
+
+// The write side of the kernel facet read model. Suppliers push already-conformed TrackFacets here; this
+// service owns the Idx_TrackFacet / Idx_TrackGenre tables. Each upsert rebuilds the track's genre rows so
+// the multi-valued genre stays in step with the pushed facts. Rating is no longer seeded here — it lives
+// in TrackRating in the same context and joins at query time, so there is nothing to denormalise in. A
+// singleton over scoped contexts, like RatingService.
+internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory) : ITrackIndex
+{
+    public async Task UpsertAsync(IReadOnlyList<TrackFacets> facets, CancellationToken cancellationToken = default)
+    {
+        if (facets.Count == 0)
+        {
+            return;
+        }
+
+        using var scope = scopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
+
+        // Load the existing index and genre rows for the whole batch in one query each (grouped by source
+        // so the key filter stays a simple SourceId + TrackId-IN), rather than a FindAsync and a genre
+        // read per facet — the old per-facet round-trips dominated a full-library re-index.
+        foreach (var group in facets.GroupBy(f => f.SourceId))
+        {
+            var sourceId = group.Key;
+            var trackIds = group.Select(f => f.TrackId).ToList();
+
+            var existingIndex = await context.TrackFacets
+                .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
+                .ToDictionaryAsync(x => x.TrackId, cancellationToken);
+
+            var existingGenres = (await context.TrackGenres
+                    .Where(g => g.SourceId == sourceId && trackIds.Contains(g.TrackId))
+                    .ToListAsync(cancellationToken))
+                .GroupBy(g => g.TrackId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<TrackGenreRow>)g.ToList());
+
+            foreach (var facet in group)
+            {
+                if (existingIndex.TryGetValue(facet.TrackId, out var existing))
+                {
+                    existing.Name = facet.Name;
+                    existing.AlbumName = facet.AlbumName;
+                    existing.ArtistName = facet.ArtistName;
+                    existing.ArtistId = facet.ArtistId;
+                    existing.DurationTicks = facet.Duration.Ticks;
+                    existing.DateAddedUtc = facet.DateAddedUtc;
+                    existing.TrackType = facet.TrackType;
+                }
+                else
+                {
+                    context.TrackFacets.Add(ToRow(facet));
+                }
+
+                SyncGenres(context, facet,
+                    existingGenres.TryGetValue(facet.TrackId, out var rows) ? rows : []);
+            }
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RemoveAsync(
+        SourceId sourceId, IReadOnlyList<TrackId> trackIds, CancellationToken cancellationToken = default)
+    {
+        if (trackIds.Count == 0)
+        {
+            return;
+        }
+
+        using var scope = scopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
+
+        // ExecuteDelete runs immediately as its own statement (outside the change tracker), so the index
+        // and genre deletes would otherwise be two separate transactions — a crash between them could
+        // leave orphan genre rows. Wrap both in one transaction so the removal is all-or-nothing.
+        await using var transaction = await context.Database
+            .BeginTransactionAsync(cancellationToken);
+
+        await context.TrackFacets
+            .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await context.TrackGenres
+            .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<int> CountAsync(SourceId sourceId, CancellationToken cancellationToken = default)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
+        return await context.TrackFacets
+            .CountAsync(x => x.SourceId == sourceId, cancellationToken);
+    }
+
+    // Reconcile a track's genre rows to its pushed set, touching only the difference: an unchanged set
+    // (the common re-scan case) produces no writes, where the old unconditional delete-all + re-insert
+    // rewrote every genre row on every upsert. Genres are trimmed and de-duplicated case-insensitively,
+    // and an existing row whose casing differs from the pushed value is left as-is rather than churned.
+    private static void SyncGenres(
+        AurenaContext context, TrackFacets facet, IReadOnlyList<TrackGenreRow> existing)
+    {
+        var desired = facet.Genres
+            .Where(g => !string.IsNullOrWhiteSpace(g))
+            .Select(g => g.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        context.TrackGenres.RemoveRange(
+            existing.Where(row => !desired.Contains(row.Genre, StringComparer.OrdinalIgnoreCase)));
+
+        var present = existing
+            .Select(row => row.Genre)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var genre in desired.Where(g => !present.Contains(g)))
+        {
+            context.TrackGenres.Add(new TrackGenreRow
+            {
+                SourceId = facet.SourceId,
+                TrackId = facet.TrackId,
+                Genre = genre
+            });
+        }
+    }
+
+    private static TrackFacetRow ToRow(TrackFacets facet)
+        => new()
+        {
+            SourceId = facet.SourceId,
+            TrackId = facet.TrackId,
+            Name = facet.Name,
+            AlbumName = facet.AlbumName,
+            ArtistName = facet.ArtistName,
+            ArtistId = facet.ArtistId,
+            DurationTicks = facet.Duration.Ticks,
+            DateAddedUtc = facet.DateAddedUtc,
+            TrackType = facet.TrackType
+        };
+}
