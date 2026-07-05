@@ -47,32 +47,78 @@ public sealed class AgentLoop
         "When you have done what was asked, reply with one short sentence. " +
         "Always respond in English, whatever language the request is in.";
 
+    // Default turns of context carried between prompts (the current one plus five prior). A modest window:
+    // enough for follow-ups like "play some more" without paying prefill/KV-cache cost for a long tail the
+    // model rarely needs. Adjustable per instance (and, later, from the MCP settings editor).
+    public const int DefaultHistoryTurns = 6;
+
     private readonly OllamaChatClient _ollama;
     private readonly McpClient _mcp;
     private readonly JsonArray _toolDefs;
+    private readonly Conversation _conversation;
 
-    public AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<McpClientTool> tools)
+    // Serializes runs: the conversation is now shared state across calls, so two overlapping prompts (e.g.
+    // a double-tap on the mini player's send) must not interleave appends into the same history.
+    private readonly SemaphoreSlim _runGate = new(1, 1);
+    private IReadOnlyList<ToolActivity> _lastRunCommands = [];
+
+    public AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<McpClientTool> tools, int historyTurns = DefaultHistoryTurns)
     {
         _ollama = ollama;
         _mcp = mcp;
         _toolDefs = BuildToolDefs(tools);
+        _conversation = new Conversation(SystemPrompt, historyTurns);
     }
 
-    // Runs one request to completion. onActivity, if supplied, is invoked twice per tool call (before and
-    // after execution) so the caller can show what ran; formatting is the caller's concern.
+    // How many turns of context (current + prior) are carried between prompts. 1 disables memory (a cold
+    // start each time). Wired to a setting later so the user can trade recall against latency/memory.
+    public int HistoryTurns
+    {
+        get => _conversation.MaxTurns;
+        set => _conversation.MaxTurns = value;
+    }
+
+    // The tool calls executed for the most recent prompt — name, arguments and result — so a host can show
+    // exactly what the model selected and handed to the MCP server (execution transparency, on demand).
+    public IReadOnlyList<ToolActivity> LastRunCommands => _lastRunCommands;
+
+    // The user/assistant history currently held in context, oldest first — for a "show conversation" view.
+    public IReadOnlyList<ConversationMessage> History => _conversation.Snapshot();
+
+    // Starts a fresh conversation, forgetting everything but the system prompt.
+    public void ResetConversation() => _conversation.Clear();
+
+    // Runs one request to completion against the persistent conversation. onActivity, if supplied, is
+    // invoked twice per tool call (before and after execution) so the caller can show what ran; formatting
+    // is the caller's concern.
     public async Task<string> RunAsync(string userPrompt, Action<ToolActivity>? onActivity = null, CancellationToken ct = default)
     {
-        var messages = new JsonArray
+        await _runGate.WaitAsync(ct);
+        try
         {
-            Message("system", SystemPrompt),
-            Message("user", userPrompt)
-        };
+            return await RunLockedAsync(userPrompt, onActivity, ct);
+        }
+        finally
+        {
+            _runGate.Release();
+        }
+    }
+
+    private async Task<string> RunLockedAsync(string userPrompt, Action<ToolActivity>? onActivity, CancellationToken ct)
+    {
+        _conversation.AddUser(userPrompt);
+        _conversation.TrimToCap();
+
+        var messages = _conversation.Messages;
+        var commands = new List<ToolActivity>();
+        _lastRunCommands = commands;
 
         for (var iteration = 1; iteration <= MaxIterations; iteration++)
         {
             var response = await _ollama.ChatAsync(messages, _toolDefs, ct);
             var message = response["message"]!.AsObject();
-            messages.Add(message.DeepClone());
+            // Clone before appending: message is still owned by response, and a node can have only one parent.
+            _conversation.Add((JsonObject)message.DeepClone());
 
             var toolCalls = message["tool_calls"]?.AsArray();
             if (toolCalls is null || toolCalls.Count == 0)
@@ -90,12 +136,14 @@ public sealed class AgentLoop
 
                 onActivity?.Invoke(new ToolActivity(name, argsText, null));
                 var result = await CallToolAsync(name, arguments, ct);
-                onActivity?.Invoke(new ToolActivity(name, argsText, result));
+                var completed = new ToolActivity(name, argsText, result);
+                commands.Add(completed);
+                onActivity?.Invoke(completed);
 
                 // Append the tool's output as a tool message. On an error the output is a model-readable
                 // ERROR string (from the MCP tool or the catch below), which the model reads on the next
                 // turn like a compiler message and corrects itself — the self-correction loop.
-                messages.Add(ToolMessage(name, result));
+                _conversation.Add(ToolMessage(name, result));
             }
         }
 
@@ -147,9 +195,6 @@ public sealed class AgentLoop
 
         return definitions;
     }
-
-    private static JsonObject Message(string role, string content) =>
-        new() { ["role"] = role, ["content"] = content };
 
     private static JsonObject ToolMessage(string toolName, string content) =>
         new() { ["role"] = "tool", ["tool_name"] = toolName, ["content"] = content };
