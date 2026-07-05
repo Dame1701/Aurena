@@ -15,7 +15,7 @@ namespace Aurena.Infrastructure.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.6");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.9");
 
             modelBuilder.Entity("Aurena.Core.Models.MediaPool", b =>
                 {
@@ -40,7 +40,7 @@ namespace Aurena.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Aurena.Core.Models.TrackRating", b =>
                 {
-                    b.Property<string>("SourceId")
+                    b.Property<Guid>("SourceId")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("TrackId")
@@ -55,6 +55,90 @@ namespace Aurena.Infrastructure.Data.Migrations
                     b.HasKey("SourceId", "TrackId");
 
                     b.ToTable("Aud_TrackRating", (string)null);
+                });
+
+            modelBuilder.Entity("Aurena.Core.TrackIndex.TrackFacetRow", b =>
+                {
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AlbumName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ArtistId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ArtistName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DateAddedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("DurationTicks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TrackType")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("SourceId", "TrackId");
+
+                    b.HasIndex("AlbumName");
+
+                    b.HasIndex("ArtistName");
+
+                    b.HasIndex("DateAddedUtc");
+
+                    b.HasIndex("Name");
+
+                    b.HasIndex("TrackType");
+
+                    b.ToTable("Idx_TrackFacet", (string)null);
+                });
+
+            modelBuilder.Entity("Aurena.Core.TrackIndex.TrackGenreRow", b =>
+                {
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Genre")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("SourceId", "TrackId", "Genre");
+
+                    b.HasIndex("Genre");
+
+                    b.ToTable("Idx_TrackGenre", (string)null);
+                });
+
+            modelBuilder.Entity("Aurena.Core.TrackIndex.TrackPlayHistoryRow", b =>
+                {
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("LastPlayedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PlayCount")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("SourceId", "TrackId");
+
+                    b.ToTable("Idx_TrackPlayHistory", (string)null);
                 });
 
             modelBuilder.Entity("Aurena.Infrastructure.Data.Reconciliation.PendingReconciliation", b =>

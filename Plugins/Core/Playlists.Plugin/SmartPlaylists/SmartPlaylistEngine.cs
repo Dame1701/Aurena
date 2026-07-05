@@ -4,19 +4,18 @@
 
 using System.Linq.Expressions;
 using System.Reflection;
+using Aurena.Core.TrackIndex;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Playlists.Plugin.Data.Repository;
 
 namespace Playlists.Plugin.SmartPlaylists;
 
-// Executes a definition as one SQL query over the facet read model: read Rating straight off the index
-// row (denormalised in from the kernel rating store) and LEFT JOIN the play-history table, apply the
-// translated predicate, sort and limit, then project to lightweight keys (resolution to playable tracks
-// happens later through ITrackSource). Count ignores the limit so the preview reports total matches;
-// Execute/Preview apply it.
+// Executes a definition as one SQL query over the kernel facet read model, read through ITrackFacetReader:
+// apply the translated predicate over the facet rows, LEFT JOIN the rating (TrackRating) and play-history
+// tables, sort and limit, then project to lightweight keys (resolution to playable tracks happens later
+// through ITrackSource). Count ignores the limit so the preview reports total matches; Execute/Preview
+// apply it.
 internal sealed class SmartPlaylistEngine(
-    IServiceScopeFactory scopeFactory,
+    ITrackFacetReader reader,
     SmartPlaylistValidator validator,
     QueryTranslator translator) : ISmartPlaylistEngine
 {
@@ -30,32 +29,32 @@ internal sealed class SmartPlaylistEngine(
     public async Task<int> CountAsync(SmartPlaylistDefinition definition, CancellationToken cancellationToken = default)
     {
         Validate(definition);
-        using var scope = scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
-        return await Filtered(context, definition).CountAsync(cancellationToken);
+        return await reader.ReadAsync(
+            (sources, ct) => Filtered(sources, definition).CountAsync(ct), cancellationToken);
     }
 
     public async Task<IReadOnlyList<SmartTrackRow>> ExecuteAsync(
         SmartPlaylistDefinition definition, CancellationToken cancellationToken = default)
     {
         Validate(definition);
-        using var scope = scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
 
-        var query = ApplySorts(Filtered(context, definition), definition.Sorts)
-            .Take(ResolveLimit(definition.MaxTracks));
+        var rows = await reader.ReadAsync(async (sources, ct) =>
+        {
+            var query = ApplySorts(Filtered(sources, definition), definition.Sorts)
+                .Take(ResolveLimit(definition.MaxTracks));
 
-        var rows = await query
-            .Select(x => new
-            {
-                x.SourceId,
-                x.TrackId,
-                x.Name,
-                x.ArtistName,
-                x.AlbumName,
-                x.DurationTicks
-            })
-            .ToListAsync(cancellationToken);
+            return await query
+                .Select(x => new
+                {
+                    x.SourceId,
+                    x.TrackId,
+                    x.Name,
+                    x.ArtistName,
+                    x.AlbumName,
+                    x.DurationTicks
+                })
+                .ToListAsync(ct);
+        }, cancellationToken);
 
         return rows.ConvertAll(r =>
             new SmartTrackRow(r.SourceId, r.TrackId.ToString(), r.Name, r.ArtistName, r.AlbumName, r.DurationTicks));
@@ -65,27 +64,26 @@ internal sealed class SmartPlaylistEngine(
         SmartPlaylistDefinition definition, int take, CancellationToken cancellationToken = default)
     {
         Validate(definition);
-        using var scope = scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
 
         var limit = definition.MaxTracks is { } max ? Math.Min(max, take) : take;
-        var query = ApplySorts(Filtered(context, definition), definition.Sorts).Take(limit);
 
-        return await query
-            .Select(x => new SmartPreviewRow(x.Name, x.ArtistName, x.AlbumName))
-            .ToListAsync(cancellationToken);
+        return await reader.ReadAsync(async (sources, ct) =>
+        {
+            var query = ApplySorts(Filtered(sources, definition), definition.Sorts).Take(limit);
+            return (IReadOnlyList<SmartPreviewRow>)await query
+                .Select(x => new SmartPreviewRow(x.Name, x.ArtistName, x.AlbumName))
+                .ToListAsync(ct);
+        }, cancellationToken);
     }
 
     public async Task<IReadOnlyList<string>> GetGenresAsync(CancellationToken cancellationToken = default)
     {
-        using var scope = scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
-        return await context.TrackGenres
-            .AsNoTracking()
-            .Select(g => g.Genre)
-            .Distinct()
-            .OrderBy(g => g)
-            .ToListAsync(cancellationToken);
+        return await reader.ReadAsync(async (sources, ct) =>
+            (IReadOnlyList<string>)await sources.Genres
+                .Select(g => g.Genre)
+                .Distinct()
+                .OrderBy(g => g)
+                .ToListAsync(ct), cancellationToken);
     }
 
     private void Validate(SmartPlaylistDefinition definition)
@@ -98,17 +96,15 @@ internal sealed class SmartPlaylistEngine(
         }
     }
 
-    private IQueryable<TrackQueryRow> Filtered(PlaylistContext context, SmartPlaylistDefinition definition)
+    private IQueryable<TrackQueryRow> Filtered(ITrackFacetSources sources, SmartPlaylistDefinition definition)
     {
-        // Filter over the index entity first, with genre/play-history as correlated subqueries (rating is a
-        // column on the index row now), so the predicate is a single translatable SQL statement. Then LEFT
-        // JOIN play history in for the projection the sort and preview read from.
-        var sources = new QuerySources(
-            context.TrackGenres.AsNoTracking(),
-            context.TrackPlayHistory.AsNoTracking());
-        var predicate = translator.Translate(definition.Root, sources, DateTime.UtcNow);
+        // Filter over the facet rows first, with rating/genre/play-history as correlated subqueries, so the
+        // predicate is a single translatable SQL statement. Then LEFT JOIN rating and play history in for
+        // the projection the sort and preview read from.
+        var querySources = new QuerySources(sources.Genres, sources.Plays, sources.Ratings);
+        var predicate = translator.Translate(definition.Root, querySources, DateTime.UtcNow);
 
-        var index = context.TrackIndex.AsNoTracking();
+        var index = sources.Tracks;
         if (predicate is not null)
         {
             index = index.Where(predicate);
@@ -116,7 +112,7 @@ internal sealed class SmartPlaylistEngine(
 
         return
             from i in index
-            join p in context.TrackPlayHistory.AsNoTracking()
+            join p in sources.Plays
                 on new
                 {
                     i.SourceId,
@@ -127,6 +123,17 @@ internal sealed class SmartPlaylistEngine(
                     p.TrackId
                 } into plays
             from p in plays.DefaultIfEmpty()
+            join r in sources.Ratings
+                on new
+                {
+                    i.SourceId,
+                    i.TrackId
+                } equals new
+                {
+                    r.SourceId,
+                    r.TrackId
+                } into ratings
+            from r in ratings.DefaultIfEmpty()
             select new TrackQueryRow
             {
                 SourceId = i.SourceId,
@@ -137,7 +144,7 @@ internal sealed class SmartPlaylistEngine(
                 DurationTicks = i.DurationTicks,
                 DateAddedUtc = i.DateAddedUtc,
                 TrackType = i.TrackType,
-                Rating = i.Rating,
+                Rating = r != null ? r.Rating : 0,
                 PlayCount = p != null ? p.PlayCount : 0,
                 LastPlayedUtc = p != null ? p.LastPlayedUtc : null
             };

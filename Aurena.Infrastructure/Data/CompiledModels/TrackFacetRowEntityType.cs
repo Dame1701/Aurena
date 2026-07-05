@@ -3,34 +3,32 @@ using System;
 using System.Reflection;
 using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
-using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Playlists.Plugin.Data.Models;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
 
-namespace Playlists.Plugin.CompiledModels
+namespace Aurena.Infrastructure.Data.CompiledModels
 {
     [EntityFrameworkInternal]
-    public partial class TrackIndexEntityEntityType
+    public partial class TrackFacetRowEntityType
     {
         public static RuntimeEntityType Create(RuntimeModel model, RuntimeEntityType baseEntityType = null)
         {
             var runtimeEntityType = model.AddEntityType(
-                "Playlists.Plugin.Data.Models.TrackIndexEntity",
-                typeof(TrackIndexEntity),
+                "Aurena.Core.TrackIndex.TrackFacetRow",
+                typeof(TrackFacetRow),
                 baseEntityType,
-                propertyCount: 10,
+                propertyCount: 9,
                 unnamedIndexCount: 5,
                 keyCount: 1);
 
             var sourceId = runtimeEntityType.AddProperty(
                 "SourceId",
                 typeof(SourceId),
-                propertyInfo: typeof(TrackIndexEntity).GetProperty("SourceId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackIndexEntity).GetField("<SourceId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                propertyInfo: typeof(TrackFacetRow).GetProperty("SourceId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(TrackFacetRow).GetField("<SourceId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 afterSaveBehavior: PropertySaveBehavior.Throw,
                 valueConverter: new SourceIdValueConverter());
             sourceId.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
@@ -38,8 +36,8 @@ namespace Playlists.Plugin.CompiledModels
             var trackId = runtimeEntityType.AddProperty(
                 "TrackId",
                 typeof(TrackId),
-                propertyInfo: typeof(TrackIndexEntity).GetProperty("TrackId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackIndexEntity).GetField("<TrackId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                propertyInfo: typeof(TrackFacetRow).GetProperty("TrackId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(TrackFacetRow).GetField("<TrackId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 afterSaveBehavior: PropertySaveBehavior.Throw,
                 valueConverter: new TrackIdValueConverter());
             trackId.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
@@ -47,56 +45,49 @@ namespace Playlists.Plugin.CompiledModels
             var albumName = runtimeEntityType.AddProperty(
                 "AlbumName",
                 typeof(string),
-                propertyInfo: typeof(TrackIndexEntity).GetProperty("AlbumName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackIndexEntity).GetField("<AlbumName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+                propertyInfo: typeof(TrackFacetRow).GetProperty("AlbumName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(TrackFacetRow).GetField("<AlbumName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var artistId = runtimeEntityType.AddProperty(
                 "ArtistId",
                 typeof(ArtistId),
-                propertyInfo: typeof(TrackIndexEntity).GetProperty("ArtistId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackIndexEntity).GetField("<ArtistId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                propertyInfo: typeof(TrackFacetRow).GetProperty("ArtistId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(TrackFacetRow).GetField("<ArtistId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 valueConverter: new ArtistIdValueConverter());
             artistId.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
             var artistName = runtimeEntityType.AddProperty(
                 "ArtistName",
                 typeof(string),
-                propertyInfo: typeof(TrackIndexEntity).GetProperty("ArtistName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackIndexEntity).GetField("<ArtistName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+                propertyInfo: typeof(TrackFacetRow).GetProperty("ArtistName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(TrackFacetRow).GetField("<ArtistName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var dateAddedUtc = runtimeEntityType.AddProperty(
                 "DateAddedUtc",
                 typeof(DateTime),
-                propertyInfo: typeof(TrackIndexEntity).GetProperty("DateAddedUtc", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackIndexEntity).GetField("<DateAddedUtc>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                propertyInfo: typeof(TrackFacetRow).GetProperty("DateAddedUtc", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(TrackFacetRow).GetField("<DateAddedUtc>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 valueConverter: new UtcDateTimeConverter());
             dateAddedUtc.SetSentinelFromProviderValue(new DateTime(1, 1, 1, 0, 1, 0, 0, DateTimeKind.Utc));
 
             var durationTicks = runtimeEntityType.AddProperty(
                 "DurationTicks",
                 typeof(long),
-                propertyInfo: typeof(TrackIndexEntity).GetProperty("DurationTicks", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackIndexEntity).GetField("<DurationTicks>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                propertyInfo: typeof(TrackFacetRow).GetProperty("DurationTicks", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(TrackFacetRow).GetField("<DurationTicks>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: 0L);
 
             var name = runtimeEntityType.AddProperty(
                 "Name",
                 typeof(string),
-                propertyInfo: typeof(TrackIndexEntity).GetProperty("Name", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackIndexEntity).GetField("<Name>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
-
-            var rating = runtimeEntityType.AddProperty(
-                "Rating",
-                typeof(int),
-                propertyInfo: typeof(TrackIndexEntity).GetProperty("Rating", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackIndexEntity).GetField("<Rating>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                sentinel: 0);
+                propertyInfo: typeof(TrackFacetRow).GetProperty("Name", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(TrackFacetRow).GetField("<Name>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var trackType = runtimeEntityType.AddProperty(
                 "TrackType",
                 typeof(TrackType),
-                propertyInfo: typeof(TrackIndexEntity).GetProperty("TrackType", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackIndexEntity).GetField("<TrackType>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+                propertyInfo: typeof(TrackFacetRow).GetProperty("TrackType", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(TrackFacetRow).GetField("<TrackType>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
             trackType.SetSentinelFromProviderValue(0);
 
             var key = runtimeEntityType.AddKey(
@@ -126,7 +117,7 @@ namespace Playlists.Plugin.CompiledModels
             runtimeEntityType.AddAnnotation("Relational:FunctionName", null);
             runtimeEntityType.AddAnnotation("Relational:Schema", null);
             runtimeEntityType.AddAnnotation("Relational:SqlQuery", null);
-            runtimeEntityType.AddAnnotation("Relational:TableName", "Pls_TrackIndex");
+            runtimeEntityType.AddAnnotation("Relational:TableName", "Idx_TrackFacet");
             runtimeEntityType.AddAnnotation("Relational:ViewName", null);
             runtimeEntityType.AddAnnotation("Relational:ViewSchema", null);
 

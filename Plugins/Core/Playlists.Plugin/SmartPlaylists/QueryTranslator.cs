@@ -4,23 +4,16 @@
 
 using System.Linq.Expressions;
 using System.Reflection;
-using Playlists.Plugin.Data.Models;
+using Aurena.Core.TrackIndex;
 
 namespace Playlists.Plugin.SmartPlaylists;
 
-// The query sources the translator correlates against when building a predicate over a single index row
-// (genres and play history each live in their own table, linked softly by SourceId+TrackId). Rating is a
-// column on the index row, so it needs no source here.
-internal sealed record QuerySources(
-    IQueryable<TrackGenreEntity> Genres,
-    IQueryable<TrackPlayHistoryEntity> Plays);
-
-// Walks a RuleGroup tree into one EF-translatable predicate over TrackIndexEntity. Children combine with
+// Walks a RuleGroup tree into one EF-translatable predicate over TrackFacetRow. Children combine with
 // AND/OR; nested groups recurse; all leaves share one row parameter so they compose without rebinding.
-// Rating reads straight off the index column; the remaining cross-cutting facets (play count, last
-// played, genre) are correlated subqueries over their own tables, so the predicate stays a single SQL
-// statement with no client evaluation. Relative dates resolve against the supplied "now" so a saved
-// definition re-runs with a moving window. Text comparisons are lower-cased for case-insensitive matching.
+// The cross-cutting facets (rating, play count, last played, genre) are correlated subqueries over their
+// own kernel tables, so the predicate stays a single SQL statement with no client evaluation. Relative
+// dates resolve against the supplied "now" so a saved definition re-runs with a moving window. Text
+// comparisons are lower-cased for case-insensitive matching.
 internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
 {
     private static readonly MethodInfo StringToLower =
@@ -41,11 +34,11 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
         .MakeGenericMethod(typeof(string));
 
     // Null when the tree contains no rules (match everything).
-    public Expression<Func<TrackIndexEntity, bool>>? Translate(RuleGroup root, QuerySources sources, DateTime nowUtc)
+    public Expression<Func<TrackFacetRow, bool>>? Translate(RuleGroup root, QuerySources sources, DateTime nowUtc)
     {
-        var row = Expression.Parameter(typeof(TrackIndexEntity), "i");
+        var row = Expression.Parameter(typeof(TrackFacetRow), "i");
         var body = BuildNode(root, row, sources, nowUtc);
-        return body is null ? null : Expression.Lambda<Func<TrackIndexEntity, bool>>(body, row);
+        return body is null ? null : Expression.Lambda<Func<TrackFacetRow, bool>>(body, row);
     }
 
     private Expression? BuildNode(QueryNode node, ParameterExpression row, QuerySources sources, DateTime nowUtc)
@@ -101,10 +94,10 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
     {
         return Expression.Property(row, property switch
         {
-            TrackProperty.TrackName => nameof(TrackIndexEntity.Name),
-            TrackProperty.AlbumName => nameof(TrackIndexEntity.AlbumName),
-            TrackProperty.ArtistName => nameof(TrackIndexEntity.ArtistName),
-            _ => nameof(TrackIndexEntity.Name)
+            TrackProperty.TrackName => nameof(TrackFacetRow.Name),
+            TrackProperty.AlbumName => nameof(TrackFacetRow.AlbumName),
+            TrackProperty.ArtistName => nameof(TrackFacetRow.ArtistName),
+            _ => nameof(TrackFacetRow.Name)
         });
     }
 
@@ -136,9 +129,9 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
 
     // "Genre <op> X" means "the track has a genre matching X" (negated for DoesNotContain/NotEquals → no
     // genre matches). Compiles to an EXISTS over the genre table correlated on (SourceId, TrackId).
-    private static Expression BuildGenre(Rule rule, ParameterExpression row, IQueryable<TrackGenreEntity> genres)
+    private static Expression BuildGenre(Rule rule, ParameterExpression row, IQueryable<TrackGenreRow> genres)
     {
-        Expression<Func<TrackIndexEntity, IEnumerable<string>>> genreNames =
+        Expression<Func<TrackFacetRow, IEnumerable<string>>> genreNames =
             i => genres.Where(g => g.SourceId == i.SourceId && g.TrackId == i.TrackId).Select(g => g.Genre);
         var names = Rebind(genreNames, row);
 
@@ -158,12 +151,11 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
         return rule.Property switch
         {
             TrackProperty.Rating => Compare(
-                Expression.Property(row, nameof(TrackIndexEntity.Rating)),
-                Expression.Constant((int)number), rule.Operator),
+                RatingValue(row, sources), Expression.Constant((int)number), rule.Operator),
             TrackProperty.PlayCount => Compare(
                 PlayCountValue(row, sources), Expression.Constant((int)number), rule.Operator),
             TrackProperty.Duration => Compare(
-                Expression.Property(row, nameof(TrackIndexEntity.DurationTicks)),
+                Expression.Property(row, nameof(TrackFacetRow.DurationTicks)),
                 Expression.Constant((long)(number * TimeSpan.TicksPerSecond)), rule.Operator),
             _ => Expression.Constant(true)
         };
@@ -208,7 +200,7 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
             };
         }
 
-        var added = Expression.Property(row, nameof(TrackIndexEntity.DateAddedUtc));
+        var added = Expression.Property(row, nameof(TrackFacetRow.DateAddedUtc));
         var addedConstant = Expression.Constant(threshold, typeof(DateTime));
         return rule.Operator switch
         {
@@ -239,10 +231,22 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
 
     // -- Correlated facet values -------------------------------------------------------------------
 
+    // Rating lives in the kernel TrackRating store (0 when the track is unrated / has no row), correlated
+    // on (SourceId, TrackId) — the co-location that let the denormalised Rating column and its sync go.
+    private static Expression RatingValue(ParameterExpression row, QuerySources sources)
+    {
+        var ratings = sources.Ratings;
+        Expression<Func<TrackFacetRow, int>> selector = i => ratings
+            .Where(r => r.SourceId == i.SourceId && r.TrackId == i.TrackId)
+            .Select(r => (int?)r.Rating)
+            .FirstOrDefault() ?? 0;
+        return Rebind(selector, row);
+    }
+
     private static Expression PlayCountValue(ParameterExpression row, QuerySources sources)
     {
         var plays = sources.Plays;
-        Expression<Func<TrackIndexEntity, int>> selector = i => plays
+        Expression<Func<TrackFacetRow, int>> selector = i => plays
             .Where(p => p.SourceId == i.SourceId && p.TrackId == i.TrackId)
             .Select(p => (int?)p.PlayCount)
             .FirstOrDefault() ?? 0;
@@ -252,14 +256,14 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
     private static Expression LastPlayedValue(ParameterExpression row, QuerySources sources)
     {
         var plays = sources.Plays;
-        Expression<Func<TrackIndexEntity, DateTime?>> selector = i => plays
+        Expression<Func<TrackFacetRow, DateTime?>> selector = i => plays
             .Where(p => p.SourceId == i.SourceId && p.TrackId == i.TrackId)
             .Select(p => (DateTime?)p.LastPlayedUtc)
             .FirstOrDefault();
         return Rebind(selector, row);
     }
 
-    private static Expression Rebind<T>(Expression<Func<TrackIndexEntity, T>> lambda, ParameterExpression row)
+    private static Expression Rebind<T>(Expression<Func<TrackFacetRow, T>> lambda, ParameterExpression row)
         => new ParameterReplacer(lambda.Parameters[0], row).Visit(lambda.Body);
 
     private static string Text(QueryValue value)

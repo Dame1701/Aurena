@@ -2,17 +2,17 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.TrackIndex;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Playlists.Plugin.Data.Models;
 
-namespace Playlists.Plugin.Data.Repository;
+namespace Aurena.Infrastructure.Data.EntityConfiguration;
 
-internal sealed class TrackGenreEntityConfiguration : IEntityTypeConfiguration<TrackGenreEntity>
+internal sealed class TrackGenreRowEntityConfiguration : IEntityTypeConfiguration<TrackGenreRow>
 {
-    public void Configure(EntityTypeBuilder<TrackGenreEntity> builder)
+    public void Configure(EntityTypeBuilder<TrackGenreRow> builder)
     {
-        builder.ToTable("Pls_TrackGenre");
+        builder.ToTable("Idx_TrackGenre");
         builder.HasKey(x => new
         {
             x.SourceId,

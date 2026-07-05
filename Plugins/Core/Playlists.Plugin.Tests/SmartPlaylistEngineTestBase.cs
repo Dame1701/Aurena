@@ -1,18 +1,19 @@
+using Aurena.Core.Models;
 using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Playlists.Plugin.Data.Models;
-using Playlists.Plugin.Data.Repository;
 using Playlists.Plugin.SmartPlaylists;
 
 namespace Playlists.Plugin.Tests;
 
-// Shared in-memory SQLite harness for the smart-playlist engine tests. EnsureCreated builds the schema
-// from OnModelCreating (the options ctor skips the compiled model), so the facet tables are present.
-// Rating is a column on the index row now, so the harness seeds it directly rather than via a rating
-// table — the engine reads it off the index, no cross-context join.
+// Shared in-memory SQLite harness for the smart-playlist engine tests. The facet read model lives in the
+// kernel now, so the engine reads it through ITrackFacetReader — the tests substitute that seam with a
+// reader over a test-local context that maps the same public Core read-models (TrackFacetRow /
+// TrackGenreRow / TrackPlayHistoryRow) plus TrackRating. Rating is its own row now (a cross-context join in
+// production, one context here), so the harness seeds it as a TrackRating rather than a column on the facet.
 public abstract class SmartPlaylistEngineTestBase : IDisposable
 {
     protected static readonly SourceId Source = Aurena.Testing.SharedTestData.Source;
@@ -26,11 +27,11 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
         _connection.Open();
 
         var services = new ServiceCollection();
-        services.AddDbContext<PlaylistContext>(o => o.UseSqlite(_connection));
+        services.AddDbContext<FacetTestContext>(o => o.UseSqlite(_connection));
         Provider = services.BuildServiceProvider();
 
         using var scope = Provider.CreateScope();
-        scope.ServiceProvider.GetRequiredService<PlaylistContext>().Database.EnsureCreated();
+        scope.ServiceProvider.GetRequiredService<FacetTestContext>().Database.EnsureCreated();
     }
 
     public void Dispose()
@@ -43,13 +44,13 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
     {
         var catalog = new TrackPropertyCatalog();
         return new SmartPlaylistEngine(
-            Provider.GetRequiredService<IServiceScopeFactory>(),
+            new TestTrackFacetReader(Provider.GetRequiredService<IServiceScopeFactory>()),
             new SmartPlaylistValidator(catalog),
             new QueryTranslator(catalog));
     }
 
-    // Seeds one track's facet row (Rating included) plus optional genres / play history in their own
-    // tables.
+    // Seeds one track's facet row plus optional genres, play history and rating in their own tables — the
+    // same shape ITrackFacetReader exposes in production.
     protected TrackId SeedTrack(
         string name,
         string album = "Album",
@@ -63,10 +64,10 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
         TrackType trackType = TrackType.Music)
     {
         var trackId = TrackId.Generate();
-        using var ctx = new PlaylistContext(
-            new DbContextOptionsBuilder<PlaylistContext>().UseSqlite(_connection).Options);
+        using var ctx = new FacetTestContext(
+            new DbContextOptionsBuilder<FacetTestContext>().UseSqlite(_connection).Options);
 
-        ctx.TrackIndex.Add(new TrackIndexEntity
+        ctx.TrackFacets.Add(new TrackFacetRow
         {
             SourceId = Source,
             TrackId = trackId,
@@ -75,13 +76,12 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
             ArtistName = artist,
             DurationTicks = (duration ?? TimeSpan.FromMinutes(3)).Ticks,
             DateAddedUtc = dateAdded ?? DateTime.UtcNow,
-            TrackType = trackType,
-            Rating = rating
+            TrackType = trackType
         });
 
         foreach (var genre in genres ?? [])
         {
-            ctx.TrackGenres.Add(new TrackGenreEntity
+            ctx.TrackGenres.Add(new TrackGenreRow
             {
                 SourceId = Source,
                 TrackId = trackId,
@@ -91,12 +91,23 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
 
         if (playCount > 0 || lastPlayed is not null)
         {
-            ctx.TrackPlayHistory.Add(new TrackPlayHistoryEntity
+            ctx.TrackPlayHistory.Add(new TrackPlayHistoryRow
             {
                 SourceId = Source,
                 TrackId = trackId,
                 PlayCount = playCount,
                 LastPlayedUtc = lastPlayed ?? DateTime.UtcNow
+            });
+        }
+
+        if (rating > 0)
+        {
+            ctx.TrackRatings.Add(new TrackRating
+            {
+                SourceId = Source,
+                TrackId = trackId,
+                Rating = rating,
+                UpdatedUtc = DateTime.UtcNow
             });
         }
 
@@ -110,4 +121,55 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
 
     private protected static Rule Rule(TrackProperty property, FilterOperator op, QueryValue value)
         => new(property, op, value);
+
+    // A test double for the kernel read seam: hands the engine AsNoTracking IQueryables over the test
+    // context, exactly as the real reader does over AurenaContext.
+    private sealed class TestTrackFacetReader(IServiceScopeFactory scopeFactory) : ITrackFacetReader
+    {
+        public async Task<T> ReadAsync<T>(
+            Func<ITrackFacetSources, CancellationToken, Task<T>> query, CancellationToken cancellationToken = default)
+        {
+            using var scope = scopeFactory.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<FacetTestContext>();
+            return await query(new Sources(context), cancellationToken);
+        }
+
+        private sealed class Sources(FacetTestContext context) : ITrackFacetSources
+        {
+            public IQueryable<TrackFacetRow> Tracks => context.TrackFacets.AsNoTracking();
+            public IQueryable<TrackGenreRow> Genres => context.TrackGenres.AsNoTracking();
+            public IQueryable<TrackPlayHistoryRow> Plays => context.TrackPlayHistory.AsNoTracking();
+            public IQueryable<TrackRating> Ratings => context.TrackRatings.AsNoTracking();
+        }
+    }
+
+    // Maps the public Core facet read-models + TrackRating the same way AurenaContext does, so EnsureCreated
+    // builds an equivalent schema for the engine's queries to run against.
+    private sealed class FacetTestContext(DbContextOptions<FacetTestContext> options) : DbContext(options)
+    {
+        public DbSet<TrackFacetRow> TrackFacets => Set<TrackFacetRow>();
+        public DbSet<TrackGenreRow> TrackGenres => Set<TrackGenreRow>();
+        public DbSet<TrackPlayHistoryRow> TrackPlayHistory => Set<TrackPlayHistoryRow>();
+        public DbSet<TrackRating> TrackRatings => Set<TrackRating>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<TrackFacetRow>().ToTable("Idx_TrackFacet")
+                .HasKey(x => new { x.SourceId, x.TrackId });
+            modelBuilder.Entity<TrackGenreRow>().ToTable("Idx_TrackGenre")
+                .HasKey(x => new { x.SourceId, x.TrackId, x.Genre });
+            modelBuilder.Entity<TrackPlayHistoryRow>().ToTable("Idx_TrackPlayHistory")
+                .HasKey(x => new { x.SourceId, x.TrackId });
+            modelBuilder.Entity<TrackRating>().ToTable("Aud_TrackRating")
+                .HasKey(x => new { x.SourceId, x.TrackId });
+        }
+
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            configurationBuilder.Properties<SourceId>().HaveConversion<SourceIdValueConverter>();
+            configurationBuilder.Properties<TrackId>().HaveConversion<TrackIdValueConverter>();
+            configurationBuilder.Properties<ArtistId>().HaveConversion<ArtistIdValueConverter>();
+            configurationBuilder.ApplyUtcDateTimeConventions();
+        }
+    }
 }
