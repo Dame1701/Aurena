@@ -120,6 +120,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Assistant.Agent", "Assistan
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Assistant.Core", "Assistant.Core\Assistant.Core.csproj", "{0451FB3D-D63A-4CC8-93BC-462F39FAADA4}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Assistant.Plugin.Tests", "Plugins\Core\Assistant.Plugin.Tests\Assistant.Plugin.Tests.csproj", "{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -778,6 +780,18 @@ Global
 		{0451FB3D-D63A-4CC8-93BC-462F39FAADA4}.Release|x64.Build.0 = Release|Any CPU
 		{0451FB3D-D63A-4CC8-93BC-462F39FAADA4}.Release|x86.ActiveCfg = Release|Any CPU
 		{0451FB3D-D63A-4CC8-93BC-462F39FAADA4}.Release|x86.Build.0 = Release|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Debug|x64.Build.0 = Debug|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Debug|x86.Build.0 = Debug|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Release|x64.ActiveCfg = Release|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Release|x64.Build.0 = Release|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Release|x86.ActiveCfg = Release|Any CPU
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -828,5 +842,6 @@ Global
 		{32160F67-7820-40B3-AC74-84D9640CBA31} = {38330C60-82EC-485A-A02A-F2168436F558}
 		{31B74253-2F4B-4992-AC96-60428DA50F7E} = {38330C60-82EC-485A-A02A-F2168436F558}
 		{2D8B05CE-311A-40DC-94E4-9C4E097E64BC} = {C7B9CFC1-A01D-46D8-BD2A-19EDCBBCF766}
+		{3D7E29AC-F25D-4D53-A0EF-3E13077DE806} = {C7B9CFC1-A01D-46D8-BD2A-19EDCBBCF766}
 	EndGlobalSection
 EndGlobal
