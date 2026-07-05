@@ -46,9 +46,6 @@
         <ProjectReference Include="..\..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj" Private="false"/>
-        <!-- The shared agent loop. Unlike Aurena.Core/Abstractions (host-supplied, Private=false), this is
-             the plugin's own dependency, so it ships with the slim plugin output (default Private=true). -->
-        <ProjectReference Include="..\..\..\Assistant.Core\Assistant.Core.csproj"/>
     </ItemGroup>
 
     <!-- Ship the MCP SDK's assemblies (and the one non-framework transitive, Microsoft.Extensions.AI.

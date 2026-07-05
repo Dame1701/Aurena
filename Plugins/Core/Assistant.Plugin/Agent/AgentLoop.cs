@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
-namespace Assistant.Core;
+namespace Assistant.Plugin.Agent;
 
 // The orchestrator: the deterministic loop wrapped around a probabilistic core. It sends the prompt to
 // the model with the MCP tool menu, executes whatever tool calls the model emits *against Aurena's MCP
@@ -14,11 +14,9 @@ namespace Assistant.Core;
 // iteration cap. The model only decides; this loop is what actually runs anything, so it reports what
 // truly executed (via ToolActivity) rather than trusting the model's narration.
 //
-// Shared by both hosts: the standalone console (Assistant.Agent) and the in-process plugin
-// (Assistant.Plugin). Keeping the loop, the system prompt and the cap here means an agent-behaviour tweak
-// is a single edit. The only thing the hosts do differently — how they surface progress — is left to them
-// via the onActivity callback.
-public sealed class AgentLoop
+// Keeping the loop, the system prompt and the cap together means an agent-behaviour tweak is a single
+// edit. How progress is surfaced is left to the host (AssistantAgentService) via the onActivity callback.
+internal sealed class AgentLoop
 {
     // An agent loop has no intrinsic stopping guarantee — it ends only when the model chooses to stop
     // emitting tool calls, and a confused model may never choose to. So the orchestrator imposes the

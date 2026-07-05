@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Assistant.Core;
+using Assistant.Plugin.Agent;
 using Assistant.Plugin.Events;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
@@ -11,10 +11,10 @@ using ModelContextProtocol.Client;
 namespace Assistant.Plugin;
 
 // The in-process agent behind the host's mini-player prompt. The loop itself, the Ollama client and the
-// system prompt live in the shared Assistant.Core (same code the standalone console runs); this class is
-// just the host-specific shell: it connects an MCP client to this plugin's own server on loopback :3900
-// (so the loop is identical to any external client), owns the lifecycle, and adapts the loop's progress to
-// the mini player. Registered as IAssistantAgent so the host can drive it without knowing about LLM or MCP.
+// system prompt live in the Agent/ folder; this class is just the host-specific shell: it connects an MCP
+// client to this plugin's own server on loopback :3900 (so the loop is identical to any external client),
+// owns the lifecycle, and adapts the loop's progress to the mini player. Registered as IAssistantAgent so
+// the host can drive it without knowing about LLM or MCP.
 internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
 {
     private const string McpEndpoint = "http://localhost:3900/";
