@@ -16,13 +16,12 @@ namespace Assistant.Core;
 // any tool call/result messages). The system message is never trimmed.
 public sealed class Conversation
 {
-    private readonly JsonArray _messages;
     private int _maxTurns;
 
     public Conversation(string systemPrompt, int maxTurns)
     {
         _maxTurns = Math.Max(1, maxTurns);
-        _messages = [Message("system", systemPrompt)];
+        Messages = [Message("system", systemPrompt)];
     }
 
     // How many user turns (the current one included) are kept in context. 1 = no memory of earlier prompts
@@ -40,11 +39,11 @@ public sealed class Conversation
 
     // The live message array the loop sends to the model and appends replies to. Internal: mutation goes
     // through this class so trimming stays in one place.
-    internal JsonArray Messages => _messages;
+    internal JsonArray Messages { get; }
 
-    internal void AddUser(string prompt) => _messages.Add(Message("user", prompt));
+    internal void AddUser(string prompt) => Messages.Add(Message("user", prompt));
 
-    internal void Add(JsonObject message) => _messages.Add(message);
+    internal void Add(JsonObject message) => Messages.Add(message);
 
     // Drops the oldest turns until only the most recent MaxTurns user turns remain (with the system message
     // always kept). Removing a user message also removes the assistant/tool messages that followed it,
@@ -52,7 +51,7 @@ public sealed class Conversation
     internal void TrimToCap()
     {
         var userPositions = new List<int>();
-        for (var i = 1; i < _messages.Count; i++)
+        for (var i = 1; i < Messages.Count; i++)
         {
             if (RoleAt(i) == "user")
             {
@@ -68,16 +67,16 @@ public sealed class Conversation
         var firstKept = userPositions[userPositions.Count - _maxTurns];
         for (var i = firstKept - 1; i >= 1; i--)
         {
-            _messages.RemoveAt(i);
+            Messages.RemoveAt(i);
         }
     }
 
     // Forgets the whole conversation, keeping only the system prompt — a fresh start.
     public void Clear()
     {
-        for (var i = _messages.Count - 1; i >= 1; i--)
+        for (var i = Messages.Count - 1; i >= 1; i--)
         {
-            _messages.RemoveAt(i);
+            Messages.RemoveAt(i);
         }
     }
 
@@ -87,7 +86,7 @@ public sealed class Conversation
     public IReadOnlyList<ConversationMessage> Snapshot()
     {
         var snapshot = new List<ConversationMessage>();
-        for (var i = 1; i < _messages.Count; i++)
+        for (var i = 1; i < Messages.Count; i++)
         {
             var role = RoleAt(i);
             if (role is not ("user" or "assistant"))
@@ -95,7 +94,7 @@ public sealed class Conversation
                 continue;
             }
 
-            var text = _messages[i]?["content"]?.GetValue<string>();
+            var text = Messages[i]?["content"]?.GetValue<string>();
             if (!string.IsNullOrWhiteSpace(text))
             {
                 snapshot.Add(new ConversationMessage(role, text));
@@ -105,10 +104,14 @@ public sealed class Conversation
         return snapshot;
     }
 
-    private string? RoleAt(int index) => _messages[index]?["role"]?.GetValue<string>();
+    private string? RoleAt(int index) => Messages[index]?["role"]?.GetValue<string>();
 
     private static JsonObject Message(string role, string content) =>
-        new() { ["role"] = role, ["content"] = content };
+        new()
+        {
+            ["role"] = role,
+            ["content"] = content
+        };
 }
 
 // One displayable line of history: who said it and what they said. Role is "user" or "assistant".

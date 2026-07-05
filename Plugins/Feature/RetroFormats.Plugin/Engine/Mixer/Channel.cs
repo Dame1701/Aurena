@@ -12,15 +12,15 @@ namespace RetroFormats.Plugin.Engine.Mixer;
 internal class Channel : IChannel
 {
     private short _currentSampleNumber;
-    
+
     protected sbyte CurrentNote = -1;
     protected sbyte CurrentOctave = -1;
-    
+    protected SampleInfo CurrentSampleInfo = new();
+
     protected ChannelFlag Flags;
     protected uint Frequency;
     protected SampleInfo? NewSampleInfo;
     protected uint Panning;
-    protected SampleInfo CurrentSampleInfo = new();
     protected int SamplePosition;
     protected ushort Volume;
 

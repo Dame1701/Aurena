@@ -2,11 +2,11 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
 using Album.Plugin.Tracks;
+using Aurena.UI;
 using ReactiveUI;
 
 namespace Album.Plugin.Metadata;

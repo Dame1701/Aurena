@@ -3,29 +3,29 @@
 // --------------------------------------------------------------
 
 using Cpu;
+using RetroSound.Ayumi;
 using RetroSound.Core.Models;
 using RetroSound.Core.Rendering;
-using RetroSound.Ayumi;
 
 namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
 
 /// <summary>
-/// Plays one <see cref="AySong"/> by running its embedded Z80 replay code (on the vendored Ziggy Z80 core),
-/// trapping the <c>OUT</c> writes it makes to the AY-3-8910 ports, and rendering them to PCM through
-/// RetroSound's ayumi chip core plus the Spectrum beeper.
+///     Plays one <see cref="AySong" /> by running its embedded Z80 replay code (on the vendored Ziggy Z80 core),
+///     trapping the <c>OUT</c> writes it makes to the AY-3-8910 ports, and rendering them to PCM through
+///     RetroSound's ayumi chip core plus the Spectrum beeper.
 /// </summary>
 /// <remarks>
-/// ZX Spectrum and Amstrad CPC both drive the same AY chip but reach it differently: the Spectrum via ports
-/// decoded on address lines A15/A14/A1 (register-select A15=A14=1, data A15=1/A14=0 — so 0xFFFD/0xBFFD, but
-/// also partial-decode ports like 0xA0FD that fast "digitune" DACs use), the CPC via its 8255 PPI (0xF4xx/
-/// 0xF6xx/0xF7xx). The machine is detected from the first recognisable access, which also fixes the chip
-/// clock (Spectrum 1.77 MHz vs CPC 1.0 MHz).
-/// <para>
-/// Rendering is normally a single ayumi call per 50 Hz frame from the final register state. When a frame
-/// carries many AY writes — the signature of AY-as-DAC "digitune" digital sample playback — it switches to
-/// sample-accurate rendering, replaying the timestamped writes one output sample at a time so the ~tens-of-
-/// kHz write stream that *is* the audio survives.
-/// </para>
+///     ZX Spectrum and Amstrad CPC both drive the same AY chip but reach it differently: the Spectrum via ports
+///     decoded on address lines A15/A14/A1 (register-select A15=A14=1, data A15=1/A14=0 — so 0xFFFD/0xBFFD, but
+///     also partial-decode ports like 0xA0FD that fast "digitune" DACs use), the CPC via its 8255 PPI (0xF4xx/
+///     0xF6xx/0xF7xx). The machine is detected from the first recognisable access, which also fixes the chip
+///     clock (Spectrum 1.77 MHz vs CPC 1.0 MHz).
+///     <para>
+///         Rendering is normally a single ayumi call per 50 Hz frame from the final register state. When a frame
+///         carries many AY writes — the signature of AY-as-DAC "digitune" digital sample playback — it switches to
+///         sample-accurate rendering, replaying the timestamped writes one output sample at a time so the ~tens-of-
+///         kHz write stream that *is* the audio survives.
+///     </para>
 /// </remarks>
 internal sealed class AyReplayDriver : IDisposable
 {
@@ -42,63 +42,49 @@ internal sealed class AyReplayDriver : IDisposable
     // music, which the AY chip can't voice; this synthesises it from the speaker toggles and mixes it in.
     private const float BeeperGain = 0.4f;
     private const float DcBlockR = 0.995f; // 1-pole DC blocker: removes the static level, passes the toggling
-
-    private enum Machine
-    {
-        Unknown,
-        Spectrum,
-        Cpc,
-    }
-
-    private readonly AySong _song;
     private readonly float _ayVolume;
-    private readonly float _beeperVolume;
-    private readonly float _stereoSeparation;
-    private readonly Z80 _cpu = new();
-    private readonly byte[] _mem = new byte[65536];
-    private readonly byte[] _registers = new byte[AyRegisterFrame.RegisterCount];
-    private readonly PlaybackTiming _timing; // whole-frame timing (fast path)
-    private readonly PlaybackTiming _perSampleTiming; // 1 sample/tick (digitune path)
-    private readonly int _framesPerTick;
-    private readonly float[] _renderBuffer;
-    private readonly float[] _oneSample = new float[2];
-
-    private AyYmChipEmulator? _chip;
-    private Machine _chipMachine = Machine.Unknown;
-    private Machine _machine = Machine.Unknown;
-    private byte _selectedRegister;
 
     // Per-frame AY writes (T-state within the frame), plus the register state at frame start, for the
     // sample-accurate (digitune) path.
     private readonly List<(int TState, byte Reg, byte Value)> _ayWrites = [];
-    private readonly byte[] _frameStartRegisters = new byte[AyRegisterFrame.RegisterCount];
 
     // Beeper: speaker-level transitions within the current frame, the level carried across frames, and the
     // DC-blocker filter state (persists across frames).
     private readonly List<(int TState, bool Level)> _beeperTransitions = [];
-    private bool _beeperLevel;
-    private float _dcPrevIn;
-    private float _dcPrevOut;
+    private readonly float _beeperVolume;
+    private readonly Z80 _cpu = new();
+    private readonly int _framesPerTick;
+    private readonly byte[] _frameStartRegisters = new byte[AyRegisterFrame.RegisterCount];
+    private readonly byte[] _mem = new byte[65536];
+    private readonly float[] _oneSample = new float[2];
+    private readonly PlaybackTiming _perSampleTiming; // 1 sample/tick (digitune path)
+    private readonly byte[] _registers = new byte[AyRegisterFrame.RegisterCount];
+    private readonly float[] _renderBuffer;
 
-    private byte _cpcPortALatch;
-    private byte _cpcPortCLatch;
+    private readonly AySong _song;
+    private readonly float _stereoSeparation;
+    private readonly PlaybackTiming _timing; // whole-frame timing (fast path)
+    private bool _beeperLevel;
+
+    private AyYmChipEmulator? _chip;
+    private Machine _chipMachine = Machine.Unknown;
     // Port A starts in output mode: with no firmware ROM in the .ay environment, rips assume the boot-time
     // PPI configuration the real firmware leaves behind (A = output to the PSG).
     private bool _cpcPortAInput;
+
+    private byte _cpcPortALatch;
+    private byte _cpcPortCLatch;
     private int _cpcPsgFunction;
+    private float _dcPrevIn;
+    private float _dcPrevOut;
     private bool _envelopeShapeWritten;
+    private Machine _machine = Machine.Unknown;
+    private byte _selectedRegister;
 
-    /// <summary>
-    /// True once the emulated CPU has thrown. The driver then renders silence rather than propagating the
-    /// fault up through the render thread.
-    /// </summary>
-    public bool Faulted { get; private set; }
-
-    /// <summary>The machine the replay code was detected as targeting (Spectrum vs CPC), for diagnostics.</summary>
-    internal string DetectedMachine => _machine.ToString();
-
-    /// <param name="ayVolume">AY chip level, 1.0 = unity. The Spectrum's fixed beeper/AY balance was a known
-    /// hardware weakness, so the two sources are levelled independently.</param>
+    /// <param name="ayVolume">
+    ///     AY chip level, 1.0 = unity. The Spectrum's fixed beeper/AY balance was a known
+    ///     hardware weakness, so the two sources are levelled independently.
+    /// </param>
     /// <param name="beeperVolume">Beeper level, 1.0 = unity.</param>
     /// <param name="stereoSeparation">AY stereo width: 0 = mono, 1 = the emulator's full ABC panning.</param>
     public AyReplayDriver(
@@ -130,7 +116,7 @@ internal sealed class AyReplayDriver : IDisposable
             _cpu.t_states += 3;
             _mem[a] = v;
         };
-        _cpu.PeekWord = a => (ushort)(_cpu.PeekByte(a) | (_cpu.PeekByte((ushort)(a + 1)) << 8));
+        _cpu.PeekWord = a => (ushort)(_cpu.PeekByte(a) | _cpu.PeekByte((ushort)(a + 1)) << 8);
         _cpu.PokeWord = (a, v) =>
         {
             _cpu.PokeByte(a, (byte)v);
@@ -148,8 +134,32 @@ internal sealed class AyReplayDriver : IDisposable
     }
 
     /// <summary>
-    /// Loads the song into memory behind the canonical .ay player scaffold, leaving the CPU parked at the
-    /// scaffold's entry so the first rendered frame runs the song's init routine.
+    ///     True once the emulated CPU has thrown. The driver then renders silence rather than propagating the
+    ///     fault up through the render thread.
+    /// </summary>
+    public bool Faulted { get; private set; }
+
+    /// <summary>The machine the replay code was detected as targeting (Spectrum vs CPC), for diagnostics.</summary>
+    internal string DetectedMachine => _machine.ToString();
+
+    internal string? LastFault { get; private set; }
+
+    private int FrameTStateBudget =>
+        _machine == Machine.Cpc ? CpcTStatesPerFrame : SpectrumTStatesPerFrame;
+
+    // A HALT inside the song's own code (not the bootstrap) is a native main-loop player expecting hardware-
+    // rate interrupts. The scaffold's HALT sits within the bootstrap bytes (PC <= 0x000D).
+    private bool IsHaltedInNativeCode => _cpu is
+    {
+        is_halted: true,
+        regs.PC: > 0x000D
+    };
+
+    public void Dispose() => _chip?.Dispose();
+
+    /// <summary>
+    ///     Loads the song into memory behind the canonical .ay player scaffold, leaving the CPU parked at the
+    ///     scaffold's entry so the first rendered frame runs the song's init routine.
     /// </summary>
     public void Reset()
     {
@@ -223,7 +233,7 @@ internal sealed class AyReplayDriver : IDisposable
                 0xFB, // EI                         <- loop (0x04)
                 0x76, // HALT
                 0xCD, (byte)(intr & 0xFF), (byte)(intr >> 8), // CALL interrupt
-                0x18, 0xF9, // JR loop (back to 0x04)
+                0x18, 0xF9 // JR loop (back to 0x04)
             ]
             :
             [
@@ -231,13 +241,13 @@ internal sealed class AyReplayDriver : IDisposable
                 0xCD, (byte)(init & 0xFF), (byte)(init >> 8), // CALL init
                 0xFB, // EI                         <- loop (0x04)
                 0x76, // HALT
-                0x18, 0xFC, // JR loop (back to 0x04)
+                0x18, 0xFC // JR loop (back to 0x04)
             ];
     }
 
     /// <summary>
-    /// Advances one 50 Hz frame: fires the hardware interrupt, runs the emulated player for one frame of CPU
-    /// time, then renders the resulting audio into <paramref name="left"/> / <paramref name="right"/>.
+    ///     Advances one 50 Hz frame: fires the hardware interrupt, runs the emulated player for one frame of CPU
+    ///     time, then renders the resulting audio into <paramref name="left" /> / <paramref name="right" />.
     /// </summary>
     /// <returns>The number of sample frames written to each channel buffer.</returns>
     public int RenderFrame(short[] left, short[] right)
@@ -264,7 +274,7 @@ internal sealed class AyReplayDriver : IDisposable
         for (var i = 0; i < written; i++)
         {
             left[i] = ToPcm16(_renderBuffer[i * 2]);
-            right[i] = ToPcm16(_renderBuffer[(i * 2) + 1]);
+            right[i] = ToPcm16(_renderBuffer[i * 2 + 1]);
         }
 
         return written;
@@ -312,7 +322,7 @@ internal sealed class AyReplayDriver : IDisposable
             return;
         }
 
-        var ptr = (ushort)((_cpu.regs.I << 8) | 0xFF);
+        var ptr = (ushort)(_cpu.regs.I << 8 | 0xFF);
         _mem[ptr] = (byte)intr;
         _mem[(ushort)(ptr + 1)] = (byte)(intr >> 8);
     }
@@ -344,7 +354,7 @@ internal sealed class AyReplayDriver : IDisposable
 
             chip.Render(new AyRegisterFrame(regs, envelopeWritten), _perSampleTiming, _oneSample);
             _renderBuffer[s * 2] = _oneSample[0];
-            _renderBuffer[(s * 2) + 1] = _oneSample[1];
+            _renderBuffer[s * 2 + 1] = _oneSample[1];
         }
 
         return _framesPerTick;
@@ -357,11 +367,11 @@ internal sealed class AyReplayDriver : IDisposable
         for (var i = 0; i < sampleFrames; i++)
         {
             var l = _renderBuffer[i * 2] * _ayVolume;
-            var r = _renderBuffer[(i * 2) + 1] * _ayVolume;
+            var r = _renderBuffer[i * 2 + 1] * _ayVolume;
             var mid = (l + r) * 0.5f;
             var side = (l - r) * 0.5f * _stereoSeparation;
             _renderBuffer[i * 2] = mid + side;
-            _renderBuffer[(i * 2) + 1] = mid - side;
+            _renderBuffer[i * 2 + 1] = mid - side;
         }
     }
 
@@ -389,13 +399,13 @@ internal sealed class AyReplayDriver : IDisposable
             }
 
             var raw = level ? 1f : 0f;
-            var filtered = raw - _dcPrevIn + (DcBlockR * _dcPrevOut);
+            var filtered = raw - _dcPrevIn + DcBlockR * _dcPrevOut;
             _dcPrevIn = raw;
             _dcPrevOut = filtered;
 
             var beep = filtered * BeeperGain * _beeperVolume;
             _renderBuffer[i * 2] += beep;
-            _renderBuffer[(i * 2) + 1] += beep;
+            _renderBuffer[i * 2 + 1] += beep;
         }
 
         while (transitionIndex < _beeperTransitions.Count)
@@ -406,8 +416,6 @@ internal sealed class AyReplayDriver : IDisposable
 
         _beeperLevel = level;
     }
-
-    public void Dispose() => _chip?.Dispose();
 
     // Build the chip lazily so the detected machine's clock (Spectrum vs CPC) is known first, and rebuild it
     // if detection lands only after the first render.
@@ -423,11 +431,9 @@ internal sealed class AyReplayDriver : IDisposable
         var clock = _machine == Machine.Cpc ? CpcAyClockHz : SpectrumAyClockHz;
         _chip = new AyYmChipEmulator(
             new AyumiPcmRenderer(),
-            new AyYmChipConfiguration(clock, AyYmChipType.Ay38910, outputChannelCount: 2));
+            new AyYmChipConfiguration(clock, AyYmChipType.Ay38910, 2));
         return _chip;
     }
-
-    internal string? LastFault { get; private set; }
 
     private void RunGuarded(Action step)
     {
@@ -445,17 +451,6 @@ internal sealed class AyReplayDriver : IDisposable
             Faulted = true;
         }
     }
-
-    private int FrameTStateBudget =>
-        _machine == Machine.Cpc ? CpcTStatesPerFrame : SpectrumTStatesPerFrame;
-
-    // A HALT inside the song's own code (not the bootstrap) is a native main-loop player expecting hardware-
-    // rate interrupts. The scaffold's HALT sits within the bootstrap bytes (PC <= 0x000D).
-    private bool IsHaltedInNativeCode => _cpu is
-    {
-        is_halted: true,
-        regs.PC: > 0x000D
-    };
 
     private byte OnIn(ushort addr)
     {
@@ -546,7 +541,7 @@ internal sealed class AyReplayDriver : IDisposable
 
             case 0xF600: // PPI port C
                 _cpcPortCLatch = value;
-                _cpcPsgFunction = (value >> 6) & 0x03;
+                _cpcPsgFunction = value >> 6 & 0x03;
                 CpcPsgWriteValue(_cpcPortALatch);
                 break;
 
@@ -560,7 +555,7 @@ internal sealed class AyReplayDriver : IDisposable
                 }
                 else
                 {
-                    var bit = (value >> 1) & 0x07;
+                    var bit = value >> 1 & 0x07;
                     if ((value & 0x01) != 0)
                     {
                         _cpcPortCLatch |= (byte)(1 << bit);
@@ -570,7 +565,7 @@ internal sealed class AyReplayDriver : IDisposable
                         _cpcPortCLatch &= (byte)~(1 << bit);
                     }
 
-                    _cpcPsgFunction = (_cpcPortCLatch >> 6) & 0x03;
+                    _cpcPsgFunction = _cpcPortCLatch >> 6 & 0x03;
                     CpcPsgWriteValue(_cpcPortALatch);
                 }
 
@@ -628,4 +623,11 @@ internal sealed class AyReplayDriver : IDisposable
 
     private static short ToPcm16(float sample) =>
         (short)Math.Clamp(sample * 32767f, short.MinValue, short.MaxValue);
+
+    private enum Machine
+    {
+        Unknown,
+        Spectrum,
+        Cpc
+    }
 }

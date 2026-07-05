@@ -6,7 +6,6 @@ using System.Runtime.InteropServices;
 using Polycode.NostalgicPlayer.Kit.Bases;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Interfaces;
-using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
 
 // Uniquely identifies this agent assembly to NostalgicPlayer.
 [assembly: Guid("DA1838D8-E833-4CA7-86E6-CD18F356E7E0")]
@@ -14,9 +13,9 @@ using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
 namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
 
 /// <summary>
-/// NostalgicPlayer agent for the <c>.ay</c> (ZXAY/EMUL) format — ZX Spectrum and Amstrad CPC AY-3-8910
-/// chiptunes, played by running the tune's embedded Z80 code and emulating the AY chip (plus the Spectrum
-/// 1-bit beeper). The actual work lives in <see cref="AyWorker"/>.
+///     NostalgicPlayer agent for the <c>.ay</c> (ZXAY/EMUL) format — ZX Spectrum and Amstrad CPC AY-3-8910
+///     chiptunes, played by running the tune's embedded Z80 code and emulating the AY chip (plus the Spectrum
+///     1-bit beeper). The actual work lives in <see cref="AyWorker" />.
 /// </summary>
 public sealed class Ay(IAgentWorkerFactory agentWorkerFactory) : AgentBase
 {
@@ -28,7 +27,7 @@ public sealed class Ay(IAgentWorkerFactory agentWorkerFactory) : AgentBase
 
     public override AgentSupportInfo[] AgentInformation =>
     [
-        new("AY", "ZX Spectrum / Amstrad CPC AY chiptune", AyFormatId),
+        new("AY", "ZX Spectrum / Amstrad CPC AY chiptune", AyFormatId)
     ];
 
     public override IAgentWorker CreateInstance(Guid typeId) =>

@@ -33,7 +33,7 @@ internal sealed class DefaultMediaPoolSeeder(
             return;
         }
 
-        await mediaPoolService.AddAsync("Music", rootPath, isDefault: true);
+        await mediaPoolService.AddAsync("Music", rootPath, true);
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

@@ -24,7 +24,11 @@ await using var mcp = await McpClient.CreateAsync(
 var tools = await mcp.ListToolsAsync();
 Console.WriteLine($"Discovered {tools.Count} tools: {string.Join(", ", tools.Select(t => t.Name))}");
 
-using var http = new HttpClient { BaseAddress = new Uri(ollamaEndpoint), Timeout = TimeSpan.FromMinutes(5) };
+using var http = new HttpClient
+{
+    BaseAddress = new Uri(ollamaEndpoint),
+    Timeout = TimeSpan.FromMinutes(5)
+};
 var agent = new AgentLoop(new OllamaChatClient(http, model), mcp, tools);
 
 Console.WriteLine($"Model: {model}. Type a request, or 'quit' to exit.");
@@ -60,10 +64,15 @@ while (true)
 
 return;
 
-static void PrintActivity(ToolActivity activity) => Console.WriteLine(
-    activity.Result is null
-        ? $"   ⚙ {activity.Tool}({activity.Arguments})"
-        : $"   ↳ {Truncate(activity.Result)}");
+static void PrintActivity(ToolActivity activity)
+{
+    Console.WriteLine(
+        activity.Result is null
+            ? $"   ⚙ {activity.Tool}({activity.Arguments})"
+            : $"   ↳ {Truncate(activity.Result)}");
+}
 
-static string Truncate(string text) =>
-    text.Length <= 200 ? text : text[..200] + "…";
+static string Truncate(string text)
+{
+    return text.Length <= 200 ? text : text[..200] + "…";
+}

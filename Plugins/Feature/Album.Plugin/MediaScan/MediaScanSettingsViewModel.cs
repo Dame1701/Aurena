@@ -2,11 +2,11 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Reactive;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
 using Aurena.Core.MessageBus;
+using Aurena.UI;
 using Aurena.UI.Editors;
 using ReactiveUI;
 

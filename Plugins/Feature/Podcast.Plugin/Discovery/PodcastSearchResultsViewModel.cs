@@ -4,7 +4,6 @@
 
 using System.Collections.ObjectModel;
 using Aurena.UI;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 

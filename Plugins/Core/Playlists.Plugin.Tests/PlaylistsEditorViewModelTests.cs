@@ -1,6 +1,5 @@
 using System.Reactive.Concurrency;
 using Aurena.Core.Configuration;
-using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -282,8 +281,8 @@ public sealed class PlaylistsEditorViewModelTests
         };
         refreshed.SyncTracks(
         [
-            new PlaylistTrack(Aurena.Testing.SharedTestData.Source, Guid.NewGuid().ToString("N")),
-            new PlaylistTrack(Aurena.Testing.SharedTestData.Source, Guid.NewGuid().ToString("N"))
+            new PlaylistTrack(SharedTestData.Source, Guid.NewGuid().ToString("N")),
+            new PlaylistTrack(SharedTestData.Source, Guid.NewGuid().ToString("N"))
         ]);
 
         bus.Publish(new PlaylistUpdatedEvent(refreshed));
@@ -309,7 +308,7 @@ public sealed class PlaylistsEditorViewModelTests
         {
             Id = playlists["P1"].Playlist.Id
         };
-        refreshed.SyncTracks([new PlaylistTrack(Aurena.Testing.SharedTestData.Source, Guid.NewGuid().ToString("N"))]);
+        refreshed.SyncTracks([new PlaylistTrack(SharedTestData.Source, Guid.NewGuid().ToString("N"))]);
         bus.Publish(new PlaylistUpdatedEvent(refreshed));
 
         Assert.Same(snapshotBefore, vm.SelectedPlaylist!.Playlist); // selection's snapshot untouched
@@ -371,7 +370,7 @@ public sealed class PlaylistsEditorViewModelTests
         {
             var playlist = new Playlist(spec.name);
             playlist.SyncTracks(Enumerable.Range(0, spec.trackCount)
-                .Select(i => new PlaylistTrack(Aurena.Testing.SharedTestData.Source, Guid.NewGuid().ToString("N"))
+                .Select(i => new PlaylistTrack(SharedTestData.Source, Guid.NewGuid().ToString("N"))
                 {
                     Name = $"Track {i}"
                 })

@@ -8,7 +8,6 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Icons;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;

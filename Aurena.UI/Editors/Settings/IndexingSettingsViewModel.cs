@@ -6,7 +6,6 @@ using System.Reactive;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 

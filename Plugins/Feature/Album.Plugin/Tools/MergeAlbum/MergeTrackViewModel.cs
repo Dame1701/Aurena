@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using Aurena.Core;
+using Aurena.UI;
 using ReactiveUI;
 
 namespace Album.Plugin.Tools.MergeAlbum;

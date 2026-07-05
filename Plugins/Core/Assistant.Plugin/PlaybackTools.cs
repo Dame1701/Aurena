@@ -18,6 +18,13 @@ namespace Assistant.Plugin;
 [McpServerToolType]
 internal sealed class PlaybackTools
 {
+
+    // Volume. Intent-shaped rather than making the model do arithmetic: relative up/down tools own the
+    // step size, and set_volume takes a human percent. None of these clamp — the audio engine owns the
+    // 0–1 invariant for every client, so an out-of-range value from the model is caught there, not here.
+    // Each change is announced with VolumeChangedEvent, the same way the UI and Remote Web do it, so the
+    // desktop volume slider and any connected remote client follow the assistant live.
+    private const float VolumeStep = 0.1f;
     [McpServerTool(Name = "get_now_playing")]
     [Description("Returns what Aurena is currently playing: the track name, artist, source and player state.")]
     public static string GetNowPlaying(IAudioPlayService audioService)
@@ -71,13 +78,6 @@ internal sealed class PlaybackTools
         audioService.SkipPreviousTrack();
         return "Skipped to the previous track.";
     }
-
-    // Volume. Intent-shaped rather than making the model do arithmetic: relative up/down tools own the
-    // step size, and set_volume takes a human percent. None of these clamp — the audio engine owns the
-    // 0–1 invariant for every client, so an out-of-range value from the model is caught there, not here.
-    // Each change is announced with VolumeChangedEvent, the same way the UI and Remote Web do it, so the
-    // desktop volume slider and any connected remote client follow the assistant live.
-    private const float VolumeStep = 0.1f;
 
     [McpServerTool(Name = "set_volume")]
     [Description("Sets the volume to an absolute level as a percentage from 0 to 100.")]

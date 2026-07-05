@@ -2,6 +2,7 @@ using Aurena.Core.Models;
 using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
+using Aurena.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +17,7 @@ namespace Playlists.Plugin.Tests;
 // production, one context here), so the harness seeds it as a TrackRating rather than a column on the facet.
 public abstract class SmartPlaylistEngineTestBase : IDisposable
 {
-    protected static readonly SourceId Source = Aurena.Testing.SharedTestData.Source;
+    protected static readonly SourceId Source = SharedTestData.Source;
 
     private readonly SqliteConnection _connection;
     protected readonly ServiceProvider Provider;
@@ -155,13 +156,30 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<TrackFacetRow>().ToTable("Idx_TrackFacet")
-                .HasKey(x => new { x.SourceId, x.TrackId });
+                .HasKey(x => new
+                {
+                    x.SourceId,
+                    x.TrackId
+                });
             modelBuilder.Entity<TrackGenreRow>().ToTable("Idx_TrackGenre")
-                .HasKey(x => new { x.SourceId, x.TrackId, x.Genre });
+                .HasKey(x => new
+                {
+                    x.SourceId,
+                    x.TrackId,
+                    x.Genre
+                });
             modelBuilder.Entity<TrackPlayHistoryRow>().ToTable("Idx_TrackPlayHistory")
-                .HasKey(x => new { x.SourceId, x.TrackId });
+                .HasKey(x => new
+                {
+                    x.SourceId,
+                    x.TrackId
+                });
             modelBuilder.Entity<TrackRating>().ToTable("Aud_TrackRating")
-                .HasKey(x => new { x.SourceId, x.TrackId });
+                .HasKey(x => new
+                {
+                    x.SourceId,
+                    x.TrackId
+                });
         }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

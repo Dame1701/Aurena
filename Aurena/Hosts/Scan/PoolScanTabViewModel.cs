@@ -2,10 +2,10 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Collections.ObjectModel;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
+using Aurena.UI;
 using ReactiveUI;
 
 namespace Aurena.Hosts.Scan;

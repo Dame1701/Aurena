@@ -19,8 +19,8 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly AssistantSettings _settings;
-    private int _trackLimit;
     private int _historyTurns;
+    private int _trackLimit;
 
     public AssistantSettingsViewModel(IMemoryMessageBus messageBus, AssistantSettings settings)
     {

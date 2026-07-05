@@ -1,5 +1,6 @@
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
+using Aurena.Testing;
 using NSubstitute;
 using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Editor;
@@ -11,7 +12,7 @@ namespace Playlists.Plugin.Tests;
 public sealed class PlaylistDisplayRenderingTests
 {
     private static PlaylistTrack DescribedRow(int trackNumber = 7)
-        => new(Aurena.Testing.SharedTestData.Source, TrackId.Generate().ToString())
+        => new(SharedTestData.Source, TrackId.Generate().ToString())
         {
             Index = 2,
             Name = "War Pigs",
@@ -73,7 +74,7 @@ public sealed class PlaylistDisplayRenderingTests
         {
             var track = Substitute.For<IDescribedTrack>();
             track.Id.Returns(TrackId.Generate());
-            track.SourceId.Returns(Aurena.Testing.SharedTestData.Source);
+            track.SourceId.Returns(SharedTestData.Source);
             track.Name.Returns("War Pigs");
             track.Index.Returns(4);
             track.DiscNumber.Returns(1);

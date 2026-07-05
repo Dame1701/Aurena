@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Assistant.Plugin.Events;
+using Aurena.Core;
 using Aurena.Infrastructure.Services;
 using Aurena.UI.Editors;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,7 +32,7 @@ internal static class ServiceCollectionExtensions
 
         // The agent loop behind the host's mini-player prompt. Registering IAssistantAgent is what makes
         // the mini player show its AI lane; drop this plugin and the mini player is transport-only.
-        services.AddSingleton<Aurena.Core.IAssistantAgent, AssistantAgentService>();
+        services.AddSingleton<IAssistantAgent, AssistantAgentService>();
 
         // The "Assistant (MCP)" section in the shared Settings editor.
         services.AddSingleton<AssistantSettingsViewModel>();

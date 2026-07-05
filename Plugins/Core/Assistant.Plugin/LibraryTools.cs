@@ -31,7 +31,7 @@ internal sealed class LibraryTools
 
     [McpServerTool(Name = "search_library")]
     [Description("Searches the music library by free text — track title, artist, album or genre. Returns "
-                + "matching tracks and albums, each with a 'ref' token to pass to the play tool.")]
+                 + "matching tracks and albums, each with a 'ref' token to pass to the play tool.")]
     public static async Task<string> SearchLibrary(
         string query,
         IEnumerable<IRemoteSearchProvider> providers,
@@ -73,10 +73,11 @@ internal sealed class LibraryTools
 
     [McpServerTool(Name = "play")]
     [Description("Plays a track. Pass the NAME of a song or album (e.g. \"Sweet Child O' Mine\") and the best "
-                + "match is found and played automatically — no need to search first. Alternatively pass an "
-                + "exact 'ref' token from a search_library result. Prefer passing the name directly.")]
+                 + "match is found and played automatically — no need to search first. Alternatively pass an "
+                 + "exact 'ref' token from a search_library result. Prefer passing the name directly.")]
     public static async Task<string> Play(
-        [Description("A song or album name to play, or a 'ref' token from a search_library result.")] string reference,
+        [Description("A song or album name to play, or a 'ref' token from a search_library result.")]
+        string reference,
         IEnumerable<IRemoteSearchProvider> providers,
         IEnumerable<ITrackStore> trackStores,
         IMemoryMessageBus bus,
@@ -173,7 +174,7 @@ internal sealed class LibraryTools
         if (best.CollectionId is null)
         {
             // An album/collection: play it from the first track (no specific track id).
-            return Guid.TryParse(best.Id, out var albumGuid) ? (albumGuid, (TrackId?)null) : null;
+            return Guid.TryParse(best.Id, out var albumGuid) ? (albumGuid, null) : null;
         }
 
         return Guid.TryParse(best.CollectionId, out var trackCollectionGuid)
@@ -191,7 +192,7 @@ internal sealed class LibraryTools
     // own internal ordering is preserved within its slots.
     private static IEnumerable<RemoteSearchResult> InterleaveRoundRobin(IReadOnlyList<List<RemoteSearchResult>> lists)
     {
-        for (var slot = 0; ; slot++)
+        for (var slot = 0;; slot++)
         {
             var anyAtThisSlot = false;
             foreach (var list in lists)

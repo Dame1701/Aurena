@@ -17,7 +17,6 @@ using Aurena.Core.TypedIds;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Logging;
@@ -46,6 +45,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
     // to the Playlists tab then just shows the grid. Seeded false (assume collapsed) until the host answers
     // the EditorPanelStateRequestedEvent in InitialiseAsync, so a stale default can't auto-open prematurely.
     private readonly BehaviorSubject<bool> _editorPanelExpanded = new(false);
+    // The source AudioMuse enumerates its ids from — it browses the library over the embedded Subsonic
+    // server, so the returned song ids belong to whichever source backs that library. Captured from the
+    // library seam rather than naming a plugin, so this stays correct as sources change.
+    private readonly SourceId? _librarySourceId;
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Func<Playlist, PlaylistViewModel> _playlistFactory;
@@ -53,10 +56,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
     private readonly ISmartPlaylistEditorLauncher _smartEditorLauncher;
     private readonly Dictionary<SourceId, ITrackSource> _trackSources;
-    // The source AudioMuse enumerates its ids from — it browses the library over the embedded Subsonic
-    // server, so the returned song ids belong to whichever source backs that library. Captured from the
-    // library seam rather than naming a plugin, so this stays correct as sources change.
-    private readonly SourceId? _librarySourceId;
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
 

@@ -37,7 +37,7 @@ public sealed class AyWavDumpTests(ITestOutputHelper output)
             "Spectrum/Games/Arkanoid.AY", // beeper
             "Spectrum/Games/AndyCapp.ay", // AY (regression check)
             "Spectrum/Demos/2BY_OLEG.ay", // AY (regression check)
-            "CPC/Games/Burnin'Rubber.ay", // CPC AY (regression check)
+            "CPC/Games/Burnin'Rubber.ay" // CPC AY (regression check)
         ];
 
         foreach (var rel in picks)
@@ -70,9 +70,9 @@ public sealed class AyWavDumpTests(ITestOutputHelper output)
                         }
 
                         pcm.Add((byte)(left[i] & 0xFF));
-                        pcm.Add((byte)((left[i] >> 8) & 0xFF));
+                        pcm.Add((byte)(left[i] >> 8 & 0xFF));
                         pcm.Add((byte)(right[i] & 0xFF));
-                        pcm.Add((byte)((right[i] >> 8) & 0xFF));
+                        pcm.Add((byte)(right[i] >> 8 & 0xFF));
                     }
                 }
 

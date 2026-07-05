@@ -1,6 +1,5 @@
 using Aurena.Core;
 using Aurena.Testing;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Events;

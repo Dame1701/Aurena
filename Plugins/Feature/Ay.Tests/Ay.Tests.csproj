@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <LangVersion>latest</LangVersion>
@@ -12,10 +12,10 @@
         <PackageReference Include="xunit"/>
         <PackageReference Include="xunit.runner.visualstudio"/>
     </ItemGroup>
-    
+
     <ItemGroup>
-       <ProjectReference Include="..\RetroFormats.Plugin\RetroFormats.Plugin.csproj" />
-       <ProjectReference Include="..\RetroFormats.Plugin\Ay\Ay.csproj" />
+        <ProjectReference Include="..\RetroFormats.Plugin\RetroFormats.Plugin.csproj"/>
+        <ProjectReference Include="..\RetroFormats.Plugin\Ay\Ay.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -23,8 +23,8 @@ namespace Album.Plugin.Tracks;
 // batch queues its albums for durable per-album retry rather than aborting the whole library.
 internal sealed class AlbumTrackIndexer : IHostedService
 {
-    private static readonly SourceId Source = AlbumFacetMapper.Source;
     private const int UpsertBatchSize = 500;
+    private static readonly SourceId Source = AlbumFacetMapper.Source;
 
     private readonly ITrackIndex _index;
     private readonly ILogger<AlbumTrackIndexer> _logger;

@@ -9,6 +9,10 @@ namespace RetroFormats.Plugin.Data.Models;
 
 internal sealed class RetroTrack : ITrack, IRatableTrack
 {
+
+    // The canonical retro source id (stable constant Guid) — the single definition the source and any
+    // consumers share.
+    public static readonly SourceId Source = (SourceId)new Guid("f347d0d8-7034-46fd-ac2d-4ffb6018df56");
     public RetroTrack(string filePath)
     {
         Id = TrackId.Generate();
@@ -35,10 +39,6 @@ internal sealed class RetroTrack : ITrack, IRatableTrack
     public int Rating { get; set; }
 
     public TrackId Id { get; init; }
-
-    // The canonical retro source id (stable constant Guid) — the single definition the source and any
-    // consumers share.
-    public static readonly SourceId Source = (SourceId)new Guid("f347d0d8-7034-46fd-ac2d-4ffb6018df56");
 
     public SourceId SourceId => Source;
     public string Name { get; set; } = "Unknown";

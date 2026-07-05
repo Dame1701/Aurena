@@ -20,6 +20,9 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     private const string McpEndpoint = "http://localhost:3900/";
     private const string OllamaEndpoint = "http://localhost:11434/";
     private const string Model = "qwen2.5:14b";
+    private readonly SemaphoreSlim _connectGate = new(1, 1);
+
+    private readonly OllamaChatClient _ollama;
 
     private readonly HttpClient _ollamaHttp = new()
     {
@@ -27,32 +30,18 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
         Timeout = TimeSpan.FromMinutes(5)
     };
 
-    private readonly OllamaChatClient _ollama;
-    private readonly SemaphoreSlim _connectGate = new(1, 1);
-    private McpClient? _mcp;
-    private AgentLoop? _loop;
-
     // Retained until the loop is built (lazily, on first prompt), then it owns the value — so a setting
     // changed before the first prompt still takes effect. Seeded from the persisted settings and kept in
     // step with them via AssistantSettingsChangedEvent.
     private int _historyTurns;
+    private AgentLoop? _loop;
+    private McpClient? _mcp;
 
     public AssistantAgentService(AssistantSettings settings, IMemoryMessageBus messageBus)
     {
         _ollama = new OllamaChatClient(_ollamaHttp, Model);
         _historyTurns = settings.HistoryTurns;
         messageBus.Subscribe<AssistantSettingsChangedEvent>(e => ApplyHistoryTurns(e.HistoryTurns));
-    }
-
-    // Applies a new conversation-memory size, live if a loop already exists. Handler is synchronous (a
-    // single field/property write), so it stays inside the bus's per-subscriber serial queue.
-    private void ApplyHistoryTurns(int turns)
-    {
-        _historyTurns = turns;
-        if (_loop is not null)
-        {
-            _loop.HistoryTurns = turns;
-        }
     }
 
     // Before the first prompt (no loop yet) there is nothing to show — an empty list, not a null. The
@@ -83,6 +72,28 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
             };
 
         return await loop.RunAsync(prompt, onActivity, ct);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_mcp is not null)
+        {
+            await _mcp.DisposeAsync();
+        }
+
+        _ollamaHttp.Dispose();
+        _connectGate.Dispose();
+    }
+
+    // Applies a new conversation-memory size, live if a loop already exists. Handler is synchronous (a
+    // single field/property write), so it stays inside the bus's per-subscriber serial queue.
+    private void ApplyHistoryTurns(int turns)
+    {
+        _historyTurns = turns;
+        if (_loop is not null)
+        {
+            _loop.HistoryTurns = turns;
+        }
     }
 
     // Lazily connect to the MCP server on first use (Aurena and Ollama must both be up by then) and cache
@@ -117,16 +128,5 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
         }
 
         return _loop;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_mcp is not null)
-        {
-            await _mcp.DisposeAsync();
-        }
-
-        _ollamaHttp.Dispose();
-        _connectGate.Dispose();
     }
 }

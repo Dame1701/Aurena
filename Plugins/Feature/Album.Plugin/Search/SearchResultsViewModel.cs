@@ -11,7 +11,6 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Extensions;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;

@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Collections.Immutable;
-using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
@@ -32,7 +31,7 @@ public sealed class PrefixedGuidIdAnalyzer : DiagnosticAnalyzer
         // Error, not Warning: our house analyzers gate check-in — a violation must fail the build, not
         // ride along in it. Justified exceptions use #pragma warning disable / [SuppressMessage].
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
+        true,
         "Every Guid-backed typed id is a [PrefixedGuidId] partial struct emitted by "
         + "PrefixedGuidIdSourceGenerator; hand-rolling one drifts from that convention. See the "
         + "prefixed-guid-typed-ids skill.");
@@ -67,7 +66,7 @@ public sealed class PrefixedGuidIdAnalyzer : DiagnosticAnalyzer
         // (An id that already uses the generator carries the Guid field in its generated partial, so the
         // merged symbol still sees it — the attribute check below is what clears the compliant ones.)
         if (type.TypeKind != TypeKind.Struct
-            || !type.Name.EndsWith("Id", System.StringComparison.Ordinal)
+            || !type.Name.EndsWith("Id", StringComparison.Ordinal)
             || !type.GetMembers().OfType<IFieldSymbol>().Any(f =>
                 SymbolEqualityComparer.Default.Equals(f.Type, guid)))
         {

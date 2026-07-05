@@ -4,7 +4,7 @@
 
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
-using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
 using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
@@ -129,7 +129,10 @@ public class DiscoveryToolsTests
 
         var (reader, sources, bus) = lib.Build();
 
-        await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, new AssistantSettings { TrackLimit = 5 }, default);
+        await DiscoveryTools.PlayGenre("Jazz", reader, sources, bus, new AssistantSettings
+        {
+            TrackLimit = 5
+        }, default);
 
         Assert.Equal(5, PlayedCollection(bus).OrderedTracks.Count);
     }
@@ -164,9 +167,9 @@ public class DiscoveryToolsTests
     public async Task Play_artist_plays_that_artists_tracks()
     {
         var lib = new Library();
-        var a = lib.AddTrack("A", artist: "Pink Floyd");
-        var b = lib.AddTrack("B", artist: "Pink Floyd");
-        lib.AddTrack("C", artist: "Radiohead");
+        var a = lib.AddTrack("A", "Pink Floyd");
+        var b = lib.AddTrack("B", "Pink Floyd");
+        lib.AddTrack("C", "Radiohead");
         var (reader, sources, bus) = lib.Build();
 
         var result = await DiscoveryTools.PlayArtist("floyd", reader, sources, bus, Settings, default);
@@ -181,7 +184,7 @@ public class DiscoveryToolsTests
     public async Task Play_artist_with_no_match_plays_nothing_and_says_so()
     {
         var lib = new Library();
-        lib.AddTrack("A", artist: "Radiohead");
+        lib.AddTrack("A", "Radiohead");
         var (reader, sources, bus) = lib.Build();
 
         var result = await DiscoveryTools.PlayArtist("Bowie", reader, sources, bus, Settings, default);
@@ -201,14 +204,14 @@ public class DiscoveryToolsTests
         Assert.StartsWith("ERROR", result);
     }
 
-    private static Aurena.Core.Models.TrackCollection PlayedCollection(RecordingBus bus)
+    private static TrackCollection PlayedCollection(RecordingBus bus)
         => Assert.Single(bus.Published.OfType<MediaEngineTrackChangedEvent>()).TrackCollection;
 
     // Order-insensitive id comparison. TrackId is not IComparable, so sort on its string form; the played
     // queue is shuffled, so only the set of ids is meaningful, not their order.
     private static IEnumerable<string> Ids(params ITrack[] tracks) => tracks.Select(t => t.Id.ToString()).OrderBy(x => x);
 
-    private static IEnumerable<string> TrackIds(Aurena.Core.Models.TrackCollection collection)
+    private static IEnumerable<string> TrackIds(TrackCollection collection)
         => collection.OrderedTracks.Select(t => t.Id.ToString()).OrderBy(x => x);
 
     // Assembles a coherent facet index + resolvable track source for one source id: every track added gets a
@@ -216,10 +219,10 @@ public class DiscoveryToolsTests
     // the FakeTrackSource — mirroring how a real supplier keeps the index and its ITrackSource in step.
     private sealed class Library
     {
-        private readonly SourceId _source = SharedTestData.Source;
-        private readonly List<ITrack> _tracks = [];
         private readonly List<TrackFacetRow> _facets = [];
         private readonly List<TrackGenreRow> _genres = [];
+        private readonly SourceId _source = SharedTestData.Source;
+        private readonly List<ITrack> _tracks = [];
 
         public ITrack AddTrack(string name, string artist = "Artist")
         {
@@ -239,7 +242,12 @@ public class DiscoveryToolsTests
         {
             foreach (var genre in genres)
             {
-                _genres.Add(new TrackGenreRow { SourceId = _source, TrackId = track.Id, Genre = genre });
+                _genres.Add(new TrackGenreRow
+                {
+                    SourceId = _source,
+                    TrackId = track.Id,
+                    Genre = genre
+                });
             }
 
             return this;
@@ -255,7 +263,10 @@ public class DiscoveryToolsTests
 
             return (
                 new StubFacetReader(sources),
-                new ITrackSource[] { new FakeTrackSource(_source, _tracks) },
+                new ITrackSource[]
+                {
+                    new FakeTrackSource(_source, _tracks)
+                },
                 new RecordingBus());
         }
     }

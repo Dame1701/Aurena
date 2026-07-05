@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.TypedIds;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Aurena.Infrastructure.Data;

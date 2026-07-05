@@ -24,7 +24,7 @@ internal sealed class DiscoveryTools
 {
     [McpServerTool(Name = "browse_genres")]
     [Description("Lists the music genres available in the library, alphabetically. Use this to discover what "
-                + "styles can be played before calling play_genre.")]
+                 + "styles can be played before calling play_genre.")]
     public static async Task<string> BrowseGenres(ITrackFacetReader reader, CancellationToken ct)
     {
         // Materialize synchronously inside the reader scope: these are small facet reads and SQLite executes
@@ -44,11 +44,12 @@ internal sealed class DiscoveryTools
 
     [McpServerTool(Name = "play_genre")]
     [Description("Plays a mix of tracks of a given musical style or genre — e.g. \"jazz\", \"classical\", "
-                + "\"rock\". Use this when the user asks for a kind/style of music rather than a specific song "
-                + "or artist. The match is loose (\"jazz\" also catches \"Vocal Jazz\", \"Acid Jazz\") and the "
-                + "selection is shuffled. Call browse_genres first if unsure what genres exist.")]
+                 + "\"rock\". Use this when the user asks for a kind/style of music rather than a specific song "
+                 + "or artist. The match is loose (\"jazz\" also catches \"Vocal Jazz\", \"Acid Jazz\") and the "
+                 + "selection is shuffled. Call browse_genres first if unsure what genres exist.")]
     public static Task<string> PlayGenre(
-        [Description("A musical genre or style, e.g. \"jazz\", \"classical\", \"80s pop\".")] string genre,
+        [Description("A musical genre or style, e.g. \"jazz\", \"classical\", \"80s pop\".")]
+        string genre,
         ITrackFacetReader reader,
         IEnumerable<ITrackSource> trackSources,
         IMemoryMessageBus bus,
@@ -63,31 +64,36 @@ internal sealed class DiscoveryTools
         var term = genre.Trim().ToLowerInvariant();
 
         return PlayFacetSetAsync(
-            collectionName: genre.Trim(),
-            selectKeys: (sources, token) =>
+            genre.Trim(),
+            (sources, token) =>
             {
                 // Substring, case-insensitive: "jazz" catches Jazz / Vocal Jazz / Acid Jazz. Distinct keys
                 // because a track carrying two matching genres would otherwise appear twice.
                 var rows = sources.Genres
                     .Where(g => g.Genre.ToLower().Contains(term))
-                    .Select(g => new { g.SourceId, g.TrackId })
+                    .Select(g => new
+                    {
+                        g.SourceId,
+                        g.TrackId
+                    })
                     .Distinct()
                     .ToList();
 
                 return Task.FromResult((IReadOnlyList<FacetTrackKey>)rows
                     .ConvertAll(r => new FacetTrackKey(r.SourceId, r.TrackId)));
             },
-            emptyMessage: $"No tracks found for the genre \"{genre.Trim()}\". Try browse_genres to see what's available.",
+            $"No tracks found for the genre \"{genre.Trim()}\". Try browse_genres to see what's available.",
             reader, trackSources, bus, settings, ct);
     }
 
     [McpServerTool(Name = "play_artist")]
     [Description("Plays a shuffled mix of tracks by a given artist or band — e.g. \"Pink Floyd\", \"Miles "
-                + "Davis\". Use this when the user asks for an artist's music in general (\"play some Pink "
-                + "Floyd\", \"Pink Floyd songs\") rather than one specific named song. The match is loose, so "
-                + "part of a name works.")]
+                 + "Davis\". Use this when the user asks for an artist's music in general (\"play some Pink "
+                 + "Floyd\", \"Pink Floyd songs\") rather than one specific named song. The match is loose, so "
+                 + "part of a name works.")]
     public static Task<string> PlayArtist(
-        [Description("An artist or band name, e.g. \"Pink Floyd\", \"Miles Davis\".")] string artist,
+        [Description("An artist or band name, e.g. \"Pink Floyd\", \"Miles Davis\".")]
+        string artist,
         ITrackFacetReader reader,
         IEnumerable<ITrackSource> trackSources,
         IMemoryMessageBus bus,
@@ -102,20 +108,24 @@ internal sealed class DiscoveryTools
         var term = artist.Trim().ToLowerInvariant();
 
         return PlayFacetSetAsync(
-            collectionName: artist.Trim(),
-            selectKeys: (sources, token) =>
+            artist.Trim(),
+            (sources, token) =>
             {
                 // ArtistName is a column on the facet row, so artist filtering is the same shape as genre —
                 // substring, case-insensitive ("floyd" catches "Pink Floyd"). Keys are already one-per-track.
                 var rows = sources.Tracks
                     .Where(t => t.ArtistName.ToLower().Contains(term))
-                    .Select(t => new { t.SourceId, t.TrackId })
+                    .Select(t => new
+                    {
+                        t.SourceId,
+                        t.TrackId
+                    })
                     .ToList();
 
                 return Task.FromResult((IReadOnlyList<FacetTrackKey>)rows
                     .ConvertAll(r => new FacetTrackKey(r.SourceId, r.TrackId)));
             },
-            emptyMessage: $"No tracks found by \"{artist.Trim()}\".",
+            $"No tracks found by \"{artist.Trim()}\".",
             reader, trackSources, bus, settings, ct);
     }
 

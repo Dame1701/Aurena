@@ -2,10 +2,10 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Linq;
+using Aurena.UI;
 using ReactiveUI;
 
 namespace Album.Plugin.Tools.MergeAlbum;

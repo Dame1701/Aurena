@@ -2,9 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
 using Aurena.Core;
 using Avalonia;
@@ -18,8 +15,11 @@ namespace Aurena;
 internal static class WindowStatePersistence
 {
     private static readonly string FilePath = Path.Combine(AurenaPaths.DataDirectory, "window-state.json");
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-    private static readonly object Gate = new();
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true
+    };
+    private static readonly Lock Gate = new();
 
     // Restores the saved geometry (if any) before the window is shown, and saves it again when the window
     // closes. includeHeight is false for a window whose height is content-driven (SizeToContent), where a
@@ -66,8 +66,8 @@ internal static class WindowStatePersistence
         var target = screens.Primary ?? screens.All[0];
         var area = target.WorkingArea;
         window.Position = new PixelPoint(
-            area.X + System.Math.Max(0, (area.Width - size.Width) / 2),
-            area.Y + System.Math.Max(0, (area.Height - size.Height) / 2));
+            area.X + Math.Max(0, (area.Width - size.Width) / 2),
+            area.Y + Math.Max(0, (area.Height - size.Height) / 2));
     }
 
     private static void Save(Window window, string key, bool includeHeight)

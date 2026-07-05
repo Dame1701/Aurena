@@ -3,20 +3,31 @@
 //  github.com/ArjunNair/Zero-Emulator, MIT licensed.
 // --------------------------------------------------------------
 
-namespace Cpu;
-
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
+namespace Cpu;
+
 public delegate byte ReadByteCallback(ushort addr);
+
 public delegate ushort ReadWordCallback(ushort addr);
+
 public delegate void WriteByteCallback(ushort addr, byte val);
+
 public delegate void WriteWordCallback(ushort addr, ushort val);
+
 public delegate void ContendCallback(int reg, int times, int count);
+
 public delegate byte InCallback(ushort addr);
+
 public delegate void OutCallback(ushort addr, byte val);
+
 public delegate void InstructionFetchCallback();
+
 public delegate void TapeEdgeDetectionCallback();
+
 public delegate void TapeEdgeDecACallback();
+
 public delegate void TapeEdgeCpACallback();
 
 public struct Z80_Registers
@@ -36,7 +47,7 @@ public struct Z80_Registers
 
     public byte F
     {
-        get { return f; }
+        get => f;
         set
         {
             f = value;
@@ -46,36 +57,33 @@ public struct Z80_Registers
 
     public byte IXH
     {
-        get { return (byte)(IX >> 8); }
-        set { IX = (ushort)((IX & 0x00ff) | (value << 8)); }
+        get => (byte)(IX >> 8);
+        set => IX = (ushort)(IX & 0x00ff | value << 8);
     }
 
     public byte IXL
     {
-        get { return (byte)IX; }
-        set { IX = (ushort)((IX & 0xff00) | value); }
+        get => (byte)IX;
+        set => IX = (ushort)(IX & 0xff00 | value);
     }
 
     public byte IYH
     {
-        get { return (byte)(IY >> 8); }
-        set { IY = (ushort)((IY & 0x00ff) | (value << 8)); }
+        get => (byte)(IY >> 8);
+        set => IY = (ushort)(IY & 0x00ff | value << 8);
     }
 
     public byte IYL
     {
-        get { return (byte)IY; }
-        set { IY = (ushort)((IY & 0xff00) | value); }
+        get => (byte)IY;
+        set => IY = (ushort)(IY & 0xff00 | value);
     }
 
-    public ushort IR
-    {
-        get { return (ushort)((I << 8) | (R & 0x7f) | (R_ & 0x80)); }
-    }
+    public ushort IR => (ushort)(I << 8 | R & 0x7f | R_ & 0x80);
 
     public ushort AF
     {
-        get { return (ushort)((A << 8) | F); }
+        get => (ushort)(A << 8 | F);
         set
         {
             A = (byte)((value & 0xff00) >> 8);
@@ -85,7 +93,7 @@ public struct Z80_Registers
 
     public ushort BC
     {
-        get { return (ushort)((B << 8) | C); }
+        get => (ushort)(B << 8 | C);
         set
         {
             B = (byte)((value & 0xff00) >> 8);
@@ -95,7 +103,7 @@ public struct Z80_Registers
 
     public ushort DE
     {
-        get { return (ushort)((D << 8) | E); }
+        get => (ushort)(D << 8 | E);
         set
         {
             D = (byte)((value & 0xff00) >> 8);
@@ -105,34 +113,17 @@ public struct Z80_Registers
 
     public ushort HL
     {
-        get { return (ushort)((H << 8) | L); }
+        get => (ushort)(H << 8 | L);
         set
         {
             H = (byte)((value & 0xff00) >> 8);
             L = (byte)(value & 0x00ff);
         }
     }
-};
+}
 
 public class Z80
 {
-    //Clock state
-    public int t_states = 0; //opcode t-states
-
-    //Interrupts
-    //ref: http://z80.info/zip/z80-interrupts_rewritten.pdf
-    public byte interrupt_mode; //0 = IM0, 1 = IM1, 2 = IM2
-    public byte interrupt_count = 0; //used for re-triggered interrupts
-
-    public bool iff_1, iff_2; //iff_1 = internal flip flop for interrupts. iff_2 = Temp flip-flop
-    public bool is_halted = false; //true if HALT instruction is being processed  
-
-    private int disp = 0; //used later on to calculate relative jumps and read multiple opcodes 
-    private ushort addr = 0;
-    private byte val = 0; //temp storage
-
-    public bool and_32_Or_64 = false; //tape trap acceleration
-    public Z80_Registers regs;
 
     // -----------------------------------------------------
     // Bit |  7  |  6  |  5  |  4  |  3  |  2  |  1  |  0  |
@@ -150,363 +141,93 @@ public class Z80
 
     private const int BIT_11 = 0x800;
     private const int BIT_13 = 0x2000;
+    private readonly byte[] halfcarry_add = new byte[]
+    {
+        0,
+        BIT_F_HALF,
+        BIT_F_HALF,
+        BIT_F_HALF,
+        0,
+        0,
+        0,
+        BIT_F_HALF
+    };
+    private readonly byte[] halfcarry_sub = new byte[]
+    {
+        0,
+        0,
+        BIT_F_HALF,
+        0,
+        BIT_F_HALF,
+        0,
+        BIT_F_HALF,
+        BIT_F_HALF
+    };
+    private readonly byte[] overflow_add = new byte[]
+    {
+        0,
+        0,
+        0,
+        BIT_F_PARITY,
+        BIT_F_PARITY,
+        0,
+        0,
+        0
+    };
+    private readonly byte[] overflow_sub = new byte[]
+    {
+        0,
+        BIT_F_PARITY,
+        0,
+        0,
+        0,
+        0,
+        BIT_F_PARITY,
+        0
+    };
 
 
     //Tables for parity and flags. Pretty much taken from Fuse.
-    private byte[] parity = new byte[256];
-    private byte[] halfcarry_add = new byte[]
-    {
-        0,
-        BIT_F_HALF,
-        BIT_F_HALF,
-        BIT_F_HALF,
-        0,
-        0,
-        0,
-        BIT_F_HALF
-    };
-    private byte[] halfcarry_sub = new byte[]
-    {
-        0,
-        0,
-        BIT_F_HALF,
-        0,
-        BIT_F_HALF,
-        0,
-        BIT_F_HALF,
-        BIT_F_HALF
-    };
-    private byte[] overflow_add = new byte[]
-    {
-        0,
-        0,
-        0,
-        BIT_F_PARITY,
-        BIT_F_PARITY,
-        0,
-        0,
-        0
-    };
-    private byte[] overflow_sub = new byte[]
-    {
-        0,
-        BIT_F_PARITY,
-        0,
-        0,
-        0,
-        0,
-        BIT_F_PARITY,
-        0
-    };
-    private byte[] sz53 = new byte[256];
-    private byte[] sz53p = new byte[256];
+    private readonly byte[] parity = new byte[256];
+    private readonly byte[] sz53 = new byte[256];
+    private readonly byte[] sz53p = new byte[256];
+    private ushort addr;
+
+    public bool and_32_Or_64; //tape trap acceleration
 
     //Temp placeholders for flag operations.
     private int carry, neg, pv, f3, half, f5, zero, sign;
+    public ContendCallback Contend;
+
+    private int disp; //used later on to calculate relative jumps and read multiple opcodes 
+
+    public bool iff_1, iff_2; //iff_1 = internal flip flop for interrupts. iff_2 = Temp flip-flop
+    public InCallback In;
+    public InstructionFetchCallback InstructionFetchSignal;
+    public byte interrupt_count; //used for re-triggered interrupts
+
+    //Interrupts
+    //ref: http://z80.info/zip/z80-interrupts_rewritten.pdf
+    public byte interrupt_mode; //0 = IM0, 1 = IM1, 2 = IM2
+    public bool is_halted; //true if HALT instruction is being processed  
+    public OutCallback Out;
 
     //Parity/Overflow flag needs to be rest if there is an interrupt, right after
     //LD A, R or LD A, I
     //Reference: https://worldofspectrum.org/forums/discussion/4971/
-    public bool parityBitNeedsReset = false;
-
-    #region 8 bit register access
-
-    /*
-    public int A {
-        get { return a; }
-        set { a = value & 0xff; }
-    }
-
-    public int B {
-        get { return b; }
-        set { b = value & 0xff; }
-    }
-
-    public int C {
-        get { return c; }
-        set { c = value & 0xff; }
-    }
-
-    public int H {
-        get { return h; }
-        set { h = value & 0xff; }
-    }
-
-    public int L {
-        get { return l; }
-        set { l = value & 0xff; }
-    }
-
-    public int D {
-        get { return d; }
-        set { d = value & 0xff; }
-    }
-
-    public int E {
-        get { return e; }
-        set { e = value & 0xff; }
-    }
-
-    public int F {
-        get { return f; }
-        set { f = value & 0xff; }
-    }
-
-    public int I {
-        get { return i; }
-        set { i = value & 0xff; }
-    }
-
-    public int R {
-        //only the lower 7 bits are affected
-        get { return (r_ | (r & 0x7f)); }
-        set { r = value & 0x7f; }
-    }
-
-    public int R_ {
-        set {
-            r_ = value & 0x80;  //store Bit 7
-            R = value;
-        }
-    }
-
-    public int IXH {
-        get { return (ix >> 8) & 0xff; }
-        set { ix = (ix & 0x00ff) | (value << 8);}
-    }
-
-    public int IXL {
-        get { return (ix & 0xff); }
-        set { ix = (ix & 0xff00) | value; }
-    }
-
-    public int IYH {
-        get { return (iy >> 8) & 0xff; }
-        set { iy = (iy & 0x00ff) | (value << 8); }
-    }
-
-    public int IYL {
-        get { return (iy & 0xff); }
-        set { iy = (iy & 0xff00) | value; }
-    }
-
-    #endregion 8 bit register access
-
-    #region 16 bit register access
-
-    public int regs.IR {
-        get { return (I << 8) | R; }
-    }
-
-    public int regs.AF {
-        get { return (a << 8) | f; }
-        set {
-            a = (value & 0xff00) >> 8;
-            f = value & 0x00ff;
-        }
-    }
-
-    public int AF_ {
-        get { return regs.AF_; }
-        set { regs.AF_ = value; }
-    }
-
-    public int HL_ {
-        get { return hl_; }
-        set { hl_ = value; }
-    }
-
-    public int BC_ {
-        get { return regs.BC_;}
-        set { regs.BC_ = value; }
-    }
-
-    public int DE_ {
-        get { return regs.DE_; }
-        set { regs.DE_ = value; }
-    }
-
-    public int regs.BC {
-        get { return (b << 8) | c; }
-        set {
-            a = (value & 0xff00) >> 8;
-            f = value & 0x00ff;
-        }
-    }
-
-    public int regs.DE {
-        get { return (d << 8) | e; }
-        set
-        {
-            d = (value & 0xff00) >> 8;
-            e = value & 0x00ff;
-        }
-    }
-
-    public int regs.HL {
-        get { return (h << 8) | l; }
-        set
-        {
-            h = (value & 0xff00) >> 8;
-            l = value & 0x00ff;
-        }
-    }
-
-    public int regs.IX {
-        get { return ix; }
-        set { ix = value & 0xffff; }
-    }
-
-    public int regs.IY {
-        get { return iy; }
-        set { iy = value & 0xffff; }
-    }
-
-    public int regs.SP {
-        get { return sp; }
-        set { sp = value & 0xffff; }
-    }
-
-    public int regs.PC {
-        get { return pc; }
-        set { pc = value & 0xffff; }
-    }
-    */
-
-    #endregion 16 bit register access
-
-    #region Flag manipulation
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetCarry(bool val)
-    {
-        if (val)
-        {
-            regs.F |= BIT_F_CARRY;
-        }
-        else
-        {
-            regs.F &= (~BIT_F_CARRY) & 0xff;
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetNeg(bool val)
-    {
-        if (val)
-        {
-            regs.F |= BIT_F_NEG;
-        }
-        else
-        {
-            regs.F &= (~BIT_F_NEG) & 0xff;
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetParity(byte val)
-    {
-        if (val > 0)
-        {
-            regs.F |= BIT_F_PARITY;
-        }
-        else
-        {
-            regs.F &= (~BIT_F_PARITY) & 0xff;
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetParity(bool val)
-    {
-        if (val)
-        {
-            regs.F |= BIT_F_PARITY;
-        }
-        else
-        {
-            regs.F &= (~BIT_F_PARITY) & 0xff;
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetHalf(bool val)
-    {
-        if (val)
-        {
-            regs.F |= BIT_F_HALF;
-        }
-        else
-        {
-            regs.F &= (~BIT_F_HALF) & 0xff;
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetZero(bool val)
-    {
-        if (val)
-        {
-            regs.F |= BIT_F_ZERO;
-        }
-        else
-        {
-            regs.F &= (~BIT_F_ZERO) & 0xff;
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetSign(bool val)
-    {
-        if (val)
-        {
-            regs.F |= BIT_F_SIGN;
-        }
-        else
-        {
-            regs.F &= (~BIT_F_SIGN) & 0xff;
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetF3(bool val)
-    {
-        if (val)
-        {
-            regs.F |= BIT_F_3;
-        }
-        else
-        {
-            regs.F &= (~BIT_F_3) & 0xff;
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetF5(bool val)
-    {
-        if (val)
-        {
-            regs.F |= BIT_F_5;
-        }
-        else
-        {
-            regs.F &= (~BIT_F_5) & 0xff;
-        }
-    }
-
-    #endregion Flag manipulation
+    public bool parityBitNeedsReset;
 
     public ReadByteCallback PeekByte;
     public ReadWordCallback PeekWord;
     public WriteByteCallback PokeByte;
     public WriteWordCallback PokeWord;
-    public ContendCallback Contend;
-    public InCallback In;
-    public OutCallback Out;
-    public InstructionFetchCallback InstructionFetchSignal;
-    public TapeEdgeDetectionCallback TapeEdgeDetection;
-    public TapeEdgeDecACallback TapeEdgeDecA;
+    public Z80_Registers regs;
+    //Clock state
+    public int t_states; //opcode t-states
     public TapeEdgeCpACallback TapeEdgeCpA;
+    public TapeEdgeDecACallback TapeEdgeDecA;
+    public TapeEdgeDetectionCallback TapeEdgeDetection;
+    private byte val; //temp storage
     public Z80()
     {
         //Build Parity Table
@@ -544,8 +265,8 @@ public class Z80
             sz53p[i] = (byte)(sz53[i] | parity[i]);
         }
 
-        sz53[0] |= (byte)BIT_F_ZERO;
-        sz53p[0] |= (byte)BIT_F_ZERO;
+        sz53[0] |= BIT_F_ZERO;
+        sz53p[0] |= BIT_F_ZERO;
 
         //All registers are set to 0xffff during a cold boot
         //http://worldofspectrum.org/forums/showthread.php?t=34574&page=3
@@ -669,7 +390,7 @@ public class Z80
 
     public void ex_af_af()
     {
-        ushort temp = regs.AF_;
+        var temp = regs.AF_;
         regs.AF_ = regs.AF;
         regs.AF = temp;
     }
@@ -679,7 +400,7 @@ public class Z80
     {
         regs.R++;
         InstructionFetchSignal(); //Raise the instruction fetch signal for debugging, rzx etc...
-        byte b = PeekByte(regs.PC);
+        var b = PeekByte(regs.PC);
 
         if (!is_halted)
             regs.PC = (ushort)(regs.PC + 1);
@@ -704,7 +425,7 @@ public class Z80
         //In reality the I is paired with whatever's on the databus to produce
         //the 16 bit pointer, but 0xff works just fine because that's the speccy's
         //default state when no peripherals are attached (see ref above).
-        ushort ptr = (ushort)((regs.I << 8) | 0xff);
+        var ptr = (ushort)(regs.I << 8 | 0xff);
         PushStack(regs.PC);
         regs.PC = PeekWord(ptr);
         t_states += 7;
@@ -736,7 +457,7 @@ public class Z80
         return reg;*/
 
         reg++;
-        regs.F = (byte)((regs.F & BIT_F_CARRY) | ((reg == 0x80) ? BIT_F_PARITY : 0) |
+        regs.F = (byte)(regs.F & BIT_F_CARRY | (reg == 0x80 ? BIT_F_PARITY : 0) |
                         ((reg & 0x0f) > 0 ? 0 : BIT_F_HALF));
         //reg &= 0xff;
         regs.F |= sz53[reg];
@@ -757,9 +478,9 @@ public class Z80
         SetSign((reg & BIT_F_SIGN) != 0);
 
         return reg;*/
-        regs.F = (byte)((regs.F & BIT_F_CARRY) | ((reg & 0x0f) > 0 ? 0 : BIT_F_HALF) | BIT_F_NEG);
+        regs.F = (byte)(regs.F & BIT_F_CARRY | ((reg & 0x0f) > 0 ? 0 : BIT_F_HALF) | BIT_F_NEG);
         reg--;
-        regs.F |= (byte)(((reg) == 0x7f ? BIT_F_PARITY : 0));
+        regs.F |= (byte)(reg == 0x7f ? BIT_F_PARITY : 0);
         //reg &= 0xff;
         regs.F |= sz53[reg];
         return reg;
@@ -778,11 +499,11 @@ public class Z80
         SetF3(((rr1 >> 8) & BIT_F_3) != 0);
         SetF5(((rr1 >> 8) & BIT_F_5) != 0);
         return (rr1 & 0xffff);*/
-        int add16temp = (rr1) + (rr2);
-        byte lookup = (byte)((((rr1) & 0x0800) >> 11) | (((rr2) & 0x0800) >> 10) | ((add16temp & 0x0800) >> 9));
+        var add16temp = rr1 + rr2;
+        var lookup = (byte)((rr1 & 0x0800) >> 11 | (rr2 & 0x0800) >> 10 | (add16temp & 0x0800) >> 9);
         rr1 = (ushort)add16temp;
-        regs.F = (byte)((regs.F & (BIT_F_PARITY | BIT_F_ZERO | BIT_F_SIGN)) | ((add16temp & 0x10000) > 0 ? BIT_F_CARRY : 0) |
-                        ((add16temp >> 8) & (BIT_F_3 | BIT_F_5)) | halfcarry_add[lookup]);
+        regs.F = (byte)(regs.F & (BIT_F_PARITY | BIT_F_ZERO | BIT_F_SIGN) | ((add16temp & 0x10000) > 0 ? BIT_F_CARRY : 0) |
+                        add16temp >> 8 & (BIT_F_3 | BIT_F_5) | halfcarry_add[lookup]);
         return rr1;
     }
 
@@ -803,8 +524,8 @@ public class Z80
         SetF5((ans & BIT_F_5) != 0);
         A = ans;
          * */
-        int addtemp = regs.A + reg;
-        byte lookup = (byte)(((regs.A & 0x88) >> 3) | (((reg) & 0x88) >> 2) | ((addtemp & 0x88) >> 1));
+        var addtemp = regs.A + reg;
+        var lookup = (byte)((regs.A & 0x88) >> 3 | (reg & 0x88) >> 2 | (addtemp & 0x88) >> 1);
         regs.A = (byte)(addtemp & 0xff);
         regs.F = (byte)(((addtemp & 0x100) > 0 ? BIT_F_CARRY : 0) | halfcarry_add[lookup & 0x07] |
                         overflow_add[lookup >> 4] | sz53[regs.A]);
@@ -827,8 +548,8 @@ public class Z80
         SetF3((ans & BIT_F_3) != 0);
         SetF5((ans & BIT_F_5) != 0);
         A = ans;*/
-        int adctemp = regs.A + (reg) + (regs.F & BIT_F_CARRY);
-        byte lookup = (byte)(((regs.A & 0x88) >> 3) | (((reg) & 0x88) >> 2) | ((adctemp & 0x88) >> 1));
+        var adctemp = regs.A + reg + (regs.F & BIT_F_CARRY);
+        var lookup = (byte)((regs.A & 0x88) >> 3 | (reg & 0x88) >> 2 | (adctemp & 0x88) >> 1);
         regs.A = (byte)(adctemp & 0xff);
         regs.F = (byte)(((adctemp & 0x100) > 0 ? BIT_F_CARRY : 0) | halfcarry_add[lookup & 0x07] |
                         overflow_add[lookup >> 4] | sz53[regs.A]);
@@ -850,11 +571,11 @@ public class Z80
         SetF3(((ans >> 8) & BIT_F_3) != 0);
         SetF5(((ans >> 8) & BIT_F_5) != 0);
         regs.HL = ans;*/
-        int add16temp = regs.HL + (reg) + (regs.F & BIT_F_CARRY);
-        byte lookup = (byte)(((regs.HL & 0x8800) >> 11) | (((reg) & 0x8800) >> 10) | ((add16temp & 0x8800) >> 9));
-        regs.HL = (ushort)(add16temp);
+        var add16temp = regs.HL + reg + (regs.F & BIT_F_CARRY);
+        var lookup = (byte)((regs.HL & 0x8800) >> 11 | (reg & 0x8800) >> 10 | (add16temp & 0x8800) >> 9);
+        regs.HL = (ushort)add16temp;
         regs.F = (byte)(((add16temp & 0x10000) > 0 ? BIT_F_CARRY : 0) | overflow_add[lookup >> 4] |
-                        (regs.H & (BIT_F_3 | BIT_F_5 | BIT_F_SIGN)) |
+                        regs.H & (BIT_F_3 | BIT_F_5 | BIT_F_SIGN) |
                         halfcarry_add[lookup & 0x07] | (regs.HL > 0 ? 0 : BIT_F_ZERO));
     }
 
@@ -875,8 +596,8 @@ public class Z80
         SetNeg(true);
 
         A = ans;*/
-        int subtemp = regs.A - (reg);
-        byte lookup = (byte)(((regs.A & 0x88) >> 3) | ((reg & 0x88) >> 2) | ((subtemp & 0x88) >> 1));
+        var subtemp = regs.A - reg;
+        var lookup = (byte)((regs.A & 0x88) >> 3 | (reg & 0x88) >> 2 | (subtemp & 0x88) >> 1);
         regs.A = (byte)subtemp;
         regs.F = (byte)(((subtemp & 0x100) > 0 ? BIT_F_CARRY : 0) | BIT_F_NEG | halfcarry_sub[lookup & 0x07] |
                         overflow_sub[lookup >> 4] | sz53[regs.A]);
@@ -897,8 +618,8 @@ public class Z80
          SetF3((ans & BIT_F_3) != 0);
          SetF5((ans & BIT_F_5) != 0);
          A = ans;*/
-        int sbctemp = regs.A - (reg) - (regs.F & BIT_F_CARRY);
-        byte lookup = (byte)(((regs.A & 0x88) >> 3) | (((reg) & 0x88) >> 2) | ((sbctemp & 0x88) >> 1));
+        var sbctemp = regs.A - reg - (regs.F & BIT_F_CARRY);
+        var lookup = (byte)((regs.A & 0x88) >> 3 | (reg & 0x88) >> 2 | (sbctemp & 0x88) >> 1);
         regs.A = (byte)sbctemp;
         regs.F = (byte)(((sbctemp & 0x100) > 0 ? BIT_F_CARRY : 0) | BIT_F_NEG | halfcarry_sub[lookup & 0x07] |
                         overflow_sub[lookup >> 4] | sz53[regs.A]);
@@ -923,11 +644,11 @@ public class Z80
         SetF5(((ans >> 8) & BIT_F_5) != 0);
 
         regs.HL = ans;*/
-        int sub16temp = regs.HL - (reg) - (regs.F & BIT_F_CARRY);
-        byte lookup = (byte)(((regs.HL & 0x8800) >> 11) | (((reg) & 0x8800) >> 10) | ((sub16temp & 0x8800) >> 9));
+        var sub16temp = regs.HL - reg - (regs.F & BIT_F_CARRY);
+        var lookup = (byte)((regs.HL & 0x8800) >> 11 | (reg & 0x8800) >> 10 | (sub16temp & 0x8800) >> 9);
         regs.HL = (ushort)sub16temp;
         regs.F = (byte)(((sub16temp & 0x10000) > 0 ? BIT_F_CARRY : 0) | BIT_F_NEG | overflow_sub[lookup >> 4] |
-                        (regs.H & (BIT_F_3 | BIT_F_5 | BIT_F_SIGN)) | halfcarry_sub[lookup & 0x07] | (regs.HL > 0 ? 0 : BIT_F_ZERO));
+                        regs.H & (BIT_F_3 | BIT_F_5 | BIT_F_SIGN) | halfcarry_sub[lookup & 0x07] | (regs.HL > 0 ? 0 : BIT_F_ZERO));
     }
 
     //Comparison with accumulator
@@ -945,10 +666,10 @@ public class Z80
         SetSign((ans & BIT_F_SIGN) != 0);
         SetZero(ans == 0);
         SetCarry((result & 0x100) != 0);*/
-        int cptemp = regs.A - reg;
-        byte lookup = (byte)(((regs.A & 0x88) >> 3) | (((reg) & 0x88) >> 2) | ((cptemp & 0x88) >> 1));
-        regs.F = (byte)(((cptemp & 0x100) > 0 ? BIT_F_CARRY : (cptemp > 0 ? 0 : BIT_F_ZERO)) | BIT_F_NEG |
-                        halfcarry_sub[lookup & 0x07] | overflow_sub[lookup >> 4] | (reg & (BIT_F_3 | BIT_F_5)) | (cptemp & BIT_F_SIGN));
+        var cptemp = regs.A - reg;
+        var lookup = (byte)((regs.A & 0x88) >> 3 | (reg & 0x88) >> 2 | (cptemp & 0x88) >> 1);
+        regs.F = (byte)(((cptemp & 0x100) > 0 ? BIT_F_CARRY : cptemp > 0 ? 0 : BIT_F_ZERO) | BIT_F_NEG |
+                        halfcarry_sub[lookup & 0x07] | overflow_sub[lookup >> 4] | reg & (BIT_F_3 | BIT_F_5) | cptemp & BIT_F_SIGN);
     }
 
     //AND with accumulator
@@ -971,7 +692,7 @@ public class Z80
         regs.F = (byte)(BIT_F_HALF | sz53p[regs.A]);
 
         //For ROM TRAP
-        if (((reg & (~96)) == 0) && (reg != 96))
+        if ((reg & ~96) == 0 && reg != 96)
             and_32_Or_64 = true;
     }
 
@@ -1036,8 +757,8 @@ public class Z80
         SetF3((reg & BIT_F_3) != 0);
         SetF5((reg & BIT_F_5) != 0);
         return reg;*/
-        reg = (byte)((reg << 1) | (reg >> 7));
-        regs.F = (byte)((reg & BIT_F_CARRY) | sz53p[reg]);
+        reg = (byte)(reg << 1 | reg >> 7);
+        regs.F = (byte)(reg & BIT_F_CARRY | sz53p[reg]);
         return reg;
     }
 
@@ -1064,7 +785,7 @@ public class Z80
 
         return reg;*/
         regs.F = (byte)(reg & BIT_F_CARRY);
-        reg = (byte)((reg >> 1) | (reg << 7));
+        reg = (byte)(reg >> 1 | reg << 7);
         regs.F |= sz53p[reg];
         return reg;
     }
@@ -1092,9 +813,9 @@ public class Z80
         SetF3((reg & BIT_F_3) != 0);
         SetF5((reg & BIT_F_5) != 0);
         return reg;*/
-        byte rltemp = reg;
-        reg = (byte)((reg << 1) | (regs.F & BIT_F_CARRY));
-        regs.F = (byte)((rltemp >> 7) | sz53p[reg]);
+        var rltemp = reg;
+        reg = (byte)(reg << 1 | regs.F & BIT_F_CARRY);
+        regs.F = (byte)(rltemp >> 7 | sz53p[reg]);
         return reg;
     }
 
@@ -1120,9 +841,9 @@ public class Z80
         SetF3((reg & BIT_F_3) != 0);
         SetF5((reg & BIT_F_5) != 0);
         return reg;*/
-        byte rrtemp = reg;
-        reg = (byte)((reg >> 1) | (regs.F << 7));
-        regs.F = (byte)((rrtemp & BIT_F_CARRY) | sz53p[reg]);
+        var rrtemp = reg;
+        reg = (byte)(reg >> 1 | regs.F << 7);
+        regs.F = (byte)(rrtemp & BIT_F_CARRY | sz53p[reg]);
         return reg;
     }
 
@@ -1168,7 +889,7 @@ public class Z80
         SetF5((reg & BIT_F_5) != 0);
         return reg;*/
         regs.F = (byte)(reg & BIT_F_CARRY);
-        reg = (byte)((reg & 0x80) | (reg >> 1));
+        reg = (byte)(reg & 0x80 | reg >> 1);
         regs.F |= sz53p[reg];
         return reg;
     }
@@ -1192,7 +913,7 @@ public class Z80
         SetF5((reg & BIT_F_5) != 0);
         return reg;*/
         regs.F = (byte)(reg >> 7);
-        reg = (byte)((reg << 1) | 0x01);
+        reg = (byte)(reg << 1 | 0x01);
         regs.F |= sz53p[reg];
         return reg;
     }
@@ -1232,16 +953,16 @@ public class Z80
         SetSign((b == 7) ? bitset : false);
         SetF3((reg & BIT_F_3) != 0);
         SetF5((reg & BIT_F_5) != 0);*/
-        regs.F = (byte)((regs.F & BIT_F_CARRY) | BIT_F_HALF | (val & (BIT_F_3 | BIT_F_5)));
-        if (!((val & (0x01 << (b))) > 0)) regs.F |= BIT_F_PARITY | BIT_F_ZERO;
-        if ((b == 7) && ((val & 0x80) > 0)) regs.F |= BIT_F_SIGN;
+        regs.F = (byte)(regs.F & BIT_F_CARRY | BIT_F_HALF | val & (BIT_F_3 | BIT_F_5));
+        if (!((val & 0x01 << b) > 0)) regs.F |= BIT_F_PARITY | BIT_F_ZERO;
+        if (b == 7 && (val & 0x80) > 0) regs.F |= BIT_F_SIGN;
     }
 
     public void Bit_MemPtr(int b, byte val)
     {
-        regs.F = (byte)((regs.F & BIT_F_CARRY) | BIT_F_HALF | ((regs.MemPtr >> 8) & (BIT_F_3 | BIT_F_5)));
-        if (!((val & (0x01 << (b))) > 0)) regs.F |= BIT_F_PARITY | BIT_F_ZERO;
-        if ((b == 7) && ((val & 0x80) > 0)) regs.F |= BIT_F_SIGN;
+        regs.F = (byte)(regs.F & BIT_F_CARRY | BIT_F_HALF | regs.MemPtr >> 8 & (BIT_F_3 | BIT_F_5));
+        if (!((val & 0x01 << b) > 0)) regs.F |= BIT_F_PARITY | BIT_F_ZERO;
+        if (b == 7 && (val & 0x80) > 0) regs.F |= BIT_F_SIGN;
     }
 
     //Reset bit operation (RES b, r)
@@ -1254,23 +975,23 @@ public class Z80
     //Set bit operation (SET b, r)
     public byte Set_R(int b, byte reg)
     {
-        reg = (byte)(reg | (1 << b));
+        reg = (byte)(reg | 1 << b);
         return reg;
     }
 
     //Decimal Adjust Accumulator (DAA)
     public void DAA()
     {
-        byte ans = regs.A;
+        var ans = regs.A;
         byte incr = 0;
-        bool carry = (regs.F & BIT_F_CARRY) != 0;
+        var carry = (regs.F & BIT_F_CARRY) != 0;
 
-        if (((regs.F & BIT_F_HALF) != 0) || ((ans & 0x0f) > 0x09))
+        if ((regs.F & BIT_F_HALF) != 0 || (ans & 0x0f) > 0x09)
         {
             incr |= 0x06;
         }
 
-        if (carry || (ans > 0x9f) || ((ans > 0x8f) && ((ans & 0x0f) > 0x09)))
+        if (carry || ans > 0x9f || ans > 0x8f && (ans & 0x0f) > 0x09)
         {
             incr |= 0x60;
         }
@@ -1299,9 +1020,9 @@ public class Z80
     //Superseded by the table method.
     public bool GetParity(byte val)
     {
-        bool parity = false;
-        int runningCounter = 0;
-        for (int count = 0; count < 8; count++)
+        var parity = false;
+        var runningCounter = 0;
+        for (var count = 0; count < 8; count++)
         {
             if ((val & 0x80) != 0)
                 runningCounter++;
@@ -1316,13 +1037,13 @@ public class Z80
 
     public int GetDisplacement(byte val)
     {
-        int res = ((128 ^ val) - 128);
+        var res = (128 ^ val) - 128;
         return res;
     }
 
     public byte In_BC()
     {
-        byte result = In(regs.BC);
+        var result = In(regs.BC);
         /*
         SetNeg(false);
         SetParity(parity[result]);
@@ -1333,7 +1054,7 @@ public class Z80
         SetF5((result & F_5) != 0);
 
         return result;*/
-        regs.F = (byte)((regs.F & BIT_F_CARRY) | sz53p[result]);
+        regs.F = (byte)(regs.F & BIT_F_CARRY | sz53p[result]);
         return result;
     }
 
@@ -1349,7 +1070,7 @@ public class Z80
 
     public ushort PopStack()
     {
-        ushort val = (ushort)((PeekByte(regs.SP)) | (PeekByte((ushort)(regs.SP + 1)) << 8));
+        var val = (ushort)(PeekByte(regs.SP) | PeekByte((ushort)(regs.SP + 1)) << 8);
         regs.SP += 2;
         //if (PopStackEvent != null)
         //    OnPopStackEvent(val);
@@ -1358,7 +1079,7 @@ public class Z80
 
     public void Step()
     {
-        int opcode = FetchInstruction();
+        var opcode = FetchInstruction();
         regs.modified_F = false;
         Execute(opcode);
         regs.Q = (byte)((regs.modified_F ? 0 : regs.F) & (BIT_F_3 | BIT_F_5));
@@ -1405,7 +1126,7 @@ public class Z80
 
             case 0x2A: //LD regs.HL, (nn)
             {
-                ushort w = PeekWord(regs.PC);
+                var w = PeekWord(regs.PC);
                 regs.HL = PeekWord(w);
                 // Log(String.Format("LD regs.HL, ({0,-6:X})", disp));
                 regs.PC += 2;
@@ -1615,13 +1336,13 @@ public class Z80
             case 0x02: //LD (regs.BC), A
                 // Log("LD (regs.BC), A");
                 PokeByte(regs.BC, regs.A);
-                regs.MemPtr = (ushort)(((regs.BC + 1) & 0xff) | (regs.A << 8));
+                regs.MemPtr = (ushort)(regs.BC + 1 & 0xff | regs.A << 8);
                 break;
 
             case 0x12: //LD (regs.DE), A
                 // Log("LD (regs.DE), A");
                 PokeByte(regs.DE, regs.A);
-                regs.MemPtr = (ushort)(((regs.DE + 1) & 0xff) | (regs.A << 8));
+                regs.MemPtr = (ushort)(regs.DE + 1 & 0xff | regs.A << 8);
                 break;
 
             case 0x22: //LD (nn), regs.HL
@@ -1638,7 +1359,7 @@ public class Z80
                 // Log(String.Format("LD ({0,-6:X}), A", addr));
 
                 PokeByte(addr, regs.A);
-                regs.MemPtr = (ushort)(((addr + 1) & 0xff) | (regs.A << 8));
+                regs.MemPtr = (ushort)(addr + 1 & 0xff | regs.A << 8);
                 regs.PC += 2;
                 break;
 
@@ -2047,11 +1768,11 @@ public class Z80
             /** Accumulator Rotates **/
             case 0x07: //RLCA
                 // Log("RLCA");
-                bool ac = (regs.A & BIT_F_SIGN) != 0; //save the msb bit
+                var ac = (regs.A & BIT_F_SIGN) != 0; //save the msb bit
 
                 if (ac)
                 {
-                    regs.A = (byte)((regs.A << 1) | BIT_F_CARRY);
+                    regs.A = (byte)(regs.A << 1 | BIT_F_CARRY);
                 }
                 else
                 {
@@ -2071,7 +1792,7 @@ public class Z80
 
                 if (ac)
                 {
-                    regs.A = (byte)((regs.A >> 1) | BIT_F_SIGN);
+                    regs.A = (byte)(regs.A >> 1 | BIT_F_SIGN);
                 }
                 else
                 {
@@ -2087,13 +1808,13 @@ public class Z80
 
             case 0x17: //RLA
                 // Log("RLA");
-                ac = ((regs.A & BIT_F_SIGN) != 0);
+                ac = (regs.A & BIT_F_SIGN) != 0;
 
-                int msb = regs.F & BIT_F_CARRY;
+                var msb = regs.F & BIT_F_CARRY;
 
                 if (msb != 0)
                 {
-                    regs.A = (byte)((regs.A << 1) | BIT_F_CARRY);
+                    regs.A = (byte)(regs.A << 1 | BIT_F_CARRY);
                 }
                 else
                 {
@@ -2109,11 +1830,11 @@ public class Z80
             case 0x1F: //RRA
                 // Log("RRA");
                 ac = (regs.A & BIT_F_CARRY) != 0; //save the lsb bit
-                int lsb = regs.F & BIT_F_CARRY;
+                var lsb = regs.F & BIT_F_CARRY;
 
                 if (lsb != 0)
                 {
-                    regs.A = (byte)((regs.A >> 1) | BIT_F_SIGN);
+                    regs.A = (byte)(regs.A >> 1 | BIT_F_SIGN);
                 }
                 else
                 {
@@ -2156,7 +1877,7 @@ public class Z80
 
             case 0xEB: //EX regs.DE, regs.HL
                 // Log("EX regs.DE, regs.HL");
-                ushort temp = regs.DE;
+                var temp = regs.DE;
                 regs.DE = regs.HL;
                 regs.HL = temp;
                 break;
@@ -2256,7 +1977,7 @@ public class Z80
 
             case 0xC6: //ADD A, n
             {
-                byte b = PeekByte(regs.PC);
+                var b = PeekByte(regs.PC);
                 // Log(String.Format("ADD A, {0,-6:X}", disp));
                 Add_R(b);
                 regs.PC++;
@@ -2310,7 +2031,7 @@ public class Z80
 
             case 0xCE: //ADC A, n
             {
-                byte b = PeekByte(regs.PC);
+                var b = PeekByte(regs.PC);
                 // Log(String.Format("ADC A, {0,-6:X}", disp));
                 Adc_R(b);
                 regs.PC += 1;
@@ -2363,7 +2084,7 @@ public class Z80
 
             case 0xD6: //SUB n
             {
-                byte b = PeekByte(regs.PC);
+                var b = PeekByte(regs.PC);
                 // Log(String.Format("SUB {0,-6:X}", disp));
                 Sub_R(b);
                 regs.PC += 1;
@@ -2416,7 +2137,7 @@ public class Z80
 
             case 0xDE: //SBC A, n
             {
-                byte b = PeekByte(regs.PC);
+                var b = PeekByte(regs.PC);
                 // Log(String.Format("SBC A, {0,-6:X}", disp));
                 Sbc_R(b);
                 regs.PC += 1;
@@ -2687,7 +2408,7 @@ public class Z80
 
             case 0xFE: //CP n
             {
-                byte b = PeekByte(regs.PC);
+                var b = PeekByte(regs.PC);
                 // Log(String.Format(String.Format("CP {0,-6:X}", disp)));
                 Cp_R(b);
                 regs.PC += 1;
@@ -2708,8 +2429,8 @@ public class Z80
                 //regs.F = (byte)((regs.F & (BIT_F_PARITY | BIT_F_ZERO | BIT_F_SIGN)) 
                 //            | (regs.A & (BIT_F_3 | BIT_F_5)) | BIT_F_CARRY);
 
-                regs.F = (byte)((regs.F & (BIT_F_PARITY | BIT_F_ZERO | BIT_F_SIGN))
-                                | ((regs.Q | (regs.A & (BIT_F_3 | BIT_F_5))) | BIT_F_CARRY));
+                regs.F = (byte)(regs.F & (BIT_F_PARITY | BIT_F_ZERO | BIT_F_SIGN)
+                                | regs.Q | regs.A & (BIT_F_3 | BIT_F_5) | BIT_F_CARRY);
             }
                 break;
 
@@ -2722,9 +2443,9 @@ public class Z80
                 //            | ((regs.F & BIT_F_CARRY) != 0 ? BIT_F_HALF : BIT_F_CARRY) 
                 //            | (regs.A & (BIT_F_3 | BIT_F_5)));
 
-                regs.F = (byte)((regs.F & (BIT_F_PARITY | BIT_F_ZERO | BIT_F_SIGN))
+                regs.F = (byte)(regs.F & (BIT_F_PARITY | BIT_F_ZERO | BIT_F_SIGN)
                                 | ((regs.F & BIT_F_CARRY) != 0 ? BIT_F_HALF : BIT_F_CARRY)
-                                | (regs.Q | (regs.A & (BIT_F_3 | BIT_F_5))));
+                                | regs.Q | regs.A & (BIT_F_3 | BIT_F_5));
             }
                 break;
 
@@ -2774,7 +2495,7 @@ public class Z80
 
             case 0xE6: //AND n
             {
-                byte b = PeekByte(regs.PC);
+                var b = PeekByte(regs.PC);
                 // Log(String.Format("AND {0,-6:X}", disp));
                 And_R(b);
 
@@ -2828,7 +2549,7 @@ public class Z80
 
             case 0xEE: //XOR n
             {
-                byte b = PeekByte(regs.PC);
+                var b = PeekByte(regs.PC);
                 // Log(String.Format("XOR {0,-6:X}", disp));
                 Xor_R(b);
                 regs.PC++;
@@ -2881,7 +2602,7 @@ public class Z80
 
             case 0xF6: //OR n
             {
-                byte b = PeekByte(regs.PC);
+                var b = PeekByte(regs.PC);
                 // Log(String.Format("OR {0,-6:X}", disp));
                 Or_R(b);
                 regs.PC++;
@@ -3244,10 +2965,10 @@ public class Z80
             case 0xDB: //IN A, (n)
 
                 disp = PeekByte(regs.PC);
-                ushort port = (ushort)((regs.A << 8) | disp);
+                var port = (ushort)(regs.A << 8 | disp);
 
                 //Tape Trap
-                if (((disp & 0x1) == 0) && and_32_Or_64)
+                if ((disp & 0x1) == 0 && and_32_Or_64)
                     TapeEdgeDetection?.Invoke();
 
                 // Log(String.Format("IN A, ({0:X})", disp));
@@ -3266,8 +2987,8 @@ public class Z80
             case 0xD3: //OUT (n), A
                 disp = PeekByte(regs.PC);
                 // Log(String.Format("OUT ({0:X}), A", disp));
-                Out((ushort)(disp | (regs.A << 8)), regs.A);
-                regs.MemPtr = (ushort)(((disp + 1) & 0xff) | (regs.A << 8));
+                Out((ushort)(disp | regs.A << 8), regs.A);
+                regs.MemPtr = (ushort)(disp + 1 & 0xff | regs.A << 8);
                 regs.PC++;
                 break;
 
@@ -3370,7 +3091,7 @@ public class Z80
                     case 0x06: //RLC (regs.HL)
                         // Log("RLC (regs.HL)");
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Rlc_R(b));
                         break;
@@ -3414,7 +3135,7 @@ public class Z80
                     case 0x0E: //RRC (regs.HL)
                         // Log("RRC (regs.HL)");
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Rrc_R(b));
                         break;
@@ -3458,7 +3179,7 @@ public class Z80
                     case 0x16: //RL (regs.HL)
                         // Log("RL (regs.HL)");
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Rl_R(b));
                         break;
@@ -3502,7 +3223,7 @@ public class Z80
                     case 0x1E: //RR (regs.HL)
                         // Log("RR (regs.HL)");
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Rr_R(b));
                         break;
@@ -3550,7 +3271,7 @@ public class Z80
                     case 0x26: //SLA (regs.HL)
                         // Log("SLA (regs.HL)");
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Sla_R(b));
                         break;
@@ -3594,7 +3315,7 @@ public class Z80
                     case 0x2E: //SRA (regs.HL)
                         // Log("SRA (regs.HL)");
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Sra_R(b));
                         break;
@@ -3638,7 +3359,7 @@ public class Z80
                     case 0x36: //SLL (regs.HL)
                         // Log("SLL (regs.HL)");
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Sll_R(b));
                         break;
@@ -3688,7 +3409,7 @@ public class Z80
                     case 0x3E: //SRL (regs.HL)
                         // Log("SRL (regs.HL)");
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Srl_R(b));
                         break;
@@ -4073,7 +3794,7 @@ public class Z80
 
                     case 0x86: //RES 0, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Res_R(0, b));
                         break;
@@ -4117,7 +3838,7 @@ public class Z80
 
                     case 0x8E: //RES 1, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Res_R(1, b));
                         break;
@@ -4160,7 +3881,7 @@ public class Z80
 
                     case 0x96: //RES 2, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Res_R(2, b));
                         break;
@@ -4203,7 +3924,7 @@ public class Z80
 
                     case 0x9E: //RES 3, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Res_R(3, b));
                         break;
@@ -4246,7 +3967,7 @@ public class Z80
 
                     case 0xA6: //RES 4, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Res_R(4, b));
                         break;
@@ -4290,7 +4011,7 @@ public class Z80
 
                     case 0xAE: //RES 5, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Res_R(5, b));
                         break;
@@ -4334,7 +4055,7 @@ public class Z80
 
                     case 0xB6: //RES 6, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Res_R(6, b));
                         break;
@@ -4377,7 +4098,7 @@ public class Z80
 
                     case 0xBE: //RES 7, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Res_R(7, b));
                         break;
@@ -4423,7 +4144,7 @@ public class Z80
 
                     case 0xC6: //SET 0, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Set_R(0, b));
                         break;
@@ -4466,7 +4187,7 @@ public class Z80
 
                     case 0xCE: //SET 1, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Set_R(1, b));
                         break;
@@ -4508,7 +4229,7 @@ public class Z80
 
                     case 0xD6: //SET 2, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Set_R(2, b));
                         break;
@@ -4551,7 +4272,7 @@ public class Z80
 
                     case 0xDE: //SET 3, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Set_R(3, b));
                         break;
@@ -4594,7 +4315,7 @@ public class Z80
 
                     case 0xE6: //SET 4, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Set_R(4, b));
                         break;
@@ -4637,7 +4358,7 @@ public class Z80
 
                     case 0xEE: //SET 5, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Set_R(5, b));
                         break;
@@ -4679,7 +4400,7 @@ public class Z80
 
                     case 0xF6: //SET 6, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Set_R(6, b));
                         break;
@@ -4722,7 +4443,7 @@ public class Z80
 
                     case 0xFE: //SET 7, (regs.HL)
                     {
-                        byte b = PeekByte(regs.HL);
+                        var b = PeekByte(regs.HL);
                         Contend(regs.HL, 1, 1);
                         PokeByte(regs.HL, Set_R(7, b));
                         break;
@@ -4793,8 +4514,8 @@ public class Z80
 
                     case 0x86: //Add A, (regs.IX+d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         Add_R(PeekByte(offset));
@@ -4815,8 +4536,8 @@ public class Z80
 
                     case 0x8E: //ADC A, (regs.IX+d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
                         // Log(string.Format("ADC A, (regs.IX + {0:X})", disp));
                         //if (model == MachineModel._plus3)
                         //    totalTStates += 5;
@@ -4844,8 +4565,8 @@ public class Z80
 
                     case 0x96: //SUB (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
                         // Log(string.Format("SUB (regs.IX + {0:X})", disp));
                         //if (model == MachineModel._plus3)
                         //    totalTStates += 5;
@@ -4869,8 +4590,8 @@ public class Z80
 
                     case 0x9E: //SBC A, (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
                         // Log(string.Format("SBC A, (regs.IX + {0:X})", disp));
                         //if (model == MachineModel._plus3)
                         //    totalTStates += 5;
@@ -4926,11 +4647,11 @@ public class Z80
 
                     case 0x34: //INC (regs.IX + d)
                     {
-                        int d = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + d); //The displacement required
+                        var d = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + d); //The displacement required
                         // Log(string.Format("INC (regs.IX + {0:X})", disp));
                         Contend(regs.PC, 1, 5);
-                        byte b = Inc(PeekByte(offset));
+                        var b = Inc(PeekByte(offset));
                         Contend(offset, 1, 1);
                         PokeByte(offset, b);
                         regs.MemPtr = offset;
@@ -4940,11 +4661,11 @@ public class Z80
 
                     case 0x35: //DEC (regs.IX + d)
                     {
-                        int d = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + d); //The displacement required
+                        var d = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + d); //The displacement required
                         // Log(string.Format("INC (regs.IX + {0:X})", disp));
                         Contend(regs.PC, 1, 5);
-                        byte b = Dec(PeekByte(offset));
+                        var b = Dec(PeekByte(offset));
                         Contend(offset, 1, 1);
                         PokeByte(offset, b);
                         regs.MemPtr = offset;
@@ -4968,8 +4689,8 @@ public class Z80
 
                     case 0xA6: //AND (regs.IX + d)
                     {
-                        int d = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + d); //The displacement required
+                        var d = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + d); //The displacement required
                         // Log(string.Format("AND (regs.IX + {0:X})", disp));
                         //if (model == MachineModel._plus3)
                         //    totalTStates += 5;
@@ -4993,8 +4714,8 @@ public class Z80
 
                     case 0xAE: //XOR (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
                         // Log(string.Format("AND (regs.IX + {0:X})", disp));
                         //if (model == MachineModel._plus3)
                         //    totalTStates += 5;
@@ -5018,8 +4739,8 @@ public class Z80
 
                     case 0xB6: //OR (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
                         // Log(string.Format("AND (regs.IX + {0:X})", disp));
                         //if (model == MachineModel._plus3)
                         //    totalTStates += 5;
@@ -5047,8 +4768,8 @@ public class Z80
 
                     case 0xBE: //CP (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
                         // Log(string.Format("AND (regs.IX + {0:X})", disp));
                         //if (model == MachineModel._plus3)
                         //    totalTStates += 5;
@@ -5100,10 +4821,10 @@ public class Z80
 
                     case 0x36: //LD (regs.IX + d), n
                     {
-                        int d = GetDisplacement(PeekByte(regs.PC));
+                        var d = GetDisplacement(PeekByte(regs.PC));
 
-                        ushort offset = (ushort)(regs.IX + d); //The displacement required
-                        byte b = PeekByte((ushort)(regs.PC + 1));
+                        var offset = (ushort)(regs.IX + d); //The displacement required
+                        var b = PeekByte((ushort)(regs.PC + 1));
                         Contend(regs.PC + 1, 1, 2);
 
                         PokeByte(offset, b);
@@ -5124,8 +4845,8 @@ public class Z80
 
                     case 0x46: //LD B, (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         regs.B = PeekByte(offset);
@@ -5146,8 +4867,8 @@ public class Z80
 
                     case 0x4E: //LD C, (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         regs.C = PeekByte(offset);
@@ -5170,8 +4891,8 @@ public class Z80
 
                     case 0x56: //LD D, (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         regs.D = PeekByte(offset);
@@ -5194,8 +4915,8 @@ public class Z80
 
                     case 0x5E: //LD E, (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         regs.E = PeekByte(offset);
@@ -5243,8 +4964,8 @@ public class Z80
 
                     case 0x66: //LD H, (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         regs.H = PeekByte(offset);
@@ -5296,8 +5017,8 @@ public class Z80
 
                     case 0x6E: //LD L, (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         regs.L = PeekByte(offset);
@@ -5314,8 +5035,8 @@ public class Z80
 
                     case 0x70: //LD (regs.IX + d), B
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.B);
@@ -5326,8 +5047,8 @@ public class Z80
 
                     case 0x71: //LD (regs.IX + d), C
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.C);
@@ -5338,8 +5059,8 @@ public class Z80
 
                     case 0x72: //LD (regs.IX + d), D
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.D);
@@ -5350,8 +5071,8 @@ public class Z80
 
                     case 0x73: //LD (regs.IX + d), E
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.E);
@@ -5362,8 +5083,8 @@ public class Z80
 
                     case 0x74: //LD (regs.IX + d), H
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.H);
@@ -5374,8 +5095,8 @@ public class Z80
 
                     case 0x75: //LD (regs.IX + d), L
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.L);
@@ -5386,8 +5107,8 @@ public class Z80
 
                     case 0x77: //LD (regs.IX + d), A
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.A);
@@ -5408,8 +5129,8 @@ public class Z80
 
                     case 0x7E: //LD A, (regs.IX + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IX + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         regs.A = PeekByte(offset);
@@ -5431,7 +5152,7 @@ public class Z80
                     case 0xCB:
                     {
                         disp = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IX + disp); //The displacement required
+                        var offset = (ushort)(regs.IX + disp); //The displacement required
                         regs.PC++;
                         //GetOpcode triggers memory execute event
                         //replacing with PeekByte for now
@@ -5439,7 +5160,7 @@ public class Z80
                         opcode = PeekByte(regs.PC);
                         Contend(regs.PC, 1, 2);
                         regs.PC++;
-                        byte b = PeekByte(offset);
+                        var b = PeekByte(offset);
                         Contend(offset, 1, 1);
                         // if ((opcode >= 0x40) && (opcode <= 0x7f))
                         regs.MemPtr = offset;
@@ -6680,8 +6401,8 @@ public class Z80
                                 break;
 
                             default:
-                                System.String msg = "ERROR: Could not handle DDCB " + opcode.ToString();
-                                System.Diagnostics.Debug.WriteLine(msg);
+                                var msg = "ERROR: Could not handle DDCB " + opcode;
+                                Debug.WriteLine(msg);
                                 break;
                         }
                         break;
@@ -6752,7 +6473,6 @@ public class Z80
                 opcode = FetchInstruction();
                 if (opcode < 0x40)
                 {
-                    break;
                 }
                 else
                     switch (opcode)
@@ -6781,7 +6501,7 @@ public class Z80
 
                         case 0x43: //LD (nn), regs.BC
                         {
-                            ushort disp = PeekWord(regs.PC);
+                            var disp = PeekWord(regs.PC);
                             // Log(String.Format("LD ({0:X}), regs.BC", disp));
                             PokeWord(disp, regs.BC);
                             regs.MemPtr = (ushort)(disp + 1);
@@ -6790,7 +6510,7 @@ public class Z80
                         }
                         case 0x44: //NEG
                         {
-                            byte b = regs.A;
+                            var b = regs.A;
                             regs.A = 0;
                             Sub_R(b); //Sets flags correctly for NEG as well!
                             break;
@@ -6843,7 +6563,7 @@ public class Z80
 
                         case 0x4B: //LD regs.BC, (nn)
                         {
-                            ushort disp = PeekWord(regs.PC);
+                            var disp = PeekWord(regs.PC);
                             // Log(String.Format("LD regs.BC, ({0:X})", disp));
                             regs.BC = PeekWord(disp);
                             regs.MemPtr = (ushort)(disp + 1);
@@ -6853,7 +6573,7 @@ public class Z80
 
                         case 0x4C: //NEG
                         {
-                            byte b = regs.A;
+                            var b = regs.A;
                             regs.A = 0;
                             Sub_R(b); //Sets flags correctly for NEG as well!
                             break;
@@ -6899,7 +6619,7 @@ public class Z80
 
                         case 0x53: //LD (nn), regs.DE
                         {
-                            ushort disp = PeekWord(regs.PC);
+                            var disp = PeekWord(regs.PC);
                             // Log(String.Format("LD ({0:X}), regs.DE", disp));
                             PokeWord(disp, regs.DE);
                             regs.MemPtr = (ushort)(disp + 1);
@@ -6908,7 +6628,7 @@ public class Z80
                         }
                         case 0x54: //NEG
                         {
-                            byte b = regs.A;
+                            var b = regs.A;
                             regs.A = 0;
                             Sub_R(b); //Sets flags correctly for NEG as well!
                             break;
@@ -6941,7 +6661,7 @@ public class Z80
                             SetF3((regs.A & BIT_F_3) != 0);
                             SetF5((regs.A & BIT_F_5) != 0);
                             */
-                            regs.F = (byte)((regs.F & BIT_F_CARRY) | sz53[regs.A]);
+                            regs.F = (byte)(regs.F & BIT_F_CARRY | sz53[regs.A]);
                             regs.F |= (byte)(iff_2 ? BIT_F_PARITY : 0);
                             parityBitNeedsReset = true;
                             break;
@@ -6972,7 +6692,7 @@ public class Z80
 
                         case 0x5B: //LD regs.DE, (nn)
                         {
-                            ushort disp = PeekWord(regs.PC);
+                            var disp = PeekWord(regs.PC);
                             // Log(String.Format("LD regs.DE, ({0:X})", disp));
                             regs.DE = PeekWord(disp);
                             regs.MemPtr = (ushort)(disp + 1);
@@ -6981,7 +6701,7 @@ public class Z80
                         }
                         case 0x5C: //NEG
                         {
-                            byte b = regs.A;
+                            var b = regs.A;
                             regs.A = 0;
                             Sub_R(b); //Sets flags correctly for NEG as well!
                             break;
@@ -7004,8 +6724,8 @@ public class Z80
                             //    totalTStates += 1;
                             //else
                             Contend(regs.IR, 1, 1);
-                            regs.A = (byte)((regs.R & 0x7f) | (regs.R_ & 0x80));
-                            regs.F = (byte)(((regs.F & BIT_F_CARRY) | sz53[regs.A]) | (iff_2 ? BIT_F_PARITY : 0));
+                            regs.A = (byte)(regs.R & 0x7f | regs.R_ & 0x80);
+                            regs.F = (byte)(regs.F & BIT_F_CARRY | sz53[regs.A] | (iff_2 ? BIT_F_PARITY : 0));
                             parityBitNeedsReset = true;
                             break;
 
@@ -7033,7 +6753,7 @@ public class Z80
 
                         case 0x63: //LD (nn), regs.HL
                         {
-                            ushort disp = PeekWord(regs.PC);
+                            var disp = PeekWord(regs.PC);
                             // Log(String.Format("LD ({0:X}), regs.HL", disp));
                             PokeWord(disp, regs.HL);
                             regs.MemPtr = (ushort)(disp + 1);
@@ -7042,7 +6762,7 @@ public class Z80
                         }
                         case 0x64: //NEG
                         {
-                            byte b = regs.A;
+                            var b = regs.A;
                             regs.A = 0;
                             Sub_R(b); //Sets flags correctly for NEG as well!
                             break;
@@ -7057,9 +6777,9 @@ public class Z80
                         case 0x67: //RRD
                             // Log("RRD");
                             temp = regs.A;
-                            byte data = PeekByte(regs.HL);
-                            regs.A = (byte)((regs.A & 0xf0) | (data & 0x0f));
-                            data = (byte)((data >> 4) | (temp << 4));
+                            var data = PeekByte(regs.HL);
+                            regs.A = (byte)(regs.A & 0xf0 | data & 0x0f);
+                            data = (byte)(data >> 4 | temp << 4);
                             Contend(regs.HL, 1, 4);
                             PokeByte(regs.HL, data);
                             regs.MemPtr = (ushort)(regs.HL + 1);
@@ -7097,7 +6817,7 @@ public class Z80
 
                         case 0x6B: //LD regs.HL, (nn)
                         {
-                            ushort disp = PeekWord(regs.PC);
+                            var disp = PeekWord(regs.PC);
                             // Log(String.Format("LD regs.HL, ({0:X})", disp));
                             regs.HL = PeekWord(disp);
                             regs.MemPtr = (ushort)(disp + 1);
@@ -7106,7 +6826,7 @@ public class Z80
                         }
                         case 0x6C: //NEG
                         {
-                            byte b = regs.A;
+                            var b = regs.A;
                             regs.A = 0;
                             Sub_R(b); //Sets flags correctly for NEG as well!
                             break;
@@ -7122,8 +6842,8 @@ public class Z80
                             // Log("RLD");
                             temp = regs.A;
                             data = PeekByte(regs.HL);
-                            regs.A = (byte)((regs.A & 0xf0) | (data >> 4));
-                            data = (byte)((data << 4) | (temp & 0x0f));
+                            regs.A = (byte)(regs.A & 0xf0 | data >> 4);
+                            data = (byte)(data << 4 | temp & 0x0f);
                             Contend(regs.HL, 1, 4);
                             PokeByte(regs.HL, data);
                             regs.MemPtr = (ushort)(regs.HL + 1);
@@ -7162,7 +6882,7 @@ public class Z80
 
                         case 0x73: //LD (nn), regs.SP
                         {
-                            ushort disp = PeekWord(regs.PC);
+                            var disp = PeekWord(regs.PC);
                             // Log(String.Format("LD ({0:X}), regs.SP", disp));
                             PokeWord(disp, regs.SP);
                             regs.MemPtr = (ushort)(disp + 1);
@@ -7171,7 +6891,7 @@ public class Z80
                         }
                         case 0x74: //NEG
                         {
-                            byte b = regs.A;
+                            var b = regs.A;
                             regs.A = 0;
                             Sub_R(b); //Sets flags correctly for NEG as well!
                             break;
@@ -7212,7 +6932,7 @@ public class Z80
 
                         case 0x7B: //LD regs.SP, (nn)
                         {
-                            ushort disp = PeekWord(regs.PC);
+                            var disp = PeekWord(regs.PC);
                             // Log(String.Format("LD regs.SP, ({0:X})", disp));
                             regs.SP = PeekWord(disp);
                             regs.MemPtr = (ushort)(disp + 1);
@@ -7221,7 +6941,7 @@ public class Z80
                         }
                         case 0x7C: //NEG
                         {
-                            byte b = regs.A;
+                            var b = regs.A;
                             regs.A = 0;
                             Sub_R(b); //Sets flags correctly for NEG as well!
                             break;
@@ -7240,22 +6960,22 @@ public class Z80
 
                         case 0xA0: //LDI
                         {
-                            byte b = PeekByte(regs.HL);
+                            var b = PeekByte(regs.HL);
                             PokeByte(regs.DE, b);
                             Contend(regs.DE, 1, 2);
                             regs.HL++;
                             regs.DE++;
                             regs.BC--;
                             b += regs.A;
-                            regs.F = (byte)((regs.F & (BIT_F_CARRY | BIT_F_ZERO | BIT_F_SIGN))
+                            regs.F = (byte)(regs.F & (BIT_F_CARRY | BIT_F_ZERO | BIT_F_SIGN)
                                             | (regs.BC != 0 ? BIT_F_PARITY : 0)
-                                            | (b & BIT_F_3) | ((b & 0x02) != 0 ? BIT_F_5 : 0));
+                                            | b & BIT_F_3 | ((b & 0x02) != 0 ? BIT_F_5 : 0));
                             break;
                         }
                         case 0xA1: //CPI
                         {
-                            byte b = PeekByte(regs.HL);
-                            bool lastCarry = ((regs.F & BIT_F_CARRY) != 0);
+                            var b = PeekByte(regs.HL);
+                            var lastCarry = (regs.F & BIT_F_CARRY) != 0;
                             Cp_R(b);
                             Contend(regs.HL, 1, 5);
                             regs.HL++;
@@ -7264,23 +6984,23 @@ public class Z80
                             regs.MemPtr++;
                             SetCarry(lastCarry);
                             SetParity(regs.BC != 0);
-                            SetF3((((regs.A - b - ((regs.F & BIT_F_HALF) >> 4)) & 0xff) & BIT_F_3) != 0);
-                            SetF5((((regs.A - b - ((regs.F & BIT_F_HALF) >> 4)) & 0xff) & BIT_F_NEG) != 0);
+                            SetF3((regs.A - b - ((regs.F & BIT_F_HALF) >> 4) & 0xff & BIT_F_3) != 0);
+                            SetF5((regs.A - b - ((regs.F & BIT_F_HALF) >> 4) & 0xff & BIT_F_NEG) != 0);
                             break;
                         }
                         case 0xA2: //INI
                             // Log("INI");
                             Contend(regs.IR, 1, 1);
-                            byte result = In_BC();
+                            var result = In_BC();
                             PokeByte(regs.HL, result);
                             regs.MemPtr = (ushort)(regs.BC + 1);
                             regs.B = Dec(regs.B);
                             regs.HL++;
                             SetNeg((result & BIT_F_SIGN) != 0);
-                            carry = ((regs.C + 1) & 0xff) + result;
+                            carry = (regs.C + 1 & 0xff) + result;
                             SetCarry(carry > 0xff);
                             SetHalf((regs.F & BIT_F_CARRY) != 0);
-                            SetParity(parity[((carry & 0x7) ^ regs.B)]);
+                            SetParity(parity[carry & 0x7 ^ regs.B]);
                             break;
 
                         case 0xA3: //OUTI
@@ -7290,21 +7010,21 @@ public class Z80
 
                             regs.B = Dec(regs.B);
                             regs.MemPtr = (ushort)(regs.BC + 1);
-                            byte b = PeekByte(regs.HL);
+                            var b = PeekByte(regs.HL);
                             Out(regs.BC, b);
 
                             regs.HL++;
                             SetNeg((b & BIT_F_SIGN) != 0);
-                            SetCarry((b + regs.L) > 0xff);
+                            SetCarry(b + regs.L > 0xff);
                             SetHalf((regs.F & BIT_F_CARRY) != 0);
 
-                            SetParity(parity[(((b + regs.L) & 0x7) ^ regs.B)]);
+                            SetParity(parity[b + regs.L & 0x7 ^ regs.B]);
                             //SetZero(B == 0);
                             break;
                         }
                         case 0xA8: //LDD
                         {
-                            byte b = PeekByte(regs.HL);
+                            var b = PeekByte(regs.HL);
                             PokeByte(regs.DE, b);
                             Contend(regs.DE, 1, 2);
 
@@ -7312,22 +7032,22 @@ public class Z80
                             regs.DE--;
                             regs.BC--;
                             b += regs.A;
-                            regs.F = (byte)((regs.F & (BIT_F_CARRY | BIT_F_ZERO | BIT_F_SIGN))
+                            regs.F = (byte)(regs.F & (BIT_F_CARRY | BIT_F_ZERO | BIT_F_SIGN)
                                             | (regs.BC != 0 ? BIT_F_PARITY : 0)
-                                            | ((b & BIT_F_3) | ((b & 0x02) != 0 ? BIT_F_5 : 0)));
+                                            | b & BIT_F_3 | ((b & 0x02) != 0 ? BIT_F_5 : 0));
                             break;
                         }
                         case 0xA9: //CPD
                         {
-                            bool lastCarry = ((regs.F & BIT_F_CARRY) != 0);
-                            byte b = PeekByte(regs.HL);
+                            var lastCarry = (regs.F & BIT_F_CARRY) != 0;
+                            var b = PeekByte(regs.HL);
                             Cp_R(b);
                             Contend(regs.HL, 1, 5);
                             regs.HL--;
                             regs.BC--;
                             SetParity(regs.BC != 0);
-                            SetF3((((regs.A - b - ((regs.F & BIT_F_HALF) >> 4)) & 0xff) & BIT_F_3) != 0);
-                            SetF5((((regs.A - b - ((regs.F & BIT_F_HALF) >> 4)) & 0xff) & BIT_F_NEG) != 0);
+                            SetF3((regs.A - b - ((regs.F & BIT_F_HALF) >> 4) & 0xff & BIT_F_3) != 0);
+                            SetF5((regs.A - b - ((regs.F & BIT_F_HALF) >> 4) & 0xff & BIT_F_NEG) != 0);
                             SetCarry(lastCarry);
                             regs.MemPtr--;
                             break;
@@ -7342,10 +7062,10 @@ public class Z80
                             ;
                             regs.HL--;
                             SetNeg((result & BIT_F_SIGN) != 0);
-                            carry = ((regs.C - 1) & 0xff) + result;
+                            carry = (regs.C - 1 & 0xff) + result;
                             SetCarry(carry > 0xff);
                             SetHalf((regs.F & BIT_F_CARRY) != 0);
-                            SetParity(parity[((carry & 0x7) ^ regs.B)]);
+                            SetParity(parity[carry & 0x7 ^ regs.B]);
                             break;
 
                         case 0xAB: //OUTD
@@ -7355,21 +7075,21 @@ public class Z80
                             regs.B = Dec(regs.B);
                             regs.MemPtr = (ushort)(regs.BC - 1);
 
-                            byte b = PeekByte(regs.HL);
+                            var b = PeekByte(regs.HL);
                             Out(regs.BC, b);
 
                             regs.HL--;
 
                             SetNeg((b & BIT_F_SIGN) != 0);
-                            SetCarry((b + regs.L) > 0xff);
+                            SetCarry(b + regs.L > 0xff);
                             SetHalf((regs.F & BIT_F_CARRY) != 0);
 
-                            SetParity(parity[(((b + regs.L) & 0x7) ^ regs.B)]);
+                            SetParity(parity[b + regs.L & 0x7 ^ regs.B]);
                             break;
                         }
                         case 0xB0: //LDIR
                         {
-                            byte b = PeekByte(regs.HL);
+                            var b = PeekByte(regs.HL);
                             PokeByte(regs.DE, b);
                             Contend(regs.DE, 1, 2);
 
@@ -7388,8 +7108,8 @@ public class Z80
                             }
                             else
                             {
-                                SetF3(((b + regs.A) & BIT_F_3) != 0);
-                                SetF5(((b + regs.A) & BIT_F_NEG) != 0);
+                                SetF3((b + regs.A & BIT_F_3) != 0);
+                                SetF5((b + regs.A & BIT_F_NEG) != 0);
                             }
 
                             SetNeg(false);
@@ -7402,12 +7122,12 @@ public class Z80
                         }
                         case 0xB1: //CPIR
                         {
-                            bool lastCarry = ((regs.F & BIT_F_CARRY) != 0);
-                            byte b = PeekByte(regs.HL);
+                            var lastCarry = (regs.F & BIT_F_CARRY) != 0;
+                            var b = PeekByte(regs.HL);
                             Cp_R(b);
                             Contend(regs.HL, 1, 5);
 
-                            if ((regs.BC == 1) || (regs.A == b))
+                            if (regs.BC == 1 || regs.A == b)
                             {
                                 regs.MemPtr++;
                             }
@@ -7419,7 +7139,7 @@ public class Z80
                             SetCarry(lastCarry);
                             SetParity(regs.BC != 0);
 
-                            if ((regs.BC != 0) && ((regs.F & BIT_F_ZERO) == 0))
+                            if (regs.BC != 0 && (regs.F & BIT_F_ZERO) == 0)
                             {
                                 Contend(regs.HL, 1, 5);
                                 regs.PC -= 2;
@@ -7428,8 +7148,8 @@ public class Z80
                             }
                             else
                             {
-                                SetF3((((regs.A - b - ((regs.F & BIT_F_HALF) >> 4)) & 0xff) & BIT_F_3) != 0);
-                                SetF5((((regs.A - b - ((regs.F & BIT_F_HALF) >> 4)) & 0xff) & BIT_F_NEG) != 0);
+                                SetF3((regs.A - b - ((regs.F & BIT_F_HALF) >> 4) & 0xff & BIT_F_3) != 0);
+                                SetF5((regs.A - b - ((regs.F & BIT_F_HALF) >> 4) & 0xff & BIT_F_NEG) != 0);
                             }
                             regs.HL++;
 
@@ -7447,10 +7167,10 @@ public class Z80
                             regs.HL++;
 
                             SetNeg((result & BIT_F_SIGN) != 0);
-                            carry = ((regs.C + 1) & 0xff) + result;
+                            carry = (regs.C + 1 & 0xff) + result;
                             SetCarry(carry > 0xff);
                             SetHalf((regs.F & BIT_F_CARRY) != 0);
-                            SetParity(parity[((carry & 0x7) ^ regs.B)]);
+                            SetParity(parity[carry & 0x7 ^ regs.B]);
 
                             if (regs.B != 0)
                             {
@@ -7463,7 +7183,7 @@ public class Z80
 
                                 if ((regs.F & BIT_F_CARRY) != 0)
                                 {
-                                    _b += ((regs.F & BIT_F_NEG) != 0 ? -1 : 1);
+                                    _b += (regs.F & BIT_F_NEG) != 0 ? -1 : 1;
                                     half = _b ^ regs.B;
                                     SetHalf((half & BIT_F_HALF) != 0);
                                 }
@@ -7477,16 +7197,16 @@ public class Z80
                             regs.B = Dec(regs.B);
                             regs.MemPtr = (ushort)(regs.BC + 1);
 
-                            byte b = PeekByte(regs.HL);
+                            var b = PeekByte(regs.HL);
 
                             Out(regs.BC, b);
                             regs.HL++;
-                            int blockIOResult = b + regs.L;
+                            var blockIOResult = b + regs.L;
 
                             SetNeg((b & BIT_F_SIGN) != 0);
                             SetCarry(blockIOResult > 0xff);
                             SetHalf((regs.F & BIT_F_CARRY) != 0);
-                            SetParity(parity[((blockIOResult & 0x7) ^ regs.B)]);
+                            SetParity(parity[blockIOResult & 0x7 ^ regs.B]);
 
                             if (regs.B != 0)
                             {
@@ -7499,7 +7219,7 @@ public class Z80
 
                                 if ((regs.F & BIT_F_CARRY) != 0)
                                 {
-                                    _b += ((regs.F & BIT_F_NEG) != 0 ? -1 : 1);
+                                    _b += (regs.F & BIT_F_NEG) != 0 ? -1 : 1;
                                     half = _b ^ regs.B;
                                     SetHalf((half & BIT_F_HALF) != 0);
                                 }
@@ -7510,7 +7230,7 @@ public class Z80
                         }
                         case 0xB8: //LDDR
                         {
-                            byte b = PeekByte(regs.HL);
+                            var b = PeekByte(regs.HL);
                             PokeByte(regs.DE, b);
                             Contend(regs.DE, 1, 2);
 
@@ -7534,8 +7254,8 @@ public class Z80
                             }
                             else
                             {
-                                SetF3(((b + regs.A) & BIT_F_3) != 0);
-                                SetF5(((b + regs.A) & BIT_F_NEG) != 0);
+                                SetF3((b + regs.A & BIT_F_3) != 0);
+                                SetF5((b + regs.A & BIT_F_NEG) != 0);
                             }
                             SetParity(regs.BC != 0);
                             regs.HL--;
@@ -7545,12 +7265,12 @@ public class Z80
                         }
                         case 0xB9: //CPDR
                         {
-                            bool lastCarry = ((regs.F & BIT_F_CARRY) != 0);
-                            byte b = PeekByte(regs.HL);
+                            var lastCarry = (regs.F & BIT_F_CARRY) != 0;
+                            var b = PeekByte(regs.HL);
                             Cp_R(b);
                             Contend(regs.HL, 1, 5);
 
-                            if ((regs.BC == 1) || (regs.A == b))
+                            if (regs.BC == 1 || regs.A == b)
                             {
                                 regs.MemPtr--;
                             }
@@ -7564,7 +7284,7 @@ public class Z80
                             SetParity(regs.BC != 0);
 
 
-                            if ((regs.BC != 0) && ((regs.F & BIT_F_ZERO) == 0))
+                            if (regs.BC != 0 && (regs.F & BIT_F_ZERO) == 0)
                             {
                                 Contend(regs.HL, 1, 5);
                                 regs.PC -= 2;
@@ -7573,8 +7293,8 @@ public class Z80
                             }
                             else
                             {
-                                SetF3((((regs.A - b - ((regs.F & BIT_F_HALF) >> 4)) & 0xff) & BIT_F_3) != 0);
-                                SetF5((((regs.A - b - ((regs.F & BIT_F_HALF) >> 4)) & 0xff) & BIT_F_NEG) != 0);
+                                SetF3((regs.A - b - ((regs.F & BIT_F_HALF) >> 4) & 0xff & BIT_F_3) != 0);
+                                SetF5((regs.A - b - ((regs.F & BIT_F_HALF) >> 4) & 0xff & BIT_F_NEG) != 0);
                             }
                             regs.HL--;
                             break;
@@ -7589,10 +7309,10 @@ public class Z80
                             int blockIOData = result;
 
                             SetNeg((result & BIT_F_SIGN) != 0);
-                            carry = ((regs.C - 1) & 0xff) + result;
+                            carry = (regs.C - 1 & 0xff) + result;
                             SetCarry(carry > 0xff);
                             SetHalf((regs.F & BIT_F_CARRY) != 0);
-                            SetParity(parity[((carry & 0x7) ^ regs.B)]);
+                            SetParity(parity[carry & 0x7 ^ regs.B]);
 
                             if (regs.B != 0)
                             {
@@ -7604,7 +7324,7 @@ public class Z80
                                 int _b = regs.B;
                                 if ((regs.F & BIT_F_CARRY) != 0)
                                 {
-                                    _b += ((result & BIT_F_NEG) != 0 ? -1 : 1);
+                                    _b += (result & BIT_F_NEG) != 0 ? -1 : 1;
                                     half = _b ^ regs.B;
                                     SetHalf((half & BIT_F_HALF) != 0);
                                 }
@@ -7619,14 +7339,14 @@ public class Z80
                             regs.B = Dec(regs.B);
                             regs.MemPtr = (ushort)(regs.BC - 1);
 
-                            byte b = PeekByte(regs.HL);
+                            var b = PeekByte(regs.HL);
                             Out(regs.BC, b);
                             regs.HL--;
 
                             blockIOData = b;
-                            int blockIOResult = b + regs.L;
+                            var blockIOResult = b + regs.L;
                             SetCarry(blockIOResult > 0xff);
-                            SetParity(parity[((blockIOResult & 0x7) ^ regs.B)]);
+                            SetParity(parity[blockIOResult & 0x7 ^ regs.B]);
                             SetHalf((regs.F & BIT_F_CARRY) != 0);
                             SetNeg((b & BIT_F_SIGN) != 0);
 
@@ -7641,7 +7361,7 @@ public class Z80
 
                                 if ((regs.F & BIT_F_CARRY) != 0)
                                 {
-                                    _b += ((regs.F & BIT_F_NEG) != 0 ? -1 : 1);
+                                    _b += (regs.F & BIT_F_NEG) != 0 ? -1 : 1;
                                     half = _b ^ regs.B;
                                     SetHalf((half & BIT_F_HALF) != 0);
                                 }
@@ -7650,10 +7370,6 @@ public class Z80
 
                             break;
                         }
-                        default:
-                            //According to Sean's doc: http://z80.info/z80sean.txt
-                            //If an EDxx instruction is not listed, it should operate as two NOPs.
-                            break; //Carry on to next instruction then
                     }
                 break;
 
@@ -7707,8 +7423,8 @@ public class Z80
 
                     case 0x86: //Add A, (regs.IY+d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         Add_R(PeekByte(offset));
@@ -7728,8 +7444,8 @@ public class Z80
 
                     case 0x8E: //ADC A, (regs.IY+d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         Adc_R(PeekByte(offset));
@@ -7754,8 +7470,8 @@ public class Z80
 
                     case 0x96: //SUB (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         Sub_R(PeekByte(offset));
@@ -7776,8 +7492,8 @@ public class Z80
 
                     case 0x9E: //SBC A, (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         Sbc_R(PeekByte(offset));
@@ -7830,10 +7546,10 @@ public class Z80
 
                     case 0x34: //INC (regs.IY + d)
                     {
-                        int d = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + d); //The displacement required
+                        var d = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + d); //The displacement required
                         Contend(regs.PC, 1, 5);
-                        byte b = Inc(PeekByte(offset));
+                        var b = Inc(PeekByte(offset));
                         Contend(offset, 1, 1);
                         PokeByte(offset, b);
                         regs.PC++;
@@ -7842,10 +7558,10 @@ public class Z80
                     }
                     case 0x35: //DEC (regs.IY + d)
                     {
-                        int d = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + d); //The displacement required
+                        var d = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + d); //The displacement required
                         Contend(regs.PC, 1, 5);
-                        byte b = Dec(PeekByte(offset));
+                        var b = Dec(PeekByte(offset));
                         Contend(offset, 1, 1);
                         PokeByte(offset, b);
                         regs.PC++;
@@ -7869,8 +7585,8 @@ public class Z80
 
                     case 0xA6: //AND (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         And_R(PeekByte(offset));
@@ -7890,8 +7606,8 @@ public class Z80
 
                     case 0xAE: //XOR (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         Xor_R(PeekByte(offset));
@@ -7912,8 +7628,8 @@ public class Z80
 
                     case 0xB6: //OR (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         Or_R(PeekByte(offset));
@@ -7938,8 +7654,8 @@ public class Z80
 
                     case 0xBE: //CP (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         Cp_R(PeekByte(offset));
@@ -7988,10 +7704,10 @@ public class Z80
 
                     case 0x36: //LD (regs.IY + d), n
                     {
-                        int d = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + d); //The displacement required
+                        var d = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + d); //The displacement required
 
-                        byte b = PeekByte((ushort)(regs.PC + 1));
+                        var b = PeekByte((ushort)(regs.PC + 1));
                         Contend(regs.PC + 1, 1, 2);
                         PokeByte(offset, b);
                         regs.PC += 2;
@@ -8010,8 +7726,8 @@ public class Z80
 
                     case 0x46: //LD B, (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
                         Contend(regs.PC, 1, 5);
 
                         regs.B = PeekByte(offset);
@@ -8031,8 +7747,8 @@ public class Z80
 
                     case 0x4E: //LD C, (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
                         Contend(regs.PC, 1, 5);
 
                         regs.C = PeekByte(offset);
@@ -8055,8 +7771,8 @@ public class Z80
 
                     case 0x56: //LD D, (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
                         Contend(regs.PC, 1, 5);
 
                         regs.D = PeekByte(offset);
@@ -8079,8 +7795,8 @@ public class Z80
 
                     case 0x5E: //LD E, (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
                         Contend(regs.PC, 1, 5);
 
                         regs.E = PeekByte(offset);
@@ -8127,8 +7843,8 @@ public class Z80
 
                     case 0x66: //LD H, (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
                         Contend(regs.PC, 1, 5);
 
                         regs.H = PeekByte(offset);
@@ -8181,8 +7897,8 @@ public class Z80
 
                     case 0x6E: //LD L, (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
                         Contend(regs.PC, 1, 5);
 
                         regs.L = PeekByte(offset);
@@ -8199,8 +7915,8 @@ public class Z80
 
                     case 0x70: //LD (regs.IY + d), B
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.B);
@@ -8211,8 +7927,8 @@ public class Z80
 
                     case 0x71: //LD (regs.IY + d), C
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.C);
@@ -8223,8 +7939,8 @@ public class Z80
 
                     case 0x72: //LD (regs.IY + d), D
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.D);
@@ -8235,8 +7951,8 @@ public class Z80
 
                     case 0x73: //LD (regs.IY + d), E
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.E);
@@ -8247,8 +7963,8 @@ public class Z80
 
                     case 0x74: //LD (regs.IY + d), H
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.H);
@@ -8259,8 +7975,8 @@ public class Z80
 
                     case 0x75: //LD (regs.IY + d), L
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.L);
@@ -8271,8 +7987,8 @@ public class Z80
 
                     case 0x77: //LD (regs.IY + d), A
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         PokeByte(offset, regs.A);
@@ -8293,8 +8009,8 @@ public class Z80
 
                     case 0x7E: //LD A, (regs.IY + d)
                     {
-                        int b = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + b); //The displacement required
+                        var b = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + b); //The displacement required
 
                         Contend(regs.PC, 1, 5);
                         regs.A = PeekByte(offset);
@@ -8314,8 +8030,8 @@ public class Z80
 
                     case 0xCB:
                     {
-                        int d = GetDisplacement(PeekByte(regs.PC));
-                        ushort offset = (ushort)(regs.IY + d); //The displacement required
+                        var d = GetDisplacement(PeekByte(regs.PC));
+                        var offset = (ushort)(regs.IY + d); //The displacement required
                         regs.PC++;
 
                         //TEMP
@@ -8324,7 +8040,7 @@ public class Z80
 
                         Contend(regs.PC, 1, 2);
                         regs.PC++;
-                        byte disp = PeekByte(offset);
+                        var disp = PeekByte(offset);
                         Contend(offset, 1, 1);
                         // if ((opcode >= 0x40) && (opcode <= 0x7f))
                         regs.MemPtr = offset;
@@ -9556,8 +9272,8 @@ public class Z80
                                 break;
 
                             default:
-                                System.String msg = "ERROR: Could not handle FDCB " + opcode.ToString();
-                                System.Diagnostics.Debug.WriteLine(msg);
+                                var msg = "ERROR: Could not handle FDCB " + opcode;
+                                Debug.WriteLine(msg);
                                 break;
                         }
                         break;
@@ -9617,6 +9333,295 @@ public class Z80
                 break;
 
             #endregion
+
         }
     }
+
+    #region 8 bit register access
+
+    /*
+    public int A {
+        get { return a; }
+        set { a = value & 0xff; }
+    }
+
+    public int B {
+        get { return b; }
+        set { b = value & 0xff; }
+    }
+
+    public int C {
+        get { return c; }
+        set { c = value & 0xff; }
+    }
+
+    public int H {
+        get { return h; }
+        set { h = value & 0xff; }
+    }
+
+    public int L {
+        get { return l; }
+        set { l = value & 0xff; }
+    }
+
+    public int D {
+        get { return d; }
+        set { d = value & 0xff; }
+    }
+
+    public int E {
+        get { return e; }
+        set { e = value & 0xff; }
+    }
+
+    public int F {
+        get { return f; }
+        set { f = value & 0xff; }
+    }
+
+    public int I {
+        get { return i; }
+        set { i = value & 0xff; }
+    }
+
+    public int R {
+        //only the lower 7 bits are affected
+        get { return (r_ | (r & 0x7f)); }
+        set { r = value & 0x7f; }
+    }
+
+    public int R_ {
+        set {
+            r_ = value & 0x80;  //store Bit 7
+            R = value;
+        }
+    }
+
+    public int IXH {
+        get { return (ix >> 8) & 0xff; }
+        set { ix = (ix & 0x00ff) | (value << 8);}
+    }
+
+    public int IXL {
+        get { return (ix & 0xff); }
+        set { ix = (ix & 0xff00) | value; }
+    }
+
+    public int IYH {
+        get { return (iy >> 8) & 0xff; }
+        set { iy = (iy & 0x00ff) | (value << 8); }
+    }
+
+    public int IYL {
+        get { return (iy & 0xff); }
+        set { iy = (iy & 0xff00) | value; }
+    }
+
+    #endregion 8 bit register access
+
+    #region 16 bit register access
+
+    public int regs.IR {
+        get { return (I << 8) | R; }
+    }
+
+    public int regs.AF {
+        get { return (a << 8) | f; }
+        set {
+            a = (value & 0xff00) >> 8;
+            f = value & 0x00ff;
+        }
+    }
+
+    public int AF_ {
+        get { return regs.AF_; }
+        set { regs.AF_ = value; }
+    }
+
+    public int HL_ {
+        get { return hl_; }
+        set { hl_ = value; }
+    }
+
+    public int BC_ {
+        get { return regs.BC_;}
+        set { regs.BC_ = value; }
+    }
+
+    public int DE_ {
+        get { return regs.DE_; }
+        set { regs.DE_ = value; }
+    }
+
+    public int regs.BC {
+        get { return (b << 8) | c; }
+        set {
+            a = (value & 0xff00) >> 8;
+            f = value & 0x00ff;
+        }
+    }
+
+    public int regs.DE {
+        get { return (d << 8) | e; }
+        set
+        {
+            d = (value & 0xff00) >> 8;
+            e = value & 0x00ff;
+        }
+    }
+
+    public int regs.HL {
+        get { return (h << 8) | l; }
+        set
+        {
+            h = (value & 0xff00) >> 8;
+            l = value & 0x00ff;
+        }
+    }
+
+    public int regs.IX {
+        get { return ix; }
+        set { ix = value & 0xffff; }
+    }
+
+    public int regs.IY {
+        get { return iy; }
+        set { iy = value & 0xffff; }
+    }
+
+    public int regs.SP {
+        get { return sp; }
+        set { sp = value & 0xffff; }
+    }
+
+    public int regs.PC {
+        get { return pc; }
+        set { pc = value & 0xffff; }
+    }
+    */
+
+    #endregion 16 bit register access
+
+    #region Flag manipulation
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetCarry(bool val)
+    {
+        if (val)
+        {
+            regs.F |= BIT_F_CARRY;
+        }
+        else
+        {
+            regs.F &= ~BIT_F_CARRY & 0xff;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetNeg(bool val)
+    {
+        if (val)
+        {
+            regs.F |= BIT_F_NEG;
+        }
+        else
+        {
+            regs.F &= ~BIT_F_NEG & 0xff;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetParity(byte val)
+    {
+        if (val > 0)
+        {
+            regs.F |= BIT_F_PARITY;
+        }
+        else
+        {
+            regs.F &= ~BIT_F_PARITY & 0xff;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetParity(bool val)
+    {
+        if (val)
+        {
+            regs.F |= BIT_F_PARITY;
+        }
+        else
+        {
+            regs.F &= ~BIT_F_PARITY & 0xff;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetHalf(bool val)
+    {
+        if (val)
+        {
+            regs.F |= BIT_F_HALF;
+        }
+        else
+        {
+            regs.F &= ~BIT_F_HALF & 0xff;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetZero(bool val)
+    {
+        if (val)
+        {
+            regs.F |= BIT_F_ZERO;
+        }
+        else
+        {
+            regs.F &= ~BIT_F_ZERO & 0xff;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetSign(bool val)
+    {
+        if (val)
+        {
+            regs.F |= BIT_F_SIGN;
+        }
+        else
+        {
+            regs.F &= ~BIT_F_SIGN & 0xff;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetF3(bool val)
+    {
+        if (val)
+        {
+            regs.F |= BIT_F_3;
+        }
+        else
+        {
+            regs.F &= ~BIT_F_3 & 0xff;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetF5(bool val)
+    {
+        if (val)
+        {
+            regs.F |= BIT_F_5;
+        }
+        else
+        {
+            regs.F &= ~BIT_F_5 & 0xff;
+        }
+    }
+
+    #endregion Flag manipulation
+
 }

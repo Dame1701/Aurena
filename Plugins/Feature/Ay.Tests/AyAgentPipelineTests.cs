@@ -19,7 +19,10 @@ public sealed class AyAgentPipelineTests(ITestOutputHelper output)
 {
     // The registry builds NP agents through the shared worker factory, which the host normally initialises
     // at startup; do the same once here so CreateAgent works outside the running app.
-    static AyAgentPipelineTests() => NostalgicPlayerBootstrap.Initialize(new RetroFormatsSettings());
+    static AyAgentPipelineTests()
+    {
+        NostalgicPlayerBootstrap.Initialize(new RetroFormatsSettings());
+    }
 
     [Theory]
     [InlineData("Spectrum/Demos/2BY_OLEG.ay")]
@@ -31,7 +34,7 @@ public sealed class AyAgentPipelineTests(ITestOutputHelper output)
         var agent = new RetroAgentRegistry().CreateAgent(path);
         Assert.NotNull(agent);
 
-        using var provider = new RetroPcmProvider(agent, path, subsongIndex: 0, sampleRate: 44100, channelCount: 2);
+        using var provider = new RetroPcmProvider(agent, path, 0, 44100, 2);
         provider.StartRendering();
 
         long nonZero = 0;
@@ -50,7 +53,7 @@ public sealed class AyAgentPipelineTests(ITestOutputHelper output)
 
             for (var i = 0; i + 1 < data.Length; i += 2)
             {
-                var sample = (short)(data[i] | (data[i + 1] << 8));
+                var sample = (short)(data[i] | data[i + 1] << 8);
                 if (sample != 0)
                 {
                     nonZero++;

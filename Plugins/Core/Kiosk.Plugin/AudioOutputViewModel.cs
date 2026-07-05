@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Concurrency;
@@ -10,6 +9,7 @@ using System.Reactive.Linq;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.UI;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;

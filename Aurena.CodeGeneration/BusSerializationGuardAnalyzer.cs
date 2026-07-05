@@ -41,7 +41,7 @@ public sealed class BusSerializationGuardAnalyzer : DiagnosticAnalyzer
         // Error, not Warning: our house analyzers gate check-in — a violation must fail the build, not
         // ride along in it. Justified exceptions use #pragma warning disable / [SuppressMessage].
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
+        true,
         "A class that subscribes to IMemoryMessageBus relies on the bus to serialize its handlers so it "
         + "can mutate state without a lock. Fire-and-forget async and async void run off that serial "
         + "queue and defeat the guard. See docs/message-bus.md and the message-bus-serialization-guard skill.");

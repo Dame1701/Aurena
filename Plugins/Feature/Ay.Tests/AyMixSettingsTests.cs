@@ -51,7 +51,7 @@ public sealed class AyMixSettingsTests(ITestOutputHelper output)
     [Fact]
     public void Ay_volume_zero_silences_an_ay_tune()
     {
-        var (nonZero, peak, _) = Render(AyTune, ayVolume: 0f, beeperVolume: 1f, stereoSeparation: 1f);
+        var (nonZero, peak, _) = Render(AyTune, 0f, 1f, 1f);
         output.WriteLine($"ayVolume=0: nonZero={nonZero} peak={peak}");
         Assert.Equal(0, nonZero);
     }
@@ -70,8 +70,8 @@ public sealed class AyMixSettingsTests(ITestOutputHelper output)
     public void Stereo_separation_zero_is_mono()
     {
         // At separation 0 the two channels must be identical; at full separation the ABC panning differs.
-        var mono = Render(AyTune, 1f, 1f, stereoSeparation: 0f).stereoDiff;
-        var wide = Render(AyTune, 1f, 1f, stereoSeparation: 1f).stereoDiff;
+        var mono = Render(AyTune, 1f, 1f, 0f).stereoDiff;
+        var wide = Render(AyTune, 1f, 1f, 1f).stereoDiff;
         output.WriteLine($"stereoDiff mono={mono} wide={wide}");
         Assert.Equal(0, mono);
         Assert.True(wide > 0, "Full separation should produce a left/right difference.");
@@ -80,8 +80,8 @@ public sealed class AyMixSettingsTests(ITestOutputHelper output)
     [Fact]
     public void Beeper_volume_zero_silences_a_beeper_tune()
     {
-        var silent = Render(BeeperTune, 1f, beeperVolume: 0f, stereoSeparation: 1f).nonZero;
-        var audible = Render(BeeperTune, 1f, beeperVolume: 1f, stereoSeparation: 1f).nonZero;
+        var silent = Render(BeeperTune, 1f, 0f, 1f).nonZero;
+        var audible = Render(BeeperTune, 1f, 1f, 1f).nonZero;
         output.WriteLine($"beeper nonZero silent={silent} audible={audible}");
         Assert.Equal(0, silent);
         Assert.True(audible > 0, "Beeper tune should sound at full beeper volume.");

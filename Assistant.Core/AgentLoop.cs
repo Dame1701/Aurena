@@ -51,17 +51,16 @@ public sealed class AgentLoop
     // enough for follow-ups like "play some more" without paying prefill/KV-cache cost for a long tail the
     // model rarely needs. Adjustable per instance (and, later, from the MCP settings editor).
     public const int DefaultHistoryTurns = 6;
+    private readonly Conversation _conversation;
+    private readonly McpClient _mcp;
 
     private readonly OllamaChatClient _ollama;
-    private readonly McpClient _mcp;
-    private readonly JsonArray _toolDefs;
-    private readonly IReadOnlyDictionary<string, string> _toolDescriptions;
-    private readonly Conversation _conversation;
 
     // Serializes runs: the conversation is now shared state across calls, so two overlapping prompts (e.g.
     // a double-tap on the mini player's send) must not interleave appends into the same history.
     private readonly SemaphoreSlim _runGate = new(1, 1);
-    private IReadOnlyList<ToolActivity> _lastRunCommands = [];
+    private readonly JsonArray _toolDefs;
+    private readonly IReadOnlyDictionary<string, string> _toolDescriptions;
 
     public AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<McpClientTool> tools, int historyTurns = DefaultHistoryTurns)
     {
@@ -83,7 +82,8 @@ public sealed class AgentLoop
 
     // The tool calls executed for the most recent prompt — name, arguments and result — so a host can show
     // exactly what the model selected and handed to the MCP server (execution transparency, on demand).
-    public IReadOnlyList<ToolActivity> LastRunCommands => _lastRunCommands;
+    public IReadOnlyList<ToolActivity> LastRunCommands { get; private set; } =
+        [];
 
     // The user/assistant history currently held in context, oldest first — for a "show conversation" view.
     public IReadOnlyList<ConversationMessage> History => _conversation.Snapshot();
@@ -114,7 +114,7 @@ public sealed class AgentLoop
 
         var messages = _conversation.Messages;
         var commands = new List<ToolActivity>();
-        _lastRunCommands = commands;
+        LastRunCommands = commands;
 
         for (var iteration = 1; iteration <= MaxIterations; iteration++)
         {
@@ -201,5 +201,10 @@ public sealed class AgentLoop
     }
 
     private static JsonObject ToolMessage(string toolName, string content) =>
-        new() { ["role"] = "tool", ["tool_name"] = toolName, ["content"] = content };
+        new()
+        {
+            ["role"] = "tool",
+            ["tool_name"] = toolName,
+            ["content"] = content
+        };
 }

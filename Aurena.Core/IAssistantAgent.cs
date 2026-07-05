@@ -13,18 +13,18 @@ namespace Aurena.Core;
 /// </summary>
 public interface IAssistantAgent
 {
-    /// <summary>
-    ///     Runs one request to completion: sends the prompt to the model, executes whatever tools it
-    ///     calls, and returns the assistant's final reply. Intermediate steps (e.g. which tool ran) are
-    ///     reported through <paramref name="progress" /> so the UI can show live feedback.
-    /// </summary>
-    Task<string> AskAsync(string prompt, IProgress<string>? progress = null, CancellationToken ct = default);
 
     /// <summary>The tool calls issued to Aurena for the most recent prompt — what the model actually ran.</summary>
     IReadOnlyList<AssistantCommand> LastCommands { get; }
 
     /// <summary>The remembered user/assistant conversation, oldest first.</summary>
     IReadOnlyList<AssistantMessage> History { get; }
+    /// <summary>
+    ///     Runs one request to completion: sends the prompt to the model, executes whatever tools it
+    ///     calls, and returns the assistant's final reply. Intermediate steps (e.g. which tool ran) are
+    ///     reported through <paramref name="progress" /> so the UI can show live feedback.
+    /// </summary>
+    Task<string> AskAsync(string prompt, IProgress<string>? progress = null, CancellationToken ct = default);
 
     /// <summary>Forgets the conversation so far (the assistant stays ready; only its memory is cleared).</summary>
     void ResetConversation();
@@ -36,11 +36,11 @@ public interface IAssistantAgent
 /// </summary>
 public readonly record struct AssistantCommand(string Tool, string Arguments, string? Result, string Description)
 {
-    // Where a full description reads as several sentences, the first clause is a good one-line summary.
-    private static readonly string[] ClauseSeparators = [". ", " — ", ": "];
 
     // Longest one-line label kept beside the tool name; the rest lives in the tooltip.
     private const int MaxSummaryLength = 48;
+    // Where a full description reads as several sentences, the first clause is a good one-line summary.
+    private static readonly string[] ClauseSeparators = [". ", " — ", ": "];
 
     /// <summary>True when a description is present, so the UI can omit an empty "()" otherwise.</summary>
     public bool HasDescription => !string.IsNullOrWhiteSpace(Description);

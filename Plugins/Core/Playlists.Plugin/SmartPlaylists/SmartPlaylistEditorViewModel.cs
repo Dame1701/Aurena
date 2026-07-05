@@ -2,12 +2,11 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Windows.Input;
+using Aurena.UI;
 using Aurena.UI.Extensions;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;

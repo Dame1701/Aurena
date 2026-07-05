@@ -9,6 +9,10 @@ namespace Podcast.Plugin.Data.Models;
 
 internal sealed class PodcastEpisode : ITrack
 {
+
+    // The canonical podcast source id (stable constant Guid) — the single definition the source and any
+    // consumers share.
+    public static readonly SourceId Source = (SourceId)new Guid("92efd5a5-9473-4ab6-824b-5f0ec16bed3b");
     public Guid FeedId { get; set; }
 
     // This is not actually a Guid, it's a string which comes from the RSS spec
@@ -28,10 +32,6 @@ internal sealed class PodcastEpisode : ITrack
     public int Index { get; set; }
 
     public TimeSpan Duration { get; set; }
-
-    // The canonical podcast source id (stable constant Guid) — the single definition the source and any
-    // consumers share.
-    public static readonly SourceId Source = (SourceId)new Guid("92efd5a5-9473-4ab6-824b-5f0ec16bed3b");
 
     public SourceId SourceId => Source;
 
