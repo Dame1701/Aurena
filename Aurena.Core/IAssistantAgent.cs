@@ -19,4 +19,65 @@ public interface IAssistantAgent
     ///     reported through <paramref name="progress" /> so the UI can show live feedback.
     /// </summary>
     Task<string> AskAsync(string prompt, IProgress<string>? progress = null, CancellationToken ct = default);
+
+    /// <summary>The tool calls issued to Aurena for the most recent prompt — what the model actually ran.</summary>
+    IReadOnlyList<AssistantCommand> LastCommands { get; }
+
+    /// <summary>The remembered user/assistant conversation, oldest first.</summary>
+    IReadOnlyList<AssistantMessage> History { get; }
+
+    /// <summary>Forgets the conversation so far (the assistant stays ready; only its memory is cleared).</summary>
+    void ResetConversation();
+}
+
+/// <summary>
+///     One tool call the assistant issued: the tool name, its JSON arguments, the result text, and the
+///     tool's own description of what it does (for showing the user what the action means).
+/// </summary>
+public readonly record struct AssistantCommand(string Tool, string Arguments, string? Result, string Description)
+{
+    // Where a full description reads as several sentences, the first clause is a good one-line summary.
+    private static readonly string[] ClauseSeparators = [". ", " — ", ": "];
+
+    // Longest one-line label kept beside the tool name; the rest lives in the tooltip.
+    private const int MaxSummaryLength = 48;
+
+    /// <summary>True when a description is present, so the UI can omit an empty "()" otherwise.</summary>
+    public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+
+    /// <summary>
+    ///     A one-line summary for display beside the tool name (the full <see cref="Description" /> goes in a
+    ///     tooltip): the first clause, capped in length so it stays on one line.
+    /// </summary>
+    public string ShortDescription
+    {
+        get
+        {
+            if (!HasDescription)
+            {
+                return string.Empty;
+            }
+
+            var text = Description.Trim();
+            var cut = text.Length;
+            foreach (var separator in ClauseSeparators)
+            {
+                var index = text.IndexOf(separator, StringComparison.Ordinal);
+                if (index >= 0 && index < cut)
+                {
+                    cut = index;
+                }
+            }
+
+            var clause = text[..cut].TrimEnd('.', ' ');
+            return clause.Length <= MaxSummaryLength ? clause : clause[..MaxSummaryLength].TrimEnd() + "…";
+        }
+    }
+}
+
+/// <summary>One line of remembered conversation. <see cref="Role" /> is "user" or "assistant".</summary>
+public readonly record struct AssistantMessage(string Role, string Text)
+{
+    /// <summary>True for the assistant's own replies, so the UI can render them more quietly than the user's.</summary>
+    public bool IsAssistant => string.Equals(Role, "assistant", StringComparison.OrdinalIgnoreCase);
 }

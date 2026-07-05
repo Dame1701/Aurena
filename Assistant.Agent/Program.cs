@@ -37,6 +37,14 @@ while (true)
         break;
     }
 
+    // The conversation carries between prompts (so "play some more" works); 'reset' forgets it.
+    if (prompt.Trim() is "reset" or "clear")
+    {
+        agent.ResetConversation();
+        Console.WriteLine("(conversation reset)");
+        continue;
+    }
+
     try
     {
         // Print each tool call and its result so the user sees what ACTUALLY ran, not the model's

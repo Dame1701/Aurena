@@ -12,6 +12,12 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Update="Settings\AssistantSettingsView.axaml.cs">
+            <DependentUpon>AssistantSettingsView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+    </ItemGroup>
+    <ItemGroup>
         <!-- The MCP SDK is this plugin's own private dependency (not host-supplied like Avalonia/EF), so
              its assemblies must ship with the plugin. GeneratePathProperty exposes each package's
              extracted path; the CopyMcpAssembliesToOutput target below copies the specific DLLs into the
@@ -21,6 +27,15 @@
         <PackageReference Include="ModelContextProtocol" GeneratePathProperty="true"/>
         <PackageReference Include="ModelContextProtocol.Core" GeneratePathProperty="true"/>
         <PackageReference Include="Microsoft.Extensions.AI.Abstractions" GeneratePathProperty="true"/>
+        <!-- Host-supplied UI assets (slim output, runtime excluded). A direct Avalonia reference is what
+             activates the XAML compiler for this plugin's settings view; ReactiveUI.Avalonia backs the
+             settings view-model. -->
+        <PackageReference Include="Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="ReactiveUI.Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
         <PackageReference Include="JetBrains.Annotations">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
@@ -28,6 +43,8 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\Aurena.Core\Aurena.Core.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj" Private="false"/>
         <!-- The shared agent loop. Unlike Aurena.Core/Abstractions (host-supplied, Private=false), this is
              the plugin's own dependency, so it ships with the slim plugin output (default Private=true). -->

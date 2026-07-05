@@ -72,7 +72,7 @@ internal sealed class LibraryTools
     }
 
     [McpServerTool(Name = "play")]
-    [Description("Plays music. Pass the NAME of a song or album (e.g. \"Sweet Child O' Mine\") and the best "
+    [Description("Plays a track. Pass the NAME of a song or album (e.g. \"Sweet Child O' Mine\") and the best "
                 + "match is found and played automatically — no need to search first. Alternatively pass an "
                 + "exact 'ref' token from a search_library result. Prefer passing the name directly.")]
     public static async Task<string> Play(
