@@ -27,6 +27,5 @@ public class MediaPoolIdValueConverter() : ValueConverter<MediaPoolId, Guid>(v =
 public class RetroCollectionIdValueConverter()
     : ValueConverter<RetroCollectionId, Guid>(v => (Guid)v, v => (RetroCollectionId)v);
 
-// SourceId is string-backed (not a prefixed Guid), so it stores as its raw TEXT value.
-public class SourceIdValueConverter()
-    : ValueConverter<SourceId, string>(v => v.ToProviderString(), v => new SourceId(v));
+// SourceId is a bare Guid (not a prefixed TypedId), stored as a Guid column like the ids above.
+public class SourceIdValueConverter() : ValueConverter<SourceId, Guid>(v => (Guid)v, v => (SourceId)v);

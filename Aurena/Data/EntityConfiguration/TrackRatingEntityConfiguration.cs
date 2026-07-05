@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Models;
-using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,7 +12,7 @@ internal class TrackRatingEntityConfiguration : IEntityTypeConfiguration<TrackRa
 {
     public void Configure(EntityTypeBuilder<TrackRating> builder)
     {
-        builder.Property(x => x.SourceId).HasConversion(new SourceIdValueConverter());
+        // The SourceId <-> Guid conversion is registered globally in AurenaContext.ConfigureConventions.
         builder.HasKey(x => new
         {
             x.SourceId,

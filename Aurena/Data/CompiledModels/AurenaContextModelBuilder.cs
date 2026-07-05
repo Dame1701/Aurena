@@ -11,7 +11,7 @@ namespace Aurena.Data.CompiledModels
     public partial class AurenaContextModel
     {
         private AurenaContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("6476fe61-f591-4e04-9931-96777736a8b4"), entityTypeCount: 3)
+            : base(skipDetectChanges: false, modelId: new Guid("d7ef24ad-9200-482f-a005-72f35c389f34"), entityTypeCount: 3)
         {
         }
 
@@ -25,7 +25,7 @@ namespace Aurena.Data.CompiledModels
             TrackRatingEntityType.CreateAnnotations(trackRating);
             PendingReconciliationEntityType.CreateAnnotations(pendingReconciliation);
 
-            AddAnnotation("ProductVersion", "10.0.6");
+            AddAnnotation("ProductVersion", "10.0.9");
         }
     }
 }

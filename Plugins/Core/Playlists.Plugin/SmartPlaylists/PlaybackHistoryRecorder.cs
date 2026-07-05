@@ -4,6 +4,7 @@
 
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -48,7 +49,7 @@ internal sealed class PlaybackHistoryRecorder : IHostedService
         }
 
         var track = tracks[e.NewTrackIndex];
-        if (string.IsNullOrEmpty(track.SourceId.ToProviderString()))
+        if (track.SourceId == SourceId.Empty)
         {
             return;
         }

@@ -53,6 +53,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
     private readonly ISmartPlaylistEditorLauncher _smartEditorLauncher;
     private readonly Dictionary<SourceId, ITrackSource> _trackSources;
+    // The source AudioMuse enumerates its ids from — it browses the library over the embedded Subsonic
+    // server, so the returned song ids belong to whichever source backs that library. Captured from the
+    // library seam rather than naming a plugin, so this stays correct as sources change.
+    private readonly SourceId? _librarySourceId;
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
 
@@ -63,6 +67,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         ILogger<PlaylistsEditorViewModel> logger,
         AudioMuseClient audioMuseClient,
         IEnumerable<ITrackSource> trackSources,
+        IEnumerable<ILibrarySource> librarySources,
         ISmartPlaylistEditorLauncher smartEditorLauncher,
         ISmartPlaylistRefresher refresher,
         Func<Playlist, PlaylistViewModel> playlistFactory,
@@ -74,6 +79,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _messageBus = messageBus;
         _audioMuseClient = audioMuseClient;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
+        _librarySourceId = librarySources.FirstOrDefault()?.SourceId;
         _smartEditorLauncher = smartEditorLauncher;
         _refresher = refresher;
         _playlistFactory = playlistFactory;
@@ -399,13 +405,13 @@ public class PlaylistsEditorViewModel : EditorViewModel
                 return;
             }
 
-            if (!_trackSources.TryGetValue(new SourceId("album"), out var albumSource))
+            if (_librarySourceId is not { } sourceId || !_trackSources.TryGetValue(sourceId, out var trackSource))
             {
-                AiError = "Album track source is not available.";
+                AiError = "The library track source is not available.";
                 return;
             }
 
-            var resolvedTracks = await albumSource.ResolveManyAsync(trackIds.ConvertAll(id => id.ToString()));
+            var resolvedTracks = await trackSource.ResolveManyAsync(trackIds.ConvertAll(id => id.ToString()));
 
             var trackMap = resolvedTracks.ToDictionary(t => t.Id.ToString());
 

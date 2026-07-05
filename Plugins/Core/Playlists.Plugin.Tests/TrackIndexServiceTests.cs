@@ -12,7 +12,7 @@ namespace Playlists.Plugin.Tests;
 
 public sealed class TrackIndexServiceTests : IDisposable
 {
-    private static readonly SourceId Source = new("album");
+    private static readonly SourceId Source = Aurena.Testing.SharedTestData.Source;
 
     private readonly SqliteConnection _connection;
     private readonly ServiceProvider _provider;

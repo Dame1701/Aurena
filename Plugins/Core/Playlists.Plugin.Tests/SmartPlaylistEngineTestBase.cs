@@ -15,7 +15,7 @@ namespace Playlists.Plugin.Tests;
 // table — the engine reads it off the index, no cross-context join.
 public abstract class SmartPlaylistEngineTestBase : IDisposable
 {
-    protected static readonly SourceId Source = new("album");
+    protected static readonly SourceId Source = Aurena.Testing.SharedTestData.Source;
 
     private readonly SqliteConnection _connection;
     protected readonly ServiceProvider Provider;

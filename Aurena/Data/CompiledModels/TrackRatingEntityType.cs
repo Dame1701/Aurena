@@ -26,10 +26,12 @@ namespace Aurena.Data.CompiledModels
 
             var sourceId = runtimeEntityType.AddProperty(
                 "SourceId",
-                typeof(string),
+                typeof(SourceId),
                 propertyInfo: typeof(TrackRating).GetProperty("SourceId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(TrackRating).GetField("<SourceId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                afterSaveBehavior: PropertySaveBehavior.Throw);
+                afterSaveBehavior: PropertySaveBehavior.Throw,
+                valueConverter: new SourceIdValueConverter());
+            sourceId.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
             var trackId = runtimeEntityType.AddProperty(
                 "TrackId",
