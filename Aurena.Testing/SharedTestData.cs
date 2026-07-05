@@ -29,7 +29,7 @@ public static class SharedTestData
         var track = Substitute.For<ITrack>();
         track.Id.Returns(id ?? TrackId.Generate());
         track.Name.Returns(name);
-        track.SourceId.Returns(sourceId);
+        track.SourceId.Returns(new SourceId(sourceId));
         track.Index.Returns(index);
         track.DiscNumber.Returns(discNumber);
         track.Duration.Returns(duration ?? TimeSpan.FromMinutes(3));

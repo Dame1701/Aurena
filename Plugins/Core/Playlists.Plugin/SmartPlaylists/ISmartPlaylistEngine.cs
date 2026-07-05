@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.TypedIds;
+
 namespace Playlists.Plugin.SmartPlaylists;
 
 // The read seam: turns a definition into matching tracks via a single database query against the
@@ -33,7 +35,7 @@ internal interface ISmartPlaylistEngine
 // display facts so the row renders without re-resolving. The album track number is not in the facet model,
 // so smart-playlist rows show a position-only number.
 internal sealed record SmartTrackRow(
-    string SourceId,
+    SourceId SourceId,
     string TrackId,
     string Name,
     string ArtistName,

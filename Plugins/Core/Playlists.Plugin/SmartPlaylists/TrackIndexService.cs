@@ -78,7 +78,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
     }
 
     public async Task RemoveAsync(
-        string sourceId, IReadOnlyList<TrackId> trackIds, CancellationToken cancellationToken = default)
+        SourceId sourceId, IReadOnlyList<TrackId> trackIds, CancellationToken cancellationToken = default)
     {
         if (trackIds.Count == 0)
         {
@@ -105,7 +105,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory, IRati
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task<int> CountAsync(string sourceId, CancellationToken cancellationToken = default)
+    public async Task<int> CountAsync(SourceId sourceId, CancellationToken cancellationToken = default)
     {
         using var scope = scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();

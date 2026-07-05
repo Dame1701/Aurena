@@ -22,7 +22,7 @@ public sealed class PlaylistRowTrack : IDescribedTrack
 
     public TrackId Id { get; }
 
-    public string SourceId => _row.SourceId;
+    public SourceId SourceId => _row.SourceId;
     public string Name => _row.Name;
     public int Index => _row.TrackNumber;
     public int DiscNumber => 0;

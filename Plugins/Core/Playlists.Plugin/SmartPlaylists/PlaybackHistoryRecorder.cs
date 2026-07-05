@@ -48,7 +48,7 @@ internal sealed class PlaybackHistoryRecorder : IHostedService
         }
 
         var track = tracks[e.NewTrackIndex];
-        if (string.IsNullOrEmpty(track.SourceId))
+        if (string.IsNullOrEmpty(track.SourceId.ToProviderString()))
         {
             return;
         }

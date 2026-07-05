@@ -11,11 +11,11 @@ namespace Playlists.Plugin.SmartPlaylists;
 // IRatingService. Feeds the PlayCount and LastPlayed facets the smart-playlist engine joins.
 internal interface IPlayHistoryService
 {
-    int GetPlayCount(string sourceId, TrackId trackId);
+    int GetPlayCount(SourceId sourceId, TrackId trackId);
 
-    DateTime? GetLastPlayed(string sourceId, TrackId trackId);
+    DateTime? GetLastPlayed(SourceId sourceId, TrackId trackId);
 
-    Task RecordPlayAsync(string sourceId, TrackId trackId);
+    Task RecordPlayAsync(SourceId sourceId, TrackId trackId);
 
     Task LoadAsync();
 }

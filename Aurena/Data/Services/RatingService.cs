@@ -27,21 +27,20 @@ internal sealed class RatingService(
     IMemoryMessageBus messageBus,
     ILogger<RatingService> logger) : IRatingService
 {
-    private readonly WriteGatedCache<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> _cache =
+    private readonly WriteGatedCache<ConcurrentDictionary<(SourceId SourceId, TrackId TrackId), int>> _cache =
         new(scopeFactory, LoadFromDbAsync, logger);
 
-    public int GetRating(string sourceId, TrackId trackId)
+    public int GetRating(SourceId sourceId, TrackId trackId)
         => _cache.Get().GetValueOrDefault((sourceId, trackId));
 
-    public async Task SetRatingAsync(string sourceId, TrackId trackId, int rating)
+    public async Task SetRatingAsync(SourceId sourceId, TrackId trackId, int rating)
     {
         rating = Math.Clamp(rating, 0, 5);
 
         await _cache.MutateAsync(async (cache, scope) =>
         {
             var context = scope.GetRequiredService<AurenaContext>();
-            var existing = await context.TrackRatings
-                .FindAsync(sourceId, trackId);
+            var existing = await context.TrackRatings.FindAsync(sourceId, trackId);
 
             if (rating == 0)
             {
@@ -79,12 +78,12 @@ internal sealed class RatingService(
     public Task LoadAsync()
         => _cache.ReloadAsync();
 
-    private static async Task<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> LoadFromDbAsync(
+    private static async Task<ConcurrentDictionary<(SourceId SourceId, TrackId TrackId), int>> LoadFromDbAsync(
         IServiceProvider scope)
     {
         var context = scope.GetRequiredService<AurenaContext>();
         var ratings = await context.TrackRatings.AsNoTracking().ToListAsync();
-        return new ConcurrentDictionary<(string SourceId, TrackId TrackId), int>(
-            ratings.Select(r => new KeyValuePair<(string, TrackId), int>((r.SourceId, r.TrackId), r.Rating)));
+        return new ConcurrentDictionary<(SourceId SourceId, TrackId TrackId), int>(
+            ratings.Select(r => new KeyValuePair<(SourceId, TrackId), int>((r.SourceId, r.TrackId), r.Rating)));
     }
 }

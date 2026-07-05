@@ -26,7 +26,7 @@ internal class AlbumTrackSource : ITrackSource
         _mediaPoolService = mediaPoolService;
     }
 
-    public string SourceId => "album";
+    public SourceId SourceId => AlbumFacetMapper.Source;
 
     public async Task<ITrack?> ResolveAsync(string trackId)
     {

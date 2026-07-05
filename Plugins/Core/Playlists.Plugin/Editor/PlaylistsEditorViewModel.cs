@@ -52,7 +52,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly ISmartPlaylistRefresher _refresher;
     private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
     private readonly ISmartPlaylistEditorLauncher _smartEditorLauncher;
-    private readonly Dictionary<string, ITrackSource> _trackSources;
+    private readonly Dictionary<SourceId, ITrackSource> _trackSources;
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
 
@@ -399,7 +399,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
                 return;
             }
 
-            if (!_trackSources.TryGetValue("album", out var albumSource))
+            if (!_trackSources.TryGetValue(new SourceId("album"), out var albumSource))
             {
                 AiError = "Album track source is not available.";
                 return;

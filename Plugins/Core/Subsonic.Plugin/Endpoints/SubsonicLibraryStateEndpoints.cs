@@ -51,7 +51,7 @@ internal static class SubsonicLibraryStateEndpoints
         // Subsonic ratings target songs; Aurena rates album tracks (SourceId "album").
         if (TrackId.TryParse(id, out var trackId))
         {
-            await ctx.Ratings().SetRatingAsync("album", trackId, rating);
+            await ctx.Ratings().SetRatingAsync(new SourceId("album"), trackId, rating);
         }
 
         await WriteOkAsync(ctx);

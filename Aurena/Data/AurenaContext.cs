@@ -57,6 +57,9 @@ internal class AurenaContext : DbContext
         configurationBuilder
             .Properties<MediaPoolId>()
             .HaveConversion<MediaPoolIdValueConverter>();
+        configurationBuilder
+            .Properties<SourceId>()
+            .HaveConversion<SourceIdValueConverter>();
         configurationBuilder.ApplyUtcDateTimeConventions();
     }
 }
