@@ -1,5 +1,13 @@
-From Aurena.Infrastructure folder
-dotnet ef dbcontext optimize
+Add a migration to every EF context at once:
+    ./add-migration.sh <MigrationName>
 
-dotnet ef migrations add Initial from directory of each plugin and the Aurena project
+Regenerate the AurenaContext compiled model (run from the solution root) after its
+model/entities/converters change:
+    EfTooling=true dotnet ef dbcontext optimize \
+        --project Aurena.Infrastructure/Aurena.Infrastructure.csproj \
+        --context AurenaContext \
+        --output-dir Data/CompiledModels \
+        --namespace Aurena.Infrastructure.Data.CompiledModels
 
+Each plugin context (PlaylistContext, AlbumContext, ...) regenerates from its own project the
+same way (see Album.Plugin/regen-compiled-model.sh for the one with post-gen fixups).

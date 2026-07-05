@@ -1,7 +1,7 @@
 using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
-using Aurena.Data;
-using Aurena.Data.Services;
+using Aurena.Infrastructure.Data;
+using Aurena.Infrastructure.Data.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
