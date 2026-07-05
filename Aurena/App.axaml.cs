@@ -5,8 +5,8 @@
 using System.Reflection;
 using Aurena.Audio;
 using Aurena.Core;
-using Aurena.Data;
 using Aurena.Infrastructure;
+using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.Services;
 using Aurena.Themes;
 using Aurena.UI;
@@ -117,7 +117,7 @@ public class App : Application
             logging.AddSerilog(dispose: true);
         });
 
-        collection.AddHostData();
+        collection.AddAurenaData();
         collection.AddServices(configuration);
         collection.AddAudioEngine();
         collection.AddUiServices();

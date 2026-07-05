@@ -116,8 +116,8 @@ run_migration() {
 
 FAILED=0
 
-run_migration "AurenaContext" "Aurena/Data/Migrations" \
-    --project Aurena/Aurena.csproj \
+run_migration "AurenaContext" "Aurena.Infrastructure/Data/Migrations" \
+    --project Aurena.Infrastructure/Aurena.Infrastructure.csproj \
     --context AurenaContext \
     --output-dir Data/Migrations
 

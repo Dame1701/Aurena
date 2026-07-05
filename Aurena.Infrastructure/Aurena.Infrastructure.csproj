@@ -47,10 +47,4 @@
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
     </ItemGroup>
 
-    <ItemGroup>
-        <Folder Include="CompiledModels\"/>
-        <Folder Include="Converters\"/>
-        <Folder Include="EntityConfiguration\"/>
-    </ItemGroup>
-
 </Project>
