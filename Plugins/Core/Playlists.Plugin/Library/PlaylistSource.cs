@@ -63,12 +63,13 @@ internal class PlaylistSource : IPlaylistSource
         return new PlaylistDetail(playlist.Id.ToString(), playlist.Name, songIds.Count, songIds);
     }
 
-    public async Task<PlaylistSummary> CreatePlaylistAsync(string name, IReadOnlyList<string> songIds)
+    public async Task<PlaylistSummary> CreatePlaylistAsync(
+        SourceId sourceId, string name, IReadOnlyList<string> songIds)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
-        var playlistTracks = await ResolveToPlaylistTracksAsync(songIds);
+        var playlistTracks = await ResolveToPlaylistTracksAsync(sourceId, songIds);
         var playlist = new Playlist(name);
         playlist.SyncTracks(playlistTracks);
 
@@ -79,7 +80,8 @@ internal class PlaylistSource : IPlaylistSource
         return new PlaylistSummary(playlist.Id.ToString(), playlist.Name, playlist.PlaylistTracks.Count);
     }
 
-    public async Task UpdatePlaylistAsync(string playlistId, IReadOnlyList<string> songIdsToAdd)
+    public async Task UpdatePlaylistAsync(
+        SourceId sourceId, string playlistId, IReadOnlyList<string> songIdsToAdd)
     {
         if (!PlaylistId.TryParse(playlistId, out var id))
         {
@@ -100,7 +102,7 @@ internal class PlaylistSource : IPlaylistSource
             .ToList();
 
         var nextIndex = existing.Count > 0 ? existing.Max(pt => pt.Index) + 1 : 0;
-        var newTracks = await ResolveToPlaylistTracksAsync(songIdsToAdd);
+        var newTracks = await ResolveToPlaylistTracksAsync(sourceId, songIdsToAdd);
 
         for (var i = 0; i < newTracks.Count; i++)
         {
@@ -127,14 +129,15 @@ internal class PlaylistSource : IPlaylistSource
         _messageBus.Publish(new PlaylistChangedExternallyEvent(id));
     }
 
-    private async Task<List<PlaylistTrack>> ResolveToPlaylistTracksAsync(IReadOnlyList<string> songIds)
+    private async Task<List<PlaylistTrack>> ResolveToPlaylistTracksAsync(
+        SourceId sourceId, IReadOnlyList<string> songIds)
     {
-        if (!_trackSources.TryGetValue(new SourceId("album"), out var albumSource))
+        if (!_trackSources.TryGetValue(sourceId, out var source))
         {
             return [];
         }
 
-        var resolved = await albumSource.ResolveManyAsync(songIds);
+        var resolved = await source.ResolveManyAsync(songIds);
         var byId = resolved
             .GroupBy(t => t.Id.ToString())
             .ToDictionary(g => g.Key, g => g.First());

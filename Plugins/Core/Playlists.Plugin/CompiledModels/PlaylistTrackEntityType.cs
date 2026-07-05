@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.Reflection;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
-using Playlists.Plugin.Data.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Playlists.Plugin.Data.Models;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -77,9 +77,11 @@ namespace Playlists.Plugin.CompiledModels
 
             var sourceId = runtimeEntityType.AddProperty(
                 "SourceId",
-                typeof(string),
+                typeof(SourceId),
                 propertyInfo: typeof(PlaylistTrack).GetProperty("SourceId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(PlaylistTrack).GetField("<SourceId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+                fieldInfo: typeof(PlaylistTrack).GetField("<SourceId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                valueConverter: new SourceIdValueConverter());
+            sourceId.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
             var trackId = runtimeEntityType.AddProperty(
                 "TrackId",

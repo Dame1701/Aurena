@@ -84,7 +84,7 @@ internal static class SubsonicPlaylistEndpoints
         }
 
         var songIds = ctx.Request.Query["songId"].Where(s => s is not null).Select(s => s!).ToList();
-        var summary = await ctx.Playlists().CreatePlaylistAsync(name, songIds);
+        var summary = await ctx.Playlists().CreatePlaylistAsync(ctx.Library().SourceId, name, songIds);
         await WriteSubsonicAsync(ctx, Ok() with
         {
             Playlist = MapPlaylistSummary(summary)
@@ -101,7 +101,7 @@ internal static class SubsonicPlaylistEndpoints
         }
 
         var songIds = ctx.Request.Query["songIdToAdd"].Where(s => s is not null).Select(s => s!).ToList();
-        await ctx.Playlists().UpdatePlaylistAsync(playlistId, songIds);
+        await ctx.Playlists().UpdatePlaylistAsync(ctx.Library().SourceId, playlistId, songIds);
         await WriteOkAsync(ctx);
     }
 

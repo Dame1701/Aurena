@@ -78,7 +78,7 @@ public sealed class AlbumTrackIndexerTests
         _bus.Publish(new AlbumAddedEvent(album));
 
         var facet = Assert.Single(_upserted);
-        Assert.Equal("album", facet.SourceId.ToProviderString());
+        Assert.Equal(AlbumFacetMapper.Source, facet.SourceId);
         Assert.Equal(track.Id, facet.TrackId);
         Assert.Equal("War Pigs", facet.Name);
         Assert.Equal("Paranoid", facet.AlbumName);
@@ -113,7 +113,7 @@ public sealed class AlbumTrackIndexerTests
         _bus.Publish(new TracksRemovedEvent(ids.ToImmutableArray()));
 
         var (source, removed) = Assert.Single(_removed);
-        Assert.Equal("album", source.ToProviderString());
+        Assert.Equal(AlbumFacetMapper.Source, source);
         Assert.Equal(ids, removed);
     }
 

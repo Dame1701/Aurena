@@ -16,10 +16,14 @@ namespace Aurena.Testing;
 // or the test file's nested TestData class — only genuinely cross-project Core data lives here.
 public static class SharedTestData
 {
+    // A stable, arbitrary source id for tests that only need a consistent SourceId value (not a specific
+    // plugin's). Cross-plugin test projects can't reference a plugin's own Source const, so they share this.
+    public static readonly SourceId Source = new(new Guid("11111111-1111-1111-1111-111111111111"));
+
     public static ITrack Track(
         string name = "Track",
         TrackId? id = null,
-        string sourceId = "test",
+        SourceId? sourceId = null,
         int index = 0,
         int discNumber = 1,
         TimeSpan? duration = null,
@@ -29,7 +33,7 @@ public static class SharedTestData
         var track = Substitute.For<ITrack>();
         track.Id.Returns(id ?? TrackId.Generate());
         track.Name.Returns(name);
-        track.SourceId.Returns(new SourceId(sourceId));
+        track.SourceId.Returns(sourceId ?? Source);
         track.Index.Returns(index);
         track.DiscNumber.Returns(discNumber);
         track.Duration.Returns(duration ?? TimeSpan.FromMinutes(3));
