@@ -22,10 +22,6 @@ namespace Assistant.Plugin;
 [McpServerToolType]
 internal sealed class DiscoveryTools
 {
-    // Upper bound on an ephemeral facet queue. A broad genre can match thousands of tracks; a listening
-    // session needs a varied handful, not the whole set. Shuffle-then-cap gives a different mix each time.
-    private const int MaxTracks = 50;
-
     [McpServerTool(Name = "browse_genres")]
     [Description("Lists the music genres available in the library, alphabetically. Use this to discover what "
                 + "styles can be played before calling play_genre.")]
@@ -56,6 +52,7 @@ internal sealed class DiscoveryTools
         ITrackFacetReader reader,
         IEnumerable<ITrackSource> trackSources,
         IMemoryMessageBus bus,
+        AssistantSettings settings,
         CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(genre))
@@ -81,7 +78,7 @@ internal sealed class DiscoveryTools
                     .ConvertAll(r => new FacetTrackKey(r.SourceId, r.TrackId)));
             },
             emptyMessage: $"No tracks found for the genre \"{genre.Trim()}\". Try browse_genres to see what's available.",
-            reader, trackSources, bus, ct);
+            reader, trackSources, bus, settings, ct);
     }
 
     [McpServerTool(Name = "play_artist")]
@@ -94,6 +91,7 @@ internal sealed class DiscoveryTools
         ITrackFacetReader reader,
         IEnumerable<ITrackSource> trackSources,
         IMemoryMessageBus bus,
+        AssistantSettings settings,
         CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(artist))
@@ -118,7 +116,7 @@ internal sealed class DiscoveryTools
                     .ConvertAll(r => new FacetTrackKey(r.SourceId, r.TrackId)));
             },
             emptyMessage: $"No tracks found by \"{artist.Trim()}\".",
-            reader, trackSources, bus, ct);
+            reader, trackSources, bus, settings, ct);
     }
 
     // The shared "facet match → play as an ephemeral queue" path, factored out so play_genre and
@@ -135,6 +133,7 @@ internal sealed class DiscoveryTools
         ITrackFacetReader reader,
         IEnumerable<ITrackSource> trackSources,
         IMemoryMessageBus bus,
+        AssistantSettings settings,
         CancellationToken ct)
     {
         var keys = await reader.ReadAsync(selectKeys, ct);
@@ -143,8 +142,11 @@ internal sealed class DiscoveryTools
             return emptyMessage;
         }
 
-        // Shuffle first, then cap: a broad facet gives a varied, bounded queue that differs each play.
-        var picked = keys.OrderBy(_ => Random.Shared.Next()).Take(MaxTracks).ToList();
+        // Shuffle first, then cap to the user-configured limit: a broad facet gives a varied, bounded queue
+        // that differs each play. Guard against a non-positive configured value so a bad setting can't empty
+        // the queue.
+        var limit = Math.Max(1, settings.TrackLimit);
+        var picked = keys.OrderBy(_ => Random.Shared.Next()).Take(limit).ToList();
 
         // Resolve per source in one batched call each (ResolveManyAsync returns unordered and may drop
         // unresolvable ids), then reassemble in the shuffled order the user will hear.

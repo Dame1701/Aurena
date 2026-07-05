@@ -3,7 +3,9 @@
 // --------------------------------------------------------------
 
 using Assistant.Core;
+using Assistant.Plugin.Events;
 using Aurena.Core;
+using Aurena.Core.MessageBus;
 using ModelContextProtocol.Client;
 
 namespace Assistant.Plugin;
@@ -31,24 +33,25 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     private AgentLoop? _loop;
 
     // Retained until the loop is built (lazily, on first prompt), then it owns the value — so a setting
-    // changed before the first prompt still takes effect.
-    private int _historyTurns = AgentLoop.DefaultHistoryTurns;
+    // changed before the first prompt still takes effect. Seeded from the persisted settings and kept in
+    // step with them via AssistantSettingsChangedEvent.
+    private int _historyTurns;
 
-    public AssistantAgentService()
+    public AssistantAgentService(AssistantSettings settings, IMemoryMessageBus messageBus)
     {
         _ollama = new OllamaChatClient(_ollamaHttp, Model);
+        _historyTurns = settings.HistoryTurns;
+        messageBus.Subscribe<AssistantSettingsChangedEvent>(e => ApplyHistoryTurns(e.HistoryTurns));
     }
 
-    public int HistoryTurns
+    // Applies a new conversation-memory size, live if a loop already exists. Handler is synchronous (a
+    // single field/property write), so it stays inside the bus's per-subscriber serial queue.
+    private void ApplyHistoryTurns(int turns)
     {
-        get => _loop?.HistoryTurns ?? _historyTurns;
-        set
+        _historyTurns = turns;
+        if (_loop is not null)
         {
-            _historyTurns = value;
-            if (_loop is not null)
-            {
-                _loop.HistoryTurns = value;
-            }
+            _loop.HistoryTurns = turns;
         }
     }
 
@@ -56,7 +59,7 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     // shared loop's types are mapped to the Core-level DTOs the host UI binds to, keeping the plugin's
     // MCP/agent types out of Aurena.Core.
     public IReadOnlyList<AssistantCommand> LastCommands =>
-        _loop?.LastRunCommands.Select(c => new AssistantCommand(c.Tool, c.Arguments, c.Result)).ToList() ?? [];
+        _loop?.LastRunCommands.Select(c => new AssistantCommand(c.Tool, c.Arguments, c.Result, c.Description)).ToList() ?? [];
 
     public IReadOnlyList<AssistantMessage> History =>
         _loop?.History.Select(m => new AssistantMessage(m.Role, m.Text)).ToList() ?? [];

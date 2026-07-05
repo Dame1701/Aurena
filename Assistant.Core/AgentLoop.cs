@@ -55,6 +55,7 @@ public sealed class AgentLoop
     private readonly OllamaChatClient _ollama;
     private readonly McpClient _mcp;
     private readonly JsonArray _toolDefs;
+    private readonly IReadOnlyDictionary<string, string> _toolDescriptions;
     private readonly Conversation _conversation;
 
     // Serializes runs: the conversation is now shared state across calls, so two overlapping prompts (e.g.
@@ -67,6 +68,8 @@ public sealed class AgentLoop
         _ollama = ollama;
         _mcp = mcp;
         _toolDefs = BuildToolDefs(tools);
+        // The tool's own declared summary, keyed by name, so each reported call can say what it does.
+        _toolDescriptions = tools.ToDictionary(t => t.Name, t => t.Description ?? string.Empty);
         _conversation = new Conversation(SystemPrompt, historyTurns);
     }
 
@@ -134,9 +137,10 @@ public sealed class AgentLoop
                 var arguments = function["arguments"];
                 var argsText = arguments?.ToJsonString() ?? "{}";
 
-                onActivity?.Invoke(new ToolActivity(name, argsText, null));
+                var description = _toolDescriptions.GetValueOrDefault(name, string.Empty);
+                onActivity?.Invoke(new ToolActivity(name, argsText, null, description));
                 var result = await CallToolAsync(name, arguments, ct);
-                var completed = new ToolActivity(name, argsText, result);
+                var completed = new ToolActivity(name, argsText, result, description);
                 commands.Add(completed);
                 onActivity?.Invoke(completed);
 

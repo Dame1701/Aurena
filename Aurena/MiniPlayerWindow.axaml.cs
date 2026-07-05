@@ -12,43 +12,18 @@ namespace Aurena;
 
 internal partial class MiniPlayerWindow : Window
 {
-    // The insight panel's open height; the window grows by the same amount (the spacing above the panel is
-    // constant, so it's already in the collapsed height).
+    // The insight panel's open height. It animates 0 <-> this via its own Height transition; the window is
+    // SizeToContent=Height, so it follows the panel automatically on every animation frame — no manual
+    // window resizing needed.
     private const double PanelHeight = 260;
 
-    // Slightly longer than the panel's Height transition (0.22s), so on close the window shrinks only after
-    // the panel has finished collapsing.
-    private static readonly TimeSpan PanelAnimation = TimeSpan.FromMilliseconds(240);
-
-    private double _collapsedHeight;
+    // Slightly longer than the panel's own Height transition (0.22s), so we only collapse it out of the
+    // layout once it has finished shrinking.
+    private static readonly TimeSpan PanelCloseDelay = TimeSpan.FromMilliseconds(240);
 
     public MiniPlayerWindow()
     {
         InitializeComponent();
-    }
-
-    // SizeToContent fits the height once, on open; from then on the window is Manual and we drive its
-    // Height ourselves. Capturing the collapsed height here (panel closed) lets us grow to exactly
-    // collapsed + panel and shrink back, with the Window.Height transition tweening the change so the
-    // window edge moves in step with the panel's own Height animation.
-    protected override void OnOpened(EventArgs e)
-    {
-        base.OnOpened(e);
-        Dispatcher.UIThread.Post(() =>
-        {
-            var height = Bounds.Height;
-            if (height <= 0)
-            {
-                return;
-            }
-
-            _collapsedHeight = height;
-            SizeToContent = SizeToContent.Manual;
-            MinHeight = height;
-            MaxHeight = height + PanelHeight;
-            Height = height;
-            Diag($"OnOpened windowBounds={Bounds.Height} panelBounds={InsightPanel.Bounds.Height} panelDesired={InsightPanel.DesiredSize.Height} -> collapsed={height}");
-        }, DispatcherPriority.Loaded);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -63,44 +38,30 @@ internal partial class MiniPlayerWindow : Window
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MiniPlayerViewModel.IsInsightOpen) &&
-            DataContext is MiniPlayerViewModel viewModel &&
-            _collapsedHeight > 0)
+            DataContext is MiniPlayerViewModel viewModel)
         {
-            // Resize the window in ONE step (a mapped X11 window tracks a tweened resize unreliably, but a
-            // single resize is fine) and let only the panel's Height animate. On open, grow the window first
-            // so the panel has room to reveal into; on close, collapse the panel, then shrink the window once
-            // the panel has finished so it never clips the collapsing content.
-            var open = viewModel.IsInsightOpen;
-            InsightPanel.Height = open ? PanelHeight : 0;
-
-            if (open)
+            // Animate only the panel's height; SizeToContent=Height grows/shrinks the window to match. On
+            // open, make it visible first so it takes part in layout and can grow into view. On close, let it
+            // shrink, then hide it once the animation finishes — a collapsed-but-visible panel would still
+            // draw the StackPanel's spacing above it, leaving a phantom gap along the bottom edge.
+            if (viewModel.IsInsightOpen)
             {
-                Height = _collapsedHeight + PanelHeight;
+                InsightPanel.IsVisible = true;
+                InsightPanel.Height = PanelHeight;
             }
             else
             {
+                InsightPanel.Height = 0;
                 DispatcherTimer.RunOnce(
                     () =>
                     {
                         if (DataContext is MiniPlayerViewModel current && !current.IsInsightOpen)
                         {
-                            Height = _collapsedHeight;
+                            InsightPanel.IsVisible = false;
                         }
                     },
-                    PanelAnimation);
+                    PanelCloseDelay);
             }
-        }
-    }
-
-    private static void Diag(string message)
-    {
-        try
-        {
-            System.IO.File.AppendAllText("/tmp/aurena-mini-diag.txt", $"{DateTime.Now:HH:mm:ss.fff} {message}\n");
-        }
-        catch
-        {
-            // Diagnostics only — never let logging break the UI.
         }
     }
 
