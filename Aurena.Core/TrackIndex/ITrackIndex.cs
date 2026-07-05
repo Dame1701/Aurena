@@ -13,9 +13,9 @@ public interface ITrackIndex
 {
     Task UpsertAsync(IReadOnlyList<TrackFacets> facets, CancellationToken cancellationToken = default);
 
-    Task RemoveAsync(string sourceId, IReadOnlyList<TrackId> trackIds, CancellationToken cancellationToken = default);
+    Task RemoveAsync(SourceId sourceId, IReadOnlyList<TrackId> trackIds, CancellationToken cancellationToken = default);
 
     // How many rows a source currently has in the index. A supplier uses this on startup to decide
     // whether it needs to back-fill a library that pre-dates the index (cheap COUNT, not a full read).
-    Task<int> CountAsync(string sourceId, CancellationToken cancellationToken = default);
+    Task<int> CountAsync(SourceId sourceId, CancellationToken cancellationToken = default);
 }

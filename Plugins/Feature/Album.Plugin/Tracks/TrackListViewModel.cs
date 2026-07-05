@@ -298,7 +298,7 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
 
     private void OnTrackRatingChanged(TrackRatingChangedEvent e)
     {
-        if (e.SourceId != "album")
+        if (e.SourceId != AlbumFacetMapper.Source)
         {
             return;
         }

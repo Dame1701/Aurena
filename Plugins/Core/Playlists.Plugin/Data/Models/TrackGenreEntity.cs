@@ -10,7 +10,7 @@ namespace Playlists.Plugin.Data.Models;
 // instead of forcing a single-genre column. Rebuilt from a track's pushed facets on every upsert.
 internal sealed class TrackGenreEntity
 {
-    public string SourceId { get; set; } = string.Empty;
+    public SourceId SourceId { get; set; }
     public TrackId TrackId { get; set; }
     public string Genre { get; set; } = string.Empty;
 }

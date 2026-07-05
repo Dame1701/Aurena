@@ -29,7 +29,10 @@ internal sealed class PodcastEpisode : ITrack
 
     public TimeSpan Duration { get; set; }
 
-    public string SourceId => "podcast";
+    // The canonical podcast source id — the single definition the source and any consumers share.
+    public static readonly SourceId Source = new("podcast");
+
+    public SourceId SourceId => Source;
 
     public int DiscNumber => 0;
 

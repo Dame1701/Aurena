@@ -15,7 +15,7 @@ namespace Playlists.Plugin.Tests;
 // table — the engine reads it off the index, no cross-context join.
 public abstract class SmartPlaylistEngineTestBase : IDisposable
 {
-    protected const string Source = "album";
+    protected static readonly SourceId Source = new("album");
 
     private readonly SqliteConnection _connection;
     protected readonly ServiceProvider Provider;

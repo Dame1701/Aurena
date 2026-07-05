@@ -13,7 +13,7 @@ namespace Playlists.Plugin.SmartPlaylists;
 // (SourceId, TrackId).
 internal sealed class TrackQueryRow
 {
-    public string SourceId { get; set; } = string.Empty;
+    public SourceId SourceId { get; set; }
     public TrackId TrackId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string AlbumName { get; set; } = string.Empty;

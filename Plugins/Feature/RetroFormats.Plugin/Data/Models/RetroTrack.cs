@@ -35,7 +35,11 @@ internal sealed class RetroTrack : ITrack, IRatableTrack
     public int Rating { get; set; }
 
     public TrackId Id { get; init; }
-    public string SourceId => "retro";
+
+    // The canonical retro source id — the single definition the source and any consumers share.
+    public static readonly SourceId Source = new("retro");
+
+    public SourceId SourceId => Source;
     public string Name { get; set; } = "Unknown";
     public int Index { get; set; }
     public int DiscNumber => 0;

@@ -40,7 +40,7 @@ public sealed class PlaylistSourceTests : IDisposable
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<PlaylistContext>().Database.EnsureCreated();
 
-        _albumSource.SourceId.Returns("album");
+        _albumSource.SourceId.Returns(new SourceId("album"));
     }
 
     public void Dispose()
@@ -62,7 +62,7 @@ public sealed class PlaylistSourceTests : IDisposable
         foreach (var id in trackIds)
         {
             var track = Substitute.For<ITrack>();
-            track.SourceId.Returns("album");
+            track.SourceId.Returns(new SourceId("album"));
             track.Id.Returns(TrackId.Parse(id));
             _resolvable[id] = track;
             _albumSource.ResolveAsync(id).Returns(track);
@@ -80,7 +80,7 @@ public sealed class PlaylistSourceTests : IDisposable
         var playlist = new Playlist(name);
         for (var i = 0; i < trackIds.Length; i++)
         {
-            playlist.PlaylistTracks.Add(new PlaylistTrack("album", trackIds[i])
+            playlist.PlaylistTracks.Add(new PlaylistTrack(new SourceId("album"), trackIds[i])
             {
                 Index = i
             });

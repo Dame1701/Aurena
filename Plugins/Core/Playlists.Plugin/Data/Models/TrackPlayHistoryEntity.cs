@@ -10,7 +10,7 @@ namespace Playlists.Plugin.Data.Models;
 // play-recorder; joined to the facet index to supply the PlayCount and LastPlayed query properties.
 internal sealed class TrackPlayHistoryEntity
 {
-    public string SourceId { get; set; } = string.Empty;
+    public SourceId SourceId { get; set; }
     public TrackId TrackId { get; set; }
     public int PlayCount { get; set; }
     public DateTime LastPlayedUtc { get; set; }

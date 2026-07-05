@@ -21,24 +21,23 @@ internal sealed class PlayHistoryService(
     ILogger<PlayHistoryService> logger) : IPlayHistoryService
 {
     private readonly WriteGatedCache<
-        ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>> _cache =
+        ConcurrentDictionary<(SourceId SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>> _cache =
         new(scopeFactory, LoadFromDbAsync, logger);
 
-    public int GetPlayCount(string sourceId, TrackId trackId)
+    public int GetPlayCount(SourceId sourceId, TrackId trackId)
         => _cache.Get().TryGetValue((sourceId, trackId), out var entry) ? entry.PlayCount : 0;
 
-    public DateTime? GetLastPlayed(string sourceId, TrackId trackId)
+    public DateTime? GetLastPlayed(SourceId sourceId, TrackId trackId)
         => _cache.Get().TryGetValue((sourceId, trackId), out var entry) ? entry.LastPlayedUtc : null;
 
-    public Task RecordPlayAsync(string sourceId, TrackId trackId)
+    public Task RecordPlayAsync(SourceId sourceId, TrackId trackId)
     {
         return _cache.MutateAsync(async (cache, scope) =>
         {
             var now = DateTime.UtcNow;
 
             var context = scope.GetRequiredService<PlaylistContext>();
-            var existing = await context.TrackPlayHistory
-                .FindAsync(sourceId, trackId);
+            var existing = await context.TrackPlayHistory.FindAsync(sourceId, trackId);
 
             if (existing is null)
             {
@@ -66,13 +65,13 @@ internal sealed class PlayHistoryService(
         => _cache.ReloadAsync();
 
     private static async Task<
-            ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>>
+            ConcurrentDictionary<(SourceId SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>>
         LoadFromDbAsync(IServiceProvider scope)
     {
         var context = scope.GetRequiredService<PlaylistContext>();
         var rows = await context.TrackPlayHistory.AsNoTracking().ToListAsync();
-        return new ConcurrentDictionary<(string, TrackId), (int PlayCount, DateTime LastPlayedUtc)>(
-            rows.Select(r => new KeyValuePair<(string, TrackId), (int PlayCount, DateTime LastPlayedUtc)>(
+        return new ConcurrentDictionary<(SourceId, TrackId), (int PlayCount, DateTime LastPlayedUtc)>(
+            rows.Select(r => new KeyValuePair<(SourceId, TrackId), (int PlayCount, DateTime LastPlayedUtc)>(
                 (r.SourceId, r.TrackId), (r.PlayCount, r.LastPlayedUtc))));
     }
 }

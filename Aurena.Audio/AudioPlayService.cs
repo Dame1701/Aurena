@@ -10,6 +10,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Services;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging;
 
 namespace Aurena.Audio;
@@ -30,7 +31,7 @@ internal class AudioPlayService : IAudioPlayService
     // Sources keyed by SourceId, used to fill in a track's FilePath on demand the instant before the
     // engine loads or prerolls it. An album track already carries a rooted path, so this is a no-op for
     // it; a playlist row arrives path-less and is resolved here — see EnsurePlayableAsync.
-    private readonly Dictionary<string, ITrackSource> _trackSources;
+    private readonly Dictionary<SourceId, ITrackSource> _trackSources;
 
     // Track that will become current after the next crossfade or provider-based advancement.
     private volatile ITrack? _pendingNextTrack;

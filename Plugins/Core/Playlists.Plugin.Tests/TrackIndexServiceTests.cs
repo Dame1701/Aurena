@@ -12,7 +12,7 @@ namespace Playlists.Plugin.Tests;
 
 public sealed class TrackIndexServiceTests : IDisposable
 {
-    private const string Source = "album";
+    private static readonly SourceId Source = new("album");
 
     private readonly SqliteConnection _connection;
     private readonly ServiceProvider _provider;

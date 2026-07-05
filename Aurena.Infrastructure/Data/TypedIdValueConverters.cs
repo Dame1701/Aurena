@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.TypedIds;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Aurena.Infrastructure.Data;
@@ -25,3 +26,7 @@ public class MediaPoolIdValueConverter() : ValueConverter<MediaPoolId, Guid>(v =
 
 public class RetroCollectionIdValueConverter()
     : ValueConverter<RetroCollectionId, Guid>(v => (Guid)v, v => (RetroCollectionId)v);
+
+// SourceId is string-backed (not a prefixed Guid), so it stores as its raw TEXT value.
+public class SourceIdValueConverter()
+    : ValueConverter<SourceId, string>(v => v.ToProviderString(), v => new SourceId(v));

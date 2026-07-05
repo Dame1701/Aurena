@@ -11,7 +11,7 @@ namespace Aurena.Tests.Services;
 
 public sealed class RatingServiceTests : IDisposable
 {
-    private const string Source = "album";
+    private static readonly SourceId Source = new("album");
     private readonly SyncBus _bus = new();
 
     private readonly SqliteConnection _connection;

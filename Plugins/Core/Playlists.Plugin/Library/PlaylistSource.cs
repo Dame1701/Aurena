@@ -18,7 +18,7 @@ internal class PlaylistSource : IPlaylistSource
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly Dictionary<string, ITrackSource> _trackSources;
+    private readonly Dictionary<SourceId, ITrackSource> _trackSources;
 
     public PlaylistSource(
         IServiceScopeFactory scopeFactory, IEnumerable<ITrackSource> trackSources, IMemoryMessageBus messageBus)
@@ -129,7 +129,7 @@ internal class PlaylistSource : IPlaylistSource
 
     private async Task<List<PlaylistTrack>> ResolveToPlaylistTracksAsync(IReadOnlyList<string> songIds)
     {
-        if (!_trackSources.TryGetValue("album", out var albumSource))
+        if (!_trackSources.TryGetValue(new SourceId("album"), out var albumSource))
         {
             return [];
         }
