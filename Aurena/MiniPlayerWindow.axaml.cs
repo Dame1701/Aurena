@@ -26,15 +26,35 @@ internal partial class MiniPlayerWindow : Window
     // so a user resize is remembered and re-opening restores the size they last left it at.
     private double _openHeight = PanelHeight;
 
+    // The compact player's height, captured once it has laid out. While the panel is closed the window is
+    // clamped to this (min == max) so it can only be resized horizontally.
+    private double _compactHeight;
+
     public MiniPlayerWindow()
     {
         InitializeComponent();
+        Opened += OnOpened;
         Resized += OnResized;
     }
 
-    // A user drag switches SizeToContent to Manual and pins the window height. While the insight panel is open,
-    // hand it over to the layout by clearing its fixed Height, so the star row stretches the panel to fill the
-    // resized window and its Conversation / Command sections grow proportionally with it.
+    // Once the compact player has laid out, remember its height and — if the panel starts closed — clamp the
+    // window to it, so the collapsed player opens horizontally-resizable only.
+    private void OnOpened(object? sender, EventArgs e) =>
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                _compactHeight = Bounds.Height;
+                if (DataContext is not MiniPlayerViewModel { IsInsightOpen: true })
+                {
+                    LockHeightToCompact();
+                }
+            },
+            DispatcherPriority.Loaded);
+
+    // While the insight panel is open a user drag stretches it: hand its height to the star-row layout (clear
+    // the fixed Height) so it fills the resized window, its Conversation / Command sections growing with it.
+    // When the panel is closed the window's height is clamped (see LockHeightToCompact), so a vertical drag is
+    // never offered and none reaches here.
     private void OnResized(object? sender, WindowResizedEventArgs e)
     {
         if (e.Reason == WindowResizeReason.User &&
@@ -42,6 +62,22 @@ internal partial class MiniPlayerWindow : Window
         {
             InsightPanel.ClearValue(Layoutable.HeightProperty);
         }
+    }
+
+    // Freeze the window's height (min == max) so the OS won't offer a vertical resize — the collapsed player is
+    // horizontally-resizable only, rather than us fighting a vertical drag after the fact.
+    private void LockHeightToCompact()
+    {
+        var height = _compactHeight > 0 ? _compactHeight : Bounds.Height;
+        MinHeight = height;
+        MaxHeight = height;
+    }
+
+    // Release the clamp so the open panel can grow and be resized vertically.
+    private void UnlockHeight()
+    {
+        MinHeight = 0;
+        MaxHeight = double.PositiveInfinity;
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -64,8 +100,9 @@ internal partial class MiniPlayerWindow : Window
             // draw its top margin, leaving a phantom gap along the bottom edge.
             if (viewModel.IsInsightOpen)
             {
-                // Grow to the last open height (the default, or whatever the user last resized to) by animating
-                // the panel's Height; SizeToContent=Height makes the window follow.
+                // Release the height clamp, then grow to the last open height (the default, or whatever the user
+                // last resized to) by animating the panel's Height; SizeToContent=Height makes the window follow.
+                UnlockHeight();
                 InsightPanel.IsVisible = true;
                 SizeToContent = SizeToContent.Height;
                 InsightPanel.Height = _openHeight;
@@ -96,6 +133,8 @@ internal partial class MiniPlayerWindow : Window
                         if (DataContext is MiniPlayerViewModel current && !current.IsInsightOpen)
                         {
                             InsightPanel.IsVisible = false;
+                            // Back at the compact size — re-clamp so it's horizontally-resizable only again.
+                            LockHeightToCompact();
                         }
                     },
                     PanelCloseDelay);
