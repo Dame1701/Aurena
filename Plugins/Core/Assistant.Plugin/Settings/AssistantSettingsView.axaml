@@ -59,16 +59,32 @@
                     Width="130" />
             </common:SettingRow>
 
-            <Button
-                Command="{CompiledBinding ApplyCommand}"
-                Height="{StaticResource StandardControlHeight}"
-                HorizontalAlignment="Right"
-                Width="35">
-                <ToolTip.Tip>Save assistant settings</ToolTip.Tip>
-                <common:AppIcon
-                    Kind="{icons:Phosphor FloppyDisk}"
-                    Size="Medium" />
-            </Button>
+            <!--  Apply + connection status  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    Classes.error="{CompiledBinding ConnectionStatusIsError}"
+                    FontSize="{StaticResource CaptionFontSize}"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                    Grid.Column="0"
+                    Text="{CompiledBinding ConnectionStatus}"
+                    VerticalAlignment="Center">
+                    <TextBlock.Styles>
+                        <Style Selector="TextBlock.error">
+                            <Setter Property="Foreground" Value="#E53935" />
+                        </Style>
+                    </TextBlock.Styles>
+                </TextBlock>
+                <Button
+                    Command="{CompiledBinding ApplyCommand}"
+                    Grid.Column="1"
+                    Height="{StaticResource StandardControlHeight}"
+                    Width="35">
+                    <ToolTip.Tip>Save assistant settings</ToolTip.Tip>
+                    <common:AppIcon
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Medium" />
+                </Button>
+            </Grid>
 
         </StackPanel>
     </common:SectionPanel>
