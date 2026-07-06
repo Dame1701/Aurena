@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Text.RegularExpressions;
+using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Aurena.UI.TrackList;
 using Avalonia;
@@ -42,6 +43,14 @@ internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
     public int DisplayTrackNumber => Track.SubsongIndex + 1;
 
     public string DisplayName => Track.CustomName ?? SubsongSuffix.Replace(Track.Name, "");
+
+    // The target machine + file format for the row's badge, e.g. "AMSTRAD (ay)". Machine name in caps
+    // (short label) with the file's extension in brackets, both inside the one pill.
+    public bool HasPlatformBadge => Track.Platform != ComputerPlatform.Unknown;
+
+    public string PlatformBadge =>
+        $"{ComputerPlatformAliases.ShortName(Track.Platform).ToUpperInvariant()} " +
+        $"({Path.GetExtension(Track.FilePath).TrimStart('.').ToLowerInvariant()})";
 
     public string EditName
     {
