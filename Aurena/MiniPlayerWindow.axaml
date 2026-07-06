@@ -123,13 +123,19 @@
                     MinHeight="{StaticResource StandardControlHeight}"
                     Padding="8,4">
                     <!-- Starts at the info button's height (reply vertically centred), grows to ~3 lines for
-                         a longer reply, then scrolls. -->
+                         a longer reply, then scrolls. While a reply is being worked on the submitted prompt is
+                         echoed inline in subtle grey ahead of the status; both it and "Thinking…" give way to
+                         the answer. -->
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                         <SelectableTextBlock
                             Opacity="0.85"
-                            Text="{CompiledBinding Feedback}"
                             TextWrapping="Wrap"
-                            VerticalAlignment="Center" />
+                            VerticalAlignment="Center">
+                            <Run
+                                Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                                Text="{CompiledBinding PromptEcho}" />
+                            <Run Text="{CompiledBinding Feedback}" />
+                        </SelectableTextBlock>
                     </ScrollViewer>
                 </Border>
                 <Button

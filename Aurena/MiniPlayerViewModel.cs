@@ -25,6 +25,7 @@ public sealed class MiniPlayerViewModel : ViewModelBase
     private string _feedback = "";
     private bool _isBusy;
     private bool _isInsightOpen;
+    private string _lastPrompt = "";
     private string _prompt = "";
 
     public MiniPlayerViewModel(
@@ -88,10 +89,19 @@ public sealed class MiniPlayerViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _feedback, value);
     }
 
+    // The prompt just submitted, echoed inline before the status in subtle grey while a reply is being worked
+    // on (only while IsBusy). Empty once the answer replaces "Thinking…", so just the answer shows. Quoted and
+    // full-stopped so it reads as its own sentence ahead of the status, e.g. "play some muse". Thinking…
+    public string PromptEcho => IsBusy && _lastPrompt.Length > 0 ? $"\"{_lastPrompt}\". " : "";
+
     public bool IsBusy
     {
         get => _isBusy;
-        private set => this.RaiseAndSetIfChanged(ref _isBusy, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isBusy, value);
+            this.RaisePropertyChanged(nameof(PromptEcho));
+        }
     }
 
     public ICommand SendCommand { get; }
@@ -105,6 +115,7 @@ public sealed class MiniPlayerViewModel : ViewModelBase
         }
 
         Prompt = "";
+        _lastPrompt = prompt;
         IsBusy = true;
         Feedback = "Thinking…";
 
