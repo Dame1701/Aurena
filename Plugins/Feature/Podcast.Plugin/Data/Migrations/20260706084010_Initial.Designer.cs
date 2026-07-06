@@ -11,14 +11,14 @@ using Podcast.Plugin.Data.Repository;
 namespace Podcast.Plugin.Data.Migrations
 {
     [DbContext(typeof(PodcastContext))]
-    [Migration("20260607092644_Initial")]
+    [Migration("20260706084010_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.6");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.9");
 
             modelBuilder.Entity("Podcast.Plugin.Data.Models.ListenState", b =>
                 {
@@ -101,6 +101,9 @@ namespace Podcast.Plugin.Data.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("DownloadPoolId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("FeedUrl")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -117,9 +120,6 @@ namespace Podcast.Plugin.Data.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
-
-                    b.Property<uint>("Year")
-                        .HasColumnType("INTEGER");
 
                     b.HasKey("CollectionId");
 
