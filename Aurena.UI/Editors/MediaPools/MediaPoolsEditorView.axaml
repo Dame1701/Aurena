@@ -35,7 +35,7 @@
                                         IsVisible="{CompiledBinding !IsPathValid}"
                                         Kind="{icons:Phosphor WarningCircle}"
                                         Size="Small"
-                                        ToolTip.Tip="Path does not exist or is not accessible"
+                                        ToolTip.Tip="{CompiledBinding PathStatusMessage}"
                                         VerticalAlignment="Center" />
                                     <TextBlock
                                         FontSize="{StaticResource BodyFontSize}"
@@ -186,14 +186,16 @@
                             Orientation="Horizontal"
                             Spacing="6">
                             <common:AppIcon
-                                Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                                Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                                 Kind="{icons:Phosphor WarningCircle}"
                                 Size="Small"
+                                ToolTip.Tip="{CompiledBinding PathWarningMessage}"
                                 VerticalAlignment="Center" />
                             <TextBlock
                                 FontSize="{StaticResource DescriptionFontSize}"
-                                Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-                                Text="This folder doesn't exist or isn't accessible."
+                                Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                                Text="{CompiledBinding PathWarningMessage}"
+                                TextWrapping="Wrap"
                                 VerticalAlignment="Center" />
                         </StackPanel>
                     </StackPanel>

@@ -23,6 +23,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 {
     private readonly IMediaPoolService _mediaPoolService;
     private readonly ObservableAsPropertyHelper<bool> _showPathWarning;
+    private readonly ObservableAsPropertyHelper<string> _pathWarningMessage;
     private CancellationTokenSource? _validationCts;
 
     public MediaPoolsEditorViewModel(IMediaPoolService mediaPoolService)
@@ -32,11 +33,12 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         Pools = [];
 
         // Save is only possible once the pool has a name and a path that actually resolves to an
-        // existing directory — the user can't persist (or "Add" into existence) a broken pool.
+        // existing directory — and doesn't overlap another pool (nesting causes scan duplicates).
         var canSave = this.WhenAnyValue(
             x => x.EditName,
             x => x.IsEditPathValid,
-            (name, pathValid) => !string.IsNullOrWhiteSpace(name) && pathValid);
+            x => x.OverlappingPoolName,
+            (name, pathValid, overlap) => !string.IsNullOrWhiteSpace(name) && pathValid && overlap is null);
 
         AddCommand = ReactiveCommand.CreateFromTask(AddPoolAsync);
         SaveCommand = ReactiveCommand.CreateFromTask(SavePoolAsync, canSave);
@@ -52,12 +54,30 @@ public class MediaPoolsEditorViewModel : EditorViewModel
             .ObserveOn(AvaloniaScheduler.Instance)
             .Subscribe(valid => IsEditPathValid = valid);
 
+        // Overlap is a pure path-string check against the other pools (no filesystem hit), so it can
+        // resolve synchronously as the path changes; carries the offending pool's name for the hint.
+        this.WhenAnyValue(x => x.EditRootPath)
+            .Select(FindOverlappingPoolName)
+            .Subscribe(name => OverlappingPoolName = name);
+
         _showPathWarning = this.WhenAnyValue(
                 x => x.IsEditing,
                 x => x.EditRootPath,
                 x => x.IsEditPathValid,
-                (editing, path, valid) => editing && !string.IsNullOrWhiteSpace(path) && !valid)
+                x => x.OverlappingPoolName,
+                (editing, path, valid, overlap) =>
+                    editing && !string.IsNullOrWhiteSpace(path) && (!valid || overlap is not null))
             .ToProperty(this, x => x.ShowPathWarning);
+
+        _pathWarningMessage = this.WhenAnyValue(
+                x => x.IsEditPathValid,
+                x => x.OverlappingPoolName,
+                (valid, overlap) => !valid
+                    ? "This folder doesn't exist or isn't accessible."
+                    : overlap is not null
+                        ? $"This folder overlaps the ‘{overlap}’ pool — pools can’t be nested inside one another."
+                        : string.Empty)
+            .ToProperty(this, x => x.PathWarningMessage);
 
         this.WhenActivated(disposables =>
         {
@@ -136,8 +156,19 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    // Drives the inline "folder not found" hint: only when a path has been entered and is invalid.
+    // Name of an existing pool the edited path overlaps (contains, is contained by, or equals), or
+    // null when the path is free of conflicts. Drives both the save gate and the warning text.
+    public string? OverlappingPoolName
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    // Drives the inline path hint: shown when a path has been entered and is invalid or overlapping.
     public bool ShowPathWarning => _showPathWarning.Value;
+
+    // The text for that inline hint — reason depends on which check failed.
+    public string PathWarningMessage => _pathWarningMessage.Value;
 
     public ICommand AddCommand { get; }
     public ICommand SaveCommand { get; }
@@ -192,7 +223,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
             draft = new MediaPoolItem
             {
                 Id = MediaPoolId.Generate(),
-                Name = "New Pool",
+                Name = DefaultPoolName,
                 RootPath = string.Empty,
                 IsDefault = Pools.Count == 0,
                 IsPathValid = false,
@@ -214,9 +245,12 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
     private async Task SavePoolAsync()
     {
-        // Backstop only: SaveCommand's canExecute already requires a name and a resolving path, so
-        // this guards against the path vanishing between validation and the click.
-        if (SelectedPool is null || string.IsNullOrWhiteSpace(EditName) || !Directory.Exists(EditRootPath.Trim()))
+        // Backstop only: SaveCommand's canExecute already requires a name, a resolving path and no
+        // overlap, so this guards against any of those changing between validation and the click.
+        if (SelectedPool is null
+            || string.IsNullOrWhiteSpace(EditName)
+            || !Directory.Exists(EditRootPath.Trim())
+            || FindOverlappingPoolName(EditRootPath) is not null)
         {
             return;
         }
@@ -284,9 +318,89 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         SelectedPool = Pools.FirstOrDefault();
     }
 
+    private const string DefaultPoolName = "New Pool";
+
     public void ApplyBrowsedPath(string path)
     {
         EditRootPath = path;
+
+        // Auto-name a fresh pool after the folder the user just picked (e.g. /music/retro/Amstrad
+        // → "Amstrad"), but never clobber a name they've deliberately typed over the default.
+        if (string.IsNullOrWhiteSpace(EditName) || EditName == DefaultPoolName)
+        {
+            var folderName = DeriveNameFromPath(path);
+            if (!string.IsNullOrEmpty(folderName))
+            {
+                EditName = folderName;
+            }
+        }
+    }
+
+    // The last path segment, tolerant of trailing separators (Path.GetFileName returns "" for a
+    // path ending in a slash).
+    private static string DeriveNameFromPath(string path)
+        => Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+
+    // Path comparison follows the host filesystem: Windows is case-insensitive, POSIX is not.
+    private static readonly StringComparison PathComparison =
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    // The name of the first other pool the given path overlaps, or null if it stands clear. Overlap
+    // is symmetric: an equal path, a path nested in a pool, or a path a pool is nested in all count,
+    // because any of them would make a scan visit the same files under two pools.
+    private string? FindOverlappingPoolName(string? path)
+    {
+        var candidate = NormalizePath(path);
+        if (candidate.Length == 0)
+        {
+            return null;
+        }
+
+        var selfId = SelectedPool?.Id;
+        foreach (var pool in Pools)
+        {
+            if (selfId is { } id && pool.Id == id)
+            {
+                continue;
+            }
+
+            var existing = NormalizePath(pool.RootPath);
+            if (existing.Length == 0)
+            {
+                continue;
+            }
+
+            if (string.Equals(candidate, existing, PathComparison)
+                || IsWithin(candidate, existing)
+                || IsWithin(existing, candidate))
+            {
+                return pool.Name;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsWithin(string child, string parent)
+        => child.StartsWith(parent + Path.DirectorySeparatorChar, PathComparison);
+
+    // Canonicalise for comparison: resolve to a full path and drop any trailing separator. Returns
+    // empty for blank or malformed input so callers treat it as "nothing to compare".
+    private static string NormalizePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path.Trim()));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return string.Empty;
+        }
     }
 
     // Reorders the live collection in place to the shared display order without rebuilding it,
