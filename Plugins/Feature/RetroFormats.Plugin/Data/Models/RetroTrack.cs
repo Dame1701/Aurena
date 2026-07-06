@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Abstractions;
+using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 
 namespace RetroFormats.Plugin.Data.Models;
@@ -29,6 +30,11 @@ internal sealed class RetroTrack : ITrack, IRatableTrack
     public RetroCollectionId? CollectionId { get; set; }
     public DateTime DateAdded { get; set; }
     public string? CustomName { get; set; }
+
+    // The machine this tune targets, determined once at scan from its format (and, for .ay, its replay
+    // code). All subsongs of a file share it, so it's denormalized onto each row. Lets search filter by
+    // computer — "HydroFool on the Amstrad" resolves to the CPC version rather than the C64 one.
+    public ComputerPlatform Platform { get; set; }
 
     // The file name (no extension) with HVSC-style underscores shown as spaces. This is the meaningful,
     // searchable label for a subsong — SID subsongs themselves are unnamed, so the file name is the name
