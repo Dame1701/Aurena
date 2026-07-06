@@ -14,6 +14,6 @@ internal static class ServiceCollectionExtensions
         => services
             .AddDbContext<PlaylistContext>()
             .AddUnitOfWork<PlaylistContext>()
-            .AddDatabaseMigrator<PlaylistContext>(PlaylistMigrationsHistory.RenameLegacyTableAsync)
+            .AddDatabaseMigrator<PlaylistContext>()
             .AddScoped<PlaylistRepository>();
 }

@@ -17,15 +17,15 @@ namespace Podcast.Plugin.Data.Migrations
                 {
                     CollectionId = table.Column<Guid>(type: "TEXT", nullable: false),
                     FeedUrl = table.Column<string>(type: "TEXT", nullable: false),
+                    DownloadPoolId = table.Column<Guid>(type: "TEXT", nullable: true),
                     Description = table.Column<string>(type: "TEXT", nullable: true),
                     ImageUrl = table.Column<string>(type: "TEXT", nullable: true),
                     Category = table.Column<string>(type: "TEXT", nullable: true),
                     LastChecked = table.Column<DateTime>(type: "TEXT", nullable: true),
                     LastBuildDate = table.Column<DateTimeOffset>(type: "TEXT", nullable: true),
-                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    ArtworkPath = table.Column<string>(type: "TEXT", nullable: true),
                     Artist = table.Column<string>(type: "TEXT", nullable: false),
-                    Year = table.Column<uint>(type: "INTEGER", nullable: false),
-                    ArtworkPath = table.Column<string>(type: "TEXT", nullable: true)
+                    Name = table.Column<string>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -53,13 +53,13 @@ namespace Podcast.Plugin.Data.Migrations
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
                     FeedId = table.Column<Guid>(type: "TEXT", nullable: false),
                     EpisodeGuid = table.Column<string>(type: "TEXT", nullable: false),
-                    Name = table.Column<string>(type: "TEXT", nullable: false),
-                    Index = table.Column<int>(type: "INTEGER", nullable: false),
-                    Duration = table.Column<TimeSpan>(type: "TEXT", nullable: false),
                     EnclosureUrl = table.Column<string>(type: "TEXT", nullable: false),
                     LocalPath = table.Column<string>(type: "TEXT", nullable: true),
                     PublishedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
-                    Description = table.Column<string>(type: "TEXT", nullable: true)
+                    Description = table.Column<string>(type: "TEXT", nullable: true),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    Index = table.Column<int>(type: "INTEGER", nullable: false),
+                    Duration = table.Column<TimeSpan>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {

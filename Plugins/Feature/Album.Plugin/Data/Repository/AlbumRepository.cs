@@ -22,7 +22,6 @@ internal interface IAlbumRepository
     Task<List<Models.Album>> GetAllAlbumsAsync();
     IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
     IAsyncEnumerable<Models.Album> GetAllAlbumsWithTracksAsyncEnumerable();
-    Task BackfillSortKeysAsync();
     Task BackfillGenreIndexAsync();
     void ExpectVersion(Models.Album album, Guid expectedVersion);
     Task<Models.Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath);
@@ -171,21 +170,6 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         {
             SyncArtistName(album);
             yield return album;
-        }
-    }
-
-    public async Task BackfillSortKeysAsync()
-    {
-        var artists = await context.Set<Artist>().Where(a => a.SortName == string.Empty).ToListAsync();
-        foreach (var artist in artists)
-        {
-            artist.SortName = AlbumSortKey.For(artist.Name);
-        }
-
-        var albums = await _dbSet.Where(a => a.SortName == string.Empty).ToListAsync();
-        foreach (var album in albums)
-        {
-            album.SortName = AlbumSortKey.For(album.Name);
         }
     }
 

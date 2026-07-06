@@ -31,13 +31,14 @@ namespace Album.Plugin.Data.Migrations
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
                     Name = table.Column<string>(type: "TEXT", nullable: false),
                     SortName = table.Column<string>(type: "TEXT", nullable: false),
+                    Version = table.Column<Guid>(type: "TEXT", nullable: false),
                     ArtistId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Year = table.Column<uint>(type: "INTEGER", nullable: false),
                     MbReleaseGroupId = table.Column<string>(type: "TEXT", nullable: true),
                     Genres = table.Column<string>(type: "TEXT", nullable: true),
                     DateAdded = table.Column<DateTime>(type: "TEXT", nullable: false),
                     DirectoryPath = table.Column<string>(type: "TEXT", nullable: false),
-                    MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: false)
+                    MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Year = table.Column<uint>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -48,6 +49,24 @@ namespace Album.Plugin.Data.Migrations
                         principalTable: "Alb_Artist",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Alb_AlbumGenre",
+                columns: table => new
+                {
+                    AlbumId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Alb_AlbumGenre", x => new { x.AlbumId, x.Name });
+                    table.ForeignKey(
+                        name: "FK_Alb_AlbumGenre_Alb_Album_AlbumId",
+                        column: x => x.AlbumId,
+                        principalTable: "Alb_Album",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -101,6 +120,11 @@ namespace Album.Plugin.Data.Migrations
                 column: "SortName");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Alb_AlbumGenre_Name",
+                table: "Alb_AlbumGenre",
+                column: "Name");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Alb_AlbumTrack_AlbumId",
                 table: "Alb_AlbumTrack",
                 column: "AlbumId");
@@ -120,6 +144,9 @@ namespace Album.Plugin.Data.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "Alb_AlbumGenre");
+
             migrationBuilder.DropTable(
                 name: "Alb_AlbumTrack");
 

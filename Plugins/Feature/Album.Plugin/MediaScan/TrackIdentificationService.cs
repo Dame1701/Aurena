@@ -171,13 +171,8 @@ internal sealed class TrackIdentificationService(
         await repo.AddOrUpdateAsync(album);
 
         // Enforce the check against the version the editor loaded, so a change committed during the edit
-        // session is rejected rather than silently overwritten. An Empty expected version opts out
-        // (last-write-wins): a row created before the token existed, or a caller that doesn't track
-        // versions — rather than always conflicting against a now-stamped row.
-        if (expectedVersion != Guid.Empty)
-        {
-            repo.ExpectVersion(album, expectedVersion);
-        }
+        // session is rejected rather than silently overwritten.
+        repo.ExpectVersion(album, expectedVersion);
 
         // Stage the track edits on the same context (the album's tracks are already loaded and tracked by
         // GetAlbumByIdAsync), so the album row, its tracks and their moved paths persist in one SaveChanges
