@@ -50,15 +50,9 @@ internal sealed class AlbumSaveConflictGate : ReactiveObject
     // Pre-write conflict gate: before any sidecars are written or folders moved, check whether the
     // album's DB row changed since the editor loaded it. If so, ask the user — continuing overwrites the
     // other writer's changes; cancelling aborts having touched nothing. Returns true to proceed. Adopting
-    // the current version on "continue" lets the version-checked DB write through. An Empty loaded
-    // version (pre-token row) opts out of the check.
+    // the current version on "continue" lets the version-checked DB write through.
     public async Task<bool> ConfirmNoConflictAsync(Models.Album album)
     {
-        if (album.Version == Guid.Empty)
-        {
-            return true;
-        }
-
         var current = await _trackIdentificationService.GetAlbumVersionAsync(album.Id);
         if (current is not { } currentVersion || currentVersion == album.Version)
         {

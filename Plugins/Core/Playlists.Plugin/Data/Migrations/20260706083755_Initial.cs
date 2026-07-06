@@ -16,10 +16,10 @@ namespace Playlists.Plugin.Data.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Version = table.Column<Guid>(type: "TEXT", nullable: false),
+                    DefinitionJson = table.Column<string>(type: "TEXT", nullable: true),
                     Name = table.Column<string>(type: "TEXT", nullable: false),
-                    Artist = table.Column<string>(type: "TEXT", nullable: false),
-                    ArtworkPath = table.Column<string>(type: "TEXT", nullable: true),
-                    Year = table.Column<uint>(type: "INTEGER", nullable: false)
+                    ArtworkPath = table.Column<string>(type: "TEXT", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -31,9 +31,14 @@ namespace Playlists.Plugin.Data.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    SourceId = table.Column<string>(type: "TEXT", nullable: false),
+                    SourceId = table.Column<Guid>(type: "TEXT", nullable: false),
                     TrackId = table.Column<string>(type: "TEXT", nullable: false),
                     Index = table.Column<int>(type: "INTEGER", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    ArtistName = table.Column<string>(type: "TEXT", nullable: false),
+                    AlbumName = table.Column<string>(type: "TEXT", nullable: false),
+                    DurationTicks = table.Column<long>(type: "INTEGER", nullable: false),
+                    TrackNumber = table.Column<int>(type: "INTEGER", nullable: false),
                     PlaylistId = table.Column<Guid>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
@@ -51,6 +56,11 @@ namespace Playlists.Plugin.Data.Migrations
                 name: "IX_Pls_PlaylistTrack_PlaylistId",
                 table: "Pls_PlaylistTrack",
                 column: "PlaylistId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Pls_PlaylistTrack_TrackId",
+                table: "Pls_PlaylistTrack",
+                column: "TrackId");
         }
 
         /// <inheritdoc />

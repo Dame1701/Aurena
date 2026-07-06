@@ -83,7 +83,8 @@ public sealed class PlaylistRepositoryTests : IDisposable
         var kept3 = seeded.PlaylistTracks.Single(t => t.TrackId == "t3");
         var revised = new Playlist("Mix")
         {
-            Id = seeded.Id
+            Id = seeded.Id,
+            Version = seeded.Version
         };
         revised.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, "t1")
         {
@@ -124,6 +125,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
         var revised = new Playlist("Renamed")
         {
             Id = seeded.Id,
+            Version = seeded.Version,
             ArtworkPath = "cover.jpg"
         };
 
@@ -201,32 +203,6 @@ public sealed class PlaylistRepositoryTests : IDisposable
         // Assert — the persist stamped a fresh version and wrote it back onto the caller's copy.
         Assert.NotEqual(seeded.Version, revised.Version);
         Assert.NotEqual(Guid.Empty, revised.Version);
-    }
-
-    [Fact]
-    public async Task AddOrUpdate_EmptyVersion_SkipsCheckForLegacyRows()
-    {
-        // Arrange — a caller that carries no version (e.g. a row created before the token existed)
-        // opts out of the check rather than always conflicting, and still gets a fresh version.
-        var seeded = await SeedPlaylistAsync("Legacy");
-        var revised = new Playlist("Legacy renamed")
-        {
-            Id = seeded.Id,
-            Version = Guid.Empty
-        };
-
-        // Act
-        await using (var context = NewContext())
-        {
-            await new PlaylistRepository(context).AddOrUpdateAsync(revised);
-            await context.SaveChangesAsync();
-        }
-
-        // Assert
-        Assert.NotEqual(Guid.Empty, revised.Version);
-        await using var read = NewContext();
-        var loaded = await new PlaylistRepository(read).GetPlaylistByIdAsync(seeded.Id);
-        Assert.Equal("Legacy renamed", loaded!.Name);
     }
 
     // ── Queries ──────────────────────────────────────────────────────────────────
@@ -372,32 +348,6 @@ public sealed class PlaylistRepositoryTests : IDisposable
         Assert.Equal("Paranoid", track.AlbumName);
         Assert.Equal(TimeSpan.FromMinutes(7).Ticks, track.DurationTicks);
         Assert.Equal(1, track.TrackNumber);
-    }
-
-    [Fact]
-    public async Task BackfillQuery_ReturnsOnlyPlaylistsWithUndescribedRows()
-    {
-        // Arrange — one playlist with a described row, one with an empty-Name row.
-        var described = new Playlist("Described");
-        described.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, "t1")
-        {
-            Index = 0,
-            Name = "Has Name"
-        });
-        var bare = await SeedPlaylistAsync("Bare", "t2"); // SeedPlaylistAsync leaves Name empty
-
-        await using (var context = NewContext())
-        {
-            await new PlaylistRepository(context).AddOrUpdateAsync(described);
-            await context.SaveChangesAsync();
-        }
-
-        // Act
-        await using var read = NewContext();
-        var needsBackfill = await new PlaylistRepository(read).GetPlaylistsNeedingDisplayBackfillAsync();
-
-        // Assert — only the playlist with an empty-Name row is returned.
-        Assert.Equal([bare.Id], needsBackfill.Select(p => p.Id));
     }
 
     // ── Delete ───────────────────────────────────────────────────────────────────
