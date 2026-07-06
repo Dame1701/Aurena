@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Text.Json.Nodes;
+using Assistant.Plugin.Diagnostics;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
@@ -37,6 +38,10 @@ internal sealed class AgentLoop
         "Examples: \"play Wish You Were Here\" -> play(\"Wish You Were Here\"); " +
         "\"play some Pink Floyd\" or \"play Pink Floyd songs\" -> play_artist(\"Pink Floyd\"); " +
         "\"put on some jazz\" or \"play classical\" -> play_genre(\"jazz\" / \"classical\"). " +
+        "When a title exists as both ordinary music and a retro chiptune, play chooses the ordinary " +
+        "(non-retro) one by default. If the user asks for the retro or chiptune version, pass source " +
+        "\"Retro\" (and a platform too if they name a machine); if they name a particular library or source " +
+        "(\"from Subsonic\", \"the Subsonic one\"), pass it as source. " +
         "Act decisively: when asked to play something, play it immediately — do not list options or ask " +
         "the user to choose. Prefer acting through tools over talking. " +
         "When confirming what you played, state only the track and album names exactly as they appear in " +
@@ -50,6 +55,7 @@ internal sealed class AgentLoop
     // model rarely needs. Adjustable per instance (and, later, from the MCP settings editor).
     public const int DefaultHistoryTurns = 6;
     private readonly Conversation _conversation;
+    private readonly ToolInvocationErrorSink? _errorSink;
     private readonly McpClient _mcp;
 
     private readonly OllamaChatClient _ollama;
@@ -60,10 +66,15 @@ internal sealed class AgentLoop
     private readonly JsonArray _toolDefs;
     private readonly IReadOnlyDictionary<string, string> _toolDescriptions;
 
-    public AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<McpClientTool> tools, int historyTurns = DefaultHistoryTurns)
+    // errorSink is the in-process bridge to the MCP server's swallowed tool exceptions (null for an external
+    // client or a test that doesn't wire one): when a call comes back flagged as an error with the SDK's
+    // opaque placeholder, the loop swaps in the real detail the sink captured server-side.
+    public AgentLoop(OllamaChatClient ollama, McpClient mcp, IList<McpClientTool> tools,
+        ToolInvocationErrorSink? errorSink = null, int historyTurns = DefaultHistoryTurns)
     {
         _ollama = ollama;
         _mcp = mcp;
+        _errorSink = errorSink;
         _toolDefs = BuildToolDefs(tools);
         // The tool's own declared summary, keyed by name, so each reported call can say what it does.
         _toolDescriptions = tools.ToDictionary(t => t.Name, t => t.Description ?? string.Empty);
@@ -166,7 +177,18 @@ internal sealed class AgentLoop
         try
         {
             var result = await _mcp.CallToolAsync(name, argMap, cancellationToken: ct);
-            return string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+            var text = string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+
+            // A tool that threw comes back flagged as an error carrying the SDK's opaque placeholder ("An
+            // error occurred."), the real cause swallowed server-side. In-process we captured that cause into
+            // the shared sink as it was logged; swap it in so the model — and the mini player's outcome line —
+            // see what actually went wrong instead of the placeholder.
+            if (result.IsError == true && _errorSink?.TryTake(name) is { } detail)
+            {
+                return $"ERROR calling {name}: {detail}";
+            }
+
+            return text;
         }
         catch (Exception ex)
         {

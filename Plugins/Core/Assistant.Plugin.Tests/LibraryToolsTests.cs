@@ -13,9 +13,10 @@ using Aurena.Testing;
 
 namespace Assistant.Plugin.Tests;
 
-// The play tool's platform disambiguation: when several computers share a tune title, the machine the user
-// named must win over whichever provider happened to return its version first. The fake library models
-// exactly that — one "HydroFool" per platform, C64 listed first (the version that used to always win).
+// The play tool's disambiguation of same-title versions, across two axes: the retro machine (platform) and
+// the library a track lives in (source). The fake library models both — one hit per (platform, source) — and
+// the store resolves each hit back to a one-track collection named for it, so a test can assert which version
+// actually played.
 public class LibraryToolsTests
 {
     [Fact]
@@ -25,7 +26,7 @@ public class LibraryToolsTests
         var bus = new RecordingBus();
 
         var result = await LibraryTools.Play(
-            "HydroFool", "Amstrad", library.Providers, library.Stores, bus, default);
+            "HydroFool", library.Providers, library.Stores, bus, default, "Amstrad");
 
         Assert.Equal("HydroFool [AmstradCpc]", PlayedCollection(bus).Name);
         Assert.Contains("HydroFool", result);
@@ -37,7 +38,7 @@ public class LibraryToolsTests
         var library = HydroFoolAcrossThreeMachines();
         var bus = new RecordingBus();
 
-        await LibraryTools.Play("HydroFool", "Speccy", library.Providers, library.Stores, bus, default);
+        await LibraryTools.Play("HydroFool", library.Providers, library.Stores, bus, default, "Speccy");
 
         Assert.Equal("HydroFool [ZxSpectrum]", PlayedCollection(bus).Name);
     }
@@ -48,9 +49,11 @@ public class LibraryToolsTests
         var library = HydroFoolAcrossThreeMachines();
         var bus = new RecordingBus();
 
-        await LibraryTools.Play("HydroFool", null, library.Providers, library.Stores, bus, default);
+        await LibraryTools.Play("HydroFool", library.Providers, library.Stores, bus, default);
 
-        // C64 is listed first, so the unqualified behaviour is unchanged.
+        // No platform argument at all — the model omits it for ordinary music, and the tool must still play.
+        // Every HydroFool here is retro, so the non-retro preference finds nothing to prefer and keeps the
+        // first match (C64 is listed first) — the unqualified behaviour is unchanged.
         Assert.Equal("HydroFool [C64]", PlayedCollection(bus).Name);
     }
 
@@ -60,33 +63,91 @@ public class LibraryToolsTests
         var library = HydroFoolAcrossThreeMachines();
         var bus = new RecordingBus();
 
-        var result = await LibraryTools.Play("HydroFool", "Atari", library.Providers, library.Stores, bus, default);
+        var result = await LibraryTools.Play("HydroFool", library.Providers, library.Stores, bus, default, "Atari");
 
         Assert.Empty(bus.Published);
         Assert.Contains("No Atari version", result);
     }
 
+    [Fact]
+    public async Task Play_without_a_source_prefers_ordinary_music_over_a_chiptune()
+    {
+        var library = ComfortablyNumbAsMusicAndChiptune();
+        var bus = new RecordingBus();
+
+        await LibraryTools.Play("Comfortably Numb", library.Providers, library.Stores, bus, default);
+
+        // Same title in Albums (non-retro) and Retro (a chiptune): a bare name means the ordinary recording.
+        Assert.Equal("Comfortably Numb (Albums)", PlayedCollection(bus).Name);
+    }
+
+    [Fact]
+    public async Task Play_with_source_retro_picks_the_chiptune()
+    {
+        var library = ComfortablyNumbAsMusicAndChiptune();
+        var bus = new RecordingBus();
+
+        await LibraryTools.Play("Comfortably Numb", library.Providers, library.Stores, bus, default, source: "Retro");
+
+        Assert.Equal("Comfortably Numb [C64]", PlayedCollection(bus).Name);
+    }
+
+    [Fact]
+    public async Task Play_with_source_names_the_library()
+    {
+        var library = ComfortablyNumbAsMusicAndChiptune();
+        var bus = new RecordingBus();
+
+        await LibraryTools.Play("Comfortably Numb", library.Providers, library.Stores, bus, default, source: "albums");
+
+        // Match is case-insensitive, so "albums" resolves the "Albums" source.
+        Assert.Equal("Comfortably Numb (Albums)", PlayedCollection(bus).Name);
+    }
+
+    [Fact]
+    public async Task Play_reports_when_that_source_has_no_version()
+    {
+        var library = ComfortablyNumbAsMusicAndChiptune();
+        var bus = new RecordingBus();
+
+        var result = await LibraryTools.Play(
+            "Comfortably Numb", library.Providers, library.Stores, bus, default, source: "Subsonic");
+
+        Assert.Empty(bus.Published);
+        Assert.Contains("Subsonic", result);
+    }
+
     private static TrackCollection PlayedCollection(RecordingBus bus)
         => Assert.Single(bus.Published.OfType<MediaEngineTrackChangedEvent>()).TrackCollection;
 
+    // One "HydroFool" per platform, all in the Retro source, C64 listed first (the version that used to win).
     private static FakeLibrary HydroFoolAcrossThreeMachines() => new(
     [
-        (ComputerPlatform.C64, "HydroFool"),
-        (ComputerPlatform.ZxSpectrum, "HydroFool"),
-        (ComputerPlatform.AmstradCpc, "HydroFool")
+        (ComputerPlatform.C64, "HydroFool", "Retro"),
+        (ComputerPlatform.ZxSpectrum, "HydroFool", "Retro"),
+        (ComputerPlatform.AmstradCpc, "HydroFool", "Retro")
     ]);
 
-    // Builds a search provider and a track store that agree: each entry is a retro "track" hit carrying its
-    // platform, and the store resolves that hit's collection id back to a one-track collection named for the
-    // platform, so a test can assert which machine's version actually played.
+    // The same title as an ordinary Albums track (no platform) and a Retro chiptune — the collision the source
+    // axis exists to resolve.
+    private static FakeLibrary ComfortablyNumbAsMusicAndChiptune() => new(
+    [
+        (null, "Comfortably Numb", "Albums"),
+        (ComputerPlatform.C64, "Comfortably Numb", "Retro")
+    ]);
+
+    // Builds search providers and a track store that agree: each entry is a "track" hit carrying its platform
+    // (null for ordinary music), grouped into one provider per source (named for it, since the tool stamps a
+    // result's Source from ProviderName). The store resolves each hit's collection id back to a one-track
+    // collection named for its version, so a test can assert which one actually played.
     private sealed class FakeLibrary
     {
-        private readonly List<RemoteSearchResult> _hits = [];
+        private readonly Dictionary<string, List<RemoteSearchResult>> _bySource = new(StringComparer.Ordinal);
         private readonly Dictionary<Guid, TrackCollection> _collections = [];
 
-        public FakeLibrary(IReadOnlyList<(ComputerPlatform Platform, string Title)> entries)
+        public FakeLibrary(IReadOnlyList<(ComputerPlatform? Platform, string Title, string Source)> entries)
         {
-            foreach (var (platform, title) in entries)
+            foreach (var (platform, title, source) in entries)
             {
                 var collectionId = Guid.NewGuid();
                 var track = SharedTestData.Track(title, id: TrackId.Generate());
@@ -94,22 +155,30 @@ public class LibraryToolsTests
                 _collections[collectionId] = new TrackCollection
                 {
                     CollectionId = collectionId,
-                    Name = $"{title} [{platform}]",
+                    Name = platform is { } p ? $"{title} [{p}]" : $"{title} ({source})",
                     OrderedTracks = [track]
                 };
 
-                _hits.Add(new RemoteSearchResult(
+                if (!_bySource.TryGetValue(source, out var hits))
+                {
+                    hits = [];
+                    _bySource[source] = hits;
+                }
+
+                hits.Add(new RemoteSearchResult(
                     track.Id.ToString(), "retrotrack", title, null, null, collectionId.ToString(), platform));
             }
         }
 
-        public IEnumerable<IRemoteSearchProvider> Providers => [new FakeProvider(_hits)];
+        // One provider per source, named for it — the tool stamps each result's Source from ProviderName.
+        public IEnumerable<IRemoteSearchProvider> Providers =>
+            _bySource.Select(entry => new FakeProvider(entry.Key, entry.Value));
 
         public IEnumerable<ITrackStore> Stores => [new FakeStore(_collections)];
 
-        private sealed class FakeProvider(IReadOnlyList<RemoteSearchResult> hits) : IRemoteSearchProvider
+        private sealed class FakeProvider(string name, IReadOnlyList<RemoteSearchResult> hits) : IRemoteSearchProvider
         {
-            public string ProviderName => "Fake";
+            public string ProviderName => name;
 
             public Task<IEnumerable<RemoteSearchResult>> SearchAsync(string query, CancellationToken ct = default)
                 => Task.FromResult<IEnumerable<RemoteSearchResult>>(hits);

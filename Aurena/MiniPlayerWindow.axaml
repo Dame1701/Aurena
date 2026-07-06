@@ -176,26 +176,35 @@
                             <ItemsControl ItemsSource="{CompiledBinding LastCommands}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="core:AssistantCommand">
-                                        <!-- One row per call: command, then its JSON arguments, then a one-line
-                                             summary; the full description is on the tooltip. -->
-                                        <StackPanel
-                                            Margin="0,0,0,6"
-                                            Orientation="Horizontal"
-                                            Spacing="6"
-                                            ToolTip.Tip="{CompiledBinding Description}">
-                                            <TextBlock
-                                                FontWeight="SemiBold"
-                                                Text="{CompiledBinding Tool}"
-                                                VerticalAlignment="Center" />
+                                        <!-- Two lines per call: the call itself (command, JSON arguments, one-line
+                                             summary — full description on the tooltip), then the outcome the tool
+                                             reported back beneath it, so a call that found nothing is visible. -->
+                                        <StackPanel Margin="0,0,0,6" Spacing="2">
+                                            <StackPanel
+                                                Orientation="Horizontal"
+                                                Spacing="6"
+                                                ToolTip.Tip="{CompiledBinding Description}">
+                                                <TextBlock
+                                                    FontWeight="SemiBold"
+                                                    Text="{CompiledBinding Tool}"
+                                                    VerticalAlignment="Center" />
+                                                <SelectableTextBlock
+                                                    Classes="subtle"
+                                                    Text="{CompiledBinding Arguments}"
+                                                    VerticalAlignment="Center" />
+                                                <TextBlock
+                                                    Classes="subtle"
+                                                    IsVisible="{CompiledBinding HasDescription}"
+                                                    Text="{CompiledBinding ShortDescription, StringFormat='({0})'}"
+                                                    VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <!-- The tool's own reply — what it did or why it did nothing. -->
                                             <SelectableTextBlock
                                                 Classes="subtle"
-                                                Text="{CompiledBinding Arguments}"
-                                                VerticalAlignment="Center" />
-                                            <TextBlock
-                                                Classes="subtle"
-                                                IsVisible="{CompiledBinding HasDescription}"
-                                                Text="{CompiledBinding ShortDescription, StringFormat='({0})'}"
-                                                VerticalAlignment="Center" />
+                                                IsVisible="{CompiledBinding HasResult}"
+                                                Margin="12,0,0,0"
+                                                Text="{CompiledBinding Result, StringFormat='→ {0}'}"
+                                                TextWrapping="Wrap" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

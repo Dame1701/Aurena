@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Assistant.Plugin.Diagnostics;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.MessageBus;
@@ -40,6 +41,11 @@ internal sealed class AssistantMcpService : IHostedService
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
+        // Keep the server quiet (no console spew alongside the app), but tap tool-invocation exceptions the
+        // SDK would otherwise swallow behind "An error occurred" into the shared sink, so the agent loop can
+        // report the real cause on the mini player's outcome line.
+        builder.Logging.AddProvider(new ToolErrorCapturingLoggerProvider(
+            _parentServices.GetRequiredService<ToolInvocationErrorSink>()));
         // ListenLocalhost binds BOTH 127.0.0.1 and [::1]: a loopback-only control surface, but on both
         // address families. Binding IPv4 alone (IPAddress.Loopback) breaks Node-based MCP clients — the
         // MCP Inspector's proxy resolves "localhost" to IPv6 ::1 first on macOS and gets connection refused.

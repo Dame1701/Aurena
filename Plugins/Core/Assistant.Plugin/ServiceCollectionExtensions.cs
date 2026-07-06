@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Assistant.Plugin.Diagnostics;
 using Assistant.Plugin.Events;
 using Aurena.Core;
 using Aurena.Infrastructure.Services;
@@ -26,6 +27,11 @@ internal static class ServiceCollectionExtensions
                 s["TrackLimit"] = e.TrackLimit;
                 s["HistoryTurns"] = e.HistoryTurns;
             });
+
+        // Captures the real detail of a tool exception the MCP SDK would otherwise swallow behind "An error
+        // occurred". A single shared instance: the server writes to it (via its capturing log provider), the
+        // agent loop reads from it to enrich the result the mini player shows.
+        services.AddSingleton<ToolInvocationErrorSink>();
 
         // Registered once and exposed as the hosted service so the host's lifetime starts/stops the
         // in-process MCP server alongside the app (mirrors RemoteWeb.Plugin's RemoteWebService).

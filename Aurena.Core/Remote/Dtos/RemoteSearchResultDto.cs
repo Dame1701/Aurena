@@ -15,4 +15,8 @@ public record RemoteSearchResult(
     string? CollectionId = null,
     // The machine a retro track targets, so the assistant can disambiguate same-title versions across
     // computers (Spectrum vs Amstrad AY, C64 SID). Null for every non-retro result.
-    ComputerPlatform? Platform = null);
+    ComputerPlatform? Platform = null,
+    // The library/provider this result came from ("Albums", "Subsonic", "Retro", …), so the assistant can
+    // disambiguate a title that exists in several sources. Stamped centrally at aggregation from the owning
+    // IRemoteSearchProvider.ProviderName; null until then.
+    string? Source = null);

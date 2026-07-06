@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Assistant.Plugin.Agent;
+using Assistant.Plugin.Diagnostics;
 using Assistant.Plugin.Events;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
@@ -30,12 +31,14 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     // Retained until the loop is built (lazily, on first prompt), then it owns the value — so a setting
     // changed before the first prompt still takes effect. Seeded from the persisted settings and kept in
     // step with them via AssistantSettingsChangedEvent.
+    private readonly ToolInvocationErrorSink _errorSink;
     private int _historyTurns;
     private AgentLoop? _loop;
     private McpClient? _mcp;
 
-    public AssistantAgentService(AssistantSettings settings, IMemoryMessageBus messageBus)
+    public AssistantAgentService(AssistantSettings settings, IMemoryMessageBus messageBus, ToolInvocationErrorSink errorSink)
     {
+        _errorSink = errorSink;
         // Endpoint and model are read live off the shared settings singleton (mutated in place by the
         // settings editor), so retargeting the server or switching models applies to the next prompt with
         // no rebuild — same reason the discovery tools read TrackLimit off this instance.
@@ -119,7 +122,8 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
                     cancellationToken: ct);
 
                 _mcp = client;
-                _loop = new AgentLoop(_ollama, client, await client.ListToolsAsync(cancellationToken: ct), _historyTurns);
+                _loop = new AgentLoop(
+                    _ollama, client, await client.ListToolsAsync(cancellationToken: ct), _errorSink, _historyTurns);
             }
         }
         finally
