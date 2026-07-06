@@ -7,6 +7,7 @@ using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.Platforms;
 using Aurena.Core.Remote;
 using Aurena.Core.Remote.Dtos;
 using Aurena.Core.TypedIds;
@@ -31,9 +32,13 @@ internal sealed class LibraryTools
 
     [McpServerTool(Name = "search_library")]
     [Description("Searches the music library by free text — track title, artist, album or genre. Returns "
-                 + "matching tracks and albums, each with a 'ref' token to pass to the play tool.")]
+                 + "matching tracks and albums, each with a 'ref' token to pass to the play tool. Pass "
+                 + "'platform' to restrict to a computer/machine (e.g. \"Amstrad\", \"C64\").")]
     public static async Task<string> SearchLibrary(
         string query,
+        [Description("Optional target computer/machine to restrict retro results, e.g. \"Amstrad\", \"C64\", "
+                     + "\"Spectrum\". Omit for a normal search.")]
+        string? platform,
         IEnumerable<IRemoteSearchProvider> providers,
         CancellationToken ct)
     {
@@ -50,6 +55,15 @@ internal sealed class LibraryTools
         var perProvider = await Task.WhenAll(
             providers.Select(async p => (await p.SearchAsync(query, ct)).ToList()));
 
+        // A requested machine keeps only results on that platform (which drops every non-retro hit, since
+        // those carry no platform) — exactly what "search for X on the C64" asks for.
+        if (!string.IsNullOrWhiteSpace(platform) && ComputerPlatformAliases.TryResolve(platform, out var wanted))
+        {
+            perProvider = perProvider
+                .Select(list => list.Where(r => r.Platform == wanted).ToList())
+                .ToArray();
+        }
+
         var results = InterleaveRoundRobin(perProvider)
             .Take(MaxResults)
             .ToList();
@@ -65,7 +79,11 @@ internal sealed class LibraryTools
             var reference = r.CollectionId is null ? r.Id : $"{r.CollectionId}{RefSeparator}{r.Id}";
             var artist = r.Artist is null ? "" : $" by {r.Artist}";
             var from = r.Subtitle is null ? "" : $" (from {r.Subtitle})";
-            return $"{r.Type}: \"{r.Title}\"{artist}{from} — ref={reference}";
+            // Show the machine for retro hits so the user/model can tell versions apart.
+            var machine = r.Platform is { } p and not ComputerPlatform.Unknown
+                ? $" [{ComputerPlatformAliases.DisplayName(p)}]"
+                : "";
+            return $"{r.Type}: \"{r.Title}\"{artist}{from}{machine} — ref={reference}";
         });
 
         return string.Join("\n", lines);
@@ -74,10 +92,15 @@ internal sealed class LibraryTools
     [McpServerTool(Name = "play")]
     [Description("Plays a track. Pass the NAME of a song or album (e.g. \"Sweet Child O' Mine\") and the best "
                  + "match is found and played automatically — no need to search first. Alternatively pass an "
-                 + "exact 'ref' token from a search_library result. Prefer passing the name directly.")]
+                 + "exact 'ref' token from a search_library result. Prefer passing the name directly. If the "
+                 + "user names a computer or machine (\"HydroFool on the Amstrad\", \"the C64 version\"), pass "
+                 + "that as 'platform' so the right version of a retro tune is chosen.")]
     public static async Task<string> Play(
         [Description("A song or album name to play, or a 'ref' token from a search_library result.")]
         string reference,
+        [Description("Optional target computer/machine for retro tunes that exist on several systems, e.g. "
+                     + "\"Amstrad\", \"C64\", \"Spectrum\". Omit for ordinary music.")]
+        string? platform,
         IEnumerable<IRemoteSearchProvider> providers,
         IEnumerable<ITrackStore> trackStores,
         IMemoryMessageBus bus,
@@ -107,10 +130,12 @@ internal sealed class LibraryTools
         }
         else
         {
-            var match = await ResolveBestMatchAsync(reference, providers, ct);
+            var match = await ResolveBestMatchAsync(reference, platform, providers, ct);
             if (match is null)
             {
-                return $"No music found for \"{reference}\".";
+                return string.IsNullOrWhiteSpace(platform)
+                    ? $"No music found for \"{reference}\"."
+                    : $"No {platform.Trim()} version of \"{reference}\" found.";
             }
 
             (collectionGuid, trackId) = match.Value;
@@ -150,7 +175,7 @@ internal sealed class LibraryTools
     // played from its first track. Returns null when nothing matched. Doing the pick here rather than in
     // the model keeps ref-selection out of the probabilistic core, where it proved unreliable.
     private static async Task<(Guid Collection, TrackId? Track)?> ResolveBestMatchAsync(
-        string query, IEnumerable<IRemoteSearchProvider> providers, CancellationToken ct)
+        string query, string? platform, IEnumerable<IRemoteSearchProvider> providers, CancellationToken ct)
     {
         var perProvider = await Task.WhenAll(
             providers.Select(async p => (await p.SearchAsync(query, ct)).ToList()));
@@ -160,6 +185,19 @@ internal sealed class LibraryTools
         if (results.Count == 0)
         {
             return null;
+        }
+
+        // Narrow to a requested machine when one is given and recognised: a retro tune shared across
+        // computers (Spectrum vs Amstrad AY, C64 SID) then resolves to the asked-for version rather than
+        // whichever provider happened to return it first. No match on that platform → null (the caller
+        // reports it truthfully) rather than silently playing a different machine's version.
+        if (!string.IsNullOrWhiteSpace(platform) && ComputerPlatformAliases.TryResolve(platform, out var wanted))
+        {
+            results = results.Where(r => r.Platform == wanted).ToList();
+            if (results.Count == 0)
+            {
+                return null;
+            }
         }
 
         // A track result carries its owning CollectionId; an album/collection result is its own id.

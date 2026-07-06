@@ -11,7 +11,7 @@ namespace RetroFormats.Plugin.CompiledModels
     public partial class RetroContextModel
     {
         private RetroContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("9ad66e16-b4f2-4a84-b5ab-fa2ccc9447af"), entityTypeCount: 2)
+            : base(skipDetectChanges: false, modelId: new Guid("e9ef475d-3ade-43f5-b4df-d18fed08ad6d"), entityTypeCount: 2)
         {
         }
 
@@ -25,7 +25,7 @@ namespace RetroFormats.Plugin.CompiledModels
             RetroCollectionEntityType.CreateAnnotations(retroCollection);
             RetroTrackEntityType.CreateAnnotations(retroTrack);
 
-            AddAnnotation("ProductVersion", "10.0.6");
+            AddAnnotation("ProductVersion", "10.0.9");
         }
     }
 }

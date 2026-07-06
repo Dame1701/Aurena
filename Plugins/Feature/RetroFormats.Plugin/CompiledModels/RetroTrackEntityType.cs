@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -23,7 +24,7 @@ namespace RetroFormats.Plugin.CompiledModels
                 "RetroFormats.Plugin.Data.Models.RetroTrack",
                 typeof(RetroTrack),
                 baseEntityType,
-                propertyCount: 10,
+                propertyCount: 11,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 1,
                 keyCount: 1);
@@ -93,6 +94,13 @@ namespace RetroFormats.Plugin.CompiledModels
                 typeof(string),
                 propertyInfo: typeof(RetroTrack).GetProperty("Name", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(RetroTrack).GetField("<Name>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var platform = runtimeEntityType.AddProperty(
+                "Platform",
+                typeof(ComputerPlatform),
+                propertyInfo: typeof(RetroTrack).GetProperty("Platform", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(RetroTrack).GetField("<Platform>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+            platform.SetSentinelFromProviderValue(0);
 
             var subsongIndex = runtimeEntityType.AddProperty(
                 "SubsongIndex",

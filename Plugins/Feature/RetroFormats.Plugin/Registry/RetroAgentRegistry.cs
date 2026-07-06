@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.Platforms;
 using Polycode.NostalgicPlayer.Agent.Player.Ay;
 using Polycode.NostalgicPlayer.Agent.Player.HivelyTracker;
 using Polycode.NostalgicPlayer.Agent.Player.ModTracker;
@@ -48,6 +49,28 @@ internal sealed class RetroAgentRegistry
             .Concat(TfmxExtensions)
             .Concat(AyExtensions),
         StringComparer.OrdinalIgnoreCase);
+
+    // The machine a file targets, derived purely from its format — the cheap, at-scan classification that
+    // reuses the same extension groupings CreateAgent routes on, so the two never drift. SID formats are the
+    // C64, the tracker families are the Amiga; the multi-platform Xmp-only formats (s3m/it/xm) stay Unknown
+    // rather than assert a machine we can't be sure of. ".ay" is Unknown here too — Spectrum vs Amstrad CPC
+    // isn't in the format, only in the replay code, so the scanner resolves it via AyMachineDetector.
+    public ComputerPlatform PlatformForExtension(string filePath)
+    {
+        var ext = Path.GetExtension(filePath).TrimStart('.').ToLowerInvariant();
+
+        if (SidExtensions.Contains(ext))
+        {
+            return ComputerPlatform.C64;
+        }
+
+        if (HivelyExtensions.Contains(ext) || TfmxExtensions.Contains(ext) || ModTrackerExtensions.Contains(ext))
+        {
+            return ComputerPlatform.Amiga;
+        }
+
+        return ComputerPlatform.Unknown;
+    }
 
     public IModulePlayerAgent? CreateAgent(string filePath)
     {
