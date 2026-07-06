@@ -22,7 +22,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
-                    <!--  Machine badge: shared-size so every row's pill lines up flush against the ratings.  -->
+                    <!--  Machine + format badges: shared-size so every row's pills line up flush against the ratings.  -->
                     <ColumnDefinition SharedSizeGroup="RetroPlatformBadge" Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -56,13 +56,21 @@
                     Padding="8,7"
                     Text="{CompiledBinding EditName}"
                     VerticalAlignment="Center" />
-                <common:Badge
+                <StackPanel
                     Grid.Column="2"
                     HorizontalAlignment="Right"
-                    IsVisible="{CompiledBinding HasPlatformBadge}"
                     Margin="10,0,10,0"
-                    Text="{CompiledBinding PlatformBadge}"
-                    VerticalAlignment="Center" />
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    VerticalAlignment="Center">
+                    <common:Badge
+                        IsVisible="{CompiledBinding HasPlatformBadge}"
+                        Text="{CompiledBinding PlatformBadge}"
+                        VerticalAlignment="Center" />
+                    <common:Badge
+                        Text="{CompiledBinding FormatBadge}"
+                        VerticalAlignment="Center" />
+                </StackPanel>
                 <common:StarRatingControl
                     Grid.Column="3"
                     IconSize="14"

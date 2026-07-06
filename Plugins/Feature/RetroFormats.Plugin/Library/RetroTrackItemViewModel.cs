@@ -44,13 +44,14 @@ internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
 
     public string DisplayName => Track.CustomName ?? SubsongSuffix.Replace(Track.Name, "");
 
-    // The target machine + file format for the row's badge, e.g. "AMSTRAD (ay)". Machine name in caps
-    // (short label) with the file's extension in brackets, both inside the one pill.
+    // Two pills for the row: the target machine (e.g. "AMSTRAD") and, to its right, the file format
+    // (e.g. "AY"), both short labels in caps. The machine pill is hidden when the platform is unknown;
+    // the format is always known from the file.
     public bool HasPlatformBadge => Track.Platform != ComputerPlatform.Unknown;
 
-    public string PlatformBadge =>
-        $"{ComputerPlatformAliases.ShortName(Track.Platform).ToUpperInvariant()} " +
-        $"({Path.GetExtension(Track.FilePath).TrimStart('.').ToLowerInvariant()})";
+    public string PlatformBadge => ComputerPlatformAliases.ShortName(Track.Platform).ToUpperInvariant();
+
+    public string FormatBadge => Path.GetExtension(Track.FilePath).TrimStart('.').ToUpperInvariant();
 
     public string EditName
     {
