@@ -92,7 +92,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         using var scope = _serviceScopeFactory.CreateScope();
         var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
-        await albumRepository.BackfillSortKeysAsync();
         await albumRepository.BackfillGenreIndexAsync();
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

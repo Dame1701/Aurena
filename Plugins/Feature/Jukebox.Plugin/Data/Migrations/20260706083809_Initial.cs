@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Jukebox.Plugin.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class AddJukeboxQueue : Migration
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -23,6 +23,7 @@ namespace Jukebox.Plugin.Data.Migrations
                     TrackTitle = table.Column<string>(type: "TEXT", nullable: false),
                     Artist = table.Column<string>(type: "TEXT", nullable: true),
                     CollectionName = table.Column<string>(type: "TEXT", nullable: true),
+                    ArtworkPath = table.Column<string>(type: "TEXT", nullable: true),
                     DurationSeconds = table.Column<double>(type: "REAL", nullable: true),
                     AddedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
                     Position = table.Column<int>(type: "INTEGER", nullable: false)
@@ -32,10 +33,37 @@ namespace Jukebox.Plugin.Data.Migrations
                     table.PrimaryKey("PK_Jkb_QueueEntry", x => x.Id);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "Jkb_User",
+                columns: table => new
+                {
+                    Id = table.Column<string>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    Email = table.Column<string>(type: "TEXT", nullable: true),
+                    Token = table.Column<string>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Jkb_User", x => x.Id);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_Jkb_QueueEntry_Position",
                 table: "Jkb_QueueEntry",
                 column: "Position");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Jkb_User_Email",
+                table: "Jkb_User",
+                column: "Email",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Jkb_User_Token",
+                table: "Jkb_User",
+                column: "Token",
+                unique: true);
         }
 
         /// <inheritdoc />
@@ -43,6 +71,9 @@ namespace Jukebox.Plugin.Data.Migrations
         {
             migrationBuilder.DropTable(
                 name: "Jkb_QueueEntry");
+
+            migrationBuilder.DropTable(
+                name: "Jkb_User");
         }
     }
 }

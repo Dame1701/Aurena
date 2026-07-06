@@ -263,9 +263,10 @@ public sealed class TrackIdentificationServiceTests : IDisposable
         _sidecar.AggregateGenresAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
             .Returns(["Rock", "Indie"]);
 
-        // Act — an album-fields-only edit (no track updates).
+        // Act — an album-fields-only edit (no track updates), carrying the loaded version as the editor does.
         await CreateService().SaveAlbumEditAsync(
-            album.Id, "New Name", "New Artist", 2005, ["/a.flac", "/b.flac"], []);
+            album.Id, "New Name", "New Artist", 2005, ["/a.flac", "/b.flac"], [],
+            expectedVersion: album.Version);
 
         // Assert
         using var verify = _provider.CreateScope();

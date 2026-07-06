@@ -427,34 +427,6 @@ public sealed class AlbumRepositoryTests : IDisposable
         Assert.Null(await new AlbumRepository(verify).GetAlbumByIdAsync(album.Id));
     }
 
-    // ── Backfill ─────────────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task BackfillSortKeys_PopulatesEmptySortNames()
-    {
-        // Arrange — force an empty SortName behind the repository's back to simulate pre-sort-key rows.
-        var album = Album("The Backfill");
-        await SeedAsync(album);
-        await using (var context = NewContext())
-        {
-            var row = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
-            row.SortName = string.Empty;
-            await context.SaveChangesAsync();
-        }
-
-        // Act
-        await using (var context = NewContext())
-        {
-            await new AlbumRepository(context).BackfillSortKeysAsync();
-            await context.SaveChangesAsync();
-        }
-
-        // Assert
-        await using var verify = NewContext();
-        var loaded = await new AlbumRepository(verify).GetAlbumByIdAsync(album.Id);
-        Assert.Equal("backfill", loaded!.SortName);
-    }
-
     private AlbumContext NewContext()
         => new(_options);
 

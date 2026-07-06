@@ -15,7 +15,7 @@ internal static class ServiceCollectionExtensions
         services
             .AddDbContext<EncodingProfileContext>()
             .AddUnitOfWork<EncodingProfileContext>()
-            .AddDatabaseMigrator<EncodingProfileContext>(EncodingProfileMigrationsHistory.RenameLegacyTableAsync)
+            .AddDatabaseMigrator<EncodingProfileContext>()
             .AddScoped<EncodingProfileRepository>();
     }
 }

@@ -11,14 +11,14 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Jukebox.Plugin.Data.Migrations
 {
     [DbContext(typeof(JukeboxContext))]
-    [Migration("20260626185139_AddJukeboxQueueArtworkPath")]
-    partial class AddJukeboxQueueArtworkPath
+    [Migration("20260706083809_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.6");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.9");
 
             modelBuilder.Entity("Jukebox.Plugin.Data.Models.JukeboxQueueEntry", b =>
                 {
