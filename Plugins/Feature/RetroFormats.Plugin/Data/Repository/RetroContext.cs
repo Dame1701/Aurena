@@ -32,7 +32,12 @@ internal class RetroContext : DbContext
         }
 
         options.UseAurenaSqlite("__RetroPluginMigrationsHistory");
+#if !EF_TOOLING
+        // Bind the checked-in compiled model at runtime for fast startup; the EF design-time tools skip it
+        // (EF_TOOLING) so `migrations add` / `dbcontext optimize` rebuild the model from OnModelCreating and
+        // see model changes like a new column.
         options.UseModel(RetroContextModel.Instance);
+#endif
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

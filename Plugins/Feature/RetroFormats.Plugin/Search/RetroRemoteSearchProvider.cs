@@ -96,7 +96,10 @@ internal sealed class RetroRemoteSearchProvider(
                 track.CustomName is { Length: > 0 } ? track.CustomName : track.DisplayFileName,
                 summary?.CustomArtist,
                 summary is null ? null : RetroCollectionNaming.DisplayName(summary.CustomName, summary.Name),
-                ((Guid)collectionId).ToString()));
+                ((Guid)collectionId).ToString(),
+                // Carries the machine so the assistant can pick the right version when several computers
+                // share a tune title ("HydroFool on the Amstrad").
+                track.Platform));
         }
 
         return results;

@@ -8,10 +8,12 @@ using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Polycode.NostalgicPlayer.Agent.Player.Ay;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Interfaces;
 using Polycode.NostalgicPlayer.Kit.Streams;
@@ -232,6 +234,21 @@ internal sealed class RetroScanService(
         var dateAdded = File.GetCreationTime(absolutePath);
         var collection = GetOrCreateCollection(repo, pool, relativePath, state);
 
+        // The target machine is a property of the file, so resolve it once for all its subsongs. Fixed for
+        // every format bar .ay, whose Spectrum-vs-CPC split lives only in the replay code — for those, run a
+        // bounded replay to detect it (the file is tiny; only .ay pays this, once, here at scan).
+        var platform = registry.PlatformForExtension(absolutePath);
+        if (platform == ComputerPlatform.Unknown &&
+            Path.GetExtension(absolutePath).Equals(".ay", StringComparison.OrdinalIgnoreCase))
+        {
+            platform = AyMachineDetector.Detect(await File.ReadAllBytesAsync(absolutePath, ct)) switch
+            {
+                AyTargetMachine.Cpc => ComputerPlatform.AmstradCpc,
+                // Spectrum, or a valid .ay we couldn't classify — default to the far more common Spectrum.
+                _ => ComputerPlatform.ZxSpectrum
+            };
+        }
+
         // Tracks whether this file added or genuinely altered a subsong, so a pre-existing collection
         // is reported "updated" once. Compared in-memory (not via the change tracker) because the
         // batch flush clears the tracker mid-scan.
@@ -264,7 +281,8 @@ internal sealed class RetroScanService(
                     Duration = duration,
                     MediaPoolId = pool.Id,
                     DateAdded = dateAdded,
-                    CollectionId = collection.Id
+                    CollectionId = collection.Id,
+                    Platform = platform
                 });
                 collectionChanged = true;
             }
@@ -279,6 +297,9 @@ internal sealed class RetroScanService(
                 existing.Duration = duration;
                 existing.MediaPoolId = pool.Id;
                 existing.CollectionId = collection.Id;
+                // Assigned unconditionally so a rescan back-fills the platform onto rows that pre-date it,
+                // without counting as a user-visible collection change.
+                existing.Platform = platform;
             }
         }
 

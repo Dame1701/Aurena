@@ -142,6 +142,12 @@ internal sealed class AyReplayDriver : IDisposable
     /// <summary>The machine the replay code was detected as targeting (Spectrum vs CPC), for diagnostics.</summary>
     internal string DetectedMachine => _machine.ToString();
 
+    /// <summary>
+    ///     The detected target machine as a value, or <see cref="Machine.Unknown" /> until the first
+    ///     recognised port access resolves it. Used by the scan-time platform detector.
+    /// </summary>
+    internal Machine TargetMachine => _machine;
+
     internal string? LastFault { get; private set; }
 
     private int FrameTStateBudget =>
@@ -624,7 +630,7 @@ internal sealed class AyReplayDriver : IDisposable
     private static short ToPcm16(float sample) =>
         (short)Math.Clamp(sample * 32767f, short.MinValue, short.MaxValue);
 
-    private enum Machine
+    internal enum Machine
     {
         Unknown,
         Spectrum,

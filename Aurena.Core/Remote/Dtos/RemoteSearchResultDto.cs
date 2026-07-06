@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.Platforms;
+
 namespace Aurena.Core.Remote.Dtos;
 
 public record RemoteSearchResult(
@@ -10,4 +12,7 @@ public record RemoteSearchResult(
     string Title,
     string? Artist,
     string? Subtitle,
-    string? CollectionId = null);
+    string? CollectionId = null,
+    // The machine a retro track targets, so the assistant can disambiguate same-title versions across
+    // computers (Spectrum vs Amstrad AY, C64 SID). Null for every non-retro result.
+    ComputerPlatform? Platform = null);
