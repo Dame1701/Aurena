@@ -28,13 +28,16 @@
             <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
         </Style>
     </Window.Styles>
-    <StackPanel Spacing="10">
+    <!-- Rows: transport (Auto), AI input (Auto), insight panel (*). The star row lets the insight panel
+         stretch to fill any extra height the user drags into the window — the two sections inside it then
+         grow proportionally (they sit in the panel's own '*' rows). -->
+    <Grid RowDefinitions="Auto,Auto,*">
 
         <!-- The real transport, bound to the shared singleton view-model — in sync with the main window.
              The restore-to-full-window glyph is overlaid at the transport's top-left corner, mirroring
              the main window's chrome bar and hidden until hovered — so there's no header row and the
              window is a little shorter. -->
-        <Grid>
+        <Grid Grid.Row="0">
             <common:PlayerTransportView
                 Background="{DynamicResource AurenaPanelBackgroundBrush}"
                 BorderBrush="{DynamicResource DividerForegroundBrush}"
@@ -74,7 +77,11 @@
         </Grid>
 
         <!-- AI lane: only present when the Assistant plugin contributed an agent. -->
-        <StackPanel IsVisible="{CompiledBinding AssistantAvailable}" Spacing="6">
+        <StackPanel
+            Grid.Row="1"
+            IsVisible="{CompiledBinding AssistantAvailable}"
+            Margin="0,10,0,0"
+            Spacing="6">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBox
                     Grid.Column="0"
@@ -137,136 +144,139 @@
                         Size="Medium" />
                 </Button>
             </Grid>
+        </StackPanel>
 
-            <!-- The insight panel. Height animates 0 <-> target via the 'open' class; ClipToBounds hides the
-                 content while collapsed, and the window (SizeToContent=Height) grows to follow. -->
-            <!-- Collapsed to Height=0 as a LOCAL value so it is genuinely 0 at the first measure (a style
-                 can apply too late, leaving the window over-tall on open). The code-behind animates this
-                 Height (via the transition) in step with the window's own height on toggle. -->
-            <Border
-                x:Name="InsightPanel"
-                Background="{DynamicResource AurenaPanelBackgroundBrush}"
-                BorderBrush="{DynamicResource DividerForegroundBrush}"
-                BorderThickness="1"
-                ClipToBounds="True"
-                CornerRadius="5"
-                Height="0"
-                IsVisible="False">
-                <Border.Transitions>
-                    <Transitions>
-                        <DoubleTransition
-                            Duration="0:0:0.22"
-                            Easing="CubicEaseOut"
-                            Property="Height" />
-                    </Transitions>
-                </Border.Transitions>
+        <!-- The insight panel. Sits in the root grid's star row so a user resize stretches it. Height animates
+             0 <-> target while the window auto-sizes (SizeToContent=Height); once the user resizes the window
+             the code-behind clears this fixed Height so the star row drives the panel's size instead. -->
+        <!-- Collapsed to Height=0 as a LOCAL value so it is genuinely 0 at the first measure (a style
+             can apply too late, leaving the window over-tall on open). The code-behind animates this
+             Height (via the transition) in step with the window's own height on toggle. -->
+        <Border
+            Grid.Row="2"
+            Margin="0,6,0,0"
+            x:Name="InsightPanel"
+            Background="{DynamicResource AurenaPanelBackgroundBrush}"
+            BorderBrush="{DynamicResource DividerForegroundBrush}"
+            BorderThickness="1"
+            ClipToBounds="True"
+            CornerRadius="5"
+            Height="0"
+            IsVisible="False">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition
+                        Duration="0:0:0.22"
+                        Easing="CubicEaseOut"
+                        Property="Height" />
+                </Transitions>
+            </Border.Transitions>
 
-                <Grid Margin="8" RowDefinitions="Auto,*,Auto,*">
-                    <TextBlock
-                        Classes="subtle"
-                        Grid.Row="2"
-                        Margin="0,8,0,4"
-                        Text="Commands issued to Aurena (last prompt)" />
-                    <Border
-                        Background="{DynamicResource AurenaWindowBackgroundBrush}"
-                        CornerRadius="4"
-                        Grid.Row="3"
-                        Padding="6">
-                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{CompiledBinding LastCommands}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="core:AssistantCommand">
-                                        <!-- Two lines per call: the call itself (command, JSON arguments, one-line
-                                             summary — full description on the tooltip), then the outcome the tool
-                                             reported back beneath it, so a call that found nothing is visible. -->
-                                        <StackPanel Margin="0,0,0,6" Spacing="2">
-                                            <StackPanel
-                                                Orientation="Horizontal"
-                                                Spacing="6"
-                                                ToolTip.Tip="{CompiledBinding Description}">
-                                                <TextBlock
-                                                    FontWeight="SemiBold"
-                                                    Text="{CompiledBinding Tool}"
-                                                    VerticalAlignment="Center" />
-                                                <SelectableTextBlock
-                                                    Classes="subtle"
-                                                    Text="{CompiledBinding Arguments}"
-                                                    VerticalAlignment="Center" />
-                                                <TextBlock
-                                                    Classes="subtle"
-                                                    IsVisible="{CompiledBinding HasDescription}"
-                                                    Text="{CompiledBinding ShortDescription, StringFormat='({0})'}"
-                                                    VerticalAlignment="Center" />
-                                            </StackPanel>
-                                            <!-- The tool's own reply — what it did or why it did nothing. -->
+            <Grid Margin="8" RowDefinitions="Auto,*,Auto,*">
+                <TextBlock
+                    Classes="subtle"
+                    Grid.Row="2"
+                    Margin="0,8,0,4"
+                    Text="Commands issued to Aurena (last prompt)" />
+                <Border
+                    Background="{DynamicResource AurenaWindowBackgroundBrush}"
+                    CornerRadius="4"
+                    Grid.Row="3"
+                    Padding="6">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{CompiledBinding LastCommands}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="core:AssistantCommand">
+                                    <!-- Two lines per call: the call itself (command, JSON arguments, one-line
+                                         summary — full description on the tooltip), then the outcome the tool
+                                         reported back beneath it, so a call that found nothing is visible. -->
+                                    <StackPanel Margin="0,0,0,6" Spacing="2">
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            ToolTip.Tip="{CompiledBinding Description}">
+                                            <TextBlock
+                                                FontWeight="SemiBold"
+                                                Text="{CompiledBinding Tool}"
+                                                VerticalAlignment="Center" />
                                             <SelectableTextBlock
                                                 Classes="subtle"
-                                                IsVisible="{CompiledBinding HasResult}"
-                                                Margin="12,0,0,0"
-                                                Text="{CompiledBinding Result, StringFormat='→ {0}'}"
-                                                TextWrapping="Wrap" />
+                                                Text="{CompiledBinding Arguments}"
+                                                VerticalAlignment="Center" />
+                                            <TextBlock
+                                                Classes="subtle"
+                                                IsVisible="{CompiledBinding HasDescription}"
+                                                Text="{CompiledBinding ShortDescription, StringFormat='({0})'}"
+                                                VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <!-- The tool's own reply — what it did or why it did nothing. -->
+                                        <SelectableTextBlock
+                                            Classes="subtle"
+                                            IsVisible="{CompiledBinding HasResult}"
+                                            Margin="12,0,0,0"
+                                            Text="{CompiledBinding Result, StringFormat='→ {0}'}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <TextBlock
+                    Classes="subtle"
+                    Grid.Row="0"
+                    Margin="0,0,0,4"
+                    Text="Conversation" />
+                <Border
+                    Background="{DynamicResource AurenaWindowBackgroundBrush}"
+                    CornerRadius="4"
+                    Grid.Row="1"
+                    Padding="6">
+                    <Grid>
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{CompiledBinding History}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="core:AssistantMessage">
+                                        <StackPanel
+                                            Margin="0,0,0,4"
+                                            Orientation="Horizontal"
+                                            Spacing="6">
+                                            <TextBlock
+                                                Classes.subtle="{CompiledBinding IsAssistant}"
+                                                FontWeight="SemiBold"
+                                                MinWidth="80"
+                                                Text="{CompiledBinding Role, StringFormat='{}{0}:'}"
+                                                VerticalAlignment="Top" />
+                                            <!-- The assistant's own replies render subtle (the command-description grey);
+                                             the user's prompts stay full-strength. -->
+                                            <SelectableTextBlock
+                                                Classes.subtle="{CompiledBinding IsAssistant}"
+                                                Text="{CompiledBinding Text}"
+                                                TextWrapping="Wrap"
+                                                VerticalAlignment="Top" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
-                    </Border>
-
-                    <TextBlock
-                        Classes="subtle"
-                        Grid.Row="0"
-                        Margin="0,0,0,4"
-                        Text="Conversation" />
-                    <Border
-                        Background="{DynamicResource AurenaWindowBackgroundBrush}"
-                        CornerRadius="4"
-                        Grid.Row="1"
-                        Padding="6">
-                        <Grid>
-                            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl ItemsSource="{CompiledBinding History}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="core:AssistantMessage">
-                                            <StackPanel
-                                                Margin="0,0,0,4"
-                                                Orientation="Horizontal"
-                                                Spacing="6">
-                                                <TextBlock
-                                                    Classes.subtle="{CompiledBinding IsAssistant}"
-                                                    FontWeight="SemiBold"
-                                                    MinWidth="80"
-                                                    Text="{CompiledBinding Role, StringFormat='{}{0}:'}"
-                                                    VerticalAlignment="Top" />
-                                                <!-- The assistant's own replies render subtle (the command-description grey);
-                                                 the user's prompts stay full-strength. -->
-                                                <SelectableTextBlock
-                                                    Classes.subtle="{CompiledBinding IsAssistant}"
-                                                    Text="{CompiledBinding Text}"
-                                                    TextWrapping="Wrap"
-                                                    VerticalAlignment="Top" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                            <Button
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Command="{CompiledBinding ClearConversationCommand}"
-                                HorizontalAlignment="Right"
-                                Margin="0,0,2,0"
-                                Padding="3"
-                                ToolTip.Tip="Clear the conversation"
-                                VerticalAlignment="Bottom">
-                                <common:AppIcon
-                                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
-                                    Kind="{icons:Phosphor Trash}"
-                                    Size="Small" />
-                            </Button>
-                        </Grid>
-                    </Border>
-                </Grid>
-            </Border>
-        </StackPanel>
-    </StackPanel>
+                        <Button
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Command="{CompiledBinding ClearConversationCommand}"
+                            HorizontalAlignment="Right"
+                            Margin="0,0,2,0"
+                            Padding="3"
+                            ToolTip.Tip="Clear the conversation"
+                            VerticalAlignment="Bottom">
+                            <common:AppIcon
+                                Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                                Kind="{icons:Phosphor Trash}"
+                                Size="Small" />
+                        </Button>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
 </Window>
