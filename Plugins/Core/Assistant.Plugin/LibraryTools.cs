@@ -36,11 +36,17 @@ internal sealed class LibraryTools
                  + "'platform' to restrict to a computer/machine (e.g. \"Amstrad\", \"C64\").")]
     public static async Task<string> SearchLibrary(
         string query,
+        IEnumerable<IRemoteSearchProvider> providers,
+        CancellationToken ct,
+        // Last, with a default, so it is optional in the generated tool schema: the SDK marks any parameter
+        // without a default value as required, and the model is told to omit this for a normal search. Left
+        // required, the model's omission fails argument binding and surfaces as a bare "An error occurred".
         [Description("Optional target computer/machine to restrict retro results, e.g. \"Amstrad\", \"C64\", "
                      + "\"Spectrum\". Omit for a normal search.")]
-        string? platform,
-        IEnumerable<IRemoteSearchProvider> providers,
-        CancellationToken ct)
+        string? platform = null,
+        [Description("Optional library/source to restrict to, e.g. \"Albums\", \"Subsonic\", \"Retro\", "
+                     + "\"Podcasts\" — the source shown in {braces} on each result. Omit to search everything.")]
+        string? source = null)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -52,8 +58,11 @@ internal sealed class LibraryTools
         // round-robin before capping: the retro index returns thousands of hits and a flat SelectMany +
         // cap would let it crowd albums/tracks out of the top results entirely. Round-robin gives each
         // source fair representation within the cap. (True global relevance ranking is a later job.)
+        // Stamp each result with the source it came from as the lists are gathered, so both the display and
+        // any source filter below can tell a title's libraries apart without every provider setting it.
         var perProvider = await Task.WhenAll(
-            providers.Select(async p => (await p.SearchAsync(query, ct)).ToList()));
+            providers.Select(async p =>
+                (await p.SearchAsync(query, ct)).Select(r => r with { Source = p.ProviderName }).ToList()));
 
         // A requested machine keeps only results on that platform (which drops every non-retro hit, since
         // those carry no platform) — exactly what "search for X on the C64" asks for.
@@ -61,6 +70,15 @@ internal sealed class LibraryTools
         {
             perProvider = perProvider
                 .Select(list => list.Where(r => r.Platform == wanted).ToList())
+                .ToArray();
+        }
+
+        // A requested source keeps only that library's results — "search Subsonic for X", or the non-retro
+        // library when a chiptune shares the title.
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            perProvider = perProvider
+                .Select(list => list.Where(r => MatchesSource(r, source)).ToList())
                 .ToArray();
         }
 
@@ -83,7 +101,9 @@ internal sealed class LibraryTools
             var machine = r.Platform is { } p and not ComputerPlatform.Unknown
                 ? $" [{ComputerPlatformAliases.DisplayName(p)}]"
                 : "";
-            return $"{r.Type}: \"{r.Title}\"{artist}{from}{machine} — ref={reference}";
+            // Show the source in braces so a same-title track can be steered to the right library.
+            var origin = r.Source is null ? "" : $" {{{r.Source}}}";
+            return $"{r.Type}: \"{r.Title}\"{artist}{from}{machine}{origin} — ref={reference}";
         });
 
         return string.Join("\n", lines);
@@ -94,17 +114,27 @@ internal sealed class LibraryTools
                  + "match is found and played automatically — no need to search first. Alternatively pass an "
                  + "exact 'ref' token from a search_library result. Prefer passing the name directly. If the "
                  + "user names a computer or machine (\"HydroFool on the Amstrad\", \"the C64 version\"), pass "
-                 + "that as 'platform' so the right version of a retro tune is chosen.")]
+                 + "that as 'platform' so the right version of a retro tune is chosen. When a title exists as "
+                 + "both ordinary music and a retro chiptune, the ordinary (non-retro) one is chosen by "
+                 + "default; pass source \"Retro\" for the chiptune, or another source name to force a "
+                 + "particular library.")]
     public static async Task<string> Play(
         [Description("A song or album name to play, or a 'ref' token from a search_library result.")]
         string reference,
-        [Description("Optional target computer/machine for retro tunes that exist on several systems, e.g. "
-                     + "\"Amstrad\", \"C64\", \"Spectrum\". Omit for ordinary music.")]
-        string? platform,
         IEnumerable<IRemoteSearchProvider> providers,
         IEnumerable<ITrackStore> trackStores,
         IMemoryMessageBus bus,
-        CancellationToken ct)
+        CancellationToken ct,
+        // Optional params last, each with a default, so they are optional in the generated tool schema (see
+        // SearchLibrary): the SDK marks any parameter without a default value as required, and the model is
+        // told to omit these — left required, an omission fails binding and shows only "An error occurred".
+        [Description("Optional target computer/machine for retro tunes that exist on several systems, e.g. "
+                     + "\"Amstrad\", \"C64\", \"Spectrum\". Omit for ordinary music.")]
+        string? platform = null,
+        [Description("Optional library/source to play from when a title exists in several, e.g. \"Albums\", "
+                     + "\"Subsonic\", \"Retro\". Omit to let the player choose (preferring ordinary, "
+                     + "non-retro music).")]
+        string? source = null)
     {
         // A search_library ref is "<collectionId>" (album) or "<collectionId>:<trackId>" (track). Anything
         // that isn't a ref is treated as free text: we search and resolve the best match ourselves, so a
@@ -130,12 +160,17 @@ internal sealed class LibraryTools
         }
         else
         {
-            var match = await ResolveBestMatchAsync(reference, platform, providers, ct);
+            var match = await ResolveBestMatchAsync(reference, platform, source, providers, ct);
             if (match is null)
             {
-                return string.IsNullOrWhiteSpace(platform)
+                if (!string.IsNullOrWhiteSpace(platform))
+                {
+                    return $"No {platform.Trim()} version of \"{reference}\" found.";
+                }
+
+                return string.IsNullOrWhiteSpace(source)
                     ? $"No music found for \"{reference}\"."
-                    : $"No {platform.Trim()} version of \"{reference}\" found.";
+                    : $"No \"{reference}\" found in {source.Trim()}.";
             }
 
             (collectionGuid, trackId) = match.Value;
@@ -175,10 +210,13 @@ internal sealed class LibraryTools
     // played from its first track. Returns null when nothing matched. Doing the pick here rather than in
     // the model keeps ref-selection out of the probabilistic core, where it proved unreliable.
     private static async Task<(Guid Collection, TrackId? Track)?> ResolveBestMatchAsync(
-        string query, string? platform, IEnumerable<IRemoteSearchProvider> providers, CancellationToken ct)
+        string query, string? platform, string? source, IEnumerable<IRemoteSearchProvider> providers, CancellationToken ct)
     {
+        // Stamp each result with the source it came from, so a requested source can be honoured and, absent
+        // one, a non-retro version can be preferred over a same-title chiptune.
         var perProvider = await Task.WhenAll(
-            providers.Select(async p => (await p.SearchAsync(query, ct)).ToList()));
+            providers.Select(async p =>
+                (await p.SearchAsync(query, ct)).Select(r => r with { Source = p.ProviderName }).ToList()));
 
         // Each provider's list is already relevance-ordered; concatenate preserving that order.
         var results = perProvider.SelectMany(list => list).ToList();
@@ -200,14 +238,30 @@ internal sealed class LibraryTools
             }
         }
 
+        // Narrow to a requested source the same way: "the Subsonic one", "the retro version". No match in
+        // that source → null, reported truthfully, rather than silently playing another library's version.
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            results = results.Where(r => MatchesSource(r, source)).ToList();
+            if (results.Count == 0)
+            {
+                return null;
+            }
+        }
+
         // A track result carries its owning CollectionId; an album/collection result is its own id.
         var tracks = results.Where(r => r.CollectionId is not null).ToList();
         var normalizedQuery = Normalize(query);
 
+        // With neither a platform nor a source named, a bare title almost always means the ordinary
+        // recording, not a chiptune cover — so break ties toward the non-retro (Platform-less) candidate.
+        // An explicit platform/source has already narrowed the field, so the preference is a no-op there.
+        var preferNonRetro = string.IsNullOrWhiteSpace(platform) && string.IsNullOrWhiteSpace(source);
+
         var best =
-            tracks.FirstOrDefault(r => Normalize(r.Title) == normalizedQuery)
-            ?? tracks.FirstOrDefault()
-            ?? results[0];
+            Prefer(tracks.Where(r => Normalize(r.Title) == normalizedQuery), preferNonRetro)
+            ?? Prefer(tracks, preferNonRetro)
+            ?? Prefer(results, preferNonRetro)!;
 
         if (best.CollectionId is null)
         {
@@ -224,6 +278,27 @@ internal sealed class LibraryTools
     // punctuation and case: "sweet child o mine" == "Sweet Child O' Mine".
     private static string Normalize(string text) =>
         new string(text.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+
+    // A result belongs to a requested source when its stamped Source matches, ignoring case and surrounding
+    // space — the source names ("Albums", "Retro", …) are short provider labels, matched as spoken.
+    private static bool MatchesSource(RemoteSearchResult result, string source) =>
+        string.Equals(result.Source, source.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    // Picks one result from a candidate list: the first non-retro (Platform-less) one when a non-retro
+    // version is preferred and present, otherwise the first — preserving the providers' relevance order.
+    // Null for an empty list, so the caller can fall through to the next tier.
+    private static RemoteSearchResult? Prefer(IEnumerable<RemoteSearchResult> candidates, bool preferNonRetro)
+    {
+        var list = candidates.ToList();
+        if (list.Count == 0)
+        {
+            return null;
+        }
+
+        return preferNonRetro
+            ? list.FirstOrDefault(r => r.Platform is null) ?? list[0]
+            : list[0];
+    }
 
     // Takes one result from each provider's list in turn (all first hits, then all seconds, …) so a
     // broad query surfaces a mix of sources rather than exhausting one before the next. Each provider's

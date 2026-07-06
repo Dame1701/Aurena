@@ -46,6 +46,13 @@ public readonly record struct AssistantCommand(string Tool, string Arguments, st
     public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
 
     /// <summary>
+    ///     True when the tool returned output text, so the UI can show the outcome line beneath the call.
+    ///     This is what the tool actually reported back (e.g. "Playing … from …" or "No music found for …"),
+    ///     the piece that tells the user whether the call did anything.
+    /// </summary>
+    public bool HasResult => !string.IsNullOrWhiteSpace(Result);
+
+    /// <summary>
     ///     A one-line summary for display beside the tool name (the full <see cref="Description" /> goes in a
     ///     tooltip): the first clause, capped in length so it stays on one line.
     /// </summary>
