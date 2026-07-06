@@ -64,4 +64,19 @@
               SkipUnchangedFiles="true"/>
     </Target>
 
+    <!-- Belt-and-suspenders for projects that opt OUT of staging (StageAsPlugin=false): sweep away any
+         stale Plugins/<AssemblyName>/ folder left behind from before they opted out. The staging target
+         above only wipes+recreates folders for projects it actually stages, so a project that later sets
+         StageAsPlugin=false leaves its old staged copy orphaned — and PluginManager keeps loading that
+         incomplete copy (e.g. Ay.dll with no RetroSound.Core.dll beside it, so it fails to load). This
+         guarantees the orphan is gone on the next build of the opted-out project. -->
+    <Target Name="RemoveStaleStagingForNonPlugin" AfterTargets="Build"
+            Condition="'$(EfTooling)' != 'true' and '$(R2RPluginPublish)' != 'true' and '$(StageAsPlugin)' == 'false'">
+        <PropertyGroup>
+            <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildThisFileDirectory), '..'))</_SolutionRoot>
+            <PluginsDir>$(_SolutionRoot)Aurena\bin\$(Configuration)\$(TargetFramework)\Plugins</PluginsDir>
+        </PropertyGroup>
+        <RemoveDir Directories="$(PluginsDir)\$(AssemblyName)"/>
+    </Target>
+
 </Project>

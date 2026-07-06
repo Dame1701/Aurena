@@ -45,8 +45,10 @@ public sealed class WriteTagsWorkflowTests
         var album = new AlbumEntity("Album", "Artist", 2000)
         {
             MediaPool = _pool,
-            MediaPoolId = _pool.Id
+            MediaPoolId = _pool.Id,
+            Version = Guid.NewGuid()
         };
+        _trackId.GetAlbumVersionAsync(album.Id).Returns(album.Version);
         var track = new TrackEntity("Artist/Album/01.flac")
         {
             Name = "One",

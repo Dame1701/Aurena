@@ -35,20 +35,55 @@ is_empty_migration() {
 # assembly and reads its Namespace, which forces the enclosing type's assembly to load — so a plugin
 # whose types derive from Avalonia throws FileNotFoundException (Avalonia.Controls/Base) during
 # scaffold. Top the plugin bin up with whatever the fully-resolved host bin already has.
+#
+# The host bin isn't always flat: a RID-specific restore/publish (e.g. after a self-contained
+# DMG build) nests framework-dependent managed assemblies under RID subfolders like osx-arm64/
+# or win-x64/, leaving the bin root missing DLLs a plugin still needs at design time. (This is
+# how Podcast, which excludes the runtime asset of Configuration.Abstractions, lost its top-up.)
+# So we search the bin root first and then any RID subfolders, root winning when both hold a DLL
+# — the current-platform RID is tried ahead of foreign ones so a stray native win/linux DLL is
+# only ever a last resort (managed framework assemblies are RID-identical, so this rarely matters).
+host_bin_search_dirs() {
+    echo "$HOST_BIN"
+    # Prefer the RID matching this machine, then whatever else the host was restored for.
+    local uname_s uname_m preferred=""
+    uname_s=$(uname -s); uname_m=$(uname -m)
+    case "$uname_s" in
+        Darwin) case "$uname_m" in arm64) preferred="osx-arm64" ;; x86_64) preferred="osx-x64" ;; esac ;;
+        Linux)  case "$uname_m" in aarch64|arm64) preferred="linux-arm64" ;; x86_64) preferred="linux-x64" ;; esac ;;
+    esac
+    [ -n "$preferred" ] && [ -d "$HOST_BIN/$preferred" ] && echo "$HOST_BIN/$preferred"
+    local d
+    for d in "$HOST_BIN"/*/; do
+        [ -d "$d" ] || continue
+        d="${d%/}"
+        [ "$d" = "$HOST_BIN/$preferred" ] && continue        # already emitted
+        # Only real RID folders — never tool-output dirs like BuildHost-net472, whose net472
+        # framework assemblies would poison a net10 plugin bin. Match osx-/win-/linux- + arch.
+        case "$(basename "$d")" in
+            osx-*|win-*|linux-*) ;;
+            *) continue ;;
+        esac
+        [ -n "$(find "$d" -maxdepth 1 -name '*.dll' -print -quit)" ] && echo "$d"
+    done
+}
+
 stage_design_time_deps() {
     local dst="$1"
     [ -d "$HOST_BIN" ] || return 0
     mkdir -p "$dst"
-    local count=0
-    for f in "$HOST_BIN"/*.dll; do
-        [ -e "$f" ] || continue
-        local name
-        name=$(basename "$f")
-        if [ ! -f "$dst/$name" ]; then
-            cp "$f" "$dst/"
-            count=$((count + 1))
-        fi
-    done
+    local count=0 src
+    while IFS= read -r src; do
+        for f in "$src"/*.dll; do
+            [ -e "$f" ] || continue
+            local name
+            name=$(basename "$f")
+            if [ ! -f "$dst/$name" ]; then
+                cp "$f" "$dst/"
+                count=$((count + 1))
+            fi
+        done
+    done < <(host_bin_search_dirs)
     if [ "$count" -gt 0 ]; then
         echo "    staged $count design-time dep(s) from host bin"
     fi
