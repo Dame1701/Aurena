@@ -51,13 +51,9 @@ internal class PlaylistRepository
         // Optimistic concurrency: compare against the version the caller loaded (carried on the
         // incoming playlist), not the row we just re-read — otherwise a write that landed between
         // our read and save would go undetected. Stamp a fresh version on success and write it back
-        // so the caller's in-memory copy stays current. A caller that supplied no version (Empty)
-        // opts out of the check (last-write-wins) rather than always conflicting against the row.
+        // so the caller's in-memory copy stays current.
         var versionProperty = _context.Entry(playlistToUpdate).Property(p => p.Version);
-        if (playlist.Version != Guid.Empty)
-        {
-            versionProperty.OriginalValue = playlist.Version;
-        }
+        versionProperty.OriginalValue = playlist.Version;
 
         var newVersion = Guid.NewGuid();
         versionProperty.CurrentValue = newVersion;
@@ -115,17 +111,6 @@ internal class PlaylistRepository
         {
             yield return entity;
         }
-    }
-
-    // Manual playlists holding at least one row whose denormalised display columns were never populated
-    // (rows created before the columns existed). Tracked (not AsNoTracking) so the caller can fill the
-    // columns and commit. Smart playlists store no rows, so they're naturally excluded.
-    public async Task<List<Playlist>> GetPlaylistsNeedingDisplayBackfillAsync()
-    {
-        return await _dbSet
-            .Include(x => x.PlaylistTracks)
-            .Where(p => p.PlaylistTracks.Any(pt => pt.Name == string.Empty))
-            .ToListAsync();
     }
 
     public async Task<Playlist?> FindPlaylistByNameAsync(string name)

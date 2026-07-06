@@ -29,7 +29,7 @@ internal class EncodingProfileContext : DbContext
             return;
         }
 
-        options.UseAurenaSqlite(EncodingProfileMigrationsHistory.TableName);
+        options.UseAurenaSqlite("__AudioTransformationPluginMigrationsHistory");
         options.UseModel(EncodingProfileContextModel.Instance);
     }
 

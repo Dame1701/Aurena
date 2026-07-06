@@ -59,16 +59,19 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
         return new AlbumSaveWorkflow(_host, _session, conflict, _dialogs, stateLoader, _coordinator, _audio, _bus);
     }
 
-    // Sets up an open album with one track, an active session whose originals match the album. Version is
-    // left Guid.Empty so the concurrency gate passes without a dialog.
+    // Sets up an open album with one track, an active session whose originals match the album. The album
+    // carries a version and the DB reports the same one, so the concurrency gate finds no conflict and
+    // passes without a dialog.
     private AlbumEntity OpenAlbum(string artist = "Artist", string directoryPath = "Artist/Album")
     {
         var album = new AlbumEntity("Album", artist, 2000)
         {
             DirectoryPath = directoryPath,
             MediaPool = _pool,
-            MediaPoolId = _pool.Id
+            MediaPoolId = _pool.Id,
+            Version = Guid.NewGuid()
         };
+        _trackId.GetAlbumVersionAsync(album.Id).Returns(album.Version);
         // The album's track entities and the host's track view models wrap the same instances, as they do
         // in the running editor — so a moved-path update on album.Tracks is seen through the host.
         var track = new TrackEntity($"{directoryPath}/01.flac")

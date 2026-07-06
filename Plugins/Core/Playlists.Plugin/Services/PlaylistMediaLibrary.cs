@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
@@ -28,7 +27,6 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly ISmartPlaylistEngine _smartEngine;
-    private readonly Dictionary<SourceId, ITrackSource> _trackSources;
 
     // Cancelled and replaced each time a new load request arrives, so an
     // in-progress load yields immediately when a newer request supersedes it.
@@ -37,14 +35,12 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     public PlaylistMediaLibrary(
         IServiceScopeFactory serviceScopeFactory,
         IMemoryMessageBus messageBus,
-        IEnumerable<ITrackSource> trackSources,
         ISmartPlaylistEngine smartEngine,
         BuiltInSmartPlaylists builtIns,
         ILogger<PlaylistMediaLibrary> logger)
     {
         _logger = logger;
         _serviceScopeFactory = serviceScopeFactory;
-        _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _smartEngine = smartEngine;
         _builtIns = builtIns;
 
@@ -55,24 +51,13 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
         _messageBus.SubscribeAsync<RemovePlaylistEvent>(RemovePlaylistAsync);
         _messageBus.SubscribeAsync<TracksRemovedEvent>(OnTracksRemovedAsync);
         _messageBus.SubscribeAsync<PlaylistChangedExternallyEvent>(OnPlaylistChangedExternallyAsync);
-        // The one-time display-column backfill runs on this serial queue too — it writes the same rows the
-        // save/remove handlers do, so it can't be fire-and-forget (see StartAsync).
-        _messageBus.SubscribeAsync<PlaylistDisplayBackfillRequestedEvent>(_ => BackfillDisplayColumnsAsync());
     }
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
 
     private ConcurrentDictionary<PlaylistId, Playlist> Playlists { get; } = new();
 
-    public Task StartAsync(CancellationToken cancellationToken)
-    {
-        // One-time fill of the denormalised display columns for rows created before they existed. Dispatched
-        // onto this subscriber's serial queue (not run inline) so host startup isn't blocked, while still
-        // serialising against the save/remove handlers that touch the same rows. Ongoing adds populate the
-        // columns at write time, so on a warm library this dispatch resolves to a no-op query.
-        _messageBus.Publish(new PlaylistDisplayBackfillRequestedEvent());
-        return Task.CompletedTask;
-    }
+    public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
@@ -86,60 +71,6 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     // neighbour on demand at the load/preroll boundary, so opening a playlist touches no album data.
     public Task RefreshAsync(Playlist playlist)
         => MaterializeSmartPlaylistAsync(playlist);
-
-    // Resolves the tracks of any manual playlist whose rows lack display columns and writes those columns
-    // back, so a library that pre-dates the denormalisation renders without per-load resolution. Idempotent:
-    // once filled, a playlist is no longer returned by the query, so this is a no-op on subsequent starts.
-    private async Task BackfillDisplayColumnsAsync()
-    {
-        try
-        {
-            using var scope = _serviceScopeFactory.CreateScope();
-            var repository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
-            var playlists = await repository.GetPlaylistsNeedingDisplayBackfillAsync();
-            if (playlists.Count == 0)
-            {
-                return;
-            }
-
-            foreach (var playlist in playlists)
-            {
-                await BackfillRowsAsync(playlist);
-            }
-
-            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>()
-                .SaveChangesAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to back-fill playlist display columns");
-        }
-    }
-
-    private async Task BackfillRowsAsync(Playlist playlist)
-    {
-        foreach (var group in playlist.PlaylistTracks.GroupBy(pt => pt.SourceId))
-        {
-            if (!_trackSources.TryGetValue(group.Key, out var source))
-            {
-                continue;
-            }
-
-            var pending = group.Where(pt => string.IsNullOrEmpty(pt.Name)).ToList();
-            var resolved = await source.ResolveManyAsync(pending.ConvertAll(pt => pt.TrackId));
-            var byId = resolved
-                .GroupBy(t => t.Id.ToString())
-                .ToDictionary(g => g.Key, g => g.First());
-
-            foreach (var pt in pending)
-            {
-                if (byId.TryGetValue(pt.TrackId, out var track))
-                {
-                    pt.ApplyDisplay(track);
-                }
-            }
-        }
-    }
 
     public Playlist GetPlaylist(PlaylistId id)
         => Playlists[id];
