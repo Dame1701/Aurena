@@ -1,0 +1,41 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── Badge ─────────────────────────────────────────────────────────────────────
+          A small outlined pill for a short, capitalised label. The single source of the pill
+          visual — Text + Variant drive everything, so every badge (scan status, retro machine)
+          matches. Outlined in both variants so it reads the same in light and dark.  -->
+    <Style Selector="common|Badge">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:Badge">
+                <Border
+                    BorderThickness="1"
+                    CornerRadius="3"
+                    Padding="5,1"
+                    VerticalAlignment="Center"
+                    x:Name="PART_Border">
+                    <TextBlock
+                        FontSize="{DynamicResource MicroFontSize}"
+                        FontWeight="SemiBold"
+                        Text="{TemplateBinding Text}"
+                        x:Name="PART_Label" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="common|Badge[Variant=Subtle] /template/ Border#PART_Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+    </Style>
+    <Style Selector="common|Badge[Variant=Subtle] /template/ TextBlock#PART_Label">
+        <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+    </Style>
+    <Style Selector="common|Badge[Variant=Accent] /template/ Border#PART_Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
+    </Style>
+    <Style Selector="common|Badge[Variant=Accent] /template/ TextBlock#PART_Label">
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+    </Style>
+
+</Styles>
