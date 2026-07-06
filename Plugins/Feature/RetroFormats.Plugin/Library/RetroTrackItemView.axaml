@@ -18,7 +18,15 @@
             Margin="0,0,12,0"
             Padding="{CompiledBinding RowPadding}"
             VerticalAlignment="Stretch">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <!--  Machine badge: shared-size so every row's pill lines up flush against the ratings.  -->
+                    <ColumnDefinition SharedSizeGroup="RetroPlatformBadge" Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <TextBlock
                     FontFamily="{StaticResource AurenaMonoFont}"
                     FontSize="{StaticResource BodyFontSize}"
@@ -48,8 +56,15 @@
                     Padding="8,7"
                     Text="{CompiledBinding EditName}"
                     VerticalAlignment="Center" />
-                <common:StarRatingControl
+                <common:Badge
                     Grid.Column="2"
+                    HorizontalAlignment="Right"
+                    IsVisible="{CompiledBinding HasPlatformBadge}"
+                    Margin="10,0,10,0"
+                    Text="{CompiledBinding PlatformBadge}"
+                    VerticalAlignment="Center" />
+                <common:StarRatingControl
+                    Grid.Column="3"
                     IconSize="14"
                     IsVisible="{CompiledBinding IsNotEditMode}"
                     Rating="{CompiledBinding Rating, Mode=TwoWay}"
@@ -58,7 +73,7 @@
                 <TextBlock
                     FontFamily="{StaticResource AurenaMonoFont}"
                     FontSize="{StaticResource BodyFontSize}"
-                    Grid.Column="3"
+                    Grid.Column="4"
                     Margin="10,0,0,0"
                     Text="{CompiledBinding Track.Duration,
                                        Converter={StaticResource TimeSpanToTrackDurationConverter}}"

@@ -83,4 +83,18 @@ public static class ComputerPlatformAliases
         ComputerPlatform.Pc => "PC",
         _ => "Unknown"
     };
+
+    // A short, one-word-where-possible machine label for a compact badge (e.g. the retro track-list
+    // pill). Deliberately terser than DisplayName — "Amstrad" not "Amstrad CPC" — so it reads at a
+    // glance beside a track name.
+    public static string ShortName(ComputerPlatform platform) => platform switch
+    {
+        ComputerPlatform.C64 => "C64",
+        ComputerPlatform.ZxSpectrum => "Spectrum",
+        ComputerPlatform.AmstradCpc => "Amstrad",
+        ComputerPlatform.Amiga => "Amiga",
+        ComputerPlatform.AtariSt => "Atari ST",
+        ComputerPlatform.Pc => "PC",
+        _ => "Unknown"
+    };
 }
