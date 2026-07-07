@@ -25,14 +25,12 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
 
-internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlbumEditorHost
+internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 {
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly ILogger<TrackListViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly PlayingRowPresenter _playingRow;
     private readonly IRatingService _ratingService;
     private readonly TrackReorderController _reorder;
     private readonly ISidecarService _sidecarService;
@@ -56,17 +54,15 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
         AlbumTrackStore trackStore,
         Func<IAlbumEditorHost, AlbumMetadataEditorViewModel> editorFactory,
         ILogger<TrackListViewModel> logger)
-        : base(dispatcher)
+        : base(messageBus, audioPlayService, dispatcher)
     {
         _contextActions = contextActions.ToList();
         _ratingService = ratingService;
         _logger = logger;
         _albumViewModelFactory = albumViewModelFactory;
-        _messageBus = messageBus;
         _mediaPoolService = mediaPoolService;
         _sidecarService = sidecarService;
         _trackStore = trackStore;
-        _playingRow = new PlayingRowPresenter(audioPlayService);
 
         Editor = editorFactory(this);
         _reorder = new TrackReorderController(Tracks, GetEffectiveDiscNumber);
@@ -79,12 +75,11 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
             this.RaisePropertyChanged(nameof(ShowEditButton));
         });
 
-        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
-        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-        _messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnPlayerStateChanged);
-        _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
-        _messageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested);
-        _messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
+        // Track-change / player-state glow is handled by the base.
+        MessageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
+        MessageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
+        MessageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested);
+        MessageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
@@ -182,10 +177,11 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
 
     public IReadOnlyList<object> Items => _items;
 
-    // The view subscribes to scroll the playing (or focused) row into view; the presenter raises it.
-    public IObservable<int> ScrollToItemIndex => _playingRow.ScrollToItemIndex;
+    protected override IReadOnlyList<object> PlayingRowItems => Items;
 
-    private Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
+    protected override Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
+
+    protected override void ClearSelection() => SelectedTrackIndex = -1;
 
     public TrackCollection? SelectedTrackCollection { get; private set; }
 
@@ -219,7 +215,7 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
     // Navigation entry (host calls this on the UI thread when an album is opened). The album passed
     // is a track-less summary, so the header/artwork render instantly while the tracks hydrate
     // asynchronously via the shared store and fade in — the view switches with no perceptible wait.
-    public void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
+    public override void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
     {
         if (collection is not Models.Album album)
         {
@@ -342,7 +338,7 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
 
     private void BackToAlbums()
     {
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+        NavigateBackToMediaPanels();
     }
 
     private void OnDeleteAlbumRequested(DeleteAlbumRequestEvent e)
@@ -360,7 +356,7 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
             return;
         }
 
-        _messageBus.PublishTrackChange(SelectedTrackCollection, selectedTrackIndex);
+        MessageBus.PublishTrackChange(SelectedTrackCollection, selectedTrackIndex);
     }
 
     // Hydrates the album's tracks on demand from the shared store and fades them in. Runs after the
@@ -413,12 +409,12 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
                 SelectedTrackIndex = trackIndex;
                 if (trackIndex >= 0)
                 {
-                    _playingRow.RefreshGlow(Items, OpenCollectionId);
-                    _playingRow.ScrollTo(TrackItemsBuilder.TrackIndexToItemIndex(Items, trackIndex));
+                    PlayingRow.RefreshGlow(Items, OpenCollectionId);
+                    PlayingRow.ScrollTo(TrackItemsBuilder.TrackIndexToItemIndex(Items, trackIndex));
                 }
                 else
                 {
-                    _playingRow.ScrollToPlaying(Items, OpenCollectionId);
+                    PlayingRow.ScrollToPlaying(Items, OpenCollectionId);
                 }
             },
             DispatcherPriority.Background);
@@ -464,7 +460,7 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
                 () =>
                 {
                     SelectedTrackIndex = -1;
-                    _playingRow.ScrollToPlaying(Items, OpenCollectionId);
+                    PlayingRow.ScrollToPlaying(Items, OpenCollectionId);
                 },
                 DispatcherPriority.Background);
         });
@@ -506,7 +502,7 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
                 if (!current.Genres.SequenceEqual(e.Album.Genres, StringComparer.OrdinalIgnoreCase))
                 {
                     current.Genres = [..e.Album.Genres];
-                    _messageBus.Publish(
+                    MessageBus.Publish(
                         new PlayingCollectionGenresChangedEvent(current.CollectionId, [..current.Genres]));
                 }
             }
@@ -516,15 +512,4 @@ internal class TrackListViewModel : ViewModelBase, IPluginDetailsViewModel, IAlb
         });
     }
 
-    private void TrackChanged(TrackChangedEvent e)
-    {
-        // Delivered off the UI thread; the presenter reads Items, so marshal it onto the dispatcher to
-        // avoid racing a concurrent rebuild. A skip clears the selection — the glow marks the playing row.
-        OnUi(() => _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedTrackIndex = -1));
-    }
-
-    private void OnPlayerStateChanged(MediaPlayerStateChangedEvent e)
-    {
-        OnUi(() => _playingRow.RefreshGlow(Items, OpenCollectionId));
-    }
 }

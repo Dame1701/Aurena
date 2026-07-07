@@ -90,13 +90,7 @@
                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding SmtpStatus}"
-                    VerticalAlignment="Center">
-                    <TextBlock.Styles>
-                        <Style Selector="TextBlock.error">
-                            <Setter Property="Foreground" Value="#E53935" />
-                        </Style>
-                    </TextBlock.Styles>
-                </TextBlock>
+                    VerticalAlignment="Center" />
                 <Button
                     Command="{CompiledBinding TestSmtpCommand}"
                     Grid.Column="1"

@@ -83,6 +83,14 @@
         <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
     </Style>
 
+    <!--  ── Error text ──────────────────────────────────────────────────────────  -->
+    <!--  Toggle Classes.error on a TextBlock (e.g. a settings status line binding it to an
+          "…IsError" flag) to recolour it to the app error tone. Class-triggered, so it wins over
+          the element's resting Foreground; theme-aware via the shared token — no per-view red.  -->
+    <Style Selector="TextBlock.error">
+        <Setter Property="Foreground" Value="{DynamicResource AurenaErrorForegroundBrush}" />
+    </Style>
+
     <!--  ── Global default font ─────────────────────────────────────────────────  -->
     <!--  Inter as the app-wide UI face. Set on TopLevel so it cascades to windows *and*
           popup roots (flyouts, tooltips, context menus); per-control FontFamily setters
