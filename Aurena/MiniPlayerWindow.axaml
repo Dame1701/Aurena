@@ -27,6 +27,27 @@
         <Style Selector="SelectableTextBlock.subtle">
             <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
         </Style>
+        <!-- While the assistant is working (IsBusy), the status block ("…". Thinking…) breathes: a slow
+             sine fade in and out so the user can see it's thinking. The '.thinking' class is toggled by
+             IsBusy; clearing it stops the loop and the block settles back to its base 0.85 opacity. -->
+        <Style Selector="SelectableTextBlock.thinking">
+            <Style.Animations>
+                <Animation
+                    Duration="0:0:1.6"
+                    Easing="SineEaseInOut"
+                    IterationCount="Infinite">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0.85" />
+                    </KeyFrame>
+                    <KeyFrame Cue="50%">
+                        <Setter Property="Opacity" Value="0.3" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="0.85" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
     </Window.Styles>
     <!-- Rows: transport (Auto), AI input (Auto), insight panel (*). The star row lets the insight panel
          stretch to fill any extra height the user drags into the window — the two sections inside it then
@@ -127,15 +148,23 @@
                          echoed inline in subtle grey ahead of the status; both it and "Thinking…" give way to
                          the answer. -->
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                        <SelectableTextBlock
-                            Opacity="0.85"
-                            TextWrapping="Wrap"
-                            VerticalAlignment="Center">
-                            <Run
+                        <!-- Echo (left, auto width, empty once the reply shows) stays solid; only the status /
+                             reply block breathes while IsBusy, so just "Thinking…" fades, not the prompt echo. -->
+                        <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                            <SelectableTextBlock
                                 Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
-                                Text="{CompiledBinding PromptEcho}" />
-                            <Run Text="{CompiledBinding Feedback}" />
-                        </SelectableTextBlock>
+                                Grid.Column="0"
+                                Opacity="0.85"
+                                Text="{CompiledBinding PromptEcho}"
+                                VerticalAlignment="Center" />
+                            <SelectableTextBlock
+                                Classes.thinking="{CompiledBinding IsBusy}"
+                                Grid.Column="1"
+                                Opacity="0.85"
+                                Text="{CompiledBinding Feedback}"
+                                TextWrapping="Wrap"
+                                VerticalAlignment="Center" />
+                        </Grid>
                     </ScrollViewer>
                 </Border>
                 <Button
