@@ -4,6 +4,7 @@
 
 using System.ComponentModel;
 using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -15,11 +16,16 @@ using ModelContextProtocol.Server;
 
 namespace Assistant.Plugin;
 
-// Search + play: the two tools that turn "play a classical track" into a real action. They reuse the
+// Search + play: the tools that turn "play a classical track" into a real action. They reuse the
 // existing command surface — search fans out over every plugin's IRemoteSearchProvider (the same seam
 // Remote Web uses), play resolves the collection through the shared ITrackStore hydration path and
 // announces the change on the bus via PublishTrackChange. Errors are returned as model-readable strings
 // (not thrown): a bad ref is a recovery prompt the agent loop can act on, not a hard failure.
+//
+// play_tracks is the ordered-sequence sibling of play: "play A then B" is one intent, so it must be one
+// tool call that builds one queue — two separate play calls would each replace the last, and only the
+// final track would survive. A description could never make two replacing calls behave like a queue; the
+// sequence has to be expressible in a single call, so the tool takes the whole ordered list.
 [McpServerToolType]
 internal sealed class LibraryTools
 {
@@ -203,6 +209,103 @@ internal sealed class LibraryTools
         return $"Playing \"{track?.Name}\" from \"{collection.Name}\".";
     }
 
+    [McpServerTool(Name = "play_tracks")]
+    [Description("Plays several specific tracks one after another as a single queue. Use this WHENEVER the user "
+                 + "asks for more than one named song in order — \"play A then B\", \"play X, Y and Z\", \"queue "
+                 + "these up\". Do NOT issue separate play calls for a sequence: each play replaces the last, so "
+                 + "only the final one would be heard. Pass the tracks in the order they should play; each entry "
+                 + "may carry its own platform/source, so \"HydroFool on the Amstrad then Bobby Bearing\" is one "
+                 + "call with [{name:\"HydroFool\",platform:\"Amstrad\"},{name:\"Bobby Bearing\"}]. For a single "
+                 + "track use 'play'; for a whole genre or artist mix use play_genre / play_artist.")]
+    public static async Task<string> PlayTracks(
+        [Description("The tracks to play, in order. Each has a required 'name' plus optional 'platform'/'source'.")]
+        IReadOnlyList<PlayTrackRequest> tracks,
+        IEnumerable<IRemoteSearchProvider> providers,
+        IEnumerable<ITrackStore> trackStores,
+        IMemoryMessageBus bus,
+        CancellationToken ct)
+    {
+        if (tracks is null || tracks.Count == 0)
+        {
+            return "ERROR: provide at least one track name to play.";
+        }
+
+        // Resolve each entry to a single real track, preserving the requested order. An entry that resolves to
+        // nothing is collected and reported rather than aborting the whole queue — one bad name shouldn't drop
+        // the tracks that did resolve.
+        var ordered = new List<ITrack>();
+        var unresolved = new List<string>();
+        foreach (var request in tracks)
+        {
+            if (string.IsNullOrWhiteSpace(request.Name))
+            {
+                continue;
+            }
+
+            var track = await ResolveSingleTrackAsync(
+                request.Name, request.Platform, request.Source, providers, trackStores, ct);
+            if (track is null)
+            {
+                unresolved.Add(request.Name.Trim());
+            }
+            else
+            {
+                ordered.Add(track);
+            }
+        }
+
+        if (ordered.Count == 0)
+        {
+            return $"None of those tracks could be found: {string.Join(", ", unresolved)}.";
+        }
+
+        // Announce and play the ephemeral queue exactly as the facet tools do (transient collection, empty
+        // SourcePluginName, PublishTrackChange freezes it before the bus). FilePaths are filled lazily at load.
+        var collection = new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            Name = "Assistant queue",
+            OrderedTracks = ordered
+        };
+
+        bus.Publish(new MediaBrowserTrackCollectionChangedEvent(collection));
+        bus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks, collection));
+        bus.PublishTrackChange(collection, 0);
+
+        var summary = $"Playing {ordered.Count} track{(ordered.Count == 1 ? "" : "s")} in order, "
+                      + $"starting with \"{ordered[0].Name}\".";
+        return unresolved.Count == 0
+            ? summary
+            : $"{summary} Couldn't find: {string.Join(", ", unresolved)}.";
+    }
+
+    // Resolves one named play request to a single track: the same free-text best-match + hydration path Play
+    // uses, but returns just the one track (the named one, or an album's first) so play_tracks can string
+    // several into a queue. Null when nothing matched, or the match no longer resolves to a playable track.
+    private static async Task<ITrack?> ResolveSingleTrackAsync(
+        string name, string? platform, string? source,
+        IEnumerable<IRemoteSearchProvider> providers,
+        IEnumerable<ITrackStore> trackStores,
+        CancellationToken ct)
+    {
+        var match = await ResolveBestMatchAsync(name, platform, source, providers, ct);
+        if (match is null)
+        {
+            return null;
+        }
+
+        var (collectionGuid, trackId) = match.Value;
+        var collection = await ResolveCollectionAsync(collectionGuid, trackStores);
+        if (collection is null)
+        {
+            return null;
+        }
+
+        return trackId is not null
+            ? collection.OrderedTracks.FirstOrDefault(t => t.Id == trackId.Value)
+            : collection.OrderedTracks.FirstOrDefault();
+    }
+
     // Resolves a free-text play request to a specific (collection, track?) pair. Prefers the track whose
     // title matches the request — an exact match (ignoring case and punctuation) first, else the top-ranked
     // track result — so "play sweet child o mine" lands on that song rather than a same-word neighbour
@@ -338,4 +441,18 @@ internal sealed class LibraryTools
 
         return null;
     }
+
+    // One entry in a play_tracks sequence: a track name plus the same optional platform/source disambiguators
+    // the single-track play tool takes, so each item can be steered independently ("HydroFool on the Amstrad"
+    // then an ordinary "Bobby Bearing"). A record so the SDK generates an object schema — Name required (no
+    // default), Platform/Source optional (defaulted, mirroring the AURMCP001 rule for scalar tool parameters).
+    internal sealed record PlayTrackRequest(
+        [Description("The song or album name to play, e.g. \"Bobby Bearing\".")]
+        string Name,
+        [Description("Optional target computer/machine for a retro tune on several systems, e.g. \"Amstrad\", "
+                     + "\"C64\". Omit for ordinary music.")]
+        string? Platform = null,
+        [Description("Optional library/source when a title exists in several, e.g. \"Albums\", \"Retro\". Omit "
+                     + "to let the player choose.")]
+        string? Source = null);
 }
