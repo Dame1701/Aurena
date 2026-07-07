@@ -30,6 +30,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
 {
     private readonly IArtworkService _artworkService;
     private readonly AlbumCache _cache;
+    private readonly AlbumCommandHandler _commands;
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -53,6 +54,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         IPendingDeletesService pendingDeletes,
         IMediaPoolService mediaPoolService,
         AlbumCache cache,
+        AlbumCommandHandler commands,
         AlbumLibraryQueryService queryService,
         ILogger<AlbumMediaLibrary> logger)
     {
@@ -65,6 +67,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _pendingDeletes = pendingDeletes;
         _mediaPoolService = mediaPoolService;
         _cache = cache;
+        _commands = commands;
         _queryService = queryService;
 
         _messageBus = messageBus;
@@ -76,8 +79,8 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync);
         _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(OnAlbumMergeCompletedAsync);
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync);
-        _messageBus.Subscribe<AlbumAddedEvent>(OnAlbumAdded);
-        _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
+        _messageBus.Subscribe<AlbumAddedEvent>(_commands.OnAlbumAdded);
+        _messageBus.Subscribe<AlbumUpdatedEvent>(_commands.OnAlbumUpdated);
         _messageBus.Subscribe<AlbumSortChangedEvent>(OnSortChanged);
     }
 
@@ -299,17 +302,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         await _artworkService.GetArtwork(finalAlbum);
 
         _messageBus.Publish(new OpenCollectionEvent(finalAlbum));
-    }
-
-    private void OnAlbumAdded(AlbumAddedEvent e)
-    {
-        _cache.Cache(e.Album);
-    }
-
-    private void OnAlbumUpdated(AlbumUpdatedEvent e)
-    {
-        _cache.Cache(e.Album);
-        AlbumSearchIndexing.Index(_searchService, [e.Album]);
     }
 
     private async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e)
