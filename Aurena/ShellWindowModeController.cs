@@ -23,7 +23,7 @@ internal sealed class ShellWindowModeController
 
     // The compact window's width, and the insight panel's default open height (remembered and updated as the
     // user resizes it).
-    private const double CompactWidth = 750.0;
+    private const double CompactWidth = 850.0;
     private const double DefaultPanelHeight = 260.0;
 
     private readonly Window _window;
@@ -69,6 +69,18 @@ internal sealed class ShellWindowModeController
         _window.MaxWidth = ResizeCap;
         _window.Width = _fullWidth;
         _window.Height = _fullHeight + DecorationHeight;
+    }
+
+    // Re-measure and re-lock the collapsed height once the window has actually laid out at the compact width.
+    // EnterCompact measures a beat too early — before that layout pass — so the content (the AI lane's expander
+    // row) comes up ~half a button short; running this after a settle tick corrects it, the same way an
+    // expand/contract cycle does. No-op unless collapsed.
+    public void RemeasureCompact()
+    {
+        if (Mode == ShellWindowMode.MiniCollapsed)
+        {
+            LockToHeight(MeasureContentHeight(_window.Bounds.Width));
+        }
     }
 
     // Grow/shrink the compact window as the insight panel opens/closes (explicit height, SizeToContent being a
