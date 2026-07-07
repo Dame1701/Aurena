@@ -289,7 +289,7 @@ public class App : Application
                     {
                         mainWindow.BeginMiniRestore();
                         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-                        mainWindow.FinishMiniRestore();
+                        await mainWindow.FinishMiniRestoreAsync();
                         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                     }
 
