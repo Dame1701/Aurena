@@ -25,13 +25,10 @@ using RetroFormats.Plugin.Events;
 
 namespace RetroFormats.Plugin.Library;
 
-internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
+internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 {
-    private readonly IAudioPlayService _audioPlayService;
     private readonly RetroCollectionLoader _collectionLoader;
     private readonly ILogger<RetroTrackListViewModel> _logger;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly PlayingRowPresenter _playingRow;
     private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly CompositeDisposable _trackSubscriptions = new();
@@ -47,15 +44,12 @@ internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsVie
         IServiceScopeFactory serviceScopeFactory,
         ILogger<RetroTrackListViewModel> logger,
         IDispatcher dispatcher)
-        : base(dispatcher)
+        : base(messageBus, audioPlayService, dispatcher)
     {
-        _messageBus = messageBus;
-        _audioPlayService = audioPlayService;
         _collectionLoader = collectionLoader;
         _ratingService = ratingService;
         _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
-        _playingRow = new PlayingRowPresenter(audioPlayService);
 
         messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
 
@@ -66,15 +60,10 @@ internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsVie
         // on the UI thread, so the dispatcher, not the bus queue, is what guards this VM's state.
         messageBus.SubscribeAsync<RetroSettingsChangedEvent>(_ => ReloadOpenCollectionForFilterAsync());
 
-        messageBus.Subscribe<TrackChangedEvent>(_ => OnUi(() =>
-            _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedItemIndex = -1)));
-
-        messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ =>
-            OnUi(() => _playingRow.RefreshGlow(Items, OpenCollectionId)));
-
+        // Track-change / player-state glow is handled by the base.
         messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
 
-        BackCommand = ReactiveCommand.Create(Back);
+        BackCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
         EditCommand = ReactiveCommand.Create(EnterEditMode);
         ExitEditCommand = ReactiveCommand.Create(ExitEditMode);
         SaveCommand = ReactiveCommand.CreateFromTask(SaveAsync);
@@ -143,10 +132,11 @@ internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsVie
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = -1;
 
-    // The view subscribes to scroll the playing (or focused) row into view; the presenter raises it.
-    public IObservable<int> ScrollToItemIndex => _playingRow.ScrollToItemIndex;
+    protected override IReadOnlyList<object> PlayingRowItems => Items;
 
-    private Guid? OpenCollectionId => _collection is { } c ? (Guid)c.Id : null;
+    protected override Guid? OpenCollectionId => _collection is { } c ? (Guid)c.Id : null;
+
+    protected override void ClearSelection() => SelectedItemIndex = -1;
 
     public ReactiveCommand<Unit, Unit> BackCommand { get; }
     public ReactiveCommand<Unit, Unit> EditCommand { get; }
@@ -157,7 +147,7 @@ internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsVie
     // Navigation load: the host calls this directly (on the UI thread) so the collection is loaded
     // before the Tracks view is shown. Live re-sync of the already-open collection stays on the
     // broadcast handler below.
-    public void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
+    public override void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
     {
         if (collection is not RetroTrackCollection retroTrackCollection)
         {
@@ -176,11 +166,6 @@ internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsVie
         IsEditMode = false;
         PopulateFrom(retroTrackCollection.SourceCollection);
         ReassertSelection(focusTrackId);
-    }
-
-    private void Back()
-    {
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
 
     private void EnterEditMode()
@@ -298,7 +283,7 @@ internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsVie
 
         // trackIndex is the row's position in _orderedTracks, which is the same canonical order the
         // collection's OrderedTracks now exposes, so it indexes the published snapshot correctly.
-        _messageBus.PublishTrackChange(trackCollection, trackIndex);
+        MessageBus.PublishTrackChange(trackCollection, trackIndex);
     }
 
     private int TrackIndexToListIndex(int trackIndex)
@@ -428,13 +413,13 @@ internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsVie
         {
             var listIndex = TrackIndexToListIndex(trackIndex);
             SelectedItemIndex = listIndex;
-            _playingRow.RefreshGlow(Items, OpenCollectionId);
-            _playingRow.ScrollTo(listIndex);
+            PlayingRow.RefreshGlow(Items, OpenCollectionId);
+            PlayingRow.ScrollTo(listIndex);
             return;
         }
 
         SelectedItemIndex = -1;
-        _playingRow.ScrollToPlaying(Items, OpenCollectionId);
+        PlayingRow.ScrollToPlaying(Items, OpenCollectionId);
     }
 
     // Live re-sync when the already-open collection is re-broadcast (e.g. the playing track moved).
@@ -450,7 +435,7 @@ internal sealed class RetroTrackListViewModel : ViewModelBase, IPluginDetailsVie
         {
             if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
             {
-                _playingRow.RefreshGlow(Items, OpenCollectionId);
+                PlayingRow.RefreshGlow(Items, OpenCollectionId);
             }
         });
     }

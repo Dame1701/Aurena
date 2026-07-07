@@ -21,10 +21,8 @@ using ReactiveUI;
 
 namespace Playlists.Plugin.TrackList;
 
-public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
+public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 {
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly PlayingRowPresenter _playingRow;
     private string _editingPlaylistName = string.Empty;
     private bool _isRenamingPlaylist;
 
@@ -36,20 +34,14 @@ public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher)
-        : base(dispatcher)
+        : base(messageBus, audioPlayService, dispatcher)
     {
-        _messageBus = messageBus;
-        _playingRow = new PlayingRowPresenter(audioPlayService);
-
         // Navigation comes through ShowCollection (called directly by the host); live edits to the
         // open playlist arrive via PlaylistUpdatedEvent. So this VM no longer needs to observe the
-        // collection-change broadcast.
-        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
-        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-        _messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ =>
-            OnUi(() => _playingRow.RefreshGlow(Items, OpenCollectionId)));
+        // collection-change broadcast. Track-change / player-state glow is handled by the base.
+        MessageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
 
-        BackToMainViewCommand = ReactiveCommand.Create(BackToPlaylists);
+        BackToMainViewCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
         BeginRenamePlaylistCommand = ReactiveCommand.Create(BeginRenamePlaylist);
         CommitRenamePlaylistCommand = ReactiveCommand.Create(CommitRenamePlaylist);
@@ -111,10 +103,11 @@ public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
     public TrackCollection? SelectedTrackCollection { get; private set; }
     public IReadOnlyList<PlaylistTrackItemViewModel> Items => _items;
 
-    // The view subscribes to scroll the playing (or focused) row into view; the presenter raises it.
-    public IObservable<int> ScrollToItemIndex => _playingRow.ScrollToItemIndex;
+    protected override IReadOnlyList<object> PlayingRowItems => Items;
 
-    private Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
+    protected override Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
+
+    protected override void ClearSelection() => SelectedTrackIndex = -1;
 
     // The header glyph mirrors the grid tile: built-in → star, smart → cog, manual → playlist-music.
     public IconDescriptor TypeIcon => SelectedTrackCollection is Playlist playlist
@@ -128,7 +121,7 @@ public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
 
     // Navigation load: the host calls this directly (on the UI thread) so the playlist is loaded
     // before the Tracks view is shown.
-    public void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
+    public override void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
     {
         if (collection is not Playlist playlist)
         {
@@ -168,12 +161,12 @@ public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
                 SelectedTrackIndex = targetIndex;
                 if (targetIndex >= 0)
                 {
-                    _playingRow.RefreshGlow(Items, OpenCollectionId);
-                    _playingRow.ScrollTo(targetIndex);
+                    PlayingRow.RefreshGlow(Items, OpenCollectionId);
+                    PlayingRow.ScrollTo(targetIndex);
                 }
                 else
                 {
-                    _playingRow.ScrollToPlaying(Items, OpenCollectionId);
+                    PlayingRow.ScrollToPlaying(Items, OpenCollectionId);
                 }
             },
             DispatcherPriority.Background);
@@ -185,11 +178,6 @@ public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
         this.RaisePropertyChanged(nameof(Items));
     }
 
-    private void BackToPlaylists()
-    {
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
-    }
-
     private void ItemDoubleClicked(int selectedTrackIndex)
     {
         if (SelectedTrackCollection is null)
@@ -197,7 +185,7 @@ public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
             return;
         }
 
-        _messageBus.PublishTrackChange(SelectedTrackCollection, selectedTrackIndex);
+        MessageBus.PublishTrackChange(SelectedTrackCollection, selectedTrackIndex);
     }
 
     public void AddTrack(ITrack track)
@@ -210,7 +198,7 @@ public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
         var playlistTrack = PlaylistTrack.Describing(track);
         playlistTrack.Index = playlist.PlaylistTracks.Count;
         playlist.PlaylistTracks.Add(playlistTrack);
-        _messageBus.Publish(new SavePlaylistEvent(playlist));
+        MessageBus.Publish(new SavePlaylistEvent(playlist));
     }
 
     public void MoveTrack(PlaylistTrackItemViewModel oldItem, PlaylistTrackItemViewModel? targetItem, bool insertBefore)
@@ -245,7 +233,7 @@ public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
             }
         }
 
-        _messageBus.Publish(new SavePlaylistEvent(playlist));
+        MessageBus.Publish(new SavePlaylistEvent(playlist));
     }
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
@@ -268,15 +256,8 @@ public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
             // glow) back into view.
             _selectedTrackIndex = int.MinValue;
             SelectedTrackIndex = -1;
-            _playingRow.ScrollToPlaying(Items, OpenCollectionId);
+            PlayingRow.ScrollToPlaying(Items, OpenCollectionId);
         });
-    }
-
-    private void TrackChanged(TrackChangedEvent e)
-    {
-        // Delivered off the UI thread; the presenter reads Items, so marshal it onto the dispatcher. A
-        // skip clears the selection — the breathing glow, not the selection, marks the playing row.
-        OnUi(() => _playingRow.FollowPlayback(Items, OpenCollectionId, () => SelectedTrackIndex = -1));
     }
 
     private void BeginRenamePlaylist()
@@ -302,7 +283,7 @@ public class PlaylistTrackListViewModel : ViewModelBase, IPluginDetailsViewModel
         {
             playlist.Name = EditingPlaylistName;
             SelectedPlaylistName = EditingPlaylistName;
-            _messageBus.Publish(new SavePlaylistEvent(playlist));
+            MessageBus.Publish(new SavePlaylistEvent(playlist));
         }
 
         IsRenamingPlaylist = false;

@@ -150,13 +150,7 @@
                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding RemoteWebStatus}"
-                    VerticalAlignment="Center">
-                    <TextBlock.Styles>
-                        <Style Selector="TextBlock.error">
-                            <Setter Property="Foreground" Value="#E53935" />
-                        </Style>
-                    </TextBlock.Styles>
-                </TextBlock>
+                    VerticalAlignment="Center" />
                 <StackPanel
                     Grid.Column="1"
                     Orientation="Horizontal"

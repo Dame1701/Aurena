@@ -33,7 +33,7 @@
             Its background is pinned across pointer states so hovering it doesn't brighten the dim.
         -->
         <Style Selector="Button.backdrop">
-            <Setter Property="Background" Value="#80000000" />
+            <Setter Property="Background" Value="{DynamicResource AurenaScrimBrush}" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
             <Setter Property="Opacity" Value="0" />
@@ -49,10 +49,10 @@
             <Setter Property="IsHitTestVisible" Value="True" />
         </Style>
         <Style Selector="Button.backdrop:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#80000000" />
+            <Setter Property="Background" Value="{DynamicResource AurenaScrimBrush}" />
         </Style>
         <Style Selector="Button.backdrop:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#80000000" />
+            <Setter Property="Background" Value="{DynamicResource AurenaScrimBrush}" />
         </Style>
         <!--  The system flyout fades in/out alongside the backdrop.  -->
         <Style Selector="Border.flyout">
