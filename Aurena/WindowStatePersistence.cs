@@ -9,8 +9,8 @@ using Avalonia.Controls;
 
 namespace Aurena;
 
-// Remembers each top-level window's on-screen geometry between runs in a small JSON file alongside the
-// database, so the main and mini windows reopen where the user left them. Position is stored in physical
+// Remembers the window's on-screen geometry — and whether it was left in mini mode — between runs in a small
+// JSON file alongside the database, so it reopens where and how the user left it. Position is stored in physical
 // pixels (matching Window.Position); size in device-independent units (matching Window.Width/Height).
 internal static class WindowStatePersistence
 {
@@ -23,11 +23,19 @@ internal static class WindowStatePersistence
 
     // Restores the saved geometry (if any) before the window is shown, and saves it again when the window
     // closes. includeHeight is false for a window whose height is content-driven (SizeToContent), where a
-    // stored height would fight the auto-size.
-    public static void Apply(Window window, string key, bool includeHeight)
+    // stored height would fight the auto-size. isMini/fullSize let a window that can be compact persist the flag
+    // and the full (not compact) geometry; the return value is whether it was last closed in mini mode.
+    public static bool Apply(
+        Window window,
+        string key,
+        bool includeHeight,
+        Func<bool>? isMini = null,
+        Func<(double Width, double Height)>? fullSize = null)
     {
+        var wasMini = false;
         if (TryLoad(key, out var state))
         {
+            wasMini = state.Mini;
             window.WindowStartupLocation = WindowStartupLocation.Manual;
             window.Position = new PixelPoint(state.X, state.Y);
             if (state.Width > 0)
@@ -45,7 +53,8 @@ internal static class WindowStatePersistence
             window.Opened += (_, _) => EnsureOnScreen(window);
         }
 
-        window.Closing += (_, _) => Save(window, key, includeHeight);
+        window.Closing += (_, _) => Save(window, key, includeHeight, isMini, fullSize);
+        return wasMini;
     }
 
     private static void EnsureOnScreen(Window window)
@@ -70,7 +79,12 @@ internal static class WindowStatePersistence
             area.Y + Math.Max(0, (area.Height - size.Height) / 2));
     }
 
-    private static void Save(Window window, string key, bool includeHeight)
+    private static void Save(
+        Window window,
+        string key,
+        bool includeHeight,
+        Func<bool>? isMini,
+        Func<(double Width, double Height)>? fullSize)
     {
         // Only persist a normal frame — restoring a maximised, minimised or fullscreen geometry as a plain
         // window would look wrong.
@@ -79,12 +93,29 @@ internal static class WindowStatePersistence
             return;
         }
 
+        var mini = isMini?.Invoke() ?? false;
+
+        // In mini mode the live window is compact; persist the remembered full geometry so the next launch
+        // restores the real window size (and then re-enters mini, per the flag).
+        double width;
+        double height;
+        if (mini && fullSize is not null)
+        {
+            (width, height) = fullSize();
+        }
+        else
+        {
+            width = SafeSize(window.Width, window.Bounds.Width);
+            height = includeHeight ? SafeSize(window.Height, window.Bounds.Height) : 0;
+        }
+
         var state = new WindowBounds
         {
             X = window.Position.X,
             Y = window.Position.Y,
-            Width = SafeSize(window.Width, window.Bounds.Width),
-            Height = includeHeight ? SafeSize(window.Height, window.Bounds.Height) : 0
+            Width = width,
+            Height = height,
+            Mini = mini
         };
 
         lock (Gate)
@@ -142,5 +173,6 @@ internal static class WindowStatePersistence
         public int Y { get; set; }
         public double Width { get; set; }
         public double Height { get; set; }
+        public bool Mini { get; set; }
     }
 }
