@@ -18,7 +18,7 @@
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
+    <Grid ColumnDefinitions="*" RowDefinitions="Auto,*" x:Name="ContentRoot">
         <common:PlayerTransportView
             Background="{DynamicResource AurenaPanelBackgroundBrush}"
             BorderBrush="{DynamicResource DividerForegroundBrush}"

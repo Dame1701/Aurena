@@ -11,6 +11,7 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 
@@ -55,32 +56,65 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
     private void OnAboutClicked(object? sender, RoutedEventArgs e) =>
         (Application.Current as App)?.ShowAboutWindow();
 
-    // The mini player is now the same window in a compact mode: toggle between full and mini in place.
+    // The mini player is now the same window in a compact mode: toggle between full and mini in place. The
+    // window itself still snaps size (animating a native window's size fights user resizing); a quick content
+    // fade around the switch — out, swap while invisible, back in — softens that snap.
     private void OnMiniPlayerClicked(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm)
+        if (DataContext is MainWindowViewModel vm)
         {
-            return;
+            _ = FadeSwitchAsync(vm);
         }
+    }
 
+    private async Task FadeSwitchAsync(MainWindowViewModel vm)
+    {
+        await FadeContentAsync(0.0, 190);
         if (vm.IsMiniMode)
         {
             ExitMini(vm);
         }
         else
         {
-            EnterMini(vm);
+            await EnterMiniAsync(vm);
         }
+
+        await FadeContentAsync(1.0, 280);
     }
 
-    // Collapse into the in-place mini player: flip the content first (the controller measures the compact
-    // layout), then size it and pin it on top.
-    private void EnterMini(MainWindowViewModel vm)
+    // Fades the content root (not the window — window-opacity shows a grey surface on macOS) to the target,
+    // using Avalonia's own animation with its real completion signal so the switch happens exactly while the
+    // content is invisible.
+    private async Task FadeContentAsync(double to, double milliseconds)
+    {
+        var anim = new Animation
+        {
+            Duration = TimeSpan.FromMilliseconds(milliseconds),
+            Easing = new CubicEaseInOut(),
+            FillMode = FillMode.Forward,
+            Children =
+            {
+                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(OpacityProperty, ContentRoot.Opacity) } },
+                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(OpacityProperty, to) } }
+            }
+        };
+        await anim.RunAsync(ContentRoot, CancellationToken.None);
+        ContentRoot.Opacity = to;
+    }
+
+    // Collapse into the in-place mini player: flip the content, pin it on top, size it — then, after a layout
+    // pass has actually arranged the content at the compact width, re-measure and re-lock. The first measure in
+    // EnterCompact runs before that pass and locks a height ~half a button short (clipping the expander); the
+    // re-measure corrects it, the way an expand/contract does. Both run while the content is faded out, so the
+    // wait and the height correction aren't visible.
+    private async Task EnterMiniAsync(MainWindowViewModel vm)
     {
         _sizing ??= CreateSizer();
         vm.IsMiniMode = true;
         Topmost = true;
         _sizing.EnterCompact();
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        _sizing.RemeasureCompact();
     }
 
     private void ExitMini(MainWindowViewModel vm)
