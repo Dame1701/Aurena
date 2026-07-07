@@ -109,9 +109,11 @@ public sealed class AlbumMediaLibraryScanLifecycleTests
             _scopeFactory, _bus, _search, _pools, cache,
             new ConfigurationBuilder().Build(), NullLogger<AlbumLibraryQueryService>.Instance);
 
+        var commands = new AlbumCommandHandler(cache, _search);
+
         return new AlbumMediaLibrary(
             _scopeFactory, _bus, _artwork, _search, _scanner,
             Substitute.For<IAlbumTagWriter>(), Substitute.For<IPendingDeletesService>(),
-            _pools, cache, queryService, NullLogger<AlbumMediaLibrary>.Instance);
+            _pools, cache, commands, queryService, NullLogger<AlbumMediaLibrary>.Instance);
     }
 }
