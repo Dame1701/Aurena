@@ -47,9 +47,8 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
         _audioMuseAiModel = settings.AiModel;
         _audioMuseOllamaServerUrl = settings.OllamaServerUrl;
 
-        SaveAudioMuseCommand = ReactiveCommand.Create(SaveAudioMuse);
+        SaveAudioMuseCommand = ReactiveCommand.CreateFromTask(SaveAudioMuseAsync);
         ToggleApiTokenVisibilityCommand = ReactiveCommand.Create(ToggleApiTokenVisibility);
-        VerifyAudioMuseCommand = ReactiveCommand.CreateFromTask(VerifyAudioMuseAsync);
         RefreshModelsCommand = ReactiveCommand.CreateFromTask(RefreshModelsAsync);
     }
 
@@ -85,7 +84,6 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
 
     public ReactiveCommand<Unit, Unit> SaveAudioMuseCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleApiTokenVisibilityCommand { get; }
-    public ReactiveCommand<Unit, Unit> VerifyAudioMuseCommand { get; }
     public ReactiveCommand<Unit, Unit> RefreshModelsCommand { get; }
 
     // Installed Ollama models, so the model box can suggest what is actually pulled. Only meaningful when the
@@ -128,10 +126,13 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
         IsApiTokenVisible = !IsApiTokenVisible;
     }
 
-    private void SaveAudioMuse()
+    // Save both persists the settings and runs the connection checks, so the results reflect exactly what was
+    // just saved without a separate button to press.
+    private async Task SaveAudioMuseAsync()
     {
         _messageBus.Publish(new AudioMuseSettingsChangedEvent(
             _audioMuseUrl, _audioMuseApiToken, _audioMuseAiProvider, _audioMuseAiModel, _audioMuseOllamaServerUrl));
+        await VerifyAudioMuseAsync();
     }
 
     private async Task VerifyAudioMuseAsync()

@@ -63,29 +63,17 @@
                 </Grid>
             </common:SettingRow>
 
-            <!--  Save + Verify  -->
-            <Grid ColumnDefinitions="*,Auto,Auto">
+            <!--  Save (also verifies the connection)  -->
+            <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     FontSize="{StaticResource CaptionFontSize}"
                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
-                    Text="Changes take effect immediately"
+                    Text="Saving verifies the connection"
                     VerticalAlignment="Center" />
                 <Button
-                    Command="{CompiledBinding VerifyAudioMuseCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    HorizontalAlignment="Right"
-                    Margin="0,0,5,0"
-                    Width="35">
-                    <ToolTip.Tip>Verify AudioMuse connection</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor Network}"
-                        Size="Medium" />
-                </Button>
-                <Button
                     Command="{CompiledBinding SaveAudioMuseCommand}"
-                    Grid.Column="2"
+                    Grid.Column="1"
                     Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Right"
                     Width="35">

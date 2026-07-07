@@ -2,7 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Assistant.Plugin.Agent;
@@ -35,9 +37,42 @@ internal sealed class OllamaChatClient(HttpClient http, Func<string> endpoint, F
 
         using var content = new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json");
         using var response = await http.PostAsync($"{endpoint().TrimEnd('/')}/api/chat", content, ct);
-        response.EnsureSuccessStatusCode();
 
         var body = await response.Content.ReadAsStringAsync(ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(DescribeError(response.StatusCode, body, model()), null, response.StatusCode);
+        }
+
         return JsonNode.Parse(body)!.AsObject();
+    }
+
+    // Ollama reports failures as {"error":"…"} in the body — e.g. a 404 whose real cause is that the model tag
+    // isn't pulled. EnsureSuccessStatusCode would throw that detail away, so lift the message out (and name the
+    // model on a 404, since "model not found" is by far the most common cause).
+    private static string DescribeError(HttpStatusCode status, string body, string model)
+    {
+        var detail = TryReadError(body);
+        var prefix = status == HttpStatusCode.NotFound && string.IsNullOrEmpty(detail)
+            ? $"model '{model}' not found — pull it in Ollama first"
+            : detail;
+
+        return string.IsNullOrEmpty(prefix)
+            ? $"Ollama request failed ({(int)status} {status})"
+            : $"Ollama request failed ({(int)status} {status}): {prefix}";
+    }
+
+    private static string TryReadError(string body)
+    {
+        try
+        {
+            return JsonNode.Parse(body) is JsonObject obj && obj["error"] is JsonNode error
+                ? error.GetValue<string>()
+                : string.Empty;
+        }
+        catch (JsonException)
+        {
+            return string.Empty;
+        }
     }
 }
