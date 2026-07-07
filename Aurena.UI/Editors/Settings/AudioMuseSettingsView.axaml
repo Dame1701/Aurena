@@ -25,8 +25,14 @@
             </common:SettingRow>
 
             <!--  AI Model  -->
-            <common:SettingRow Description="Model name sent to AudioMuse (e.g. llama3.1:8b)" Title="AI Model">
-                <TextBox Text="{CompiledBinding AudioMuseAiModel, Mode=TwoWay}" Width="200" />
+            <common:SettingRow Description="Model name sent to AudioMuse (e.g. llama3.1:8b). When the provider is OLLAMA, suggestions are the models installed on the server below."
+                               Title="AI Model">
+                <AutoCompleteBox
+                    FilterMode="Contains"
+                    ItemsSource="{CompiledBinding AvailableModels}"
+                    MinimumPrefixLength="0"
+                    Text="{CompiledBinding AudioMuseAiModel, Mode=TwoWay}"
+                    Width="200" />
             </common:SettingRow>
 
             <!--  Ollama Server URL  -->

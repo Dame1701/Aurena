@@ -17,6 +17,7 @@ namespace Aurena.UI.Editors;
 internal class AudioMuseSettingsViewModel : ViewModelBase
 {
     private readonly IMemoryMessageBus _messageBus;
+    private readonly OllamaModelCatalog _modelCatalog;
     private readonly HttpClient _verifyHttp = new()
     {
         Timeout = TimeSpan.FromSeconds(10)
@@ -29,14 +30,17 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
     private bool _isApiTokenVisible;
     private bool _isVerifying;
 
-    public AudioMuseSettingsViewModel() : this(DesignStubs.MessageBus, new AudioMuseSettings(), Dispatcher.UIThread)
+    public AudioMuseSettingsViewModel()
+        : this(DesignStubs.MessageBus, new AudioMuseSettings(), new OllamaModelCatalog(), Dispatcher.UIThread)
     {
     }
 
-    public AudioMuseSettingsViewModel(IMemoryMessageBus messageBus, AudioMuseSettings settings, IDispatcher dispatcher)
+    public AudioMuseSettingsViewModel(IMemoryMessageBus messageBus, AudioMuseSettings settings,
+        OllamaModelCatalog modelCatalog, IDispatcher dispatcher)
         : base(dispatcher)
     {
         _messageBus = messageBus;
+        _modelCatalog = modelCatalog;
         _audioMuseUrl = settings.Url;
         _audioMuseApiToken = settings.ApiToken;
         _audioMuseAiProvider = settings.AiProvider;
@@ -46,6 +50,7 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
         SaveAudioMuseCommand = ReactiveCommand.Create(SaveAudioMuse);
         ToggleApiTokenVisibilityCommand = ReactiveCommand.Create(ToggleApiTokenVisibility);
         VerifyAudioMuseCommand = ReactiveCommand.CreateFromTask(VerifyAudioMuseAsync);
+        RefreshModelsCommand = ReactiveCommand.CreateFromTask(RefreshModelsAsync);
     }
 
     public string AudioMuseUrl
@@ -81,6 +86,11 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> SaveAudioMuseCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleApiTokenVisibilityCommand { get; }
     public ReactiveCommand<Unit, Unit> VerifyAudioMuseCommand { get; }
+    public ReactiveCommand<Unit, Unit> RefreshModelsCommand { get; }
+
+    // Installed Ollama models, so the model box can suggest what is actually pulled. Only meaningful when the
+    // provider is OLLAMA; for other providers it simply stays empty and the box behaves as free text.
+    public ObservableCollection<string> AvailableModels { get; } = [];
 
     public bool IsVerifying
     {
@@ -110,6 +120,7 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
     public void Initialise()
     {
         IsApiTokenVisible = false;
+        RefreshModelsCommand.Execute().Subscribe();
     }
 
     private void ToggleApiTokenVisibility()
@@ -146,39 +157,27 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
 
             try
             {
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                var r = await _verifyHttp.GetAsync("http://localhost:11434/api/tags",
-                    HttpCompletionOption.ResponseContentRead, cts.Token);
+                await PopulateModelsAsync();
+                AddCheck("Ollama reachable", true, $"{OllamaEndpoint} — {AvailableModels.Count} model(s)");
 
-                if (r.IsSuccessStatusCode)
+                var model = _audioMuseAiModel?.Trim() ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(model))
                 {
-                    AddCheck("Ollama reachable", true, "Running on localhost:11434");
-
-                    var model = _audioMuseAiModel?.Trim() ?? string.Empty;
-                    if (!string.IsNullOrWhiteSpace(model))
+                    if (AvailableModels.Contains(model))
                     {
-                        var json = await r.Content.ReadAsStringAsync();
-                        if (json.Contains($"\"{model}\"") || json.Contains($"{model}:"))
-                        {
-                            AddCheck($"Model '{model}' loaded", true, "Found in Ollama");
-                        }
-                        else
-                        {
-                            AddCheck($"Model '{model}' loaded", false,
-                                $"Not found — run: docker exec audiomuse-ollama ollama pull {model}");
-                        }
+                        AddCheck($"Model '{model}' loaded", true, "Found in Ollama");
                     }
-                }
-                else
-                {
-                    AddCheck("Ollama reachable", false, $"HTTP {(int)r.StatusCode}");
+                    else
+                    {
+                        AddCheck($"Model '{model}' loaded", false, $"Not found — run: ollama pull {model}");
+                    }
                 }
             }
             catch (Exception ex)
             {
                 var msg = ex is TaskCanceledException
                     ? "Timed out — is Ollama running?"
-                    : "Cannot connect to localhost:11434 — check Docker port mapping";
+                    : $"Cannot connect to {OllamaEndpoint} — check the Ollama server URL";
                 AddCheck("Ollama reachable", false, msg);
             }
         }
@@ -186,6 +185,36 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
         {
             IsVerifying = false;
         }
+    }
+
+    // The Ollama base URL this section targets: the explicit override if set, else the local default. AudioMuse
+    // itself may run in Docker, but the model list is fetched directly from Ollama by the desktop app.
+    private string OllamaEndpoint =>
+        string.IsNullOrWhiteSpace(_audioMuseOllamaServerUrl) ? "http://localhost:11434" : _audioMuseOllamaServerUrl;
+
+    private async Task RefreshModelsAsync()
+    {
+        try
+        {
+            await PopulateModelsAsync();
+        }
+        catch
+        {
+            await RunOnUi(() => AvailableModels.Clear());
+        }
+    }
+
+    private async Task PopulateModelsAsync()
+    {
+        var models = await _modelCatalog.ListModelsAsync(OllamaEndpoint);
+        await RunOnUi(() =>
+        {
+            AvailableModels.Clear();
+            foreach (var model in models)
+            {
+                AvailableModels.Add(model.Name);
+            }
+        });
     }
 
     private void AddCheck(string label, bool passed, string detail)
