@@ -117,6 +117,68 @@ public class LibraryToolsTests
         Assert.Contains("Subsonic", result);
     }
 
+    [Fact]
+    public async Task Play_tracks_plays_the_named_tracks_as_one_ordered_queue()
+    {
+        var library = TwoDistinctTracks();
+        var bus = new RecordingBus();
+
+        var result = await LibraryTools.PlayTracks(
+        [
+            new LibraryTools.PlayTrackRequest("HydroFool", "Amstrad"),
+            new LibraryTools.PlayTrackRequest("Bobby Bearing")
+        ], library.Providers, library.Stores, bus, default);
+
+        // One track-change event carrying one queue — not two events that would each replace the last.
+        var queue = PlayedCollection(bus);
+        Assert.Equal(["HydroFool", "Bobby Bearing"], queue.OrderedTracks.Select(t => t.Name));
+        Assert.Contains("2 tracks", result);
+    }
+
+    [Fact]
+    public async Task Play_tracks_plays_what_resolves_and_reports_what_did_not()
+    {
+        var library = TwoDistinctTracks();
+        var bus = new RecordingBus();
+
+        // The second entry names a source the title doesn't live in, so it resolves to nothing — the queue
+        // must still play the first and name the one it couldn't find.
+        var result = await LibraryTools.PlayTracks(
+        [
+            new LibraryTools.PlayTrackRequest("HydroFool", "Amstrad"),
+            new LibraryTools.PlayTrackRequest("Bobby Bearing", Source: "Subsonic")
+        ], library.Providers, library.Stores, bus, default);
+
+        var queue = PlayedCollection(bus);
+        Assert.Equal(["HydroFool"], queue.OrderedTracks.Select(t => t.Name));
+        Assert.Contains("Bobby Bearing", result);
+    }
+
+    [Fact]
+    public async Task Play_tracks_reports_when_none_resolve_and_plays_nothing()
+    {
+        var library = TwoDistinctTracks();
+        var bus = new RecordingBus();
+
+        // Both entries target a machine no version exists on, so nothing resolves and nothing is played.
+        var result = await LibraryTools.PlayTracks(
+        [
+            new LibraryTools.PlayTrackRequest("HydroFool", "Atari"),
+            new LibraryTools.PlayTrackRequest("Bobby Bearing", "Atari")
+        ], library.Providers, library.Stores, bus, default);
+
+        Assert.Empty(bus.Published.OfType<MediaEngineTrackChangedEvent>());
+        Assert.Contains("could be found", result);
+    }
+
+    // Two different titles so a queue's ordering and per-item resolution are observable by track name (the
+    // same-title fixtures above can't distinguish sequence members).
+    private static FakeLibrary TwoDistinctTracks() => new(
+    [
+        (ComputerPlatform.AmstradCpc, "HydroFool", "Retro"),
+        (null, "Bobby Bearing", "Albums")
+    ]);
+
     private static TrackCollection PlayedCollection(RecordingBus bus)
         => Assert.Single(bus.Published.OfType<MediaEngineTrackChangedEvent>()).TrackCollection;
 
