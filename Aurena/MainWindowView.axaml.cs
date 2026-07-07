@@ -102,19 +102,32 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         ContentRoot.Opacity = to;
     }
 
-    // Collapse into the in-place mini player: flip the content, pin it on top, size it — then, after a layout
-    // pass has actually arranged the content at the compact width, re-measure and re-lock. The first measure in
-    // EnterCompact runs before that pass and locks a height ~half a button short (clipping the expander); the
-    // re-measure corrects it, the way an expand/contract does. Both run while the content is faded out, so the
-    // wait and the height correction aren't visible.
+    // Collapse into the in-place mini player: flip the content, pin it on top, then size it.
     private async Task EnterMiniAsync(MainWindowViewModel vm)
     {
         _sizing ??= CreateSizer();
         vm.IsMiniMode = true;
         Topmost = true;
+        await CompactWithSettleAsync();
+    }
+
+    // Size the window to the compact mini layout, reliably. EnterCompact measures the compact height before the
+    // content has been through a real render cycle, so it comes up ~half a button short (clipping the expander).
+    // Reproduce the manual fix that settles it: cycle the insight panel open→closed once, each step after a
+    // layout-settle tick, which lands the correct locked height. Shared by the interactive enter (run while the
+    // content is faded out) and the startup restore (run before the window is revealed), so the cycle is unseen.
+    private async Task CompactWithSettleAsync()
+    {
+        if (_sizing is null)
+        {
+            return;
+        }
+
         _sizing.EnterCompact();
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-        _sizing.RemeasureCompact();
+        _sizing.ToggleInsight(true);
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        _sizing.ToggleInsight(false);
     }
 
     private void ExitMini(MainWindowViewModel vm)
@@ -138,7 +151,7 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         }
     }
 
-    internal void FinishMiniRestore() => _sizing?.EnterCompact();
+    internal Task FinishMiniRestoreAsync() => CompactWithSettleAsync();
 
     // For geometry persistence: whether the window is currently in mini mode, and the remembered full-window
     // size (so the full geometry is saved even while collapsed).
