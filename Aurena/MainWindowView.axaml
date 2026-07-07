@@ -28,7 +28,10 @@
             Grid.Row="0"
             Margin="0,0,0,10"
             Padding="5" />
-        <Grid Grid.Row="1" x:Name="EditorsGrid">
+        <Grid
+            Grid.Row="1"
+            IsVisible="{CompiledBinding !IsMiniMode}"
+            x:Name="EditorsGrid">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition MinWidth="55" Width="1*" />
                 <ColumnDefinition Width="Auto" />
@@ -58,6 +61,16 @@
                 Margin="10,0,0,0"
                 x:Name="MediaPluginsPanelView" />
         </Grid>
+
+        <!-- Compact mini content, shown in the editors' cell when the window is in mini mode. The transport
+             above stays put; this adds the AI lane + insight panel below it, matching the old mini window. The
+             wrapping Panel keeps the window's data context so IsMiniMode resolves; the inner view switches to
+             the mini view-model. -->
+        <Panel Grid.Row="1" IsVisible="{CompiledBinding IsMiniMode}">
+            <aurena:MiniPlayerView
+                DataContext="{CompiledBinding MiniPlayer}"
+                x:Name="MiniContent" />
+        </Panel>
         <!--
             Full-window overlay layers contributed by plugins (e.g. the kiosk system controls). Each
             item fills the window and is responsible for its own click-through behaviour; the single-cell

@@ -15,11 +15,27 @@ public class MainWindowViewModel(
     VuMeterViewModel vuMeterViewModel,
     MediaPluginsHostViewModel mediaPluginsHostViewModel,
     EditorsHostViewModel editorsHostViewModel,
+    MiniPlayerViewModel miniPlayerViewModel,
     AppEnvironment appEnvironment,
     IEnumerable<IShellOverlay> shellOverlays,
     IShellSystemMenu? systemMenu = null) : ReactiveObject
 {
+    private bool _isMiniMode;
+
     public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
+
+    // The compact in-place player surface (AI lane + insight panel). Shown in the same window as the editors,
+    // toggled by IsMiniMode — no separate window.
+    public MiniPlayerViewModel MiniPlayer { get; } = miniPlayerViewModel;
+
+    // When true the window is in compact mini mode: the editors/plugins grid is hidden and the mini content is
+    // shown, and the window is sized down. Drives content visibility only — the window sizing is the view's
+    // ShellWindowModeController.
+    public bool IsMiniMode
+    {
+        get => _isMiniMode;
+        set => this.RaiseAndSetIfChanged(ref _isMiniMode, value);
+    }
 
     // Kiosk (appliance) mode hides desktop-only chrome — the mini player is a desktop feature, so its
     // launcher button is suppressed there and replaced by the kiosk system-menu gear.
