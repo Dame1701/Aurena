@@ -28,6 +28,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
 {
     private readonly AlbumCache _cache;
     private readonly AlbumCommandHandler _commands;
+    private readonly AlbumSearchIndexBuilder _indexBuilder;
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -49,6 +50,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         IMediaPoolService mediaPoolService,
         AlbumCache cache,
         AlbumCommandHandler commands,
+        AlbumSearchIndexBuilder indexBuilder,
         AlbumLibraryQueryService queryService,
         ILogger<AlbumMediaLibrary> logger)
     {
@@ -60,6 +62,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _mediaPoolService = mediaPoolService;
         _cache = cache;
         _commands = commands;
+        _indexBuilder = indexBuilder;
         _queryService = queryService;
 
         _messageBus = messageBus;
@@ -98,7 +101,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         // Build the search index before the grid loads. This is awaited inside StartAsync so the
         // startup splash stays up (and shows progress) until it finishes; it's a fast no-op when the
         // persisted index is already current, and resumes mid-build after a crash.
-        await BuildIndexAsync(albumRepository, cancellationToken);
+        await _indexBuilder.BuildAsync(albumRepository, cancellationToken);
 
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(Id));
     }
@@ -180,7 +183,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
             var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
             _searchService.ClearIndex();
-            await BuildIndexAsync(albumRepository, cancellationToken);
+            await _indexBuilder.BuildAsync(albumRepository, cancellationToken);
         }
         finally
         {
@@ -192,53 +195,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
     }
 
     public string Label => "Albums";
-
-    // Brings the persisted search index in line with the database. Walks the album ids in chunks and
-    // indexes only those not already present, so a crash or force-quit mid-build simply resumes next
-    // launch (per-batch commits are durable, index writes are idempotent per AlbumId). Progress is
-    // reported over the FULL album count from the first chunk — no slow whole-index scan up front —
-    // so the splash shows a moving percentage immediately; an already-complete index flies through
-    // (every chunk is a handful of fast term seeks) and reports 100% without re-indexing anything.
-    private async Task BuildIndexAsync(IAlbumRepository albumRepository, CancellationToken cancellationToken)
-    {
-        // Immediate feedback before the album-id query so the splash never looks frozen on the
-        // previous "Starting…" message. Total == 0 means "preparing".
-        _messageBus.Publish(new LibraryIndexingProgressEvent(0, 0));
-
-        var dbIds = await albumRepository.GetAllAlbumIdsAsync();
-        if (dbIds.Count == 0)
-        {
-            return;
-        }
-
-        const int indexChunkSize = 500;
-        var indexedCount = 0;
-        var processed = 0;
-        _messageBus.Publish(new LibraryIndexingProgressEvent(processed, dbIds.Count));
-
-        foreach (var chunk in dbIds.Chunk(indexChunkSize))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var alreadyIndexed = _searchService.GetIndexedAlbumIds(chunk);
-            var toIndex = chunk.Where(id => !alreadyIndexed.Contains(id)).ToList();
-
-            if (toIndex.Count > 0)
-            {
-                var albums = await albumRepository.GetAlbumsByIdsWithTracksAsync(toIndex);
-                AlbumSearchIndexing.Index(_searchService, albums);
-                indexedCount += albums.Count;
-            }
-
-            processed += chunk.Length;
-            _messageBus.Publish(new LibraryIndexingProgressEvent(processed, dbIds.Count));
-        }
-
-        if (indexedCount > 0)
-        {
-            _logger.LogInformation("Search index build complete — {Count} album(s) indexed", indexedCount);
-        }
-    }
 
     // The grid-load and search bodies live in AlbumLibraryQueryService; the library keeps the
     // subscriptions and owns the scanner-state transitions around a load (LoadingAlbumsFromDb gates a

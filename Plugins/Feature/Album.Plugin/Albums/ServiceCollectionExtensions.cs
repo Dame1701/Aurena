@@ -34,6 +34,7 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<AlbumCache>()
             .AddSingleton<AlbumCommandHandler>()
+            .AddSingleton<AlbumSearchIndexBuilder>()
             .AddSingleton<AlbumLibraryQueryService>()
             .AddSingleton<AlbumMediaLibrary>()
             .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>())
