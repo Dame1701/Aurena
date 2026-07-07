@@ -30,6 +30,13 @@ internal partial class MiniPlayerWindow : Window
     // clamped to this (min == max) so it can only be resized horizontally.
     private double _compactHeight;
 
+    // Avalonia's X11 backend only emits the WM max-size hint when BOTH max dimensions are finite, so an
+    // infinite MaxWidth (wanted, for free horizontal resize) suppresses the max-HEIGHT hint too and
+    // KWin/XWayland still offers a vertical drag. Cap MaxWidth to a large finite value while the height is
+    // locked so the max-height hint goes out; 10000 is far beyond any monitor, so horizontal resize stays
+    // effectively unbounded. macOS and Windows apply each axis independently, so this is a no-op there.
+    private const double HorizontalResizeCap = 10000;
+
     public MiniPlayerWindow()
     {
         InitializeComponent();
@@ -71,6 +78,7 @@ internal partial class MiniPlayerWindow : Window
         var height = _compactHeight > 0 ? _compactHeight : Bounds.Height;
         MinHeight = height;
         MaxHeight = height;
+        MaxWidth = HorizontalResizeCap;
     }
 
     // Release the clamp so the open panel can grow and be resized vertically.
@@ -78,6 +86,7 @@ internal partial class MiniPlayerWindow : Window
     {
         MinHeight = 0;
         MaxHeight = double.PositiveInfinity;
+        MaxWidth = double.PositiveInfinity;
     }
 
     protected override void OnDataContextChanged(EventArgs e)
