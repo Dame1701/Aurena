@@ -25,9 +25,12 @@
 
             <!--  Model  -->
             <common:SettingRow
-                Description="Ollama model tag the assistant chats with. Must be pulled locally and support tool calling."
+                Description="Ollama model tag the assistant chats with. Suggestions are the models installed on the server above; you can also type a tag to pull. Must support tool calling."
                 Title="Model">
-                <TextBox
+                <AutoCompleteBox
+                    FilterMode="Contains"
+                    ItemsSource="{CompiledBinding AvailableModels}"
+                    MinimumPrefixLength="0"
                     Text="{CompiledBinding Model, Mode=TwoWay}"
                     Watermark="qwen2.5:14b"
                     Width="260" />

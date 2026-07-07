@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.ObjectModel;
 using System.Reactive;
 using Assistant.Plugin.Events;
 using Aurena.Core.MessageBus;
@@ -18,7 +19,7 @@ namespace Assistant.Plugin;
 // server they've pointed at is actually reachable — mirroring Remote Web's status line.
 internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSection
 {
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(5) };
+    private readonly OllamaModelCatalog _modelCatalog;
     private readonly IMemoryMessageBus _messageBus;
     private readonly AssistantSettings _settings;
     private string _connectionStatus = string.Empty;
@@ -28,10 +29,11 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
     private string _model;
     private int _trackLimit;
 
-    public AssistantSettingsViewModel(IMemoryMessageBus messageBus, AssistantSettings settings)
+    public AssistantSettingsViewModel(IMemoryMessageBus messageBus, AssistantSettings settings, OllamaModelCatalog modelCatalog)
     {
         _messageBus = messageBus;
         _settings = settings;
+        _modelCatalog = modelCatalog;
         _endpoint = settings.Endpoint;
         _model = settings.Model;
         _trackLimit = settings.TrackLimit;
@@ -77,6 +79,10 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
         private set => this.RaiseAndSetIfChanged(ref _connectionStatusIsError, value);
     }
 
+    // Populated by CheckConnectionAsync from the Ollama server's installed models, so the editor's model box
+    // can suggest what is actually pulled instead of relying on the user to recall an exact tag.
+    public ObservableCollection<string> AvailableModels { get; } = [];
+
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ReactiveCommand<Unit, Unit> CheckConnectionCommand { get; }
 
@@ -96,8 +102,9 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
         await CheckConnectionAsync();
     }
 
-    // Reachability ping against the edited endpoint (not the saved one) so the user sees whether what they
-    // typed works. GET /api/tags confirms the Ollama HTTP API answers, not merely that a socket is open.
+    // Reachability probe against the edited endpoint (not the saved one) so the user sees whether what they
+    // typed works. Listing the installed models both confirms the Ollama HTTP API answers and fills the model
+    // box's suggestions in one round trip.
     private async Task CheckConnectionAsync()
     {
         OnUi(() =>
@@ -108,11 +115,16 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
 
         try
         {
-            using var response = await _http.GetAsync($"{_endpoint.TrimEnd('/')}/api/tags");
-            response.EnsureSuccessStatusCode();
+            var models = await _modelCatalog.ListModelsAsync(_endpoint);
             OnUi(() =>
             {
-                ConnectionStatus = "Connected to Ollama server";
+                AvailableModels.Clear();
+                foreach (var model in models)
+                {
+                    AvailableModels.Add(model.Name);
+                }
+
+                ConnectionStatus = $"Connected — {models.Count} model(s) available";
                 ConnectionStatusIsError = false;
             });
         }
@@ -124,11 +136,5 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
                 ConnectionStatusIsError = true;
             });
         }
-    }
-
-    public override void Dispose()
-    {
-        _http.Dispose();
-        base.Dispose();
     }
 }

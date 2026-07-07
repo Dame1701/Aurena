@@ -33,10 +33,12 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMediaPoolService>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
 
+        services.AddSingleton<OllamaModelCatalog>();
         services.AddSingleton<AudioMuseSettingsViewModel>(sp =>
             new AudioMuseSettingsViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<AudioMuseSettings>(),
+                sp.GetRequiredService<OllamaModelCatalog>(),
                 sp.GetRequiredService<IDispatcher>()));
         services.AddSingleton<SmtpSettingsViewModel>(sp =>
             new SmtpSettingsViewModel(
