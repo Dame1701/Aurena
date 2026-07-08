@@ -21,21 +21,14 @@ namespace Assistant.Plugin;
 // tools, and calls them; each tool runs in-process against Aurena's live services — no IPC. This is a
 // second Kestrel alongside RemoteWeb's on its own port, deliberately self-contained so the plugin stays
 // removable and works even when Remote Web is disabled.
-internal sealed class AssistantMcpService : IHostedService
+internal sealed class AssistantMcpService(IServiceProvider parentServices, ILogger<AssistantMcpService> logger)
+    : IHostedService
 {
     // Fixed loopback port for the MCP endpoint. Localhost only — this is a control surface for the
     // machine's own MCP client, not a LAN service like Remote Web.
     private const int Port = 3900;
-    private readonly ILogger<AssistantMcpService> _logger;
 
-    private readonly IServiceProvider _parentServices;
     private WebApplication? _webApp;
-
-    public AssistantMcpService(IServiceProvider parentServices, ILogger<AssistantMcpService> logger)
-    {
-        _parentServices = parentServices;
-        _logger = logger;
-    }
 
     public async Task StartAsync(CancellationToken ct)
     {
@@ -45,7 +38,7 @@ internal sealed class AssistantMcpService : IHostedService
         // SDK would otherwise swallow behind "An error occurred" into the shared sink, so the agent loop can
         // report the real cause on the mini player's outcome line.
         builder.Logging.AddProvider(new ToolErrorCapturingLoggerProvider(
-            _parentServices.GetRequiredService<ToolInvocationErrorSink>()));
+            parentServices.GetRequiredService<ToolInvocationErrorSink>()));
         // ListenLocalhost binds BOTH 127.0.0.1 and [::1]: a loopback-only control surface, but on both
         // address families. Binding IPv4 alone (IPAddress.Loopback) breaks Node-based MCP clients — the
         // MCP Inspector's proxy resolves "localhost" to IPv6 ::1 first on macOS and gets connection refused.
@@ -56,32 +49,32 @@ internal sealed class AssistantMcpService : IHostedService
         // client on the same command surface, never a private copy of anything. Playback commands go out
         // on the bus (PublishTrackChange), search fans out over every plugin's IRemoteSearchProvider, and
         // collections are resolved through the shared ITrackStore hydration path.
-        builder.Services.AddSingleton(_parentServices.GetRequiredService<IAudioPlayService>());
-        builder.Services.AddSingleton(_parentServices.GetRequiredService<IMemoryMessageBus>());
-        foreach (var store in _parentServices.GetServices<ITrackStore>())
+        builder.Services.AddSingleton(parentServices.GetRequiredService<IAudioPlayService>());
+        builder.Services.AddSingleton(parentServices.GetRequiredService<IMemoryMessageBus>());
+        foreach (var store in parentServices.GetServices<ITrackStore>())
         {
             builder.Services.AddSingleton(store);
         }
 
-        foreach (var provider in _parentServices.GetServices<IRemoteSearchProvider>())
+        foreach (var provider in parentServices.GetServices<IRemoteSearchProvider>())
         {
             builder.Services.AddSingleton(provider);
         }
 
         // Each plugin's track source, so the discovery tools can resolve loose facet-index keys to playable
         // tracks in one batched call per source — the same ResolveManyAsync path a playlist plays through.
-        foreach (var source in _parentServices.GetServices<ITrackSource>())
+        foreach (var source in parentServices.GetServices<ITrackSource>())
         {
             builder.Services.AddSingleton(source);
         }
 
         // The kernel's track-facet read seam, so the discovery tools can browse/play by genre and artist —
         // the same reader the smart-playlist engine queries, shared from the parent container.
-        builder.Services.AddSingleton(_parentServices.GetRequiredService<ITrackFacetReader>());
+        builder.Services.AddSingleton(parentServices.GetRequiredService<ITrackFacetReader>());
 
         // The shared settings singleton (the SAME instance the settings editor mutates), so a changed track
         // limit is seen live by the discovery tools without rebuilding this server.
-        builder.Services.AddSingleton(_parentServices.GetRequiredService<AssistantSettings>());
+        builder.Services.AddSingleton(parentServices.GetRequiredService<AssistantSettings>());
 
         builder.Services
             .AddMcpServer()
@@ -95,7 +88,7 @@ internal sealed class AssistantMcpService : IHostedService
 
         _webApp = app;
         await app.StartAsync(ct);
-        _logger.LogInformation("Assistant MCP server listening on http://localhost:{Port}", Port);
+        logger.LogInformation("Assistant MCP server listening on http://localhost:{Port}", Port);
     }
 
     public async Task StopAsync(CancellationToken ct)
