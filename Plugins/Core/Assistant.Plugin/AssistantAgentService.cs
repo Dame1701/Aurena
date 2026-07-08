@@ -36,7 +36,8 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     private AgentLoop? _loop;
     private McpClient? _mcp;
 
-    public AssistantAgentService(AssistantSettings settings, IMemoryMessageBus messageBus, ToolInvocationErrorSink errorSink)
+    public AssistantAgentService(AssistantSettings settings, IMemoryMessageBus messageBus,
+        ToolInvocationErrorSink errorSink)
     {
         _errorSink = errorSink;
         // Endpoint and model are read live off the shared settings singleton (mutated in place by the
@@ -50,15 +51,17 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     // Before the first prompt (no loop yet) there is nothing to show — an empty list, not a null. The
     // shared loop's types are mapped to the Core-level DTOs the host UI binds to, keeping the plugin's
     // MCP/agent types out of Aurena.Core.
-    public IReadOnlyList<AssistantCommand> LastCommands =>
-        _loop?.LastRunCommands.Select(c => new AssistantCommand(c.Tool, c.Arguments, c.Result, c.Description)).ToList() ?? [];
+    public IReadOnlyList<AssistantCommand> LastCommands => _loop?.LastRunCommands
+        .Select(c => new AssistantCommand(c.Tool, c.Arguments, c.Result, c.Description))
+        .ToList() ?? [];
 
     public IReadOnlyList<AssistantMessage> History =>
         _loop?.History.Select(m => new AssistantMessage(m.Role, m.Text)).ToList() ?? [];
 
     public void ResetConversation() => _loop?.ResetConversation();
 
-    public async Task<string> AskAsync(string prompt, IProgress<string>? progress = null, CancellationToken ct = default)
+    public async Task<string> AskAsync(string prompt, IProgress<string>? progress = null,
+        CancellationToken ct = default)
     {
         var loop = await EnsureConnectedAsync(ct);
 

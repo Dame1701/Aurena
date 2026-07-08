@@ -14,15 +14,9 @@ namespace Assistant.Plugin.Agent;
 //
 // A "turn" is one user message and everything the model produced in reply to it (its assistant message plus
 // any tool call/result messages). The system message is never trimmed.
-internal sealed class Conversation
+internal sealed class Conversation(string systemPrompt, int maxTurns)
 {
-    private int _maxTurns;
-
-    public Conversation(string systemPrompt, int maxTurns)
-    {
-        _maxTurns = Math.Max(1, maxTurns);
-        Messages = [Message("system", systemPrompt)];
-    }
+    private int _maxTurns = Math.Max(1, maxTurns);
 
     // How many user turns (the current one included) are kept in context. 1 = no memory of earlier prompts
     // (a cold start every time); higher remembers more but costs prefill time and KV-cache memory per turn.
@@ -39,7 +33,7 @@ internal sealed class Conversation
 
     // The live message array the loop sends to the model and appends replies to. Internal: mutation goes
     // through this class so trimming stays in one place.
-    internal JsonArray Messages { get; }
+    internal JsonArray Messages { get; } = [Message("system", systemPrompt)];
 
     internal void AddUser(string prompt) => Messages.Add(Message("user", prompt));
 
@@ -64,7 +58,7 @@ internal sealed class Conversation
             return;
         }
 
-        var firstKept = userPositions[userPositions.Count - _maxTurns];
+        var firstKept = userPositions[^_maxTurns];
         for (var i = firstKept - 1; i >= 1; i--)
         {
             Messages.RemoveAt(i);

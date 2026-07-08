@@ -66,7 +66,7 @@ internal sealed class OllamaChatClient(HttpClient http, Func<string> endpoint, F
     {
         try
         {
-            return JsonNode.Parse(body) is JsonObject obj && obj["error"] is JsonNode error
+            return JsonNode.Parse(body) is JsonObject obj && obj["error"] is { } error
                 ? error.GetValue<string>()
                 : string.Empty;
         }

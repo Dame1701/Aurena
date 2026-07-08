@@ -91,8 +91,7 @@ internal sealed class AgentLoop
 
     // The tool calls executed for the most recent prompt — name, arguments and result — so a host can show
     // exactly what the model selected and handed to the MCP server (execution transparency, on demand).
-    public IReadOnlyList<ToolActivity> LastRunCommands { get; private set; } =
-        [];
+    public IReadOnlyList<ToolActivity> LastRunCommands { get; private set; } = [];
 
     // The user/assistant history currently held in context, oldest first — for a "show conversation" view.
     public IReadOnlyList<ConversationMessage> History => _conversation.Snapshot();
