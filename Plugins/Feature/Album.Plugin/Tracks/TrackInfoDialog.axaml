@@ -88,7 +88,7 @@
                         Text="MusicBrainz ID"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource AurenaMonoFont}"
+                        FontFamily="{DynamicResource AurenaMonoFont}"
                         FontSize="{StaticResource LabelFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
@@ -104,7 +104,7 @@
                         Text="Track Number"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource AurenaMonoFont}"
+                        FontFamily="{DynamicResource AurenaMonoFont}"
                         FontSize="{StaticResource BodyFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
@@ -119,7 +119,7 @@
                         Text="Disc Number"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource AurenaMonoFont}"
+                        FontFamily="{DynamicResource AurenaMonoFont}"
                         FontSize="{StaticResource BodyFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
@@ -249,7 +249,7 @@
                                     Text="Bitrate"
                                     VerticalAlignment="Center" />
                                 <TextBlock
-                                    FontFamily="{StaticResource AurenaMonoFont}"
+                                    FontFamily="{DynamicResource AurenaMonoFont}"
                                     FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="1"
                                     Margin="8,0,0,0"
@@ -264,7 +264,7 @@
                                     Text="Channels"
                                     VerticalAlignment="Center" />
                                 <TextBlock
-                                    FontFamily="{StaticResource AurenaMonoFont}"
+                                    FontFamily="{DynamicResource AurenaMonoFont}"
                                     FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="1"
                                     Margin="8,0,0,0"
@@ -279,7 +279,7 @@
                                     Text="Sample Rate"
                                     VerticalAlignment="Center" />
                                 <TextBlock
-                                    FontFamily="{StaticResource AurenaMonoFont}"
+                                    FontFamily="{DynamicResource AurenaMonoFont}"
                                     FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="1"
                                     Margin="8,0,0,0"
@@ -294,7 +294,7 @@
                                     Text="Bit Depth"
                                     VerticalAlignment="Center" />
                                 <TextBlock
-                                    FontFamily="{StaticResource AurenaMonoFont}"
+                                    FontFamily="{DynamicResource AurenaMonoFont}"
                                     FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="1"
                                     Margin="8,0,0,0"
