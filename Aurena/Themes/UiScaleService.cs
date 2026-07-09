@@ -21,7 +21,9 @@ internal static class UiScaleService
     [
         "TitleFontSize", "SubtitleFontSize", "HeadingFontSize", "BodyFontSize",
         "LabelFontSize", "CaptionFontSize", "DescriptionFontSize", "MicroFontSize",
-        "StandardControlHeight"
+        "StandardControlHeight",
+        "IconSizeExtraSmall", "IconSizeSmall", "IconSizeMedium",
+        "IconSizeLarge", "IconSizeExtraLarge", "IconSizeHuge"
     ];
 
     // Guard rails around the offered 0.9–1.25 range; a malformed persisted value can't blow up the layout.
