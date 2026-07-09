@@ -25,7 +25,7 @@
                         IsChecked="{CompiledBinding IsActive,
                                                     Mode=TwoWay}"
                         Margin="0,0,2,0"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="{CompiledBinding Label}" />
@@ -45,7 +45,7 @@
             Height="{StaticResource StandardControlHeight}"
             Margin="12,0,0,0"
             ToolTip.Tip="Toggle sort direction"
-            Width="35">
+            Width="{StaticResource StandardControlHeight}">
             <Panel>
                 <common:AppIcon
                     IsVisible="{CompiledBinding #Control.SortAscending}"

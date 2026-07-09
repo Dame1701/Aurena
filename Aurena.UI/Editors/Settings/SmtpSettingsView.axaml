@@ -59,7 +59,7 @@
                     Grid.Column="1"
                     Height="{StaticResource StandardControlHeight}"
                     Margin="6,0,0,0"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <common:AppIcon
                         Kind="{CompiledBinding SmtpPasswordToggleIconKind}"
                         Size="Small" />
@@ -95,7 +95,7 @@
                     Command="{CompiledBinding TestSmtpCommand}"
                     Grid.Column="1"
                     Height="{StaticResource StandardControlHeight}"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <ToolTip.Tip>Send a test email to the From Address</ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor EnvelopeSimple}"
@@ -105,7 +105,7 @@
                     Command="{CompiledBinding ApplySmtpCommand}"
                     Grid.Column="3"
                     Height="{StaticResource StandardControlHeight}"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <ToolTip.Tip>Save SMTP settings</ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor FloppyDisk}"

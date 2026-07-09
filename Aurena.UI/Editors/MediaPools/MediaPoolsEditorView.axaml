@@ -70,7 +70,7 @@
                             FontSize="{StaticResource CaptionFontSize}"
                             Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                             Height="{StaticResource StandardControlHeight}"
-                            Width="35">
+                            Width="{StaticResource StandardControlHeight}">
                             <common:AppIcon
                                 Kind="{icons:Phosphor Trash}"
                                 Size="Large" />
@@ -90,7 +90,7 @@
                         <Button
                             Command="{CompiledBinding SaveCommand}"
                             Height="{StaticResource StandardControlHeight}"
-                            Width="35">
+                            Width="{StaticResource StandardControlHeight}">
                             <common:AppIcon
                                 Kind="{icons:Phosphor FloppyDisk}"
                                 Size="Large" />
@@ -106,7 +106,7 @@
                             FontSize="{StaticResource CaptionFontSize}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalContentAlignment="Center"
-                            Width="35">
+                            Width="{StaticResource StandardControlHeight}">
                             <common:AppIcon
                                 Kind="{icons:Phosphor Plus}"
                                 Size="Large" />
@@ -167,7 +167,7 @@
                                 Padding="10,0"
                                 VerticalAlignment="Stretch"
                                 VerticalContentAlignment="Center"
-                                Width="35">
+                                Width="{StaticResource StandardControlHeight}">
                                 <common:AppIcon
                                     Kind="{icons:Phosphor FolderOpen}"
                                     Size="Large" />

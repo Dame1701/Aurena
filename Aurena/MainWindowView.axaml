@@ -26,17 +26,14 @@
         -->
         <Panel Grid.Row="{CompiledBinding TransportRow}">
             <common:PlayerTransportView
-                Background="{DynamicResource AurenaPanelBackgroundBrush}"
-                BorderBrush="{DynamicResource DividerForegroundBrush}"
-                BorderThickness="1"
-                CornerRadius="5"
+                Classes="surface"
                 DataContext="{CompiledBinding PlayerTransportViewModel}"
                 Padding="5" />
         </Panel>
         <Grid
             Grid.Row="1"
             IsVisible="{CompiledBinding !IsMiniMode}"
-            Margin="0,0,0,10"
+            Margin="{CompiledBinding EditorsMargin}"
             x:Name="EditorsGrid">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition MinWidth="55" Width="1*" />
@@ -44,13 +41,11 @@
                 <ColumnDefinition MinWidth="250" Width="3*" />
             </Grid.ColumnDefinitions>
             <aurena:EditorsHostView
-                Background="{DynamicResource AurenaPanelBackgroundBrush}"
-                BorderBrush="{DynamicResource DividerForegroundBrush}"
-                BorderThickness="1"
-                CornerRadius="5"
+                Classes="surface"
                 DataContext="{CompiledBinding EditorsHostViewModel}"
                 Grid.Column="0"
-                Margin="0,0,10,0" />
+                Margin="0,0,10,0"
+                x:Name="EditorsPanelView" />
             <GridSplitter
                 Grid.Column="1"
                 IsEnabled="{CompiledBinding EditorsHostViewModel.SelectedEditorResizable}"
@@ -58,10 +53,7 @@
                                             Converter={x:Static BoolConverters.Not}}"
                 Width="7" />
             <aurena:MediaPluginsHostView
-                Background="{DynamicResource AurenaPanelBackgroundBrush}"
-                BorderBrush="{DynamicResource DividerForegroundBrush}"
-                BorderThickness="1"
-                CornerRadius="5"
+                Classes="surface"
                 DataContext="{CompiledBinding MediaPluginsHostViewModel}"
                 Grid.Column="2"
                 Margin="10,0,0,0"

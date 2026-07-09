@@ -109,7 +109,7 @@
 
                             <!--  Duration  -->
                             <TextBlock
-                                FontFamily="{StaticResource AurenaMonoFont}"
+                                FontFamily="{DynamicResource AurenaMonoFont}"
                                 FontSize="{StaticResource LabelFontSize}"
                                 Grid.Column="4"
                                 HorizontalAlignment="Right"

@@ -61,7 +61,7 @@
                         Command="{CompiledBinding ApplyCommand}"
                         Grid.Column="1"
                         Height="{StaticResource StandardControlHeight}"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>Apply Jukebox settings</ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor FloppyDisk}"

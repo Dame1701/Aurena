@@ -130,6 +130,13 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- Bundled example skins, shipped next to the executable and seeded into the data folder on first
+             launch (see StartupBootstrap.SeedBundledSkins). Each skin is a folder (manifest + assets); the
+             whole tree is copied preserving structure. -->
+        <None Include="Skins/Bundled/**/*" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
         <Folder Include="Migrations\"/>
     </ItemGroup>
 

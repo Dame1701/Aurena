@@ -10,6 +10,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <common:SectionPanel IsExpandable="False" Title="Appearance">
+        <StackPanel Spacing="12">
         <common:SettingRow Description="Controls the light or dark appearance of the application" Title="Theme mode">
             <StackPanel Orientation="Horizontal">
                 <common:ToggleRadioButton
@@ -29,6 +30,39 @@
                                                 Mode=TwoWay}" />
             </StackPanel>
         </common:SettingRow>
+
+        <common:SettingRow Description="Applies a saved appearance skin from the skins folder" Title="Skin">
+            <ComboBox
+                ItemsSource="{CompiledBinding AvailableSkins}"
+                MinWidth="160"
+                SelectedItem="{CompiledBinding SelectedSkin,
+                                               Mode=TwoWay}" />
+        </common:SettingRow>
+
+        <TextBlock
+            Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+            IsVisible="{CompiledBinding HasSkinError}"
+            Text="{CompiledBinding SkinErrorSummary}"
+            TextWrapping="Wrap" />
+
+        <common:SettingRow Description="Watch the skins folder and re-apply edits live while authoring a skin (resets on relaunch)" Title="Live skin reload">
+            <ToggleSwitch IsChecked="{CompiledBinding LiveReloadEnabled, Mode=TwoWay}" />
+        </common:SettingRow>
+
+        <common:SettingRow Description="Zoom the interface text and controls together. Auto follows the active skin" Title="UI scale">
+            <ComboBox
+                ItemsSource="{CompiledBinding UiScaleOptions}"
+                MinWidth="160"
+                SelectedItem="{CompiledBinding SelectedUiScale,
+                                               Mode=TwoWay}" />
+        </common:SettingRow>
+
+        <TextBlock
+            Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+            IsVisible="{CompiledBinding UiScaleRestartRequired}"
+            Text="Restart Aurena to apply the new UI scale."
+            TextWrapping="Wrap" />
+        </StackPanel>
     </common:SectionPanel>
 
 </UserControl>

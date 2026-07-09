@@ -85,6 +85,10 @@ public class App : Application
         Log.Logger = configuredLogger;
         StartupBootstrap.TryDeleteBootstrapLog();
 
+        // Seed the bundled example skins into the data folder before services (and the skin service) are
+        // built, so they appear in the Appearance picker on first launch.
+        StartupBootstrap.SeedBundledSkins();
+
         // Apply the saved light/dark variant from config BEFORE the splash is created, so it opens in
         // the correct theme. Otherwise the splash shows in the App.axaml default (Dark) and visibly
         // flips once ThemesEditorViewModel restores the persisted mode much later in startup.
@@ -233,6 +237,23 @@ public class App : Application
                     _ = services.GetService<IAlbumArtworkCacheService>();
                     _ = services.GetRequiredService<ISettingsPersistenceService>();
                     services.ActivateAudioServices();
+
+                    // Apply the persisted skin before the main window is built, so its colours/fonts and
+                    // transport position are already in place — no post-open repaint. Resources are loaded
+                    // and we are on the UI thread here.
+                    var themeSettings = services.GetRequiredService<IConfiguration>()
+                        .GetSection(Aurena.Core.Configuration.ThemeSettings.SectionName)
+                        .Get<Aurena.Core.Configuration.ThemeSettings>();
+                    var skinService = services.GetRequiredService<Aurena.UI.Editors.ISkinService>();
+                    skinService.Apply(themeSettings?.SkinName);
+
+                    // Scale the type + height tokens before any view loads: a user setting overrides the
+                    // active skin's suggested scale, else 1.0. Startup-only (StaticResource consumers bake at
+                    // load), so a later change is picked up on relaunch.
+                    if (Application.Current is { } currentApp)
+                    {
+                        UiScaleService.Apply(currentApp, themeSettings?.UiScale ?? skinService.SkinUiScale);
+                    }
 
                     if (_dataContext is not null)
                     {

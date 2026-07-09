@@ -28,7 +28,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock
-                    FontFamily="{StaticResource AurenaMonoFont}"
+                    FontFamily="{DynamicResource AurenaMonoFont}"
                     FontSize="{StaticResource BodyFontSize}"
                     Grid.Column="0"
                     IsVisible="{CompiledBinding IsNotEditMode}"
@@ -79,7 +79,7 @@
                     Spacing="4"
                     VerticalAlignment="Stretch" />
                 <TextBlock
-                    FontFamily="{StaticResource AurenaMonoFont}"
+                    FontFamily="{DynamicResource AurenaMonoFont}"
                     FontSize="{StaticResource BodyFontSize}"
                     Grid.Column="4"
                     Margin="10,0,0,0"
