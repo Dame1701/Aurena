@@ -44,7 +44,8 @@
                 Classes="surface"
                 DataContext="{CompiledBinding EditorsHostViewModel}"
                 Grid.Column="0"
-                Margin="0,0,10,0" />
+                Margin="0,0,10,0"
+                x:Name="EditorsPanelView" />
             <GridSplitter
                 Grid.Column="1"
                 IsEnabled="{CompiledBinding EditorsHostViewModel.SelectedEditorResizable}"

@@ -102,6 +102,8 @@ internal sealed class SkinService : ISkinService, IDisposable
 
     public bool TransportAtTop { get; private set; }
 
+    public bool EditorOnRight { get; private set; }
+
     public Color? SkinAccent { get; private set; }
 
     public SkinLoadError? LastError { get; private set; }
@@ -310,6 +312,7 @@ internal sealed class SkinService : ISkinService, IDisposable
         ApplySurfaceImages(app, definition, skinFolder);
 
         TransportAtTop = string.Equals(definition?.Layout?.TransportPosition, "top", StringComparison.OrdinalIgnoreCase);
+        EditorOnRight = string.Equals(definition?.Layout?.EditorSide, "right", StringComparison.OrdinalIgnoreCase);
         ActiveSkinName = definition is null ? null : skinName;
         SkinChanged?.Invoke(this, EventArgs.Empty);
     }
