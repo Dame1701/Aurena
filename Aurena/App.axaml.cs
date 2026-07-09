@@ -234,6 +234,14 @@ public class App : Application
                     _ = services.GetRequiredService<ISettingsPersistenceService>();
                     services.ActivateAudioServices();
 
+                    // Apply the persisted skin before the main window is built, so its colours/fonts and
+                    // transport position are already in place — no post-open repaint. Resources are loaded
+                    // and we are on the UI thread here.
+                    var skinName = services.GetRequiredService<IConfiguration>()
+                        .GetSection(Aurena.Core.Configuration.ThemeSettings.SectionName)
+                        .Get<Aurena.Core.Configuration.ThemeSettings>()?.SkinName;
+                    services.GetRequiredService<Aurena.UI.Editors.ISkinService>().Apply(skinName);
+
                     if (_dataContext is not null)
                     {
                         _dataContext.Status = "Initialising UI...";

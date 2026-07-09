@@ -6,6 +6,7 @@ using System.Windows.Input;
 using Aurena.Core;
 using Aurena.UI;
 using Aurena.UI.Common;
+using Aurena.UI.Editors;
 using ReactiveUI;
 
 namespace Aurena;
@@ -18,8 +19,10 @@ public class MainWindowViewModel(
     MiniPlayerViewModel miniPlayerViewModel,
     AppEnvironment appEnvironment,
     IEnumerable<IShellOverlay> shellOverlays,
+    ISkinService skinService,
     IShellSystemMenu? systemMenu = null) : ReactiveObject
 {
+    private readonly ISkinService _skin = skinService;
     private bool _isMiniMode;
 
     public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
@@ -42,8 +45,9 @@ public class MainWindowViewModel(
     }
 
     // The transport docks to the window bottom in the normal shell (row 2) but stays on top in mini mode
-    // (row 0), preserving the mini layout. Row 1 always holds the active content (editors or mini panel).
-    public int TransportRow => IsMiniMode ? 0 : 2;
+    // (row 0), preserving the mini layout. A skin can pull it to the top in the normal shell too. Row 1
+    // always holds the active content (editors or mini panel).
+    public int TransportRow => IsMiniMode ? 0 : (_skin.TransportAtTop ? 0 : 2);
 
     // Kiosk (appliance) mode hides desktop-only chrome — the mini player is a desktop feature, so its
     // launcher button is suppressed there and replaced by the kiosk system-menu gear.
