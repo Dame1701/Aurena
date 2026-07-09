@@ -65,6 +65,18 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             }
         });
 
+        Register<SkinSettingsChangedEvent>("Theme", (e, s) =>
+        {
+            if (e.SkinName is not null)
+            {
+                s["SkinName"] = e.SkinName;
+            }
+            else
+            {
+                s.Remove("SkinName");
+            }
+        });
+
         Register<VolumeChangedEvent>("Volume", (e, s) =>
         {
             s["Level"] = e.Volume;
