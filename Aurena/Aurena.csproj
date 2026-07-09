@@ -130,9 +130,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- Bundled example skins, shipped next to the executable and seeded into the data folder on
-             first launch (see StartupBootstrap.SeedBundledSkins). -->
-        <None Include="Skins/Bundled/*.skin" LinkBase="skins" CopyToOutputDirectory="PreserveNewest" />
+        <!-- Bundled example skins, shipped next to the executable and seeded into the data folder on first
+             launch (see StartupBootstrap.SeedBundledSkins). Each skin is a folder (manifest + assets); the
+             whole tree is copied preserving structure. -->
+        <None Include="Skins/Bundled/**/*" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>
