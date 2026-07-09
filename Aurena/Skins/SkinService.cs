@@ -104,6 +104,8 @@ internal sealed class SkinService : ISkinService, IDisposable
 
     public bool EditorOnRight { get; private set; }
 
+    public double SkinUiScale { get; private set; } = 1.0;
+
     public Color? SkinAccent { get; private set; }
 
     public SkinLoadError? LastError { get; private set; }
@@ -313,6 +315,7 @@ internal sealed class SkinService : ISkinService, IDisposable
 
         TransportAtTop = string.Equals(definition?.Layout?.TransportPosition, "top", StringComparison.OrdinalIgnoreCase);
         EditorOnRight = string.Equals(definition?.Layout?.EditorSide, "right", StringComparison.OrdinalIgnoreCase);
+        SkinUiScale = definition?.Fonts?.UiScale ?? 1.0;
         ActiveSkinName = definition is null ? null : skinName;
         SkinChanged?.Invoke(this, EventArgs.Empty);
     }

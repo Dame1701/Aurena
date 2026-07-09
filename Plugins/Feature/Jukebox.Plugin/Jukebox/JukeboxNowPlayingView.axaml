@@ -176,7 +176,7 @@
                 Height="{StaticResource StandardControlHeight}"
                 HorizontalAlignment="Right"
                 IsEnabled="{CompiledBinding !IsQueueEmpty}"
-                Width="35">
+                Width="{StaticResource StandardControlHeight}">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Clear Queue" />

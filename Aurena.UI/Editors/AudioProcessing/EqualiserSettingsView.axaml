@@ -125,7 +125,7 @@
                     IsChecked="{CompiledBinding ShowVuMeter,
                                                 Mode=TwoWay}"
                     Margin="0,0,12,0"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <common:AppIcon
                         Kind="{icons:Phosphor ChartBar}"
                         Size="Large" />
@@ -146,7 +146,7 @@
                         Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsBypassed,
                                                     Mode=TwoWay}"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <common:AppIcon
                             Kind="{icons:Phosphor ArrowULeftUp}"
                             Size="Medium" />
@@ -165,7 +165,7 @@
                         IsChecked="{CompiledBinding IsManual,
                                                     Mode=OneWay}"
                         IsEnabled="{CompiledBinding CanEditEqualizer}"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <common:AppIcon
                             Kind="{icons:Phosphor FadersHorizontal}"
                             Size="Medium" />
@@ -183,7 +183,7 @@
                         IsChecked="{CompiledBinding IsAuto,
                                                     Mode=OneWay}"
                         IsEnabled="{CompiledBinding CanEditEqualizer}"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <common:AppIcon
                             Kind="{icons:Phosphor MagicWand}"
                             Size="Medium" />
@@ -291,7 +291,7 @@
                     Grid.Column="3"
                     Height="{StaticResource StandardControlHeight}"
                     IsEnabled="{CompiledBinding CanEditEqualizer}"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <common:AppIcon
                         Kind="{icons:Phosphor ClockCounterClockwise}"
                         Size="Large" />

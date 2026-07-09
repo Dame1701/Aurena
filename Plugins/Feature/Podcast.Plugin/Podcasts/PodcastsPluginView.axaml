@@ -69,7 +69,7 @@
                         Grid.Column="0"
                         Height="{StaticResource StandardControlHeight}"
                         IsEnabled="{CompiledBinding !IsRefreshing}"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Refresh subscriptions" />

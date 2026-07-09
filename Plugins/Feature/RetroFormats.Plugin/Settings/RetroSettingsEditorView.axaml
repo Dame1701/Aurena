@@ -269,7 +269,7 @@
                                 Grid.Column="1"
                                 Height="{StaticResource StandardControlHeight}"
                                 VerticalAlignment="Stretch"
-                                Width="35">
+                                Width="{StaticResource StandardControlHeight}">
                                 <ToolTip.Tip>
                                     <StackPanel>
                                         <TextBlock FontWeight="Bold" Text="Browse" />
@@ -326,7 +326,7 @@
                     Command="{CompiledBinding ApplyCommand}"
                     Grid.Column="1"
                     Height="{StaticResource StandardControlHeight}"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <ToolTip.Tip>Save Retro Formats settings</ToolTip.Tip>
                     <common:AppIcon Kind="{icons:Phosphor FloppyDisk}" Size="Medium" />
                 </Button>

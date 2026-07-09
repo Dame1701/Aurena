@@ -64,7 +64,7 @@
                             Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
-                            Width="35">
+                            Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Delete Playlist" />
@@ -85,7 +85,7 @@
                             Command="{CompiledBinding CopyPlaylistCommand}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
-                            Width="35">
+                            Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Duplicate Playlist" />
@@ -100,7 +100,7 @@
                             Command="{CompiledBinding EditSmartPlaylistCommand}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
-                            Width="35">
+                            Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Edit Smart Playlist" />
@@ -115,7 +115,7 @@
                             Command="{CompiledBinding ConvertToStaticPlaylistCommand}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
-                            Width="35">
+                            Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Convert to Static Playlist" />
@@ -131,7 +131,7 @@
                             Command="{CompiledBinding NewSmartPlaylistCommand}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
-                            Width="35">
+                            Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="New Smart Playlist" />
@@ -146,7 +146,7 @@
                             Command="{CompiledBinding ToggleAiPanelCommand}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
-                            Width="35">
+                            Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Generate with AI" />
@@ -161,7 +161,7 @@
                             Command="{CompiledBinding NewPlaylistCommand}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
-                            Width="35">
+                            Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="New Playlist" />
@@ -208,7 +208,7 @@
                                 Height="{StaticResource StandardControlHeight}"
                                 IsVisible="{CompiledBinding IsGenerating}"
                                 Margin="5,0,0,0"
-                                Width="35">
+                                Width="{StaticResource StandardControlHeight}">
                                 <ToolTip.Tip>Cancel generation</ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{icons:Phosphor XCircle}"
@@ -222,7 +222,7 @@
                                 Height="{StaticResource StandardControlHeight}"
                                 IsVisible="{CompiledBinding !IsGenerating}"
                                 Margin="5,0,0,0"
-                                Width="35">
+                                Width="{StaticResource StandardControlHeight}">
                                 <ToolTip.Tip>
                                     <StackPanel>
                                         <TextBlock FontWeight="Bold" Text="Generate Playlist" />

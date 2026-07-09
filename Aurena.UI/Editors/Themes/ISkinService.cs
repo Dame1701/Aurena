@@ -25,6 +25,9 @@ public interface ISkinService
     /// <summary>True when the active skin places the editor panel on the right instead of the left.</summary>
     bool EditorOnRight { get; }
 
+    /// <summary>The active skin's suggested UI zoom multiplier (1.0 when it specifies none).</summary>
+    double SkinUiScale { get; }
+
     /// <summary>The active skin's accent colour, or null when it supplies none — the source for "Skin" accent mode.</summary>
     Color? SkinAccent { get; }
 

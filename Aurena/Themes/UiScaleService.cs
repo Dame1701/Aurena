@@ -1,0 +1,55 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Avalonia;
+
+namespace Aurena.Themes;
+
+/// <summary>
+///     Applies an accessibility-style UI zoom by scaling the type + control-height tokens together, so text
+///     and the fixed-height rows tuned to it grow in proportion. The tokens are <c>x:Double</c> app resources
+///     consumed overwhelmingly via <c>StaticResource</c> (resolved once at control load), so this must run
+///     before the shell and its views are built — replacing an entry does not reflow already-loaded consumers.
+///     That is also why a scale change takes effect on the next launch rather than live.
+/// </summary>
+internal static class UiScaleService
+{
+    // The full type scale plus the standard control height. Line-height/padding tokens don't exist as
+    // resources — they ride on these, so scaling the two keeps a row's text and its height in proportion.
+    private static readonly string[] ScaledKeys =
+    [
+        "TitleFontSize", "SubtitleFontSize", "HeadingFontSize", "BodyFontSize",
+        "LabelFontSize", "CaptionFontSize", "DescriptionFontSize", "MicroFontSize",
+        "StandardControlHeight"
+    ];
+
+    // Guard rails around the offered 0.9–1.25 range; a malformed persisted value can't blow up the layout.
+    private const double MinScale = 0.8;
+    private const double MaxScale = 1.5;
+
+    // The pristine (unscaled) token values, captured once so re-applying always computes base × scale rather
+    // than compounding on an already-scaled value.
+    private static readonly Dictionary<string, double> BaseValues = new(StringComparer.Ordinal);
+
+    public static void Apply(Application app, double scale)
+    {
+        scale = Math.Clamp(scale, MinScale, MaxScale);
+
+        foreach (var key in ScaledKeys)
+        {
+            if (!BaseValues.TryGetValue(key, out var baseValue))
+            {
+                if (!app.TryGetResource(key, null, out var existing) || existing is not double current)
+                {
+                    continue;
+                }
+
+                baseValue = current;
+                BaseValues[key] = current;
+            }
+
+            app.Resources[key] = baseValue * scale;
+        }
+    }
+}

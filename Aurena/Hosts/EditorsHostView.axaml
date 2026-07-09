@@ -31,7 +31,7 @@
                     DockPanel.Dock="Bottom"
                     Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Center"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <ToolTip.Tip>
                         <StackPanel>
                             <TextBlock FontWeight="Bold" Text="Collapse / Expand" />
@@ -63,7 +63,7 @@
                                 IsChecked="{CompiledBinding IsSelected,
                                                             Mode=TwoWay}"
                                 Margin="0,0,0,10"
-                                Width="35">
+                                Width="{StaticResource StandardControlHeight}">
                                 <controls:AppIcon
                                     Kind="{CompiledBinding Icon}"
                                     Size="Large" />

@@ -19,6 +19,18 @@ public class ThemesEditorViewModel : EditorViewModel
 {
     private const string DefaultSkinName = "Default";
 
+    // "Auto" follows the active skin's suggested scale (a null persisted value); the rest are explicit zooms.
+    private const string AutoScaleLabel = "Auto";
+
+    private static readonly IReadOnlyList<(string Label, double? Value)> UiScaleChoices =
+    [
+        (AutoScaleLabel, null),
+        ("90%", 0.9),
+        ("100%", 1.0),
+        ("110%", 1.1),
+        ("125%", 1.25)
+    ];
+
     private readonly IAccentColourService _accentService;
     private readonly ObservableAsPropertyHelper<IBrush> _customAccentBrush;
     private readonly IMemoryMessageBus _messageBus;
@@ -29,7 +41,9 @@ public class ThemesEditorViewModel : EditorViewModel
     private AccentMode _selectedAccentMode;
     private ThemeMode _selectedMode;
     private string _selectedSkin = DefaultSkinName;
+    private string _selectedUiScale = AutoScaleLabel;
     private string? _skinErrorSummary;
+    private bool _uiScaleRestartRequired;
 
     public ThemesEditorViewModel(
         IMemoryMessageBus messageBus,
@@ -44,6 +58,7 @@ public class ThemesEditorViewModel : EditorViewModel
         RestorePersistedThemeMode(themeSettings);
         RestorePersistedAccent(themeSettings);
         RestorePersistedSkin(themeSettings);
+        RestorePersistedUiScale(themeSettings);
 
         _customAccentBrush = this.WhenAnyValue(x => x.CustomAccentColor)
             .Select(c => (IBrush)new SolidColorBrush(c))
@@ -283,6 +298,41 @@ public class ThemesEditorViewModel : EditorViewModel
         _selectedSkin = themeSettings.SkinName is { } name && _skinService.AvailableSkins.Contains(name)
             ? name
             : DefaultSkinName;
+    }
+
+    // ── UI scale ─────────────────────────────────────────────────────────
+
+    public IReadOnlyList<string> UiScaleOptions { get; } = UiScaleChoices.Select(c => c.Label).ToList();
+
+    /// <summary>
+    ///     The chosen UI zoom. "Auto" defers to the active skin. A change is persisted but applied only on the
+    ///     next launch (the size tokens bake into views at load), so selecting one raises <see cref="UiScaleRestartRequired" />.
+    /// </summary>
+    public string SelectedUiScale
+    {
+        get => _selectedUiScale;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedUiScale, value);
+            var scale = UiScaleChoices.FirstOrDefault(c => c.Label == value).Value;
+            _messageBus.Publish(new UiScaleSettingsChangedEvent(scale));
+            UiScaleRestartRequired = true;
+        }
+    }
+
+    /// <summary>True once the user changes the UI scale this session, so the view can prompt for a relaunch.</summary>
+    public bool UiScaleRestartRequired
+    {
+        get => _uiScaleRestartRequired;
+        private set => this.RaiseAndSetIfChanged(ref _uiScaleRestartRequired, value);
+    }
+
+    private void RestorePersistedUiScale(ThemeSettings themeSettings)
+    {
+        // Reflect the persisted scale without publishing or flagging a restart — it is already in effect.
+        _selectedUiScale = themeSettings.UiScale is { } scale
+            ? UiScaleChoices.FirstOrDefault(c => c.Value is { } v && Math.Abs(v - scale) < 0.001).Label ?? AutoScaleLabel
+            : AutoScaleLabel;
     }
 
     private void RestorePersistedThemeMode(ThemeSettings themeSettings)

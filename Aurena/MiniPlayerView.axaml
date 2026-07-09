@@ -71,7 +71,7 @@
                     Height="{StaticResource StandardControlHeight}"
                     IsEnabled="{CompiledBinding !IsBusy}"
                     VerticalAlignment="Top"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <ToolTip.Tip>Send</ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor PaperPlaneTilt}"
@@ -120,7 +120,7 @@
                     Height="{StaticResource StandardControlHeight}"
                     ToolTip.Tip="Expand / Contract"
                     VerticalAlignment="Top"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <common:AppIcon
                         Kind="{CompiledBinding InsightIcon}"
                         Size="Medium" />

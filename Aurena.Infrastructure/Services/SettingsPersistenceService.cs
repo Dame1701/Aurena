@@ -77,6 +77,18 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             }
         });
 
+        Register<UiScaleSettingsChangedEvent>("Theme", (e, s) =>
+        {
+            if (e.UiScale is { } scale)
+            {
+                s["UiScale"] = scale;
+            }
+            else
+            {
+                s.Remove("UiScale");
+            }
+        });
+
         Register<VolumeChangedEvent>("Volume", (e, s) =>
         {
             s["Level"] = e.Volume;
