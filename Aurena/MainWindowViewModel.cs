@@ -34,8 +34,16 @@ public class MainWindowViewModel(
     public bool IsMiniMode
     {
         get => _isMiniMode;
-        set => this.RaiseAndSetIfChanged(ref _isMiniMode, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _isMiniMode, value);
+            this.RaisePropertyChanged(nameof(TransportRow));
+        }
     }
+
+    // The transport docks to the window bottom in the normal shell (row 2) but stays on top in mini mode
+    // (row 0), preserving the mini layout. Row 1 always holds the active content (editors or mini panel).
+    public int TransportRow => IsMiniMode ? 0 : 2;
 
     // Kiosk (appliance) mode hides desktop-only chrome — the mini player is a desktop feature, so its
     // launcher button is suppressed there and replaced by the kiosk system-menu gear.

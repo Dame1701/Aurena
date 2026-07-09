@@ -18,19 +18,25 @@
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid ColumnDefinitions="*" RowDefinitions="Auto,*" x:Name="ContentRoot">
-        <common:PlayerTransportView
-            Background="{DynamicResource AurenaPanelBackgroundBrush}"
-            BorderBrush="{DynamicResource DividerForegroundBrush}"
-            BorderThickness="1"
-            CornerRadius="5"
-            DataContext="{CompiledBinding PlayerTransportViewModel}"
-            Grid.Row="0"
-            Padding="5" />
+    <Grid ColumnDefinitions="*" RowDefinitions="Auto,*,Auto" x:Name="ContentRoot">
+        <!--
+            The transport wrapper carries the mode-dependent row (via TransportRow): bottom (row 2) in the
+            normal shell, top (row 0) in mini mode. It sits on the Panel rather than the view itself because
+            the view overrides its own DataContext and so can't bind the window VM's TransportRow directly.
+        -->
+        <Panel Grid.Row="{CompiledBinding TransportRow}">
+            <common:PlayerTransportView
+                Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderThickness="1"
+                CornerRadius="5"
+                DataContext="{CompiledBinding PlayerTransportViewModel}"
+                Padding="5" />
+        </Panel>
         <Grid
             Grid.Row="1"
             IsVisible="{CompiledBinding !IsMiniMode}"
-            Margin="0,10,0,0"
+            Margin="0,0,0,10"
             x:Name="EditorsGrid">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition MinWidth="55" Width="1*" />
@@ -78,7 +84,7 @@
         -->
         <ItemsControl
             Grid.Row="0"
-            Grid.RowSpan="2"
+            Grid.RowSpan="3"
             ItemsSource="{CompiledBinding ShellOverlays}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -88,16 +94,17 @@
         </ItemsControl>
 
         <!--
-            App chrome button bar, pinned to the top-left corner. Holds the mini-player and About
-            affordances. The whole bar is hidden until the pointer is over it, then the glyphs fade in
-            together — the same quiet reveal as the kiosk hot corner (now on the right). A transparent
-            background makes the small strip the hover zone; its footprint is just the two glyphs, so it
-            steals little from the transport beneath. The kiosk's system menu owns the top-right corner.
+            App chrome button bar, overlaid on the transport's top-left corner (it shares the transport's
+            row via TransportRow, so it rides along whether the transport is top or bottom). Holds the
+            mini-player and About affordances. The whole bar is hidden until the pointer is over it, then
+            the glyphs fade in together — the same quiet reveal as the kiosk hot corner (now on the right).
+            A transparent background makes the small strip the hover zone; its footprint is just the two
+            glyphs, so it steals little from the transport beneath. The kiosk's system menu owns the
+            top-right corner.
         -->
         <StackPanel
             Background="Transparent"
-            Grid.Row="0"
-            Grid.RowSpan="2"
+            Grid.Row="{CompiledBinding TransportRow}"
             HorizontalAlignment="Left"
             Margin="6,4,0,0"
             Orientation="Horizontal"
