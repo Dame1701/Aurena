@@ -30,7 +30,7 @@
     "mono": "Space Mono"
   },
   "surfaces": {
-    "window": { "image": "textures/nebula.png", "tile": true },
+    "window": { "imageDark": "textures/nebula.png", "imageLight": "textures/nebula-light.png", "tile": true },
     "panel": { "opacity": 0.82 },
     "card": { "opacity": 0.9 }
   },

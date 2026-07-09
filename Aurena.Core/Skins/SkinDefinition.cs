@@ -49,8 +49,17 @@ public sealed class SkinSurfaces
 
 public sealed class SkinSurface
 {
-    /// <summary>Skin-relative path to a background image (PNG/JPG). Null leaves the fill a solid colour.</summary>
+    /// <summary>
+    ///     Skin-relative path to a background image (PNG/JPG), shared by both theme variants unless
+    ///     <see cref="ImageLight" /> / <see cref="ImageDark" /> override it. Null leaves the fill a solid colour.
+    /// </summary>
     public string? Image { get; set; }
+
+    /// <summary>Light-variant background image; falls back to <see cref="Image" /> when unset.</summary>
+    public string? ImageLight { get; set; }
+
+    /// <summary>Dark-variant background image; falls back to <see cref="Image" /> when unset.</summary>
+    public string? ImageDark { get; set; }
 
     /// <summary>When an image is set, repeat it at native size instead of stretching to fill.</summary>
     public bool Tile { get; set; }
