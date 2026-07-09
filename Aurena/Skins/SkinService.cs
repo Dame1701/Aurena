@@ -12,7 +12,9 @@ using Avalonia.Media;
 using Avalonia.Media.Fonts;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using Timer = System.Threading.Timer;
 
 namespace Aurena.Skins;
 
@@ -25,7 +27,7 @@ namespace Aurena.Skins;
 ///     a backdrop shows through. Defaults are captured lazily the first time a key is touched, so switching
 ///     skin (or back to "Default") restores anything the previous skin changed.
 /// </summary>
-internal sealed class SkinService : ISkinService
+internal sealed class SkinService : ISkinService, IDisposable
 {
     private const string DefaultSkinName = "Default";
 
@@ -34,6 +36,13 @@ internal sealed class SkinService : ISkinService
 
     // A colour override written as this literal (case-insensitive) resolves to the live accent colour.
     private const string AccentLabel = "accent";
+
+    // The manifest format this service understands; a skin declaring a higher version is applied best-effort
+    // (unknown fields are ignored) with a warning, rather than rejected.
+    private const int SupportedSchemaVersion = 1;
+
+    // Editors write a manifest in several bursts; coalesce a run of file events into a single reload.
+    private static readonly TimeSpan ReloadDebounce = TimeSpan.FromMilliseconds(250);
 
     // Phase 1 is bundled-only: a skin may name one of the families the app ships. family → font source.
     private static readonly IReadOnlyDictionary<string, string> BundledFonts =
@@ -53,6 +62,12 @@ internal sealed class SkinService : ISkinService
     private static readonly ThemeVariant[] SkinVariants = [ThemeVariant.Light, ThemeVariant.Dark];
 
     private readonly ILogger<SkinService> _logger;
+
+    // Live-reload plumbing: the watcher fires on a threadpool thread, so a debounced reload is marshalled
+    // onto the UI thread (Apply mutates Application resources / the FontManager) via the injected dispatcher.
+    private readonly IDispatcher _dispatcher;
+    private FileSystemWatcher? _watcher;
+    private Timer? _reloadDebounce;
 
     // Pristine values captured the first time each key/font is overridden (before the skin touches it).
     private readonly Dictionary<(ThemeVariant Variant, string Key), Color> _brushDefaults = new();
@@ -74,9 +89,10 @@ internal sealed class SkinService : ISkinService
 
     private List<string> _available = [DefaultSkinName];
 
-    public SkinService(ILogger<SkinService> logger)
+    public SkinService(ILogger<SkinService> logger, IDispatcher dispatcher)
     {
         _logger = logger;
+        _dispatcher = dispatcher;
         RefreshAvailableSkins();
     }
 
@@ -88,7 +104,13 @@ internal sealed class SkinService : ISkinService
 
     public Color? SkinAccent { get; private set; }
 
+    public SkinLoadError? LastError { get; private set; }
+
     public event EventHandler? SkinChanged;
+
+    public event EventHandler? AvailableSkinsChanged;
+
+    public void Dispose() => StopWatching();
 
     public void RefreshAvailableSkins()
     {
@@ -123,6 +145,7 @@ internal sealed class SkinService : ISkinService
 
         if (string.IsNullOrEmpty(skinName) || string.Equals(skinName, DefaultSkinName, StringComparison.Ordinal))
         {
+            LastError = null;
             ApplyDefinition(app, null, DefaultSkinName, null);
             return;
         }
@@ -135,20 +158,108 @@ internal sealed class SkinService : ISkinService
             if (File.Exists(path))
             {
                 definition = JsonSerializer.Deserialize(File.ReadAllText(path), SkinJsonContext.Default.SkinDefinition);
+                LastError = null;
+                WarnOnUnsupportedSchema(skinName, definition);
             }
             else
             {
                 _logger.LogWarning("Skin '{Skin}' not found at {Path}; keeping defaults", skinName, path);
+                LastError = new SkinLoadError(skinName, "This skin has no skin.json manifest.", null, null, null, DateTimeOffset.Now);
             }
+        }
+        catch (JsonException ex)
+        {
+            // A malformed manifest applies nothing (no half-applied state); capture where it broke so the
+            // Appearance editor can point the author at the exact line/column/path.
+            _logger.LogError(ex, "Failed to parse skin '{Skin}'; keeping defaults", skinName);
+            LastError = new SkinLoadError(skinName, ex.Message, ex.LineNumber, ex.BytePositionInLine, ex.Path, DateTimeOffset.Now);
+            definition = null;
         }
         catch (Exception ex)
         {
-            // Parse failure applies nothing (no half-applied state); rich error reporting is a later phase.
             _logger.LogError(ex, "Failed to load skin '{Skin}'; keeping defaults", skinName);
+            LastError = new SkinLoadError(skinName, ex.Message, null, null, null, DateTimeOffset.Now);
             definition = null;
         }
 
         ApplyDefinition(app, definition, skinName, definition is null ? null : skinFolder);
+    }
+
+    private void WarnOnUnsupportedSchema(string skinName, SkinDefinition? definition)
+    {
+        if (definition is { SchemaVersion: > SupportedSchemaVersion })
+        {
+            _logger.LogWarning(
+                "Skin '{Skin}' declares schemaVersion {Version}, newer than supported {Supported}; unknown fields are ignored",
+                skinName, definition.SchemaVersion, SupportedSchemaVersion);
+        }
+    }
+
+    // Live reload is an authoring aid, off by default and never persisted — a toggle in the Appearance editor
+    // turns it on for the session. Only while on do we hold an inotify watch on the skins folder.
+    public void SetLiveReloadEnabled(bool enabled)
+    {
+        if (enabled)
+        {
+            StartWatching();
+        }
+        else
+        {
+            StopWatching();
+        }
+    }
+
+    // Watches the skins folder so an author editing a manifest (or dropping in a new skin folder) sees the
+    // change live. Every reload is debounced and re-dispatched onto the UI thread by OnSkinsFolderChanged.
+    private void StartWatching()
+    {
+        if (_watcher is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(AurenaPaths.SkinsDirectory);
+            _reloadDebounce = new Timer(_ => _dispatcher.Post(ReloadFromDisk), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            _watcher = new FileSystemWatcher(AurenaPaths.SkinsDirectory)
+            {
+                IncludeSubdirectories = true,
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.DirectoryName
+            };
+            _watcher.Changed += OnSkinsFolderChanged;
+            _watcher.Created += OnSkinsFolderChanged;
+            _watcher.Deleted += OnSkinsFolderChanged;
+            _watcher.Renamed += OnSkinsFolderChanged;
+            _watcher.EnableRaisingEvents = true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to watch skins folder {Directory} for live reload", AurenaPaths.SkinsDirectory);
+        }
+    }
+
+    private void StopWatching()
+    {
+        _watcher?.Dispose();
+        _watcher = null;
+        _reloadDebounce?.Dispose();
+        _reloadDebounce = null;
+    }
+
+    private void OnSkinsFolderChanged(object sender, FileSystemEventArgs e) =>
+        _reloadDebounce?.Change(ReloadDebounce, Timeout.InfiniteTimeSpan);
+
+    // Runs on the UI thread (posted by the debounce timer): refresh the picker, then re-apply the active skin
+    // so an in-place edit repaints. Idempotent — re-applying identical values is a no-op mutation.
+    private void ReloadFromDisk()
+    {
+        RefreshAvailableSkins();
+        AvailableSkinsChanged?.Invoke(this, EventArgs.Empty);
+        if (ActiveSkinName is { } name)
+        {
+            Apply(name);
+        }
     }
 
     /// <summary>
@@ -243,10 +354,14 @@ internal sealed class SkinService : ISkinService
                 continue;
             }
 
+            if (!app.TryGetResource(key, variant, out var existing) || existing is not SolidColorBrush brush)
+            {
+                _logger.LogWarning("Skin colour key '{Key}' is not a known palette brush; skipped", key);
+                continue;
+            }
+
             var id = (variant, key);
-            if (!_brushDefaults.ContainsKey(id)
-                && app.TryGetResource(key, variant, out var existing)
-                && existing is SolidColorBrush brush)
+            if (!_brushDefaults.ContainsKey(id))
             {
                 _brushDefaults[id] = brush.Color;
             }
