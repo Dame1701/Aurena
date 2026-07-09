@@ -24,7 +24,39 @@ public sealed class SkinDefinition
 
     public SkinFonts? Fonts { get; set; }
 
+    public SkinSurfaces? Surfaces { get; set; }
+
     public SkinLayout? Layout { get; set; }
+}
+
+/// <summary>
+///     Optional per-surface treatments layered over the theme colours. Each surface maps to one of the
+///     named background brushes; an <see cref="SkinSurface.Image" /> paints a (optionally tiled) texture,
+///     while <see cref="SkinSurface.Opacity" /> below 1 makes the fill translucent so a surface behind it
+///     (e.g. a tiled window backdrop) shows through.
+/// </summary>
+public sealed class SkinSurfaces
+{
+    /// <summary>The outermost window backdrop (AurenaWindowBackgroundBrush).</summary>
+    public SkinSurface? Window { get; set; }
+
+    /// <summary>The main shell frames — editors, media plugins and transport (AurenaPanelBackgroundBrush).</summary>
+    public SkinSurface? Panel { get; set; }
+
+    /// <summary>The section-panel cards (IconBarBackgroundBrush).</summary>
+    public SkinSurface? Card { get; set; }
+}
+
+public sealed class SkinSurface
+{
+    /// <summary>Skin-relative path to a background image (PNG/JPG). Null leaves the fill a solid colour.</summary>
+    public string? Image { get; set; }
+
+    /// <summary>When an image is set, repeat it at native size instead of stretching to fill.</summary>
+    public bool Tile { get; set; }
+
+    /// <summary>Fill opacity 0..1; below 1 reveals whatever is painted behind the surface.</summary>
+    public double Opacity { get; set; } = 1.0;
 }
 
 public sealed class SkinColours

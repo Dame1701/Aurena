@@ -9,17 +9,21 @@ using Aurena.Themes;
 using Aurena.UI.Editors;
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Fonts;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Microsoft.Extensions.Logging;
 
 namespace Aurena.Skins;
 
 /// <summary>
-///     Loads <c>.skin</c> files from <see cref="AurenaPaths.SkinsDirectory" /> and applies their
-///     appearance live. Colours reuse <see cref="AccentColourService.SetBrush" /> (in-place brush
-///     mutation) over the whole palette; fonts replace the App resource entry (a FontFamily can't be
-///     mutated in place). Defaults are captured lazily the first time a key is overridden, so switching
-///     to another skin (or back to "Default") restores anything the previous skin changed.
+///     Loads a skin folder's <c>skin.json</c> from <see cref="AurenaPaths.SkinsDirectory" /> and applies its
+///     appearance live. Colours reuse <see cref="AccentColourService.SetBrush" /> (in-place brush mutation)
+///     over the whole palette; fonts and image backgrounds replace the App resource entry (a FontFamily /
+///     ImageBrush can't be mutated in place). Fonts resolve from the skin's own <c>fonts/</c> folder (or a
+///     shipped family); surface backgrounds tile an image from <c>textures/</c> and can drop panel opacity so
+///     a backdrop shows through. Defaults are captured lazily the first time a key is touched, so switching
+///     skin (or back to "Default") restores anything the previous skin changed.
 /// </summary>
 internal sealed class SkinService : ISkinService
 {
@@ -41,6 +45,13 @@ internal sealed class SkinService : ISkinService
 
     private static readonly Uri AssemblyBaseUri = new("avares://Aurena/");
 
+    // The active skin's fonts/ folder is registered under this collection key; a skin font family is then
+    // referenced as "fonts:AurenaSkinFonts#Family". Re-registered per apply (one skin active at a time).
+    private static readonly Uri SkinFontCollectionKey = new("fonts:AurenaSkinFonts");
+
+    // Surface opacity is variant-independent, but each variant owns its own brush instance, so both are set.
+    private static readonly ThemeVariant[] SkinVariants = [ThemeVariant.Light, ThemeVariant.Dark];
+
     private readonly ILogger<SkinService> _logger;
 
     // Pristine values captured the first time each key/font is overridden (before the skin touches it).
@@ -50,6 +61,11 @@ internal sealed class SkinService : ISkinService
     // What the currently-applied skin changed, so a switch restores anything the next skin leaves alone.
     private HashSet<(ThemeVariant Variant, string Key)> _activeBrushKeys = new();
     private HashSet<string> _activeFontKeys = new(StringComparer.Ordinal);
+    private HashSet<string> _activeImageKeys = new(StringComparer.Ordinal);
+
+    // Family names loaded from the active skin's fonts/ folder, so ApplyFont knows to reference the skin
+    // collection rather than a shipped family.
+    private HashSet<string> _skinFontFamilies = new(StringComparer.OrdinalIgnoreCase);
 
     // The active skin definition + the accent its "accent"-labelled colours currently resolve to, so a
     // later accent change can re-layer the colour overrides (ReapplyOverlay) without re-parsing the file.
@@ -107,11 +123,12 @@ internal sealed class SkinService : ISkinService
 
         if (string.IsNullOrEmpty(skinName) || string.Equals(skinName, DefaultSkinName, StringComparison.Ordinal))
         {
-            ApplyDefinition(app, null, DefaultSkinName);
+            ApplyDefinition(app, null, DefaultSkinName, null);
             return;
         }
 
-        var path = Path.Combine(AurenaPaths.SkinsDirectory, skinName, ManifestFileName);
+        var skinFolder = Path.Combine(AurenaPaths.SkinsDirectory, skinName);
+        var path = Path.Combine(skinFolder, ManifestFileName);
         SkinDefinition? definition = null;
         try
         {
@@ -131,7 +148,7 @@ internal sealed class SkinService : ISkinService
             definition = null;
         }
 
-        ApplyDefinition(app, definition, skinName);
+        ApplyDefinition(app, definition, skinName, definition is null ? null : skinFolder);
     }
 
     /// <summary>
@@ -149,7 +166,7 @@ internal sealed class SkinService : ISkinService
         ApplyColourLayer(app, _activeDefinition);
     }
 
-    private void ApplyDefinition(Application app, SkinDefinition? definition, string skinName)
+    private void ApplyDefinition(Application app, SkinDefinition? definition, string skinName, string? skinFolder)
     {
         _activeDefinition = definition;
         _currentAccent = ReadLiveAccent(app);
@@ -157,11 +174,17 @@ internal sealed class SkinService : ISkinService
 
         ApplyColourLayer(app, definition);
 
+        RegisterSkinFonts(skinFolder);
         var newFontKeys = new HashSet<string>(StringComparer.Ordinal);
         if (definition?.Fonts is { } fonts)
         {
+            // AurenaDefaultFont/AurenaMonoFont are our own keys; DefaultFontFamily/CodeFontFamily are the
+            // ones Semi's control templates actually bind, so overriding those is what reskins the bulk of
+            // the UI text (our TopLevel inheritance alone is shadowed by Semi's per-control font binding).
             ApplyFont(app, "AurenaDefaultFont", fonts.Default, newFontKeys);
+            ApplyFont(app, "DefaultFontFamily", fonts.Default, newFontKeys);
             ApplyFont(app, "AurenaMonoFont", fonts.Mono, newFontKeys);
+            ApplyFont(app, "CodeFontFamily", fonts.Mono, newFontKeys);
         }
 
         RestoreUntouched(_activeFontKeys, newFontKeys, key =>
@@ -172,6 +195,8 @@ internal sealed class SkinService : ISkinService
             }
         });
         _activeFontKeys = newFontKeys;
+
+        ApplySurfaceImages(app, definition, skinFolder);
 
         TransportAtTop = string.Equals(definition?.Layout?.TransportPosition, "top", StringComparison.OrdinalIgnoreCase);
         ActiveSkinName = definition is null ? null : skinName;
@@ -186,6 +211,8 @@ internal sealed class SkinService : ISkinService
             ApplyVariantColours(app, ThemeVariant.Light, colours.Light, newBrushKeys);
             ApplyVariantColours(app, ThemeVariant.Dark, colours.Dark, newBrushKeys);
         }
+
+        ApplySurfaceOpacity(app, definition, newBrushKeys);
 
         RestoreUntouched(_activeBrushKeys, newBrushKeys, key =>
         {
@@ -274,9 +301,9 @@ internal sealed class SkinService : ISkinService
             return;
         }
 
-        if (!BundledFonts.TryGetValue(family, out var source))
+        if (ResolveFontFamily(family) is not { } fontFamily)
         {
-            _logger.LogWarning("Skin font '{Family}' is not a bundled family; ignored", family);
+            _logger.LogWarning("Skin font '{Family}' is neither in the skin's fonts folder nor a shipped family; ignored", family);
             return;
         }
 
@@ -287,8 +314,205 @@ internal sealed class SkinService : ISkinService
             _fontDefaults[resourceKey] = original;
         }
 
-        app.Resources[resourceKey] = new FontFamily(AssemblyBaseUri, source);
+        app.Resources[resourceKey] = fontFamily;
         tracked.Add(resourceKey);
+    }
+
+    // A skin may name a family it ships in its own fonts/ folder (preferred) or one the app bundles. A
+    // variable font's glyph typeface can register under its default-instance name (e.g. "Space Grotesk
+    // Light") rather than the typographic family ("Space Grotesk"), so fall back to a prefix match and
+    // reference the actual loaded name.
+    private FontFamily? ResolveFontFamily(string family)
+    {
+        var match = _skinFontFamilies.FirstOrDefault(f => string.Equals(f, family, StringComparison.OrdinalIgnoreCase))
+            ?? _skinFontFamilies.FirstOrDefault(f => f.StartsWith(family, StringComparison.OrdinalIgnoreCase));
+
+        if (match is not null)
+        {
+            return new FontFamily($"{SkinFontCollectionKey.OriginalString}#{match}");
+        }
+
+        return BundledFonts.TryGetValue(family, out var source)
+            ? new FontFamily(AssemblyBaseUri, source)
+            : null;
+    }
+
+    // Registers the active skin's fonts/ folder as a font collection (or clears it for Default / a skin with
+    // no fonts), so ResolveFontFamily can hand out "fonts:AurenaSkinFonts#Family" references.
+    private void RegisterSkinFonts(string? skinFolder)
+    {
+        _skinFontFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        FontManager.Current.RemoveFontCollection(SkinFontCollectionKey);
+
+        if (skinFolder is null)
+        {
+            return;
+        }
+
+        var fontsDir = Path.Combine(skinFolder, "fonts");
+        if (!Directory.Exists(fontsDir))
+        {
+            return;
+        }
+
+        try
+        {
+            var collection = new EmbeddedFontCollection(SkinFontCollectionKey, DirectoryFileUri(fontsDir));
+            FontManager.Current.AddFontCollection(collection);
+            foreach (var loaded in collection)
+            {
+                _skinFontFamilies.Add(loaded.Name);
+            }
+
+            if (_skinFontFamilies.Count == 0)
+            {
+                _logger.LogWarning("Skin fonts folder {Dir} yielded no usable font families", fontsDir);
+            }
+            else
+            {
+                _logger.LogInformation("Skin fonts loaded from {Dir}: {Families}", fontsDir, string.Join(", ", _skinFontFamilies));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to load skin fonts from {Directory}", fontsDir);
+        }
+    }
+
+    private static Uri DirectoryFileUri(string directory) =>
+        new UriBuilder { Scheme = Uri.UriSchemeFile, Host = string.Empty, Path = directory }.Uri;
+
+    // Maps each declared surface to the palette brush it drives. Card is the SectionPanel fill; panel covers
+    // the three shell frames (editors, media plugins, transport); window is the outermost backdrop.
+    private static IEnumerable<(SkinSurface Surface, string BrushKey)> EnumerateSurfaces(SkinSurfaces surfaces)
+    {
+        if (surfaces.Window is { } window)
+        {
+            yield return (window, "AurenaWindowBackgroundBrush");
+        }
+
+        if (surfaces.Panel is { } panel)
+        {
+            yield return (panel, "AurenaPanelBackgroundBrush");
+        }
+
+        if (surfaces.Card is { } card)
+        {
+            yield return (card, "IconBarBackgroundBrush");
+        }
+    }
+
+    // Opacity < 1 on an image-less surface scales the fill brush's alpha per variant so whatever is painted
+    // behind it (a tiled window backdrop) shows through. Computed from the base colour (colour override or
+    // pristine) and set absolutely, so re-applying on an accent change never compounds.
+    private void ApplySurfaceOpacity(Application app, SkinDefinition? definition, HashSet<(ThemeVariant Variant, string Key)> tracked)
+    {
+        if (definition?.Surfaces is not { } surfaces)
+        {
+            return;
+        }
+
+        foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces))
+        {
+            if (surface.Image is not null || surface.Opacity >= 1.0)
+            {
+                continue;
+            }
+
+            var opacity = Math.Clamp(surface.Opacity, 0.0, 1.0);
+            foreach (var variant in SkinVariants)
+            {
+                var id = (variant, brushKey);
+                if (!_brushDefaults.ContainsKey(id)
+                    && app.TryGetResource(brushKey, variant, out var existing)
+                    && existing is SolidColorBrush brush)
+                {
+                    _brushDefaults[id] = brush.Color;
+                }
+
+                var baseColor = ResolveSurfaceBaseColour(definition, variant, brushKey, id);
+                var faded = Color.FromArgb((byte)Math.Round(baseColor.A * opacity), baseColor.R, baseColor.G, baseColor.B);
+                AccentColourService.SetBrush(app, variant, brushKey, faded);
+                tracked.Add(id);
+            }
+        }
+    }
+
+    // The colour opacity fades from: a colour override on the same key if the skin set one, else the pristine.
+    private Color ResolveSurfaceBaseColour(SkinDefinition definition, ThemeVariant variant, string brushKey, (ThemeVariant, string) id)
+    {
+        var overrides = variant == ThemeVariant.Light ? definition.Colours?.Light : definition.Colours?.Dark;
+        if (overrides is not null
+            && overrides.TryGetValue(brushKey, out var value)
+            && TryResolveColour(value, _currentAccent, out var overridden))
+        {
+            return overridden;
+        }
+
+        return _brushDefaults.TryGetValue(id, out var pristine) ? pristine : default;
+    }
+
+    // A surface image replaces its brush entry with a (tiled) ImageBrush loaded from the skin folder — an
+    // ImageBrush can't be an in-place mutation. Restored by removing the app-level override on switch.
+    private void ApplySurfaceImages(Application app, SkinDefinition? definition, string? skinFolder)
+    {
+        var newImageKeys = new HashSet<string>(StringComparer.Ordinal);
+        if (definition?.Surfaces is { } surfaces && skinFolder is not null)
+        {
+            foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces))
+            {
+                if (surface.Image is not { } relativePath)
+                {
+                    continue;
+                }
+
+                if (TryLoadSurfaceImage(skinFolder, relativePath, surface) is { } imageBrush)
+                {
+                    app.Resources[brushKey] = imageBrush;
+                    newImageKeys.Add(brushKey);
+                }
+            }
+        }
+
+        RestoreUntouched(_activeImageKeys, newImageKeys, key => app.Resources.Remove(key));
+        _activeImageKeys = newImageKeys;
+    }
+
+    private ImageBrush? TryLoadSurfaceImage(string skinFolder, string relativePath, SkinSurface surface)
+    {
+        var path = Path.Combine(skinFolder, relativePath);
+        if (!File.Exists(path))
+        {
+            _logger.LogWarning("Skin surface image '{Path}' was not found; skipped", path);
+            return null;
+        }
+
+        try
+        {
+            var bitmap = new Bitmap(path);
+            var brush = new ImageBrush(bitmap) { Opacity = Math.Clamp(surface.Opacity, 0.0, 1.0) };
+            if (surface.Tile)
+            {
+                // Fill (not None) makes each cell fully covered regardless of the image's DPI or the display
+                // scale, so tiles never leave a transparent gap; the cell is the image's own pixel size, so a
+                // square texture tiles 1:1 without distortion.
+                brush.TileMode = TileMode.Tile;
+                brush.Stretch = Stretch.Fill;
+                brush.DestinationRect = new RelativeRect(
+                    0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height, RelativeUnit.Absolute);
+            }
+            else
+            {
+                brush.Stretch = Stretch.UniformToFill;
+            }
+
+            return brush;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to load skin surface image '{Path}'; skipped", path);
+            return null;
+        }
     }
 
     private static void RestoreUntouched<T>(HashSet<T> previous, HashSet<T> current, Action<T> restore)
