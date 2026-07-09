@@ -112,17 +112,10 @@ public class ThemesEditorViewModel : EditorViewModel
         {
             this.RaiseAndSetIfChanged(ref _selectedAccentMode, value);
             this.RaisePropertyChanged(nameof(IsSystemAccentMode));
+            this.RaisePropertyChanged(nameof(IsSkinAccentMode));
             this.RaisePropertyChanged(nameof(IsCustomAccentMode));
 
-            if (value == AccentMode.System)
-            {
-                _accentService.RevertToSystemAccent();
-            }
-            else
-            {
-                _accentService.ApplyAccent(_customAccentColor);
-            }
-
+            ApplyAccentForMode(value);
             PublishSettings();
         }
     }
@@ -138,6 +131,21 @@ public class ThemesEditorViewModel : EditorViewModel
             }
         }
     }
+
+    public bool IsSkinAccentMode
+    {
+        get => _selectedAccentMode == AccentMode.Skin;
+        set
+        {
+            if (value)
+            {
+                SelectedAccentMode = AccentMode.Skin;
+            }
+        }
+    }
+
+    /// <summary>True when the active skin supplies an accent, so the "Skin" accent option is selectable.</summary>
+    public bool CanUseSkinAccent => _skinService.SkinAccent is not null;
 
     public bool IsCustomAccentMode
     {
@@ -160,7 +168,7 @@ public class ThemesEditorViewModel : EditorViewModel
 
             if (_selectedAccentMode == AccentMode.Custom)
             {
-                _accentService.ApplyAccent(value);
+                ApplyAccentForMode(AccentMode.Custom);
                 PublishSettings();
             }
         }
@@ -181,6 +189,29 @@ public class ThemesEditorViewModel : EditorViewModel
             _skinService.Apply(value);
             _messageBus.Publish(new SkinSettingsChangedEvent(
                 string.Equals(value, DefaultSkinName, StringComparison.Ordinal) ? null : value));
+
+            this.RaisePropertyChanged(nameof(CanUseSkinAccent));
+            AdoptSkinAccent();
+        }
+    }
+
+    // Applying a skin that carries an accent adopts it, so the user sees the skin as its author intended
+    // (re-invoking the setter re-applies even when already in Skin mode, picking up the new skin's accent).
+    // A skin with no accent leaves the current mode alone — except Skin mode, which falls back to System
+    // since its source just disappeared. Either way, re-resolve "accent"-labelled overrides for the new skin.
+    private void AdoptSkinAccent()
+    {
+        if (_skinService.SkinAccent is not null)
+        {
+            SelectedAccentMode = AccentMode.Skin;
+        }
+        else if (_selectedAccentMode == AccentMode.Skin)
+        {
+            SelectedAccentMode = AccentMode.System;
+        }
+        else
+        {
+            ApplyAccentForMode(_selectedAccentMode);
         }
     }
 
@@ -205,24 +236,53 @@ public class ThemesEditorViewModel : EditorViewModel
 
     private void RestorePersistedAccent(ThemeSettings themeSettings)
     {
-        _selectedAccentMode = themeSettings.AccentSource == "Custom"
-            ? AccentMode.Custom
-            : AccentMode.System;
+        _selectedAccentMode = themeSettings.AccentSource switch
+        {
+            "Custom" => AccentMode.Custom,
+            "Skin" => AccentMode.Skin,
+            _ => AccentMode.System
+        };
 
         if (_selectedAccentMode == AccentMode.Custom
             && themeSettings.CustomAccentColour is { } hex
             && TryParseColour(hex, out var saved))
         {
             _customAccentColor = saved;
-            _accentService.ApplyAccent(_customAccentColor);
         }
         else
         {
             _customAccentColor = _accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
-            _selectedAccentMode = AccentMode.System;
-            _accentService.RevertToSystemAccent();
+            if (_selectedAccentMode == AccentMode.Custom)
+            {
+                _selectedAccentMode = AccentMode.System; // saved custom colour missing or invalid
+            }
         }
+
+        // A persisted "Skin" source is only valid while the active skin actually supplies an accent.
+        if (_selectedAccentMode == AccentMode.Skin && _skinService.SkinAccent is null)
+        {
+            _selectedAccentMode = AccentMode.System;
+        }
+
+        ApplyAccentForMode(_selectedAccentMode);
     }
+
+    // The single funnel for every accent change: apply the colour, then re-layer the active skin's colour
+    // overrides on top so any "accent"-labelled ones track it. Both run on the UI thread (VM setters + ctor).
+    private void ApplyAccentForMode(AccentMode mode)
+    {
+        var accent = mode switch
+        {
+            AccentMode.Custom => _customAccentColor,
+            AccentMode.Skin => _skinService.SkinAccent ?? SystemAccent(),
+            _ => SystemAccent()
+        };
+
+        _accentService.ApplyAccent(accent);
+        _skinService.ReapplyOverlay(accent);
+    }
+
+    private Color SystemAccent() => _accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
 
     // ── Private helpers ──────────────────────────────────────────────────
 
@@ -277,5 +337,6 @@ internal enum ThemeMode
 internal enum AccentMode
 {
     System = 1,
-    Custom = 2
+    Custom = 2,
+    Skin = 3
 }

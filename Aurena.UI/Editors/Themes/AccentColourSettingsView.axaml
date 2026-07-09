@@ -13,13 +13,19 @@
         <StackPanel Spacing="12">
 
             <!--  Accent source  -->
-            <common:SettingRow Description="Use the system accent colour or choose a custom one" Title="Accent source">
+            <common:SettingRow Description="Follow the system accent, the active skin's accent, or choose a custom one" Title="Accent source">
                 <StackPanel Orientation="Horizontal">
                     <common:ToggleRadioButton
                         Classes="left"
                         Content="System"
                         IsChecked="{CompiledBinding IsSystemAccentMode,
                                                     Mode=TwoWay}" />
+                    <common:ToggleRadioButton
+                        Classes="middle"
+                        Content="Skin"
+                        IsChecked="{CompiledBinding IsSkinAccentMode,
+                                                    Mode=TwoWay}"
+                        IsEnabled="{CompiledBinding CanUseSkinAccent}" />
                     <common:ToggleRadioButton
                         Classes="right"
                         Content="Custom"
