@@ -13,6 +13,20 @@
     <!--  ── Aurena.UI control styles ──────────────────────────────────────────  -->
     <StyleInclude Source="avares://Aurena.UI/Themes/Generic.axaml" />
 
+    <!--  ── App surface primitive ──────────────────────────────────────────────
+          The standard raised panel: background + hairline border + rounded corners.
+          One definition for the shell's structural frames (transport / editors /
+          plugins) so they can't drift apart — and so a skin can retint every panel
+          surface from one place. :is(TemplatedControl) so it matches UserControl
+          subclasses (a bare type selector matches only the exact StyleKey); raw
+          Borders elsewhere consume the same brushes directly.  -->
+    <Style Selector=":is(TemplatedControl).surface">
+        <Setter Property="Background" Value="{DynamicResource AurenaPanelBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+    </Style>
+
     <!--  ── Toggle Radio Buttons ────────────────────────────────────────────  -->
     <Style Selector="ToggleButton.left">
         <Setter Property="CornerRadius" Value="5,0,0,5" />
