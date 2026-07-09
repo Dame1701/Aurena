@@ -262,7 +262,7 @@
                         Height="{StaticResource StandardControlHeight}"
                         IsVisible="{CompiledBinding IsBusy}"
                         ToolTip.Tip="Stop the current scan"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <Panel>
                             <common:AppIcon
                                 IsVisible="{CompiledBinding !IsCancelling}"
@@ -283,7 +283,7 @@
                         Command="{CompiledBinding StartScanCommand}"
                         Height="{StaticResource StandardControlHeight}"
                         IsVisible="{CompiledBinding !IsBusy}"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Scan" />

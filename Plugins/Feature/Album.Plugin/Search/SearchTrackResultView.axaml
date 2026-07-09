@@ -35,7 +35,7 @@
                 TextTrimming="CharacterEllipsis"
                 VerticalAlignment="Center" />
             <TextBlock
-                FontFamily="{StaticResource AurenaMonoFont}"
+                FontFamily="{DynamicResource AurenaMonoFont}"
                 FontSize="{StaticResource LabelFontSize}"
                 Grid.Column="2"
                 Classes="muted"

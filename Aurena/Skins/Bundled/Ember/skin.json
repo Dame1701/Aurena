@@ -1,0 +1,35 @@
+{
+  "name": "Ember",
+  "schemaVersion": 1,
+  "accent": "#FF7A18",
+  "colours": {
+    "light": {
+      "AurenaWindowBackgroundBrush": "#EFE3D0",
+      "AurenaPanelBackgroundBrush": "#FBF4E8",
+      "IconBarBackgroundBrush": "#E7D9C1",
+      "ArtworkBackgroundBrush": "#F3E9D8",
+      "DividerForegroundBrush": "#D8C4A2",
+      "AurenaSectionBorderBrush": "#D8C4A2",
+      "AurenaMutedForegroundBrush": "#6E5636",
+      "AurenaSubtleForegroundBrush": "#93795A"
+    },
+    "dark": {
+      "AurenaWindowBackgroundBrush": "#171009",
+      "AurenaPanelBackgroundBrush": "#221812",
+      "IconBarBackgroundBrush": "#2C2016",
+      "ArtworkBackgroundBrush": "#120C07",
+      "DividerForegroundBrush": "#3D2C1B",
+      "AurenaSectionBorderBrush": "#2C2016",
+      "AurenaMutedForegroundBrush": "#CBA982",
+      "AurenaSubtleForegroundBrush": "#8C7052",
+      "AurenaListBoxSelectedBrush": "accent"
+    }
+  },
+  "fonts": {
+    "default": "Inter",
+    "mono": "IBM Plex Mono"
+  },
+  "layout": {
+    "transportPosition": "top"
+  }
+}

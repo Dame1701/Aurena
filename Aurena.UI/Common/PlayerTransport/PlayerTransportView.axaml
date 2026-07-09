@@ -356,7 +356,7 @@
             -->
             <TextBlock
                 Classes="duration"
-                FontFamily="{StaticResource AurenaMonoFont}"
+                FontFamily="{DynamicResource AurenaMonoFont}"
                 Grid.Column="0"
                 IsEnabled="{CompiledBinding IsEnabled}"
                 Margin="4,0,0,0"
@@ -376,7 +376,7 @@
                 x:Name="PositionSlider" />
             <TextBlock
                 Classes="duration"
-                FontFamily="{StaticResource AurenaMonoFont}"
+                FontFamily="{DynamicResource AurenaMonoFont}"
                 Grid.Column="2"
                 IsEnabled="{CompiledBinding IsEnabled}"
                 Text="{CompiledBinding TotalTime}"

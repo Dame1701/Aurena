@@ -65,6 +65,30 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             }
         });
 
+        Register<SkinSettingsChangedEvent>("Theme", (e, s) =>
+        {
+            if (e.SkinName is not null)
+            {
+                s["SkinName"] = e.SkinName;
+            }
+            else
+            {
+                s.Remove("SkinName");
+            }
+        });
+
+        Register<UiScaleSettingsChangedEvent>("Theme", (e, s) =>
+        {
+            if (e.UiScale is { } scale)
+            {
+                s["UiScale"] = scale;
+            }
+            else
+            {
+                s.Remove("UiScale");
+            }
+        });
+
         Register<VolumeChangedEvent>("Volume", (e, s) =>
         {
             s["Level"] = e.Volume;

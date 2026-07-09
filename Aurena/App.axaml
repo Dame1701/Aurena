@@ -28,6 +28,16 @@
             <!--  Standard height for interactive controls (buttons, toggles, combos) that sit in a row.
                   Small icon-only buttons (tile overlays, transport play/pause) intentionally differ.  -->
             <x:Double x:Key="StandardControlHeight">35</x:Double>
+
+            <!--  AppIcon glyph footprint per Size (px). Single source of truth, consumed by the per-Size
+                  styles in Aurena.UI/Themes/Controls/AppIcon.axaml. Scaled with the control-height + type
+                  tokens by UiScaleService so icons grow in proportion with the UI zoom.  -->
+            <x:Double x:Key="IconSizeExtraSmall">9</x:Double>
+            <x:Double x:Key="IconSizeSmall">12</x:Double>
+            <x:Double x:Key="IconSizeMedium">15</x:Double>
+            <x:Double x:Key="IconSizeLarge">19</x:Double>
+            <x:Double x:Key="IconSizeExtraLarge">48</x:Double>
+            <x:Double x:Key="IconSizeHuge">80</x:Double>
         </ResourceDictionary>
     </Application.Resources>
 

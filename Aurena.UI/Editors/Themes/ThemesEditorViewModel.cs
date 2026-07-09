@@ -17,27 +17,62 @@ namespace Aurena.UI.Editors;
 
 public class ThemesEditorViewModel : EditorViewModel
 {
+    private const string DefaultSkinName = "Default";
+
+    // "Auto" follows the active skin's suggested scale (a null persisted value); the rest are explicit zooms.
+    private const string AutoScaleLabel = "Auto";
+
+    private static readonly IReadOnlyList<(string Label, double? Value)> UiScaleChoices =
+    [
+        (AutoScaleLabel, null),
+        ("90%", 0.9),
+        ("100%", 1.0),
+        ("110%", 1.1),
+        ("125%", 1.25)
+    ];
+
     private readonly IAccentColourService _accentService;
     private readonly ObservableAsPropertyHelper<IBrush> _customAccentBrush;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ISkinService _skinService;
+    private readonly IThemeTransitionService _transition;
     private Color _customAccentColor;
+    private bool _hasSkinError;
+    private bool _liveReloadEnabled;
     private AccentMode _selectedAccentMode;
     private ThemeMode _selectedMode;
+    private string _selectedSkin = DefaultSkinName;
+    private string _selectedUiScale = AutoScaleLabel;
+    private string? _skinErrorSummary;
+    private bool _uiScaleRestartRequired;
 
     public ThemesEditorViewModel(
         IMemoryMessageBus messageBus,
         IAccentColourService accentService,
+        ISkinService skinService,
+        IThemeTransitionService transition,
         ThemeSettings themeSettings)
     {
         _messageBus = messageBus;
         _accentService = accentService;
+        _skinService = skinService;
+        _transition = transition;
 
         RestorePersistedThemeMode(themeSettings);
         RestorePersistedAccent(themeSettings);
+        RestorePersistedSkin(themeSettings);
+        RestorePersistedUiScale(themeSettings);
 
         _customAccentBrush = this.WhenAnyValue(x => x.CustomAccentColor)
             .Select(c => (IBrush)new SolidColorBrush(c))
             .ToProperty(this, x => x.CustomAccentBrush);
+
+        // Both the service (singleton) and this VM (singleton) live for the app's lifetime, so a plain
+        // subscription needs no teardown. Both events fire on the UI thread (combo setter or the skin
+        // service's UI-marshalled live reload), so a direct raise is safe.
+        _skinService.SkinChanged += OnSkinChanged;
+        _skinService.AvailableSkinsChanged += (_, _) => this.RaisePropertyChanged(nameof(AvailableSkins));
+        RefreshSkinError();
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.CircleHalfTilt;
@@ -55,7 +90,7 @@ public class ThemesEditorViewModel : EditorViewModel
             this.RaisePropertyChanged(nameof(IsSystemMode));
             this.RaisePropertyChanged(nameof(IsLightMode));
             this.RaisePropertyChanged(nameof(IsDarkMode));
-            ApplyThemeVariant(value);
+            _transition.Run(() => ApplyThemeVariant(value));
             PublishSettings();
         }
     }
@@ -105,17 +140,10 @@ public class ThemesEditorViewModel : EditorViewModel
         {
             this.RaiseAndSetIfChanged(ref _selectedAccentMode, value);
             this.RaisePropertyChanged(nameof(IsSystemAccentMode));
+            this.RaisePropertyChanged(nameof(IsSkinAccentMode));
             this.RaisePropertyChanged(nameof(IsCustomAccentMode));
 
-            if (value == AccentMode.System)
-            {
-                _accentService.RevertToSystemAccent();
-            }
-            else
-            {
-                _accentService.ApplyAccent(_customAccentColor);
-            }
-
+            _transition.Run(() => ApplyAccentForMode(value));
             PublishSettings();
         }
     }
@@ -131,6 +159,21 @@ public class ThemesEditorViewModel : EditorViewModel
             }
         }
     }
+
+    public bool IsSkinAccentMode
+    {
+        get => _selectedAccentMode == AccentMode.Skin;
+        set
+        {
+            if (value)
+            {
+                SelectedAccentMode = AccentMode.Skin;
+            }
+        }
+    }
+
+    /// <summary>True when the active skin supplies an accent, so the "Skin" accent option is selectable.</summary>
+    public bool CanUseSkinAccent => _skinService.SkinAccent is not null;
 
     public bool IsCustomAccentMode
     {
@@ -153,13 +196,154 @@ public class ThemesEditorViewModel : EditorViewModel
 
             if (_selectedAccentMode == AccentMode.Custom)
             {
-                _accentService.ApplyAccent(value);
+                ApplyAccentForMode(AccentMode.Custom);
                 PublishSettings();
             }
         }
     }
 
     public IBrush CustomAccentBrush => _customAccentBrush.Value;
+
+    // ── Skin ─────────────────────────────────────────────────────────────
+
+    public IReadOnlyList<string> AvailableSkins => _skinService.AvailableSkins;
+
+    /// <summary>True when the active skin failed to load, so the Appearance editor shows a warning.</summary>
+    public bool HasSkinError
+    {
+        get => _hasSkinError;
+        private set => this.RaiseAndSetIfChanged(ref _hasSkinError, value);
+    }
+
+    /// <summary>A one-line description of the skin-load failure shown beside the picker, or null when clean.</summary>
+    public string? SkinErrorSummary
+    {
+        get => _skinErrorSummary;
+        private set => this.RaiseAndSetIfChanged(ref _skinErrorSummary, value);
+    }
+
+    /// <summary>
+    ///     Session-only authoring aid: when on, edits to a skin's files re-apply it live. Deliberately not
+    ///     persisted, so it always starts off after a relaunch.
+    /// </summary>
+    public bool LiveReloadEnabled
+    {
+        get => _liveReloadEnabled;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _liveReloadEnabled, value);
+            _skinService.SetLiveReloadEnabled(value);
+        }
+    }
+
+    public string SelectedSkin
+    {
+        get => _selectedSkin;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedSkin, value);
+
+            // Apply + accent adoption are the visual change, cross-faded together; AdoptSkinAccent may set
+            // SelectedAccentMode, whose own transition runs inline (guarded) since we're already at the trough.
+            _transition.Run(() =>
+            {
+                _skinService.Apply(value);
+                this.RaisePropertyChanged(nameof(CanUseSkinAccent));
+                AdoptSkinAccent();
+            });
+
+            // Persistence is order-independent of the fade, so publish immediately.
+            _messageBus.Publish(new SkinSettingsChangedEvent(
+                string.Equals(value, DefaultSkinName, StringComparison.Ordinal) ? null : value));
+        }
+    }
+
+    // Applying a skin that carries an accent adopts it, so the user sees the skin as its author intended
+    // (re-invoking the setter re-applies even when already in Skin mode, picking up the new skin's accent).
+    // A skin with no accent leaves the current mode alone — except Skin mode, which falls back to System
+    // since its source just disappeared. Either way, re-resolve "accent"-labelled overrides for the new skin.
+    private void AdoptSkinAccent()
+    {
+        if (_skinService.SkinAccent is not null)
+        {
+            SelectedAccentMode = AccentMode.Skin;
+        }
+        else if (_selectedAccentMode == AccentMode.Skin)
+        {
+            SelectedAccentMode = AccentMode.System;
+        }
+        else
+        {
+            ApplyAccentForMode(_selectedAccentMode);
+        }
+    }
+
+    // Fires after every apply (combo switch or a live file-edit reload); a reload can change both the load
+    // outcome and whether the active skin now offers an accent, so refresh both.
+    private void OnSkinChanged(object? sender, EventArgs e)
+    {
+        RefreshSkinError();
+        this.RaisePropertyChanged(nameof(CanUseSkinAccent));
+    }
+
+    private void RefreshSkinError()
+    {
+        var error = _skinService.LastError;
+        HasSkinError = error is not null;
+        SkinErrorSummary = error is null ? null : FormatSkinError(error);
+    }
+
+    private static string FormatSkinError(SkinLoadError error)
+    {
+        var location = error.Line is { } line
+            ? $" (line {line}{(error.Position is { } position ? $", position {position}" : string.Empty)})"
+            : string.Empty;
+        return $"Skin '{error.SkinName}' failed to load{location}: {error.Message}";
+    }
+
+    private void RestorePersistedSkin(ThemeSettings themeSettings)
+    {
+        // The skin itself was already applied at startup (App.ShowMainWindowAsync); only reflect the
+        // selection here so the combo shows it without re-applying.
+        _selectedSkin = themeSettings.SkinName is { } name && _skinService.AvailableSkins.Contains(name)
+            ? name
+            : DefaultSkinName;
+    }
+
+    // ── UI scale ─────────────────────────────────────────────────────────
+
+    public IReadOnlyList<string> UiScaleOptions { get; } = UiScaleChoices.Select(c => c.Label).ToList();
+
+    /// <summary>
+    ///     The chosen UI zoom. "Auto" defers to the active skin. A change is persisted but applied only on the
+    ///     next launch (the size tokens bake into views at load), so selecting one raises <see cref="UiScaleRestartRequired" />.
+    /// </summary>
+    public string SelectedUiScale
+    {
+        get => _selectedUiScale;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedUiScale, value);
+            var scale = UiScaleChoices.FirstOrDefault(c => c.Label == value).Value;
+            _messageBus.Publish(new UiScaleSettingsChangedEvent(scale));
+            UiScaleRestartRequired = true;
+        }
+    }
+
+    /// <summary>True once the user changes the UI scale this session, so the view can prompt for a relaunch.</summary>
+    public bool UiScaleRestartRequired
+    {
+        get => _uiScaleRestartRequired;
+        private set => this.RaiseAndSetIfChanged(ref _uiScaleRestartRequired, value);
+    }
+
+    private void RestorePersistedUiScale(ThemeSettings themeSettings)
+    {
+        // Reflect the persisted scale without publishing or flagging a restart — it is already in effect.
+        _selectedUiScale = themeSettings.UiScale is { } scale
+            ? UiScaleChoices.FirstOrDefault(c => c.Value is { } v && Math.Abs(v - scale) < 0.001).Label ?? AutoScaleLabel
+            : AutoScaleLabel;
+    }
 
     private void RestorePersistedThemeMode(ThemeSettings themeSettings)
     {
@@ -173,24 +357,53 @@ public class ThemesEditorViewModel : EditorViewModel
 
     private void RestorePersistedAccent(ThemeSettings themeSettings)
     {
-        _selectedAccentMode = themeSettings.AccentSource == "Custom"
-            ? AccentMode.Custom
-            : AccentMode.System;
+        _selectedAccentMode = themeSettings.AccentSource switch
+        {
+            "Custom" => AccentMode.Custom,
+            "Skin" => AccentMode.Skin,
+            _ => AccentMode.System
+        };
 
         if (_selectedAccentMode == AccentMode.Custom
             && themeSettings.CustomAccentColour is { } hex
             && TryParseColour(hex, out var saved))
         {
             _customAccentColor = saved;
-            _accentService.ApplyAccent(_customAccentColor);
         }
         else
         {
             _customAccentColor = _accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
-            _selectedAccentMode = AccentMode.System;
-            _accentService.RevertToSystemAccent();
+            if (_selectedAccentMode == AccentMode.Custom)
+            {
+                _selectedAccentMode = AccentMode.System; // saved custom colour missing or invalid
+            }
         }
+
+        // A persisted "Skin" source is only valid while the active skin actually supplies an accent.
+        if (_selectedAccentMode == AccentMode.Skin && _skinService.SkinAccent is null)
+        {
+            _selectedAccentMode = AccentMode.System;
+        }
+
+        ApplyAccentForMode(_selectedAccentMode);
     }
+
+    // The single funnel for every accent change: apply the colour, then re-layer the active skin's colour
+    // overrides on top so any "accent"-labelled ones track it. Both run on the UI thread (VM setters + ctor).
+    private void ApplyAccentForMode(AccentMode mode)
+    {
+        var accent = mode switch
+        {
+            AccentMode.Custom => _customAccentColor,
+            AccentMode.Skin => _skinService.SkinAccent ?? SystemAccent(),
+            _ => SystemAccent()
+        };
+
+        _accentService.ApplyAccent(accent);
+        _skinService.ReapplyOverlay(accent);
+    }
+
+    private Color SystemAccent() => _accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
 
     // ── Private helpers ──────────────────────────────────────────────────
 
@@ -245,5 +458,6 @@ internal enum ThemeMode
 internal enum AccentMode
 {
     System = 1,
-    Custom = 2
+    Custom = 2,
+    Skin = 3
 }

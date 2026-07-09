@@ -71,7 +71,7 @@
                         Height="{StaticResource StandardControlHeight}"
                         IsEnabled="{CompiledBinding !IsArtworkScanning}"
                         Margin="0,0,2,0"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Scan Artwork" />
@@ -96,7 +96,7 @@
                                     Command="{CompiledBinding Command}"
                                     Height="{StaticResource StandardControlHeight}"
                                     Margin="2,0,0,0"
-                                    Width="35">
+                                    Width="{StaticResource StandardControlHeight}">
                                     <ToolTip.Tip>
                                         <StackPanel>
                                             <TextBlock FontWeight="Bold" Text="{CompiledBinding Label}" />

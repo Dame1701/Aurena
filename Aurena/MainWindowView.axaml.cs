@@ -5,6 +5,7 @@
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
+using Aurena.Themes;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
@@ -19,12 +20,23 @@ namespace Aurena;
 
 public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 {
-    private const double CollapsedColumnWidth = 64.0;
+    // The collapsed editor column and its minimum width house the icon bar, whose buttons size to the scaled
+    // control-height token, so both scale with the active UI zoom — otherwise the icon bar is clipped at 125%.
+    private static double CollapsedColumnWidth => 64.0 * UiScaleService.CurrentScale;
+    private static double EditorColumnMinWidth => 55.0 * UiScaleService.CurrentScale;
+
+    // The media column's minimum is a content width, not chrome tied to the control height, so it isn't scaled.
+    private const double MediaColumnMinWidth = 250.0;
 
     public static readonly StyledProperty<double> EditorColumnWidthProperty =
         AvaloniaProperty.Register<MainWindowView, double>(nameof(EditorColumnWidth));
 
     private double _expandedColumnWidth;
+
+    // Which shell grid column the editor panel occupies (0 = left, 2 = right); the collapse animation drives
+    // this column's width, so it follows the editor side rather than assuming column 0.
+    private int _editorColumnIndex;
+    private bool _editorOnRight;
 
     // The in-place mini transform. The controller owns all window sizing; this view only flips the content (via
     // the view-model's IsMiniMode) and Topmost, and forwards the insight toggle. Created on first use.
@@ -173,10 +185,45 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         base.OnPropertyChanged(change);
         if (change.Property == EditorColumnWidthProperty)
         {
-            EditorsGrid.ColumnDefinitions[0].Width =
+            EditorsGrid.ColumnDefinitions[_editorColumnIndex].Width =
                 new GridLength(change.GetNewValue<double>(), GridUnitType.Pixel);
         }
     }
+
+    // Places the editor panel on the left or right: swaps which grid column each host occupies (with its
+    // matching min-width) and mirrors both the inter-panel margins and the panel's own internal layout, so a
+    // skin's editorSide flip is a true mirror. The editor column's width stays animation-driven either side.
+    private void ArrangeEditorSide(bool onRight)
+    {
+        _editorOnRight = onRight;
+        _editorColumnIndex = onRight ? 2 : 0;
+        var mediaColumnIndex = onRight ? 0 : 2;
+
+        EditorsGrid.ColumnDefinitions[_editorColumnIndex].MinWidth = EditorColumnMinWidth;
+        var mediaColumn = EditorsGrid.ColumnDefinitions[mediaColumnIndex];
+        mediaColumn.MinWidth = MediaColumnMinWidth;
+        mediaColumn.Width = new GridLength(3, GridUnitType.Star);
+
+        Grid.SetColumn(EditorsPanelView, _editorColumnIndex);
+        Grid.SetColumn(MediaPluginsPanelView, mediaColumnIndex);
+
+        EditorsPanelView.Margin = onRight ? new Thickness(10, 0, 0, 0) : new Thickness(0, 0, 10, 0);
+        MediaPluginsPanelView.Margin = MediaPanelMargin(IsEditorCollapsed());
+        EditorsPanelView.EditorOnRight = onRight;
+
+        EditorsGrid.ColumnDefinitions[_editorColumnIndex].Width =
+            new GridLength(EditorColumnWidth > 0 ? EditorColumnWidth : EditorColumnMinWidth, GridUnitType.Pixel);
+    }
+
+    // The media panel keeps a gap toward the central splitter — on its right when the editor is on the right
+    // (media on the left), on its left otherwise — and none while the editor is collapsed.
+    private Thickness MediaPanelMargin(bool editorCollapsed) =>
+        editorCollapsed
+            ? default
+            : _editorOnRight ? new Thickness(0, 0, 10, 0) : new Thickness(10, 0, 0, 0);
+
+    private bool IsEditorCollapsed() =>
+        DataContext is MainWindowViewModel vm && vm.EditorsHostViewModel.IsCollapsed;
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
@@ -190,15 +237,23 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 
         var d = new CompositeDisposable();
 
+        // Establish the editor side before the width subscription fires (it reads _editorColumnIndex), and
+        // re-arrange whenever a skin flips editorSide at runtime.
+        ArrangeEditorSide(vm.EditorOnRight);
+        vm.WhenAnyValue(x => x.EditorOnRight)
+            .Skip(1)
+            .Subscribe(ArrangeEditorSide)
+            .DisposeWith(d);
+
         var targetWidths = editorsVm.WhenAnyValue(x => x.IsCollapsed)
             .Select(collapsed =>
             {
                 if (collapsed)
                 {
-                    _expandedColumnWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth;
+                    _expandedColumnWidth = EditorsGrid.ColumnDefinitions[_editorColumnIndex].ActualWidth;
                 }
 
-                MediaPluginsPanelView.Margin = collapsed ? new Thickness(0) : new Thickness(10, 0, 0, 0);
+                MediaPluginsPanelView.Margin = MediaPanelMargin(collapsed);
 
                 return collapsed
                     ? CollapsedColumnWidth

@@ -43,7 +43,7 @@
                 </Grid.ColumnDefinitions>
                 <!--  View mode: track index  -->
                 <TextBlock
-                    FontFamily="{StaticResource AurenaMonoFont}"
+                    FontFamily="{DynamicResource AurenaMonoFont}"
                     FontSize="{StaticResource BodyFontSize}"
                     Grid.Column="0"
                     IsVisible="{CompiledBinding IsNotEditMode}"
@@ -138,7 +138,7 @@
                         VerticalAlignment="Center" />
                     <!--  Duration  -->
                     <TextBlock
-                        FontFamily="{StaticResource AurenaMonoFont}"
+                        FontFamily="{DynamicResource AurenaMonoFont}"
                         FontSize="{StaticResource BodyFontSize}"
                         Text="{CompiledBinding Track.Duration,
                                            Converter={StaticResource TimeSpanToTrackDurationConverter}}"
