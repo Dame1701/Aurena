@@ -44,6 +44,7 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
 
     // Mirror the two-column layout: the Auto-width icon bar and the star-width content swap columns, and the
     // divider/rounded corners flip to the opposite edge, so the icon bar always sits on the window's outer side.
+    // The divider rides on the content border's icon-bar-facing edge (so it fades with the content on collapse).
     private void ApplyOrientation(bool onRight)
     {
         OrientationGrid.ColumnDefinitions[0].Width = onRight ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
@@ -52,8 +53,7 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
         Grid.SetColumn(IconBarBorder, onRight ? 1 : 0);
         Grid.SetColumn(ContentBorder, onRight ? 0 : 1);
 
-        IconBarBorder.BorderThickness = onRight ? new Thickness(1, 0, 0, 0) : new Thickness(0, 0, 1, 0);
-        IconBarBorder.CornerRadius = onRight ? new CornerRadius(0, 5, 5, 0) : new CornerRadius(5, 0, 0, 5);
+        ContentBorder.BorderThickness = onRight ? new Thickness(0, 0, 1, 0) : new Thickness(1, 0, 0, 0);
         ContentHeaderBorder.CornerRadius = onRight ? new CornerRadius(5, 0, 0, 0) : new CornerRadius(0, 5, 0, 0);
     }
 

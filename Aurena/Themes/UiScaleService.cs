@@ -32,9 +32,16 @@ internal static class UiScaleService
     // than compounding on an already-scaled value.
     private static readonly Dictionary<string, double> BaseValues = new(StringComparer.Ordinal);
 
+    /// <summary>
+    ///     The clamped scale currently in effect (1.0 = unscaled), so code that positions fixed-size chrome —
+    ///     which sizes to the scaled control-height tokens but can't consume them as resources — scales to match.
+    /// </summary>
+    public static double CurrentScale { get; private set; } = 1.0;
+
     public static void Apply(Application app, double scale)
     {
         scale = Math.Clamp(scale, MinScale, MaxScale);
+        CurrentScale = scale;
 
         foreach (var key in ScaledKeys)
         {

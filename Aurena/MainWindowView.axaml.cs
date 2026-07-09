@@ -5,6 +5,7 @@
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
+using Aurena.Themes;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
@@ -19,11 +20,12 @@ namespace Aurena;
 
 public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 {
-    private const double CollapsedColumnWidth = 64.0;
+    // The collapsed editor column and its minimum width house the icon bar, whose buttons size to the scaled
+    // control-height token, so both scale with the active UI zoom — otherwise the icon bar is clipped at 125%.
+    private static double CollapsedColumnWidth => 64.0 * UiScaleService.CurrentScale;
+    private static double EditorColumnMinWidth => 55.0 * UiScaleService.CurrentScale;
 
-    // The shell's editor/media columns and their minimum widths, indexed [left, right]. A skin can put the
-    // editor on the right, which swaps which index each host occupies.
-    private const double EditorColumnMinWidth = 55.0;
+    // The media column's minimum is a content width, not chrome tied to the control height, so it isn't scaled.
     private const double MediaColumnMinWidth = 250.0;
 
     public static readonly StyledProperty<double> EditorColumnWidthProperty =
