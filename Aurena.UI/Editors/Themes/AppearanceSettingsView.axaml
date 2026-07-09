@@ -38,6 +38,16 @@
                 SelectedItem="{CompiledBinding SelectedSkin,
                                                Mode=TwoWay}" />
         </common:SettingRow>
+
+        <TextBlock
+            Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+            IsVisible="{CompiledBinding HasSkinError}"
+            Text="{CompiledBinding SkinErrorSummary}"
+            TextWrapping="Wrap" />
+
+        <common:SettingRow Description="Watch the skins folder and re-apply edits live while authoring a skin (resets on relaunch)" Title="Live skin reload">
+            <ToggleSwitch IsChecked="{CompiledBinding LiveReloadEnabled, Mode=TwoWay}" />
+        </common:SettingRow>
         </StackPanel>
     </common:SectionPanel>
 

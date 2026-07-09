@@ -25,8 +25,14 @@ public interface ISkinService
     /// <summary>The active skin's accent colour, or null when it supplies none — the source for "Skin" accent mode.</summary>
     Color? SkinAccent { get; }
 
+    /// <summary>The last skin-load failure (malformed or missing manifest), or null when the active skin loaded cleanly.</summary>
+    SkinLoadError? LastError { get; }
+
     /// <summary>Raised after a skin is applied, so layout-dependent consumers can refresh.</summary>
     event EventHandler? SkinChanged;
+
+    /// <summary>Raised when the skins folder gains or loses a skin (e.g. a folder was dropped in while running).</summary>
+    event EventHandler? AvailableSkinsChanged;
 
     /// <summary>Applies the named skin live; null or "Default" restores the built-in appearance.</summary>
     void Apply(string? skinName);
@@ -39,4 +45,10 @@ public interface ISkinService
 
     /// <summary>Re-scans the skins folder so newly added files appear in <see cref="AvailableSkins" />.</summary>
     void RefreshAvailableSkins();
+
+    /// <summary>
+    ///     Turns live reload on or off for this session (an authoring aid, off by default and not persisted).
+    ///     While on, the skins folder is watched and edits re-apply the active skin automatically.
+    /// </summary>
+    void SetLiveReloadEnabled(bool enabled);
 }

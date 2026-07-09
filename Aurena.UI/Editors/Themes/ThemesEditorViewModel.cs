@@ -24,9 +24,12 @@ public class ThemesEditorViewModel : EditorViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly ISkinService _skinService;
     private Color _customAccentColor;
+    private bool _hasSkinError;
+    private bool _liveReloadEnabled;
     private AccentMode _selectedAccentMode;
     private ThemeMode _selectedMode;
     private string _selectedSkin = DefaultSkinName;
+    private string? _skinErrorSummary;
 
     public ThemesEditorViewModel(
         IMemoryMessageBus messageBus,
@@ -45,6 +48,13 @@ public class ThemesEditorViewModel : EditorViewModel
         _customAccentBrush = this.WhenAnyValue(x => x.CustomAccentColor)
             .Select(c => (IBrush)new SolidColorBrush(c))
             .ToProperty(this, x => x.CustomAccentBrush);
+
+        // Both the service (singleton) and this VM (singleton) live for the app's lifetime, so a plain
+        // subscription needs no teardown. Both events fire on the UI thread (combo setter or the skin
+        // service's UI-marshalled live reload), so a direct raise is safe.
+        _skinService.SkinChanged += OnSkinChanged;
+        _skinService.AvailableSkinsChanged += (_, _) => this.RaisePropertyChanged(nameof(AvailableSkins));
+        RefreshSkinError();
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.CircleHalfTilt;
@@ -180,6 +190,34 @@ public class ThemesEditorViewModel : EditorViewModel
 
     public IReadOnlyList<string> AvailableSkins => _skinService.AvailableSkins;
 
+    /// <summary>True when the active skin failed to load, so the Appearance editor shows a warning.</summary>
+    public bool HasSkinError
+    {
+        get => _hasSkinError;
+        private set => this.RaiseAndSetIfChanged(ref _hasSkinError, value);
+    }
+
+    /// <summary>A one-line description of the skin-load failure shown beside the picker, or null when clean.</summary>
+    public string? SkinErrorSummary
+    {
+        get => _skinErrorSummary;
+        private set => this.RaiseAndSetIfChanged(ref _skinErrorSummary, value);
+    }
+
+    /// <summary>
+    ///     Session-only authoring aid: when on, edits to a skin's files re-apply it live. Deliberately not
+    ///     persisted, so it always starts off after a relaunch.
+    /// </summary>
+    public bool LiveReloadEnabled
+    {
+        get => _liveReloadEnabled;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _liveReloadEnabled, value);
+            _skinService.SetLiveReloadEnabled(value);
+        }
+    }
+
     public string SelectedSkin
     {
         get => _selectedSkin;
@@ -213,6 +251,29 @@ public class ThemesEditorViewModel : EditorViewModel
         {
             ApplyAccentForMode(_selectedAccentMode);
         }
+    }
+
+    // Fires after every apply (combo switch or a live file-edit reload); a reload can change both the load
+    // outcome and whether the active skin now offers an accent, so refresh both.
+    private void OnSkinChanged(object? sender, EventArgs e)
+    {
+        RefreshSkinError();
+        this.RaisePropertyChanged(nameof(CanUseSkinAccent));
+    }
+
+    private void RefreshSkinError()
+    {
+        var error = _skinService.LastError;
+        HasSkinError = error is not null;
+        SkinErrorSummary = error is null ? null : FormatSkinError(error);
+    }
+
+    private static string FormatSkinError(SkinLoadError error)
+    {
+        var location = error.Line is { } line
+            ? $" (line {line}{(error.Position is { } position ? $", position {position}" : string.Empty)})"
+            : string.Empty;
+        return $"Skin '{error.SkinName}' failed to load{location}: {error.Message}";
     }
 
     private void RestorePersistedSkin(ThemeSettings themeSettings)
