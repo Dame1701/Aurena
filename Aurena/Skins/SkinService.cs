@@ -85,7 +85,12 @@ internal sealed class SkinService : ISkinService, IDisposable
     // The active skin definition + the accent its "accent"-labelled colours currently resolve to, so a
     // later accent change can re-layer the colour overrides (ReapplyOverlay) without re-parsing the file.
     private SkinDefinition? _activeDefinition;
+    private string? _activeSkinFolder;
     private Color _currentAccent = AccentColourService.DefaultAccent;
+
+    // Surface images live at app-root (one entry per brush key, variant-independent), so a light/dark toggle
+    // needs the variant-appropriate image re-applied by hand — we watch the app's actual variant to do so.
+    private bool _watchingVariant;
 
     private List<string> _available = [DefaultSkinName];
 
@@ -114,7 +119,15 @@ internal sealed class SkinService : ISkinService, IDisposable
 
     public event EventHandler? AvailableSkinsChanged;
 
-    public void Dispose() => StopWatching();
+    public void Dispose()
+    {
+        StopWatching();
+        if (_watchingVariant && Application.Current is { } app)
+        {
+            app.ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+            _watchingVariant = false;
+        }
+    }
 
     public void RefreshAvailableSkins()
     {
@@ -284,8 +297,10 @@ internal sealed class SkinService : ISkinService, IDisposable
     private void ApplyDefinition(Application app, SkinDefinition? definition, string skinName, string? skinFolder)
     {
         _activeDefinition = definition;
+        _activeSkinFolder = skinFolder;
         _currentAccent = ReadLiveAccent(app);
         SkinAccent = ParseAccent(definition);
+        EnsureVariantWatch(app);
 
         ApplyColourLayer(app, definition);
 
@@ -535,7 +550,7 @@ internal sealed class SkinService : ISkinService, IDisposable
 
         foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces))
         {
-            if (surface.Image is not null || surface.Opacity >= 1.0)
+            if (surface.Opacity >= 1.0)
             {
                 continue;
             }
@@ -543,6 +558,12 @@ internal sealed class SkinService : ISkinService, IDisposable
             var opacity = Math.Clamp(surface.Opacity, 0.0, 1.0);
             foreach (var variant in SkinVariants)
             {
+                // A variant that paints an image here isn't faded — the image replaces the fill outright.
+                if (ResolveSurfaceImage(surface, variant) is not null)
+                {
+                    continue;
+                }
+
                 var id = (variant, brushKey);
                 if (!_brushDefaults.ContainsKey(id)
                     && app.TryGetResource(brushKey, variant, out var existing)
@@ -573,16 +594,45 @@ internal sealed class SkinService : ISkinService, IDisposable
         return _brushDefaults.TryGetValue(id, out var pristine) ? pristine : default;
     }
 
+    // A surface can carry a per-variant image (ImageLight/ImageDark), each falling back to the shared Image.
+    private static string? ResolveSurfaceImage(SkinSurface surface, ThemeVariant variant) =>
+        variant == ThemeVariant.Light ? surface.ImageLight ?? surface.Image
+        : variant == ThemeVariant.Dark ? surface.ImageDark ?? surface.Image
+        : surface.Image;
+
+    // Watch the app's actual theme variant once, so a light/dark toggle re-picks the variant's surface image.
+    private void EnsureVariantWatch(Application app)
+    {
+        if (_watchingVariant)
+        {
+            return;
+        }
+
+        app.ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        _watchingVariant = true;
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        if (Application.Current is { } app && _activeDefinition is not null)
+        {
+            ApplySurfaceImages(app, _activeDefinition, _activeSkinFolder);
+        }
+    }
+
     // A surface image replaces its brush entry with a (tiled) ImageBrush loaded from the skin folder — an
-    // ImageBrush can't be an in-place mutation. Restored by removing the app-level override on switch.
+    // ImageBrush can't be an in-place mutation. The entry is app-root (variant-independent), so the image for
+    // the *current* variant is chosen here and re-chosen by OnActualThemeVariantChanged on a light/dark toggle.
+    // Restored by removing the app-level override on switch.
     private void ApplySurfaceImages(Application app, SkinDefinition? definition, string? skinFolder)
     {
+        var variant = app.ActualThemeVariant;
         var newImageKeys = new HashSet<string>(StringComparer.Ordinal);
         if (definition?.Surfaces is { } surfaces && skinFolder is not null)
         {
             foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces))
             {
-                if (surface.Image is not { } relativePath)
+                if (ResolveSurfaceImage(surface, variant) is not { } relativePath)
                 {
                     continue;
                 }
