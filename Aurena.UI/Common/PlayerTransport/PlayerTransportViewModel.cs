@@ -134,10 +134,11 @@ public class PlayerTransportViewModel : ViewModelBase
     /// <summary>The EQ curve currently applied, e.g. "Rock + Jazz" in auto-mode — blank when unset/off.</summary>
     public string? EqualizerLabel { get; private set; }
 
-    // Default placeholder so the slot reads "00:00 / 00:00" (subtle, disabled colour) before any media loads,
-    // rather than sitting empty. Derived from the formatter so it tracks the same format the live value uses.
-    public string? TrackPlayedDuration { get; private set; } =
-        $"{TimeSpan.Zero.ToFormattedTime(alwaysShowHours: true)} / {TimeSpan.Zero.ToFormattedTime(alwaysShowHours: true)}";
+    // Default placeholders so both slots read "00:00" (subtle, disabled colour) before any media loads,
+    // rather than sitting empty. Derived from the formatter so they track the same format the live values use.
+    public string? ElapsedTime { get; private set; } = TimeSpan.Zero.ToFormattedTime();
+
+    public string? TotalTime { get; private set; } = TimeSpan.Zero.ToFormattedTime();
 
     public ICommand PlayPauseCommand { get; }
 
@@ -619,10 +620,11 @@ public class PlayerTransportViewModel : ViewModelBase
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
     {
-        TrackPlayedDuration =
-            $"{(duration / 100 * Math.Max(0, position)).ToFormattedTime(alwaysShowHours: true)} / {duration.ToFormattedTime(alwaysShowHours: true)}";
+        ElapsedTime = (duration / 100 * Math.Max(0, position)).ToFormattedTime();
+        TotalTime = duration.ToFormattedTime();
 
-        this.RaisePropertyChanged(nameof(TrackPlayedDuration));
+        this.RaisePropertyChanged(nameof(ElapsedTime));
+        this.RaisePropertyChanged(nameof(TotalTime));
     }
 
     private void UpdateSmoothPosition()
