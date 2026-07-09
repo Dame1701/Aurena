@@ -17,23 +17,30 @@ namespace Aurena.UI.Editors;
 
 public class ThemesEditorViewModel : EditorViewModel
 {
+    private const string DefaultSkinName = "Default";
+
     private readonly IAccentColourService _accentService;
     private readonly ObservableAsPropertyHelper<IBrush> _customAccentBrush;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ISkinService _skinService;
     private Color _customAccentColor;
     private AccentMode _selectedAccentMode;
     private ThemeMode _selectedMode;
+    private string _selectedSkin = DefaultSkinName;
 
     public ThemesEditorViewModel(
         IMemoryMessageBus messageBus,
         IAccentColourService accentService,
+        ISkinService skinService,
         ThemeSettings themeSettings)
     {
         _messageBus = messageBus;
         _accentService = accentService;
+        _skinService = skinService;
 
         RestorePersistedThemeMode(themeSettings);
         RestorePersistedAccent(themeSettings);
+        RestorePersistedSkin(themeSettings);
 
         _customAccentBrush = this.WhenAnyValue(x => x.CustomAccentColor)
             .Select(c => (IBrush)new SolidColorBrush(c))
@@ -160,6 +167,31 @@ public class ThemesEditorViewModel : EditorViewModel
     }
 
     public IBrush CustomAccentBrush => _customAccentBrush.Value;
+
+    // ── Skin ─────────────────────────────────────────────────────────────
+
+    public IReadOnlyList<string> AvailableSkins => _skinService.AvailableSkins;
+
+    public string SelectedSkin
+    {
+        get => _selectedSkin;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedSkin, value);
+            _skinService.Apply(value);
+            _messageBus.Publish(new SkinSettingsChangedEvent(
+                string.Equals(value, DefaultSkinName, StringComparison.Ordinal) ? null : value));
+        }
+    }
+
+    private void RestorePersistedSkin(ThemeSettings themeSettings)
+    {
+        // The skin itself was already applied at startup (App.ShowMainWindowAsync); only reflect the
+        // selection here so the combo shows it without re-applying.
+        _selectedSkin = themeSettings.SkinName is { } name && _skinService.AvailableSkins.Contains(name)
+            ? name
+            : DefaultSkinName;
+    }
 
     private void RestorePersistedThemeMode(ThemeSettings themeSettings)
     {

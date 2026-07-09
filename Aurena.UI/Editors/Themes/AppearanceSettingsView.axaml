@@ -10,6 +10,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <common:SectionPanel IsExpandable="False" Title="Appearance">
+        <StackPanel>
         <common:SettingRow Description="Controls the light or dark appearance of the application" Title="Theme mode">
             <StackPanel Orientation="Horizontal">
                 <common:ToggleRadioButton
@@ -29,6 +30,15 @@
                                                 Mode=TwoWay}" />
             </StackPanel>
         </common:SettingRow>
+
+        <common:SettingRow Description="Applies a saved appearance skin from the skins folder" Title="Skin">
+            <ComboBox
+                ItemsSource="{CompiledBinding AvailableSkins}"
+                MinWidth="160"
+                SelectedItem="{CompiledBinding SelectedSkin,
+                                               Mode=TwoWay}" />
+        </common:SettingRow>
+        </StackPanel>
     </common:SectionPanel>
 
 </UserControl>
