@@ -10,7 +10,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <common:SectionPanel IsExpandable="False" Title="Appearance">
-        <StackPanel>
+        <StackPanel Spacing="12">
         <common:SettingRow Description="Controls the light or dark appearance of the application" Title="Theme mode">
             <StackPanel Orientation="Horizontal">
                 <common:ToggleRadioButton
