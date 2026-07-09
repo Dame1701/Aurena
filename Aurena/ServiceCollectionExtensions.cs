@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
         services.AddSingleton<IAccentColourService, AppAccentColourService>();
         services.AddSingleton<IAccentColorResolver, AppAccentColorResolver>();
+        services.AddSingleton<ISkinService, Skins.SkinService>();
     }
 
     public static void AddViewModels(this IServiceCollection services)

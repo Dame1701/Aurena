@@ -91,8 +91,9 @@ public static class AccentColourService
     ///     Mutates the live brush registered under <paramref name="key" /> for the given theme
     ///     variant in place, so StaticResource aliases (e.g. the slider fill) and DynamicResource
     ///     consumers repaint without a restart. No-op if the key resolves to no SolidColorBrush.
+    ///     Shared with the skin service, which drives the same in-place mutation over the whole palette.
     /// </summary>
-    private static void SetBrush(Application app, ThemeVariant variant, string key, Color color)
+    internal static void SetBrush(Application app, ThemeVariant variant, string key, Color color)
     {
         if (app.TryGetResource(key, variant, out var existing) && existing is SolidColorBrush brush)
         {

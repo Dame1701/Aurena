@@ -27,6 +27,11 @@ public static class AurenaPaths
     public static string SearchIndexDirectory { get; } =
         Path.Combine(DataDirectory, "search");
 
+    // User skin packs (.skin JSON), kept in the shared data folder. Seeded with the bundled example
+    // skins on first launch (see App startup).
+    public static string SkinsDirectory { get; } =
+        Path.Combine(DataDirectory, "skins");
+
     public static string LogDirectory { get; } =
         Path.Combine(DataDirectory, "logs");
 

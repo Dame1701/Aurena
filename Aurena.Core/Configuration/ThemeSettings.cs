@@ -16,4 +16,7 @@ public class ThemeSettings
 
     /// <summary>Custom accent colour in #RRGGBB format. Null when AccentSource is System.</summary>
     public string? CustomAccentColour { get; set; }
+
+    /// <summary>Active skin name. Null selects the built-in default appearance.</summary>
+    public string? SkinName { get; set; }
 }
