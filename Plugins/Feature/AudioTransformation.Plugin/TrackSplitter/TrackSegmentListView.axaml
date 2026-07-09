@@ -79,7 +79,7 @@
                     <Grid ColumnDefinitions="30,*,Auto,Auto,Auto,Auto,Auto" Margin="0">
                         <!--  Track #  -->
                         <TextBlock
-                            FontFamily="{StaticResource AurenaMonoFont}"
+                            FontFamily="{DynamicResource AurenaMonoFont}"
                             FontSize="{StaticResource LabelFontSize}"
                             Grid.Column="0"
                             HorizontalAlignment="Right"
@@ -94,7 +94,7 @@
                             Text="{CompiledBinding TrackName}"
                             VerticalAlignment="Center" />
                         <TextBlock
-                            FontFamily="{StaticResource AurenaMonoFont}"
+                            FontFamily="{DynamicResource AurenaMonoFont}"
                             FontSize="{StaticResource LabelFontSize}"
                             Grid.Column="2"
                             Margin="0,0,8,0"
@@ -102,7 +102,7 @@
                             Text="{CompiledBinding StartDisplay}"
                             VerticalAlignment="Center" />
                         <TextBlock
-                            FontFamily="{StaticResource AurenaMonoFont}"
+                            FontFamily="{DynamicResource AurenaMonoFont}"
                             FontSize="{StaticResource LabelFontSize}"
                             Grid.Column="3"
                             Margin="0,0,8,0"
@@ -110,7 +110,7 @@
                             Text="{CompiledBinding EndDisplay}"
                             VerticalAlignment="Center" />
                         <TextBlock
-                            FontFamily="{StaticResource AurenaMonoFont}"
+                            FontFamily="{DynamicResource AurenaMonoFont}"
                             FontSize="{StaticResource LabelFontSize}"
                             Grid.Column="4"
                             Margin="0,0,8,0"

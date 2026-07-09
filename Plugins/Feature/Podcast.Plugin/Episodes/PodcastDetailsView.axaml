@@ -94,7 +94,7 @@
                                 </Grid>
                             </StackPanel>
                             <TextBlock
-                                FontFamily="{StaticResource AurenaMonoFont}"
+                                FontFamily="{DynamicResource AurenaMonoFont}"
                                 FontSize="{StaticResource BodyFontSize}"
                                 Grid.Column="1"
                                 Classes="muted"
