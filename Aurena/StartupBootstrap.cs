@@ -53,6 +53,35 @@ internal static class StartupBootstrap
         }
     }
 
+    // Copies the bundled example skins shipped next to the executable into the user's skins folder,
+    // skipping any that already exist so a user's edits are never overwritten. Best-effort: a failure
+    // here just means the built-in skins aren't offered, which is harmless.
+    public static void SeedBundledSkins()
+    {
+        var source = Path.Combine(AppContext.BaseDirectory, "Skins", "Bundled");
+        if (!Directory.Exists(source))
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(AurenaPaths.SkinsDirectory);
+            foreach (var file in Directory.EnumerateFiles(source, "*.skin"))
+            {
+                var destination = Path.Combine(AurenaPaths.SkinsDirectory, Path.GetFileName(file));
+                if (!File.Exists(destination))
+                {
+                    File.Copy(file, destination);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not seed bundled skins from '{Source}'", source);
+        }
+    }
+
     public static Logger BuildSerilogLogger(IConfiguration configuration)
     {
         var logConfig = new LoggerConfiguration();
