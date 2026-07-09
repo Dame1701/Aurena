@@ -25,6 +25,9 @@ internal sealed class SkinService : ISkinService
 {
     private const string DefaultSkinName = "Default";
 
+    // Each skin is a folder under SkinsDirectory holding this manifest plus its assets (fonts/, textures/).
+    private const string ManifestFileName = "skin.json";
+
     // A colour override written as this literal (case-insensitive) resolves to the live accent colour.
     private const string AccentLabel = "accent";
 
@@ -78,9 +81,12 @@ internal sealed class SkinService : ISkinService
         {
             if (Directory.Exists(AurenaPaths.SkinsDirectory))
             {
-                foreach (var file in Directory.EnumerateFiles(AurenaPaths.SkinsDirectory, "*.skin"))
+                foreach (var dir in Directory.EnumerateDirectories(AurenaPaths.SkinsDirectory))
                 {
-                    names.Add(Path.GetFileNameWithoutExtension(file));
+                    if (File.Exists(Path.Combine(dir, ManifestFileName)))
+                    {
+                        names.Add(Path.GetFileName(dir));
+                    }
                 }
             }
         }
@@ -105,7 +111,7 @@ internal sealed class SkinService : ISkinService
             return;
         }
 
-        var path = Path.Combine(AurenaPaths.SkinsDirectory, skinName + ".skin");
+        var path = Path.Combine(AurenaPaths.SkinsDirectory, skinName, ManifestFileName);
         SkinDefinition? definition = null;
         try
         {

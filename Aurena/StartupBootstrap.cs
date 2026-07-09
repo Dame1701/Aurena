@@ -53,9 +53,10 @@ internal static class StartupBootstrap
         }
     }
 
-    // Copies the bundled example skins shipped next to the executable into the user's skins folder,
-    // skipping any that already exist so a user's edits are never overwritten. Best-effort: a failure
-    // here just means the built-in skins aren't offered, which is harmless.
+    // Copies the bundled example skins shipped next to the executable into the user's skins folder. Each
+    // skin is a self-contained folder (manifest + assets), copied whole and skipped if it already exists so
+    // a user's edits are never overwritten. Best-effort: a failure just means the built-in skins aren't
+    // offered, which is harmless.
     public static void SeedBundledSkins()
     {
         var source = Path.Combine(AppContext.BaseDirectory, "Skins", "Bundled");
@@ -67,18 +68,33 @@ internal static class StartupBootstrap
         try
         {
             Directory.CreateDirectory(AurenaPaths.SkinsDirectory);
-            foreach (var file in Directory.EnumerateFiles(source, "*.skin"))
+            foreach (var skinFolder in Directory.EnumerateDirectories(source))
             {
-                var destination = Path.Combine(AurenaPaths.SkinsDirectory, Path.GetFileName(file));
-                if (!File.Exists(destination))
+                var destination = Path.Combine(AurenaPaths.SkinsDirectory, Path.GetFileName(skinFolder));
+                if (!Directory.Exists(destination))
                 {
-                    File.Copy(file, destination);
+                    CopyDirectory(skinFolder, destination);
                 }
             }
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "Could not seed bundled skins from '{Source}'", source);
+        }
+    }
+
+    private static void CopyDirectory(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+
+        foreach (var file in Directory.EnumerateFiles(source))
+        {
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)));
+        }
+
+        foreach (var subDirectory in Directory.EnumerateDirectories(source))
+        {
+            CopyDirectory(subDirectory, Path.Combine(destination, Path.GetFileName(subDirectory)));
         }
     }
 
