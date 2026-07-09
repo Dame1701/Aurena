@@ -22,6 +22,9 @@ public interface ISkinService
     /// <summary>True when the active skin docks the transport to the top instead of the bottom.</summary>
     bool TransportAtTop { get; }
 
+    /// <summary>True when the active skin places the editor panel on the right instead of the left.</summary>
+    bool EditorOnRight { get; }
+
     /// <summary>The active skin's accent colour, or null when it supplies none — the source for "Skin" accent mode.</summary>
     Color? SkinAccent { get; }
 

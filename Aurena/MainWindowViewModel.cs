@@ -46,6 +46,7 @@ public class MainWindowViewModel : ReactiveObject
         {
             this.RaisePropertyChanged(nameof(TransportRow));
             this.RaisePropertyChanged(nameof(EditorsMargin));
+            this.RaisePropertyChanged(nameof(EditorOnRight));
         };
     }
 
@@ -77,6 +78,10 @@ public class MainWindowViewModel : ReactiveObject
     // docked top, above it (the editors' bottom) when docked bottom — so a skin flipping the transport never
     // strands the spacing on the far side of the window.
     public Thickness EditorsMargin => _skin.TransportAtTop ? new Thickness(0, 10, 0, 0) : new Thickness(0, 0, 0, 10);
+
+    // A skin can dock the editor panel to the right instead of the left; the view mirrors the shell columns
+    // and the panel's own internal layout (icon bar to the outer edge) to match.
+    public bool EditorOnRight => _skin.EditorOnRight;
 
     // Kiosk (appliance) mode hides desktop-only chrome — the mini player is a desktop feature, so its
     // launcher button is suppressed there and replaced by the kiosk system-menu gear.
