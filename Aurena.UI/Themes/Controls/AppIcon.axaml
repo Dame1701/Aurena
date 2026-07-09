@@ -11,33 +11,33 @@
     <!--  Smaller icons use a heavier weight so each stroke stays >=1 device pixel and renders evenly
           on 1x / fractional-DPI screens (a Thin stroke is sub-pixel at these sizes → looks patchy).  -->
     <Style Selector="common|AppIcon[Size=ExtraSmall]">
-        <Setter Property="Width" Value="9" />
-        <Setter Property="Height" Value="9" />
+        <Setter Property="Width" Value="{StaticResource IconSizeExtraSmall}" />
+        <Setter Property="Height" Value="{StaticResource IconSizeExtraSmall}" />
         <Setter Property="Weight" Value="Regular" />
     </Style>
     <Style Selector="common|AppIcon[Size=Small]">
-        <Setter Property="Width" Value="12" />
-        <Setter Property="Height" Value="12" />
+        <Setter Property="Width" Value="{StaticResource IconSizeSmall}" />
+        <Setter Property="Height" Value="{StaticResource IconSizeSmall}" />
         <Setter Property="Weight" Value="Regular" />
     </Style>
     <Style Selector="common|AppIcon[Size=Medium]">
-        <Setter Property="Width" Value="15" />
-        <Setter Property="Height" Value="15" />
+        <Setter Property="Width" Value="{StaticResource IconSizeMedium}" />
+        <Setter Property="Height" Value="{StaticResource IconSizeMedium}" />
         <Setter Property="Weight" Value="Light" />
     </Style>
     <Style Selector="common|AppIcon[Size=Large]">
-        <Setter Property="Width" Value="19" />
-        <Setter Property="Height" Value="19" />
+        <Setter Property="Width" Value="{StaticResource IconSizeLarge}" />
+        <Setter Property="Height" Value="{StaticResource IconSizeLarge}" />
         <Setter Property="Weight" Value="Thin" />
     </Style>
     <Style Selector="common|AppIcon[Size=ExtraLarge]">
-        <Setter Property="Width" Value="48" />
-        <Setter Property="Height" Value="48" />
+        <Setter Property="Width" Value="{StaticResource IconSizeExtraLarge}" />
+        <Setter Property="Height" Value="{StaticResource IconSizeExtraLarge}" />
         <Setter Property="Weight" Value="Thin" />
     </Style>
     <Style Selector="common|AppIcon[Size=Huge]">
-        <Setter Property="Width" Value="80" />
-        <Setter Property="Height" Value="80" />
+        <Setter Property="Width" Value="{StaticResource IconSizeHuge}" />
+        <Setter Property="Height" Value="{StaticResource IconSizeHuge}" />
         <Setter Property="Weight" Value="Thin" />
     </Style>
 
