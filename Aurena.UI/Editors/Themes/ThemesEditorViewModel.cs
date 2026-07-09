@@ -35,6 +35,7 @@ public class ThemesEditorViewModel : EditorViewModel
     private readonly ObservableAsPropertyHelper<IBrush> _customAccentBrush;
     private readonly IMemoryMessageBus _messageBus;
     private readonly ISkinService _skinService;
+    private readonly IThemeTransitionService _transition;
     private Color _customAccentColor;
     private bool _hasSkinError;
     private bool _liveReloadEnabled;
@@ -49,11 +50,13 @@ public class ThemesEditorViewModel : EditorViewModel
         IMemoryMessageBus messageBus,
         IAccentColourService accentService,
         ISkinService skinService,
+        IThemeTransitionService transition,
         ThemeSettings themeSettings)
     {
         _messageBus = messageBus;
         _accentService = accentService;
         _skinService = skinService;
+        _transition = transition;
 
         RestorePersistedThemeMode(themeSettings);
         RestorePersistedAccent(themeSettings);
@@ -87,7 +90,7 @@ public class ThemesEditorViewModel : EditorViewModel
             this.RaisePropertyChanged(nameof(IsSystemMode));
             this.RaisePropertyChanged(nameof(IsLightMode));
             this.RaisePropertyChanged(nameof(IsDarkMode));
-            ApplyThemeVariant(value);
+            _transition.Run(() => ApplyThemeVariant(value));
             PublishSettings();
         }
     }
@@ -140,7 +143,7 @@ public class ThemesEditorViewModel : EditorViewModel
             this.RaisePropertyChanged(nameof(IsSkinAccentMode));
             this.RaisePropertyChanged(nameof(IsCustomAccentMode));
 
-            ApplyAccentForMode(value);
+            _transition.Run(() => ApplyAccentForMode(value));
             PublishSettings();
         }
     }
@@ -239,12 +242,19 @@ public class ThemesEditorViewModel : EditorViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref _selectedSkin, value);
-            _skinService.Apply(value);
+
+            // Apply + accent adoption are the visual change, cross-faded together; AdoptSkinAccent may set
+            // SelectedAccentMode, whose own transition runs inline (guarded) since we're already at the trough.
+            _transition.Run(() =>
+            {
+                _skinService.Apply(value);
+                this.RaisePropertyChanged(nameof(CanUseSkinAccent));
+                AdoptSkinAccent();
+            });
+
+            // Persistence is order-independent of the fade, so publish immediately.
             _messageBus.Publish(new SkinSettingsChangedEvent(
                 string.Equals(value, DefaultSkinName, StringComparison.Ordinal) ? null : value));
-
-            this.RaisePropertyChanged(nameof(CanUseSkinAccent));
-            AdoptSkinAccent();
         }
     }
 

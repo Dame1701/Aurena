@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAccentColourService, AppAccentColourService>();
         services.AddSingleton<IAccentColorResolver, AppAccentColorResolver>();
         services.AddSingleton<ISkinService, Skins.SkinService>();
+        services.AddSingleton<IThemeTransitionService, ThemeTransitionService>();
     }
 
     public static void AddViewModels(this IServiceCollection services)
