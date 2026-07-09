@@ -66,7 +66,7 @@
                     Height="{StaticResource StandardControlHeight}"
                     Margin="6,0,0,0"
                     VerticalAlignment="Center"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <ToolTip.Tip>Browse for certificate</ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor FolderOpen}"
@@ -78,7 +78,7 @@
                     Height="{StaticResource StandardControlHeight}"
                     Margin="6,0,0,0"
                     VerticalAlignment="Center"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <ToolTip.Tip>Clear certificate</ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor X}"
@@ -107,7 +107,7 @@
                     Grid.Column="2"
                     Height="{StaticResource StandardControlHeight}"
                     Margin="6,0,0,0"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <common:AppIcon
                         Kind="{CompiledBinding CertificatePasswordToggleIconKind}"
                         Size="Small" />
@@ -134,7 +134,7 @@
                     Grid.Column="2"
                     Height="{StaticResource StandardControlHeight}"
                     Margin="6,0,0,0"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <ToolTip.Tip>Email CA certificate — uses SMTP if configured, otherwise opens your mail client</ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor PaperPlaneTilt}"
@@ -159,7 +159,7 @@
                         Command="{CompiledBinding GenerateCertCommand}"
                         Height="{StaticResource StandardControlHeight}"
                         IsVisible="{CompiledBinding ShowGenerateCertButton}"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>Generate a new certificate into a folder</ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor ShieldCheck}"
@@ -169,7 +169,7 @@
                         Command="{CompiledBinding ShowConnectCommand}"
                         Height="{StaticResource StandardControlHeight}"
                         IsEnabled="{CompiledBinding IsRemoteWebRunning}"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>Show a QR code to connect a phone or tablet (Remote Web must be running)</ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor QrCode}"
@@ -178,7 +178,7 @@
                     <Button
                         Command="{CompiledBinding ApplyRemoteWebCommand}"
                         Height="{StaticResource StandardControlHeight}"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>Apply Remote Web settings</ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor FloppyDisk}"

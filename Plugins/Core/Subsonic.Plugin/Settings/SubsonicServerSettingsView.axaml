@@ -73,7 +73,7 @@
                         Grid.Column="1"
                         Height="{StaticResource StandardControlHeight}"
                         Margin="6,0,0,0"
-                        Width="35">
+                        Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>Generate a new API key</ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor ArrowClockwise}"
@@ -95,7 +95,7 @@
                     Grid.Column="1"
                     Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Right"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <ToolTip.Tip>Apply Subsonic settings</ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor FloppyDisk}"

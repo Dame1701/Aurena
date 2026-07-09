@@ -31,14 +31,14 @@
                     <Button
                         Height="{DynamicResource StandardControlHeight}"
                         ToolTip.Tip="{TemplateBinding DecrementToolTip}"
-                        Width="35"
+                        Width="{StaticResource StandardControlHeight}"
                         x:Name="PART_Decrement">
                         <common:AppIcon Kind="{icons:Phosphor MinusCircle}" Size="Medium" />
                     </Button>
                     <Button
                         Height="{DynamicResource StandardControlHeight}"
                         ToolTip.Tip="{TemplateBinding IncrementToolTip}"
-                        Width="35"
+                        Width="{StaticResource StandardControlHeight}"
                         x:Name="PART_Increment">
                         <common:AppIcon Kind="{icons:Phosphor PlusCircle}" Size="Medium" />
                     </Button>

@@ -19,7 +19,7 @@
                     Command="{CompiledBinding RebuildCommand}"
                     Height="{StaticResource StandardControlHeight}"
                     VerticalAlignment="Center"
-                    Width="35">
+                    Width="{StaticResource StandardControlHeight}">
                     <ToolTip.Tip>Force a full re-index of all libraries</ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor ArrowClockwise}"

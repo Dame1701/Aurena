@@ -241,10 +241,19 @@ public class App : Application
                     // Apply the persisted skin before the main window is built, so its colours/fonts and
                     // transport position are already in place — no post-open repaint. Resources are loaded
                     // and we are on the UI thread here.
-                    var skinName = services.GetRequiredService<IConfiguration>()
+                    var themeSettings = services.GetRequiredService<IConfiguration>()
                         .GetSection(Aurena.Core.Configuration.ThemeSettings.SectionName)
-                        .Get<Aurena.Core.Configuration.ThemeSettings>()?.SkinName;
-                    services.GetRequiredService<Aurena.UI.Editors.ISkinService>().Apply(skinName);
+                        .Get<Aurena.Core.Configuration.ThemeSettings>();
+                    var skinService = services.GetRequiredService<Aurena.UI.Editors.ISkinService>();
+                    skinService.Apply(themeSettings?.SkinName);
+
+                    // Scale the type + height tokens before any view loads: a user setting overrides the
+                    // active skin's suggested scale, else 1.0. Startup-only (StaticResource consumers bake at
+                    // load), so a later change is picked up on relaunch.
+                    if (Application.Current is { } currentApp)
+                    {
+                        UiScaleService.Apply(currentApp, themeSettings?.UiScale ?? skinService.SkinUiScale);
+                    }
 
                     if (_dataContext is not null)
                     {

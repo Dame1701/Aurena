@@ -19,4 +19,10 @@ public class ThemeSettings
 
     /// <summary>Active skin name. Null selects the built-in default appearance.</summary>
     public string? SkinName { get; set; }
+
+    /// <summary>
+    ///     UI zoom multiplier applied to the type + control-height scale. Null follows the active skin's
+    ///     suggested scale (else 1.0). Applied at startup, so a change takes effect on the next launch.
+    /// </summary>
+    public double? UiScale { get; set; }
 }
