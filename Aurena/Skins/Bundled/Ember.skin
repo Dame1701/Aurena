@@ -1,6 +1,7 @@
 {
   "name": "Ember",
   "schemaVersion": 1,
+  "accent": "#FF7A18",
   "colours": {
     "light": {
       "AurenaWindowBackgroundBrush": "#EFE3D0",
@@ -20,7 +21,8 @@
       "DividerForegroundBrush": "#3D2C1B",
       "AurenaSectionBorderBrush": "#2C2016",
       "AurenaMutedForegroundBrush": "#CBA982",
-      "AurenaSubtleForegroundBrush": "#8C7052"
+      "AurenaSubtleForegroundBrush": "#8C7052",
+      "AurenaListBoxSelectedBrush": "accent"
     }
   },
   "fonts": {

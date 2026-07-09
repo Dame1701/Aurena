@@ -25,14 +25,8 @@ internal sealed class SkinService : ISkinService
 {
     private const string DefaultSkinName = "Default";
 
-    // Accent owns these at runtime (AccentColourService derives them from the live accent), so a skin
-    // must not fight it by overriding them. Handled by accent-as-label in a later phase.
-    private static readonly HashSet<string> AccentOwnedKeys = new(StringComparer.Ordinal)
-    {
-        "AurenaListBoxSelectedBrush",
-        "AurenaListBoxSelectedPointerOverBrush",
-        "AurenaListBoxHoverBrush"
-    };
+    // A colour override written as this literal (case-insensitive) resolves to the live accent colour.
+    private const string AccentLabel = "accent";
 
     // Phase 1 is bundled-only: a skin may name one of the families the app ships. family → font source.
     private static readonly IReadOnlyDictionary<string, string> BundledFonts =
@@ -54,6 +48,11 @@ internal sealed class SkinService : ISkinService
     private HashSet<(ThemeVariant Variant, string Key)> _activeBrushKeys = new();
     private HashSet<string> _activeFontKeys = new(StringComparer.Ordinal);
 
+    // The active skin definition + the accent its "accent"-labelled colours currently resolve to, so a
+    // later accent change can re-layer the colour overrides (ReapplyOverlay) without re-parsing the file.
+    private SkinDefinition? _activeDefinition;
+    private Color _currentAccent = AccentColourService.DefaultAccent;
+
     private List<string> _available = [DefaultSkinName];
 
     public SkinService(ILogger<SkinService> logger)
@@ -67,6 +66,8 @@ internal sealed class SkinService : ISkinService
     public string? ActiveSkinName { get; private set; }
 
     public bool TransportAtTop { get; private set; }
+
+    public Color? SkinAccent { get; private set; }
 
     public event EventHandler? SkinChanged;
 
@@ -127,23 +128,28 @@ internal sealed class SkinService : ISkinService
         ApplyDefinition(app, definition, skinName);
     }
 
-    private void ApplyDefinition(Application app, SkinDefinition? definition, string skinName)
+    /// <summary>
+    ///     Re-applies the active skin's colour overrides on top of a freshly-set accent. "accent"-labelled
+    ///     values resolve to <paramref name="accent" /> so they track the live accent without re-parsing.
+    /// </summary>
+    public void ReapplyOverlay(Color accent)
     {
-        var newBrushKeys = new HashSet<(ThemeVariant Variant, string Key)>();
-        if (definition?.Colours is { } colours)
+        if (Application.Current is not { } app)
         {
-            ApplyVariantColours(app, ThemeVariant.Light, colours.Light, newBrushKeys);
-            ApplyVariantColours(app, ThemeVariant.Dark, colours.Dark, newBrushKeys);
+            return;
         }
 
-        RestoreUntouched(_activeBrushKeys, newBrushKeys, key =>
-        {
-            if (_brushDefaults.TryGetValue(key, out var original))
-            {
-                AccentColourService.SetBrush(app, key.Variant, key.Key, original);
-            }
-        });
-        _activeBrushKeys = newBrushKeys;
+        _currentAccent = accent;
+        ApplyColourLayer(app, _activeDefinition);
+    }
+
+    private void ApplyDefinition(Application app, SkinDefinition? definition, string skinName)
+    {
+        _activeDefinition = definition;
+        _currentAccent = ReadLiveAccent(app);
+        SkinAccent = ParseAccent(definition);
+
+        ApplyColourLayer(app, definition);
 
         var newFontKeys = new HashSet<string>(StringComparer.Ordinal);
         if (definition?.Fonts is { } fonts)
@@ -166,6 +172,25 @@ internal sealed class SkinService : ISkinService
         SkinChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    private void ApplyColourLayer(Application app, SkinDefinition? definition)
+    {
+        var newBrushKeys = new HashSet<(ThemeVariant Variant, string Key)>();
+        if (definition?.Colours is { } colours)
+        {
+            ApplyVariantColours(app, ThemeVariant.Light, colours.Light, newBrushKeys);
+            ApplyVariantColours(app, ThemeVariant.Dark, colours.Dark, newBrushKeys);
+        }
+
+        RestoreUntouched(_activeBrushKeys, newBrushKeys, key =>
+        {
+            if (_brushDefaults.TryGetValue(key, out var original))
+            {
+                AccentColourService.SetBrush(app, key.Variant, key.Key, original);
+            }
+        });
+        _activeBrushKeys = newBrushKeys;
+    }
+
     private void ApplyVariantColours(
         Application app,
         ThemeVariant variant,
@@ -177,17 +202,11 @@ internal sealed class SkinService : ISkinService
             return;
         }
 
-        foreach (var (key, hex) in overrides)
+        foreach (var (key, value) in overrides)
         {
-            if (AccentOwnedKeys.Contains(key))
+            if (!TryResolveColour(value, _currentAccent, out var color))
             {
-                _logger.LogWarning("Skin colour '{Key}' is accent-owned and ignored in this phase", key);
-                continue;
-            }
-
-            if (!Color.TryParse(hex, out var color))
-            {
-                _logger.LogWarning("Skin colour '{Key}' has an invalid value '{Hex}'; skipped", key, hex);
+                _logger.LogWarning("Skin colour '{Key}' has an invalid value '{Value}'; skipped", key, value);
                 continue;
             }
 
@@ -203,6 +222,44 @@ internal sealed class SkinService : ISkinService
             tracked.Add(id);
         }
     }
+
+    /// <summary>
+    ///     Resolves a skin colour value to a <see cref="Color" />: the literal "accent" (case-insensitive)
+    ///     yields the live <paramref name="accent" />; anything else is parsed as a hex colour.
+    /// </summary>
+    internal static bool TryResolveColour(string? value, Color accent, out Color color)
+    {
+        if (string.Equals(value, AccentLabel, StringComparison.OrdinalIgnoreCase))
+        {
+            color = accent;
+            return true;
+        }
+
+        return Color.TryParse(value, out color);
+    }
+
+    private Color? ParseAccent(SkinDefinition? definition)
+    {
+        if (string.IsNullOrWhiteSpace(definition?.Accent))
+        {
+            return null;
+        }
+
+        if (Color.TryParse(definition.Accent, out var accent))
+        {
+            return accent;
+        }
+
+        _logger.LogWarning("Skin accent '{Accent}' is not a valid colour; ignored", definition.Accent);
+        return null;
+    }
+
+    // The live accent seeds "accent"-labelled overrides at apply time. Read back from Semi's primary brush
+    // (what AccentColourService drives); a subsequent ReapplyOverlay corrects it to the exact accent colour.
+    private static Color ReadLiveAccent(Application app) =>
+        app.TryGetResource("SemiColorPrimary", ThemeVariant.Default, out var existing) && existing is SolidColorBrush brush
+            ? brush.Color
+            : AccentColourService.DefaultAccent;
 
     private void ApplyFont(Application app, string resourceKey, string? family, HashSet<string> tracked)
     {
