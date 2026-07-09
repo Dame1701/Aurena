@@ -85,6 +85,10 @@ public class App : Application
         Log.Logger = configuredLogger;
         StartupBootstrap.TryDeleteBootstrapLog();
 
+        // Seed the bundled example skins into the data folder before services (and the skin service) are
+        // built, so they appear in the Appearance picker on first launch.
+        StartupBootstrap.SeedBundledSkins();
+
         // Apply the saved light/dark variant from config BEFORE the splash is created, so it opens in
         // the correct theme. Otherwise the splash shows in the App.axaml default (Dark) and visibly
         // flips once ThemesEditorViewModel restores the persisted mode much later in startup.
