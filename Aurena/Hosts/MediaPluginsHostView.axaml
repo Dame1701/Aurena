@@ -16,6 +16,18 @@
     <UserControl.Resources>
         <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
     </UserControl.Resources>
+    <common:OrnamentFrame
+        FrameBackground="{DynamicResource AurenaTabsBackgroundBrush}"
+        BorderBrush="{DynamicResource DividerForegroundBrush}"
+        BorderGap="{DynamicResource AurenaOrnamentBorderGap}"
+        BorderThickness="1"
+        CornerAccentGeometry="{DynamicResource AurenaOrnamentCornerAccentGeometry}"
+        CornerGeometry="{DynamicResource AurenaOrnamentCornerGeometry}"
+        CornerRadius="5"
+        CornerSize="{DynamicResource AurenaOrnamentCornerSize}"
+        EdgeGeometry="{DynamicResource AurenaOrnamentEdgeGeometry}"
+        EdgeSize="{DynamicResource AurenaOrnamentEdgeSize}"
+        Padding="{DynamicResource AurenaOrnamentPadding}">
     <Grid MinWidth="200" RowDefinitions="Auto,*">
 
         <!--  Header bar (tabs + search). Kept permanently in layout so entering the track view does
@@ -152,4 +164,5 @@
             <ContentControl Content="{CompiledBinding PluginDetailsViewModel}" Padding="10" />
         </Border>
     </Grid>
+    </common:OrnamentFrame>
 </UserControl>

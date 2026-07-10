@@ -15,12 +15,36 @@
     <UserControl.Resources>
         <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
     </UserControl.Resources>
+    <controls:OrnamentFrame
+        x:Name="RootFrame"
+        FrameBackground="{DynamicResource AurenaEditorBackgroundBrush}"
+        BorderBrush="{DynamicResource DividerForegroundBrush}"
+        BorderGap="{DynamicResource AurenaOrnamentBorderGap}"
+        BorderThickness="1"
+        CornerAccentGeometry="{DynamicResource AurenaOrnamentCornerAccentGeometry}"
+        CornerGeometry="{DynamicResource AurenaOrnamentCornerGeometry}"
+        CornerRadius="5"
+        CornerSize="{DynamicResource AurenaOrnamentCornerSize}"
+        EdgeGeometry="{DynamicResource AurenaOrnamentEdgeGeometry}"
+        EdgeSize="{DynamicResource AurenaOrnamentEdgeSize}"
+        Padding="{DynamicResource AurenaOrnamentPadding}">
     <Grid ColumnDefinitions="Auto,*" x:Name="OrientationGrid">
         <Border
             Background="{DynamicResource AurenaEditorIconBarBackgroundBrush}"
             Grid.Column="0"
             Padding="9,9,9,9"
             x:Name="IconBarBorder">
+            <!--  While collapsing, the icon bar glides to the centre of the narrow strip via this margin
+                  (set in code-behind) rather than snapping there via a column re-span. The transition shares
+                  the 400ms CubicEaseOut of the column-width animation so the slide stays in sync.  -->
+            <Border.Transitions>
+                <Transitions>
+                    <ThicknessTransition
+                        Duration="0:0:0.4"
+                        Easing="CubicEaseOut"
+                        Property="Margin" />
+                </Transitions>
+            </Border.Transitions>
             <DockPanel>
                 <Button
                     Background="Transparent"
@@ -57,7 +81,7 @@
                                 Background="Transparent"
                                 Command="{CompiledBinding SelectCommand}"
                                 Height="{StaticResource StandardControlHeight}"
-                                HorizontalAlignment="Left"
+                                HorizontalAlignment="Center"
                                 IsChecked="{CompiledBinding IsSelected,
                                                             Mode=TwoWay}"
                                 Margin="0,0,0,10"
@@ -122,4 +146,5 @@
             </Grid>
         </Border>
     </Grid>
+    </controls:OrnamentFrame>
 </UserControl>

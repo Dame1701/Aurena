@@ -25,6 +25,9 @@ public interface ISkinService
     /// <summary>True when the active skin places the editor panel on the right instead of the left.</summary>
     bool EditorOnRight { get; }
 
+    /// <summary>The active skin's collapsed editor-rail width in px, or null when it specifies none.</summary>
+    double? CollapsedEditorWidth { get; }
+
     /// <summary>The active skin's suggested UI zoom multiplier (1.0 when it specifies none).</summary>
     double SkinUiScale { get; }
 

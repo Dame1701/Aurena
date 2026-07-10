@@ -47,6 +47,7 @@ public class MainWindowViewModel : ReactiveObject
             this.RaisePropertyChanged(nameof(TransportRow));
             this.RaisePropertyChanged(nameof(EditorsMargin));
             this.RaisePropertyChanged(nameof(EditorOnRight));
+            this.RaisePropertyChanged(nameof(CollapsedEditorWidth));
         };
     }
 
@@ -82,6 +83,10 @@ public class MainWindowViewModel : ReactiveObject
     // A skin can dock the editor panel to the right instead of the left; the view mirrors the shell columns
     // and the panel's own internal layout (icon bar to the outer edge) to match.
     public bool EditorOnRight => _skin.EditorOnRight;
+
+    // A skin can set the collapsed editor-rail width (its border padding narrows the usable strip); null lets
+    // the shell view fall back to its built-in default. The view applies the UI-zoom scale on top.
+    public double? CollapsedEditorWidth => _skin.CollapsedEditorWidth;
 
     // Kiosk (appliance) mode hides desktop-only chrome — the mini player is a desktop feature, so its
     // launcher button is suppressed there and replaced by the kiosk system-menu gear.
