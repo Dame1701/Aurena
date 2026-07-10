@@ -20,7 +20,7 @@
     }
   },
   "fonts": {
-    "default": "Space Grotesk",
+    "default": "Outfit",
     "mono": "Space Mono"
   },
   "surfaces": {
@@ -29,7 +29,17 @@
     "transport": { "image": "textures/aurora.png", "tile": true, "opacity": 0.3 },
     "card": { "opacity": 0.88 }
   },
+  "border": {
+    "corner": "M 14,0 L 5,0 A 5,5 0 0 0 0,5 L 0,14",
+    "cornerSize": 14,
+    "edge": "M -20,0 C -15,0 -14,7 -10,7 C -6,7 -4,1 0,1 C 4,1 6,7 10,7 C 14,7 15,0 20,0",
+    "edgeSize": 40,
+    "gap": 4,
+    "accent": "M 10,6 L 11.4,8.6 L 14,10 L 11.4,11.4 L 10,14 L 8.6,11.4 L 6,10 L 8.6,8.6 Z",
+    "padding": 6
+  },
   "layout": {
-    "editorSide": "left"
+    "editorSide": "left",
+    "collapsedEditorWidth": 76I hav
   }
 }
