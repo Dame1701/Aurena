@@ -428,18 +428,13 @@ internal sealed class SkinService : ISkinService, IDisposable
         return null;
     }
 
-    // A skin declares the variants it targets via "modes"; none listed (or an unrecognised list) = both, so a
-    // skin never accidentally locks the user out of every mode.
+    // The variants a skin targets are inferred from which colour blocks it defines: a skin that only colours
+    // "dark" is dark-only, only "light" is light-only, both is both. A skin that colours neither (e.g. a
+    // texture- or font-only skin) constrains nothing, so both modes stay available.
     private static (bool Light, bool Dark) ResolveSupportedModes(SkinDefinition? definition)
     {
-        var modes = definition?.Modes;
-        if (modes is null || modes.Length == 0)
-        {
-            return (true, true);
-        }
-
-        var light = modes.Any(m => string.Equals(m, "light", StringComparison.OrdinalIgnoreCase));
-        var dark = modes.Any(m => string.Equals(m, "dark", StringComparison.OrdinalIgnoreCase));
+        var light = definition?.Colours?.Light is not null;
+        var dark = definition?.Colours?.Dark is not null;
         return light || dark ? (light, dark) : (true, true);
     }
 

@@ -20,13 +20,6 @@ public sealed class SkinDefinition
     /// <summary>Skin-supplied accent colour in #RRGGBB. Parsed now; applied in a later phase.</summary>
     public string? Accent { get; set; }
 
-    /// <summary>
-    ///     The theme variants this skin is designed for — any of "light" / "dark". Null or empty means both.
-    ///     A skin listing only one disables the other mode button (and the System auto-switch) and forces that
-    ///     mode when the skin is applied.
-    /// </summary>
-    public string[]? Modes { get; set; }
-
     public SkinColours? Colours { get; set; }
 
     public SkinFonts? Fonts { get; set; }

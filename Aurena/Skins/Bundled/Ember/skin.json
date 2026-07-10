@@ -2,7 +2,6 @@
   "name": "Ember",
   "schemaVersion": 1,
   "accent": "#FF7A18",
-  "modes": ["light", "dark"],
   "colours": {
     "light": {
       "AurenaWindowBackgroundBrush": "#EFE3D0",
