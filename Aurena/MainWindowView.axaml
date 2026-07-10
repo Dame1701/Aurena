@@ -25,11 +25,16 @@
             the view overrides its own DataContext and so can't bind the window VM's TransportRow directly.
         -->
         <Panel Grid.Row="{CompiledBinding TransportRow}">
-            <common:PlayerTransportView
+            <!-- Spike: the transport frame's border is drawn by OrnamentFrame (one mirrored corner geometry),
+                 defaulting to the same rounded-rect as the .surface primitive. -->
+            <common:OrnamentFrame
                 Background="{DynamicResource AurenaTransportBackgroundBrush}"
-                Classes="surface"
-                DataContext="{CompiledBinding PlayerTransportViewModel}"
-                Padding="5" />
+                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderThickness="1"
+                CornerRadius="5"
+                Padding="5">
+                <common:PlayerTransportView DataContext="{CompiledBinding PlayerTransportViewModel}" />
+            </common:OrnamentFrame>
         </Panel>
         <Grid
             Grid.Row="1"
