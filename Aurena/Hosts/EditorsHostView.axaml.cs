@@ -11,7 +11,6 @@ using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 
@@ -19,11 +18,13 @@ namespace Aurena;
 
 public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
 {
-    // Above this width the panel is treated as expanded (icon bar hugs its edge); at or below it the panel is
-    // collapsed to just the icon bar, which is then centred. Gating on the live width (not just IsCollapsed)
-    // keeps the icon bar at its edge until the collapse animation has actually narrowed the panel, so it
-    // doesn't jump to the centre of the still-wide panel the instant collapse begins.
-    private static double CollapseCentringThreshold => 100.0 * UiScaleService.CurrentScale;
+    /// <summary>
+    ///     The width this host itself shrinks to when collapsed (the collapsed column less its inter-panel gap),
+    ///     supplied by the shell which owns the collapse animation and the skin-driven width. The icon bar uses
+    ///     it to centre in the final narrow strip while it glides in, rather than against the still-wide panel.
+    /// </summary>
+    public static readonly StyledProperty<double> CollapsedWidthProperty =
+        AvaloniaProperty.Register<EditorsHostView, double>(nameof(CollapsedWidth));
 
     /// <summary>
     ///     When true the panel mirrors itself so the icon bar hugs the right (outer) window edge and the
@@ -52,12 +53,22 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
         set => SetValue(EditorOnRightProperty, value);
     }
 
+    public double CollapsedWidth
+    {
+        get => GetValue(CollapsedWidthProperty);
+        set => SetValue(CollapsedWidthProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == EditorOnRightProperty)
         {
             ApplyOrientation(change.GetNewValue<bool>());
+        }
+        else if (change.Property == CollapsedWidthProperty)
+        {
+            UpdateIconBarLayout();
         }
     }
 
@@ -93,25 +104,33 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
         UpdateIconBarLayout();
     }
 
-    // When expanded the icon bar sits in its edge column; when the panel has collapsed to just the bar it spans
-    // both columns and centres, so it's symmetric in the narrow strip rather than hugging the outer edge.
+    // The icon bar stays in its edge (Auto) column throughout — no re-span or re-align, which is what used to
+    // make the buttons snap sideways and briefly disturb the panel width as the grid remeasured near the end of
+    // the collapse. Instead it glides to the centre of the collapsed strip via a margin (animated by the XAML
+    // transition), so it moves smoothly in step with the column-width animation. Expanded → zero margin, i.e.
+    // hugging the outer edge exactly as before.
     private void UpdateIconBarLayout()
     {
-        var centred = _collapsed && Bounds.Width > 0 && Bounds.Width <= CollapseCentringThreshold;
-        if (centred)
+        Grid.SetColumn(IconBarBorder, _onRight ? 1 : 0);
+
+        var offset = _collapsed ? CollapsedCentringOffset() : 0.0;
+        IconBarBorder.Margin = _onRight ? new Thickness(0, 0, offset, 0) : new Thickness(offset, 0, 0, 0);
+        ContentBorder.IsHitTestVisible = !_collapsed;
+    }
+
+    // The inset that centres the icon bar in the collapsed strip: half the slack between the strip's inner width
+    // (this host's collapsed width less the ornament frame's padding — the frame's border is an overlay and
+    // reserves no layout, so it doesn't count) and the icon bar's own width.
+    private double CollapsedCentringOffset()
+    {
+        var iconWidth = IconBarBorder.Bounds.Width;
+        if (iconWidth <= 0 || CollapsedWidth <= 0)
         {
-            Grid.SetColumn(IconBarBorder, 0);
-            Grid.SetColumnSpan(IconBarBorder, 2);
-            IconBarBorder.HorizontalAlignment = HorizontalAlignment.Center;
-            ContentBorder.IsHitTestVisible = false;
+            return 0.0;
         }
-        else
-        {
-            Grid.SetColumnSpan(IconBarBorder, 1);
-            Grid.SetColumn(IconBarBorder, _onRight ? 1 : 0);
-            IconBarBorder.HorizontalAlignment = HorizontalAlignment.Stretch;
-            ContentBorder.IsHitTestVisible = true;
-        }
+
+        var padding = RootFrame.Padding.Left + RootFrame.Padding.Right;
+        return Math.Max(0.0, (CollapsedWidth - padding - iconWidth) / 2.0);
     }
 
     private void RegisterEditorDataTemplates()
