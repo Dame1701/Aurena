@@ -113,6 +113,10 @@ internal sealed class SkinService : ISkinService, IDisposable
 
     public Color? SkinAccent { get; private set; }
 
+    public bool SkinSupportsLight { get; private set; } = true;
+
+    public bool SkinSupportsDark { get; private set; } = true;
+
     public SkinLoadError? LastError { get; private set; }
 
     public event EventHandler? SkinChanged;
@@ -300,6 +304,7 @@ internal sealed class SkinService : ISkinService, IDisposable
         _activeSkinFolder = skinFolder;
         _currentAccent = ReadLiveAccent(app);
         SkinAccent = ParseAccent(definition);
+        (SkinSupportsLight, SkinSupportsDark) = ResolveSupportedModes(definition);
         EnsureVariantWatch(app);
 
         ApplyColourLayer(app, definition);
@@ -421,6 +426,21 @@ internal sealed class SkinService : ISkinService, IDisposable
 
         _logger.LogWarning("Skin accent '{Accent}' is not a valid colour; ignored", definition.Accent);
         return null;
+    }
+
+    // A skin declares the variants it targets via "modes"; none listed (or an unrecognised list) = both, so a
+    // skin never accidentally locks the user out of every mode.
+    private static (bool Light, bool Dark) ResolveSupportedModes(SkinDefinition? definition)
+    {
+        var modes = definition?.Modes;
+        if (modes is null || modes.Length == 0)
+        {
+            return (true, true);
+        }
+
+        var light = modes.Any(m => string.Equals(m, "light", StringComparison.OrdinalIgnoreCase));
+        var dark = modes.Any(m => string.Equals(m, "dark", StringComparison.OrdinalIgnoreCase));
+        return light || dark ? (light, dark) : (true, true);
     }
 
     // The live accent seeds "accent"-labelled overrides at apply time. Read back from Semi's primary brush

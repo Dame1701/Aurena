@@ -2,6 +2,7 @@
   "name": "Nebula",
   "schemaVersion": 1,
   "accent": "#8B5CF6",
+  "modes": ["dark"],
   "colours": {
     "light": {
       "AurenaWindowBackgroundBrush": "#E8E9F2",

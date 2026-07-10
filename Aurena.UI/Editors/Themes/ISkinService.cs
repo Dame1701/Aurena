@@ -31,6 +31,12 @@ public interface ISkinService
     /// <summary>The active skin's accent colour, or null when it supplies none — the source for "Skin" accent mode.</summary>
     Color? SkinAccent { get; }
 
+    /// <summary>True when the active skin is designed for the light theme variant (always true when it lists no modes).</summary>
+    bool SkinSupportsLight { get; }
+
+    /// <summary>True when the active skin is designed for the dark theme variant (always true when it lists no modes).</summary>
+    bool SkinSupportsDark { get; }
+
     /// <summary>The last skin-load failure (malformed or missing manifest), or null when the active skin loaded cleanly.</summary>
     SkinLoadError? LastError { get; }
 
