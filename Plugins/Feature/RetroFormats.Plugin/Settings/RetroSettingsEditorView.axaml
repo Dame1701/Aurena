@@ -320,7 +320,7 @@
                     FontSize="{StaticResource CaptionFontSize}"
                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
-                    Text="Changes take effect on next SID file load"
+                    Text="Changes take effect on next file load"
                     VerticalAlignment="Center" />
                 <Button
                     Command="{CompiledBinding ApplyCommand}"

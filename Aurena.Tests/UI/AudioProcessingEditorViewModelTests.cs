@@ -299,6 +299,26 @@ public sealed class AudioProcessingEditorViewModelTests
     }
 
     [Fact]
+    public void ChoosingAMode_WhileBypassed_LiftsBypass()
+    {
+        // Arrange — bypassed, with Auto as the saved mode.
+        var vm = CreateViewModel(new EqualizerSettings
+        {
+            Bypassed = true,
+            Mode = EqualizerMode.Auto
+        });
+        Assert.True(vm.IsBypassed);
+
+        // Act — click Manual while bypassed; the mode buttons double as the way out of bypass.
+        vm.SetModeCommand.Execute(EqualizerMode.Manual);
+
+        // Assert — bypass lifts and Manual becomes the active mode.
+        Assert.False(vm.IsBypassed);
+        Assert.True(vm.IsManual);
+        Assert.False(vm.IsAuto);
+    }
+
+    [Fact]
     public void ChangingStrategy_PersistsIt()
     {
         // Arrange
