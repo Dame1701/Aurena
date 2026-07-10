@@ -27,6 +27,38 @@ public sealed class SkinDefinition
     public SkinSurfaces? Surfaces { get; set; }
 
     public SkinLayout? Layout { get; set; }
+
+    public SkinBorder? Border { get; set; }
+}
+
+/// <summary>
+///     A vector frame border for the shell's panels, drawn by <c>OrnamentFrame</c>. A skin authors just the
+///     top-left corner (in a <see cref="CornerSize" /> box) and, optionally, a centre motif for the straight
+///     edges; the control mirrors the corner to all four and flexes the edges around the motif. Every field is
+///     optional — a missing one keeps the control's plain rounded-rectangle default. Paths are SVG path data.
+/// </summary>
+public sealed class SkinBorder
+{
+    /// <summary>Top-left corner outline, from (CornerSize,0) on the top edge to (0,CornerSize) on the left.</summary>
+    public string? Corner { get; set; }
+
+    /// <summary>Side of the square box the corner path is authored in.</summary>
+    public double? CornerSize { get; set; }
+
+    /// <summary>Centre motif for each edge, authored along the top edge from (-EdgeSize/2,0) to (EdgeSize/2,0).</summary>
+    public string? Edge { get; set; }
+
+    /// <summary>Extent the edge motif occupies along an edge (the gap the straight run leaves for it).</summary>
+    public double? EdgeSize { get; set; }
+
+    /// <summary>Inset in px of a concentric inner border (a "double line"); 0/absent = a single line.</summary>
+    public double? Gap { get; set; }
+
+    /// <summary>A per-corner accent (e.g. a screw / rivet), authored in the corner box, drawn once per corner.</summary>
+    public string? Accent { get; set; }
+
+    /// <summary>Content inset inside the border, so the panel's content clears the ornament.</summary>
+    public double? Padding { get; set; }
 }
 
 /// <summary>

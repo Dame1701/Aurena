@@ -13,20 +13,6 @@
     <!--  ── Aurena.UI control styles ──────────────────────────────────────────  -->
     <StyleInclude Source="avares://Aurena.UI/Themes/Generic.axaml" />
 
-    <!--  ── App surface primitive ──────────────────────────────────────────────
-          The standard raised panel: background + hairline border + rounded corners.
-          One definition for the shell's structural frames (transport / editors /
-          plugins) so they can't drift apart — and so a skin can retint every panel
-          surface from one place. :is(TemplatedControl) so it matches UserControl
-          subclasses (a bare type selector matches only the exact StyleKey); raw
-          Borders elsewhere consume the same brushes directly.  -->
-    <Style Selector=":is(TemplatedControl).surface">
-        <Setter Property="Background" Value="{DynamicResource AurenaPanelBackgroundBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
-    </Style>
-
     <!--  ── Toggle Radio Buttons ────────────────────────────────────────────  -->
     <Style Selector="ToggleButton.left">
         <Setter Property="CornerRadius" Value="5,0,0,5" />
@@ -126,17 +112,25 @@
             <ControlTemplate>
                 <Grid Background="Transparent">
                     <Border
-                        Background="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
                         CornerRadius="1"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Stretch"
-                        Width="2" />
+                        Width="2"
+                        x:Name="Handle" />
                 </Grid>
             </ControlTemplate>
         </Setter>
     </Style>
-    <Style Selector="GridSplitter:pointerover /template/ Border">
+    <!--  Handle colour is driven by styles (not a template-local value) so the disabled state can override it
+          with a themed brush — otherwise a disabled splitter takes Semi's fixed grey (as the EQ slider did).  -->
+    <Style Selector="GridSplitter /template/ Border#Handle">
+        <Setter Property="Background" Value="{DynamicResource ThemeEditorBackgroundDecorationBrush}" />
+    </Style>
+    <Style Selector="GridSplitter:pointerover /template/ Border#Handle">
         <Setter Property="Background" Value="{DynamicResource AurenaInfoForegroundBrush}" />
+    </Style>
+    <Style Selector="GridSplitter:disabled /template/ Border#Handle">
+        <Setter Property="Background" Value="{DynamicResource DividerForegroundBrush}" />
     </Style>
 
     <!--  Horizontal variant — used where only a visual divider is needed (non-adjustable)  -->

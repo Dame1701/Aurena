@@ -77,6 +77,7 @@ internal sealed class SkinService : ISkinService, IDisposable
     private HashSet<(ThemeVariant Variant, string Key)> _activeBrushKeys = new();
     private HashSet<string> _activeFontKeys = new(StringComparer.Ordinal);
     private HashSet<string> _activeImageKeys = new(StringComparer.Ordinal);
+    private HashSet<string> _activeBorderKeys = new(StringComparer.Ordinal);
 
     // Family names loaded from the active skin's fonts/ folder, so ApplyFont knows to reference the skin
     // collection rather than a shipped family.
@@ -332,6 +333,7 @@ internal sealed class SkinService : ISkinService, IDisposable
         _activeFontKeys = newFontKeys;
 
         ApplySurfaceImages(app, definition, skinFolder);
+        ApplyBorder(app, definition);
 
         TransportAtTop = string.Equals(definition?.Layout?.TransportPosition, "top", StringComparison.OrdinalIgnoreCase);
         EditorOnRight = string.Equals(definition?.Layout?.EditorSide, "right", StringComparison.OrdinalIgnoreCase);
@@ -719,6 +721,57 @@ internal sealed class SkinService : ISkinService, IDisposable
             _logger.LogWarning(ex, "Failed to load skin surface image '{Path}'; skipped", path);
             return null;
         }
+    }
+
+    // A skin border sets app-root resources the shell's OrnamentFrame panels bind via DynamicResource: two
+    // sizes/one gap/one padding as plain values, and the corner / edge / accent outlines parsed from SVG path
+    // data into Geometry. Absent fields leave the resource unset, so the frame falls back to its plain default.
+    // Restored (like surface images) by removing the app-level entry on switch.
+    private void ApplyBorder(Application app, SkinDefinition? definition)
+    {
+        var newKeys = new HashSet<string>(StringComparer.Ordinal);
+        if (definition?.Border is { } border)
+        {
+            SetGeometryResource(app, "AurenaOrnamentCornerGeometry", border.Corner, newKeys);
+            SetGeometryResource(app, "AurenaOrnamentEdgeGeometry", border.Edge, newKeys);
+            SetGeometryResource(app, "AurenaOrnamentCornerAccentGeometry", border.Accent, newKeys);
+            SetValueResource(app, "AurenaOrnamentCornerSize", border.CornerSize, newKeys);
+            SetValueResource(app, "AurenaOrnamentEdgeSize", border.EdgeSize, newKeys);
+            SetValueResource(app, "AurenaOrnamentBorderGap", border.Gap, newKeys);
+            SetValueResource(app, "AurenaOrnamentPadding", border.Padding is { } pad ? new Thickness(pad) : null, newKeys);
+        }
+
+        RestoreUntouched(_activeBorderKeys, newKeys, key => app.Resources.Remove(key));
+        _activeBorderKeys = newKeys;
+    }
+
+    private void SetGeometryResource(Application app, string key, string? pathData, HashSet<string> tracked)
+    {
+        if (string.IsNullOrWhiteSpace(pathData))
+        {
+            return;
+        }
+
+        try
+        {
+            app.Resources[key] = Geometry.Parse(pathData);
+            tracked.Add(key);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Skin border path for '{Key}' is not valid geometry; skipped", key);
+        }
+    }
+
+    private static void SetValueResource(Application app, string key, object? value, HashSet<string> tracked)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        app.Resources[key] = value;
+        tracked.Add(key);
     }
 
     private static void RestoreUntouched<T>(HashSet<T> previous, HashSet<T> current, Action<T> restore)

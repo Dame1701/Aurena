@@ -22,7 +22,7 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 {
     // The collapsed editor column and its minimum width house the icon bar, whose buttons size to the scaled
     // control-height token, so both scale with the active UI zoom — otherwise the icon bar is clipped at 125%.
-    private static double CollapsedColumnWidth => 64.0 * UiScaleService.CurrentScale;
+    private static double CollapsedColumnWidth => 68.0 * UiScaleService.CurrentScale;
     private static double EditorColumnMinWidth => 55.0 * UiScaleService.CurrentScale;
 
     // The media column's minimum is a content width, not chrome tied to the control height, so it isn't scaled.
