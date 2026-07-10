@@ -22,7 +22,7 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 {
     // Fallback collapsed-rail width when the active skin sets none. Skins can widen it (their border padding
     // narrows the strip the icon bar sits in), so the live value comes from the view-model.
-    private const double DefaultCollapsedColumnWidth = 66.0;
+    private const double DefaultCollapsedColumnWidth = 64.0;
 
     // The collapsed editor column and its minimum width house the icon bar, whose buttons size to the scaled
     // control-height token, so both scale with the active UI zoom — otherwise the icon bar is clipped at 125%.
@@ -34,6 +34,10 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 
     // The media column's minimum is a content width, not chrome tied to the control height, so it isn't scaled.
     private const double MediaColumnMinWidth = 250.0;
+
+    // The gap each shell panel keeps toward the central splitter; it eats into the panel's own width, so the
+    // editor host's collapsed width is the column width less this.
+    private const double PanelSplitterGap = 10.0;
 
     public static readonly StyledProperty<double> EditorColumnWidthProperty =
         AvaloniaProperty.Register<MainWindowView, double>(nameof(EditorColumnWidth));
@@ -214,7 +218,8 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         Grid.SetColumn(EditorsPanelView, _editorColumnIndex);
         Grid.SetColumn(MediaPluginsPanelView, mediaColumnIndex);
 
-        EditorsPanelView.Margin = onRight ? new Thickness(10, 0, 0, 0) : new Thickness(0, 0, 10, 0);
+        EditorsPanelView.Margin =
+            onRight ? new Thickness(PanelSplitterGap, 0, 0, 0) : new Thickness(0, 0, PanelSplitterGap, 0);
         MediaPluginsPanelView.Margin = MediaPanelMargin(IsEditorCollapsed());
         EditorsPanelView.EditorOnRight = onRight;
 
@@ -250,6 +255,12 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         vm.WhenAnyValue(x => x.EditorOnRight)
             .Skip(1)
             .Subscribe(ArrangeEditorSide)
+            .DisposeWith(d);
+
+        // Hand the collapsed-rail width to the editor host so it can centre its icon bar in the final strip;
+        // re-supplied when a skin changes it (fires immediately with the current value too).
+        vm.WhenAnyValue(x => x.CollapsedEditorWidth)
+            .Subscribe(_ => EditorsPanelView.CollapsedWidth = CollapsedColumnWidth - PanelSplitterGap)
             .DisposeWith(d);
 
         var targetWidths = editorsVm.WhenAnyValue(x => x.IsCollapsed)
