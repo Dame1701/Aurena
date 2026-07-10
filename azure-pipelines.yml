@@ -1,6 +1,3 @@
-# Aurena CI pipeline
-# Connects to our local Nostalgic Player repo (patched) and builds using the local macbook agent
-
 trigger:
 - main
 
@@ -17,6 +14,7 @@ pool: 'Local Agents'
 variables:
   buildConfiguration: 'Release'
   solution: 'Aurena.sln'
+  sourcesPath: '$(Build.SourcesDirectory)/Aurena'
 
 stages:
 - stage: Build
@@ -34,11 +32,11 @@ stages:
 
     - script: dotnet restore $(solution)
       displayName: 'Restore packages'
-      workingDirectory: '$(Build.SourcesDirectory)/$(Build.Repository.Name)'
+      workingDirectory: '$(sourcesPath)'
 
     - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
       displayName: 'Build'
-      workingDirectory: '$(Build.SourcesDirectory)/$(Build.Repository.Name)'
+      workingDirectory: '$(sourcesPath)'
 
 - stage: Test
   dependsOn: Build
@@ -48,4 +46,4 @@ stages:
     steps:
     - script: dotnet test $(solution) --configuration $(buildConfiguration) --no-build
       displayName: 'Run tests'
-      workingDirectory: '$(Build.SourcesDirectory)/$(Build.Repository.Name)'
+      workingDirectory: '$(sourcesPath)'
