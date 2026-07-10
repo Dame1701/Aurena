@@ -137,7 +137,8 @@
                     </ToolTip.Tip>
                 </ToggleButton>
 
-                <!--  Bypass toggle, then the Manual/Auto radio pair (disabled while bypassed)  -->
+                <!--  Bypass toggle, then the Manual/Auto radio pair. The mode buttons stay enabled while
+                      bypassed so clicking one both selects it and lifts bypass (SetMode drops bypass).  -->
                 <StackPanel
                     Grid.Column="1"
                     Orientation="Horizontal"
@@ -164,7 +165,6 @@
                         Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsManual,
                                                     Mode=OneWay}"
-                        IsEnabled="{CompiledBinding CanEditEqualizer}"
                         Width="{StaticResource StandardControlHeight}">
                         <common:AppIcon
                             Kind="{icons:Phosphor FadersHorizontal}"
@@ -182,7 +182,6 @@
                         Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsAuto,
                                                     Mode=OneWay}"
-                        IsEnabled="{CompiledBinding CanEditEqualizer}"
                         Width="{StaticResource StandardControlHeight}">
                         <common:AppIcon
                             Kind="{icons:Phosphor MagicWand}"

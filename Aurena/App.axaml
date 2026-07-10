@@ -50,10 +50,12 @@
 
         <!--  Semi tints a disabled Slider's track with fixed grey brushes (SliderTrackDisabled*) that neither
               the palette nor a skin recolours, so a disabled position bar stands out against every themed
-              control. Reuse the enabled track brushes so a disabled slider follows the theme like an enabled
-              one. Placed after SemiTheme so these setters win.  -->
+              control. Paint the whole disabled track (both sides of the thumb) with the neutral rail brush so
+              it follows the theme and reads as uniformly disabled — the filled side must NOT keep the accent,
+              since for a value slider (e.g. an equaliser band) that side is position, not progress. Placed
+              after SemiTheme so these setters win.  -->
         <Style Selector="Slider:disabled /template/ RepeatButton#PART_DecreaseButton">
-            <Setter Property="Background" Value="{DynamicResource SliderTrackForeground}" />
+            <Setter Property="Background" Value="{DynamicResource SliderTrackBackground}" />
         </Style>
         <Style Selector="Slider:disabled /template/ RepeatButton#PART_IncreaseButton">
             <Setter Property="Background" Value="{DynamicResource SliderTrackBackground}" />

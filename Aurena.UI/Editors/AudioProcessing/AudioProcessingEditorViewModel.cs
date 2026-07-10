@@ -351,7 +351,10 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     // ToggleButton; re-assert the bound state so it snaps back (and stays a "one is always on" pair).
     private void SetMode(EqualizerMode mode)
     {
+        // Choosing a mode also lifts bypass — the Manual/Auto buttons double as the way out of bypass.
+        // Set the mode first (the engine stays flat while bypassed), then dropping bypass applies it.
         Mode = mode;
+        IsBypassed = false;
         this.RaisePropertyChanged(nameof(IsManual));
         this.RaisePropertyChanged(nameof(IsAuto));
     }
