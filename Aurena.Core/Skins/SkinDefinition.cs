@@ -63,8 +63,9 @@ public sealed class SkinBorder
 
 /// <summary>
 ///     Optional per-surface treatments layered over the theme colours. Each surface maps to one of the
-///     named background brushes; an <see cref="SkinSurface.Image" /> paints a (optionally tiled) texture,
-///     while <see cref="SkinSurface.Opacity" /> below 1 makes the fill translucent so a surface behind it
+///     named background brushes; a <see cref="SkinSurface.Colour" /> repaints the fill, an
+///     <see cref="SkinSurface.Image" /> paints a (optionally tiled) texture over it, while
+///     <see cref="SkinSurface.Opacity" /> below 1 makes the fill translucent so a surface behind it
 ///     (e.g. a tiled window backdrop) shows through.
 /// </summary>
 public sealed class SkinSurfaces
@@ -94,6 +95,14 @@ public sealed class SkinSurfaces
 public sealed class SkinSurface
 {
     /// <summary>
+    ///     Solid fill colour for this surface, per theme variant — a shorthand for setting the surface's
+    ///     background brush in <c>colours</c>. Null (or a null variant within it) keeps the theme's own fill.
+    ///     When an <see cref="Image" /> is also set for a variant, the image replaces the fill and this is
+    ///     ignored there.
+    /// </summary>
+    public SkinSurfaceColour? Colour { get; set; }
+
+    /// <summary>
     ///     Skin-relative path to a background image (PNG/JPG), shared by both theme variants unless
     ///     <see cref="ImageLight" /> / <see cref="ImageDark" /> override it. Null leaves the fill a solid colour.
     /// </summary>
@@ -110,6 +119,20 @@ public sealed class SkinSurface
 
     /// <summary>Fill opacity 0..1; below 1 reveals whatever is painted behind the surface.</summary>
     public double Opacity { get; set; } = 1.0;
+}
+
+/// <summary>
+///     A surface fill colour per theme variant, matching the shape of the top-level <c>colours</c> section.
+///     Each value is #RRGGBB(AA) or the literal "accent"; either variant may be omitted to leave that
+///     variant's theme fill untouched.
+/// </summary>
+public sealed class SkinSurfaceColour
+{
+    /// <summary>Light-variant fill colour; null leaves the light theme's own fill.</summary>
+    public string? Light { get; set; }
+
+    /// <summary>Dark-variant fill colour; null leaves the dark theme's own fill.</summary>
+    public string? Dark { get; set; }
 }
 
 public sealed class SkinColours

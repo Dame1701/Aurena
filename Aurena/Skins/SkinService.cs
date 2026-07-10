@@ -354,7 +354,7 @@ internal sealed class SkinService : ISkinService, IDisposable
             ApplyVariantColours(app, ThemeVariant.Dark, colours.Dark, newBrushKeys);
         }
 
-        ApplySurfaceOpacity(app, definition, newBrushKeys);
+        ApplySurfaceColours(app, definition, newBrushKeys);
 
         RestoreUntouched(_activeBrushKeys, newBrushKeys, key =>
         {
@@ -433,13 +433,24 @@ internal sealed class SkinService : ISkinService, IDisposable
         return null;
     }
 
-    // The variants a skin targets are inferred from which colour blocks it defines: a skin that only colours
-    // "dark" is dark-only, only "light" is light-only, both is both. A skin that colours neither (e.g. a
-    // texture- or font-only skin) constrains nothing, so both modes stay available.
+    // The variants a skin targets are inferred from which per-variant colours it defines — in the colours
+    // section or a surface fill. Naming only "dark" (in either) is dark-only, only "light" is light-only, both
+    // is both. A skin that names neither (e.g. a texture-, image- or font-only skin) constrains nothing, so
+    // both modes stay available.
     private static (bool Light, bool Dark) ResolveSupportedModes(SkinDefinition? definition)
     {
         var light = definition?.Colours?.Light is not null;
         var dark = definition?.Colours?.Dark is not null;
+
+        if (definition?.Surfaces is { } surfaces)
+        {
+            foreach (var (surface, _) in EnumerateSurfaces(surfaces))
+            {
+                light |= surface.Colour?.Light is not null;
+                dark |= surface.Colour?.Dark is not null;
+            }
+        }
+
         return light || dark ? (light, dark) : (true, true);
     }
 
@@ -578,10 +589,10 @@ internal sealed class SkinService : ISkinService, IDisposable
         }
     }
 
-    // Opacity < 1 on an image-less surface scales the fill brush's alpha per variant so whatever is painted
-    // behind it (a tiled window backdrop) shows through. Computed from the base colour (colour override or
-    // pristine) and set absolutely, so re-applying on an accent change never compounds.
-    private void ApplySurfaceOpacity(Application app, SkinDefinition? definition, HashSet<(ThemeVariant Variant, string Key)> tracked)
+    // Repaints each image-less surface's fill per variant: a surface Colour sets the base outright, then
+    // Opacity < 1 scales the resulting alpha so whatever is painted behind it (a tiled window backdrop) shows
+    // through. Set absolutely from the resolved base, so re-applying on an accent change never compounds.
+    private void ApplySurfaceColours(Application app, SkinDefinition? definition, HashSet<(ThemeVariant Variant, string Key)> tracked)
     {
         if (definition?.Surfaces is not { } surfaces)
         {
@@ -590,16 +601,18 @@ internal sealed class SkinService : ISkinService, IDisposable
 
         foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces))
         {
-            if (surface.Opacity >= 1.0)
-            {
-                continue;
-            }
-
             var opacity = Math.Clamp(surface.Opacity, 0.0, 1.0);
             foreach (var variant in SkinVariants)
             {
-                // A variant that paints an image here isn't faded — the image replaces the fill outright.
+                // A variant that paints an image here isn't touched — the image replaces the fill outright.
                 if (ResolveSurfaceImage(surface, variant) is not null)
+                {
+                    continue;
+                }
+
+                // Nothing to do for a variant with neither a fill colour nor a fade.
+                var hasColour = TryResolveSurfaceColour(surface, variant, out var surfaceColour);
+                if (!hasColour && opacity >= 1.0)
                 {
                     continue;
                 }
@@ -612,16 +625,21 @@ internal sealed class SkinService : ISkinService, IDisposable
                     _brushDefaults[id] = brush.Color;
                 }
 
-                var baseColor = ResolveSurfaceBaseColour(definition, variant, brushKey, id);
-                var faded = Color.FromArgb((byte)Math.Round(baseColor.A * opacity), baseColor.R, baseColor.G, baseColor.B);
+                // The fade starts from: this surface's own colour, else a colours-section override on the same
+                // key, else the pristine brush.
+                var baseColor = hasColour ? surfaceColour : ResolveColourOverrideBase(definition, variant, brushKey, id);
+                var faded = opacity >= 1.0
+                    ? baseColor
+                    : Color.FromArgb((byte)Math.Round(baseColor.A * opacity), baseColor.R, baseColor.G, baseColor.B);
                 AccentColourService.SetBrush(app, variant, brushKey, faded);
                 tracked.Add(id);
             }
         }
     }
 
-    // The colour opacity fades from: a colour override on the same key if the skin set one, else the pristine.
-    private Color ResolveSurfaceBaseColour(SkinDefinition definition, ThemeVariant variant, string brushKey, (ThemeVariant, string) id)
+    // The base a fade falls back to when the surface names no colour of its own: a colours-section override on
+    // the same key if the skin set one, else the pristine.
+    private Color ResolveColourOverrideBase(SkinDefinition definition, ThemeVariant variant, string brushKey, (ThemeVariant, string) id)
     {
         var overrides = variant == ThemeVariant.Light ? definition.Colours?.Light : definition.Colours?.Dark;
         if (overrides is not null
@@ -632,6 +650,29 @@ internal sealed class SkinService : ISkinService, IDisposable
         }
 
         return _brushDefaults.TryGetValue(id, out var pristine) ? pristine : default;
+    }
+
+    // A surface can carry a per-variant fill colour (colour.light / colour.dark), either of which may be
+    // omitted; the literal "accent" resolves to the live accent. An invalid value is warned and treated as unset.
+    private bool TryResolveSurfaceColour(SkinSurface surface, ThemeVariant variant, out Color color)
+    {
+        var value = variant == ThemeVariant.Light ? surface.Colour?.Light
+            : variant == ThemeVariant.Dark ? surface.Colour?.Dark
+            : null;
+
+        if (value is null)
+        {
+            color = default;
+            return false;
+        }
+
+        if (!TryResolveColour(value, _currentAccent, out color))
+        {
+            _logger.LogWarning("Skin surface colour '{Value}' is not a valid colour; ignored", value);
+            return false;
+        }
+
+        return true;
     }
 
     // A surface can carry a per-variant image (ImageLight/ImageDark), each falling back to the shared Image.

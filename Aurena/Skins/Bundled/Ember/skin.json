@@ -8,6 +8,9 @@
       "AurenaPanelBackgroundBrush": "#FBF4E8",
       "IconBarBackgroundBrush": "#E7D9C1",
       "AurenaEditorHeaderBackgroundBrush": "#E7D9C1",
+      "AurenaEditorIconBarBackgroundBrush": "#E7D9C1",
+      "AurenaTabsHeaderBackgroundBrush": "#E7D9C1",
+      "AurenaTabsFooterBackgroundBrush": "#E7D9C1",
       "ArtworkBackgroundBrush": "#F3E9D8",
       "DividerForegroundBrush": "#D8C4A2",
       "AurenaSectionBorderBrush": "#D8C4A2",
@@ -19,6 +22,9 @@
       "AurenaPanelBackgroundBrush": "#221812",
       "IconBarBackgroundBrush": "#2C2016",
       "AurenaEditorHeaderBackgroundBrush": "#2C2016",
+      "AurenaEditorIconBarBackgroundBrush": "#2C2016",
+      "AurenaTabsHeaderBackgroundBrush": "#2C2016",
+      "AurenaTabsFooterBackgroundBrush": "#2C2016",
       "ArtworkBackgroundBrush": "#120C07",
       "DividerForegroundBrush": "#3D2C1B",
       "AurenaSectionBorderBrush": "#2C2016",
@@ -30,6 +36,12 @@
   "fonts": {
     "default": "Inter",
     "mono": "IBM Plex Mono"
+  },
+  "surfaces": {
+    "editor": { "colour": { "light": "#F8F3EB", "dark": "#150F09" } },
+    "tabs":   { "colour": { "light": "#F8F3EB", "dark": "#150F09" } },
+    "transport": { "colour": { "light": "#F8F3EB", "dark": "#150F09" } },
+    "card":   { "colour": { "light": "#F8F3EB", "dark": "#150F09" } }
   },
   "layout": {
     "transportPosition": "top"
