@@ -17,17 +17,20 @@
                     Classes="left"
                     Content="System"
                     IsChecked="{CompiledBinding IsSystemMode,
-                                                Mode=TwoWay}" />
+                                                Mode=TwoWay}"
+                    IsEnabled="{CompiledBinding CanUseSystemMode}" />
                 <common:ToggleRadioButton
                     Classes="middle"
                     Content="Light"
                     IsChecked="{CompiledBinding IsLightMode,
-                                                Mode=TwoWay}" />
+                                                Mode=TwoWay}"
+                    IsEnabled="{CompiledBinding CanUseLightMode}" />
                 <common:ToggleRadioButton
                     Classes="right"
                     Content="Dark"
                     IsChecked="{CompiledBinding IsDarkMode,
-                                                Mode=TwoWay}" />
+                                                Mode=TwoWay}"
+                    IsEnabled="{CompiledBinding CanUseDarkMode}" />
             </StackPanel>
         </common:SettingRow>
 

@@ -2,6 +2,7 @@
   "name": "Clockwork",
   "schemaVersion": 1,
   "accent": "#E0A73C",
+  "modes": ["dark"],
   "colours": {
     "light": {
       "AurenaWindowBackgroundBrush": "#14100A",

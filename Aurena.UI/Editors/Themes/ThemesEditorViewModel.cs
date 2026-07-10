@@ -73,6 +73,7 @@ public class ThemesEditorViewModel : EditorViewModel
         _skinService.SkinChanged += OnSkinChanged;
         _skinService.AvailableSkinsChanged += (_, _) => this.RaisePropertyChanged(nameof(AvailableSkins));
         RefreshSkinError();
+        EnforceSupportedMode();
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.CircleHalfTilt;
@@ -130,6 +131,18 @@ public class ThemesEditorViewModel : EditorViewModel
             }
         }
     }
+
+    /// <summary>Whether the Light mode button is selectable — false when the active skin is dark-only.</summary>
+    public bool CanUseLightMode => _skinService.SkinSupportsLight;
+
+    /// <summary>Whether the Dark mode button is selectable — false when the active skin is light-only.</summary>
+    public bool CanUseDarkMode => _skinService.SkinSupportsDark;
+
+    /// <summary>
+    ///     Whether the System (auto-switch) button is selectable — only when the active skin supports both
+    ///     variants, since a single-mode skin has nothing to switch between.
+    /// </summary>
+    public bool CanUseSystemMode => _skinService.SkinSupportsLight && _skinService.SkinSupportsDark;
 
     // ── Accent mode ──────────────────────────────────────────────────────
 
@@ -284,6 +297,26 @@ public class ThemesEditorViewModel : EditorViewModel
     {
         RefreshSkinError();
         this.RaisePropertyChanged(nameof(CanUseSkinAccent));
+        this.RaisePropertyChanged(nameof(CanUseLightMode));
+        this.RaisePropertyChanged(nameof(CanUseDarkMode));
+        this.RaisePropertyChanged(nameof(CanUseSystemMode));
+        EnforceSupportedMode();
+    }
+
+    // A single-mode skin can't run in the variant it doesn't support, nor auto-switch via System, so force the
+    // one it does support. A skin that supports both leaves the current mode untouched.
+    private void EnforceSupportedMode()
+    {
+        if (_skinService.SkinSupportsLight && _skinService.SkinSupportsDark)
+        {
+            return;
+        }
+
+        var target = _skinService.SkinSupportsDark ? ThemeMode.Dark : ThemeMode.Light;
+        if (_selectedMode != target)
+        {
+            SelectedMode = target;
+        }
     }
 
     private void RefreshSkinError()
