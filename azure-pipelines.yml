@@ -1,19 +1,51 @@
-# Starter pipeline
-# Start with a minimal pipeline that you can customize to build and deploy your code.
-# Add steps that build, run tests, deploy, and more:
-# https://aka.ms/yaml
+# Aurena CI pipeline
+# Connects to our local Nostalgic Player repo (patched) and builds using the local macbook agent
 
 trigger:
 - main
 
-pool:
-  vmImage: ubuntu-latest
+resources:
+  repositories:
+    - repository: aurenaDependency
+      type: github
+      name: Dame1701/nostalgic-player-aurena
+      ref: main
+      endpoint: Dame1701
 
-steps:
-- script: echo Hello, world!
-  displayName: 'Run a one-line script'
+pool: 'Local Agents'
 
-- script: |
-    echo Add other tasks to build, test, and deploy your project.
-    echo See https://aka.ms/yaml
-  displayName: 'Run a multi-line script'
+variables:
+  buildConfiguration: 'Release'
+  solution: 'Aurena.sln'
+
+stages:
+- stage: Build
+  jobs:
+  - job: BuildJob
+    steps:
+    - checkout: self
+    - checkout: aurenaDependency
+
+    - task: UseDotNet@2
+      displayName: 'Install .NET SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '8.x'
+
+    - script: dotnet restore
+      displayName: 'Restore packages'
+      workingDirectory: '$(Build.SourcesDirectory)/nostalgic-player-aurena/Source'
+
+    - script: dotnet build --configuration $(buildConfiguration) --no-restore
+      displayName: 'Build'
+      workingDirectory: '$(Build.SourcesDirectory)/nostalgic-player-aurena/Source'
+
+- stage: Test
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - job: TestJob
+    steps:
+    - script: dotnet test --configuration $(buildConfiguration) --no-build
+      displayName: 'Run tests'
+      workingDirectory: '$(Build.SourcesDirectory)/nostalgic-player-aurena/Source'
