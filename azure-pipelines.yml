@@ -16,34 +16,24 @@ variables:
   solution: 'Aurena.sln'
   sourcesPath: '$(Build.SourcesDirectory)/Aurena'
 
-stages:
-- stage: Build
-  jobs:
-  - job: BuildJob
-    steps:
-    - checkout: self
-    - checkout: aurenaDependency
+steps:
+- checkout: self
+- checkout: aurenaDependency
 
-    - task: UseDotNet@2
-      displayName: 'Install .NET SDK'
-      inputs:
-        packageType: 'sdk'
-        version: '10.x'
+- task: UseDotNet@2
+  displayName: 'Install .NET SDK'
+  inputs:
+    packageType: 'sdk'
+    version: '10.x'
 
-    - script: dotnet restore $(solution)
-      displayName: 'Restore packages'
-      workingDirectory: '$(sourcesPath)'
+- script: dotnet restore $(solution)
+  displayName: 'Restore packages'
+  workingDirectory: '$(sourcesPath)'
 
-    - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
-      displayName: 'Build'
-      workingDirectory: '$(sourcesPath)'
+- script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
+  displayName: 'Build'
+  workingDirectory: '$(sourcesPath)'
 
-- stage: Test
-  dependsOn: Build
-  condition: succeeded()
-  jobs:
-  - job: TestJob
-    steps:
-    - script: dotnet test $(solution) --configuration $(buildConfiguration) --no-build
-      displayName: 'Run tests'
-      workingDirectory: '$(sourcesPath)'
+- script: dotnet test $(solution) --configuration $(buildConfiguration) --no-build
+  displayName: 'Run tests'
+  workingDirectory: '$(sourcesPath)'
