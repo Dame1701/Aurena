@@ -25,14 +25,21 @@
             the view overrides its own DataContext and so can't bind the window VM's TransportRow directly.
         -->
         <Panel Grid.Row="{CompiledBinding TransportRow}">
-            <!-- Spike: the transport frame's border is drawn by OrnamentFrame (one mirrored corner geometry),
-                 defaulting to the same rounded-rect as the .surface primitive. -->
+            <!-- The transport frame's border is drawn by OrnamentFrame; a skin's `border` block supplies the
+                 corner/edge/accent geometry + gap/padding via the AurenaOrnament* resources (absent = a plain
+                 rounded-rect border, matching the editor/tabs frames). -->
             <common:OrnamentFrame
-                Background="{DynamicResource AurenaTransportBackgroundBrush}"
+                FrameBackground="{DynamicResource AurenaTransportBackgroundBrush}"
                 BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderGap="{DynamicResource AurenaOrnamentBorderGap}"
                 BorderThickness="1"
+                CornerAccentGeometry="{DynamicResource AurenaOrnamentCornerAccentGeometry}"
+                CornerGeometry="{DynamicResource AurenaOrnamentCornerGeometry}"
                 CornerRadius="5"
-                Padding="5">
+                CornerSize="{DynamicResource AurenaOrnamentCornerSize}"
+                EdgeGeometry="{DynamicResource AurenaOrnamentEdgeGeometry}"
+                EdgeSize="{DynamicResource AurenaOrnamentEdgeSize}"
+                Padding="{DynamicResource AurenaOrnamentPadding}">
                 <common:PlayerTransportView DataContext="{CompiledBinding PlayerTransportViewModel}" />
             </common:OrnamentFrame>
         </Panel>
@@ -47,8 +54,6 @@
                 <ColumnDefinition MinWidth="250" Width="3*" />
             </Grid.ColumnDefinitions>
             <aurena:EditorsHostView
-                Background="{DynamicResource AurenaEditorBackgroundBrush}"
-                Classes="surface"
                 DataContext="{CompiledBinding EditorsHostViewModel}"
                 Grid.Column="0"
                 Margin="0,0,10,0"
@@ -60,8 +65,6 @@
                                             Converter={x:Static BoolConverters.Not}}"
                 Width="7" />
             <aurena:MediaPluginsHostView
-                Background="{DynamicResource AurenaTabsBackgroundBrush}"
-                Classes="surface"
                 DataContext="{CompiledBinding MediaPluginsHostViewModel}"
                 Grid.Column="2"
                 Margin="10,0,0,0"
