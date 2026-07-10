@@ -39,6 +39,7 @@
     "padding": 6
   },
   "layout": {
-    "editorSide": "right"
+    "editorSide": "right",
+    "collapsedEditorWidth": 84
   }
 }

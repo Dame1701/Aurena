@@ -140,4 +140,10 @@ public sealed class SkinLayout
 
     /// <summary>"left" or "right"; parsed now, applied in a later phase.</summary>
     public string? EditorSide { get; set; }
+
+    /// <summary>
+    ///     Width in px of the collapsed editor icon rail. A skin's border padding eats into the rail, so the
+    ///     width that clears the icons differs per skin; absent keeps the shell's built-in default.
+    /// </summary>
+    public double? CollapsedEditorWidth { get; set; }
 }
