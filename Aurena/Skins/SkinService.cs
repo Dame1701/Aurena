@@ -518,8 +518,10 @@ internal sealed class SkinService : ISkinService, IDisposable
     private static Uri DirectoryFileUri(string directory) =>
         new UriBuilder { Scheme = Uri.UriSchemeFile, Host = string.Empty, Path = directory }.Uri;
 
-    // Maps each declared surface to the palette brush it drives. Card is the SectionPanel fill; panel covers
-    // the three shell frames (editors, media plugins, transport); window is the outermost backdrop.
+    // Maps each declared surface to the palette brush(es) it drives. Window is the outermost backdrop; card is
+    // the SectionPanel fill; panel is the shorthand for every panel surface — the general panel brush plus all
+    // three shell frames — while editor/tabs/transport target one frame each. The frame-specific surfaces are
+    // yielded after panel so, when both are set, they win on the shared key (last write per key wins).
     private static IEnumerable<(SkinSurface Surface, string BrushKey)> EnumerateSurfaces(SkinSurfaces surfaces)
     {
         if (surfaces.Window is { } window)
@@ -530,6 +532,24 @@ internal sealed class SkinService : ISkinService, IDisposable
         if (surfaces.Panel is { } panel)
         {
             yield return (panel, "AurenaPanelBackgroundBrush");
+            yield return (panel, "AurenaEditorBackgroundBrush");
+            yield return (panel, "AurenaTabsBackgroundBrush");
+            yield return (panel, "AurenaTransportBackgroundBrush");
+        }
+
+        if (surfaces.Editor is { } editor)
+        {
+            yield return (editor, "AurenaEditorBackgroundBrush");
+        }
+
+        if (surfaces.Tabs is { } tabs)
+        {
+            yield return (tabs, "AurenaTabsBackgroundBrush");
+        }
+
+        if (surfaces.Transport is { } transport)
+        {
+            yield return (transport, "AurenaTransportBackgroundBrush");
         }
 
         if (surfaces.Card is { } card)

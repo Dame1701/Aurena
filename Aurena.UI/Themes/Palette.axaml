@@ -18,6 +18,12 @@
 
                     <SolidColorBrush Color="#F4F4F7" x:Key="ArtworkBackgroundBrush" />
                     <SolidColorBrush Color="#EDEDF0" x:Key="IconBarBackgroundBrush" />
+                    <!--  Editor title header defaults to the icon-bar colour (its previous fixed value); the
+                          main-tab header/footer default transparent. All three are overridable by a skin.  -->
+                    <SolidColorBrush Color="#EDEDF0" x:Key="AurenaEditorHeaderBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="AurenaEditorIconBarBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="AurenaTabsHeaderBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="AurenaTabsFooterBackgroundBrush" />
 
                     <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
                     <SolidColorBrush Color="#80303030" x:Key="AurenaArtworkGlyphBrush" />
@@ -31,6 +37,11 @@
 
                     <SolidColorBrush Color="#DCDCE1" x:Key="AurenaWindowBackgroundBrush" />
                     <SolidColorBrush Color="#FFFFFF" x:Key="AurenaPanelBackgroundBrush" />
+                    <!--  Per-frame shell backgrounds; default to the panel colour so the frames match unless a
+                          skin styles them individually (editor / main-tab / transport surfaces).  -->
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaEditorBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaTabsBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaTransportBackgroundBrush" />
                     <SolidColorBrush Color="#F4F4F7" x:Key="AurenaWindowDialogBackgroundBrush" />
                     <SolidColorBrush Color="#E3E3E8" x:Key="AurenaWindowDialogBorderBrush" />
 
@@ -124,6 +135,12 @@
 
                     <SolidColorBrush Color="#0d1011" x:Key="ArtworkBackgroundBrush" />
                     <SolidColorBrush Color="#161a1c" x:Key="IconBarBackgroundBrush" />
+                    <!--  Editor title header defaults to the icon-bar colour (its previous fixed value); the
+                          main-tab header/footer default transparent. All three are overridable by a skin.  -->
+                    <SolidColorBrush Color="#161a1c" x:Key="AurenaEditorHeaderBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="AurenaEditorIconBarBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="AurenaTabsHeaderBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="AurenaTabsFooterBackgroundBrush" />
 
                     <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
                     <SolidColorBrush Color="#80606060" x:Key="AurenaArtworkGlyphBrush" />
@@ -137,6 +154,11 @@
 
                     <SolidColorBrush Color="#0b0c0d" x:Key="AurenaWindowBackgroundBrush" />
                     <SolidColorBrush Color="#101315" x:Key="AurenaPanelBackgroundBrush" />
+                    <!--  Per-frame shell backgrounds; default to the panel colour so the frames match unless a
+                          skin styles them individually (editor / main-tab / transport surfaces).  -->
+                    <SolidColorBrush Color="#101315" x:Key="AurenaEditorBackgroundBrush" />
+                    <SolidColorBrush Color="#101315" x:Key="AurenaTabsBackgroundBrush" />
+                    <SolidColorBrush Color="#101315" x:Key="AurenaTransportBackgroundBrush" />
                     <SolidColorBrush Color="#191d1f" x:Key="AurenaWindowDialogBackgroundBrush" />
                     <SolidColorBrush Color="#2c3336" x:Key="AurenaWindowDialogBorderBrush" />
 

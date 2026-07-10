@@ -26,6 +26,7 @@
         -->
         <Panel Grid.Row="{CompiledBinding TransportRow}">
             <common:PlayerTransportView
+                Background="{DynamicResource AurenaTransportBackgroundBrush}"
                 Classes="surface"
                 DataContext="{CompiledBinding PlayerTransportViewModel}"
                 Padding="5" />
@@ -41,6 +42,7 @@
                 <ColumnDefinition MinWidth="250" Width="3*" />
             </Grid.ColumnDefinitions>
             <aurena:EditorsHostView
+                Background="{DynamicResource AurenaEditorBackgroundBrush}"
                 Classes="surface"
                 DataContext="{CompiledBinding EditorsHostViewModel}"
                 Grid.Column="0"
@@ -53,6 +55,7 @@
                                             Converter={x:Static BoolConverters.Not}}"
                 Width="7" />
             <aurena:MediaPluginsHostView
+                Background="{DynamicResource AurenaTabsBackgroundBrush}"
                 Classes="surface"
                 DataContext="{CompiledBinding MediaPluginsHostViewModel}"
                 Grid.Column="2"

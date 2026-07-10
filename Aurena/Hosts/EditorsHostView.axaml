@@ -17,6 +17,7 @@
     </UserControl.Resources>
     <Grid ColumnDefinitions="Auto,*" x:Name="OrientationGrid">
         <Border
+            Background="{DynamicResource AurenaEditorIconBarBackgroundBrush}"
             Grid.Column="0"
             Padding="9,9,9,9"
             x:Name="IconBarBorder">
@@ -96,7 +97,7 @@
             </Border.Transitions>
             <Grid RowDefinitions="auto,*">
                 <Border
-                    Background="{DynamicResource IconBarBackgroundBrush}"
+                    Background="{DynamicResource AurenaEditorHeaderBackgroundBrush}"
                     BorderBrush="{DynamicResource DividerForegroundBrush}"
                     BorderThickness="0,0,0,1"
                     CornerRadius="0,5,0,0"

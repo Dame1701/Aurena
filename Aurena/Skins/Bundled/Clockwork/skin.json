@@ -1,0 +1,50 @@
+{
+  "name": "Clockwork",
+  "schemaVersion": 1,
+  "accent": "#E0A73C",
+  "colours": {
+    "light": {
+      "AurenaWindowBackgroundBrush": "#14100A",
+      "AurenaPanelBackgroundBrush": "#1B1610",
+      "IconBarBackgroundBrush": "#241C12",
+      "AurenaEditorHeaderBackgroundBrush": "#2A2114",
+      "AurenaEditorIconBarBackgroundBrush": "#2A2114",
+      "AurenaTabsHeaderBackgroundBrush": "#2A2114",
+      "AurenaTabsFooterBackgroundBrush": "#2A2114",
+      "ArtworkBackgroundBrush": "#100C07",
+      "DividerForegroundBrush": "#4A3A22",
+      "AurenaSectionBorderBrush": "#4A3A22",
+      "AurenaMutedForegroundBrush": "#E2D2AC",
+      "AurenaSubtleForegroundBrush": "#A48C63",
+      "AurenaListBoxSelectedBrush": "accent"
+    },
+    "dark": {
+      "AurenaWindowBackgroundBrush": "#14100A",
+      "AurenaPanelBackgroundBrush": "#1B1610",
+      "IconBarBackgroundBrush": "#241C12",
+      "AurenaEditorHeaderBackgroundBrush": "#CC2A2114",
+      "AurenaEditorIconBarBackgroundBrush": "#CC2A2114",
+      "AurenaTabsHeaderBackgroundBrush": "#CC2A2114",
+      "AurenaTabsFooterBackgroundBrush": "#CC2A2114",
+      "ArtworkBackgroundBrush": "#100C07",
+      "DividerForegroundBrush": "#4A3A22",
+      "AurenaSectionBorderBrush": "#4A3A22",
+      "AurenaMutedForegroundBrush": "#E2D2AC",
+      "AurenaSubtleForegroundBrush": "#A48C63",
+      "AurenaListBoxSelectedBrush": "accent"
+    }
+  },
+  "fonts": {
+    "default": "Chakra Petch",
+    "mono": "Share Tech Mono"
+  },
+  "surfaces": {
+    "editor": { "image": "textures/clockwork.png", "tile": true, "opacity": 0.1 },
+    "tabs": { "image": "textures/clockwork.png", "tile": true, "opacity": 0.1 },
+    "transport": { "image": "textures/clockwork.png", "tile": true, "opacity": 0.1 },
+    "card": { "opacity": 0.88 }
+  },
+  "layout": {
+    "editorSide": "right"
+  }
+}
