@@ -127,6 +127,21 @@
         <None Update="appsettings.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
+        <None Update="Skins\Bundled\Aurora\fonts\SpaceGrotesk-VariableFont_wght.ttf">
+          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Skins\Bundled\Aurora\fonts\SpaceMono-Regular.ttf">
+          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Skins\Bundled\Aurora\fonts\OFL.txt">
+          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Skins\Bundled\Aurora\textures\nebula.png">
+          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Skins\Bundled\Aurora\skin.json">
+          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
     </ItemGroup>
 
     <ItemGroup>
@@ -138,6 +153,7 @@
 
     <ItemGroup>
         <Folder Include="Migrations\"/>
+        <Folder Include="Skins\Bundled\Aurora\textures\" />
     </ItemGroup>
 
     <!-- dotnet publish overlays files and never clears PublishDir, so a removed or renamed assembly

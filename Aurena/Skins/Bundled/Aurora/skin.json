@@ -1,0 +1,35 @@
+{
+  "name": "Aurora",
+  "schemaVersion": 1,
+  "accent": "#8B5CF6",
+  "colours": {
+    "dark": {
+      "AurenaWindowBackgroundBrush": "#0A0B14",
+      "AurenaPanelBackgroundBrush": "#12141F",
+      "IconBarBackgroundBrush": "#171A28",
+      "AurenaEditorHeaderBackgroundBrush": "#AA0B1F2A",
+      "AurenaEditorIconBarBackgroundBrush": "#AA0B1F2A",
+      "AurenaTabsHeaderBackgroundBrush": "#AA0B1F2A",
+      "AurenaTabsFooterBackgroundBrush": "#AA0B1F2A",
+      "ArtworkBackgroundBrush": "#0D0F18",
+      "DividerForegroundBrush": "#262A3D",
+      "AurenaSectionBorderBrush": "#262A3D",
+      "AurenaMutedForegroundBrush": "#9CA3C4",
+      "AurenaSubtleForegroundBrush": "#6B7196",
+      "AurenaListBoxSelectedBrush": "accent"
+    }
+  },
+  "fonts": {
+    "default": "Space Grotesk",
+    "mono": "Space Mono"
+  },
+  "surfaces": {
+    "editor": { "image": "textures/aurora.png", "tile": true, "opacity": 0.3 },
+    "tabs": { "image": "textures/aurora.png", "tile": true, "opacity": 0.3 },
+    "transport": { "image": "textures/aurora.png", "tile": true, "opacity": 0.3 },
+    "card": { "opacity": 0.88 }
+  },
+  "layout": {
+    "editorSide": "left"
+  }
+}
