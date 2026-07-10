@@ -40,8 +40,20 @@ public sealed class SkinSurfaces
     /// <summary>The outermost window backdrop (AurenaWindowBackgroundBrush).</summary>
     public SkinSurface? Window { get; set; }
 
-    /// <summary>The main shell frames — editors, media plugins and transport (AurenaPanelBackgroundBrush).</summary>
+    /// <summary>
+    ///     Shorthand for every panel surface at once — the general panel brush plus all three shell frames.
+    ///     <see cref="Editor" /> / <see cref="Tabs" /> / <see cref="Transport" /> override an individual frame.
+    /// </summary>
     public SkinSurface? Panel { get; set; }
+
+    /// <summary>The editor panel frame (AurenaEditorBackgroundBrush).</summary>
+    public SkinSurface? Editor { get; set; }
+
+    /// <summary>The main media-tab frame (AurenaTabsBackgroundBrush).</summary>
+    public SkinSurface? Tabs { get; set; }
+
+    /// <summary>The player transport frame (AurenaTransportBackgroundBrush).</summary>
+    public SkinSurface? Transport { get; set; }
 
     /// <summary>The section-panel cards (IconBarBackgroundBrush).</summary>
     public SkinSurface? Card { get; set; }
