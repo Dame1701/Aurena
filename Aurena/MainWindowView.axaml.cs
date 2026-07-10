@@ -20,9 +20,16 @@ namespace Aurena;
 
 public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 {
+    // Fallback collapsed-rail width when the active skin sets none. Skins can widen it (their border padding
+    // narrows the strip the icon bar sits in), so the live value comes from the view-model.
+    private const double DefaultCollapsedColumnWidth = 66.0;
+
     // The collapsed editor column and its minimum width house the icon bar, whose buttons size to the scaled
     // control-height token, so both scale with the active UI zoom — otherwise the icon bar is clipped at 125%.
-    private static double CollapsedColumnWidth => 76.0 * UiScaleService.CurrentScale;
+    private double CollapsedColumnWidth =>
+        ((DataContext as MainWindowViewModel)?.CollapsedEditorWidth ?? DefaultCollapsedColumnWidth)
+        * UiScaleService.CurrentScale;
+
     private static double EditorColumnMinWidth => 55.0 * UiScaleService.CurrentScale;
 
     // The media column's minimum is a content width, not chrome tied to the control height, so it isn't scaled.
