@@ -32,13 +32,13 @@ stages:
         packageType: 'sdk'
         version: '10.x'
 
-    - script: dotnet restore
+    - script: dotnet restore $(solution)
       displayName: 'Restore packages'
-      workingDirectory: '$(Build.SourcesDirectory)/nostalgic-player-aurena/Source'
+      workingDirectory: '$(Build.SourcesDirectory)/$(Build.Repository.Name)'
 
-    - script: dotnet build --configuration $(buildConfiguration) --no-restore
+    - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
       displayName: 'Build'
-      workingDirectory: '$(Build.SourcesDirectory)/nostalgic-player-aurena/Source'
+      workingDirectory: '$(Build.SourcesDirectory)/$(Build.Repository.Name)'
 
 - stage: Test
   dependsOn: Build
@@ -46,6 +46,6 @@ stages:
   jobs:
   - job: TestJob
     steps:
-    - script: dotnet test --configuration $(buildConfiguration) --no-build
+    - script: dotnet test $(solution) --configuration $(buildConfiguration) --no-build
       displayName: 'Run tests'
-      workingDirectory: '$(Build.SourcesDirectory)/nostalgic-player-aurena/Source'
+      workingDirectory: '$(Build.SourcesDirectory)/$(Build.Repository.Name)'
