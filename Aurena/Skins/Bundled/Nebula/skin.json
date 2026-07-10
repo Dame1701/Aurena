@@ -2,19 +2,7 @@
   "name": "Nebula",
   "schemaVersion": 1,
   "accent": "#8B5CF6",
-  "modes": ["dark"],
   "colours": {
-    "light": {
-      "AurenaWindowBackgroundBrush": "#E8E9F2",
-      "AurenaPanelBackgroundBrush": "#F4F4FA",
-      "IconBarBackgroundBrush": "#DEE0EE",
-      "AurenaEditorHeaderBackgroundBrush": "#DEE0EE",
-      "ArtworkBackgroundBrush": "#ECEDF6",
-      "DividerForegroundBrush": "#CDCFE0",
-      "AurenaSectionBorderBrush": "#CDCFE0",
-      "AurenaMutedForegroundBrush": "#565B75",
-      "AurenaSubtleForegroundBrush": "#7B8099"
-    },
     "dark": {
       "AurenaWindowBackgroundBrush": "#0A0B14",
       "AurenaPanelBackgroundBrush": "#12141F",
