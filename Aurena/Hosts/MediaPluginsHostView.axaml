@@ -63,7 +63,6 @@
                     HorizontalAlignment="Stretch"
                     IsVisible="{CompiledBinding ShowSearch}">
                     <TextBox
-                        Background="{DynamicResource AurenaWindowDialogBackgroundBrush}"
                         BorderBrush="{DynamicResource DividerForegroundBrush}"
                         BorderThickness="1"
                         CornerRadius="9"
