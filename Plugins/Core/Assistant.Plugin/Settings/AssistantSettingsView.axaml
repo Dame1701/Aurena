@@ -67,7 +67,7 @@
                 <TextBlock
                     Classes.error="{CompiledBinding ConnectionStatusIsError}"
                     FontSize="{StaticResource CaptionFontSize}"
-                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                    Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding ConnectionStatus}"
                     VerticalAlignment="Center" />

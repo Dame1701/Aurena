@@ -26,10 +26,10 @@
         </Setter>
     </Style>
     <Style Selector="common|Badge[Variant=Subtle] /template/ Border#PART_Border">
-        <Setter Property="BorderBrush" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TertiaryTextBrush}" />
     </Style>
     <Style Selector="common|Badge[Variant=Subtle] /template/ TextBlock#PART_Label">
-        <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
     </Style>
     <Style Selector="common|Badge[Variant=Accent] /template/ Border#PART_Border">
         <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />

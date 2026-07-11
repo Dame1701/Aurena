@@ -4,18 +4,17 @@
   "accent": "#E0A73C",
   "colours": {
     "dark": {
-      "AurenaWindowBackgroundBrush": "#14100A",
-      "AurenaPanelBackgroundBrush": "#1B1610",
-      "IconBarBackgroundBrush": "#241C12",
-      "AurenaEditorHeaderBackgroundBrush": "#CC2A2114",
-      "AurenaEditorIconBarBackgroundBrush": "#CC2A2114",
-      "AurenaTabsHeaderBackgroundBrush": "#CC2A2114",
-      "AurenaTabsFooterBackgroundBrush": "#CC2A2114",
+      "MainWindowBackgroundBrush": "#14100A",
+      "PanelBackgroundBrush": "#1B1610",
+      "SectionPanelBackgroundBrush": "#241C12",
+      "MainWindowEditorsHeaderBackgroundBrush": "#CC2A2114",
+      "MainWindowEditorsIconBarBackgroundBrush": "#CC2A2114",
+      "MainWindowTabsHeaderBackgroundBrush": "#CC2A2114",
+      "MainWindowTabsFooterBackgroundBrush": "#CC2A2114",
       "ArtworkBackgroundBrush": "#100C07",
       "DividerForegroundBrush": "#4A3A22",
-      "AurenaSectionBorderBrush": "#4A3A22",
-      "AurenaMutedForegroundBrush": "#E2D2AC",
-      "AurenaSubtleForegroundBrush": "#A48C63",
+      "SecondaryTextBrush": "#E2D2AC",
+      "TertiaryTextBrush": "#A48C63",
       "AurenaListBoxSelectedBrush": "accent"
     }
   },

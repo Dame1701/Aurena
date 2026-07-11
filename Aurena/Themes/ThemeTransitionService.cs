@@ -134,7 +134,7 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
         private readonly OverlayLayer _layer;
         private readonly RenderTargetBitmap _bitmap;
 
-        private Snapshot(OverlayLayer layer, Image image, RenderTargetBitmap bitmap, Control content)
+        private Snapshot(OverlayLayer layer, Control image, RenderTargetBitmap bitmap, Control content)
         {
             _layer = layer;
             Image = image;
@@ -145,7 +145,7 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
         // The live content the snapshot was taken of — faded up from zero as the snapshot fades out.
         public Control Content { get; }
 
-        public Image Image { get; }
+        public Control Image { get; }
 
         public static Snapshot? TryCapture(Window window, Control content)
         {
@@ -159,8 +159,13 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
             {
                 // Render the whole window — its Background (a skin's tiled texture lives there, behind the
                 // content) plus the content, at their true positions — in one pass. Compositing the content
-                // alone leaves the backdrop out, so it snaps while only the content cross-fades. Rendered at
-                // the display scale so the snapshot is crisp on HiDPI, then presented at DIP size.
+                // alone leaves the backdrop out, so it snaps while only the content cross-fades.
+                //
+                // Capture at the physical pixel resolution (DIP × scale) so the frozen frame is crisp on HiDPI.
+                // Presenting the bitmap through an Image is unreliable in the overlay layer — it sizes the Image
+                // from the bitmap's *pixel* count, so a HiDPI buffer shows at scale× size. Instead paint the
+                // bitmap as the Background of a plain Border sized in DIP (the client size): the Border sizes
+                // normally and the ImageBrush samples the full-resolution bitmap into it — correct size and crisp.
                 var scaling = window.RenderScaling;
                 var pixelSize = new PixelSize(
                     Math.Max(1, (int)Math.Ceiling(size.Width * scaling)),
@@ -168,13 +173,12 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
                 var bitmap = new RenderTargetBitmap(pixelSize, new Vector(96 * scaling, 96 * scaling));
                 bitmap.Render(window);
 
-                var image = new Image
+                var image = new Border
                 {
-                    Source = bitmap,
                     Width = size.Width,
                     Height = size.Height,
-                    Stretch = Stretch.Fill,
-                    IsHitTestVisible = false
+                    IsHitTestVisible = false,
+                    Background = new ImageBrush { Source = bitmap, Stretch = Stretch.Fill }
                 };
 
                 // The overlay layer's origin isn't the window's client origin (chrome insets it), so pin the

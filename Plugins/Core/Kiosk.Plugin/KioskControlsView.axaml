@@ -88,7 +88,7 @@
 
         <!--  The system flyout.  -->
         <Border
-            Background="{DynamicResource AurenaPanelBackgroundBrush}"
+            Background="{DynamicResource PanelBackgroundBrush}"
             BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
             BorderThickness="1"
             Classes="flyout"
@@ -308,7 +308,7 @@
         -->
         <Border Background="{DynamicResource AurenaScrimBrush}" IsVisible="{CompiledBinding IsWifiOpen}">
             <Border
-                Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
@@ -383,7 +383,7 @@
                                     <ItemsControl.Styles>
                                         <Style Selector="TextBlock.ssid">
                                             <Setter Property="Foreground"
-                                                    Value="{DynamicResource AurenaMutedForegroundBrush}" />
+                                                    Value="{DynamicResource SecondaryTextBrush}" />
                                         </Style>
                                         <Style Selector="TextBlock.ssid.connected">
                                             <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
@@ -524,7 +524,7 @@
         -->
         <Border Background="{DynamicResource AurenaScrimBrush}" IsVisible="{CompiledBinding IsConfirmingRestart}">
             <Border
-                Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="8"

@@ -42,7 +42,7 @@
                         TextAlignment="Center" />
                     <TextBlock
                         FontSize="13"
-                        Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Margin="0,-5,0,0"
                         Text="Own your music. Play it anywhere."
                         TextAlignment="Center" />
@@ -55,7 +55,7 @@
                     VerticalAlignment="Bottom" />
                 <TextBlock
                     FontSize="10"
-                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                    Foreground="{DynamicResource TertiaryTextBrush}"
                     HorizontalAlignment="Right"
                     Margin="0,0,12,10"
                     Text="{CompiledBinding Version}"

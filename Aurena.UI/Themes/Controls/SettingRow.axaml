@@ -24,7 +24,7 @@
                             Text="{TemplateBinding Title}" />
                         <TextBlock
                             FontSize="{DynamicResource DescriptionFontSize}"
-                            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                            Foreground="{DynamicResource TertiaryTextBrush}"
                             IsVisible="{TemplateBinding Description,
                                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                             Margin="0,2,0,0"

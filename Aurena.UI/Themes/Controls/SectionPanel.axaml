@@ -27,7 +27,7 @@
                     <Panel Grid.Row="0" Margin="0,0,0,5">
                         <!--  Background-only border — fades in/out independently of content  -->
                         <Border
-                            Background="{DynamicResource IconBarBackgroundBrush}"
+                            Background="{DynamicResource SectionPanelBackgroundBrush}"
                             BorderBrush="{DynamicResource DividerForegroundBrush}"
                             BorderThickness="1"
                             CornerRadius="5"
@@ -99,7 +99,7 @@
                           the inner ContentPresenter instead.  -->
                     <common:AnimatedHeightContentControl Grid.Row="1" IsOpen="{TemplateBinding IsExpanded}">
                         <Border
-                            Background="{DynamicResource IconBarBackgroundBrush}"
+                            Background="{DynamicResource SectionPanelBackgroundBrush}"
                             BorderBrush="{DynamicResource DividerForegroundBrush}"
                             BorderThickness="1"
                             CornerRadius="5"

@@ -18,7 +18,7 @@
                 <Panel>
                     <Border
                         x:Name="PART_Backing"
-                        Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                        Background="{DynamicResource PanelBackgroundBrush}"
                         CornerRadius="4" />
                     <Border
                         x:Name="PART_Glow"

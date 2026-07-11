@@ -39,7 +39,7 @@
                                         VerticalAlignment="Center" />
                                     <TextBlock
                                         FontSize="{StaticResource BodyFontSize}"
-                                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                                        Foreground="{DynamicResource TertiaryTextBrush}"
                                         Text="{CompiledBinding RootPath}"
                                         TextTrimming="CharacterEllipsis" />
                                 </StackPanel>

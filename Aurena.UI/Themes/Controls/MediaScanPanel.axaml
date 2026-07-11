@@ -14,7 +14,7 @@
     <Style Selector="common|MediaScanPanel TextBlock.column-header">
         <Setter Property="FontSize" Value="{DynamicResource MicroFontSize}" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
     </Style>
     <Style Selector="common|MediaScanPanel">
         <Setter Property="Template">

@@ -46,7 +46,7 @@
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     FontSize="{StaticResource CaptionFontSize}"
-                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                    Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="Changes take effect immediately and persist across restarts"
                     VerticalAlignment="Center" />

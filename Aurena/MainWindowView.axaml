@@ -1,5 +1,5 @@
 <Window
-    Background="{DynamicResource AurenaWindowBackgroundBrush}"
+    Background="{DynamicResource MainWindowBackgroundBrush}"
     Icon="/Assets/aurena.ico"
     Title="Aurena"
     TransparencyLevelHint="Transparent"
@@ -29,7 +29,7 @@
                  corner/edge/accent geometry + gap/padding via the AurenaOrnament* resources (absent = a plain
                  rounded-rect border, matching the editor/tabs frames). -->
             <common:OrnamentFrame
-                FrameBackground="{DynamicResource AurenaTransportBackgroundBrush}"
+                FrameBackground="{DynamicResource MainWindowTransportBackgroundBrush}"
                 BorderBrush="{DynamicResource DividerForegroundBrush}"
                 BorderGap="{DynamicResource AurenaOrnamentBorderGap}"
                 BorderThickness="1"

@@ -55,7 +55,7 @@
         </Style>
         <!--  No media loaded: show the "00:00 / 00:00" placeholder in the subtle/disabled colour.  -->
         <Style Selector="TextBlock.duration:disabled">
-            <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
         </Style>
         <!--
             While the engine runs a slow seek (e.g. SID re-running emulation up to the target) the

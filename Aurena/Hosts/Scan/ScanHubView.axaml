@@ -47,7 +47,7 @@
                                 VerticalAlignment="Center" />
                             <TextBlock Text="{CompiledBinding Name}" VerticalAlignment="Center" />
                             <Border
-                                Background="{DynamicResource IconBarBackgroundBrush}"
+                                Background="{DynamicResource SectionPanelBackgroundBrush}"
                                 CornerRadius="8"
                                 IsVisible="{CompiledBinding HasResults}"
                                 Padding="6,1"

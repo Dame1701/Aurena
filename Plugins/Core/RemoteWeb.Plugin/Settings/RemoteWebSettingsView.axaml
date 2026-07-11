@@ -147,7 +147,7 @@
                 <TextBlock
                     Classes.error="{CompiledBinding RemoteWebStatusIsError}"
                     FontSize="{StaticResource CaptionFontSize}"
-                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                    Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding RemoteWebStatus}"
                     VerticalAlignment="Center" />

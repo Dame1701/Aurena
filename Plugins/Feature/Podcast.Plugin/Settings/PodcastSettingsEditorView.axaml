@@ -38,7 +38,7 @@
 
                     <TextBlock
                         FontSize="{StaticResource CaptionFontSize}"
-                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                        Foreground="{DynamicResource TertiaryTextBrush}"
                         Text="Search works out of the box via Apple iTunes. For the open Podcast Index, add a free API key and secret from api.podcastindex.org."
                         TextWrapping="Wrap" />
 
@@ -122,7 +122,7 @@
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock
                     FontSize="{StaticResource CaptionFontSize}"
-                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                    Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="Changes apply on the next feed refresh or download"
                     VerticalAlignment="Center" />

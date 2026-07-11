@@ -76,11 +76,11 @@
           .muted   = secondary text (a touch dimmer than the foreground).
           .subtle  = sub-labels / descriptions (dimmest tier). `setting-description` is an alias.  -->
     <Style Selector="TextBlock.muted">
-        <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
     </Style>
 
     <Style Selector="TextBlock.subtle, TextBlock.setting-description">
-        <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
     </Style>
 
     <!--  ── Error text ──────────────────────────────────────────────────────────  -->
@@ -102,7 +102,7 @@
     <!--  ── Universal window defaults ───────────────────────────────────────────  -->
     <Style Selector="Window">
         <Setter Property="Padding" Value="10" />
-        <Setter Property="Background" Value="{DynamicResource AurenaWindowBackgroundBrush}" />
+        <Setter Property="Background" Value="{DynamicResource MainWindowBackgroundBrush}" />
         <Setter Property="CornerRadius" Value="12" />
     </Style>
 
@@ -139,7 +139,7 @@
             <ControlTemplate>
                 <Grid Background="Transparent">
                     <Border
-                        Background="{DynamicResource AurenaSectionBorderBrush}"
+                        Background="{DynamicResource DividerForegroundBrush}"
                         CornerRadius="5"
                         Height="3"
                         HorizontalAlignment="Stretch"
@@ -201,7 +201,7 @@
           reserves a StandardControlHeight (35) row + 9px top/bottom padding so a text-only footer
           (e.g. Retro) is as tall as the button-bearing ones and the divider lines up across tabs.  -->
     <Style Selector="Border.footer-bar">
-        <Setter Property="Background" Value="{DynamicResource AurenaTabsFooterBackgroundBrush}" />
+        <Setter Property="Background" Value="{DynamicResource MainWindowTabsFooterBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
         <Setter Property="BorderThickness" Value="0,1,0,0" />
         <Setter Property="Margin" Value="0,2,0,0" />

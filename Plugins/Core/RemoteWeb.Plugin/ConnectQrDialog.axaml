@@ -34,7 +34,7 @@
 
         <SelectableTextBlock
             FontSize="{StaticResource CaptionFontSize}"
-            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+            Foreground="{DynamicResource TertiaryTextBrush}"
             HorizontalAlignment="Center"
             TextAlignment="Center"
             TextWrapping="Wrap"
@@ -42,7 +42,7 @@
 
         <TextBlock
             FontSize="{StaticResource CaptionFontSize}"
-            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+            Foreground="{DynamicResource TertiaryTextBrush}"
             HorizontalAlignment="Center"
             Text="Remote Web must be enabled and running."
             TextAlignment="Center"

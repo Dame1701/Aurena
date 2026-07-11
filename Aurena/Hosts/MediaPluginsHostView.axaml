@@ -17,7 +17,7 @@
         <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
     </UserControl.Resources>
     <common:OrnamentFrame
-        FrameBackground="{DynamicResource AurenaTabsBackgroundBrush}"
+        FrameBackground="{DynamicResource MainWindowTabAreaBackgroundBrush}"
         BorderBrush="{DynamicResource DividerForegroundBrush}"
         BorderGap="{DynamicResource AurenaOrnamentBorderGap}"
         BorderThickness="1"
@@ -31,16 +31,26 @@
     <Grid MinWidth="200" RowDefinitions="Auto,*">
 
         <!--  Header bar (tabs + search). Kept permanently in layout so entering the track view does
-              not collapse this row and shift the album grid up; in the track view the detail overlay
-              below covers it. Hidden from hit-testing while the detail is shown.  -->
+              not collapse this row and shift the album grid up. Entering the track view it fades out
+              (crossfading with the album grid as the detail fades in) rather than being covered — so a
+              skin whose tab surface is textured or semi-transparent doesn't show the tabs doubling
+              through the detail. Stays visible in the search-results view (its search box lives here),
+              so the fade is gated on ShowTracks, not ShowMediaPanels. Hit-testing off while hidden.  -->
         <Border
-            Background="{DynamicResource AurenaTabsHeaderBackgroundBrush}"
+            Background="{DynamicResource MainWindowTabsHeaderBackgroundBrush}"
             BorderBrush="{DynamicResource DividerForegroundBrush}"
             BorderThickness="0,0,0,1"
             CornerRadius="5,5,0,0"
             Grid.Row="0"
             IsHitTestVisible="{CompiledBinding !ShowTracks}"
+            Opacity="{CompiledBinding !ShowTracks,
+                                      Converter={StaticResource BooleanToOpacityConverter}}"
             Padding="9">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                </Transitions>
+            </Border.Transitions>
             <Grid ColumnDefinitions="Auto,1*,2*">
                 <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding AvailablePlugins}">
                     <ItemsControl.ItemsPanel>
@@ -145,12 +155,14 @@
 
         <!--  The detail (track list) spans the full panel (over the header row too), so entering the
               track view never reflows the album grid underneath — it just cross-dissolves. Driven by
-              Opacity (not IsVisible) and given the panel background so, once opaque, it cleanly covers
-              the header + grid. Hit-testing is gated so the grid/header stay interactive while the
-              detail is transparent. Applies to every plugin's detail; album→album keeps the row fade.  -->
+              Opacity (not IsVisible). Background is Transparent on purpose: the OrnamentFrame already
+              paints the tab-area surface behind it, so painting it again here would double a textured or
+              semi-transparent skin (the frame's texture showing through twice). Instead the header + album
+              grid fade out (see their Opacity bindings) to reveal this, so there's a single backdrop, no
+              second coat, and the tabs don't show through. Kept Transparent (not null) so it still
+              hit-tests over the whole area while shown. Applies to every plugin's detail.  -->
         <Border
-            Background="{DynamicResource AurenaPanelBackgroundBrush}"
-            CornerRadius="5"
+            Background="Transparent"
             Grid.Row="0"
             Grid.RowSpan="2"
             IsHitTestVisible="{CompiledBinding ShowTracks}"

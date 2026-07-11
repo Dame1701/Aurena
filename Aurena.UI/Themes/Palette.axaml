@@ -17,13 +17,13 @@
                     <SolidColorBrush Color="#E3E3E8" x:Key="DividerForegroundBrush" />
 
                     <SolidColorBrush Color="#F4F4F7" x:Key="ArtworkBackgroundBrush" />
-                    <SolidColorBrush Color="#EDEDF0" x:Key="IconBarBackgroundBrush" />
+                    <SolidColorBrush Color="#EDEDF0" x:Key="SectionPanelBackgroundBrush" />
                     <!--  Editor title header defaults to the icon-bar colour (its previous fixed value); the
                           main-tab header/footer default transparent. All three are overridable by a skin.  -->
-                    <SolidColorBrush Color="#EDEDF0" x:Key="AurenaEditorHeaderBackgroundBrush" />
-                    <SolidColorBrush Color="Transparent" x:Key="AurenaEditorIconBarBackgroundBrush" />
-                    <SolidColorBrush Color="Transparent" x:Key="AurenaTabsHeaderBackgroundBrush" />
-                    <SolidColorBrush Color="Transparent" x:Key="AurenaTabsFooterBackgroundBrush" />
+                    <SolidColorBrush Color="#EDEDF0" x:Key="MainWindowEditorsHeaderBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="MainWindowEditorsIconBarBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="MainWindowTabsHeaderBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="MainWindowTabsFooterBackgroundBrush" />
 
                     <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
                     <SolidColorBrush Color="#80303030" x:Key="AurenaArtworkGlyphBrush" />
@@ -35,13 +35,13 @@
                     <SolidColorBrush Color="#FFFFFF" x:Key="ThemeEditorBackgroundBrush" />
                     <SolidColorBrush Color="#C8C8D0" x:Key="ThemeEditorBackgroundDecorationBrush" />
 
-                    <SolidColorBrush Color="#DCDCE1" x:Key="AurenaWindowBackgroundBrush" />
-                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaPanelBackgroundBrush" />
+                    <SolidColorBrush Color="#DCDCE1" x:Key="MainWindowBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="PanelBackgroundBrush" />
                     <!--  Per-frame shell backgrounds; default to the panel colour so the frames match unless a
                           skin styles them individually (editor / main-tab / transport surfaces).  -->
-                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaEditorBackgroundBrush" />
-                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaTabsBackgroundBrush" />
-                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaTransportBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="MainWindowEditorBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="MainWindowTabAreaBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="MainWindowTransportBackgroundBrush" />
                     <SolidColorBrush Color="#F4F4F7" x:Key="AurenaWindowDialogBackgroundBrush" />
                     <SolidColorBrush Color="#E3E3E8" x:Key="AurenaWindowDialogBorderBrush" />
 
@@ -63,10 +63,10 @@
 
                     <!--  ── Muted / secondary text ───────────────────────────────────────  -->
                     <!--  ~4.7:1 on white panels (AA normal text); cool-gray to match the design reference.  -->
-                    <SolidColorBrush Color="#6E6E76" x:Key="AurenaMutedForegroundBrush" />
+                    <SolidColorBrush Color="#6E6E76" x:Key="SecondaryTextBrush" />
 
                     <!--  Fainter still than muted — for sub-labels / option descriptions (~3.8:1, AA large text).  -->
-                    <SolidColorBrush Color="#8C8C94" x:Key="AurenaSubtleForegroundBrush" />
+                    <SolidColorBrush Color="#8C8C94" x:Key="TertiaryTextBrush" />
 
                     <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#4A80D9" x:Key="AurenaEqThumbBackgroundBrush" />
@@ -90,7 +90,6 @@
                     <SolidColorBrush Color="#BBBBBB" x:Key="AurenaDefaultButtonPressedBrush" />
 
                     <!--  ── Section background ────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#E3E3E8" x:Key="AurenaSectionBorderBrush" />
 
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#B8D0E8" x:Key="AurenaListBoxSelectedBrush" />
@@ -134,13 +133,13 @@
                     <SolidColorBrush Color="#262d30" x:Key="DividerForegroundBrush" />
 
                     <SolidColorBrush Color="#0d1011" x:Key="ArtworkBackgroundBrush" />
-                    <SolidColorBrush Color="#161a1c" x:Key="IconBarBackgroundBrush" />
+                    <SolidColorBrush Color="#161a1c" x:Key="SectionPanelBackgroundBrush" />
                     <!--  Editor title header defaults to the icon-bar colour (its previous fixed value); the
                           main-tab header/footer default transparent. All three are overridable by a skin.  -->
-                    <SolidColorBrush Color="#161a1c" x:Key="AurenaEditorHeaderBackgroundBrush" />
-                    <SolidColorBrush Color="Transparent" x:Key="AurenaEditorIconBarBackgroundBrush" />
-                    <SolidColorBrush Color="Transparent" x:Key="AurenaTabsHeaderBackgroundBrush" />
-                    <SolidColorBrush Color="Transparent" x:Key="AurenaTabsFooterBackgroundBrush" />
+                    <SolidColorBrush Color="#161a1c" x:Key="MainWindowEditorsHeaderBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="MainWindowEditorsIconBarBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="MainWindowTabsHeaderBackgroundBrush" />
+                    <SolidColorBrush Color="Transparent" x:Key="MainWindowTabsFooterBackgroundBrush" />
 
                     <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
                     <SolidColorBrush Color="#80606060" x:Key="AurenaArtworkGlyphBrush" />
@@ -152,13 +151,13 @@
                     <SolidColorBrush Color="#101315" x:Key="ThemeEditorBackgroundBrush" />
                     <SolidColorBrush Color="#15191b" x:Key="ThemeEditorBackgroundDecorationBrush" />
 
-                    <SolidColorBrush Color="#0b0c0d" x:Key="AurenaWindowBackgroundBrush" />
-                    <SolidColorBrush Color="#101315" x:Key="AurenaPanelBackgroundBrush" />
+                    <SolidColorBrush Color="#0b0c0d" x:Key="MainWindowBackgroundBrush" />
+                    <SolidColorBrush Color="#101315" x:Key="PanelBackgroundBrush" />
                     <!--  Per-frame shell backgrounds; default to the panel colour so the frames match unless a
                           skin styles them individually (editor / main-tab / transport surfaces).  -->
-                    <SolidColorBrush Color="#101315" x:Key="AurenaEditorBackgroundBrush" />
-                    <SolidColorBrush Color="#101315" x:Key="AurenaTabsBackgroundBrush" />
-                    <SolidColorBrush Color="#101315" x:Key="AurenaTransportBackgroundBrush" />
+                    <SolidColorBrush Color="#101315" x:Key="MainWindowEditorBackgroundBrush" />
+                    <SolidColorBrush Color="#101315" x:Key="MainWindowTabAreaBackgroundBrush" />
+                    <SolidColorBrush Color="#101315" x:Key="MainWindowTransportBackgroundBrush" />
                     <SolidColorBrush Color="#191d1f" x:Key="AurenaWindowDialogBackgroundBrush" />
                     <SolidColorBrush Color="#2c3336" x:Key="AurenaWindowDialogBorderBrush" />
 
@@ -179,10 +178,10 @@
                     <SolidColorBrush Color="#44BB44" x:Key="AurenaSuccessForegroundBrush" />
 
                     <!--  ── Muted / secondary text ───────────────────────────────────────  -->
-                    <SolidColorBrush Color="#9aa6a2" x:Key="AurenaMutedForegroundBrush" />
+                    <SolidColorBrush Color="#9aa6a2" x:Key="SecondaryTextBrush" />
 
                     <!--  Fainter still than muted — for sub-labels / option descriptions (mockup text-3).  -->
-                    <SolidColorBrush Color="#6b7572" x:Key="AurenaSubtleForegroundBrush" />
+                    <SolidColorBrush Color="#6b7572" x:Key="TertiaryTextBrush" />
 
                     <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#6495ED" x:Key="AurenaEqThumbBackgroundBrush" />
@@ -206,7 +205,6 @@
                     <SolidColorBrush Color="#2A2A2A" x:Key="AurenaDefaultButtonPressedBrush" />
 
                     <!--  ── Section background ────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#1f2528" x:Key="AurenaSectionBorderBrush" />
 
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#1E3A5A" x:Key="AurenaListBoxSelectedBrush" />

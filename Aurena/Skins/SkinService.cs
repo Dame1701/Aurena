@@ -557,35 +557,35 @@ internal sealed class SkinService : ISkinService, IDisposable
     {
         if (surfaces.Window is { } window)
         {
-            yield return (window, "AurenaWindowBackgroundBrush");
+            yield return (window, "MainWindowBackgroundBrush");
         }
 
         if (surfaces.Panel is { } panel)
         {
-            yield return (panel, "AurenaPanelBackgroundBrush");
-            yield return (panel, "AurenaEditorBackgroundBrush");
-            yield return (panel, "AurenaTabsBackgroundBrush");
-            yield return (panel, "AurenaTransportBackgroundBrush");
+            yield return (panel, "PanelBackgroundBrush");
+            yield return (panel, "MainWindowEditorBackgroundBrush");
+            yield return (panel, "MainWindowTabAreaBackgroundBrush");
+            yield return (panel, "MainWindowTransportBackgroundBrush");
         }
 
         if (surfaces.Editor is { } editor)
         {
-            yield return (editor, "AurenaEditorBackgroundBrush");
+            yield return (editor, "MainWindowEditorBackgroundBrush");
         }
 
         if (surfaces.Tabs is { } tabs)
         {
-            yield return (tabs, "AurenaTabsBackgroundBrush");
+            yield return (tabs, "MainWindowTabAreaBackgroundBrush");
         }
 
         if (surfaces.Transport is { } transport)
         {
-            yield return (transport, "AurenaTransportBackgroundBrush");
+            yield return (transport, "MainWindowTransportBackgroundBrush");
         }
 
         if (surfaces.Card is { } card)
         {
-            yield return (card, "IconBarBackgroundBrush");
+            yield return (card, "SectionPanelBackgroundBrush");
         }
     }
 
