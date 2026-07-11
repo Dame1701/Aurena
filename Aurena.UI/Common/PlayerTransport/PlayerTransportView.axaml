@@ -87,6 +87,7 @@
             DataContext="{CompiledBinding VuMeter}"
             Grid.Row="0"
             IsHitTestVisible="False"
+            Margin="36,0,32,0"
             Opacity="0.1"
             ShowBarBackground="False"
             ShowLabels="False" />
