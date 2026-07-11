@@ -82,9 +82,9 @@ public static class AccentColourService
         // shows through, and the same colour reads correctly over both light and dark.
         var hover = Color.FromArgb(0x80, accent.R, accent.G, accent.B);
 
-        SetBrush(app, variant, "AurenaListBoxSelectedBrush", sel);
-        SetBrush(app, variant, "AurenaListBoxSelectedPointerOverBrush", selHover);
-        SetBrush(app, variant, "AurenaListBoxHoverBrush", hover);
+        SetBrush(app, variant, "ListBoxSelectedBrush", sel);
+        SetBrush(app, variant, "ListBoxSelectedPointerOverBrush", selHover);
+        SetBrush(app, variant, "ListBoxHoverBrush", hover);
     }
 
     /// <summary>

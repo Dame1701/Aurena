@@ -14,7 +14,8 @@
       "ArtworkBackgroundBrush": "#F3E9D8",
       "DividerForegroundBrush": "#D8C4A2",
       "SecondaryTextBrush": "#6E5636",
-      "TertiaryTextBrush": "#93795A"
+      "TertiaryTextBrush": "#93795A",
+      "ListBoxSelectedBrush": "accent"
     },
     "dark": {
       "MainWindowBackgroundBrush": "#171009",
@@ -28,7 +29,7 @@
       "DividerForegroundBrush": "#3D2C1B",
       "SecondaryTextBrush": "#CBA982",
       "TertiaryTextBrush": "#8C7052",
-      "AurenaListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent"
     }
   },
   "fonts": {

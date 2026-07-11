@@ -172,7 +172,7 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <Border
-                        Background="{DynamicResource AurenaListBoxHoverBrush}"
+                        Background="{DynamicResource ListBoxHoverBrush}"
                         CornerRadius="23"
                         Height="46"
                         Width="46">
