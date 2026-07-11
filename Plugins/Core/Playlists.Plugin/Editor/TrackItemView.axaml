@@ -47,7 +47,7 @@
                         Text="{CompiledBinding Name}" />
                     <TextBlock
                         FontSize="{StaticResource CaptionFontSize}"
-                        Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         IsVisible="{CompiledBinding Subtitle,
                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                         Text="{CompiledBinding Subtitle}"

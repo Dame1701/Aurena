@@ -70,7 +70,7 @@ public sealed class SkinBorder
 /// </summary>
 public sealed class SkinSurfaces
 {
-    /// <summary>The outermost window backdrop (AurenaWindowBackgroundBrush).</summary>
+    /// <summary>The outermost window backdrop (MainWindowBackgroundBrush).</summary>
     public SkinSurface? Window { get; set; }
 
     /// <summary>
@@ -79,16 +79,16 @@ public sealed class SkinSurfaces
     /// </summary>
     public SkinSurface? Panel { get; set; }
 
-    /// <summary>The editor panel frame (AurenaEditorBackgroundBrush).</summary>
+    /// <summary>The editor panel frame (MainWindowEditorBackgroundBrush).</summary>
     public SkinSurface? Editor { get; set; }
 
-    /// <summary>The main media-tab frame (AurenaTabsBackgroundBrush).</summary>
+    /// <summary>The main media-tab frame (MainWindowTabAreaBackgroundBrush).</summary>
     public SkinSurface? Tabs { get; set; }
 
-    /// <summary>The player transport frame (AurenaTransportBackgroundBrush).</summary>
+    /// <summary>The player transport frame (MainWindowTransportBackgroundBrush).</summary>
     public SkinSurface? Transport { get; set; }
 
-    /// <summary>The section-panel cards (IconBarBackgroundBrush).</summary>
+    /// <summary>The section-panel cards (SectionPanelBackgroundBrush).</summary>
     public SkinSurface? Card { get; set; }
 }
 

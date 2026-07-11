@@ -1,21 +1,20 @@
 {
   "name": "Aurora",
   "schemaVersion": 1,
-  "accent": "#8B5CF6",
+  "accent": "#E035F2",
   "colours": {
     "dark": {
-      "AurenaWindowBackgroundBrush": "#0A0B14",
-      "AurenaPanelBackgroundBrush": "#12141F",
-      "IconBarBackgroundBrush": "#171A28",
-      "AurenaEditorHeaderBackgroundBrush": "#AA0B1F2A",
-      "AurenaEditorIconBarBackgroundBrush": "#AA0B1F2A",
-      "AurenaTabsHeaderBackgroundBrush": "#AA0B1F2A",
-      "AurenaTabsFooterBackgroundBrush": "#AA0B1F2A",
+      "MainWindowBackgroundBrush": "#0A0B14",
+      "PanelBackgroundBrush": "#12141F",
+      "SectionPanelBackgroundBrush": "#171A28",
+      "MainWindowEditorsHeaderBackgroundBrush": "#1100FFFF",
+      "MainWindowEditorsIconBarBackgroundBrush": "#1100FFFF",
+      "MainWindowTabsHeaderBackgroundBrush": "#1100FFFF",
+      "MainWindowTabsFooterBackgroundBrush": "#1100FFFF",
       "ArtworkBackgroundBrush": "#0D0F18",
       "DividerForegroundBrush": "#262A3D",
-      "AurenaSectionBorderBrush": "#262A3D",
-      "AurenaMutedForegroundBrush": "#9CA3C4",
-      "AurenaSubtleForegroundBrush": "#6B7196",
+      "SecondaryTextBrush": "#9CA3C4",
+      "TertiaryTextBrush": "#6B7196",
       "AurenaListBoxSelectedBrush": "accent"
     }
   },
@@ -24,9 +23,9 @@
     "mono": "Space Mono"
   },
   "surfaces": {
-    "editor": { "image": "textures/aurora.png", "tile": true, "opacity": 0.3 },
-    "tabs": { "image": "textures/aurora.png", "tile": true, "opacity": 0.3 },
-    "transport": { "image": "textures/aurora.png", "tile": true, "opacity": 0.3 },
+    "editor": { "image": "textures/aurora.png", "tile": true, "opacity": 0.4 },
+    "tabs": { "image": "textures/aurora.png", "tile": true, "opacity": 0.4 },
+    "transport": { "image": "textures/aurora.png", "tile": true, "opacity": 0.4 },
     "card": { "opacity": 0.88 }
   },
   "border": {

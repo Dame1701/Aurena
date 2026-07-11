@@ -1,5 +1,5 @@
 <Window
-    Background="{DynamicResource AurenaWindowBackgroundBrush}"
+    Background="{DynamicResource MainWindowBackgroundBrush}"
     CanResize="False"
     Height="560"
     Icon="/Assets/aurena.ico"
@@ -25,14 +25,14 @@
             Text="Aurena" />
         <TextBlock
             FontSize="{StaticResource BodyFontSize}"
-            Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+            Foreground="{DynamicResource SecondaryTextBrush}"
             Grid.Row="1"
             HorizontalAlignment="Center"
             Margin="0,-2,0,0"
             Text="{CompiledBinding Tagline}" />
         <TextBlock
             FontSize="{StaticResource CaptionFontSize}"
-            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+            Foreground="{DynamicResource TertiaryTextBrush}"
             Grid.Row="2"
             HorizontalAlignment="Center"
             Margin="0,10,0,0"
@@ -49,7 +49,7 @@
                 Text="{CompiledBinding Author}" />
             <TextBlock
                 FontSize="{StaticResource DescriptionFontSize}"
-                Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                Foreground="{DynamicResource TertiaryTextBrush}"
                 HorizontalAlignment="Center"
                 Text="{CompiledBinding Copyright}" />
         </StackPanel>
@@ -65,7 +65,7 @@
                 <TextBlock
                     DockPanel.Dock="Top"
                     FontSize="{StaticResource CaptionFontSize}"
-                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                    Foreground="{DynamicResource SecondaryTextBrush}"
                     Margin="0,0,0,8"
                     Text="Credits &amp; licences" />
 
@@ -86,7 +86,7 @@
                             Content="NostalgicPlayer" />
                         <TextBlock
                             FontSize="{StaticResource DescriptionFontSize}"
-                            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                            Foreground="{DynamicResource TertiaryTextBrush}"
                             Grid.Column="1"
                             Margin="12,0,0,0"
                             Text="MIT License"
@@ -94,7 +94,7 @@
                     </Grid>
                     <TextBlock
                         FontSize="{StaticResource DescriptionFontSize}"
-                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                        Foreground="{DynamicResource TertiaryTextBrush}"
                         Text="by Thomas Neumann" />
                 </StackPanel>
 
@@ -111,7 +111,7 @@
                                         ToolTip.Tip="{CompiledBinding Url}" />
                                     <TextBlock
                                         FontSize="{StaticResource DescriptionFontSize}"
-                                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                                        Foreground="{DynamicResource TertiaryTextBrush}"
                                         Grid.Column="1"
                                         Margin="12,0,0,0"
                                         Text="{CompiledBinding License}"

@@ -318,7 +318,7 @@
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock
                     FontSize="{StaticResource CaptionFontSize}"
-                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                    Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="Changes take effect on next file load"
                     VerticalAlignment="Center" />

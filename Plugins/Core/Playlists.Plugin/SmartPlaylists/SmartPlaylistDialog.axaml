@@ -22,7 +22,7 @@
         <Style Selector="Button.ghost">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
             <Setter Property="Width" Value="36" />
             <Setter Property="Height" Value="36" />
             <Setter Property="Padding" Value="0" />
@@ -312,7 +312,7 @@
                             Text="{CompiledBinding MatchCountText}"
                             VerticalAlignment="Center" />
                         <TextBlock
-                            Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             IsVisible="{CompiledBinding MatchCountText,
                                                         Converter={x:Static StringConverters.IsNullOrEmpty}}"
                             Text="Run a preview to see matching tracks."

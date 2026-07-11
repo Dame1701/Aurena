@@ -28,7 +28,7 @@
                         Text="{TemplateBinding Heading}"
                         TextAlignment="Center" />
                     <TextBlock
-                        Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         HorizontalAlignment="Center"
                         IsVisible="{TemplateBinding Description,
                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

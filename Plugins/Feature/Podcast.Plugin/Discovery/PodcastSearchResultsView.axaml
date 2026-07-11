@@ -10,8 +10,8 @@
     xmlns:plugin="using:Podcast.Plugin.Discovery"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Border
-        Background="{DynamicResource IconBarBackgroundBrush}"
-        BorderBrush="{DynamicResource AurenaSectionBorderBrush}"
+        Background="{DynamicResource SectionPanelBackgroundBrush}"
+        BorderBrush="{DynamicResource DividerForegroundBrush}"
         BorderThickness="1"
         CornerRadius="8"
         Padding="10">

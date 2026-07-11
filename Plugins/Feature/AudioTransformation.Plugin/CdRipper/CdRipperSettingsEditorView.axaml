@@ -34,7 +34,7 @@
 
                     <TextBlock
                         FontSize="{StaticResource DescriptionFontSize}"
-                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                        Foreground="{DynamicResource TertiaryTextBrush}"
                         IsVisible="{CompiledBinding !AvailableDrives.Count}"
                         Text="No CD drives detected." />
 
@@ -55,7 +55,7 @@
 
                     <TextBlock
                         FontSize="{StaticResource DescriptionFontSize}"
-                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                        Foreground="{DynamicResource TertiaryTextBrush}"
                         Text="Use Disabled only for scratched discs that stall the ripper." />
 
                 </StackPanel>
@@ -65,7 +65,7 @@
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock
                     FontSize="{StaticResource CaptionFontSize}"
-                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                    Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="Changes take effect on the next rip"
                     VerticalAlignment="Center" />

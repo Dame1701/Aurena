@@ -24,7 +24,7 @@
             Value="{CompiledBinding Progress}" />
 
         <TextBlock
-            Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+            Foreground="{DynamicResource SecondaryTextBrush}"
             IsVisible="{CompiledBinding !IsComplete}"
             Text="{CompiledBinding CurrentTrackName}"
             TextTrimming="CharacterEllipsis" />
