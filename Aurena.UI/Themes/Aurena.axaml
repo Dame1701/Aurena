@@ -164,15 +164,15 @@
           the alternate-row setter above (which is also app-level and would otherwise mask the hover).
           Ordered before the selected styles so a selected row's highlight still takes precedence.  -->
     <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AurenaListBoxHoverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ListBoxHoverBrush}" />
     </Style>
 
     <!--  ── Global ListBox selection highlight ──────────────────────────────────  -->
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ListBoxSelectedBrush}" />
     </Style>
     <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedPointerOverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ListBoxSelectedPointerOverBrush}" />
     </Style>
 
     <!--  ── Track list edit mode: suppress selection/hover tint ─────────────────  -->
@@ -246,13 +246,13 @@
 
     <!--  ── Global ComboBox item highlight ──────────────────────────────────────  -->
     <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AurenaListBoxHoverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ListBoxHoverBrush}" />
     </Style>
     <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ListBoxSelectedBrush}" />
     </Style>
     <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedPointerOverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ListBoxSelectedPointerOverBrush}" />
     </Style>
 
 </Styles>

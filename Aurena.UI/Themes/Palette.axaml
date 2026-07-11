@@ -92,11 +92,11 @@
                     <!--  ── Section background ────────────────────────────────────────────  -->
 
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#B8D0E8" x:Key="AurenaListBoxSelectedBrush" />
-                    <SolidColorBrush Color="#A0C0DC" x:Key="AurenaListBoxSelectedPointerOverBrush" />
+                    <SolidColorBrush Color="#B8D0E8" x:Key="ListBoxSelectedBrush" />
+                    <SolidColorBrush Color="#A0C0DC" x:Key="ListBoxSelectedPointerOverBrush" />
                     <!--  Hover: the accent at ~50% alpha (overridden live by AccentColourService); the
                           fallback accent so an alternate row's tint still shows through.  -->
-                    <SolidColorBrush Color="#807853D5" x:Key="AurenaListBoxHoverBrush" />
+                    <SolidColorBrush Color="#807853D5" x:Key="ListBoxHoverBrush" />
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#BBBBBB" x:Key="AurenaVuMeterBackgroundBrush" />
@@ -207,11 +207,11 @@
                     <!--  ── Section background ────────────────────────────────────────────  -->
 
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#1E3A5A" x:Key="AurenaListBoxSelectedBrush" />
-                    <SolidColorBrush Color="#254572" x:Key="AurenaListBoxSelectedPointerOverBrush" />
+                    <SolidColorBrush Color="#1E3A5A" x:Key="ListBoxSelectedBrush" />
+                    <SolidColorBrush Color="#254572" x:Key="ListBoxSelectedPointerOverBrush" />
                     <!--  Hover: the accent at ~50% alpha (overridden live by AccentColourService); the
                           fallback accent so an alternate row's tint still shows through.  -->
-                    <SolidColorBrush Color="#807853D5" x:Key="AurenaListBoxHoverBrush" />
+                    <SolidColorBrush Color="#807853D5" x:Key="ListBoxHoverBrush" />
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#222a2c" x:Key="AurenaVuMeterBackgroundBrush" />

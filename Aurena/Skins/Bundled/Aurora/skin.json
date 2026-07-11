@@ -15,7 +15,7 @@
       "DividerForegroundBrush": "#262A3D",
       "SecondaryTextBrush": "#9CA3C4",
       "TertiaryTextBrush": "#6B7196",
-      "AurenaListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent"
     }
   },
   "fonts": {
