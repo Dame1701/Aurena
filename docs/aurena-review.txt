@@ -1,0 +1,227 @@
+Aurena — Product & Competitive Review
+=====================================
+
+I read the architecture and feature docs, then verified them against the actual
+code (plugin sizes, keyword sweeps for the features that would distinguish it).
+The docs are honest — they describe code that genuinely exists, not vaporware.
+Below is my own assessment, not a paraphrase of the marketing.
+
+
+WHAT AURENA ACTUALLY IS
+-----------------------
+A local-first, collector-oriented desktop music player + library manager
+(.NET 10 / Avalonia) built as a genuine plugin micro-kernel, that also acts as a
+home-network music server (web UI + Subsonic API) and can run as a Raspberry Pi
+hi-fi appliance. It's three products fused into one: foobar2000/MusicBee (the
+desktop audiophile player), Navidrome/Airsonic (the self-hosted streaming
+server), and Volumio/moOde (the Pi audio appliance).
+
+
+FULL FEATURE INVENTORY (verified)
+---------------------------------
+Playback engine — GStreamer-backed, gapless, configurable crossfade (default
+3 s, works uniformly across normal and chiptune sources), VU + spectrum
+metering, interpolated seek bar, per-track 1–5 ratings, pluggable per-format
+engine routing.
+
+EQ / DSP — 10-band real-time graphic EQ; Off/Manual/Auto modes; genre-aware
+Auto-EQ with a genre-alias table and blend strategies; built-in presets.
+
+Library — Media Pools (multiple local/NAS roots as one library), background
+incremental scanning, album grid + list, multi-disc modelling, folder-synced
+artwork with caching, Lucene.NET fuzzy full-text search, reveal-in-file-manager,
+album merge + duration-fix tools.
+
+Metadata — Chromaprint (fpcalc) -> AcoustID -> MusicBrainz with confidence
+scoring and in-app status indicators; a sidecar metadata layer that survives tag
+rewrites; sidecar editors; and (confirmed) an actual tag write-back workflow to
+files.
+
+Retro/chiptune — cycle-accurate C64 SID (HVSC/STIL aware, ~58k subsongs), 100+
+tracker formats via a NostalgicPlayer agent stack (MOD/XM/IT/S3M/AHX/TFMX…), AND
+AY-3-8910 playback for ZX Spectrum / Amstrad CPC .ay files via a bundled Z80 CPU
+emulator (ZiggyZ80) driving the AY chip, with machine auto-detection — a third,
+independent emulation stack alongside SID and the trackers. All are first-class
+library citizens with their own Lucene index and on-demand hydration.
+
+AI / LLM control (MCP) — an in-process MCP server (AssistantMcpService) on
+loopback http://localhost:3900 exposing the app as tools: transport
+(get_now_playing, pause/resume/next/previous, volume, mute), discovery
+(browse_genres, play_genre, play_artist) and library (search_library, play,
+play_tracks). Tools run in-process against the SAME live services the UI uses
+(bus, ITrackStore, ITrackFacetReader) — no IPC, no private copy. Driven by a
+local LLM two ways: a built-in agent loop (Ollama or Google Gemini) and any
+external MCP client (Claude Code, MCP Inspector). Loopback-only; separate Kestrel
+from the LAN web server, so it works even with Remote Web disabled. A build-time
+analyzer (McpToolOptionalParameterAnalyzer) enforces correct tool signatures.
+
+CD & encoding — MusicBrainz disc-ID lookup, CD-Paranoia ripping pipeline
+(Linux-only, ioctl), FLAC/MP3/AAC/OGG encoding profiles, silence-detection +
+visual track splitter.
+
+Podcasts — iTunes + PodcastIndex discovery, RSS subscriptions, offline episode
+downloads.
+
+Playlists — manual (drag-reorder), smart/rule-driven with live preview and
+auto-refreshing membership, six built-in smart sets, convert-to-static, copy,
+automatic play-history capture, mixed regular+retro sources.
+
+AI playlists — natural-language generation backed by AudioMuse (actual sonic
+characteristics, not just tags), local Ollama or Google Gemini, with a
+connection verifier.
+
+Remote/web — embedded ASP.NET Core server, Angular web UI on :8989, real-time
+desktop<->web sync over SSE, Jukebox guest request queue with per-user
+cooldowns, Subsonic-compatible API (Symfonium/DSub/Ultrasonic), SMTP
+integration.
+
+Mobile — the embedded web client is a deliberate mobile-first web app, not a
+desktop page that shrinks: viewport-fit=cover, apple-mobile-web-app-capable,
+theme-color and translucent status bar (installable/fullscreen on a phone home
+screen), fluid flexbox layout (not desktop-with-breakpoints), live SSE sync.
+Covers player/now-playing control, search and jukebox. Two mobile paths in total:
+this first-party web app AND any third-party Subsonic client for heavier
+browse/offline use.
+
+Personalisation / skins — light/dark, custom accent, AND full user skin packs
+(.skin files, drop-in folder, seeded with examples): per-variant palette
+overrides, per-surface fills/background-images/translucency, font + UI-scale
+swaps, vector ornament borders (corner/edge motifs, rivets), layout (transport
+top/bottom, editor side). Live apply with cross-fade, folder-watch hot-add, and
+an authoring live-reload mode. This is real skinning-engine territory
+(foobar2000/MusicBee class), not just a theme toggle.
+
+Platform — Linux (primary, incl. Pi 5 kiosk appliance with real
+Wi-Fi/Bluetooth/audio/display control), Windows (bundled audio), macOS (system
+GStreamer, no ripping).
+
+
+WHAT GENUINELY DISTINGUISHES IT
+-------------------------------
+1. Local-LLM / MCP control of the whole player. An in-process MCP server exposes
+   playback, discovery and library as tools an LLM can drive — backed by a local
+   Ollama/Gemini agent or any external MCP client. No mainstream player (foobar,
+   MusicBee, Plex, Navidrome, Roon, Strawberry) has anything like this. It's the
+   feature that's genuinely years ahead rather than merely competitive, and the
+   positioning should lead with it.
+2. Chiptune/tracker/SID/AY as first-class library citizens. No mainstream player
+   treats HVSC-scale SID, 100+ tracker formats, AND AY-3-8910 (ZX Spectrum /
+   Amstrad CPC, via a bundled Z80 emulator) as scannable, searchable,
+   playlist-able library entries with the same crossfade/EQ/metering as FLAC.
+   Three separate emulation stacks. That's a moat — the audience is small but
+   essentially unserved elsewhere.
+3. AudioMuse sound-aware AI playlists. Content-based (sonic) rather than
+   tag/collaborative — closer to what Spotify does with audio features, but local
+   and private. Very few self-hosted tools do this.
+4. Genre-aware Auto-EQ. Automatic per-track curve resolution is a nice, unusual
+   touch.
+5. The convergence itself. Desktop audiophile player + LAN server + Subsonic
+   endpoint + Pi appliance + guest jukebox in one artifact is a combination
+   nobody ships whole. Most people run two or three separate projects to get
+   this.
+6. Architectural quality. The plugin micro-kernel (host references plugins with
+   ReferenceOutputAssembly="false", purely reflective discovery), enforced
+   domain/integration event taxonomy, database-per-module-on-one-file — this is
+   unusually disciplined for a music app and makes it credibly extensible.
+
+
+HOW IT COMPARES
+---------------
+foobar2000 / MusicBee
+  Aurena wins: cross-platform, built-in server + web + Subsonic, retro formats,
+    AI playlists.
+  Rival wins: maturity, huge plugin ecosystems, ReplayGain, deep tag editors,
+    established userbase.
+
+Plex / Plexamp
+  Aurena wins: local-first, no account/cloud, Subsonic-open, retro.
+  Rival wins: polished native mobile apps, offline sync, remote-over-internet,
+    huge polish.
+
+Navidrome / Airsonic / Gonic
+  Aurena wins: rich desktop UI, playback engine, ripping, retro, jukebox.
+  Rival wins: open source, headless/Docker-native, mature mobile client story,
+    lower resource footprint.
+
+Roon
+  Aurena wins: free, local, hackable.
+  Rival wins: multi-room/RAAT, DSP, rich metadata/discography enrichment, polish.
+
+Volumio / moOde (Pi)
+  Aurena wins: it's also a full library manager & desktop app.
+  Rival wins: dedicated appliance polish, HAT/DAC ecosystem, multiroom.
+
+Strawberry / Clementine
+  Aurena wins: server + web + retro + AI.
+  Rival wins: open source, subsonic client + streaming service integration,
+    lyrics.
+
+Honest summary: Aurena's breadth is its edge; its rivals win on depth, polish,
+mobile, and openness in their respective niches.
+
+
+WHAT'S MISSING (verified absent in code)
+----------------------------------------
+- Scrobbling. No Last.fm / ListenBrainz. The only "scrobble" hit is the inbound
+  Subsonic endpoint. For the collector/audiophile audience this is a conspicuous
+  gap — that crowd tracks listening obsessively.
+- ReplayGain / loudness normalization. Zero hits. You have a 10-band EQ but no
+  volume leveling across tracks/albums — a table-stakes audiophile feature, and
+  arguably more requested than EQ.
+- Lyrics. None (no synced/LRC, no fetch).
+- Mobile breadth (not mobile itself — there IS a mobile-first installable web
+  app). The phone experience is a control/search/jukebox surface; what's missing
+  vs Plexamp/Finamp is full library BROWSING (album/artist walls), offline
+  downloads, and access from outside the LAN. Delivery is solid; scope is narrow.
+- Casting / network output — no Chromecast/AirPlay/DLNA/Sonos/UPnP. The Pi
+  appliance does local output routing only. Multi-room is absent.
+- Playlist import/export (M3U/XSPF). Didn't find it. Collectors expect to move
+  playlists in/out.
+- Streaming-service or web-radio integration — none (internet radio streams, at
+  least, are cheap to add and expected).
+- Duplicate detection / library dedupe — you fingerprint already; not exposed as
+  a dedupe tool.
+- Artist/album enrichment — bios, related artists, discography / "you're missing
+  these" — the collector catnip that Roon/Picard-style tools provide.
+
+
+WHAT COULD BE BETTER
+--------------------
+- Openness is a strategic liability. "Free but not open source, source
+  unavailable" competes directly against Navidrome/Jellyfin/Strawberry — all
+  FOSS with communities. For a local-first, privacy-framed, collector product,
+  closed-source AND free is the worst of both: no revenue, no community
+  contributions, and a trust ask ("run my closed binary as a network server on
+  your LAN"). Reconsider: source-available, or a clear monetization story.
+- The web client is focused, not thin. ~22 TS files across three areas (search /
+  jukebox / player), built mobile-first (installable, fullscreen, live-synced) and
+  done well for what it covers. The gap is BROWSE breadth, not quality: it's a
+  polished control surface, not yet a full library browser. If "play it anywhere"
+  means primary listening from the phone, add album/artist browsing + offline.
+- CD ripping Linux-only narrows one of the collector features to the least-common
+  desktop. macOS ripping (via drutil/DiscRecording or libcdio) would close this.
+- No screenshots / no downloads yet. README says both "coming soon." For a
+  product this feature-rich, the absence of any visual proof is the single
+  biggest adoption blocker right now — ship screenshots and a build.
+- Discovery gap. The killer audience (demoscene/chiptune collectors who also want
+  a serious FLAC library) doesn't know this exists. The retro angle is the wedge;
+  lead marketing with it rather than burying it as feature #5.
+- Auto-EQ vs ReplayGain priority. You built the harder, flashier DSP feature
+  (genre Auto-EQ) but skipped the one audiophiles actually demand (RG). Worth
+  rebalancing.
+
+
+BOTTOM LINE
+-----------
+Architecturally this is a genuinely well-built system — the plugin kernel and
+event discipline are better than most commercial music apps. The feature breadth
+is real, and the standout combination — local-LLM/MCP control of the player +
+retro-as-first-class (SID, trackers AND AY) + local sound-aware AI playlists — is
+positioning nobody else occupies. That's the moat; lead marketing with the AI/LLM
+control, because it's the thing that's years ahead rather than merely
+competitive. The remaining gaps are on the "product" side, not the "engineering"
+side: no scrobbling, no ReplayGain, no casting, mobile that controls but doesn't
+yet browse/download, and a closed-source-yet-free positioning that fights its own
+target market. Fix ReplayGain + scrobbling + full mobile browse/offline +
+screenshots/downloads, and it moves from "impressive hobby project" to "thing
+people switch to."
