@@ -65,6 +65,7 @@ Identify what you have, and keep your edits even when tags get rewritten.
 - **In-app confidence & status indicators** — icons and tooltips show fingerprint state, match confidence, and last-scan date right in the track view.
 - **Sidecar metadata system** — a per-track (and per-album) metadata layer stored alongside your files. Your corrections **survive tag rewrites** — re-tagging or re-ripping won't wipe the work you've put in.
 - **Sidecar editors** — dedicated editors for track and album metadata, field by field.
+- **Tag write-back** — when you want it the other way round, a dedicated workflow writes your corrected metadata back into the files' actual tags (with progress reporting), so external tools and other players see the clean data too.
 
 ## 💿 Retro & chiptune
 
@@ -72,6 +73,7 @@ Proper emulation, not lossy recordings of it.
 
 - **Commodore 64 SID emulation** — cycle-accurate SID playback that's **HVSC and STIL aware**, so the High Voltage SID Collection plays with its song-length and info metadata intact. Handles `.sid`, `.c64`, `.mus`, `.str`, `.prg`.
 - **100+ tracker / module formats** — powered by a NostalgicPlayer agent stack: MOD, XM, IT, S3M and the wider libxmp family, plus **AHX/THX/HVL** and **TFMX**. If it came off an Amiga, Atari, or a demoscene release, it probably plays.
+- **AY-3-8910 chip playback** — `.ay` files from the **ZX Spectrum** and **Amstrad CPC** play through a bundled **Z80 CPU emulator** driving the AY sound chip, with automatic host-machine detection. A third independent emulation stack alongside SID and the trackers.
 - **First-class library citizens** — retro tracks scan, browse, queue, and now support **playlists** just like the rest of your collection.
 - **Configurable SID engine** — dedicated settings for the SID emulation behaviour.
 
@@ -103,6 +105,14 @@ Describe a vibe; get a playlist built from the actual sound of your tracks.
 - **Sound-aware** — generation is backed by AudioMuse, working from the actual sonic characteristics of your tracks rather than tags alone.
 - **Your choice of model provider** — run it against a **local Ollama** server (fully private, nothing leaves your machine) or **Google Gemini**, configurable in settings with a built-in connection verifier.
 
+## 🗣️ AI assistant & MCP control
+
+Talk to your music. Aurena can be driven conversationally by an AI — locally and privately.
+
+- **Conversational assistant** — a built-in agent, powered by a **local Ollama** LLM, that understands plain-language requests and acts on them: "play some jazz", "skip this", "turn it down a bit", "play Pink Floyd", "what's playing?". Because it runs against your own Ollama server, nothing about your listening leaves the machine.
+- **Real control, not canned replies** — the assistant works through a tool surface wired straight into the running app: **transport** (now-playing, play/pause/resume, next/previous, volume, mute), **discovery** (browse genres, play a genre, play an artist), and **library** (free-text search, play a track, queue several tracks in order). It drives the exact same engine and library the buttons do.
+- **Built-in MCP server** — Aurena exposes those same capabilities over a standard **Model Context Protocol** endpoint on your local machine, so external MCP-aware clients (e.g. Claude Code or the MCP Inspector) can discover and drive the player too. It's **loopback-only** — a control surface for your own machine, never exposed to the network — and runs independently of the web server.
+
 ## 📝 Playlists
 
 Hand-built or rule-driven — and the rule-driven ones keep themselves current.
@@ -125,23 +135,34 @@ Hand-built or rule-driven — and the rule-driven ones keep themselves current.
 Aurena keeps running on your desktop and serves the rest of your network.
 
 - **Built-in web UI** — open `http://<your-machine>.local:8989` from any phone, tablet, or browser on the LAN. Built as a modern Angular client.
+- **Mobile-first, installable** — the web UI is designed for the phone first, not a desktop page that shrinks: a fluid, touch-friendly layout that you can **add to your home screen and run full-screen** like an app (with a themed status bar), staying live-synced to the desktop the whole time. Covers now-playing/transport control, search, and the jukebox.
 - **Real-time desktop ⇄ web sync** — playback state, the current track, volume, and even the active theme are pushed live over Server-Sent Events, so the web UI and desktop stay in lockstep.
 - **Jukebox — the party feature** — let guests queue requests from their own phones. Guests sign in with a name and email, and **per-user cooldowns** (configurable; on by default) stop any one person from hogging the queue. There's a dedicated "now playing" view for the room.
 - **Subsonic-compatible API** — point standard Subsonic clients (Symfonium, DSub, Ultrasonic, and friends) at Aurena and stream your collection on the go. Covers library browsing and playlists.
 - **Email/SMTP integration** — configurable SMTP for jukebox-related notifications, with an in-app connection test.
 - **Everything stays on your hardware** — the web UI, jukebox, and Subsonic endpoint all serve from your machine. Your library never leaves your network.
 
-## 🎨 Personalisation
+## 🎨 Personalisation & skins
+
+Make it yours — from a one-click accent tweak all the way to a full custom skin.
 
 - **Light & dark themes** — switch the whole app between light and dark.
 - **Custom accent colour** — set the accent colour to taste.
-- **Smooth UI transitions** — editors and tabs fade in and out as panels open and close, for a calmer, more polished feel.
+- **Skins** — Aurena supports full **user skin packs** (`.skin` files) that restyle the whole app, dropped into a `skins` folder in your data directory (seeded with example skins on first run) and picked from the Appearance settings. Every part of a skin is optional — anything a skin doesn't specify keeps the app default. A skin can set:
+  - **Colours** — override any palette colour, independently for the light and dark variants.
+  - **Surfaces** — repaint or texture individual surfaces (the window backdrop, panels, the tab area, editor and transport frames, cards) with solid colours, **background images** (per-variant, tiled or stretched), and **translucency** so a layer behind shows through.
+  - **Fonts** — swap the UI and monospace typefaces, and set a UI zoom multiplier.
+  - **Ornament borders** — vector frame borders around the shell's panels: author a corner motif (mirrored to all four corners), an optional edge motif, double-line insets, and per-corner accents like screws/rivets.
+  - **Layout** — dock the transport to the top or bottom, place the editor panel on the left or right, and tune the collapsed editor rail width.
+  - **Accent** — supply the skin's own accent colour (selectable as a "Skin" accent mode).
+- **Live skinning** — skins apply instantly with a smooth cross-fade, the skins folder is watched so newly added skins appear without a restart, and an authoring **live-reload** mode re-applies a skin as you edit it. Malformed skins are reported rather than silently ignored.
+- **Smooth UI transitions** — editors and tabs fade in and out as panels open and close, and theme/skin changes cross-fade, for a calmer, more polished feel.
 
 ## 🧱 Architecture & platform
 
 For the technically curious — why it's built the way it is.
 
-- **Modular plugin host** — a small core host loads independent plugins (library/albums, retro formats, CD ripping & encoding, podcasts, jukebox, playlists) as separate units sharing one DI container. Features stay cleanly separated; the core stays lean.
+- **Modular plugin host** — a small core host loads independent plugins (library/albums, retro formats, CD ripping & encoding, podcasts, jukebox, playlists, the AI assistant, the web/remote server) as separate units sharing one DI container. Features stay cleanly separated; the core stays lean.
 - **Per-plugin data isolation** — each plugin owns its own EF Core context over a single shared SQLite file, with **compiled models** for fast startup.
 - **Modern stack** — **.NET 10**, **Avalonia** UI with **ReactiveUI**, **EF Core + SQLite**, **GStreamer** audio, **Lucene.NET** search, **TagLibSharp** tagging, **Chromaprint / AcoustID / MusicBrainz** identification, and an **Angular** web client.
 - **Cross-platform:**
