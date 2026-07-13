@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace Playlists.Plugin.SmartPlaylists;
 
-// The single place definitions cross the JSON boundary stored on Playlist.DefinitionJson.
+// The single place definitions cross the JSON boundary stored on Playlist.SmartRules.
 internal static class SmartPlaylistSerializer
 {
     public static string Serialize(SmartPlaylistDefinition definition)

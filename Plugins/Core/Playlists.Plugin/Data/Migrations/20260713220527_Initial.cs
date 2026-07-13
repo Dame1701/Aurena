@@ -17,7 +17,7 @@ namespace Playlists.Plugin.Data.Migrations
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
                     Version = table.Column<Guid>(type: "TEXT", nullable: false),
-                    DefinitionJson = table.Column<string>(type: "TEXT", nullable: true),
+                    SmartRules = table.Column<string>(type: "TEXT", nullable: true),
                     Name = table.Column<string>(type: "TEXT", nullable: false),
                     ArtworkPath = table.Column<string>(type: "TEXT", nullable: true)
                 },

@@ -311,7 +311,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
         // without it, and the editor would otherwise let the user rename or delete it.
         playlist.IsBuiltIn = _builtIns.IsBuiltIn(playlist.Id);
 
-        var definition = SmartPlaylistSerializer.Deserialize(playlist.DefinitionJson);
+        var definition = SmartPlaylistSerializer.Deserialize(playlist.SmartRules);
         if (definition is null)
         {
             return;

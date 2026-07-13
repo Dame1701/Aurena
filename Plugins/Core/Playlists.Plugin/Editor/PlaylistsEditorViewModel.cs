@@ -492,7 +492,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         var playlist = new Playlist(result.Name)
         {
-            DefinitionJson = result.DefinitionJson
+            SmartRules = result.DefinitionJson
         };
         _messageBus.Publish(new AddPlaylistEvent(playlist));
     }
@@ -505,14 +505,14 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
 
         var playlist = selected.Playlist;
-        var result = await _smartEditorLauncher.LaunchAsync(playlist.Name, playlist.DefinitionJson);
+        var result = await _smartEditorLauncher.LaunchAsync(playlist.Name, playlist.SmartRules);
         if (result is null)
         {
             return;
         }
 
         playlist.Name = result.Name;
-        playlist.DefinitionJson = result.DefinitionJson;
+        playlist.SmartRules = result.DefinitionJson;
         _messageBus.Publish(new SavePlaylistEvent(playlist));
     }
 
@@ -558,7 +558,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         // copy is a fresh, editable, non-built-in playlist. Built-ins are gated out of the command.
         var copy = new Playlist($"{source.Name} (copy)")
         {
-            DefinitionJson = source.DefinitionJson
+            SmartRules = source.SmartRules
         };
         if (!source.IsSmart)
         {

@@ -54,7 +54,7 @@ public sealed class SmartPlaylistPersistenceTests
             Assert.True(playlist.IsSmart);
             Assert.True(playlist.IsBuiltIn);
 
-            var definition = SmartPlaylistSerializer.Deserialize(playlist.DefinitionJson);
+            var definition = SmartPlaylistSerializer.Deserialize(playlist.SmartRules);
             Assert.NotNull(definition);
             Assert.True(_validator.Validate(definition!).IsValid);
         }

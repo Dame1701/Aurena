@@ -14,7 +14,7 @@ public sealed class BuiltInSmartPlaylistsTests
         Assert.NotEmpty(builtIns);
         foreach (var playlist in builtIns)
         {
-            var definition = SmartPlaylistSerializer.Deserialize(playlist.DefinitionJson);
+            var definition = SmartPlaylistSerializer.Deserialize(playlist.SmartRules);
             Assert.NotNull(definition);
             Assert.True(definition!.MaxTracks is > 0, $"'{playlist.Name}' must have a positive MaxTracks cap.");
         }
@@ -27,7 +27,7 @@ public sealed class BuiltInSmartPlaylistsTests
     {
         var playlist = new BuiltInSmartPlaylists().CreateAll().Single(p => p.Name == name);
 
-        var definition = SmartPlaylistSerializer.Deserialize(playlist.DefinitionJson);
+        var definition = SmartPlaylistSerializer.Deserialize(playlist.SmartRules);
 
         Assert.NotEmpty(definition!.Sorts);
     }
