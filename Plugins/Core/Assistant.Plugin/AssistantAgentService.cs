@@ -36,8 +36,7 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     private AgentLoop? _loop;
     private McpClient? _mcp;
 
-    public AssistantAgentService(AssistantSettings settings, IMemoryMessageBus messageBus,
-        ToolInvocationErrorSink errorSink)
+    public AssistantAgentService(AssistantSettings settings, IMemoryMessageBus messageBus, ToolInvocationErrorSink errorSink)
     {
         _errorSink = errorSink;
         // Endpoint and model are read live off the shared settings singleton (mutated in place by the

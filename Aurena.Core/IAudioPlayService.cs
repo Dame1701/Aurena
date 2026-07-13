@@ -36,7 +36,15 @@ public interface IAudioPlayService
 
     public bool IsMuted { get; set; }
 
-    public Func<ITrack?>? NextTrackProvider { get; set; }
+    /// <summary>
+    ///     When set, called whenever the service needs to know what track comes next — for both crossfade
+    ///     preloading and natural track-end advancement. The delegate peeks without consuming, returning the
+    ///     next track together with its position (see <see cref="NextTrackSelection" />), or <c>null</c> when
+    ///     the source has run dry. The service calls <see cref="TrackAdvancedByProvider" /> once it has
+    ///     committed to the returned track. When null, the service uses its own play-mode logic
+    ///     (Normal / Shuffle / Repeat).
+    /// </summary>
+    public Func<NextTrackSelection?>? NextTrackProvider { get; set; }
 
     /// <summary>
     ///     Called after the service has advanced to the track returned by
@@ -64,13 +72,6 @@ public interface IAudioPlayService
     /// </summary>
     public void CommitCrossfade();
 
-    /// <summary>
-    ///     When set, called whenever the service needs to know what track comes next —
-    ///     for both crossfade preloading and natural track-end advancement. The delegate
-    ///     should peek without consuming; the service calls <see cref="TrackAdvancedByProvider" />
-    ///     after it has committed to playing the returned track. When null, the service
-    ///     uses its own play-mode logic (Normal / Shuffle / Repeat).
-    /// </summary>
     /// <summary>
     ///     Re-evaluates and preloads the next track. Call this when the next-track
     ///     source changes while a track is already playing — e.g. a jukebox entry was

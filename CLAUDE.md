@@ -27,6 +27,7 @@ C#/.NET app: host + plugins sharing one DI container, EF Core per-plugin context
 ## Conventions
 
 - Repository write methods **stage only**; the caller that owns the scope commits once via `IUnitOfWork<TContext>`.
+- **A bus subscriber's shared state is owned by its serial lane.** Mutate that state only inside the subscriber's own handlers. An entry point reached from another thread (UI, remote API, assistant, another service) must **publish an event and let a handler apply the change**, never touch the state directly — an off-lane write interleaves with an in-flight handler (torn read / lost update). A method already running on the lane (one handler calling another's body) mutates directly. Build-checked by `BusLaneOwnershipAnalyzer` (`AURBUS002`), the caller-side complement to `AURBUS001`. See `docs/message-bus.md`.
 - **ViewModels derive from `ViewModelBase` and marshal UI writes through it** (`OnUi` / `RunOnUi` / `SubscribeOnUi`), never static `Dispatcher.UIThread` — bus handlers arrive off the UI thread, so an un-marshalled `ObservableCollection`/bound-property write races Avalonia. Views, controls, dialog code-behind and design-time ctors may use `Dispatcher.UIThread`. See `docs/ui-threading.md` (build-checked by `UiThreadMarshallingAnalyzer`).
 
 > Fuller rationale and worked examples live in the `writing-clean-code` skill (local sessions only).
