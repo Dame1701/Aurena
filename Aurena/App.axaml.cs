@@ -62,6 +62,7 @@ public class App : Application
 
         var kioskMode = IsKioskMode(desktop.Args);
         var testMode = IsTestMode(desktop.Args);
+        var screenRecordMode = IsScreenRecordMode(desktop.Args);
 
         // The Pi's V3D GPU can't render Skia's BoxShadow blur (it shows as a hard black rectangle) and
         // software rendering is too slow, so kiosk drops blurred shadows for the panels' flat borders.
@@ -110,6 +111,17 @@ public class App : Application
             Environment.Is64BitProcess ? "x64" : "x86",
             AppContext.BaseDirectory);
 
+        var activeModes = new[]
+            {
+                kioskMode ? "kiosk" : null,
+                testMode ? "testmode" : null,
+                screenRecordMode ? "screenrecord" : null,
+            }
+            .Where(mode => mode is not null);
+        Log.Logger.Information(
+            "Startup options: {Options}",
+            string.Join(", ", activeModes) is { Length: > 0 } set ? set : "(none)");
+
         Log.Logger.Debug("Registering services");
 
         collection.AddLogging(logging =>
@@ -130,7 +142,7 @@ public class App : Application
 
         Log.Logger.Debug("Media engine configured: GStreamer");
 
-        var view = new SplashStartupView(splash, dataContext, desktop, kioskMode);
+        var view = new SplashStartupView(splash, dataContext, desktop, kioskMode, screenRecordMode);
         var orchestrator = new StartupOrchestrator(
             collection,
             DataTemplates,
@@ -165,6 +177,14 @@ public class App : Application
     {
         return (args?.Any(arg => string.Equals(arg, "--testmode", StringComparison.OrdinalIgnoreCase)) ?? false)
                || string.Equals(Environment.GetEnvironmentVariable("AURENA_TESTMODE"), "1", StringComparison.Ordinal);
+    }
+
+    // Screen-record mode opens the main window at a fixed 1920x1080, centred, ignoring any persisted
+    // geometry — a predictable frame to capture for screen recordings.
+    private static bool IsScreenRecordMode(string[]? args)
+    {
+        return (args?.Any(arg => string.Equals(arg, "--screenrecord", StringComparison.OrdinalIgnoreCase)) ?? false)
+               || string.Equals(Environment.GetEnvironmentVariable("AURENA_SCREENRECORD"), "1", StringComparison.Ordinal);
     }
 
     private void OnAboutClicked(object? sender, EventArgs e) => ShowAboutWindow();
@@ -205,18 +225,21 @@ public class App : Application
         private readonly SplashWindowViewModel? _dataContext;
         private readonly IClassicDesktopStyleApplicationLifetime _desktop;
         private readonly bool _kioskMode;
+        private readonly bool _screenRecordMode;
         private readonly SplashWindow _splash;
 
         public SplashStartupView(
             SplashWindow splash,
             SplashWindowViewModel? dataContext,
             IClassicDesktopStyleApplicationLifetime desktop,
-            bool kioskMode)
+            bool kioskMode,
+            bool screenRecordMode)
         {
             _splash = splash;
             _dataContext = dataContext;
             _desktop = desktop;
             _kioskMode = kioskMode;
+            _screenRecordMode = screenRecordMode;
         }
 
         public void ReportStatus(string status)
@@ -275,6 +298,14 @@ public class App : Application
                     if (_kioskMode)
                     {
                         mainWindow.WindowState = WindowState.FullScreen;
+                    }
+                    else if (_screenRecordMode)
+                    {
+                        // Fixed, centred 1920x1080 frame for screen recording — persisted geometry is
+                        // deliberately ignored so the capture region is always the same.
+                        mainWindow.Width = 1920;
+                        mainWindow.Height = 1080;
+                        mainWindow.WindowStartupLocation = WindowStartupLocation.CenterScreen;
                     }
                     else
                     {
