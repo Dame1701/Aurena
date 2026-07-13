@@ -117,6 +117,9 @@ public class PlayerTransportViewModel : ViewModelBase
         {
             _audioPlayService.TrackPlayMode = value;
             this.RaisePropertyChanged();
+            // The mode decides whether previous is available (Shuffle greys it at the start of its history;
+            // Normal/Repeat always allow it), so the button must refresh when the mode toggles.
+            this.RaisePropertyChanged(nameof(IsSkipPreviousEnabled));
         }
     }
 
@@ -159,8 +162,10 @@ public class PlayerTransportViewModel : ViewModelBase
 
     // A shell mode can disable Previous (e.g. a forward-only queue) and gate Next on its own condition
     // (e.g. whether a next queue item exists). The standard player shell (null) allows both. Both still
-    // require media to be loaded (IsEnabled).
-    public bool IsSkipPreviousEnabled => IsEnabled && (_shellMode?.AllowSkipPrevious ?? true);
+    // require media to be loaded (IsEnabled). Previous is additionally gated on the active play mode having
+    // somewhere to go back to: shuffle greys it at the start of its heard history (see CanSkipPrevious).
+    public bool IsSkipPreviousEnabled =>
+        IsEnabled && (_shellMode?.AllowSkipPrevious ?? true) && _audioPlayService.CanSkipPrevious;
 
     public bool IsSkipNextEnabled => IsEnabled && (_shellMode?.AllowSkipNext ?? true);
 
@@ -428,6 +433,10 @@ public class PlayerTransportViewModel : ViewModelBase
         {
             // A new track invalidates any seek awaiting confirmation on the previous one.
             _awaitingSeekConfirmation = false;
+
+            // Advancing gives shuffle a track to go back to; reaching the start of its history takes it away —
+            // so the previous button's availability can change on every track change.
+            this.RaisePropertyChanged(nameof(IsSkipPreviousEnabled));
 
             var track = _audioPlayService.GetTrackFromIndex(e.TrackIndex);
             if (track is null)

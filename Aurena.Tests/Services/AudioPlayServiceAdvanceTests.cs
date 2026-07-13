@@ -5,6 +5,7 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.Playback;
 using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -80,14 +81,6 @@ public class AudioPlayServiceAdvanceTests
         return _bus.Published.OfType<TrackChangedEvent>().Any(e => e.TrackIndex == index);
     }
 
-    // Reproduces AudioPlayService.RepopulateShuffleQueue exactly (same seed, same Range,
-    // same OrderBy(_ => Next())) so a seeded run has a predictable visiting order.
-    private static List<int> SeededShuffleOrder(int seed, int count)
-    {
-        var random = new Random(seed);
-        return Enumerable.Range(0, count).OrderBy(_ => random.Next()).ToList();
-    }
-
     // ── Natural advance, built-in modes ─────────────────────────────────────
 
     [Fact]
@@ -157,13 +150,13 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Transition_Provider_DuplicateTrackId_AdoptsCarriedIndex()
     {
-        // Arrange — the jukebox path: a provider selects the SECOND occurrence of a duplicated track,
-        // carrying its real index. The service must adopt that index, not reconstruct it to the first.
+        // Arrange — the jukebox path: an override navigator selects the SECOND occurrence of a duplicated
+        // track, carrying its real index. The service must adopt that index, not reconstruct it to the first.
         var (collection, tracks) = DuplicateCollection();
         var service = CreateService();
-        service.NextTrackProvider = () => new NextTrackSelection(tracks[2], 2);
+        service.SetNavigatorOverride(new FakeNavigator(new NextTrackSelection(tracks[2], 2)));
 
-        _bus.PublishTrackChange(collection, 0); // preloads the provider selection
+        _bus.PublishTrackChange(collection, 0); // preloads the override selection
         _bus.Published.Clear();
 
         // Act
@@ -206,72 +199,51 @@ public class AudioPlayServiceAdvanceTests
     }
 
     [Fact]
-    public void Transition_Shuffle_AdvancesToSeededDeterministicTrack()
+    public void Transition_Shuffle_AdvancesToAnotherTrackInRange()
     {
         // Arrange
-        const int seed = 12345;
         var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(seed));
+        var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(12345));
 
         // Act
         _bus.Publish(new TransitionStartedEvent(0));
 
-        // Assert
-        var expected = SeededShuffleOrder(seed, tracks.Length)[0];
-        Assert.Equal(expected, service.PlayingTrackIndex);
+        // Assert — shuffle advances off the current track to a valid in-range position (exact seeded
+        // ordering is pinned at the navigator level in ShuffleNavigatorTests).
+        Assert.InRange(service.PlayingTrackIndex, 0, tracks.Length - 1);
+        Assert.NotEqual(0, service.PlayingTrackIndex);
+        Assert.True(PublishedTrackChanged(service.PlayingTrackIndex));
     }
 
     [Fact]
-    public void Transition_Shuffle_VisitsEveryTrackOnceBeforeRepeating()
+    public void Transition_Shuffle_VisitsEveryOtherTrackOnceBeforeRepeating()
     {
         // Arrange
-        const int seed = 999;
         var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(seed));
+        var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(999));
 
-        // Act
-        var visited = new List<int>();
-        for (var i = 0; i < tracks.Length; i++)
+        // Act — starting on track 0, the next (count - 1) advances should visit every other track exactly
+        // once, so the whole collection is heard before any repeat.
+        var visited = new List<int> { 0 };
+        for (var i = 0; i < tracks.Length - 1; i++)
         {
-            _bus.Publish(new TransitionStartedEvent(0)); // commit + dequeue the peeked entry
+            _bus.Publish(new TransitionStartedEvent(0)); // commit + consume the peeked entry
             visited.Add(service.PlayingTrackIndex);
             _bus.Publish(new TransitionCompletedEvent()); // preload (peek) the following entry
         }
 
-        // Assert
-        Assert.Equal(SeededShuffleOrder(seed, tracks.Length), visited);
-        Assert.Equal(tracks.Length, visited.Distinct().Count());
-    }
-
-    [Fact]
-    public void Transition_Shuffle_DequeuesThePeekedEntryExactlyOnce()
-    {
-        // Arrange
-        const int seed = 77;
-        var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(seed));
-
-        // Act
-        _bus.Publish(new TransitionStartedEvent(0)); // dequeues the peeked entry
-
-        // Assert
-        var expected = SeededShuffleOrder(seed, tracks.Length)[0];
-        Assert.Equal(expected, service.PlayingTrackIndex);
-        Assert.True(PublishedTrackChanged(expected));
+        // Assert — every index visited exactly once.
+        Assert.Equal(Enumerable.Range(0, tracks.Length), visited.OrderBy(i => i));
     }
 
     [Fact]
     public void Shuffle_SwitchingToSmallerCollection_PreloadsValidNextNotNull()
     {
-        // Arrange — playing a large collection in shuffle leaves a queue of indices into THAT
-        // collection. Switching to a shorter one must drop that queue: a stale index past the new
-        // collection's end resolves to no track, preloads nothing, and playback stops dead at
-        // end-of-track (the queue entry is never dequeued, so every subsequent track wedges too).
-        const int seed = 2;
+        // Arrange — playing a large collection in shuffle leaves an order of indices into THAT collection.
+        // Switching to a shorter one must regenerate against the new size: a stale index past the new
+        // collection's end would resolve to no track, preload nothing, and stop playback dead at end-of-track.
         var (large, _) = Collection(8);
-        Assert.True(SeededShuffleOrder(seed, 8)[0] >= 2,
-            "seed must leave the shuffle queue fronted by an index out of range for the smaller collection");
-        var service = StartPlaying(large, 0, TrackPlayMode.Shuffle, new Random(seed));
+        var service = StartPlaying(large, 0, TrackPlayMode.Shuffle, new Random(2));
 
         var (small, smallTracks) = Collection(2);
         _engine.ClearReceivedCalls();
@@ -314,13 +286,10 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Refresh_Shuffle_FilteredSmaller_DropsStaleQueueAndPreloadsValid()
     {
-        // Arrange — same shrink, but in shuffle: the queue holds indices into the old (larger) set, so
-        // without dropping it the peeked entry is out of range, preloads nothing, and playback stops dead.
-        const int seed = 2;
+        // Arrange — same shrink, but in shuffle: the order holds indices into the old (larger) set, so
+        // without regenerating it the peeked entry is out of range, preloads nothing, and playback stops dead.
         var (full, _) = Collection(8);
-        Assert.True(SeededShuffleOrder(seed, 8)[0] >= 2,
-            "seed must leave the shuffle queue fronted by an index out of range for the filtered collection");
-        var service = StartPlaying(full, 0, TrackPlayMode.Shuffle, new Random(seed));
+        var service = StartPlaying(full, 0, TrackPlayMode.Shuffle, new Random(2));
 
         var filtered = new TrackCollection
         {
@@ -377,36 +346,34 @@ public class AudioPlayServiceAdvanceTests
     // ── Natural advance, provider (jukebox / playlist) ───────────────────────
 
     [Fact]
-    public void Transition_Provider_AdvancesToProviderTrackAndInvokesCallbackOnce()
+    public void Transition_Provider_AdvancesToProviderTrackAndConsumesOverrideOnce()
     {
         // Arrange
         var (collection, tracks) = Collection();
         var service = CreateService();
-        var advanced = 0;
-        service.TrackAdvancedByProvider = () => advanced++;
-        service.NextTrackProvider = () => new NextTrackSelection(tracks[2], 2);
+        var navigator = new FakeNavigator(new NextTrackSelection(tracks[2], 2));
+        service.SetNavigatorOverride(navigator);
 
-        _bus.PublishTrackChange(collection, 0); // preloads the provider track
+        _bus.PublishTrackChange(collection, 0); // preloads the override track
         _bus.Published.Clear();
 
         // Act
         _bus.Publish(new TransitionStartedEvent(0));
 
-        // Assert
+        // Assert — the override committed once (OnAdvanced), advancing to its carried index.
         Assert.Equal(2, service.PlayingTrackIndex);
-        Assert.Equal(1, advanced);
+        Assert.Equal(1, navigator.AdvancedCount);
         Assert.True(PublishedTrackChanged(2));
     }
 
     [Fact]
-    public void PlaybackEnded_ProviderReturningNull_StopsPlayback()
+    public void PlaybackEnded_OverrideReturningNull_StopsPlayback()
     {
         // Arrange
         var (collection, _) = Collection();
         var service = CreateService();
-        var advanced = 0;
-        service.TrackAdvancedByProvider = () => advanced++;
-        service.NextTrackProvider = () => null;
+        var navigator = new FakeNavigator(null);
+        service.SetNavigatorOverride(navigator);
 
         _bus.PublishTrackChange(collection, 0); // preloads nothing
         _bus.Published.Clear();
@@ -414,9 +381,9 @@ public class AudioPlayServiceAdvanceTests
         // Act
         _bus.Publish(new PlaybackEndedEvent());
 
-        // Assert
+        // Assert — the override is told it ran dry (OnAdvanced) before playback stops.
         Assert.Null(service.PlayingTrackCollection);
-        Assert.Equal(1, advanced);
+        Assert.Equal(1, navigator.AdvancedCount);
         _engine.Received().Stop();
         Assert.True(PublishedTrackChanged(-1));
     }
@@ -440,17 +407,16 @@ public class AudioPlayServiceAdvanceTests
     }
 
     [Fact]
-    public void Transition_Faded_Provider_AdvancesToPendingAndInvokesCallback()
+    public void Transition_Faded_Override_AdvancesToPendingAndConsumesOnce()
     {
         // Arrange
         _crossfade.Enabled = true;
         var (collection, tracks) = Collection();
         var service = CreateService();
-        service.NextTrackProvider = () => new NextTrackSelection(tracks[2], 2);
-        var advanced = 0;
-        service.TrackAdvancedByProvider = () => advanced++;
+        var navigator = new FakeNavigator(new NextTrackSelection(tracks[2], 2));
+        service.SetNavigatorOverride(navigator);
 
-        _bus.PublishTrackChange(collection, 0); // preloads the provider track
+        _bus.PublishTrackChange(collection, 0); // preloads the override track
         _bus.Published.Clear();
 
         // Act
@@ -458,7 +424,7 @@ public class AudioPlayServiceAdvanceTests
 
         // Assert
         Assert.Equal(2, service.PlayingTrackIndex);
-        Assert.Equal(1, advanced);
+        Assert.Equal(1, navigator.AdvancedCount);
         Assert.True(PublishedTrackChanged(2));
     }
 
@@ -516,4 +482,28 @@ public class AudioPlayServiceAdvanceTests
     // Synchronous, single-threaded bus so the (re-entrant) event chains are deterministic.
     // The production MemoryMessageBus is async per-subscriber; here every handler runs
     // inline on the test thread, which is what makes before/after behaviour comparable.
+
+    // Stands in for an external override navigator (the Jukebox seam): always peeks the same fixed
+    // selection and counts how many times its forward move was committed, so a test can assert the
+    // service consumed the override exactly once per advance.
+    private sealed class FakeNavigator(NextTrackSelection? next) : ITrackNavigator
+    {
+        public int AdvancedCount { get; private set; }
+
+        public NextTrackSelection? PeekNext(PlaybackCursor cursor) => next;
+
+        public NextTrackSelection? PeekPrevious(PlaybackCursor cursor) => null;
+
+        public bool HasPrevious(PlaybackCursor cursor) => false;
+
+        public void OnAdvanced(PlaybackCursor cursor) => AdvancedCount++;
+
+        public void OnMovedBack(PlaybackCursor cursor)
+        {
+        }
+
+        public void OnCollectionChanged(PlaybackCursor cursor)
+        {
+        }
+    }
 }
