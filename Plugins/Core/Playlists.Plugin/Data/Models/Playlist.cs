@@ -34,22 +34,24 @@ public sealed class Playlist : TrackCollection, IArtworkCollection
     // configured as the concurrency token in PlaylistEntityConfiguration.
     public Guid Version { get; set; }
 
-    // Non-null marks a smart playlist: its tracks are computed from this serialised SmartPlaylistDefinition
-    // rather than stored as PlaylistTracks rows. Null for ordinary manual playlists.
-    public string? DefinitionJson { get; set; }
+    // Non-null marks a smart playlist: its tracks are computed from these rules (a serialised
+    // SmartPlaylistDefinition) rather than stored as PlaylistTracks rows. Null for ordinary manual playlists.
+    // Unbounded by design — a serialised rule document, not a length-capped field.
+    // ReSharper disable once EntityFramework.ModelValidation.UnlimitedStringLength
+    public string? SmartRules { get; set; }
 
     // True for the code-defined built-in smart playlists, which are surfaced read-only and never
     // persisted. Transient; not a database column.
     [NotMapped] public bool IsBuiltIn { get; set; }
 
-    [NotMapped] public bool IsSmart => DefinitionJson is not null;
+    [NotMapped] public bool IsSmart => SmartRules is not null;
 
     public override string Name { get; set; }
 
     public override List<ITrack> OrderedTracks =>
         PlaylistTracks
             .OrderBy(x => x.Index)
-            .Select(x => (ITrack)x.RowTrack)
+            .Select(ITrack (x) => x.RowTrack)
             .ToList();
 
     public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
@@ -58,7 +60,8 @@ public sealed class Playlist : TrackCollection, IArtworkCollection
 
     // Carried for future playlist cover art (IArtworkCollection); persisted, unlike artist/year which
     // playlists genuinely don't have and so are no longer on the base.
-    public string? ArtworkPath { get; set; }
+    // ReSharper disable once EntityFramework.ModelValidation.UnlimitedStringLength
+    public string? ArtworkPath { get; init; }
 
     public void SyncTracks(List<PlaylistTrack> playlistTracks)
     {

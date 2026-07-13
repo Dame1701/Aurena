@@ -11,7 +11,7 @@ using Playlists.Plugin.Data.Repository;
 namespace Playlists.Plugin.Data.Migrations
 {
     [DbContext(typeof(PlaylistContext))]
-    [Migration("20260706083755_Initial")]
+    [Migration("20260713220527_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -28,11 +28,11 @@ namespace Playlists.Plugin.Data.Migrations
                     b.Property<string>("ArtworkPath")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("DefinitionJson")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SmartRules")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("Version")

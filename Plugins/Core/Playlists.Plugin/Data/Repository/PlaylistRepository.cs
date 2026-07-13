@@ -37,7 +37,7 @@ internal class PlaylistRepository
                 Id = playlist.Id,
                 Version = playlist.Version,
                 ArtworkPath = playlist.ArtworkPath,
-                DefinitionJson = playlist.DefinitionJson,
+                SmartRules = playlist.SmartRules,
                 PlaylistTracks = playlist.PlaylistTracks
                     .Select(pt => pt.CopyPersistent())
                     .ToList()

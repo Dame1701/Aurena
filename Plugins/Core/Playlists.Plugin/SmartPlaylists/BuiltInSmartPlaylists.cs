@@ -69,7 +69,7 @@ internal sealed class BuiltInSmartPlaylists
         => new(name)
         {
             Id = StableId(name),
-            DefinitionJson = SmartPlaylistSerializer.Serialize(definition),
+            SmartRules = SmartPlaylistSerializer.Serialize(definition),
             IsBuiltIn = true
         };
 

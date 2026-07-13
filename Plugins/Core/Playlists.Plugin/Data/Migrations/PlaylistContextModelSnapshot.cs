@@ -25,11 +25,11 @@ namespace Playlists.Plugin.Data.Migrations
                     b.Property<string>("ArtworkPath")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("DefinitionJson")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SmartRules")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("Version")

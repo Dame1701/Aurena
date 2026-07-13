@@ -44,7 +44,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
     {
         var playlist = new Playlist("My Smart")
         {
-            DefinitionJson = SmartDefinition
+            SmartRules = SmartDefinition
         };
         playlist.SyncTracks(Enumerable.Range(0, trackCount)
             .Select(i => new PlaylistTrack(SharedTestData.Source, Guid.NewGuid().ToString("N"))
@@ -101,7 +101,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
         vm.ConvertToStaticPlaylistCommand.Execute(null);
 
         var added = bus.Published.OfType<AddPlaylistEvent>().Single();
-        Assert.Null(added.Playlist.DefinitionJson); // a static (manual) playlist
+        Assert.Null(added.Playlist.SmartRules); // a static (manual) playlist
         Assert.False(added.Playlist.IsSmart);
         Assert.Equal("My Smart (static)", added.Playlist.Name);
         Assert.Equal(3, added.Playlist.PlaylistTracks.Count);
