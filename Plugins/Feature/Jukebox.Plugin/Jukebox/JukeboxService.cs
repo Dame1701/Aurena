@@ -29,6 +29,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
     private readonly Lock _lock = new();
     private readonly ILogger<JukeboxService> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly JukeboxNavigator _navigator;
     private readonly JukeboxQueuePersister _persister;
     private readonly List<JukeboxEntry> _queue = new();
     private readonly JukeboxSettings _settings;
@@ -53,6 +54,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         _logger = logger;
         _cooldowns = new JukeboxCooldownTracker(settings);
         _hydration = new TrackHydrationCache(trackStores);
+        _navigator = new JukeboxNavigator(this);
         _persister = new JukeboxQueuePersister(scopeFactory, BuildPersistSnapshot, logger);
 
         messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
@@ -238,8 +240,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         lock (_lock)
         {
             _isActive = false;
-            _audioService.NextTrackProvider = null;
-            _audioService.TrackAdvancedByProvider = null;
+            _audioService.ClearNavigatorOverride();
             _logger.LogDebug("Jukebox deactivated (queue depth {QueueDepth})", _queue.Count);
         }
 
@@ -276,10 +277,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         {
             _logger.LogDebug("Jukebox queue cleared ({QueueDepth} entries discarded)", _queue.Count);
             _queue.Clear();
-            _nowPlaying = null;
-            _isActive = false;
-            _audioService.NextTrackProvider = null;
-            _audioService.TrackAdvancedByProvider = null;
+            GoIdle();
             _hydration.Clear();
             _audioService.Stop();
             PublishState();
@@ -420,8 +418,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
                     e.TrackCollection.CollectionId, e.NewTrackIndex);
                 _isActive = false;
                 _expectedPlay = null;
-                _audioService.NextTrackProvider = null;
-                _audioService.TrackAdvancedByProvider = null;
+                _audioService.ClearNavigatorOverride();
             }
         }
 
@@ -447,10 +444,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         if (_queue.Count == 0)
         {
             _logger.LogDebug("Jukebox advance: queue empty, stopping and going idle");
-            _nowPlaying = null;
-            _isActive = false;
-            _audioService.NextTrackProvider = null;
-            _audioService.TrackAdvancedByProvider = null;
+            GoIdle();
             _audioService.Stop();
             PruneHydration();
             PublishState();
@@ -462,14 +456,24 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         _logger.LogDebug(
             "Jukebox advance to entry {EntryId} '{TrackTitle}' (collection {CollectionId}, track index {TrackIndex}); {QueueDepth} remaining",
             _nowPlaying.EntryId, _nowPlaying.TrackTitle, _nowPlaying.CollectionId, _nowPlaying.TrackIndex, _queue.Count);
-        _audioService.NextTrackProvider = PeekNextJukeboxTrack;
-        _audioService.TrackAdvancedByProvider = OnJukeboxTrackAdvanced;
+        _audioService.SetNavigatorOverride(_navigator);
         PlayEntry(_nowPlaying);
         PruneHydration();
         PublishState();
     }
 
-    private NextTrackSelection? PeekNextJukeboxTrack()
+    // The jukebox has nothing left to play: drop the now-playing entry, go inactive, and release the audio
+    // navigator override so next-track selection returns to the built-in play modes. Callers add their own
+    // surrounding teardown (stop the engine, prune hydration, publish state). Caller holds _lock.
+    private void GoIdle()
+    {
+        _nowPlaying = null;
+        _isActive = false;
+        _audioService.ClearNavigatorOverride();
+    }
+
+    // Internal, not private: the JukeboxNavigator (the audio-service override) delegates its peek here.
+    internal NextTrackSelection? PeekNextJukeboxTrack()
     {
         lock (_lock)
         {
@@ -491,7 +495,8 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         }
     }
 
-    private void OnJukeboxTrackAdvanced()
+    // Internal, not private: the JukeboxNavigator (the audio-service override) delegates its advance here.
+    internal void OnJukeboxTrackAdvanced()
     {
         lock (_lock)
         {
@@ -506,10 +511,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
             else
             {
                 _logger.LogDebug("Jukebox track advanced by provider with empty queue; going idle");
-                _nowPlaying = null;
-                _isActive = false;
-                _audioService.NextTrackProvider = null;
-                _audioService.TrackAdvancedByProvider = null;
+                GoIdle();
             }
 
             PruneHydration();

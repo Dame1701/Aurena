@@ -3,12 +3,14 @@
 // --------------------------------------------------------------
 
 using Aurena.Audio.Events;
+using Aurena.Audio.Playback;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.Playback;
 using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging;
@@ -24,14 +26,22 @@ internal class AudioPlayService : IAudioPlayService
 
     private readonly Random _random;
 
-    // Guards _shuffleQueue — TransitionStartedEvent (dequeue) and the various PreloadNextAsync
-    // callers (peek) can access the queue from different threads.
-    private readonly Lock _shuffleLock = new();
-
     // Sources keyed by SourceId, used to fill in a track's FilePath on demand the instant before the
     // engine loads or prerolls it. An album track already carries a rooted path, so this is a no-op for
     // it; a playlist row arrives path-less and is resolved here — see EnsurePlayableAsync.
     private readonly Dictionary<SourceId, ITrackSource> _trackSources;
+
+    // The three built-in navigators, one per TrackPlayMode. Persistent instances (not recreated on each
+    // mode toggle) so Shuffle keeps its heard-order/back-history across a toggle; ModeNavigator picks by the
+    // current mode. Shuffle owns the RNG + its permutation; the others are stateless.
+    private readonly ITrackNavigator _linearNavigator = new LinearNavigator();
+    private readonly ITrackNavigator _repeatNavigator = new RepeatNavigator();
+    private readonly ITrackNavigator _shuffleNavigator;
+
+    // An external next-track strategy (the Jukebox) that overrides the mode navigators while set — the
+    // documented extensibility seam (docs/playback-collection-boundary.md). Assigned off-lane by the plugin
+    // (a reference write is atomic) and read on this instance's serial lane via ActiveNavigator.
+    private ITrackNavigator? _overrideNavigator;
 
     // The track that will become current after the next crossfade or provider-based advancement, together
     // with the position it was chosen at (see NextTrackSelection). Lane-confined — only the bus handlers on
@@ -40,7 +50,6 @@ internal class AudioPlayService : IAudioPlayService
     private volatile ITrack? _playingTrack;
 
     private volatile int _playingTrackIndex;
-    private Queue<int> _shuffleQueue = new();
 
     public AudioPlayService(
         IMemoryMessageBus messageBus,
@@ -56,6 +65,7 @@ internal class AudioPlayService : IAudioPlayService
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _crossfadeSettings = crossfadeSettings;
         _random = random ?? new Random((int)DateTime.Now.Ticks);
+        _shuffleNavigator = new ShuffleNavigator(_random);
 
         _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged);
         _messageBus.SubscribeAsync<PlayingCollectionRefreshedEvent>(OnPlayingCollectionRefreshed);
@@ -88,9 +98,33 @@ internal class AudioPlayService : IAudioPlayService
         _messageBus.Publish(new PreloadNextRequestedEvent());
     }
 
-    public Func<NextTrackSelection?>? NextTrackProvider { get; set; }
+    // The strategy that decides the track around the current one: the Jukebox override when one is set,
+    // otherwise the navigator for the active play mode. Read only on the serial lane.
+    private ITrackNavigator ActiveNavigator => _overrideNavigator ?? ModeNavigator;
 
-    public Action? TrackAdvancedByProvider { get; set; }
+    private ITrackNavigator ModeNavigator => TrackPlayMode switch
+    {
+        TrackPlayMode.Shuffle => _shuffleNavigator,
+        TrackPlayMode.Repeat => _repeatNavigator,
+        _ => _linearNavigator
+    };
+
+    // A read-only snapshot of where playback is, handed to the active navigator for every peek/commit.
+    private PlaybackCursor CurrentCursor => new(OrderedTracks, _playingTrackIndex);
+
+    // Gates the transport's previous button. A pure navigator query (HasPrevious never mutates), so it's
+    // safe to read off the playback lane from the UI thread.
+    public bool CanSkipPrevious => PlayingTrackCollection is not null && ActiveNavigator.HasPrevious(CurrentCursor);
+
+    public void SetNavigatorOverride(ITrackNavigator navigator)
+    {
+        _overrideNavigator = navigator;
+    }
+
+    public void ClearNavigatorOverride()
+    {
+        _overrideNavigator = null;
+    }
 
     // Changing the play mode mid-track must re-evaluate the prerolled next track: the engine always
     // keeps a "next" slot populated for the gapless/crossfade swap, so a stale slot chosen under the
@@ -191,67 +225,6 @@ internal class AudioPlayService : IAudioPlayService
         _messageBus.Publish(new SkipRequestedEvent(Forward: true));
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Next-index computation (used for crossfade pre-loading)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    ///     Computes the index of the track that should play after the current one,
-    ///     according to the active <see cref="TrackPlayMode" />.  For Shuffle mode
-    ///     this peeks at the front of the queue without consuming it so that
-    ///     <see cref="OnTransitionStarted" /> can dequeue it at the right time.
-    /// </summary>
-    private int ComputeNextTrackIndex()
-    {
-        if (PlayingTrackCollection is null)
-        {
-            return PlayingTrackIndex;
-        }
-
-        if (TrackPlayMode == TrackPlayMode.Shuffle)
-        {
-            lock (_shuffleLock)
-            {
-                return PeekNextShuffleIndex();
-            }
-        }
-
-        var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
-        return TrackPlayMode switch
-        {
-            TrackPlayMode.Repeat => currentIndex,
-            _ => currentIndex == OrderedTracks.Count - 1
-                ? 0
-                : currentIndex + 1
-        };
-    }
-
-    private int PeekNextShuffleIndex()
-    {
-        // Must be called under _shuffleLock.
-        if (_shuffleQueue.Count == 0)
-        {
-            RepopulateShuffleQueue();
-        }
-
-        return _shuffleQueue.Count > 0 ? _shuffleQueue.Peek() : PlayingTrackIndex;
-    }
-
-    private void RepopulateShuffleQueue()
-    {
-        // Must be called under _shuffleLock.
-        if (PlayingTrackCollection is null)
-        {
-            return;
-        }
-
-        var indices = Enumerable.Range(0, OrderedTracks.Count)
-            .OrderBy(_ => _random.Next())
-            .ToList();
-
-        _shuffleQueue = new Queue<int>(indices);
-    }
-
     private void LoadTrack(ITrack track)
     {
         _playerEngine.Position = 0;
@@ -260,21 +233,11 @@ internal class AudioPlayService : IAudioPlayService
 
     // Chooses the next track together with its position, so the index travels with the advance instead of
     // being reconstructed from the track at commit time (which is ambiguous when a collection holds the same
-    // track id more than once). The provider owns the choice when set; otherwise the active play mode does.
+    // track id more than once). The active navigator owns the choice: the Jukebox override when set,
+    // otherwise the current play mode's navigator.
     private NextTrackSelection? SelectNext()
     {
-        if (NextTrackProvider is not null)
-        {
-            return NextTrackProvider();
-        }
-
-        if (PlayingTrackCollection is null)
-        {
-            return null;
-        }
-
-        var index = ComputeNextTrackIndex();
-        return GetTrackFromIndex(index) is { } track ? new NextTrackSelection(track, index) : null;
+        return PlayingTrackCollection is null ? null : ActiveNavigator.PeekNext(CurrentCursor);
     }
 
     // Pre-loads the track that should play next so the engine can transition to it (faded or
@@ -333,9 +296,8 @@ internal class AudioPlayService : IAudioPlayService
             _playingTrackIndex = selection.Index;
         }
 
-        LogIndexTransition(NextTrackProvider is not null ? "provider-advance" : "advance", from, _playingTrackIndex);
+        LogIndexTransition(_overrideNavigator is not null ? "provider-advance" : "advance", from, _playingTrackIndex);
         _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
-        TrackAdvancedByProvider?.Invoke();
     }
 
     // Safety-net trace of every change to the playing position: the path that caused it, the old/new index,
@@ -393,20 +355,12 @@ internal class AudioPlayService : IAudioPlayService
         // MediaTrackChanged and OnTransitionStarted both mutate _playingTrack/_playingTrackIndex,
         // and rapid selections republish this event. The message bus now serialises every
         // handler on this instance through one queue, so these can no longer overlap.
-        if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
+        var collectionChanged = e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId;
+        if (collectionChanged)
         {
             // The payload is already an immutable snapshot (the publish helper froze it), so it can be
             // adopted directly as the shareable playing collection.
             PlayingTrackCollection = e.TrackCollection;
-
-            // Drop any shuffle queue left over from the previous collection: its indices are positions
-            // into that collection, so against a shorter one the peeked entry is out of range, preloads
-            // nothing, and playback stops dead at end-of-track. Cleared here so the next peek repopulates
-            // against the new collection's size.
-            lock (_shuffleLock)
-            {
-                _shuffleQueue.Clear();
-            }
         }
 
         // The event's index is authoritative — the publisher chose this exact position — so adopt it
@@ -415,6 +369,17 @@ internal class AudioPlayService : IAudioPlayService
         var track = e.TrackCollection.OrderedTracks[e.NewTrackIndex];
         _playingTrack = track;
         _playingTrackIndex = e.NewTrackIndex;
+
+        // A new collection resets any collection-scoped navigator state (e.g. Shuffle's order + history) so
+        // its next pick is drawn from this collection, anchored at the track just started — not from indices
+        // into the previous collection, which against a shorter one would peek out of range and stop
+        // playback dead at end-of-track. A same-id jump (user clicked another track in the playing
+        // collection) is left for the navigator to re-anchor on its next peek.
+        if (collectionChanged)
+        {
+            ActiveNavigator.OnCollectionChanged(CurrentCursor);
+        }
+
         _logger.LogDebug("Loading track '{Name}' from collection '{Collection}'", track.Name, PlayingTrackCollection.Name);
         LogIndexTransition("load", from, _playingTrackIndex);
 
@@ -454,10 +419,9 @@ internal class AudioPlayService : IAudioPlayService
             }
         }
 
-        lock (_shuffleLock)
-        {
-            _shuffleQueue.Clear();
-        }
+        // The set changed under us (same id, different contents), so drop navigator state built against the
+        // stale set and regenerate against the refreshed one, anchored at the (possibly relocated) track.
+        ActiveNavigator.OnCollectionChanged(CurrentCursor);
 
         await PreloadNextAsync();
     }
@@ -468,7 +432,8 @@ internal class AudioPlayService : IAudioPlayService
     private void OnPlaybackEnded(PlaybackEndedEvent e)
     {
         _logger.LogDebug("Playback ended with nothing queued, stopping");
-        TrackAdvancedByProvider?.Invoke();
+        // Let a run-dry override (the Jukebox) consume its empty queue and go idle before we stop.
+        ActiveNavigator.OnAdvanced(CurrentCursor);
         // Already on the serial lane, so clear the state directly rather than round-tripping through
         // StopRequestedEvent.
         StopInternal();
@@ -476,7 +441,11 @@ internal class AudioPlayService : IAudioPlayService
 
     // Chooses the skip target on the serial lane, so the read of PlayingTrackIndex (the
     // _playingTrack/_playingTrackIndex pair) is ordered against every handler that writes it and can't
-    // observe a half-updated advance. Then republishes as a normal track change.
+    // observe a half-updated advance. Routes through the active navigator so a manual skip obeys the play
+    // mode exactly like an auto-advance: Next in Shuffle picks a shuffled track (not index+1), Previous
+    // walks the heard order back. Then commits the navigator's move and republishes as a normal track
+    // change. A navigator with nothing in that direction (Shuffle at the start of its history, a forward-only
+    // Jukebox) returns null and the skip is a no-op.
     private void OnSkipRequested(SkipRequestedEvent e)
     {
         if (PlayingTrackCollection is null)
@@ -484,14 +453,26 @@ internal class AudioPlayService : IAudioPlayService
             return;
         }
 
-        var count = OrderedTracks.Count;
-        var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
-        var newIndex = e.Forward
-            ? currentIndex == count - 1 ? 0 : currentIndex + 1
-            : currentIndex == 0 ? count - 1 : currentIndex - 1;
+        var cursor = CurrentCursor;
+        var selection = e.Forward ? ActiveNavigator.PeekNext(cursor) : ActiveNavigator.PeekPrevious(cursor);
+        if (selection is not { } target)
+        {
+            _logger.LogDebug("User skip-{Dir}: nothing in that direction, ignoring", e.Forward ? "next" : "previous");
+            return;
+        }
+
+        if (e.Forward)
+        {
+            ActiveNavigator.OnAdvanced(cursor);
+        }
+        else
+        {
+            ActiveNavigator.OnMovedBack(cursor);
+        }
+
         _logger.LogDebug("User skip-{Dir}: track index {From} -> {To}",
-            e.Forward ? "next" : "previous", currentIndex, newIndex);
-        _messageBus.PublishTrackChange(PlayingTrackCollection, newIndex);
+            e.Forward ? "next" : "previous", cursor.CurrentIndex, target.Index);
+        _messageBus.PublishTrackChange(PlayingTrackCollection, target.Index);
     }
 
     private void OnStopRequested(StopRequestedEvent e)
@@ -521,17 +502,11 @@ internal class AudioPlayService : IAudioPlayService
             return Task.CompletedTask;
         }
 
-        // Consume the shuffle queue entry that was peeked when pre-loading.
-        if (NextTrackProvider is null && TrackPlayMode == TrackPlayMode.Shuffle)
-        {
-            lock (_shuffleLock)
-            {
-                if (_shuffleQueue.Count > 0)
-                {
-                    _shuffleQueue.Dequeue();
-                }
-            }
-        }
+        // Consume the peeked proposal first — Shuffle steps its position over the heard track, the Jukebox
+        // dequeues its entry — so the navigator's history is up to date before CommitAdvanceTo publishes
+        // TrackChangedEvent and the transport re-reads CanSkipPrevious. (Order is otherwise immaterial: the
+        // navigators ignore the cursor here.)
+        ActiveNavigator.OnAdvanced(CurrentCursor);
 
         // Advance the logical track immediately so the UI moves to the new track at 0:00 right
         // as the transition begins, not after it ends. The message bus serialises every handler

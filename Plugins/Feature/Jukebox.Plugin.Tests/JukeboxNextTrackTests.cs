@@ -1,5 +1,6 @@
 using Aurena.Core;
 using Aurena.Core.Models;
+using Aurena.Core.Playback;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Jukebox.Plugin.Jukebox;
@@ -9,7 +10,7 @@ using NSubstitute;
 
 namespace Jukebox.Plugin.Tests;
 
-// Pins the jukebox's next-track provider: the delegate it installs on the audio service carries the queued
+// Pins the jukebox's next-track navigator: the navigator it installs on the audio service carries the queued
 // entry's own position, so a collection holding the same track id twice advances to the entry's real index
 // rather than the first occurrence an id-search would find.
 public sealed class JukeboxNextTrackTests
@@ -23,7 +24,7 @@ public sealed class JukeboxNextTrackTests
     };
 
     [Fact]
-    public async Task InstalledProvider_PeeksQueuedEntryAtItsOwnIndex_ForDuplicateTrackId()
+    public async Task InstalledNavigator_PeeksQueuedEntryAtItsOwnIndex_ForDuplicateTrackId()
     {
         // Arrange — a collection with the same track id at positions 0 and 2.
         var collectionId = Guid.NewGuid();
@@ -44,18 +45,22 @@ public sealed class JukeboxNextTrackTests
         store.GetHydratedItemAsync(collectionId).Returns(collection);
         store.GetItem(collectionId).Returns(collection);
 
+        // Capture the navigator the jukebox installs as its override on the audio service.
+        ITrackNavigator? installed = null;
+        _audio.When(a => a.SetNavigatorOverride(Arg.Any<ITrackNavigator>()))
+            .Do(ci => installed = ci.Arg<ITrackNavigator>());
+
         var service = new JukeboxService(
             _bus, _audio, [store], _scopeFactory, _settings, NullLogger<JukeboxService>.Instance);
 
-        // First add activates the jukebox and pulls the head into now-playing — which installs the provider.
+        // First add activates the jukebox and pulls the head into now-playing — which installs the navigator.
         await service.AddTrackAsync("A", "A", collectionId, 0, "A", null, null, null, null);
         // Second add queues the duplicate (index 2) at the front of the queue — the imminent next track.
         await service.AddTrackAsync("A", "A", collectionId, 2, "A", null, null, null, null);
 
-        // Act — invoke the provider the jukebox installed on the audio service.
-        var provider = _audio.NextTrackProvider;
-        Assert.NotNull(provider);
-        var selection = provider!();
+        // Act — peek through the navigator the jukebox installed (it ignores the cursor, using its own queue).
+        Assert.NotNull(installed);
+        var selection = installed!.PeekNext(default);
 
         // Assert — it carries the queued entry's own index (2), pointing at the second occurrence.
         Assert.NotNull(selection);

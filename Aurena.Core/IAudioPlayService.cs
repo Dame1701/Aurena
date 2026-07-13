@@ -4,6 +4,7 @@
 
 using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
+using Aurena.Core.Playback;
 
 namespace Aurena.Core;
 
@@ -12,6 +13,14 @@ public interface IAudioPlayService
     public TrackCollection? PlayingTrackCollection { get; }
 
     public int PlayingTrackIndex { get; }
+
+    /// <summary>
+    ///     Whether skipping to a previous track is possible right now under the active play mode — false when
+    ///     nothing is playing, or a forward-only source (Jukebox) / a shuffle with no heard history yet has
+    ///     nothing behind the current track. The transport uses this to grey its previous button. A pure
+    ///     read, safe to call off the playback lane.
+    /// </summary>
+    public bool CanSkipPrevious { get; }
 
     public TrackPlayMode TrackPlayMode { get; set; }
 
@@ -37,22 +46,19 @@ public interface IAudioPlayService
     public bool IsMuted { get; set; }
 
     /// <summary>
-    ///     When set, called whenever the service needs to know what track comes next — for both crossfade
-    ///     preloading and natural track-end advancement. The delegate peeks without consuming, returning the
-    ///     next track together with its position (see <see cref="NextTrackSelection" />), or <c>null</c> when
-    ///     the source has run dry. The service calls <see cref="TrackAdvancedByProvider" /> once it has
-    ///     committed to the returned track. When null, the service uses its own play-mode logic
-    ///     (Normal / Shuffle / Repeat).
+    ///     Installs an external next-track strategy that overrides the built-in play modes while set — the
+    ///     extensibility seam the Jukebox uses to drive playback from its own queue. The navigator peeks
+    ///     without consuming and is told when a move commits (see <see cref="ITrackNavigator" />); the
+    ///     service funnels it back into its single ownership of playback state rather than letting the
+    ///     plugin mutate a copy. See <c>docs/playback-collection-boundary.md</c>.
     /// </summary>
-    public Func<NextTrackSelection?>? NextTrackProvider { get; set; }
+    public void SetNavigatorOverride(ITrackNavigator navigator);
 
     /// <summary>
-    ///     Called after the service has advanced to the track returned by
-    ///     <see cref="NextTrackProvider" />. The provider should dequeue or update its
-    ///     state here. Also called with an empty queue (provider returned null) so the
-    ///     provider can perform any necessary cleanup before playback stops.
+    ///     Removes any navigator override installed by <see cref="SetNavigatorOverride" />, returning next-
+    ///     track selection to the active play mode (Normal / Shuffle / Repeat).
     /// </summary>
-    public Action? TrackAdvancedByProvider { get; set; }
+    public void ClearNavigatorOverride();
 
     public ITrack? GetTrackFromIndex(int index);
 

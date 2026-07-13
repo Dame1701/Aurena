@@ -1,11 +1,40 @@
 # Refactor plan — `ITrackNavigator` (unify next-track strategy + previous + Jukebox override)
 
-Status: **plan, awaiting approval.** To be executed as one change (all phases together), not incrementally shipped.
+Status: **BUILT ✅ (2026-07-13, uncommitted).** All three phases landed as one change. Aurena.Tests 335/335 +
+Jukebox.Plugin.Tests 20/20 green; full solution builds clean (house analyzers pass).
 
 > **Resuming cold?** This doc is self-contained. Read it top to bottom, then read the companion
 > `docs/technical/playback-collection-boundary.md` for the surrounding playback model (single-writer
-> `AudioPlayService`, `TrackCollectionSnapshot`, the two flows). **One decision is still open: D2** (mode-aware
-> manual skip) — confirm it before starting Phase 3. Everything else is decided.
+> `AudioPlayService`, `TrackCollectionSnapshot`, the two flows). **All decisions are settled** (D1 ✅, D2 ✅ —
+> both confirmed by Damien 2026-07-13).
+
+## Two deviations from the plan as written (both deliberate)
+
+1. **The interface has five methods, not four — `OnMovedBack` was added alongside `OnAdvanced`.** D1 (Shuffle
+   back-history) plus a *non-consuming* `PeekPrevious` (the transport calls it just to test availability) mean
+   a backward commit needs its own consume signal — otherwise skip-previous would either regenerate the
+   shuffle (destroying the history D1 exists to keep) or make `PeekPrevious` stateful. So the peek/commit
+   pairs are symmetric: `(PeekNext, OnAdvanced)` and `(PeekPrevious, OnMovedBack)`.
+
+2. **`ShuffleNavigator` is a materialised sequence + a carried position** (not a forward queue + a separate
+   history list). Position is *carried* (OnAdvanced/OnMovedBack step it) rather than reconstructed by
+   searching — matching the carry-don't-reconstruct principle the whole `NextTrackSelection` design embodies.
+   History is simply everything left of the cursor. A seam (a cycle exhausted) **extends** the sequence with
+   a fresh shuffled block rather than regenerating, so the heard history survives the seam and "previous"
+   keeps walking back across a cycle boundary — history is bounded to `MaxHistory` (200) entries so a long
+   session can't grow it without limit. An external jump (user clicks an arbitrary track) truncates the void
+   upcoming tail and records the clicked track as the latest heard, preserving the history behind it.
+   *(The initial cut regenerated at the seam, which wiped history — visible as "only ~2 steps back" on a
+   4-track playlist where seams are frequent. Fixed 2026-07-13 by extending instead of regenerating.)*
+
+3. **`IsSkipPreviousEnabled` now greys the previous button when the navigator has nothing behind the cursor**
+   (added 2026-07-13 on Damien's request, on top of the existing `ShellMode.AllowSkipPrevious` gate). Rather
+   than call the mutating `PeekPrevious` off the playback lane, the navigator gained a **pure** `HasPrevious`
+   query; `IAudioPlayService.CanSkipPrevious` surfaces it, and the transport re-reads it on every
+   `TrackChangedEvent`. Shuffle greys previous at the start of its heard history (and at the first track of a
+   fresh shuffle); Linear/Repeat always allow it; forward-only Jukebox never. To keep the button state fresh
+   at the moment the event fires, `OnTransitionStarted` now steps the navigator (`OnAdvanced`) *before*
+   `CommitAdvanceTo` publishes the event.
 
 ## Goal
 
@@ -38,15 +67,18 @@ public readonly record struct PlaybackCursor(IReadOnlyList<ITrack> OrderedTracks
 
 public interface ITrackNavigator
 {
-    // Peek WITHOUT consuming — drives gapless preload. Carries (track, index) so duplicate
-    // track-ids stay disambiguated. Null => nothing to play that direction (e.g. queue dry, forward-only).
+    // Peek WITHOUT consuming — drives gapless preload (and the previous-available check). Carries
+    // (track, index) so duplicate track-ids stay disambiguated. Null => nothing that direction.
     NextTrackSelection? PeekNext(PlaybackCursor cursor);
     NextTrackSelection? PeekPrevious(PlaybackCursor cursor);
 
-    // The engine committed the advance the last peek proposed — stateful navigators consume here.
+    // The engine committed the forward / backward move the matching peek proposed — stateful
+    // navigators step their carried position (or consume their queue) here. (OnMovedBack added vs the
+    // original 4-method sketch — see "deviations" above.)
     void OnAdvanced(PlaybackCursor cursor);
+    void OnMovedBack(PlaybackCursor cursor);
 
-    // Playing collection changed / refreshed — drop collection-scoped state (shuffle queue + history).
+    // Playing collection changed / refreshed — drop collection-scoped state (shuffle order + history).
     void OnCollectionChanged(PlaybackCursor cursor);
 }
 ```
@@ -110,11 +142,9 @@ Notes:
   (not `-1`, not a fresh random). Treated as a correctness feature, not a nicety.
   Note: this is *in-memory nav state*, distinct from the DB `PlaybackHistoryRecorder` audit trail — don't conflate.
 
-### Still to confirm (my recommendation in **bold**)
-- **D2 — Mode-aware manual skip.** Route the Next/Prev buttons through the navigator (fixes Next-button-ignores-
-  shuffle). Alternative: keep skip as list-order navigation independent of mode.
-  → **Recommend: yes, unify** — the current split is very likely an oversight, and unifying is nearly free once
-  the abstraction exists.
+- **D2 — Mode-aware manual skip. ✅ DECIDED: unify.** The Next/Prev buttons route through the navigator, so
+  manual skip does the same thing as auto-advance (fixes Next-button-ignores-shuffle). Confirmed by Damien
+  2026-07-13: "buttons should do the same thing." The list-order-independent alternative is rejected.
 
 ## Deferred (explicit, with triggers — NOT built now)
 
