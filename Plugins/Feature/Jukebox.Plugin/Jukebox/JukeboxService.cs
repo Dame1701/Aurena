@@ -7,6 +7,7 @@ using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
 using Aurena.Core.Shell;
 using Jukebox.Plugin.Events;
 using Microsoft.Extensions.DependencyInjection;
@@ -468,7 +469,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         PublishState();
     }
 
-    private ITrack? PeekNextJukeboxTrack()
+    private NextTrackSelection? PeekNextJukeboxTrack()
     {
         lock (_lock)
         {
@@ -481,7 +482,9 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
             var collection = _hydration.Resolve(entry.CollectionId);
             if (collection is not null && entry.TrackIndex < collection.OrderedTracks.Count)
             {
-                return collection.OrderedTracks[entry.TrackIndex];
+                // Carry the entry's own index — the position is known here, so the audio service never has
+                // to reconstruct it (which would be ambiguous if the collection holds the same track twice).
+                return new NextTrackSelection(collection.OrderedTracks[entry.TrackIndex], entry.TrackIndex);
             }
 
             return null;

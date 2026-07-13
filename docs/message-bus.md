@@ -58,6 +58,55 @@ concurrency guard"), and it is the reason those handlers are `async Task` and `a
    the same subscriber (e.g. a one-time startup backfill kicked off with `Task.Run` that touches a
    different table). When in doubt, keep it inline.
 
+## The rule for callers: state changes go through the lane
+
+The rules above keep a **handler's own work** on the lane. This one keeps **everyone else** off the
+state. The serial-dispatch guarantee only covers state a subscriber mutates *inside its handlers*. A
+public method that mutates that same state on the **caller's** thread runs off the lane entirely — it can
+interleave with an in-flight handler (write–write / lost update) or read the state half-updated (torn
+read), and no amount of handler discipline prevents it.
+
+> **A subscriber's shared state is owned by its lane. An entry point reached from another thread does not
+> touch that state directly — it publishes an event and lets a handler do the work.**
+
+The entry point becomes a thin, thread-agnostic publisher; the mutation then happens on the lane like
+every other change, serialised against every handler that touches the same state. An entry point that is
+*already* on the lane — one handler calling another's body — mutates directly, because there is nothing to
+serialise against.
+
+### Worked example
+
+`AudioPlayService` owns `_playingTrack` / `_playingTrackIndex` / `PlayingTrackCollection` on its lane.
+Its navigation and lifecycle entry points are called from many threads — the transport UI, the remote
+API, the assistant, and plugin workflows (jukebox, album save) — so they publish rather than mutate:
+
+- `SkipNextTrack()` / `SkipPreviousTrack()` publish `SkipRequestedEvent`; the handler computes the target
+  index **on the lane** (so its read of the current position can't race an in-flight advance) and
+  republishes a track change.
+- `Stop()` publishes `StopRequestedEvent`; the handler clears the trio on the lane. `OnPlaybackEnded`,
+  already a handler, calls the same clear-body directly.
+- `UpdateNextTrack()` and the `TrackPlayMode` setter follow the same shape via `PreloadNextRequestedEvent`.
+
+An earlier version read/wrote that state directly from `SkipNextTrack`/`Stop` on the caller's thread; the
+result was an intermittent "wrong track on next / track-end", the classic torn-read/interleave signature.
+
+### Enforcement (AURBUS002)
+
+`BusLaneOwnershipAnalyzer` (`AURBUS002`, build **error**, in `Aurena.CodeGeneration`) enforces this. In a
+class that subscribes to `IMemoryMessageBus`, it flags a write to a field / auto-property from a **public**
+method when a **non-entry-point** method (a handler or a private helper) also writes that member — i.e. a
+public entry point mutating lane-owned state. `AURBUS001` is the complement: it catches a *handler* letting
+its work escape the lane; `AURBUS002` catches a *caller* mutating lane state without going through the lane.
+
+It is deliberately conservative to stay false-positive-free: it sees only direct assignments (not
+collection-mutating calls like `_queue.RemoveAt(...)`), ignores writes made inside a `lock` (a class that
+locks explicitly, e.g. `JukeboxService`, opted out of relying on the lane), and flags only `public`
+writers. Two things it does **not** catch — a public method that reaches a write through a private helper,
+and an off-lane *read* of a multi-field pair (keep such reads to one volatile field, as `PlayingTrackIndex`
+does). As a runtime backstop for those, `AudioPlayService.LogIndexTransition` records the **managed thread
+id** on every change to the playing position — a state change reported on a thread other than the lane is
+the symptom.
+
 ## Enforcement (AURBUS001)
 
 `BusSerializationGuardAnalyzer` (`AURBUS001`, build **error**, in `Aurena.CodeGeneration`) flags the syntactic

@@ -6,6 +6,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Services;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -31,6 +32,26 @@ public class AudioPlayServiceAdvanceTests
         var tracks = Enumerable.Range(0, count)
             .Select(i => SharedTestData.Track(index: i, name: $"t{i}"))
             .ToArray();
+        var collection = new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            OrderedTracks = tracks.ToList()
+        };
+        return (collection, tracks);
+    }
+
+    // A collection holding the same track id twice — a playlist with the same song added twice.
+    // Positions: 0=A, 1=B, 2=A(same id as 0), 3=C.
+    private static (TrackCollection Collection, ITrack[] Tracks) DuplicateCollection()
+    {
+        var dupId = TrackId.Generate();
+        var tracks = new[]
+        {
+            SharedTestData.Track(index: 0, name: "A", id: dupId),
+            SharedTestData.Track(index: 1, name: "B"),
+            SharedTestData.Track(index: 2, name: "A", id: dupId),
+            SharedTestData.Track(index: 3, name: "C")
+        };
         var collection = new TrackCollection
         {
             CollectionId = Guid.NewGuid(),
@@ -97,6 +118,60 @@ public class AudioPlayServiceAdvanceTests
         // Assert
         Assert.Equal(0, service.PlayingTrackIndex);
         Assert.True(PublishedTrackChanged(0));
+    }
+
+    // ── Duplicate track id (same song twice in one collection) ───────────────
+
+    [Fact]
+    public void Transition_DuplicateTrackId_AdvancesFromActualPositionNotFirstOccurrence()
+    {
+        // Arrange — playing the SECOND occurrence of the duplicated track (index 2). Reconstructing the
+        // position by id would find the FIRST occurrence (index 0) and advance to 1; the carried index must
+        // advance from the real position instead.
+        var (collection, _) = DuplicateCollection();
+        var service = StartPlaying(collection, 2);
+
+        // Act
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert — 2 → 3 (C), not first-occurrence+1 (1, B).
+        Assert.Equal(3, service.PlayingTrackIndex);
+        Assert.True(PublishedTrackChanged(3));
+    }
+
+    [Fact]
+    public void SkipNext_DuplicateTrackId_AdvancesFromActualPosition()
+    {
+        // Arrange — same setup, exercised through the skip entry point rather than a natural transition.
+        var (collection, tracks) = DuplicateCollection();
+        var service = StartPlaying(collection, 2);
+
+        // Act
+        service.SkipNextTrack();
+
+        // Assert — 2 → 3 (C), not first-occurrence+1 (1, B).
+        Assert.Equal(3, service.PlayingTrackIndex);
+        _engine.Received().Load(tracks[3]);
+    }
+
+    [Fact]
+    public void Transition_Provider_DuplicateTrackId_AdoptsCarriedIndex()
+    {
+        // Arrange — the jukebox path: a provider selects the SECOND occurrence of a duplicated track,
+        // carrying its real index. The service must adopt that index, not reconstruct it to the first.
+        var (collection, tracks) = DuplicateCollection();
+        var service = CreateService();
+        service.NextTrackProvider = () => new NextTrackSelection(tracks[2], 2);
+
+        _bus.PublishTrackChange(collection, 0); // preloads the provider selection
+        _bus.Published.Clear();
+
+        // Act
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert
+        Assert.Equal(2, service.PlayingTrackIndex);
+        Assert.True(PublishedTrackChanged(2));
     }
 
     [Fact]
@@ -309,7 +384,7 @@ public class AudioPlayServiceAdvanceTests
         var service = CreateService();
         var advanced = 0;
         service.TrackAdvancedByProvider = () => advanced++;
-        service.NextTrackProvider = () => tracks[2];
+        service.NextTrackProvider = () => new NextTrackSelection(tracks[2], 2);
 
         _bus.PublishTrackChange(collection, 0); // preloads the provider track
         _bus.Published.Clear();
@@ -371,7 +446,7 @@ public class AudioPlayServiceAdvanceTests
         _crossfade.Enabled = true;
         var (collection, tracks) = Collection();
         var service = CreateService();
-        service.NextTrackProvider = () => tracks[2];
+        service.NextTrackProvider = () => new NextTrackSelection(tracks[2], 2);
         var advanced = 0;
         service.TrackAdvancedByProvider = () => advanced++;
 
