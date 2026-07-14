@@ -29,6 +29,13 @@ public sealed class SkinDefinition
     public SkinLayout? Layout { get; set; }
 
     public SkinBorder? Border { get; set; }
+
+    /// <summary>
+    ///     Opacity the album/podcast/module grid artwork is drawn at, 0..1 (matching the surface
+    ///     <c>opacity</c> convention): 1 (or unset) paints it fully opaque, 0 makes it fully transparent.
+    ///     Applied to every media grid tile's artwork; the rest of the tile (caption, backing) is unaffected.
+    /// </summary>
+    public double? GridArtworkOpacity { get; set; }
 }
 
 /// <summary>
@@ -63,10 +70,11 @@ public sealed class SkinBorder
 
 /// <summary>
 ///     Optional per-surface treatments layered over the theme colours. Each surface maps to one of the
-///     named background brushes; a <see cref="SkinSurface.Colour" /> repaints the fill, an
-///     <see cref="SkinSurface.Image" /> paints a (optionally tiled) texture over it, while
-///     <see cref="SkinSurface.Opacity" /> below 1 makes the fill translucent so a surface behind it
-///     (e.g. a tiled window backdrop) shows through.
+///     named background brushes; a <see cref="SkinSurface.Colour" /> repaints the fill and an
+///     <see cref="SkinSurface.Image" /> paints a (optionally tiled) texture — set both and the colour is
+///     painted behind the image. <see cref="SkinSurface.Opacity" /> below 1 fades the fill (or the image
+///     toward the colour behind it), so whatever sits behind — the surface's own colour, else a tiled
+///     window backdrop — shows through.
 /// </summary>
 public sealed class SkinSurfaces
 {
@@ -97,8 +105,9 @@ public sealed class SkinSurface
     /// <summary>
     ///     Solid fill colour for this surface, per theme variant — a shorthand for setting the surface's
     ///     background brush in <c>colours</c>. Null (or a null variant within it) keeps the theme's own fill.
-    ///     When an <see cref="Image" /> is also set for a variant, the image replaces the fill and this is
-    ///     ignored there.
+    ///     When an <see cref="Image" /> is also set for that variant, the colour is painted behind the image,
+    ///     so a semi-transparent texture (or an <see cref="Opacity" /> below 1) reveals it instead of the
+    ///     window backdrop.
     /// </summary>
     public SkinSurfaceColour? Colour { get; set; }
 
@@ -117,7 +126,10 @@ public sealed class SkinSurface
     /// <summary>When an image is set, repeat it at native size instead of stretching to fill.</summary>
     public bool Tile { get; set; }
 
-    /// <summary>Fill opacity 0..1; below 1 reveals whatever is painted behind the surface.</summary>
+    /// <summary>
+    ///     Fill opacity 0..1; below 1 reveals whatever is behind the surface — its own <see cref="Colour" />
+    ///     when one is set beneath an image, otherwise the surface painted behind it.
+    /// </summary>
     public double Opacity { get; set; } = 1.0;
 }
 

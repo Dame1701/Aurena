@@ -6,7 +6,6 @@
     "dark": {
       "MainWindowBackgroundBrush": "#0A0B14",
       "PanelBackgroundBrush": "#12141F",
-      "SectionPanelBackgroundBrush": "#171A28",
       "MainWindowEditorsHeaderBackgroundBrush": "#1100FFFF",
       "MainWindowEditorsIconBarBackgroundBrush": "#1100FFFF",
       "MainWindowTabsHeaderBackgroundBrush": "#1100FFFF",
@@ -39,6 +38,7 @@
       "opacity": 0.4
     },
     "card": {
+      "colour": { "dark": "#171A28" },
       "opacity": 0.88
     }
   },

@@ -69,6 +69,8 @@ internal sealed class SkinService : ISkinService, IDisposable
     private readonly IDispatcher _dispatcher;
     private readonly Dictionary<string, FontFamily> _fontDefaults = new(StringComparer.Ordinal);
 
+    private const string GridArtworkOpacityKey = "AurenaGridArtworkOpacity";
+
     private readonly ILogger<SkinService> _logger;
     private HashSet<string> _activeBorderKeys = new(StringComparer.Ordinal);
 
@@ -339,6 +341,7 @@ internal sealed class SkinService : ISkinService, IDisposable
 
         ApplySurfaceImages(app, definition, skinFolder);
         ApplyBorder(app, definition);
+        ApplyGridArtwork(app, definition);
 
         TransportAtTop = string.Equals(definition?.Layout?.TransportPosition, "top", StringComparison.OrdinalIgnoreCase);
         EditorOnRight = string.Equals(definition?.Layout?.EditorSide, "right", StringComparison.OrdinalIgnoreCase);
@@ -726,7 +729,8 @@ internal sealed class SkinService : ISkinService, IDisposable
                     continue;
                 }
 
-                if (TryLoadSurfaceImage(skinFolder, relativePath, surface) is { } imageBrush)
+                var background = TryResolveSurfaceColour(surface, variant, out var colour) ? colour : (Color?)null;
+                if (TryLoadSurfaceImage(skinFolder, relativePath, surface, background) is { } imageBrush)
                 {
                     app.Resources[brushKey] = imageBrush;
                     newImageKeys.Add(brushKey);
@@ -738,7 +742,7 @@ internal sealed class SkinService : ISkinService, IDisposable
         _activeImageKeys = newImageKeys;
     }
 
-    private ImageBrush? TryLoadSurfaceImage(string skinFolder, string relativePath, SkinSurface surface)
+    private ImageBrush? TryLoadSurfaceImage(string skinFolder, string relativePath, SkinSurface surface, Color? background)
     {
         var path = Path.Combine(skinFolder, relativePath);
         if (!File.Exists(path))
@@ -750,9 +754,33 @@ internal sealed class SkinService : ISkinService, IDisposable
         try
         {
             var bitmap = new Bitmap(path);
-            var brush = new ImageBrush(bitmap)
+            var opacity = Math.Clamp(surface.Opacity, 0.0, 1.0);
+
+            // A surface that names *both* a colour and an image paints the colour behind the image, so a
+            // semi-transparent texture (or a low opacity) reveals the colour rather than the window backdrop.
+            // The consumers bind a single brush, so the two layers can't be stacked in XAML — composite them
+            // into one opaque bitmap here, baking the image's fade in so the outer brush stays fully opaque.
+            // A flat colour tiles/stretches losslessly, so compositing at the image's native pixel size is
+            // correct for both the tiled and stretched paths below.
+            Bitmap source = bitmap;
+            var brushOpacity = opacity;
+            if (background is { } colour)
             {
-                Opacity = Math.Clamp(surface.Opacity, 0.0, 1.0)
+                var cell = new Rect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height);
+                var composite = new RenderTargetBitmap(bitmap.PixelSize);
+                using (var ctx = composite.CreateDrawingContext())
+                {
+                    ctx.DrawRectangle(new SolidColorBrush(colour), null, cell);
+                    ctx.DrawRectangle(new ImageBrush(bitmap) { Stretch = Stretch.Fill, Opacity = opacity }, null, cell);
+                }
+
+                source = composite;
+                brushOpacity = 1.0;
+            }
+
+            var brush = new ImageBrush(source)
+            {
+                Opacity = brushOpacity
             };
             if (surface.Tile)
             {
@@ -798,6 +826,14 @@ internal sealed class SkinService : ISkinService, IDisposable
 
         RestoreUntouched(_activeBorderKeys, newKeys, key => app.Resources.Remove(key));
         _activeBorderKeys = newKeys;
+    }
+
+    // A skin's gridArtworkOpacity (0..1) becomes AurenaGridArtworkOpacity, the opacity the CollectionTile
+    // template paints every media grid's artwork at. Always set (rather than removed on absence) because the
+    // fully-opaque default lives in the same app resource dictionary — an unset skin resolves to 1.
+    private static void ApplyGridArtwork(Application app, SkinDefinition? definition)
+    {
+        app.Resources[GridArtworkOpacityKey] = Math.Clamp(definition?.GridArtworkOpacity ?? 1.0, 0.0, 1.0);
     }
 
     private void SetGeometryResource(Application app, string key, string? pathData, HashSet<string> tracked)

@@ -1,0 +1,44 @@
+{
+  "name": "Anime",
+  "schemaVersion": 1,
+  "accent": "#DC2637",
+  "colours": {
+    "dark": {
+      "MainWindowBackgroundBrush": "#101215",
+      "PanelBackgroundBrush": "#171A1E",
+      "MainWindowEditorsHeaderBackgroundBrush": "#CC181B1F",
+      "MainWindowEditorsIconBarBackgroundBrush": "#CC181B1F",
+      "MainWindowTabsHeaderBackgroundBrush": "#CC181B1F",
+      "MainWindowTabsFooterBackgroundBrush": "#CC181B1F",
+      "ArtworkBackgroundBrush": "#0A0B0D",
+      "DividerForegroundBrush": "#9E3742",
+      "SecondaryTextBrush": "#D7DBE0",
+      "TertiaryTextBrush": "#868D96",
+      "ListBoxSelectedBrush": "accent"
+    }
+  },
+  "fonts": {
+    "default": "Kaushan Script",
+    "mono": "M PLUS 1 Code"
+  },
+  "gridArtworkOpacity": 0.8,
+  "surfaces": {
+    "editor": { "image": "textures/itachi-uchiha-ninja-2.png", "stretch": true, "opacity": 0.7 },
+    "tabs": { "image": "textures/itachi-uchiha-ninja.png", "stretch": true, "opacity": 0.6 },
+    "transport": { "image": "textures/itachi-uchiha-ninja.png", "stretch": true, "opacity": 0.1 },
+    "card":   { "colour": { "dark": "#121417" }, "opacity": 0.8 }
+  },
+  "border": {
+    "corner": "M 22,0 C 14,0 13,3 8,8 C 3,13 0,14 0,22",
+    "cornerSize": 22,
+    "edge": "M -15,0 C -10,0 -9,6 -4,6 C -1.5,6 -1,2 0,2 C 1,2 1.5,6 4,6 C 9,6 10,0 15,0",
+    "edgeSize": 30,
+    "gap": 0,
+    "accent": "M 17,9 C 11,8 8,13 12,16 C 15,18 18,16 17,13 C 16.2,11 14,11 14,13",
+    "padding": 6
+  },
+  "layout": {
+    "editorSide": "right",
+    "collapsedEditorWidth": 76
+  }
+}

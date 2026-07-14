@@ -28,12 +28,14 @@
                                 Height="{TemplateBinding CalculatedHeight}"
                                 Name="PART_ArtworkHost">
                                 <Border
-                                    Background="{DynamicResource AurenaArtworkBackgroundTranslucentBrush}"
                                     ClipToBounds="True"
                                     CornerRadius="5"
                                     HorizontalAlignment="Stretch"
+                                    Name="PART_ArtworkBacking"
                                     VerticalAlignment="Stretch">
-                                    <ContentPresenter Content="{TemplateBinding Artwork}" />
+                                    <ContentPresenter
+                                        Content="{TemplateBinding Artwork}"
+                                        Opacity="{DynamicResource AurenaGridArtworkOpacity}" />
                                 </Border>
                                 <ContentPresenter
                                     Content="{TemplateBinding Overlay}"
@@ -69,6 +71,16 @@
                 </Button>
             </ControlTemplate>
         </Setter>
+    </Style>
+
+    <!--  Artwork backing: a translucent card behind the artwork slot so an imageless tile still reads as a
+          card. A tile that has a real image drops it, so a semi-transparent AurenaGridArtworkOpacity reveals
+          the skin surface behind the (faded) artwork rather than this dark box.  -->
+    <Style Selector="common|CollectionTile /template/ Border#PART_ArtworkBacking">
+        <Setter Property="Background" Value="{DynamicResource AurenaArtworkBackgroundTranslucentBrush}" />
+    </Style>
+    <Style Selector="common|CollectionTile[HasArtwork=True] /template/ Border#PART_ArtworkBacking">
+        <Setter Property="Background" Value="Transparent" />
     </Style>
 
     <!--  Overlay (context-menu button) hidden until the tile is hovered  -->

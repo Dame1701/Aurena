@@ -32,6 +32,7 @@
                     <DataTemplate x:DataType="plugin:PodcastFeedViewModel">
                         <common:CollectionTile
                             Command="{CompiledBinding SelectCommand}"
+                            HasArtwork="{CompiledBinding HasArtwork}"
                             Subtitle="{CompiledBinding Artist}"
                             Title="{CompiledBinding Name}">
                             <common:CollectionTile.Artwork>
