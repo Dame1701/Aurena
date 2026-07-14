@@ -17,78 +17,61 @@
 
   <description>
     <p>
-      Aurena is a music player and library manager for people who collect music and care how it is
-      kept — local-first, format-obsessed, and built around real library hygiene rather than
-      streaming-service convenience. Your collection, your metadata, your hardware.
+      Aurena is a local-first music player and library manager for people who collect music and care
+      how it is kept — your collection, your metadata, your hardware.
     </p>
-
-    <p><em>Retro and chiptune, done properly.</em> Alongside everyday formats, Aurena plays authentic
-      retro computer music through faithful emulation of the original sound chips — not lossy
-      recordings of them — and treats those tracks as first-class citizens you can browse, search,
-      queue and add to playlists like anything else.</p>
+    <p>You can use Aurena to:</p>
     <ul>
-      <li>Commodore 64 SID playback that is HVSC and STIL aware, so the High Voltage SID Collection
-          keeps its song-lengths and info</li>
-      <li>ZX Spectrum and Amstrad CPC AY chip music, played through a bundled Z80 CPU emulator with
-          automatic host-machine detection</li>
-      <li>100+ tracker and module formats — MOD, XM, IT, S3M and the wider libxmp family, plus
-          AHX/THX/HVL and TFMX</li>
-    </ul>
-
-    <p><em>AI you run yourself.</em> Talk to your music, or describe a mood and let Aurena build the
-      playlist — privately, on your own machine.</p>
-    <ul>
-      <li>A conversational assistant that acts on plain-language requests — "play some jazz", "skip
-          this", "turn it down a bit", "what's playing?" — driving the real player, not canned
-          replies</li>
-      <li>Natural-language playlist generation that works from the actual sound of your tracks, not
-          just their tags</li>
-      <li>Runs against a local Ollama server (nothing leaves your machine) or Google Gemini, your
-          choice</li>
-    </ul>
-
-    <p><em>Serve your whole home.</em> Aurena keeps running on your desktop and serves the rest of
-      your network — everything stays on your hardware.</p>
-    <ul>
-      <li>A mobile-first web player you can open from any phone, tablet or browser on the network and
-          add to your home screen like an app, live-synced to the desktop</li>
-      <li>Jukebox party mode — guests queue requests from their own phones, with per-user cooldowns so
-          nobody hogs the queue, and a dedicated now-playing view for the room</li>
-      <li>A Subsonic-compatible server, so clients like Symfonium, DSub and Ultrasonic can stream your
-          collection on the go</li>
-    </ul>
-
-    <p><em>Make it yours.</em> Light and dark themes, a custom accent colour, and full user skin packs
-      that restyle the whole app — palette colours, background images and textures, fonts, vector
-      ornament borders, and layout (dock the transport top or bottom, editor left or right). Skins
-      swap live with a smooth cross-fade.</p>
-
-    <p>And a great deal more:</p>
-    <ul>
-      <li>High-quality playback with gapless advancement and a configurable crossfade</li>
-      <li>A 10-band real-time graphic equaliser with genre-aware Auto-EQ that retunes on every track</li>
-      <li>Real-time VU and spectrum metering, and a smooth interpolated seek bar</li>
-      <li>Per-track 1–5 ratings</li>
-      <li>Media Pools — register several library roots (local drives, NAS shares, external disks) and
-          use them as one unified library</li>
-      <li>Background incremental scanning with live status, album grid and list views, and proper
-          multi-disc handling</li>
-      <li>Careful cover-art management with folder-synced artwork</li>
-      <li>Fast, fuzzy full-text search across the whole library</li>
-      <li>Acoustic fingerprinting to AcoustID and MusicBrainz, with confidence scoring shown in-app</li>
-      <li>A sidecar metadata layer so your corrections survive re-tagging and re-ripping — plus
-          write-back into the files' real tags when you want it</li>
-      <li>CD ripping straight into your library — MusicBrainz disc-ID lookup identifies the disc and
-          pulls its tracklist, with accurate CD-Paranoia-style reads</li>
-      <li>Encoding profiles for FLAC, MP3, AAC and OGG, and a track splitter with silence detection
-          and a visual timeline editor</li>
-      <li>A full podcast client — discovery across iTunes and PodcastIndex, RSS subscriptions,
-          episode browsing and offline downloads</li>
-      <li>Smart playlists defined as rules that keep themselves current, hand-built manual playlists,
-          and ready-made sets like Most Played, Highest Rated and Forgotten Favourites</li>
-      <li>Scales all the way down to a Raspberry Pi hi-fi appliance</li>
+      <li>Play everything from modern FLAC, MP3, AAC and OGG to authentic retro chip music — C64 SID,
+          ZX Spectrum and CPC AY, and 100+ tracker and module formats — through real emulation</li>
+      <li>Organise a large collection across several drives, NAS shares and external disks as one
+          unified, searchable library</li>
+      <li>Rip CDs and podcasts straight into your library, with MusicBrainz lookup and cover art</li>
+      <li>Talk to a private AI assistant — "play some jazz", "what's playing?" — that runs on your
+          own machine and drives the real player</li>
+      <li>Build playlists by mood or by rule, with smart playlists that keep themselves current</li>
+      <li>Serve your whole home over the network — a mobile web player, jukebox party mode, and a
+          Subsonic-compatible server</li>
+      <li>Make it yours with light and dark themes, accent colours and full user skin packs that
+          restyle the whole app</li>
+      <li>and much more!</li>
     </ul>
   </description>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://dame1701.github.io/aurena-showcase/img/hero.webp</image>
+      <caption>The album wall with the now-playing track</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://dame1701.github.io/aurena-showcase/img/library.webp</image>
+      <caption>Album grid library view</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://dame1701.github.io/aurena-showcase/img/now-playing.webp</image>
+      <caption>Now playing, with VU and spectrum meters</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://dame1701.github.io/aurena-showcase/img/retro.webp</image>
+      <caption>Retro formats browser, playing a C64 SID tune</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://dame1701.github.io/aurena-showcase/img/metadata.webp</image>
+      <caption>Metadata editor with MusicBrainz confidence scoring</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://dame1701.github.io/aurena-showcase/img/smart-playlists.webp</image>
+      <caption>Smart playlist editor with a live match count</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://dame1701.github.io/aurena-showcase/img/podcasts.webp</image>
+      <caption>Podcast subscriptions and episode list</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://dame1701.github.io/aurena-showcase/img/pi-kiosk.webp</image>
+      <caption>Running as a Raspberry Pi 5 hi-fi appliance</caption>
+    </screenshot>
+  </screenshots>
 
   <url type="homepage">https://dame1701.github.io/aurena-showcase/</url>
 

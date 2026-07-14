@@ -10,13 +10,12 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Title="Subsonic Server">
+    <common:ToggleableSection
+        Title="Subsonic Server"
+        ToggleDescription="Exposes a Navidrome-compatible REST API for OpenSubsonic clients on the local network"
+        ToggleTitle="Enable Subsonic server"
+        IsFeatureEnabled="{CompiledBinding SubsonicEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
-
-            <!--  Enabled toggle  -->
-            <common:SettingRow Description="Exposes a Navidrome-compatible REST API" Title="Enable Subsonic server">
-                <CheckBox IsChecked="{CompiledBinding SubsonicEnabled, Mode=TwoWay}" />
-            </common:SettingRow>
 
             <!--  Port  -->
             <Grid ColumnDefinitions="*,120">
@@ -104,6 +103,6 @@
             </Grid>
 
         </StackPanel>
-    </common:SectionPanel>
+    </common:ToggleableSection>
 
 </UserControl>
