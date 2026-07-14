@@ -21,6 +21,14 @@ internal sealed class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // --help must short-circuit before any startup side effect (log dir, GStreamer re-exec,
+        // single-instance mutex) so it stays a pure query that never touches the machine.
+        if (args.Any(arg => arg is "--help" or "-h" or "/?"))
+        {
+            PrintHelp();
+            return;
+        }
+
         EnsureBundledGStreamer(args);
 
         // Avalonia's Linux platform integration (Tmds.DBus) disposes its D-Bus
@@ -79,6 +87,34 @@ internal sealed class Program
 
         BuildAvaloniaApp()
             .StartWithClassicDesktopLifetime(args);
+    }
+
+    // Startup options — kept in sync with the flag/env-var checks in App.axaml.cs and the GL backend
+    // override in ResolveRenderingMode. Written to stdout (not the logger) so `--help` is a plain query
+    // that a shell or script can capture.
+    private static void PrintHelp()
+    {
+        Console.WriteLine(
+            """
+            Aurena — a media appliance.
+
+            Usage: Aurena [options]
+
+            Options:
+              --kiosk           Run as a fullscreen kiosk appliance.
+              --testmode        Swap real appliance services (e.g. Wi-Fi) for in-memory fakes,
+                                so the kiosk controls can be exercised without the hardware.
+              --screenrecord    Open the main window at a fixed centred 1920x1080, ignoring any
+                                persisted geometry — a predictable frame to capture.
+              --help, -h        Show this help and exit without launching.
+
+            Environment variables:
+              AURENA_KIOSK=1        Same as --kiosk.
+              AURENA_TESTMODE=1     Same as --testmode.
+              AURENA_SCREENRECORD=1 Same as --screenrecord.
+              AURENA_RENDER=<mode>  Pin the X11 GL backend: egl, glx or software
+                                    (default: try glx, then egl, then software).
+            """);
     }
 
     // Single-instance guard: acquire a named mutex and hold it for the process lifetime. The first
