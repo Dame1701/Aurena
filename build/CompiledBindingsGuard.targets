@@ -21,8 +21,11 @@
                 // Matches the bare markup `{Binding` / `{ Binding` only. `{CompiledBinding`,
                 // `{TemplateBinding` and `{ReflectionBinding` all have a non-'B' char after '{',
                 // so they never match.
+                // Don't `return` here: RoslynCodeTaskFactory Fragment mode appends its own
+                // `return !Log.HasLoggedErrors;` after this block, so an explicit return would be
+                // unreachable (CS0162). Logging an AVB0001 error already fails the build via that
+                // appended check, which is exactly the guard we want.
                 var rx = new System.Text.RegularExpressions.Regex(@"\{\s*Binding[\s}]");
-                var ok = true;
                 foreach (var item in Files)
                 {
                     var path = item.ItemSpec;
@@ -32,14 +35,12 @@
                     {
                         var m = rx.Match(lines[i]);
                         if (!m.Success) continue;
-                        ok = false;
                         Log.LogError(
                             subcategory: null, errorCode: "AVB0001", helpKeyword: null,
                             file: path, lineNumber: i + 1, columnNumber: m.Index + 1, endLineNumber: 0, endColumnNumber: 0,
                             message: "Bare '{Binding}' is not allowed. Use '{CompiledBinding ...}' (compiled), or the explicit '{ReflectionBinding ...}' if runtime reflection is genuinely required.");
                     }
                 }
-                return ok;
             ]]></Code>
         </Task>
     </UsingTask>

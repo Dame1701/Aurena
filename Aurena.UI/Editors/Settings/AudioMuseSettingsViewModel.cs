@@ -115,6 +115,11 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
     public IconDescriptor ApiTokenToggleIconKind =>
         _isApiTokenVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
 
+    // The Ollama base URL this section targets: the explicit override if set, else the local default. AudioMuse
+    // itself may run in Docker, but the model list is fetched directly from Ollama by the desktop app.
+    private string OllamaEndpoint =>
+        string.IsNullOrWhiteSpace(_audioMuseOllamaServerUrl) ? "http://localhost:11434" : _audioMuseOllamaServerUrl;
+
     public void Initialise()
     {
         IsApiTokenVisible = false;
@@ -187,11 +192,6 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
             IsVerifying = false;
         }
     }
-
-    // The Ollama base URL this section targets: the explicit override if set, else the local default. AudioMuse
-    // itself may run in Docker, but the model list is fetched directly from Ollama by the desktop app.
-    private string OllamaEndpoint =>
-        string.IsNullOrWhiteSpace(_audioMuseOllamaServerUrl) ? "http://localhost:11434" : _audioMuseOllamaServerUrl;
 
     private async Task RefreshModelsAsync()
     {

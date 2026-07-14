@@ -1,7 +1,6 @@
 using Aurena.Audio.Playback;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Playback;
-using Aurena.Testing;
 
 namespace Aurena.Tests.Playback;
 
@@ -27,7 +26,10 @@ public class ShuffleNavigatorTests
         {
             var next = nav.PeekNext(cursor);
             Assert.NotNull(next);
-            cursor = cursor with { CurrentIndex = next!.Value.Index };
+            cursor = cursor with
+            {
+                CurrentIndex = next!.Value.Index
+            };
             nav.OnAdvanced(cursor);
             visited.Add(next.Value.Index);
         }
@@ -50,7 +52,7 @@ public class ShuffleNavigatorTests
     public void Cycle_VisitsEveryOtherTrackExactlyOnce()
     {
         // Starting on 2 of 6, the next 5 advances should visit every other index exactly once.
-        var visited = PlayForward(new Random(3), count: 6, start: 2, steps: 5);
+        var visited = PlayForward(new Random(3), 6, 2, 5);
 
         Assert.Equal(Enumerable.Range(0, 6).Where(i => i != 2).OrderBy(i => i), visited.OrderBy(i => i));
     }
@@ -67,7 +69,10 @@ public class ShuffleNavigatorTests
         for (var i = 0; i < count - 1; i++)
         {
             var n = nav.PeekNext(cursor)!.Value;
-            cursor = cursor with { CurrentIndex = n.Index };
+            cursor = cursor with
+            {
+                CurrentIndex = n.Index
+            };
             nav.OnAdvanced(cursor);
         }
 
@@ -83,11 +88,17 @@ public class ShuffleNavigatorTests
         nav.OnCollectionChanged(cursor);
 
         // Play forward two, remembering what was heard: [0, a, b].
-        var heard = new List<int> { 0 };
+        var heard = new List<int>
+        {
+            0
+        };
         for (var i = 0; i < 2; i++)
         {
             var n = nav.PeekNext(cursor)!.Value;
-            cursor = cursor with { CurrentIndex = n.Index };
+            cursor = cursor with
+            {
+                CurrentIndex = n.Index
+            };
             nav.OnAdvanced(cursor);
             heard.Add(n.Index);
         }
@@ -95,12 +106,18 @@ public class ShuffleNavigatorTests
         // Previous walks the heard order back: b -> a -> 0, then null (start of history).
         var prev1 = nav.PeekPrevious(cursor);
         Assert.Equal(heard[1], prev1!.Value.Index);
-        cursor = cursor with { CurrentIndex = prev1.Value.Index };
+        cursor = cursor with
+        {
+            CurrentIndex = prev1.Value.Index
+        };
         nav.OnMovedBack(cursor);
 
         var prev2 = nav.PeekPrevious(cursor);
         Assert.Equal(heard[0], prev2!.Value.Index);
-        cursor = cursor with { CurrentIndex = prev2.Value.Index };
+        cursor = cursor with
+        {
+            CurrentIndex = prev2.Value.Index
+        };
         nav.OnMovedBack(cursor);
 
         Assert.Null(nav.PeekPrevious(cursor));
@@ -128,12 +145,18 @@ public class ShuffleNavigatorTests
 
         // Advance once — now there is a track to go back to.
         var n = nav.PeekNext(cursor)!.Value;
-        cursor = cursor with { CurrentIndex = n.Index };
+        cursor = cursor with
+        {
+            CurrentIndex = n.Index
+        };
         nav.OnAdvanced(cursor);
         Assert.True(nav.HasPrevious(cursor));
 
         // Walk back to the start — greyed again.
-        cursor = cursor with { CurrentIndex = nav.PeekPrevious(cursor)!.Value.Index };
+        cursor = cursor with
+        {
+            CurrentIndex = nav.PeekPrevious(cursor)!.Value.Index
+        };
         nav.OnMovedBack(cursor);
         Assert.False(nav.HasPrevious(cursor));
     }
@@ -147,12 +170,18 @@ public class ShuffleNavigatorTests
 
         // Advance once (heard: 0 -> a).
         var a = nav.PeekNext(cursor)!.Value;
-        cursor = cursor with { CurrentIndex = a.Index };
+        cursor = cursor with
+        {
+            CurrentIndex = a.Index
+        };
         nav.OnAdvanced(cursor);
 
         // The user clicks an arbitrary track the navigator did not propose. It becomes the latest heard
         // track, so "previous" walks back to where we were before the click, not into a wiped history.
-        var jumped = cursor with { CurrentIndex = (a.Index + 1) % 5 };
+        var jumped = cursor with
+        {
+            CurrentIndex = (a.Index + 1) % 5
+        };
         Assert.Equal(a.Index, nav.PeekPrevious(jumped)!.Value.Index);
     }
 
@@ -167,11 +196,17 @@ public class ShuffleNavigatorTests
         nav.OnCollectionChanged(cursor);
 
         // Play forward well past one full cycle, recording everything heard.
-        var heard = new List<int> { 0 };
+        var heard = new List<int>
+        {
+            0
+        };
         for (var i = 0; i < 6; i++)
         {
             var n = nav.PeekNext(cursor)!.Value;
-            cursor = cursor with { CurrentIndex = n.Index };
+            cursor = cursor with
+            {
+                CurrentIndex = n.Index
+            };
             nav.OnAdvanced(cursor);
             heard.Add(n.Index);
         }
@@ -182,7 +217,10 @@ public class ShuffleNavigatorTests
             var prev = nav.PeekPrevious(cursor);
             Assert.NotNull(prev);
             Assert.Equal(heard[i], prev!.Value.Index);
-            cursor = cursor with { CurrentIndex = prev.Value.Index };
+            cursor = cursor with
+            {
+                CurrentIndex = prev.Value.Index
+            };
             nav.OnMovedBack(cursor);
         }
 
@@ -202,14 +240,20 @@ public class ShuffleNavigatorTests
         for (var i = 0; i < 600; i++)
         {
             var n = nav.PeekNext(cursor)!.Value;
-            cursor = cursor with { CurrentIndex = n.Index };
+            cursor = cursor with
+            {
+                CurrentIndex = n.Index
+            };
             nav.OnAdvanced(cursor);
         }
 
         var back = 0;
         while (nav.PeekPrevious(cursor) is { } prev)
         {
-            cursor = cursor with { CurrentIndex = prev.Index };
+            cursor = cursor with
+            {
+                CurrentIndex = prev.Index
+            };
             nav.OnMovedBack(cursor);
             back++;
         }
@@ -226,7 +270,10 @@ public class ShuffleNavigatorTests
         nav.OnCollectionChanged(cursor);
 
         var n = nav.PeekNext(cursor)!.Value;
-        cursor = cursor with { CurrentIndex = n.Index };
+        cursor = cursor with
+        {
+            CurrentIndex = n.Index
+        };
         nav.OnAdvanced(cursor);
         Assert.NotNull(nav.PeekPrevious(cursor));
 
@@ -251,7 +298,7 @@ public class ShuffleNavigatorTests
     {
         // Same seed, same collection, same start ⇒ identical visiting order.
         Assert.Equal(
-            PlayForward(new Random(42), count: 6, start: 0, steps: 5),
-            PlayForward(new Random(42), count: 6, start: 0, steps: 5));
+            PlayForward(new Random(42), 6, 0, 5),
+            PlayForward(new Random(42), 6, 0, 5));
     }
 }

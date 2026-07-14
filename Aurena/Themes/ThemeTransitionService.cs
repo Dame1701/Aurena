@@ -101,8 +101,22 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
             FillMode = FillMode.Forward,
             Children =
             {
-                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(Visual.OpacityProperty, from) } },
-                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(Visual.OpacityProperty, to) } }
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters =
+                    {
+                        new Setter(Visual.OpacityProperty, from)
+                    }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters =
+                    {
+                        new Setter(Visual.OpacityProperty, to)
+                    }
+                }
             }
         };
         return animation.RunAsync(target, CancellationToken.None);
@@ -131,8 +145,8 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
     // One window's frozen content: a render-to-bitmap of its live content, laid over it in the overlay layer.
     private sealed class Snapshot : IDisposable
     {
-        private readonly OverlayLayer _layer;
         private readonly RenderTargetBitmap _bitmap;
+        private readonly OverlayLayer _layer;
 
         private Snapshot(OverlayLayer layer, Control image, RenderTargetBitmap bitmap, Control content)
         {
@@ -146,6 +160,12 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
         public Control Content { get; }
 
         public Control Image { get; }
+
+        public void Dispose()
+        {
+            _layer.Children.Remove(Image);
+            _bitmap.Dispose();
+        }
 
         public static Snapshot? TryCapture(Window window, Control content)
         {
@@ -178,7 +198,11 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
                     Width = size.Width,
                     Height = size.Height,
                     IsHitTestVisible = false,
-                    Background = new ImageBrush { Source = bitmap, Stretch = Stretch.Fill }
+                    Background = new ImageBrush
+                    {
+                        Source = bitmap,
+                        Stretch = Stretch.Fill
+                    }
                 };
 
                 // The overlay layer's origin isn't the window's client origin (chrome insets it), so pin the
@@ -197,12 +221,6 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
                 // A platform that can't render-to-bitmap just gets no fade; the caller still applies the change.
                 return null;
             }
-        }
-
-        public void Dispose()
-        {
-            _layer.Children.Remove(Image);
-            _bitmap.Dispose();
         }
     }
 }

@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Cpu;
 using RetroSound.Ayumi;
 using RetroSound.Core.Models;
 using RetroSound.Core.Rendering;
@@ -78,7 +77,6 @@ internal sealed class AyReplayDriver : IDisposable
     private float _dcPrevIn;
     private float _dcPrevOut;
     private bool _envelopeShapeWritten;
-    private Machine _machine = Machine.Unknown;
     private byte _selectedRegister;
 
     /// <param name="ayVolume">
@@ -108,12 +106,12 @@ internal sealed class AyReplayDriver : IDisposable
         // far too fast. No ULA contention: .ay players run uncontended, and we don't model the video beam.
         _cpu.PeekByte = a =>
         {
-            _cpu.t_states += 3;
+            _cpu.TStates += 3;
             return _mem[a];
         };
         _cpu.PokeByte = (a, v) =>
         {
-            _cpu.t_states += 3;
+            _cpu.TStates += 3;
             _mem[a] = v;
         };
         _cpu.PeekWord = a => (ushort)(_cpu.PeekByte(a) | _cpu.PeekByte((ushort)(a + 1)) << 8);
@@ -140,25 +138,25 @@ internal sealed class AyReplayDriver : IDisposable
     public bool Faulted { get; private set; }
 
     /// <summary>The machine the replay code was detected as targeting (Spectrum vs CPC), for diagnostics.</summary>
-    internal string DetectedMachine => _machine.ToString();
+    internal string DetectedMachine => TargetMachine.ToString();
 
     /// <summary>
     ///     The detected target machine as a value, or <see cref="Machine.Unknown" /> until the first
     ///     recognised port access resolves it. Used by the scan-time platform detector.
     /// </summary>
-    internal Machine TargetMachine => _machine;
+    internal Machine TargetMachine { get; private set; } = Machine.Unknown;
 
     internal string? LastFault { get; private set; }
 
     private int FrameTStateBudget =>
-        _machine == Machine.Cpc ? CpcTStatesPerFrame : SpectrumTStatesPerFrame;
+        TargetMachine == Machine.Cpc ? CpcTStatesPerFrame : SpectrumTStatesPerFrame;
 
     // A HALT inside the song's own code (not the bootstrap) is a native main-loop player expecting hardware-
     // rate interrupts. The scaffold's HALT sits within the bootstrap bytes (PC <= 0x000D).
     private bool IsHaltedInNativeCode => _cpu is
     {
-        is_halted: true,
-        regs.PC: > 0x000D
+        IsHalted: true,
+        Regs.Pc: > 0x000D
     };
 
     public void Dispose() => _chip?.Dispose();
@@ -170,7 +168,7 @@ internal sealed class AyReplayDriver : IDisposable
     public void Reset()
     {
         _cpu.HardReset();
-        _machine = Machine.Unknown;
+        TargetMachine = Machine.Unknown;
         _selectedRegister = 0;
         _cpcPortALatch = 0;
         _cpcPortCLatch = 0;
@@ -203,18 +201,18 @@ internal sealed class AyReplayDriver : IDisposable
 
         // Spec'd register state at init: every pair holds HiReg/LoReg, stack from the song, PC at 0x0000.
         var seed = (ushort)(_song.HiReg << 8 | _song.LoReg);
-        _cpu.regs.AF = seed;
-        _cpu.regs.BC = seed;
-        _cpu.regs.DE = seed;
-        _cpu.regs.HL = seed;
-        _cpu.regs.IX = seed;
-        _cpu.regs.IY = seed;
-        _cpu.regs.AF_ = seed;
-        _cpu.regs.BC_ = seed;
-        _cpu.regs.DE_ = seed;
-        _cpu.regs.HL_ = seed;
-        _cpu.regs.SP = _song.StackAddress == 0 ? (ushort)0xFFFF : _song.StackAddress;
-        _cpu.regs.PC = 0x0000;
+        _cpu.Regs.Af = seed;
+        _cpu.Regs.Bc = seed;
+        _cpu.Regs.De = seed;
+        _cpu.Regs.Hl = seed;
+        _cpu.Regs.Ix = seed;
+        _cpu.Regs.Iy = seed;
+        _cpu.Regs.AfShadow = seed;
+        _cpu.Regs.BcShadow = seed;
+        _cpu.Regs.DeShadow = seed;
+        _cpu.Regs.HlShadow = seed;
+        _cpu.Regs.Sp = _song.StackAddress == 0 ? (ushort)0xFFFF : _song.StackAddress;
+        _cpu.Regs.Pc = 0x0000;
 
         Faulted = false;
     }
@@ -262,7 +260,7 @@ internal sealed class AyReplayDriver : IDisposable
         _beeperTransitions.Clear();
         _ayWrites.Clear();
         Array.Copy(_registers, _frameStartRegisters, _registers.Length);
-        _cpu.t_states = 0; // frame-relative timing, so writes are timestamped within [0, budget)
+        _cpu.TStates = 0; // frame-relative timing, so writes are timestamped within [0, budget)
 
         if (!Faulted)
         {
@@ -292,19 +290,19 @@ internal sealed class AyReplayDriver : IDisposable
     // each slice so it sees native interrupt timing.
     private void RunFrameCpu()
     {
-        var slices = _machine == Machine.Cpc ? 6 : 1;
+        var slices = TargetMachine == Machine.Cpc ? 6 : 1;
         var sliceBudget = FrameTStateBudget / slices;
 
         for (var slice = 0; slice < slices; slice++)
         {
-            if ((slice == 0 || IsHaltedInNativeCode) && _cpu.iff_1)
+            if ((slice == 0 || IsHaltedInNativeCode) && _cpu.Iff1)
             {
                 RouteIm2InterruptToHandler();
                 _cpu.Interrupt(); // wakes any HALT and vectors per the tune's own IM
             }
 
             var sliceEnd = (slice + 1) * sliceBudget;
-            while (_cpu.t_states < sliceEnd && !_cpu.is_halted)
+            while (_cpu.TStates < sliceEnd && !_cpu.IsHalted)
             {
                 _cpu.Step();
             }
@@ -323,12 +321,12 @@ internal sealed class AyReplayDriver : IDisposable
         var intr = _song.InterruptAddress;
         // Only when the tune runs its own loop (PC in native code, not the scaffold, whose CALL-interrupt
         // already drives the handler — routing there too would double-invoke it).
-        if (intr == 0 || _cpu.interrupt_mode != 2 || _cpu.regs.I >= 0x40 || _cpu.regs.PC <= 0x000D)
+        if (intr == 0 || _cpu.InterruptMode != 2 || _cpu.Regs.I >= 0x40 || _cpu.Regs.Pc <= 0x000D)
         {
             return;
         }
 
-        var ptr = (ushort)(_cpu.regs.I << 8 | 0xFF);
+        var ptr = (ushort)(_cpu.Regs.I << 8 | 0xFF);
         _mem[ptr] = (byte)intr;
         _mem[(ushort)(ptr + 1)] = (byte)(intr >> 8);
     }
@@ -338,7 +336,7 @@ internal sealed class AyReplayDriver : IDisposable
     // acceptable because only digitunes take this path; a normal tune uses the single-call fast path.
     private int RenderSampleAccurate(AyYmChipEmulator chip)
     {
-        var regs = _frameStartRegisters;
+        var Regs = _frameStartRegisters;
         var budget = FrameTStateBudget;
         var wi = 0;
 
@@ -349,7 +347,7 @@ internal sealed class AyReplayDriver : IDisposable
             while (wi < _ayWrites.Count && _ayWrites[wi].TState <= sampleT)
             {
                 var w = _ayWrites[wi];
-                regs[w.Reg] = w.Value;
+                Regs[w.Reg] = w.Value;
                 if (w.Reg == 13)
                 {
                     envelopeWritten = true;
@@ -358,7 +356,7 @@ internal sealed class AyReplayDriver : IDisposable
                 wi++;
             }
 
-            chip.Render(new AyRegisterFrame(regs, envelopeWritten), _perSampleTiming, _oneSample);
+            chip.Render(new AyRegisterFrame(Regs, envelopeWritten), _perSampleTiming, _oneSample);
             _renderBuffer[s * 2] = _oneSample[0];
             _renderBuffer[s * 2 + 1] = _oneSample[1];
         }
@@ -427,17 +425,17 @@ internal sealed class AyReplayDriver : IDisposable
     // if detection lands only after the first render.
     private AyYmChipEmulator EnsureChip()
     {
-        if (_chip != null && _chipMachine == _machine)
+        if (_chip != null && _chipMachine == TargetMachine)
         {
             return _chip;
         }
 
         _chip?.Dispose();
-        _chipMachine = _machine;
-        var clock = _machine == Machine.Cpc ? CpcAyClockHz : SpectrumAyClockHz;
+        _chipMachine = TargetMachine;
+        var clock = TargetMachine == Machine.Cpc ? CpcAyClockHz : SpectrumAyClockHz;
         _chip = new AyYmChipEmulator(
             new AyumiPcmRenderer(),
-            new AyYmChipConfiguration(clock, AyYmChipType.Ay38910, 2));
+            new AyYmChipConfiguration(clock, AyYmChipType.Ay38910));
         return _chip;
     }
 
@@ -451,7 +449,7 @@ internal sealed class AyReplayDriver : IDisposable
         {
             if (LastFault == null)
             {
-                LastFault = $"{ex.GetType().Name}: {ex.Message} @PC=0x{_cpu.regs.PC:X4}";
+                LastFault = $"{ex.GetType().Name}: {ex.Message} @PC=0x{_cpu.Regs.Pc:X4}";
             }
 
             Faulted = true;
@@ -460,7 +458,7 @@ internal sealed class AyReplayDriver : IDisposable
 
     private byte OnIn(ushort addr)
     {
-        if (_machine == Machine.Cpc)
+        if (TargetMachine == Machine.Cpc)
         {
             return CpcPortRead(addr);
         }
@@ -474,20 +472,20 @@ internal sealed class AyReplayDriver : IDisposable
     {
         // Beeper: writes to the ULA port (low byte 0xFE), bit 4 the speaker. Not a CPC concept; AY ports are
         // odd (0xFD) so never collide.
-        if (_machine != Machine.Cpc && (addr & 0xFF) == 0xFE)
+        if (TargetMachine != Machine.Cpc && (addr & 0xFF) == 0xFE)
         {
-            _beeperTransitions.Add((_cpu.t_states, (value & 0x10) != 0));
+            _beeperTransitions.Add((_cpu.TStates, (value & 0x10) != 0));
         }
 
-        if (_machine == Machine.Unknown)
+        if (TargetMachine == Machine.Unknown)
         {
-            _machine = ClassifyPort(addr);
+            TargetMachine = ClassifyPort(addr);
         }
 
         // Still Unknown means this OUT matched neither the CPC PPI nor the Spectrum AY decode — it isn't an
         // AY register write (a pure beeper write lands here, already captured above), so ignore it. Throwing
         // here would fault the whole tune on its first non-AY port write, silencing beeper-led players.
-        switch (_machine)
+        switch (TargetMachine)
         {
             case Machine.Spectrum:
                 DecodeSpectrum(addr, value);
@@ -624,7 +622,7 @@ internal sealed class AyReplayDriver : IDisposable
             _envelopeShapeWritten = true; // rewriting R13 restarts the envelope even with the same value
         }
 
-        _ayWrites.Add((_cpu.t_states, register, value));
+        _ayWrites.Add((_cpu.TStates, register, value));
     }
 
     private static short ToPcm16(float sample) =>

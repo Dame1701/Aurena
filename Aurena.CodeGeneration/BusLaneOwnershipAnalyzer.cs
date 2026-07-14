@@ -3,9 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -233,7 +231,7 @@ public sealed class BusLaneOwnershipAnalyzer : DiagnosticAnalyzer
     }
 
     private static bool IsBusSubscribe(IMethodSymbol method, INamedTypeSymbol bus)
-        => method.Name.StartsWith("Subscribe", System.StringComparison.Ordinal)
+        => method.Name.StartsWith("Subscribe", StringComparison.Ordinal)
            && SymbolEqualityComparer.Default.Equals(method.ContainingType, bus);
 
     private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol? baseType)

@@ -20,23 +20,23 @@ namespace Aurena.Audio;
 internal class AudioPlayService : IAudioPlayService
 {
     private readonly CrossfadeSettings _crossfadeSettings;
-    private readonly ILogger<AudioPlayService> _logger;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly IMediaPlayerEngine _playerEngine;
-
-    private readonly Random _random;
-
-    // Sources keyed by SourceId, used to fill in a track's FilePath on demand the instant before the
-    // engine loads or prerolls it. An album track already carries a rooted path, so this is a no-op for
-    // it; a playlist row arrives path-less and is resolved here — see EnsurePlayableAsync.
-    private readonly Dictionary<SourceId, ITrackSource> _trackSources;
 
     // The three built-in navigators, one per TrackPlayMode. Persistent instances (not recreated on each
     // mode toggle) so Shuffle keeps its heard-order/back-history across a toggle; ModeNavigator picks by the
     // current mode. Shuffle owns the RNG + its permutation; the others are stateless.
     private readonly ITrackNavigator _linearNavigator = new LinearNavigator();
+    private readonly ILogger<AudioPlayService> _logger;
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly IMediaPlayerEngine _playerEngine;
+
+    private readonly Random _random;
     private readonly ITrackNavigator _repeatNavigator = new RepeatNavigator();
     private readonly ITrackNavigator _shuffleNavigator;
+
+    // Sources keyed by SourceId, used to fill in a track's FilePath on demand the instant before the
+    // engine loads or prerolls it. An album track already carries a rooted path, so this is a no-op for
+    // it; a playlist row arrives path-less and is resolved here — see EnsurePlayableAsync.
+    private readonly Dictionary<SourceId, ITrackSource> _trackSources;
 
     // An external next-track strategy (the Jukebox) that overrides the mode navigators while set — the
     // documented extensibility seam (docs/playback-collection-boundary.md). Assigned off-lane by the plugin
@@ -93,11 +93,6 @@ internal class AudioPlayService : IAudioPlayService
     // is playing.
     private IReadOnlyList<ITrack> OrderedTracks => PlayingTrackCollection?.OrderedTracks ?? [];
 
-    public void UpdateNextTrack()
-    {
-        _messageBus.Publish(new PreloadNextRequestedEvent());
-    }
-
     // The strategy that decides the track around the current one: the Jukebox override when one is set,
     // otherwise the navigator for the active play mode. Read only on the serial lane.
     private ITrackNavigator ActiveNavigator => _overrideNavigator ?? ModeNavigator;
@@ -111,6 +106,11 @@ internal class AudioPlayService : IAudioPlayService
 
     // A read-only snapshot of where playback is, handed to the active navigator for every peek/commit.
     private PlaybackCursor CurrentCursor => new(OrderedTracks, _playingTrackIndex);
+
+    public void UpdateNextTrack()
+    {
+        _messageBus.Publish(new PreloadNextRequestedEvent());
+    }
 
     // Gates the transport's previous button. A pure navigator query (HasPrevious never mutates), so it's
     // safe to read off the playback lane from the UI thread.
@@ -236,9 +236,7 @@ internal class AudioPlayService : IAudioPlayService
     // track id more than once). The active navigator owns the choice: the Jukebox override when set,
     // otherwise the current play mode's navigator.
     private NextTrackSelection? SelectNext()
-    {
-        return PlayingTrackCollection is null ? null : ActiveNavigator.PeekNext(CurrentCursor);
-    }
+        => PlayingTrackCollection is null ? null : ActiveNavigator.PeekNext(CurrentCursor);
 
     // Pre-loads the track that should play next so the engine can transition to it (faded or
     // instant). The next track is whatever the active play mode chose: sequential, shuffle, an

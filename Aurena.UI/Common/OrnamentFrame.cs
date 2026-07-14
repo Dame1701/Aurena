@@ -2,9 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -93,8 +90,14 @@ public class OrnamentFrame : Panel
 
     public OrnamentFrame()
     {
-        _background = new RenderLayer(RenderBackground) { IsHitTestVisible = false };
-        _overlay = new RenderLayer(RenderBorder) { IsHitTestVisible = false };
+        _background = new RenderLayer(RenderBackground)
+        {
+            IsHitTestVisible = false
+        };
+        _overlay = new RenderLayer(RenderBorder)
+        {
+            IsHitTestVisible = false
+        };
     }
 
     public IBrush? FrameBackground
@@ -265,7 +268,11 @@ public class OrnamentFrame : Panel
             return;
         }
 
-        var pen = new Pen(stroke, BorderThickness) { LineJoin = PenLineJoin.Round, LineCap = PenLineCap.Round };
+        var pen = new Pen(stroke, BorderThickness)
+        {
+            LineJoin = PenLineJoin.Round,
+            LineCap = PenLineCap.Round
+        };
         var cs = EffectiveCornerSize;
         var half = BorderThickness / 2.0; // sit the stroke inside the bounds, like a Border
         var geo = CornerGeometry ?? BuildDefaultArc(cs);
@@ -333,7 +340,7 @@ public class OrnamentFrame : Panel
     {
         var dx = end.X - start.X;
         var dy = end.Y - start.Y;
-        var length = Math.Sqrt((dx * dx) + (dy * dy));
+        var length = Math.Sqrt(dx * dx + dy * dy);
         if (motif is null || edgeSize <= 0 || length <= edgeSize)
         {
             context.DrawLine(pen, start, end);
@@ -344,8 +351,8 @@ public class OrnamentFrame : Panel
         var ux = dx / length;
         var uy = dy / length;
         var centre = new Point((start.X + end.X) / 2.0, (start.Y + end.Y) / 2.0);
-        var innerStart = new Point(centre.X - (ux * reach), centre.Y - (uy * reach));
-        var innerEnd = new Point(centre.X + (ux * reach), centre.Y + (uy * reach));
+        var innerStart = new Point(centre.X - ux * reach, centre.Y - uy * reach);
+        var innerEnd = new Point(centre.X + ux * reach, centre.Y + uy * reach);
 
         context.DrawLine(pen, start, innerStart);
         context.DrawLine(pen, innerEnd, end);
@@ -392,7 +399,7 @@ public class OrnamentFrame : Panel
         var geometry = new StreamGeometry();
         using (var ctx = geometry.Open())
         {
-            ctx.BeginFigure(new Point(x + r, y), true);
+            ctx.BeginFigure(new Point(x + r, y));
             ctx.LineTo(new Point(x + w - r, y));
             ctx.ArcTo(new Point(x + w, y + r), new Size(r, r), 0, false, SweepDirection.Clockwise);
             ctx.LineTo(new Point(x + w, y + h - r));
@@ -413,7 +420,10 @@ public class OrnamentFrame : Panel
     {
         private readonly Action<DrawingContext> _render;
 
-        public RenderLayer(Action<DrawingContext> render) => _render = render;
+        public RenderLayer(Action<DrawingContext> render)
+        {
+            _render = render;
+        }
 
         public override void Render(DrawingContext context) => _render(context);
     }

@@ -4,6 +4,7 @@
 
 using Aurena.Core.Remote;
 using Aurena.Hosts.Scan;
+using Aurena.Skins;
 using Aurena.Themes;
 using Aurena.UI;
 using Aurena.UI.Common;
@@ -20,7 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
         services.AddSingleton<IAccentColourService, AppAccentColourService>();
         services.AddSingleton<IAccentColorResolver, AppAccentColorResolver>();
-        services.AddSingleton<ISkinService, Skins.SkinService>();
+        services.AddSingleton<ISkinService, SkinService>();
         services.AddSingleton<IThemeTransitionService, ThemeTransitionService>();
     }
 

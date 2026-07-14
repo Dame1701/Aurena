@@ -19,8 +19,8 @@ namespace Assistant.Plugin;
 // server they've pointed at is actually reachable — mirroring Remote Web's status line.
 internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSection
 {
-    private readonly OllamaModelCatalog _modelCatalog;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly OllamaModelCatalog _modelCatalog;
     private readonly AssistantSettings _settings;
     private string _connectionStatus = string.Empty;
     private bool _connectionStatusIsError;

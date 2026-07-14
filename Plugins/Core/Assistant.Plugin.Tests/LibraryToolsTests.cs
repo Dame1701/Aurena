@@ -212,7 +212,7 @@ public class LibraryToolsTests
             foreach (var (platform, title, source) in entries)
             {
                 var collectionId = Guid.NewGuid();
-                var track = SharedTestData.Track(title, id: TrackId.Generate());
+                var track = SharedTestData.Track(title, TrackId.Generate());
 
                 _collections[collectionId] = new TrackCollection
                 {

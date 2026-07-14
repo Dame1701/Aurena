@@ -24,14 +24,6 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
     // narrows the strip the icon bar sits in), so the live value comes from the view-model.
     private const double DefaultCollapsedColumnWidth = 62.0;
 
-    // The collapsed editor column and its minimum width house the icon bar, whose buttons size to the scaled
-    // control-height token, so both scale with the active UI zoom — otherwise the icon bar is clipped at 125%.
-    private double CollapsedColumnWidth =>
-        ((DataContext as MainWindowViewModel)?.CollapsedEditorWidth ?? DefaultCollapsedColumnWidth)
-        * UiScaleService.CurrentScale;
-
-    private static double EditorColumnMinWidth => 55.0 * UiScaleService.CurrentScale;
-
     // The media column's minimum is a content width, not chrome tied to the control height, so it isn't scaled.
     private const double MediaColumnMinWidth = 250.0;
 
@@ -42,12 +34,12 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
     public static readonly StyledProperty<double> EditorColumnWidthProperty =
         AvaloniaProperty.Register<MainWindowView, double>(nameof(EditorColumnWidth));
 
-    private double _expandedColumnWidth;
-
     // Which shell grid column the editor panel occupies (0 = left, 2 = right); the collapse animation drives
     // this column's width, so it follows the editor side rather than assuming column 0.
     private int _editorColumnIndex;
     private bool _editorOnRight;
+
+    private double _expandedColumnWidth;
 
     // The in-place mini transform. The controller owns all window sizing; this view only flips the content (via
     // the view-model's IsMiniMode) and Topmost, and forwards the insight toggle. Created on first use.
@@ -60,6 +52,26 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         Resized += OnResized;
     }
 
+    // The collapsed editor column and its minimum width house the icon bar, whose buttons size to the scaled
+    // control-height token, so both scale with the active UI zoom — otherwise the icon bar is clipped at 125%.
+    private double CollapsedColumnWidth =>
+        ((DataContext as MainWindowViewModel)?.CollapsedEditorWidth ?? DefaultCollapsedColumnWidth)
+        * UiScaleService.CurrentScale;
+
+    private static double EditorColumnMinWidth => 55.0 * UiScaleService.CurrentScale;
+
+    public double EditorColumnWidth
+    {
+        get => GetValue(EditorColumnWidthProperty);
+        set => SetValue(EditorColumnWidthProperty, value);
+    }
+
+    // For geometry persistence: whether the window is currently in mini mode, and the remembered full-window
+    // size (so the full geometry is saved even while collapsed).
+    internal bool IsInMiniMode => DataContext is MainWindowViewModel { IsMiniMode: true };
+
+    internal (double Width, double Height) FullSize => _sizing?.FullSize ?? (Bounds.Width, Bounds.Height);
+
     // While the mini insight panel is open, a user drag hands the panel's fixed height to the layout so it
     // stretches to fill the resized window instead of leaving a gap. No-op outside expanded mini mode.
     private void OnResized(object? sender, WindowResizedEventArgs e)
@@ -68,12 +80,6 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         {
             _sizing?.OnUserResized();
         }
-    }
-
-    public double EditorColumnWidth
-    {
-        get => GetValue(EditorColumnWidthProperty);
-        set => SetValue(EditorColumnWidthProperty, value);
     }
 
     private void OnAboutClicked(object? sender, RoutedEventArgs e) =>
@@ -117,8 +123,22 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
             FillMode = FillMode.Forward,
             Children =
             {
-                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(OpacityProperty, ContentRoot.Opacity) } },
-                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(OpacityProperty, to) } }
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters =
+                    {
+                        new Setter(OpacityProperty, ContentRoot.Opacity)
+                    }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters =
+                    {
+                        new Setter(OpacityProperty, to)
+                    }
+                }
             }
         };
         await anim.RunAsync(ContentRoot, CancellationToken.None);
@@ -176,12 +196,6 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 
     internal Task FinishMiniRestoreAsync() => CompactWithSettleAsync();
 
-    // For geometry persistence: whether the window is currently in mini mode, and the remembered full-window
-    // size (so the full geometry is saved even while collapsed).
-    internal bool IsInMiniMode => DataContext is MainWindowViewModel { IsMiniMode: true };
-
-    internal (double Width, double Height) FullSize => _sizing?.FullSize ?? (Bounds.Width, Bounds.Height);
-
     private ShellWindowModeController CreateSizer()
     {
         var sizer = new ShellWindowModeController(this, MiniContent.InsightPanel);
@@ -232,7 +246,9 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
     private Thickness MediaPanelMargin(bool editorCollapsed) =>
         editorCollapsed
             ? default
-            : _editorOnRight ? new Thickness(0, 0, 10, 0) : new Thickness(10, 0, 0, 0);
+            : _editorOnRight
+                ? new Thickness(0, 0, 10, 0)
+                : new Thickness(10, 0, 0, 0);
 
     private bool IsEditorCollapsed() =>
         DataContext is MainWindowViewModel vm && vm.EditorsHostViewModel.IsCollapsed;

@@ -11,60 +11,65 @@
 
     <common:SectionPanel IsExpandable="False" Title="Appearance">
         <StackPanel Spacing="12">
-        <common:SettingRow Description="Controls the light or dark appearance of the application" Title="Theme mode">
-            <StackPanel Orientation="Horizontal">
-                <common:ToggleRadioButton
-                    Classes="left"
-                    Content="System"
-                    IsChecked="{CompiledBinding IsSystemMode,
+            <common:SettingRow Description="Controls the light or dark appearance of the application"
+                               Title="Theme mode">
+                <StackPanel Orientation="Horizontal">
+                    <common:ToggleRadioButton
+                        Classes="left"
+                        Content="System"
+                        IsChecked="{CompiledBinding IsSystemMode,
                                                 Mode=TwoWay}"
-                    IsEnabled="{CompiledBinding CanUseSystemMode}" />
-                <common:ToggleRadioButton
-                    Classes="middle"
-                    Content="Light"
-                    IsChecked="{CompiledBinding IsLightMode,
+                        IsEnabled="{CompiledBinding CanUseSystemMode}" />
+                    <common:ToggleRadioButton
+                        Classes="middle"
+                        Content="Light"
+                        IsChecked="{CompiledBinding IsLightMode,
                                                 Mode=TwoWay}"
-                    IsEnabled="{CompiledBinding CanUseLightMode}" />
-                <common:ToggleRadioButton
-                    Classes="right"
-                    Content="Dark"
-                    IsChecked="{CompiledBinding IsDarkMode,
+                        IsEnabled="{CompiledBinding CanUseLightMode}" />
+                    <common:ToggleRadioButton
+                        Classes="right"
+                        Content="Dark"
+                        IsChecked="{CompiledBinding IsDarkMode,
                                                 Mode=TwoWay}"
-                    IsEnabled="{CompiledBinding CanUseDarkMode}" />
-            </StackPanel>
-        </common:SettingRow>
+                        IsEnabled="{CompiledBinding CanUseDarkMode}" />
+                </StackPanel>
+            </common:SettingRow>
 
-        <common:SettingRow Description="Applies a saved appearance skin from the skins folder" Title="Skin">
-            <ComboBox
-                ItemsSource="{CompiledBinding AvailableSkins}"
-                MinWidth="160"
-                SelectedItem="{CompiledBinding SelectedSkin,
+            <common:SettingRow Description="Applies a saved appearance skin from the skins folder" Title="Skin">
+                <ComboBox
+                    ItemsSource="{CompiledBinding AvailableSkins}"
+                    MinWidth="160"
+                    SelectedItem="{CompiledBinding SelectedSkin,
                                                Mode=TwoWay}" />
-        </common:SettingRow>
+            </common:SettingRow>
 
-        <TextBlock
-            Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-            IsVisible="{CompiledBinding HasSkinError}"
-            Text="{CompiledBinding SkinErrorSummary}"
-            TextWrapping="Wrap" />
+            <TextBlock
+                Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                IsVisible="{CompiledBinding HasSkinError}"
+                Text="{CompiledBinding SkinErrorSummary}"
+                TextWrapping="Wrap" />
 
-        <common:SettingRow Description="Watch the skins folder and re-apply edits live while authoring a skin (resets on relaunch)" Title="Live skin reload">
-            <ToggleSwitch IsChecked="{CompiledBinding LiveReloadEnabled, Mode=TwoWay}" />
-        </common:SettingRow>
+            <common:SettingRow
+                Description="Watch the skins folder and re-apply edits live while authoring a skin (resets on relaunch)"
+                Title="Live skin reload">
+                <ToggleSwitch IsChecked="{CompiledBinding LiveReloadEnabled, Mode=TwoWay}" />
+            </common:SettingRow>
 
-        <common:SettingRow Description="Zoom the interface text and controls together. Auto follows the active skin" Title="UI scale">
-            <ComboBox
-                ItemsSource="{CompiledBinding UiScaleOptions}"
-                MinWidth="160"
-                SelectedItem="{CompiledBinding SelectedUiScale,
+            <common:SettingRow
+                Description="Zoom the interface text and controls together. Auto follows the active skin"
+                Title="UI scale">
+                <ComboBox
+                    ItemsSource="{CompiledBinding UiScaleOptions}"
+                    MinWidth="160"
+                    SelectedItem="{CompiledBinding SelectedUiScale,
                                                Mode=TwoWay}" />
-        </common:SettingRow>
+            </common:SettingRow>
 
-        <TextBlock
-            Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-            IsVisible="{CompiledBinding UiScaleRestartRequired}"
-            Text="Restart Aurena to apply the new UI scale."
-            TextWrapping="Wrap" />
+            <TextBlock
+                Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                IsVisible="{CompiledBinding UiScaleRestartRequired}"
+                Text="Restart Aurena to apply the new UI scale."
+                TextWrapping="Wrap" />
         </StackPanel>
     </common:SectionPanel>
 

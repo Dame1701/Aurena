@@ -73,7 +73,7 @@ public class MainWindowViewModel : ReactiveObject
     // The transport docks to the window bottom in the normal shell (row 2) but stays on top in mini mode
     // (row 0), preserving the mini layout. A skin can pull it to the top in the normal shell too. Row 1
     // always holds the active content (editors or mini panel).
-    public int TransportRow => IsMiniMode ? 0 : (_skin.TransportAtTop ? 0 : 2);
+    public int TransportRow => IsMiniMode ? 0 : _skin.TransportAtTop ? 0 : 2;
 
     // The gap between the transport and the editors follows the transport: below the transport when it is
     // docked top, above it (the editors' bottom) when docked bottom — so a skin flipping the transport never

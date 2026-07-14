@@ -224,7 +224,10 @@ public class AudioPlayServiceAdvanceTests
 
         // Act — starting on track 0, the next (count - 1) advances should visit every other track exactly
         // once, so the whole collection is heard before any repeat.
-        var visited = new List<int> { 0 };
+        var visited = new List<int>
+        {
+            0
+        };
         for (var i = 0; i < tracks.Length - 1; i++)
         {
             _bus.Publish(new TransitionStartedEvent(0)); // commit + consume the peeked entry

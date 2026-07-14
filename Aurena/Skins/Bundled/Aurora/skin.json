@@ -23,10 +23,24 @@
     "mono": "Space Mono"
   },
   "surfaces": {
-    "editor": { "image": "textures/aurora.png", "tile": true, "opacity": 0.4 },
-    "tabs": { "image": "textures/aurora.png", "tile": true, "opacity": 0.4 },
-    "transport": { "image": "textures/aurora.png", "tile": true, "opacity": 0.4 },
-    "card": { "opacity": 0.88 }
+    "editor": {
+      "image": "textures/aurora.png",
+      "tile": true,
+      "opacity": 0.4
+    },
+    "tabs": {
+      "image": "textures/aurora.png",
+      "tile": true,
+      "opacity": 0.4
+    },
+    "transport": {
+      "image": "textures/aurora.png",
+      "tile": true,
+      "opacity": 0.4
+    },
+    "card": {
+      "opacity": 0.88
+    }
   },
   "border": {
     "corner": "M 14,0 L 5,0 A 5,5 0 0 0 0,5 L 0,14",

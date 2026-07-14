@@ -13,7 +13,6 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
-using Aurena.UI;
 using Aurena.UI.TrackList;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -136,13 +135,13 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 
     protected override Guid? OpenCollectionId => _collection is { } c ? (Guid)c.Id : null;
 
-    protected override void ClearSelection() => SelectedItemIndex = -1;
-
     public ReactiveCommand<Unit, Unit> BackCommand { get; }
     public ReactiveCommand<Unit, Unit> EditCommand { get; }
     public ReactiveCommand<Unit, Unit> ExitEditCommand { get; }
     public ReactiveCommand<Unit, Unit> SaveCommand { get; }
     public ReactiveCommand<int, Unit> ItemDoubleClickedCommand { get; }
+
+    protected override void ClearSelection() => SelectedItemIndex = -1;
 
     // Navigation load: the host calls this directly (on the UI thread) so the collection is loaded
     // before the Tracks view is shown. Live re-sync of the already-open collection stays on the

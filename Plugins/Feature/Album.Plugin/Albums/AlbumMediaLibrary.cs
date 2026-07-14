@@ -20,7 +20,6 @@ using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
 

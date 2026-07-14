@@ -2,11 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
-using Aurena.Themes;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Avalonia;
@@ -35,8 +32,8 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
         AvaloniaProperty.Register<EditorsHostView, bool>(nameof(EditorOnRight));
 
     private readonly CompositeDisposable _viewModelSubscriptions = new();
-    private bool _onRight;
     private bool _collapsed;
+    private bool _onRight;
 
     public EditorsHostView()
     {

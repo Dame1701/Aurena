@@ -3,10 +3,10 @@
 
 ### New Rules
 
- Rule ID   | Category    | Severity | Notes                                                                                                  
------------|-------------|----------|--------------------------------------------------------------------------------------------------------
- AURUI001  | Threading   | Error    | ViewModel uses static Dispatcher.UIThread; marshal via ViewModelBase (docs/ui-threading.md)            
- AURBUS001 | Concurrency | Error    | Fire-and-forget work in an IMemoryMessageBus subscriber escapes its serial queue (docs/message-bus.md) 
+ Rule ID   | Category    | Severity | Notes                                                                                                                             
+-----------|-------------|----------|-----------------------------------------------------------------------------------------------------------------------------------
+ AURUI001  | Threading   | Error    | ViewModel uses static Dispatcher.UIThread; marshal via ViewModelBase (docs/ui-threading.md)                                       
+ AURBUS001 | Concurrency | Error    | Fire-and-forget work in an IMemoryMessageBus subscriber escapes its serial queue (docs/message-bus.md)                            
  AURBUS002 | Concurrency | Error    | Public entry point mutates IMemoryMessageBus-subscriber state off the serial lane; publish an event instead (docs/message-bus.md) 
- AURID001  | Design      | Error    | Hand-rolled Guid-backed id struct; annotate with [PrefixedGuidId] and use the generator                
- AURMCP001 | Reliability | Error    | Nullable MCP tool parameter has no default value; the SDK marks it required so the model omitting it fails binding 
+ AURID001  | Design      | Error    | Hand-rolled Guid-backed id struct; annotate with [PrefixedGuidId] and use the generator                                           
+ AURMCP001 | Reliability | Error    | Nullable MCP tool parameter has no default value; the SDK marks it required so the model omitting it fails binding                

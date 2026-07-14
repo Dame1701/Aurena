@@ -5,11 +5,9 @@
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
-using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
-using Aurena.UI;
 using Aurena.UI.Icons;
 using Aurena.UI.TrackList;
 using Avalonia.Threading;
@@ -107,8 +105,6 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 
     protected override Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
 
-    protected override void ClearSelection() => SelectedTrackIndex = -1;
-
     // The header glyph mirrors the grid tile: built-in → star, smart → cog, manual → playlist-music.
     public IconDescriptor TypeIcon => SelectedTrackCollection is Playlist playlist
         ? playlist switch
@@ -118,6 +114,8 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             _ => PackIconPhosphorIconsKind.Playlist
         }
         : PackIconPhosphorIconsKind.Playlist;
+
+    protected override void ClearSelection() => SelectedTrackIndex = -1;
 
     // Navigation load: the host calls this directly (on the UI thread) so the playlist is loaded
     // before the Tracks view is shown.

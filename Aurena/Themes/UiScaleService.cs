@@ -15,6 +15,10 @@ namespace Aurena.Themes;
 /// </summary>
 internal static class UiScaleService
 {
+
+    // Guard rails around the offered 0.9–1.25 range; a malformed persisted value can't blow up the layout.
+    private const double MinScale = 0.8;
+    private const double MaxScale = 1.5;
     // The full type scale plus the standard control height. Line-height/padding tokens don't exist as
     // resources — they ride on these, so scaling the two keeps a row's text and its height in proportion.
     private static readonly string[] ScaledKeys =
@@ -25,10 +29,6 @@ internal static class UiScaleService
         "IconSizeExtraSmall", "IconSizeSmall", "IconSizeMedium",
         "IconSizeLarge", "IconSizeExtraLarge", "IconSizeHuge"
     ];
-
-    // Guard rails around the offered 0.9–1.25 range; a malformed persisted value can't blow up the layout.
-    private const double MinScale = 0.8;
-    private const double MaxScale = 1.5;
 
     // The pristine (unscaled) token values, captured once so re-applying always computes base × scale rather
     // than compounding on an already-scaled value.

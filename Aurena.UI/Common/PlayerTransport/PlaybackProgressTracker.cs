@@ -51,14 +51,12 @@ internal sealed class PlaybackProgressTracker
     // True from the moment crossfade begins until the first position event from
     // the new track arrives. Used to drive the time label via smooth position
     // (real position events carry the old track's ID during this window).
-    private bool _crossfadeInProgress;
     private TimeSpan _currentTrackDuration; // UI duration (= real − crossfade window)
     private TrackId _currentTrackId;
     private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
     private DateTime _lastSeekTime = DateTime.MinValue;
     private float _lastSeekUiPosition;
     private bool _pauseSmoothUpdates;
-    private float _smoothPosition; // current displayed position (UI space)
 
     public PlaybackProgressTracker(CrossfadeSettings crossfadeSettings, Func<DateTime>? utcNow = null)
     {
@@ -68,7 +66,7 @@ internal sealed class PlaybackProgressTracker
     }
 
     /// <summary>The smooth, extrapolated bar position in UI space (0–100).</summary>
-    public float SmoothPosition => _smoothPosition;
+    public float SmoothPosition { get; private set; }
 
     /// <summary>Elapsed-time label for the current UI position. Placeholder "00:00" before any media loads.</summary>
     public string ElapsedTime { get; private set; } = TimeSpan.Zero.ToFormattedTime();
@@ -84,7 +82,7 @@ internal sealed class PlaybackProgressTracker
     ///     arrives. The transport commits an in-flight crossfade before a scrub so the seek lands on the
     ///     incoming pipeline rather than the outgoing one.
     /// </summary>
-    public bool IsCrossfadeInProgress => _crossfadeInProgress;
+    public bool IsCrossfadeInProgress { get; private set; }
 
     /// <summary>Raised when <see cref="SmoothPosition" /> moves.</summary>
     public event Action? PositionChanged;
@@ -115,7 +113,7 @@ internal sealed class PlaybackProgressTracker
         _lastSeekTime = _utcNow();
         _anchorPosition = uiPosition;
         _anchorTime = _utcNow();
-        _smoothPosition = uiPosition;
+        SmoothPosition = uiPosition;
         _awaitingSeekConfirmation = true;
         UpdateTrackPlayedDuration(uiPosition, _currentTrackDuration);
         PositionChanged?.Invoke();
@@ -128,7 +126,7 @@ internal sealed class PlaybackProgressTracker
     public void OnSeekRequestedElsewhere(float enginePosition)
     {
         var uiPosition = EngineToUiPosition(enginePosition);
-        if (_awaitingSeekConfirmation && Math.Abs(uiPosition - _smoothPosition) < SeekEchoTolerance)
+        if (_awaitingSeekConfirmation && Math.Abs(uiPosition - SmoothPosition) < SeekEchoTolerance)
         {
             return;
         }
@@ -149,7 +147,7 @@ internal sealed class PlaybackProgressTracker
         _currentTrackDuration = ComputeUiDuration(realDuration);
         _anchorPosition = 0;
         _anchorTime = _utcNow();
-        _smoothPosition = 0;
+        SmoothPosition = 0;
         UpdateTrackPlayedDuration(0, _currentTrackDuration);
     }
 
@@ -161,7 +159,7 @@ internal sealed class PlaybackProgressTracker
         _currentTrackDuration = TimeSpan.Zero;
         _anchorPosition = 0;
         _anchorTime = _utcNow();
-        _smoothPosition = 0;
+        SmoothPosition = 0;
         UpdateTrackPlayedDuration(0, TimeSpan.Zero);
         PositionChanged?.Invoke();
     }
@@ -174,7 +172,7 @@ internal sealed class PlaybackProgressTracker
         }
 
         // First position event from the new track — crossfade pipeline swap is done.
-        _crossfadeInProgress = false;
+        IsCrossfadeInProgress = false;
 
         _currentTrackRealDuration = realDuration;
         var uiDuration = ComputeUiDuration(realDuration);
@@ -191,7 +189,7 @@ internal sealed class PlaybackProgressTracker
         if (postSeek &&
             (uiPosition < _lastSeekUiPosition || uiPosition - _lastSeekUiPosition > SeekStaleForwardThreshold))
         {
-            UpdateTrackPlayedDuration(_smoothPosition, uiDuration);
+            UpdateTrackPlayedDuration(SmoothPosition, uiDuration);
             return;
         }
 
@@ -211,7 +209,7 @@ internal sealed class PlaybackProgressTracker
     {
         if (isCrossfade)
         {
-            _crossfadeInProgress = true;
+            IsCrossfadeInProgress = true;
         }
     }
 
@@ -232,7 +230,7 @@ internal sealed class PlaybackProgressTracker
     // from the current visual position rather than jumping.
     public void OnPlayStateChanged(bool playing)
     {
-        _anchorPosition = _smoothPosition;
+        _anchorPosition = SmoothPosition;
         if (playing)
         {
             _anchorTime = _utcNow();
@@ -273,16 +271,16 @@ internal sealed class PlaybackProgressTracker
 
         var elapsed = (_utcNow() - _anchorTime).TotalSeconds;
         var rate = 100.0 / _currentTrackDuration.TotalSeconds;
-        _smoothPosition = Math.Clamp(_anchorPosition + (float)(elapsed * rate), 0, 100);
+        SmoothPosition = Math.Clamp(_anchorPosition + (float)(elapsed * rate), 0, 100);
 
         PositionChanged?.Invoke();
 
         // During crossfade, real position events carry the old track's ID and are filtered out, so
         // the time label won't update via OnPositionReported. Drive it from the smooth position for
         // those few seconds instead.
-        if (_crossfadeInProgress)
+        if (IsCrossfadeInProgress)
         {
-            UpdateTrackPlayedDuration(_smoothPosition, _currentTrackDuration);
+            UpdateTrackPlayedDuration(SmoothPosition, _currentTrackDuration);
         }
     }
 

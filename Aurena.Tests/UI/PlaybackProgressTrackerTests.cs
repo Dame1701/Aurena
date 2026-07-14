@@ -32,7 +32,7 @@ public sealed class PlaybackProgressTrackerTests
         Play(tracker, TimeSpan.FromSeconds(200));
 
         Advance(TimeSpan.FromSeconds(50)); // a quarter of a 200s track
-        tracker.Tick(isPlaying: true, engineIsSeeking: false);
+        tracker.Tick(true, false);
 
         Assert.Equal(25f, tracker.SmoothPosition, 2);
     }
@@ -44,7 +44,7 @@ public sealed class PlaybackProgressTrackerTests
         Play(tracker, TimeSpan.FromSeconds(200));
 
         Advance(TimeSpan.FromSeconds(500)); // well past the end
-        tracker.Tick(isPlaying: true, engineIsSeeking: false);
+        tracker.Tick(true, false);
 
         Assert.Equal(100f, tracker.SmoothPosition, 2);
     }
@@ -57,7 +57,7 @@ public sealed class PlaybackProgressTrackerTests
         tracker.PauseSmoothUpdates(true);
 
         Advance(TimeSpan.FromSeconds(50));
-        tracker.Tick(isPlaying: true, engineIsSeeking: false);
+        tracker.Tick(true, false);
 
         Assert.Equal(0f, tracker.SmoothPosition, 2);
     }
@@ -73,7 +73,7 @@ public sealed class PlaybackProgressTrackerTests
 
         // Frozen at the target while awaiting confirmation, even as the clock advances.
         Advance(TimeSpan.FromSeconds(30));
-        tracker.Tick(isPlaying: true, engineIsSeeking: false);
+        tracker.Tick(true, false);
         Assert.Equal(50f, tracker.SmoothPosition, 2);
     }
 
@@ -86,11 +86,11 @@ public sealed class PlaybackProgressTrackerTests
 
         // A report near the target, after the settle window, confirms the seek.
         Advance(TimeSpan.FromMilliseconds(700));
-        tracker.OnPositionReported(id, enginePosition: 50f, realDuration: TimeSpan.FromSeconds(200));
+        tracker.OnPositionReported(id, 50f, TimeSpan.FromSeconds(200));
 
         // Extrapolation resumes from the confirmed anchor.
         Advance(TimeSpan.FromSeconds(20)); // +10% of 200s
-        tracker.Tick(isPlaying: true, engineIsSeeking: false);
+        tracker.Tick(true, false);
         Assert.Equal(60f, tracker.SmoothPosition, 2);
     }
 
@@ -104,10 +104,10 @@ public sealed class PlaybackProgressTrackerTests
         // A big forward jump (>5% past the target) arriving inside the 600ms window is a stale
         // pre-seek leak — the bar must hold at the target, not jump to it.
         Advance(TimeSpan.FromMilliseconds(100));
-        tracker.OnPositionReported(id, enginePosition: 70f, realDuration: TimeSpan.FromSeconds(200));
+        tracker.OnPositionReported(id, 70f, TimeSpan.FromSeconds(200));
 
         // Still awaiting confirmation, so the bar stays frozen at 50.
-        tracker.Tick(isPlaying: true, engineIsSeeking: false);
+        tracker.Tick(true, false);
         Assert.Equal(50f, tracker.SmoothPosition, 2);
     }
 
@@ -120,9 +120,9 @@ public sealed class PlaybackProgressTrackerTests
 
         // The engine's first post-seek position can land slightly behind (keyframe snapping) — held.
         Advance(TimeSpan.FromMilliseconds(100));
-        tracker.OnPositionReported(id, enginePosition: 48f, realDuration: TimeSpan.FromSeconds(200));
+        tracker.OnPositionReported(id, 48f, TimeSpan.FromSeconds(200));
 
-        tracker.Tick(isPlaying: true, engineIsSeeking: false);
+        tracker.Tick(true, false);
         Assert.Equal(50f, tracker.SmoothPosition, 2);
     }
 
@@ -132,11 +132,11 @@ public sealed class PlaybackProgressTrackerTests
         var tracker = Create();
         Play(tracker, TimeSpan.FromSeconds(200));
 
-        tracker.OnPositionReported(TrackId.Generate(), enginePosition: 90f, realDuration: TimeSpan.FromSeconds(200));
+        tracker.OnPositionReported(TrackId.Generate(), 90f, TimeSpan.FromSeconds(200));
 
         // No anchor moved; extrapolation from 0 is unaffected.
         Advance(TimeSpan.FromSeconds(50));
-        tracker.Tick(isPlaying: true, engineIsSeeking: false);
+        tracker.Tick(true, false);
         Assert.Equal(25f, tracker.SmoothPosition, 2);
     }
 
@@ -172,7 +172,11 @@ public sealed class PlaybackProgressTrackerTests
     public void CrossfadeEnabled_ShortensTheUiDurationAndRemapsSeekToRealTime()
     {
         // 100s track, 5s fade → UI duration is 95s; the bar reaches 100% when the fade starts.
-        var crossfade = new CrossfadeSettings { Enabled = true, DurationSeconds = 5 };
+        var crossfade = new CrossfadeSettings
+        {
+            Enabled = true,
+            DurationSeconds = 5
+        };
         var tracker = Create(crossfade);
         Play(tracker, TimeSpan.FromSeconds(100));
 
@@ -201,9 +205,9 @@ public sealed class PlaybackProgressTrackerTests
         var seekingChanges = 0;
         tracker.SeekingChanged += () => seekingChanges++;
 
-        tracker.Tick(isPlaying: true, engineIsSeeking: true); // false → true
-        tracker.Tick(isPlaying: true, engineIsSeeking: true); // no change
-        tracker.Tick(isPlaying: true, engineIsSeeking: false); // true → false
+        tracker.Tick(true, true); // false → true
+        tracker.Tick(true, true); // no change
+        tracker.Tick(true, false); // true → false
 
         Assert.Equal(2, seekingChanges);
         Assert.False(tracker.IsSeeking);
@@ -216,7 +220,7 @@ public sealed class PlaybackProgressTrackerTests
         Play(tracker, TimeSpan.FromSeconds(200));
 
         Advance(TimeSpan.FromSeconds(50));
-        tracker.Tick(isPlaying: true, engineIsSeeking: true);
+        tracker.Tick(true, true);
 
         // The engine is rendering a seek that never went through this tracker — hold, don't march on.
         Assert.Equal(0f, tracker.SmoothPosition, 2);
@@ -228,7 +232,7 @@ public sealed class PlaybackProgressTrackerTests
         var tracker = Create();
         Play(tracker, TimeSpan.FromSeconds(200));
         Advance(TimeSpan.FromSeconds(50));
-        tracker.Tick(isPlaying: true, engineIsSeeking: false);
+        tracker.Tick(true, false);
 
         tracker.OnTrackCleared();
 
