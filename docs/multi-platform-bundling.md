@@ -96,6 +96,31 @@ bundles GStreamer like the Win/mac artifacts do.
   mounted repo. Running the script natively is fast-iteration only; its floor is the dev box's glibc.
 - **No signing.** Linux has no Gatekeeper equivalent — none of the DMG's sign/notarize complexity.
 
+### Implementation progress — Linux Flatpak
+
+- **Done — `build-scripts/linux/flatpak/`.** The Flatpak realizes the *depend* strategy above: it does
+  **not** bundle GStreamer. `org.freedesktop.Platform//24.08` provides GStreamer core+base+good and
+  every P/Invoke lib the `gstreamer-sharp` binding loads eagerly (incl. `libgstwebrtc`/`libgstrtsp` —
+  the ones the AppImage must bundle explicitly); the `org.freedesktop.Platform.ffmpeg-full` extension
+  (mounted at `/app/lib/ffmpeg`) supplies `avdec_mp3`/`avdec_aac`. **No app code change** —
+  `Program.EnsureBundledGStreamer` is a no-op off macOS, so the runtime's GStreamer looks like the
+  system one. Verified in-sandbox: all required elements resolve and the app boots (plugins load, EF
+  migrates into the sandboxed data dir).
+- **No compile in the sandbox.** `flatpak-builder` runs each module network-less, but `dotnet restore`
+  needs the network. So `build-flatpak.sh` runs `dotnet publish --self-contained` on the **host**,
+  stages the payload, and the manifest's `simple` module just copies that tree into `/app` — the same
+  self-contained payload the AppImage uses, minus the GStreamer bundling. No glibc-floor container is
+  needed: the runtime, not the host, provides glibc.
+- **Sandbox holes (`io.github.damiencgreen.Aurena.yml` `finish-args`).** `--share=network` covers every
+  networked feature in one hole — RemoteWeb's inbound `0.0.0.0` LAN server + Subsonic/AudioMuseAI
+  outbound + the loopback Assistant MCP server; `--filesystem=host` so a library can live anywhere
+  (external drives / NAS mounts), chosen over `--filesystem=home`; `--socket=x11` (Avalonia's X11
+  backend needs the real X socket — **not** `fallback-x11`, which withholds X11 on a Wayland host and
+  leaves it with no display), plus `wayland`/`pulseaudio`/`--device=dri`. The `LocalApplicationData`
+  data dir (`AurenaPaths`) is auto-remapped by Flatpak into `~/.var/app/<id>/data`, so no path change.
+- **App ID `io.github.damiencgreen.Aurena`** (Flathub-standard rDNS for a domainless hobby app). Output
+  is a single `.flatpak` bundle in `dist/builds/`; `INSTALL=1` also installs it for the current user.
+
 ### Why not fork `GstSharpBundle`?
 
 The repo (`aligungr/GstSharpBundle`) is **data-only**: zero `.cs` files, no binding source,

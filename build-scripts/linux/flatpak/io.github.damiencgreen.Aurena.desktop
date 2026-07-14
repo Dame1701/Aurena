@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Aurena
+GenericName=Music Player
+Comment=Music library and player
+# Exec is the in-sandbox command; flatpak rewrites it to `flatpak run …` in the
+# exported launcher on install. Keep the binary name in sync with the manifest `command:`.
+Exec=Aurena
+Icon=io.github.damiencgreen.Aurena
+Categories=AudioVideo;Audio;Player;
+Terminal=false
+# Avalonia's X11 backend reports WM_CLASS "Aurena", so the shell matches the window to this
+# launcher (and shows the right icon) via StartupWMClass — not the app-id.
+StartupWMClass=Aurena
+Keywords=music;audio;player;library;
