@@ -70,7 +70,13 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
     public bool RemoteWebEnabled
     {
         get => _remoteApiEnabled;
-        set => this.RaiseAndSetIfChanged(ref _remoteApiEnabled, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _remoteApiEnabled, value);
+            // Toggling off greys out the Apply button with the rest of the section, so persist (and stop
+            // the server) immediately — otherwise the disabled state could never be applied.
+            OnFeatureToggled(value, ApplyRemoteWebCommand);
+        }
     }
 
     public int RemoteWebPort

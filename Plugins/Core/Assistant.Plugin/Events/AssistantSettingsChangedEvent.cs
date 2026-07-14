@@ -10,6 +10,7 @@ namespace Assistant.Plugin.Events;
 // write the section back to appsettings.json) and by AssistantAgentService (to apply the history size live).
 // Both consumers are in this assembly or generic host wiring, so it stays a plugin-internal domain event.
 internal sealed record AssistantSettingsChangedEvent(
+    bool Enabled,
     string Endpoint,
     string Model,
     int TrackLimit,

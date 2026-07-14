@@ -32,6 +32,7 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     {
         Timeout = TimeSpan.FromMinutes(5)
     };
+    private readonly AssistantSettings _settings;
     private int _historyTurns;
     private AgentLoop? _loop;
     private McpClient? _mcp;
@@ -39,6 +40,7 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     public AssistantAgentService(AssistantSettings settings, IMemoryMessageBus messageBus, ToolInvocationErrorSink errorSink)
     {
         _errorSink = errorSink;
+        _settings = settings;
         // Endpoint and model are read live off the shared settings singleton (mutated in place by the
         // settings editor), so retargeting the server or switching models applies to the next prompt with
         // no rebuild — same reason the discovery tools read TrackLimit off this instance.
@@ -62,6 +64,12 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     public async Task<string> AskAsync(string prompt, IProgress<string>? progress = null,
         CancellationToken ct = default)
     {
+        // Master switch off: don't connect to the MCP server or Ollama — the server isn't even running.
+        if (!_settings.Enabled)
+        {
+            return "The assistant is turned off. Enable it in Settings → Assistant (MCP).";
+        }
+
         var loop = await EnsureConnectedAsync(ct);
 
         // The shared loop reports raw ToolActivity; the mini player only wants the acting step, so map the

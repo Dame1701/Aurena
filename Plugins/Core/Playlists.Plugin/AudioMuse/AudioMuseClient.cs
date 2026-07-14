@@ -57,7 +57,7 @@ public sealed class AudioMuseClient
         messageBus.Subscribe<AudioMuseSettingsChangedEvent>(OnSettingsChanged);
     }
 
-    public bool IsConfigured => !string.IsNullOrWhiteSpace(_settings.Url);
+    public bool IsConfigured => _settings.Enabled && !string.IsNullOrWhiteSpace(_settings.Url);
 
     public async Task<List<AudioMuseSong>> GeneratePlaylistAsync(string prompt, CancellationToken ct = default)
     {
@@ -101,6 +101,7 @@ public sealed class AudioMuseClient
 
     private void OnSettingsChanged(AudioMuseSettingsChangedEvent e)
     {
+        _settings.Enabled = e.Enabled;
         _settings.Url = e.Url;
         _settings.ApiToken = e.ApiToken;
         _settings.AiProvider = e.AiProvider;

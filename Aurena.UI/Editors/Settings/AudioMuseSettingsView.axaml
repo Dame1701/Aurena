@@ -10,7 +10,11 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Title="AudioMuse AI">
+    <common:ToggleableSection
+        Title="AudioMuse AI"
+        ToggleDescription="Turns on the AudioMuse AI playlist generator. Nothing contacts AudioMuse while this is off."
+        ToggleTitle="Enable AudioMuse AI"
+        IsFeatureEnabled="{CompiledBinding AudioMuseEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 
             <!--  URL  -->
@@ -126,6 +130,6 @@
             </ItemsControl>
 
         </StackPanel>
-    </common:SectionPanel>
+    </common:ToggleableSection>
 
 </UserControl>

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive;
 using System.Reactive.Disposables;
 using System.Runtime.CompilerServices;
 using Aurena.Core.MessageBus;
@@ -121,6 +122,28 @@ public abstract class ViewModelBase : ReactiveObject, IActivatableViewModel, IDi
         {
             throw new InvalidOperationException(
                 $"{GetType().Name} used a bus subscription helper but did not pass an IMemoryMessageBus to base(...).");
+        }
+    }
+
+    /// <summary>
+    ///     Shared behaviour for a settings section fronted by an enable checkbox (see the
+    ///     <c>ToggleableSection</c> control): call this from the enable-flag setter, right after
+    ///     <c>RaiseAndSetIfChanged</c>. Turning the feature <b>off</b> persists immediately via
+    ///     <paramref name="save" /> — the section's own Save/Apply button greys out with the rest of the
+    ///     controls, so this is the only way the disabled state gets written. <paramref name="onEnabled" />
+    ///     / <paramref name="onDisabled" /> carry any section-specific side effects for each transition.
+    /// </summary>
+    protected static void OnFeatureToggled(bool enabled, ReactiveCommand<Unit, Unit> save,
+        Action? onEnabled = null, Action? onDisabled = null)
+    {
+        if (enabled)
+        {
+            onEnabled?.Invoke();
+        }
+        else
+        {
+            onDisabled?.Invoke();
+            save.Execute().Subscribe();
         }
     }
 }

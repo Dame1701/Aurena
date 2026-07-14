@@ -10,15 +10,12 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Title="Remote Web">
+    <common:ToggleableSection
+        Title="Remote Web"
+        ToggleDescription="Exposes a REST API for remote control from phones and tablets on the local network"
+        ToggleTitle="Enable Remote Web"
+        IsFeatureEnabled="{CompiledBinding RemoteWebEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
-
-            <!--  Enabled toggle  -->
-            <common:SettingRow
-                Description="Exposes a REST API for remote control from phones and tablets on the local network"
-                Title="Enable Remote Web">
-                <CheckBox IsChecked="{CompiledBinding RemoteWebEnabled, Mode=TwoWay}" />
-            </common:SettingRow>
 
             <!--  Port  -->
             <Grid ColumnDefinitions="*,120">
@@ -188,6 +185,6 @@
             </Grid>
 
         </StackPanel>
-    </common:SectionPanel>
+    </common:ToggleableSection>
 
 </UserControl>

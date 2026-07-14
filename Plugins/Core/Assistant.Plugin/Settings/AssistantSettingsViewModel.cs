@@ -24,6 +24,7 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
     private readonly AssistantSettings _settings;
     private string _connectionStatus = string.Empty;
     private bool _connectionStatusIsError;
+    private bool _enabled;
     private string _endpoint;
     private int _historyTurns;
     private string _model;
@@ -34,6 +35,7 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
         _messageBus = messageBus;
         _settings = settings;
         _modelCatalog = modelCatalog;
+        _enabled = settings.Enabled;
         _endpoint = settings.Endpoint;
         _model = settings.Model;
         _trackLimit = settings.TrackLimit;
@@ -41,6 +43,19 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
 
         ApplyCommand = ReactiveCommand.CreateFromTask(ApplyAsync);
         CheckConnectionCommand = ReactiveCommand.CreateFromTask(CheckConnectionAsync);
+    }
+
+    public bool AssistantEnabled
+    {
+        get => _enabled;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _enabled, value);
+            // Persist on toggle-off (the Apply button greys out with the section); probe the server when
+            // switched on so the status line and model suggestions fill in without a manual Apply.
+            OnFeatureToggled(value, ApplyCommand,
+                onEnabled: () => CheckConnectionCommand.Execute().Subscribe());
+        }
     }
 
     public string Endpoint
@@ -86,19 +101,37 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ReactiveCommand<Unit, Unit> CheckConnectionCommand { get; }
 
-    // Probe the server as soon as the editor opens so the status reflects reality without a click.
+    // Probe the server as soon as the editor opens so the status reflects reality without a click — but only
+    // while enabled, so a disabled assistant contacts nothing.
     public void Initialise()
     {
-        CheckConnectionCommand.Execute().Subscribe();
+        if (_enabled)
+        {
+            CheckConnectionCommand.Execute().Subscribe();
+        }
     }
 
     private async Task ApplyAsync()
     {
+        _settings.Enabled = _enabled;
         _settings.Endpoint = _endpoint;
         _settings.Model = _model;
         _settings.TrackLimit = _trackLimit;
         _settings.HistoryTurns = _historyTurns;
-        _messageBus.Publish(new AssistantSettingsChangedEvent(_endpoint, _model, _trackLimit, _historyTurns));
+        _messageBus.Publish(new AssistantSettingsChangedEvent(_enabled, _endpoint, _model, _trackLimit, _historyTurns));
+
+        if (!_enabled)
+        {
+            // Disabled: nothing to reach, so clear any stale status/suggestions instead of probing Ollama.
+            OnUi(() =>
+            {
+                ConnectionStatus = string.Empty;
+                ConnectionStatusIsError = false;
+                AvailableModels.Clear();
+            });
+            return;
+        }
+
         await CheckConnectionAsync();
     }
 

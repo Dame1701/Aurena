@@ -146,6 +146,7 @@
                             Command="{CompiledBinding ToggleAiPanelCommand}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
+                            IsVisible="{CompiledBinding IsAiAvailable}"
                             Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
                                 <StackPanel>

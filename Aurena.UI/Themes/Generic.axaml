@@ -7,6 +7,7 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/AppIcon.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/SectionPanel.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/SettingRow.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ToggleableSection.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/MessageDialogContent.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/EmptyState.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/LibraryEmptyState.axaml" />

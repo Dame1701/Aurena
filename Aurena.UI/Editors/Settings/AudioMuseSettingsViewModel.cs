@@ -25,6 +25,7 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
     private string _audioMuseAiModel;
     private string _audioMuseAiProvider;
     private string _audioMuseApiToken;
+    private bool _audioMuseEnabled;
     private string _audioMuseOllamaServerUrl;
     private string _audioMuseUrl;
     private bool _isApiTokenVisible;
@@ -41,6 +42,7 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
     {
         _messageBus = messageBus;
         _modelCatalog = modelCatalog;
+        _audioMuseEnabled = settings.Enabled;
         _audioMuseUrl = settings.Url;
         _audioMuseApiToken = settings.ApiToken;
         _audioMuseAiProvider = settings.AiProvider;
@@ -50,6 +52,20 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
         SaveAudioMuseCommand = ReactiveCommand.CreateFromTask(SaveAudioMuseAsync);
         ToggleApiTokenVisibilityCommand = ReactiveCommand.Create(ToggleApiTokenVisibility);
         RefreshModelsCommand = ReactiveCommand.CreateFromTask(RefreshModelsAsync);
+    }
+
+    public bool AudioMuseEnabled
+    {
+        get => _audioMuseEnabled;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _audioMuseEnabled, value);
+            // Persist on toggle-off (the Save button greys out with the section), and only ever reach out
+            // to Ollama while enabled: populate the model suggestions when switched on, drop them when off.
+            OnFeatureToggled(value, SaveAudioMuseCommand,
+                onEnabled: () => RefreshModelsCommand.Execute().Subscribe(),
+                onDisabled: AvailableModels.Clear);
+        }
     }
 
     public string AudioMuseUrl
@@ -123,7 +139,11 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
     public void Initialise()
     {
         IsApiTokenVisible = false;
-        RefreshModelsCommand.Execute().Subscribe();
+        // Skip the Ollama round-trip entirely while AudioMuse is disabled — the section contacts nothing.
+        if (_audioMuseEnabled)
+        {
+            RefreshModelsCommand.Execute().Subscribe();
+        }
     }
 
     private void ToggleApiTokenVisibility()
@@ -132,11 +152,20 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
     }
 
     // Save both persists the settings and runs the connection checks, so the results reflect exactly what was
-    // just saved without a separate button to press.
+    // just saved without a separate button to press. When AudioMuse is disabled nothing should contact it, so
+    // saving just persists and clears any prior results rather than probing the servers.
     private async Task SaveAudioMuseAsync()
     {
         _messageBus.Publish(new AudioMuseSettingsChangedEvent(
-            _audioMuseUrl, _audioMuseApiToken, _audioMuseAiProvider, _audioMuseAiModel, _audioMuseOllamaServerUrl));
+            _audioMuseEnabled, _audioMuseUrl, _audioMuseApiToken, _audioMuseAiProvider, _audioMuseAiModel,
+            _audioMuseOllamaServerUrl));
+
+        if (!_audioMuseEnabled)
+        {
+            await RunOnUi(() => VerificationChecks.Clear());
+            return;
+        }
+
         await VerifyAudioMuseAsync();
     }
 

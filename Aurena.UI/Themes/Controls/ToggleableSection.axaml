@@ -1,0 +1,41 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── ToggleableSection ───────────────────────────────────────────────────
+          Composes the existing SectionPanel + SettingRow rather than re-templating
+          them: an enable checkbox on top, then the consumer's content in a StackPanel
+          whose IsEnabled follows the switch, so a disabled section greys out but still
+          shows its saved values.  -->
+    <Style Selector="common|ToggleableSection">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:ToggleableSection">
+                <common:SectionPanel Title="{TemplateBinding Title}">
+                    <StackPanel Spacing="10">
+
+                        <!--  Master switch — stays enabled so the feature can always be turned back on  -->
+                        <common:SettingRow
+                            Description="{TemplateBinding ToggleDescription}"
+                            Title="{TemplateBinding ToggleTitle}">
+                            <!--  TemplateBinding is one-way only; use a TwoWay TemplatedParent binding so
+                                  ticking the box writes back through IsFeatureEnabled to the view-model.  -->
+                            <CheckBox IsChecked="{CompiledBinding IsFeatureEnabled,
+                                                                  RelativeSource={RelativeSource TemplatedParent},
+                                                                  Mode=TwoWay}" />
+                        </common:SettingRow>
+
+                        <!--  Everything below greys out (but keeps showing its values) until the switch is on  -->
+                        <StackPanel IsEnabled="{TemplateBinding IsFeatureEnabled}" Spacing="10">
+                            <ContentPresenter
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </StackPanel>
+
+                    </StackPanel>
+                </common:SectionPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>
