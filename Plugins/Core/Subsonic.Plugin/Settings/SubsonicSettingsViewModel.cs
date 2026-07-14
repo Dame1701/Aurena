@@ -39,7 +39,13 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
     public bool SubsonicEnabled
     {
         get => _subsonicEnabled;
-        set => this.RaiseAndSetIfChanged(ref _subsonicEnabled, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _subsonicEnabled, value);
+            // Toggling off greys out the Apply button with the rest of the section, so persist (and stop
+            // the server) immediately — otherwise the disabled state could never be applied.
+            OnFeatureToggled(value, ApplySubsonicCommand);
+        }
     }
 
     public int SubsonicPort
