@@ -61,45 +61,55 @@ internal sealed class SkinService : ISkinService, IDisposable
     // Surface opacity is variant-independent, but each variant owns its own brush instance, so both are set.
     private static readonly ThemeVariant[] SkinVariants = [ThemeVariant.Light, ThemeVariant.Dark];
 
-    private readonly ILogger<SkinService> _logger;
+    // Pristine values captured the first time each key/font is overridden (before the skin touches it).
+    private readonly Dictionary<(ThemeVariant Variant, string Key), Color> _brushDefaults = new();
 
     // Live-reload plumbing: the watcher fires on a threadpool thread, so a debounced reload is marshalled
     // onto the UI thread (Apply mutates Application resources / the FontManager) via the injected dispatcher.
     private readonly IDispatcher _dispatcher;
-    private FileSystemWatcher? _watcher;
-    private Timer? _reloadDebounce;
-
-    // Pristine values captured the first time each key/font is overridden (before the skin touches it).
-    private readonly Dictionary<(ThemeVariant Variant, string Key), Color> _brushDefaults = new();
     private readonly Dictionary<string, FontFamily> _fontDefaults = new(StringComparer.Ordinal);
+
+    private readonly ILogger<SkinService> _logger;
+    private HashSet<string> _activeBorderKeys = new(StringComparer.Ordinal);
 
     // What the currently-applied skin changed, so a switch restores anything the next skin leaves alone.
     private HashSet<(ThemeVariant Variant, string Key)> _activeBrushKeys = new();
-    private HashSet<string> _activeFontKeys = new(StringComparer.Ordinal);
-    private HashSet<string> _activeImageKeys = new(StringComparer.Ordinal);
-    private HashSet<string> _activeBorderKeys = new(StringComparer.Ordinal);
-
-    // Family names loaded from the active skin's fonts/ folder, so ApplyFont knows to reference the skin
-    // collection rather than a shipped family.
-    private HashSet<string> _skinFontFamilies = new(StringComparer.OrdinalIgnoreCase);
 
     // The active skin definition + the accent its "accent"-labelled colours currently resolve to, so a
     // later accent change can re-layer the colour overrides (ReapplyOverlay) without re-parsing the file.
     private SkinDefinition? _activeDefinition;
+    private HashSet<string> _activeFontKeys = new(StringComparer.Ordinal);
+    private HashSet<string> _activeImageKeys = new(StringComparer.Ordinal);
     private string? _activeSkinFolder;
+
+    private List<string> _available = [DefaultSkinName];
     private Color _currentAccent = AccentColourService.DefaultAccent;
+    private Timer? _reloadDebounce;
+
+    // Family names loaded from the active skin's fonts/ folder, so ApplyFont knows to reference the skin
+    // collection rather than a shipped family.
+    private HashSet<string> _skinFontFamilies = new(StringComparer.OrdinalIgnoreCase);
+    private FileSystemWatcher? _watcher;
 
     // Surface images live at app-root (one entry per brush key, variant-independent), so a light/dark toggle
     // needs the variant-appropriate image re-applied by hand — we watch the app's actual variant to do so.
     private bool _watchingVariant;
-
-    private List<string> _available = [DefaultSkinName];
 
     public SkinService(ILogger<SkinService> logger, IDispatcher dispatcher)
     {
         _logger = logger;
         _dispatcher = dispatcher;
         RefreshAvailableSkins();
+    }
+
+    public void Dispose()
+    {
+        StopWatching();
+        if (_watchingVariant && Application.Current is { } app)
+        {
+            app.ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+            _watchingVariant = false;
+        }
     }
 
     public IReadOnlyList<string> AvailableSkins => _available;
@@ -126,19 +136,12 @@ internal sealed class SkinService : ISkinService, IDisposable
 
     public event EventHandler? AvailableSkinsChanged;
 
-    public void Dispose()
-    {
-        StopWatching();
-        if (_watchingVariant && Application.Current is { } app)
-        {
-            app.ActualThemeVariantChanged -= OnActualThemeVariantChanged;
-            _watchingVariant = false;
-        }
-    }
-
     public void RefreshAvailableSkins()
     {
-        var names = new List<string> { DefaultSkinName };
+        var names = new List<string>
+        {
+            DefaultSkinName
+        };
         try
         {
             if (Directory.Exists(AurenaPaths.SkinsDirectory))
@@ -209,16 +212,6 @@ internal sealed class SkinService : ISkinService, IDisposable
         ApplyDefinition(app, definition, skinName, definition is null ? null : skinFolder);
     }
 
-    private void WarnOnUnsupportedSchema(string skinName, SkinDefinition? definition)
-    {
-        if (definition is { SchemaVersion: > SupportedSchemaVersion })
-        {
-            _logger.LogWarning(
-                "Skin '{Skin}' declares schemaVersion {Version}, newer than supported {Supported}; unknown fields are ignored",
-                skinName, definition.SchemaVersion, SupportedSchemaVersion);
-        }
-    }
-
     // Live reload is an authoring aid, off by default and never persisted — a toggle in the Appearance editor
     // turns it on for the session. Only while on do we hold an inotify watch on the skins folder.
     public void SetLiveReloadEnabled(bool enabled)
@@ -230,6 +223,31 @@ internal sealed class SkinService : ISkinService, IDisposable
         else
         {
             StopWatching();
+        }
+    }
+
+    /// <summary>
+    ///     Re-applies the active skin's colour overrides on top of a freshly-set accent. "accent"-labelled
+    ///     values resolve to <paramref name="accent" /> so they track the live accent without re-parsing.
+    /// </summary>
+    public void ReapplyOverlay(Color accent)
+    {
+        if (Application.Current is not { } app)
+        {
+            return;
+        }
+
+        _currentAccent = accent;
+        ApplyColourLayer(app, _activeDefinition);
+    }
+
+    private void WarnOnUnsupportedSchema(string skinName, SkinDefinition? definition)
+    {
+        if (definition is { SchemaVersion: > SupportedSchemaVersion })
+        {
+            _logger.LogWarning(
+                "Skin '{Skin}' declares schemaVersion {Version}, newer than supported {Supported}; unknown fields are ignored",
+                skinName, definition.SchemaVersion, SupportedSchemaVersion);
         }
     }
 
@@ -284,21 +302,6 @@ internal sealed class SkinService : ISkinService, IDisposable
         {
             Apply(name);
         }
-    }
-
-    /// <summary>
-    ///     Re-applies the active skin's colour overrides on top of a freshly-set accent. "accent"-labelled
-    ///     values resolve to <paramref name="accent" /> so they track the live accent without re-parsing.
-    /// </summary>
-    public void ReapplyOverlay(Color accent)
-    {
-        if (Application.Current is not { } app)
-        {
-            return;
-        }
-
-        _currentAccent = accent;
-        ApplyColourLayer(app, _activeDefinition);
     }
 
     private void ApplyDefinition(Application app, SkinDefinition? definition, string skinName, string? skinFolder)
@@ -492,7 +495,7 @@ internal sealed class SkinService : ISkinService, IDisposable
     private FontFamily? ResolveFontFamily(string family)
     {
         var match = _skinFontFamilies.FirstOrDefault(f => string.Equals(f, family, StringComparison.OrdinalIgnoreCase))
-            ?? _skinFontFamilies.FirstOrDefault(f => f.StartsWith(family, StringComparison.OrdinalIgnoreCase));
+                    ?? _skinFontFamilies.FirstOrDefault(f => f.StartsWith(family, StringComparison.OrdinalIgnoreCase));
 
         if (match is not null)
         {
@@ -547,7 +550,12 @@ internal sealed class SkinService : ISkinService, IDisposable
     }
 
     private static Uri DirectoryFileUri(string directory) =>
-        new UriBuilder { Scheme = Uri.UriSchemeFile, Host = string.Empty, Path = directory }.Uri;
+        new UriBuilder
+        {
+            Scheme = Uri.UriSchemeFile,
+            Host = string.Empty,
+            Path = directory
+        }.Uri;
 
     // Maps each declared surface to the palette brush(es) it drives. Window is the outermost backdrop; card is
     // the SectionPanel fill; panel is the shorthand for every panel surface — the general panel brush plus all
@@ -742,7 +750,10 @@ internal sealed class SkinService : ISkinService, IDisposable
         try
         {
             var bitmap = new Bitmap(path);
-            var brush = new ImageBrush(bitmap) { Opacity = Math.Clamp(surface.Opacity, 0.0, 1.0) };
+            var brush = new ImageBrush(bitmap)
+            {
+                Opacity = Math.Clamp(surface.Opacity, 0.0, 1.0)
+            };
             if (surface.Tile)
             {
                 // Fill (not None) makes each cell fully covered regardless of the image's DPI or the display

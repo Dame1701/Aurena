@@ -37,10 +37,30 @@
     "mono": "IBM Plex Mono"
   },
   "surfaces": {
-    "editor": { "colour": { "light": "#F8F3EB", "dark": "#150F09" } },
-    "tabs":   { "colour": { "light": "#F8F3EB", "dark": "#150F09" } },
-    "transport": { "colour": { "light": "#F8F3EB", "dark": "#150F09" } },
-    "card":   { "colour": { "light": "#F8F3EB", "dark": "#150F09" } }
+    "editor": {
+      "colour": {
+        "light": "#F8F3EB",
+        "dark": "#150F09"
+      }
+    },
+    "tabs": {
+      "colour": {
+        "light": "#F8F3EB",
+        "dark": "#150F09"
+      }
+    },
+    "transport": {
+      "colour": {
+        "light": "#F8F3EB",
+        "dark": "#150F09"
+      }
+    },
+    "card": {
+      "colour": {
+        "light": "#F8F3EB",
+        "dark": "#150F09"
+      }
+    }
   },
   "layout": {
     "transportPosition": "top"

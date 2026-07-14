@@ -21,17 +21,17 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
     private const string McpEndpoint = "http://localhost:3900/";
     private readonly SemaphoreSlim _connectGate = new(1, 1);
 
+    // Retained until the loop is built (lazily, on first prompt), then it owns the value — so a setting
+    // changed before the first prompt still takes effect. Seeded from the persisted settings and kept in
+    // step with them via AssistantSettingsChangedEvent.
+    private readonly ToolInvocationErrorSink _errorSink;
+
     private readonly OllamaChatClient _ollama;
 
     private readonly HttpClient _ollamaHttp = new()
     {
         Timeout = TimeSpan.FromMinutes(5)
     };
-
-    // Retained until the loop is built (lazily, on first prompt), then it owns the value — so a setting
-    // changed before the first prompt still takes effect. Seeded from the persisted settings and kept in
-    // step with them via AssistantSettingsChangedEvent.
-    private readonly ToolInvocationErrorSink _errorSink;
     private int _historyTurns;
     private AgentLoop? _loop;
     private McpClient? _mcp;

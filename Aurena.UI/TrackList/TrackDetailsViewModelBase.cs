@@ -48,11 +48,11 @@ public abstract class TrackDetailsViewModelBase : ViewModelBase, IPluginDetailsV
     // The open collection's id, or null when nothing is shown.
     protected abstract Guid? OpenCollectionId { get; }
 
+    public abstract void ShowCollection(TrackCollection collection, TrackId? focusTrackId);
+
     // Clears the manual ListBox selection on a track change — the breathing glow, not the selection,
     // marks the playing row.
     protected abstract void ClearSelection();
-
-    public abstract void ShowCollection(TrackCollection collection, TrackId? focusTrackId);
 
     // Steps back from the details view to the plugin's grid (media-panels) view.
     protected void NavigateBackToMediaPanels()

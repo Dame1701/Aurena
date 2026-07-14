@@ -39,7 +39,10 @@ internal sealed class ShuffleNavigator : ITrackNavigator
     private int _collectionCount;
     private int _position;
 
-    public ShuffleNavigator(Random random) => _random = random;
+    public ShuffleNavigator(Random random)
+    {
+        _random = random;
+    }
 
     public NextTrackSelection? PeekNext(PlaybackCursor cursor)
     {

@@ -28,123 +28,123 @@
         EdgeGeometry="{DynamicResource AurenaOrnamentEdgeGeometry}"
         EdgeSize="{DynamicResource AurenaOrnamentEdgeSize}"
         Padding="{DynamicResource AurenaOrnamentPadding}">
-    <Grid ColumnDefinitions="Auto,*" x:Name="OrientationGrid">
-        <Border
-            Background="{DynamicResource MainWindowEditorsIconBarBackgroundBrush}"
-            Grid.Column="0"
-            Padding="9,9,9,9"
-            x:Name="IconBarBorder">
-            <!--  While collapsing, the icon bar glides to the centre of the narrow strip via this margin
+        <Grid ColumnDefinitions="Auto,*" x:Name="OrientationGrid">
+            <Border
+                Background="{DynamicResource MainWindowEditorsIconBarBackgroundBrush}"
+                Grid.Column="0"
+                Padding="9,9,9,9"
+                x:Name="IconBarBorder">
+                <!--  While collapsing, the icon bar glides to the centre of the narrow strip via this margin
                   (set in code-behind) rather than snapping there via a column re-span. The transition shares
                   the 400ms CubicEaseOut of the column-width animation so the slide stays in sync.  -->
-            <Border.Transitions>
-                <Transitions>
-                    <ThicknessTransition
-                        Duration="0:0:0.4"
-                        Easing="CubicEaseOut"
-                        Property="Margin" />
-                </Transitions>
-            </Border.Transitions>
-            <DockPanel>
-                <Button
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Command="{CompiledBinding CollapseCommand}"
-                    DockPanel.Dock="Bottom"
-                    Height="{StaticResource StandardControlHeight}"
-                    HorizontalAlignment="Center"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Collapse / Expand" />
-                            <TextBlock Text="Hide or show the editor panel" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <controls:AppIcon
-                        Kind="{CompiledBinding CollapseIcon}"
-                        RenderTransformOrigin="50%,50%"
-                        Size="Large">
-                        <controls:AppIcon.RenderTransform>
-                            <RotateTransform Angle="90" />
-                        </controls:AppIcon.RenderTransform>
-                    </controls:AppIcon>
-                </Button>
-                <ItemsControl ItemsSource="{CompiledBinding AvailableEditors}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Vertical" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="editors:EditorViewModel">
-                            <controls:ToggleRadioButton
-                                Background="Transparent"
-                                Command="{CompiledBinding SelectCommand}"
-                                Height="{StaticResource StandardControlHeight}"
-                                HorizontalAlignment="Center"
-                                IsChecked="{CompiledBinding IsSelected,
+                <Border.Transitions>
+                    <Transitions>
+                        <ThicknessTransition
+                            Duration="0:0:0.4"
+                            Easing="CubicEaseOut"
+                            Property="Margin" />
+                    </Transitions>
+                </Border.Transitions>
+                <DockPanel>
+                    <Button
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Command="{CompiledBinding CollapseCommand}"
+                        DockPanel.Dock="Bottom"
+                        Height="{StaticResource StandardControlHeight}"
+                        HorizontalAlignment="Center"
+                        Width="{StaticResource StandardControlHeight}">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Collapse / Expand" />
+                                <TextBlock Text="Hide or show the editor panel" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <controls:AppIcon
+                            Kind="{CompiledBinding CollapseIcon}"
+                            RenderTransformOrigin="50%,50%"
+                            Size="Large">
+                            <controls:AppIcon.RenderTransform>
+                                <RotateTransform Angle="90" />
+                            </controls:AppIcon.RenderTransform>
+                        </controls:AppIcon>
+                    </Button>
+                    <ItemsControl ItemsSource="{CompiledBinding AvailableEditors}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Vertical" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="editors:EditorViewModel">
+                                <controls:ToggleRadioButton
+                                    Background="Transparent"
+                                    Command="{CompiledBinding SelectCommand}"
+                                    Height="{StaticResource StandardControlHeight}"
+                                    HorizontalAlignment="Center"
+                                    IsChecked="{CompiledBinding IsSelected,
                                                             Mode=TwoWay}"
-                                Margin="0,0,0,10"
-                                Width="{StaticResource StandardControlHeight}">
-                                <controls:AppIcon
-                                    Kind="{CompiledBinding Icon}"
-                                    Size="Large" />
-                                <ToolTip.Tip>
-                                    <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
-                                </ToolTip.Tip>
-                            </controls:ToggleRadioButton>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </DockPanel>
-        </Border>
-        <!--  Fade the editor content in/out as the panel expands/collapses. The transition fires on the
+                                    Margin="0,0,0,10"
+                                    Width="{StaticResource StandardControlHeight}">
+                                    <controls:AppIcon
+                                        Kind="{CompiledBinding Icon}"
+                                        Size="Large" />
+                                    <ToolTip.Tip>
+                                        <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
+                                    </ToolTip.Tip>
+                                </controls:ToggleRadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
+            <!--  Fade the editor content in/out as the panel expands/collapses. The transition fires on the
               same IsCollapsed change that drives the column-width animation in MainWindowView, and shares
               its 400ms CubicEaseOut, so the fade and the slide stay in sync. The icon bar (column 0)
               stays opaque so the panel can be re-expanded. The divider between the icon bar and the
               content rides on this border (its icon-bar-facing edge) so it fades out with the content.  -->
-        <Border
-            BorderBrush="{DynamicResource DividerForegroundBrush}"
-            BorderThickness="1,0,0,0"
-            Grid.Column="1"
-            Opacity="{CompiledBinding !IsCollapsed,
+            <Border
+                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderThickness="1,0,0,0"
+                Grid.Column="1"
+                Opacity="{CompiledBinding !IsCollapsed,
                                       Converter={StaticResource BooleanToOpacityConverter}}"
-            Padding="0,0,0,0"
-            x:Name="ContentBorder">
-            <Border.Transitions>
-                <Transitions>
-                    <DoubleTransition
-                        Duration="0:0:0.4"
-                        Easing="CubicEaseOut"
-                        Property="Opacity" />
-                </Transitions>
-            </Border.Transitions>
-            <Grid RowDefinitions="auto,*">
-                <Border
-                    Background="{DynamicResource MainWindowEditorsHeaderBackgroundBrush}"
-                    BorderBrush="{DynamicResource DividerForegroundBrush}"
-                    BorderThickness="0,0,0,1"
-                    CornerRadius="0,5,0,0"
-                    Grid.Row="0"
-                    Padding="4,16,4,16"
-                    x:Name="ContentHeaderBorder">
-                    <TextBlock
-                        FontSize="{StaticResource HeadingFontSize}"
-                        HorizontalAlignment="Center"
-                        Text="{CompiledBinding Path=SelectedEditor.FriendlyName,
+                Padding="0,0,0,0"
+                x:Name="ContentBorder">
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition
+                            Duration="0:0:0.4"
+                            Easing="CubicEaseOut"
+                            Property="Opacity" />
+                    </Transitions>
+                </Border.Transitions>
+                <Grid RowDefinitions="auto,*">
+                    <Border
+                        Background="{DynamicResource MainWindowEditorsHeaderBackgroundBrush}"
+                        BorderBrush="{DynamicResource DividerForegroundBrush}"
+                        BorderThickness="0,0,0,1"
+                        CornerRadius="0,5,0,0"
+                        Grid.Row="0"
+                        Padding="4,16,4,16"
+                        x:Name="ContentHeaderBorder">
+                        <TextBlock
+                            FontSize="{StaticResource HeadingFontSize}"
+                            HorizontalAlignment="Center"
+                            Text="{CompiledBinding Path=SelectedEditor.FriendlyName,
                                                FallbackValue=''}"
-                        VerticalAlignment="Center" />
-                </Border>
-                <TransitioningContentControl
-                    Content="{CompiledBinding SelectedEditor}"
-                    Grid.Row="1"
-                    Padding="18">
-                    <TransitioningContentControl.PageTransition>
-                        <CrossFade Duration="0:0:0.35" />
-                    </TransitioningContentControl.PageTransition>
-                </TransitioningContentControl>
-            </Grid>
-        </Border>
-    </Grid>
+                            VerticalAlignment="Center" />
+                    </Border>
+                    <TransitioningContentControl
+                        Content="{CompiledBinding SelectedEditor}"
+                        Grid.Row="1"
+                        Padding="18">
+                        <TransitioningContentControl.PageTransition>
+                            <CrossFade Duration="0:0:0.35" />
+                        </TransitioningContentControl.PageTransition>
+                    </TransitioningContentControl>
+                </Grid>
+            </Border>
+        </Grid>
     </controls:OrnamentFrame>
 </UserControl>

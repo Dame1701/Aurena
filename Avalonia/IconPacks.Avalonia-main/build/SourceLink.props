@@ -1,6 +1,12 @@
 <Project>
 
+    <!-- SourceLink disabled for the vendored copy: these projects are consumed as ProjectReferences
+         (never packed as NuGet), so source-server debugging never applies. Upstream references
+         Microsoft.SourceLink.GitHub below, but Aurena's remote is Azure DevOps, not GitHub — the
+         GitHub provider can't map the remote and emits "Source control information is not available
+         - the generated source link is empty." Turning SourceLink off skips that target entirely. -->
     <PropertyGroup>
+        <EnableSourceLink>false</EnableSourceLink>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <IncludeSymbols>false</IncludeSymbols>
         <EmbedUntrackedSources>true</EmbedUntrackedSources>

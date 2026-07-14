@@ -21,9 +21,15 @@ namespace Aurena.UI.Editors;
 
 public class MediaPoolsEditorViewModel : EditorViewModel
 {
+
+    private const string DefaultPoolName = "New Pool";
+
+    // Path comparison follows the host filesystem: Windows is case-insensitive, POSIX is not.
+    private static readonly StringComparison PathComparison =
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
     private readonly IMediaPoolService _mediaPoolService;
-    private readonly ObservableAsPropertyHelper<bool> _showPathWarning;
     private readonly ObservableAsPropertyHelper<string> _pathWarningMessage;
+    private readonly ObservableAsPropertyHelper<bool> _showPathWarning;
     private CancellationTokenSource? _validationCts;
 
     public MediaPoolsEditorViewModel(IMediaPoolService mediaPoolService)
@@ -318,8 +324,6 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         SelectedPool = Pools.FirstOrDefault();
     }
 
-    private const string DefaultPoolName = "New Pool";
-
     public void ApplyBrowsedPath(string path)
     {
         EditRootPath = path;
@@ -340,10 +344,6 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     // path ending in a slash).
     private static string DeriveNameFromPath(string path)
         => Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-
-    // Path comparison follows the host filesystem: Windows is case-insensitive, POSIX is not.
-    private static readonly StringComparison PathComparison =
-        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     // The name of the first other pool the given path overlaps, or null if it stands clear. Overlap
     // is symmetric: an equal path, a path nested in a pool, or a path a pool is nested in all count,

@@ -25,13 +25,13 @@ internal sealed class ShellWindowModeController
     // user resizes it).
     private const double CompactWidth = 850.0;
     private const double DefaultPanelHeight = 260.0;
-
-    private readonly Window _window;
     private readonly Border _insightPanel;
 
-    private double _openHeight = DefaultPanelHeight;
-    private double _fullWidth;
+    private readonly Window _window;
     private double _fullHeight;
+    private double _fullWidth;
+
+    private double _openHeight = DefaultPanelHeight;
 
     public ShellWindowModeController(Window window, Border insightPanel)
     {
@@ -44,6 +44,9 @@ internal sealed class ShellWindowModeController
     // The full-window size remembered when entering compact mode, so it can be restored — and persisted — even
     // while the window is collapsed.
     public (double Width, double Height) FullSize => (_fullWidth, _fullHeight);
+
+    private double DecorationHeight =>
+        (_window.FrameSize?.Height ?? _window.ClientSize.Height) - _window.ClientSize.Height;
 
     // Enter compact mode: remember the full size, narrow to the compact width, then measure the now-compact
     // content (the caller has already hidden the editors and shown the mini surface) and lock the window to that
@@ -127,7 +130,4 @@ internal sealed class ShellWindowModeController
         root.Measure(new Size(width, double.PositiveInfinity));
         return root.DesiredSize.Height + DecorationHeight;
     }
-
-    private double DecorationHeight =>
-        (_window.FrameSize?.Height ?? _window.ClientSize.Height) - _window.ClientSize.Height;
 }

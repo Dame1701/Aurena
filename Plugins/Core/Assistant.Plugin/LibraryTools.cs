@@ -68,7 +68,10 @@ internal sealed class LibraryTools
         // any source filter below can tell a title's libraries apart without every provider setting it.
         var perProvider = await Task.WhenAll(
             providers.Select(async p =>
-                (await p.SearchAsync(query, ct)).Select(r => r with { Source = p.ProviderName }).ToList()));
+                (await p.SearchAsync(query, ct)).Select(r => r with
+                {
+                    Source = p.ProviderName
+                }).ToList()));
 
         // A requested machine keeps only results on that platform (which drops every non-retro hit, since
         // those carry no platform) — exactly what "search for X on the C64" asks for.
@@ -319,7 +322,10 @@ internal sealed class LibraryTools
         // one, a non-retro version can be preferred over a same-title chiptune.
         var perProvider = await Task.WhenAll(
             providers.Select(async p =>
-                (await p.SearchAsync(query, ct)).Select(r => r with { Source = p.ProviderName }).ToList()));
+                (await p.SearchAsync(query, ct)).Select(r => r with
+                {
+                    Source = p.ProviderName
+                }).ToList()));
 
         // Each provider's list is already relevance-ordered; concatenate preserving that order.
         var results = perProvider.SelectMany(list => list).ToList();

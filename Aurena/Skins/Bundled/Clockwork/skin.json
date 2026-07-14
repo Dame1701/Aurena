@@ -23,10 +23,24 @@
     "mono": "Share Tech Mono"
   },
   "surfaces": {
-    "editor": { "image": "textures/clockwork.png", "tile": true, "opacity": 0.1 },
-    "tabs": { "image": "textures/clockwork.png", "tile": true, "opacity": 0.1 },
-    "transport": { "image": "textures/clockwork.png", "tile": true, "opacity": 0.1 },
-    "card": { "opacity": 0.88 }
+    "editor": {
+      "image": "textures/clockwork.png",
+      "tile": true,
+      "opacity": 0.1
+    },
+    "tabs": {
+      "image": "textures/clockwork.png",
+      "tile": true,
+      "opacity": 0.1
+    },
+    "transport": {
+      "image": "textures/clockwork.png",
+      "tile": true,
+      "opacity": 0.1
+    },
+    "card": {
+      "opacity": 0.88
+    }
   },
   "border": {
     "corner": "M 16,0 L 9,0 L 9,4 L 4,4 L 4,9 L 0,9 L 0,16",

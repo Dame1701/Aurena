@@ -15,10 +15,16 @@ namespace Ay.Tests;
 public class AyMachineDetectorTests
 {
     public static IEnumerable<object[]> CpcFixtures()
-        => Fixtures.InCategory("CPC").Select(p => new object[] { Fixtures.Rel(p) });
+        => Fixtures.InCategory("CPC").Select(p => new object[]
+        {
+            Fixtures.Rel(p)
+        });
 
     public static IEnumerable<object[]> SpectrumFixtures()
-        => Fixtures.InCategory("Spectrum").Select(p => new object[] { Fixtures.Rel(p) });
+        => Fixtures.InCategory("Spectrum").Select(p => new object[]
+        {
+            Fixtures.Rel(p)
+        });
 
     [Theory]
     [MemberData(nameof(CpcFixtures))]

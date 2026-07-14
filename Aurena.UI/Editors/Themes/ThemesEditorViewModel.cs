@@ -271,6 +271,34 @@ public class ThemesEditorViewModel : EditorViewModel
         }
     }
 
+    // ── UI scale ─────────────────────────────────────────────────────────
+
+    public IReadOnlyList<string> UiScaleOptions { get; } = UiScaleChoices.Select(c => c.Label).ToList();
+
+    /// <summary>
+    ///     The chosen UI zoom. "Auto" defers to the active skin. A change is persisted but applied only on the
+    ///     next launch (the size tokens bake into views at load), so selecting one raises
+    ///     <see cref="UiScaleRestartRequired" />.
+    /// </summary>
+    public string SelectedUiScale
+    {
+        get => _selectedUiScale;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedUiScale, value);
+            var scale = UiScaleChoices.FirstOrDefault(c => c.Label == value).Value;
+            _messageBus.Publish(new UiScaleSettingsChangedEvent(scale));
+            UiScaleRestartRequired = true;
+        }
+    }
+
+    /// <summary>True once the user changes the UI scale this session, so the view can prompt for a relaunch.</summary>
+    public bool UiScaleRestartRequired
+    {
+        get => _uiScaleRestartRequired;
+        private set => this.RaiseAndSetIfChanged(ref _uiScaleRestartRequired, value);
+    }
+
     // Applying a skin that carries an accent adopts it, so the user sees the skin as its author intended
     // (re-invoking the setter re-applies even when already in Skin mode, picking up the new skin's accent).
     // A skin with no accent leaves the current mode alone — except Skin mode, which falls back to System
@@ -341,33 +369,6 @@ public class ThemesEditorViewModel : EditorViewModel
         _selectedSkin = themeSettings.SkinName is { } name && _skinService.AvailableSkins.Contains(name)
             ? name
             : DefaultSkinName;
-    }
-
-    // ── UI scale ─────────────────────────────────────────────────────────
-
-    public IReadOnlyList<string> UiScaleOptions { get; } = UiScaleChoices.Select(c => c.Label).ToList();
-
-    /// <summary>
-    ///     The chosen UI zoom. "Auto" defers to the active skin. A change is persisted but applied only on the
-    ///     next launch (the size tokens bake into views at load), so selecting one raises <see cref="UiScaleRestartRequired" />.
-    /// </summary>
-    public string SelectedUiScale
-    {
-        get => _selectedUiScale;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _selectedUiScale, value);
-            var scale = UiScaleChoices.FirstOrDefault(c => c.Label == value).Value;
-            _messageBus.Publish(new UiScaleSettingsChangedEvent(scale));
-            UiScaleRestartRequired = true;
-        }
-    }
-
-    /// <summary>True once the user changes the UI scale this session, so the view can prompt for a relaunch.</summary>
-    public bool UiScaleRestartRequired
-    {
-        get => _uiScaleRestartRequired;
-        private set => this.RaiseAndSetIfChanged(ref _uiScaleRestartRequired, value);
     }
 
     private void RestorePersistedUiScale(ThemeSettings themeSettings)

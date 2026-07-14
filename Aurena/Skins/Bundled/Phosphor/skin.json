@@ -37,10 +37,27 @@
     "mono": "VT323"
   },
   "surfaces": {
-    "editor": { "imageLight": "textures/scanlines-light.png", "imageDark": "textures/scanlines-dark.png", "tile": true, "opacity": 0.5 },
-    "tabs": { "imageLight": "textures/scanlines-light.png", "imageDark": "textures/scanlines-dark.png", "tile": true, "opacity": 0.5 },
-    "transport": { "imageLight": "textures/scanlines-light.png", "imageDark": "textures/scanlines-dark.png", "tile": true, "opacity": 0.5 },
-    "card": { "opacity": 0.88 }
+    "editor": {
+      "imageLight": "textures/scanlines-light.png",
+      "imageDark": "textures/scanlines-dark.png",
+      "tile": true,
+      "opacity": 0.5
+    },
+    "tabs": {
+      "imageLight": "textures/scanlines-light.png",
+      "imageDark": "textures/scanlines-dark.png",
+      "tile": true,
+      "opacity": 0.5
+    },
+    "transport": {
+      "imageLight": "textures/scanlines-light.png",
+      "imageDark": "textures/scanlines-dark.png",
+      "tile": true,
+      "opacity": 0.5
+    },
+    "card": {
+      "opacity": 0.88
+    }
   },
   "border": {
     "corner": "M 16,0 L 4,0 L 0,4 L 0,16",

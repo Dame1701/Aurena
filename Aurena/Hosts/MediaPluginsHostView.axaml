@@ -28,132 +28,132 @@
         EdgeGeometry="{DynamicResource AurenaOrnamentEdgeGeometry}"
         EdgeSize="{DynamicResource AurenaOrnamentEdgeSize}"
         Padding="{DynamicResource AurenaOrnamentPadding}">
-    <Grid MinWidth="200" RowDefinitions="Auto,*">
+        <Grid MinWidth="200" RowDefinitions="Auto,*">
 
-        <!--  Header bar (tabs + search). Kept permanently in layout so entering the track view does
+            <!--  Header bar (tabs + search). Kept permanently in layout so entering the track view does
               not collapse this row and shift the album grid up. Entering the track view it fades out
               (crossfading with the album grid as the detail fades in) rather than being covered — so a
               skin whose tab surface is textured or semi-transparent doesn't show the tabs doubling
               through the detail. Stays visible in the search-results view (its search box lives here),
               so the fade is gated on ShowTracks, not ShowMediaPanels. Hit-testing off while hidden.  -->
-        <Border
-            Background="{DynamicResource MainWindowTabsHeaderBackgroundBrush}"
-            BorderBrush="{DynamicResource DividerForegroundBrush}"
-            BorderThickness="0,0,0,1"
-            CornerRadius="5,5,0,0"
-            Grid.Row="0"
-            IsHitTestVisible="{CompiledBinding !ShowTracks}"
-            Opacity="{CompiledBinding !ShowTracks,
+            <Border
+                Background="{DynamicResource MainWindowTabsHeaderBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderThickness="0,0,0,1"
+                CornerRadius="5,5,0,0"
+                Grid.Row="0"
+                IsHitTestVisible="{CompiledBinding !ShowTracks}"
+                Opacity="{CompiledBinding !ShowTracks,
                                       Converter={StaticResource BooleanToOpacityConverter}}"
-            Padding="9">
-            <Border.Transitions>
-                <Transitions>
-                    <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
-                </Transitions>
-            </Border.Transitions>
-            <Grid ColumnDefinitions="Auto,1*,2*">
-                <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding AvailablePlugins}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="ui:MediaPluginViewModel">
-                            <common:ToggleRadioButton
-                                Background="Transparent"
-                                Command="{CompiledBinding SelectCommand}"
-                                Height="{StaticResource StandardControlHeight}"
-                                HorizontalAlignment="Left"
-                                IsChecked="{CompiledBinding IsSelected,
+                Padding="9">
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                    </Transitions>
+                </Border.Transitions>
+                <Grid ColumnDefinitions="Auto,1*,2*">
+                    <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding AvailablePlugins}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ui:MediaPluginViewModel">
+                                <common:ToggleRadioButton
+                                    Background="Transparent"
+                                    Command="{CompiledBinding SelectCommand}"
+                                    Height="{StaticResource StandardControlHeight}"
+                                    HorizontalAlignment="Left"
+                                    IsChecked="{CompiledBinding IsSelected,
                                                             Mode=TwoWay}"
-                                IsVisible="{CompiledBinding IsVisible}"
-                                Margin="0,0,10,0"
-                                Width="{StaticResource StandardControlHeight}">
-                                <common:AppIcon
-                                    Kind="{CompiledBinding Icon}"
-                                    Size="Large" />
-                                <ToolTip.Tip>
-                                    <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
-                                </ToolTip.Tip>
-                            </common:ToggleRadioButton>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Grid
-                    Grid.Column="2"
-                    HorizontalAlignment="Stretch"
-                    IsVisible="{CompiledBinding ShowSearch}">
-                    <TextBox
-                        BorderBrush="{DynamicResource DividerForegroundBrush}"
-                        BorderThickness="1"
-                        CornerRadius="9"
-                        Height="36"
+                                    IsVisible="{CompiledBinding IsVisible}"
+                                    Margin="0,0,10,0"
+                                    Width="{StaticResource StandardControlHeight}">
+                                    <common:AppIcon
+                                        Kind="{CompiledBinding Icon}"
+                                        Size="Large" />
+                                    <ToolTip.Tip>
+                                        <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
+                                    </ToolTip.Tip>
+                                </common:ToggleRadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid
+                        Grid.Column="2"
                         HorizontalAlignment="Stretch"
-                        Padding="28,0,26,0"
-                        PlaceholderText="Search…"
-                        Text="{CompiledBinding SearchText}"
-                        VerticalAlignment="Center"
-                        VerticalContentAlignment="Center" />
-                    <common:AppIcon
-                        HorizontalAlignment="Left"
-                        Kind="{icons:Phosphor MagnifyingGlass}"
-                        Size="Small"
-                        Margin="6,0,0,0"
-                        Opacity="0.6"
-                        VerticalAlignment="Center"
-                        ZIndex="1" />
-                    <Button
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Command="{CompiledBinding ClearSearchCommand}"
-                        Height="24"
-                        HorizontalAlignment="Right"
-                        HorizontalContentAlignment="Center"
-                        IsVisible="{CompiledBinding SearchText,
-                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                        Margin="0,0,2,0"
-                        Padding="0"
-                        ToolTip.Tip="Clear search"
-                        VerticalAlignment="Center"
-                        VerticalContentAlignment="Center"
-                        Width="24"
-                        ZIndex="1">
+                        IsVisible="{CompiledBinding ShowSearch}">
+                        <TextBox
+                            BorderBrush="{DynamicResource DividerForegroundBrush}"
+                            BorderThickness="1"
+                            CornerRadius="9"
+                            Height="36"
+                            HorizontalAlignment="Stretch"
+                            Padding="28,0,26,0"
+                            PlaceholderText="Search…"
+                            Text="{CompiledBinding SearchText}"
+                            VerticalAlignment="Center"
+                            VerticalContentAlignment="Center" />
                         <common:AppIcon
-                            Kind="{icons:Phosphor X}"
-                            Size="Small" />
-                    </Button>
+                            HorizontalAlignment="Left"
+                            Kind="{icons:Phosphor MagnifyingGlass}"
+                            Size="Small"
+                            Margin="6,0,0,0"
+                            Opacity="0.6"
+                            VerticalAlignment="Center"
+                            ZIndex="1" />
+                        <Button
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Command="{CompiledBinding ClearSearchCommand}"
+                            Height="24"
+                            HorizontalAlignment="Right"
+                            HorizontalContentAlignment="Center"
+                            IsVisible="{CompiledBinding SearchText,
+                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Margin="0,0,2,0"
+                            Padding="0"
+                            ToolTip.Tip="Clear search"
+                            VerticalAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            Width="24"
+                            ZIndex="1">
+                            <common:AppIcon
+                                Kind="{icons:Phosphor X}"
+                                Size="Small" />
+                        </Button>
+                    </Grid>
                 </Grid>
-            </Grid>
-        </Border>
+            </Border>
 
-        <!--  Content area (album grid / search results). Sits in Row 1 below the header.  -->
-        <Grid Grid.Row="1">
-            <!--  The control's own Opacity (driven by ShowMediaPanels, not IsVisible) cross-dissolves
+            <!--  Content area (album grid / search results). Sits in Row 1 below the header.  -->
+            <Grid Grid.Row="1">
+                <!--  The control's own Opacity (driven by ShowMediaPanels, not IsVisible) cross-dissolves
                   with the detail: as the track list fades out the album grid fades in, and vice versa.
                   PageTransition (CrossFade) is independent — it dissolves between plugin views on tab
                   switch when SelectedMediaPlugin changes. v12's CrossFade snapshots the outgoing view,
                   so the per-type cached singleton views never need to be live in two presenters at once.  -->
-            <TransitioningContentControl
-                Content="{CompiledBinding SelectedMediaPlugin}"
-                IsHitTestVisible="{CompiledBinding ShowMediaPanels}"
-                Opacity="{CompiledBinding ShowMediaPanels,
+                <TransitioningContentControl
+                    Content="{CompiledBinding SelectedMediaPlugin}"
+                    IsHitTestVisible="{CompiledBinding ShowMediaPanels}"
+                    Opacity="{CompiledBinding ShowMediaPanels,
                                           Converter={StaticResource BooleanToOpacityConverter}}">
-                <TransitioningContentControl.PageTransition>
-                    <CrossFade Duration="0:0:0.35" />
-                </TransitioningContentControl.PageTransition>
-                <TransitioningContentControl.Transitions>
-                    <Transitions>
-                        <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
-                    </Transitions>
-                </TransitioningContentControl.Transitions>
-            </TransitioningContentControl>
-            <Border IsVisible="{CompiledBinding ShowSearchResults}">
-                <ContentControl Content="{CompiledBinding SearchResultsViewModel}" Padding="5" />
-            </Border>
-        </Grid>
+                    <TransitioningContentControl.PageTransition>
+                        <CrossFade Duration="0:0:0.35" />
+                    </TransitioningContentControl.PageTransition>
+                    <TransitioningContentControl.Transitions>
+                        <Transitions>
+                            <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                        </Transitions>
+                    </TransitioningContentControl.Transitions>
+                </TransitioningContentControl>
+                <Border IsVisible="{CompiledBinding ShowSearchResults}">
+                    <ContentControl Content="{CompiledBinding SearchResultsViewModel}" Padding="5" />
+                </Border>
+            </Grid>
 
-        <!--  The detail (track list) spans the full panel (over the header row too), so entering the
+            <!--  The detail (track list) spans the full panel (over the header row too), so entering the
               track view never reflows the album grid underneath — it just cross-dissolves. Driven by
               Opacity (not IsVisible). Background is Transparent on purpose: the OrnamentFrame already
               paints the tab-area surface behind it, so painting it again here would double a textured or
@@ -161,20 +161,20 @@
               grid fade out (see their Opacity bindings) to reveal this, so there's a single backdrop, no
               second coat, and the tabs don't show through. Kept Transparent (not null) so it still
               hit-tests over the whole area while shown. Applies to every plugin's detail.  -->
-        <Border
-            Background="Transparent"
-            Grid.Row="0"
-            Grid.RowSpan="2"
-            IsHitTestVisible="{CompiledBinding ShowTracks}"
-            Opacity="{CompiledBinding ShowTracks,
+            <Border
+                Background="Transparent"
+                Grid.Row="0"
+                Grid.RowSpan="2"
+                IsHitTestVisible="{CompiledBinding ShowTracks}"
+                Opacity="{CompiledBinding ShowTracks,
                                       Converter={StaticResource BooleanToOpacityConverter}}">
-            <Border.Transitions>
-                <Transitions>
-                    <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
-                </Transitions>
-            </Border.Transitions>
-            <ContentControl Content="{CompiledBinding PluginDetailsViewModel}" Padding="10" />
-        </Border>
-    </Grid>
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                    </Transitions>
+                </Border.Transitions>
+                <ContentControl Content="{CompiledBinding PluginDetailsViewModel}" Padding="10" />
+            </Border>
+        </Grid>
     </common:OrnamentFrame>
 </UserControl>

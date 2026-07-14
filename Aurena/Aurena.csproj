@@ -128,19 +128,19 @@
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
         <None Update="Skins\Bundled\Aurora\fonts\SpaceGrotesk-VariableFont_wght.ttf">
-          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
         <None Update="Skins\Bundled\Aurora\fonts\SpaceMono-Regular.ttf">
-          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
         <None Update="Skins\Bundled\Aurora\fonts\OFL.txt">
-          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
         <None Update="Skins\Bundled\Aurora\textures\nebula.png">
-          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
         <None Update="Skins\Bundled\Aurora\skin.json">
-          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
     </ItemGroup>
 
@@ -148,12 +148,12 @@
         <!-- Bundled example skins, shipped next to the executable and seeded into the data folder on first
              launch (see StartupBootstrap.SeedBundledSkins). Each skin is a folder (manifest + assets); the
              whole tree is copied preserving structure. -->
-        <None Include="Skins/Bundled/**/*" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Skins/Bundled/**/*" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
     <ItemGroup>
         <Folder Include="Migrations\"/>
-        <Folder Include="Skins\Bundled\Aurora\textures\" />
+        <Folder Include="Skins\Bundled\Aurora\textures\"/>
     </ItemGroup>
 
     <!-- dotnet publish overlays files and never clears PublishDir, so a removed or renamed assembly

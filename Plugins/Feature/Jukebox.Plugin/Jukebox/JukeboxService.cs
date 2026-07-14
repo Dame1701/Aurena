@@ -4,7 +4,6 @@
 
 using System.Collections.Immutable;
 using Aurena.Core;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;

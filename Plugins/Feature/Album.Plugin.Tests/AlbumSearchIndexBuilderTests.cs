@@ -15,11 +15,11 @@ namespace Album.Plugin.Tests;
 // (they stub an empty database).
 public sealed class AlbumSearchIndexBuilderTests
 {
+
+    private readonly AlbumSearchIndexBuilder _builder;
     private readonly SyncBus _bus = new();
     private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
     private readonly ISearchService _search = Substitute.For<ISearchService>();
-
-    private readonly AlbumSearchIndexBuilder _builder;
 
     public AlbumSearchIndexBuilderTests()
     {
@@ -48,9 +48,17 @@ public sealed class AlbumSearchIndexBuilderTests
         var indexed = AlbumId.Generate();
         var missingA = AlbumId.Generate();
         var missingB = AlbumId.Generate();
-        _repository.GetAllAlbumIdsAsync().Returns(new List<AlbumId> { indexed, missingA, missingB });
+        _repository.GetAllAlbumIdsAsync().Returns(new List<AlbumId>
+        {
+            indexed,
+            missingA,
+            missingB
+        });
         _search.GetIndexedAlbumIds(Arg.Any<IReadOnlyCollection<AlbumId>>())
-            .Returns(new HashSet<AlbumId> { indexed });
+            .Returns(new HashSet<AlbumId>
+            {
+                indexed
+            });
         _repository.GetAlbumsByIdsWithTracksAsync(Arg.Any<IReadOnlyCollection<AlbumId>>())
             .Returns(new List<Models.Album>());
 
@@ -67,7 +75,11 @@ public sealed class AlbumSearchIndexBuilderTests
     public async Task AllAlreadyIndexed_HydratesNothing()
     {
         // Arrange — every id is already indexed (the fast already-current path)
-        var ids = new List<AlbumId> { AlbumId.Generate(), AlbumId.Generate() };
+        var ids = new List<AlbumId>
+        {
+            AlbumId.Generate(),
+            AlbumId.Generate()
+        };
         _repository.GetAllAlbumIdsAsync().Returns(ids);
         _search.GetIndexedAlbumIds(Arg.Any<IReadOnlyCollection<AlbumId>>()).Returns(ids.ToHashSet());
 
@@ -82,7 +94,12 @@ public sealed class AlbumSearchIndexBuilderTests
     public async Task ReportsProgressOverFullCount()
     {
         // Arrange
-        var ids = new List<AlbumId> { AlbumId.Generate(), AlbumId.Generate(), AlbumId.Generate() };
+        var ids = new List<AlbumId>
+        {
+            AlbumId.Generate(),
+            AlbumId.Generate(),
+            AlbumId.Generate()
+        };
         _repository.GetAllAlbumIdsAsync().Returns(ids);
         _search.GetIndexedAlbumIds(Arg.Any<IReadOnlyCollection<AlbumId>>()).Returns(ids.ToHashSet());
 
@@ -99,7 +116,10 @@ public sealed class AlbumSearchIndexBuilderTests
     public async Task AlreadyCancelledToken_ThrowsBeforeHydrating()
     {
         // Arrange
-        _repository.GetAllAlbumIdsAsync().Returns(new List<AlbumId> { AlbumId.Generate() });
+        _repository.GetAllAlbumIdsAsync().Returns(new List<AlbumId>
+        {
+            AlbumId.Generate()
+        });
         using var cts = new CancellationTokenSource();
         cts.Cancel();
 

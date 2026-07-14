@@ -181,8 +181,6 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 
     protected override Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
 
-    protected override void ClearSelection() => SelectedTrackIndex = -1;
-
     public TrackCollection? SelectedTrackCollection { get; private set; }
 
     // Flat list of TrackViewModels — used for all editing / save logic.
@@ -211,6 +209,8 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     {
         _reorder.UpdateMoveability();
     }
+
+    protected override void ClearSelection() => SelectedTrackIndex = -1;
 
     // Navigation entry (host calls this on the UI thread when an album is opened). The album passed
     // is a track-less summary, so the header/artwork render instantly while the tracks hydrate
@@ -511,5 +511,4 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             UpdateCurrentAlbumViewModel();
         });
     }
-
 }

@@ -5,6 +5,7 @@
 using System.Reflection;
 using Aurena.Audio;
 using Aurena.Core;
+using Aurena.Core.Configuration;
 using Aurena.Infrastructure;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.Services;
@@ -115,7 +116,7 @@ public class App : Application
             {
                 kioskMode ? "kiosk" : null,
                 testMode ? "testmode" : null,
-                screenRecordMode ? "screenrecord" : null,
+                screenRecordMode ? "screenrecord" : null
             }
             .Where(mode => mode is not null);
         Log.Logger.Information(
@@ -265,15 +266,15 @@ public class App : Application
                     // transport position are already in place — no post-open repaint. Resources are loaded
                     // and we are on the UI thread here.
                     var themeSettings = services.GetRequiredService<IConfiguration>()
-                        .GetSection(Aurena.Core.Configuration.ThemeSettings.SectionName)
-                        .Get<Aurena.Core.Configuration.ThemeSettings>();
-                    var skinService = services.GetRequiredService<Aurena.UI.Editors.ISkinService>();
+                        .GetSection(ThemeSettings.SectionName)
+                        .Get<ThemeSettings>();
+                    var skinService = services.GetRequiredService<ISkinService>();
                     skinService.Apply(themeSettings?.SkinName);
 
                     // Scale the type + height tokens before any view loads: a user setting overrides the
                     // active skin's suggested scale, else 1.0. Startup-only (StaticResource consumers bake at
                     // load), so a later change is picked up on relaunch.
-                    if (Application.Current is { } currentApp)
+                    if (Current is { } currentApp)
                     {
                         UiScaleService.Apply(currentApp, themeSettings?.UiScale ?? skinService.SkinUiScale);
                     }

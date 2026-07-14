@@ -12,7 +12,15 @@ namespace Aurena.UI.Editors;
 // different Ollama installs. Parsing is JsonDocument-based (reflection-free) to stay AOT-friendly.
 public sealed class OllamaModelCatalog : IDisposable
 {
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(5) };
+    private readonly HttpClient _http = new()
+    {
+        Timeout = TimeSpan.FromSeconds(5)
+    };
+
+    public void Dispose()
+    {
+        _http.Dispose();
+    }
 
     public async Task<IReadOnlyList<OllamaModel>> ListModelsAsync(string endpoint, CancellationToken ct = default)
     {
@@ -58,11 +66,6 @@ public sealed class OllamaModelCatalog : IDisposable
         }
 
         return false;
-    }
-
-    public void Dispose()
-    {
-        _http.Dispose();
     }
 }
 

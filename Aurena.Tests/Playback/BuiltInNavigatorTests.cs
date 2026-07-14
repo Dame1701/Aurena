@@ -1,7 +1,6 @@
 using Aurena.Audio.Playback;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Playback;
-using Aurena.Testing;
 
 namespace Aurena.Tests.Playback;
 

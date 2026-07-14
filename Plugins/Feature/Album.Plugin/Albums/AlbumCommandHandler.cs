@@ -12,7 +12,6 @@ using Album.Plugin.Tools.MergeAlbum;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;

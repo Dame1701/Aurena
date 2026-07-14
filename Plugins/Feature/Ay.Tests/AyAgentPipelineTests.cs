@@ -34,7 +34,7 @@ public sealed class AyAgentPipelineTests(ITestOutputHelper output)
         var agent = new RetroAgentRegistry().CreateAgent(path);
         Assert.NotNull(agent);
 
-        using var provider = new RetroPcmProvider(agent, path, 0, 44100, 2);
+        using var provider = new RetroPcmProvider(agent, path, 0);
         provider.StartRendering();
 
         long nonZero = 0;
