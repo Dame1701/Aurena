@@ -26,21 +26,29 @@ public sealed class AudioMuseClientTests : IDisposable
         => new(settings, bus, NullLogger<AudioMuseClient>.Instance);
 
     [Fact]
-    public void IsConfigured_reflectsWhetherUrlIsSet()
+    public void IsConfigured_requiresEnabledAndUrl()
     {
         // Arrange
         var configured = CreateClient(new AudioMuseSettings
         {
+            Enabled = true,
             Url = "http://host"
         }, new SyncBus());
-        var unconfigured = CreateClient(new AudioMuseSettings
+        var disabled = CreateClient(new AudioMuseSettings
         {
+            Enabled = false,
+            Url = "http://host"
+        }, new SyncBus());
+        var noUrl = CreateClient(new AudioMuseSettings
+        {
+            Enabled = true,
             Url = "  "
         }, new SyncBus());
 
-        // Act / Assert
+        // Act / Assert — both the master switch and a URL are required.
         Assert.True(configured.IsConfigured);
-        Assert.False(unconfigured.IsConfigured);
+        Assert.False(disabled.IsConfigured);
+        Assert.False(noUrl.IsConfigured);
     }
 
     [Fact]
@@ -107,7 +115,7 @@ public sealed class AudioMuseClientTests : IDisposable
     }
 
     [Fact]
-    public void SettingsChangedEvent_updatesConfiguredUrl()
+    public void SettingsChangedEvent_appliesEnabledAndUrl()
     {
         // Arrange
         var bus = new SyncBus();
@@ -118,7 +126,8 @@ public sealed class AudioMuseClientTests : IDisposable
         Assert.False(client.IsConfigured);
 
         // Act
-        bus.Publish(new AudioMuseSettingsChangedEvent("http://new-host", "tok", "OLLAMA", "llama3", "http://ollama"));
+        bus.Publish(new AudioMuseSettingsChangedEvent(
+            true, "http://new-host", "tok", "OLLAMA", "llama3", "http://ollama"));
 
         // Assert
         Assert.True(client.IsConfigured);

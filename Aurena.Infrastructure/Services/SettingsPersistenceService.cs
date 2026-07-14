@@ -103,6 +103,7 @@ public class SettingsPersistenceService : ISettingsPersistenceService
 
         Register<AudioMuseSettingsChangedEvent>("AudioMuse", (e, s) =>
         {
+            s["Enabled"] = e.Enabled;
             s["Url"] = e.Url;
             s["ApiToken"] = e.ApiToken;
             s["AiProvider"] = e.AiProvider;

@@ -77,6 +77,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _logger = logger;
         _messageBus = messageBus;
         _audioMuseClient = audioMuseClient;
+        IsAiAvailable = audioMuseClient.IsConfigured;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _librarySourceId = librarySources.FirstOrDefault()?.SourceId;
         _smartEditorLauncher = smartEditorLauncher;
@@ -105,7 +106,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
         var canGenerate = this.WhenAnyValue(
             x => x.AiPrompt,
             x => x.IsGenerating,
-            (prompt, generating) => !string.IsNullOrWhiteSpace(prompt) && !generating);
+            x => x.IsAiAvailable,
+            (prompt, generating, available) => available && !string.IsNullOrWhiteSpace(prompt) && !generating);
         GeneratePlaylistCommand = ReactiveCommand.CreateFromTask(GeneratePlaylistAsync, canGenerate);
         CancelGenerateCommand = ReactiveCommand.Create(CancelGenerate);
 
@@ -114,6 +116,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
         _messageBus.Subscribe<SelectedPluginChangedEvent>(e => _activePluginName.OnNext(e.PluginName));
+        _messageBus.Subscribe<AudioMuseSettingsChangedEvent>(RefreshAiAvailability);
         _messageBus.Subscribe<EditorPanelExpandedChangedEvent>(e => _editorPanelExpanded.OnNext(e.IsExpanded));
 
         // Drive the bottom track list off selection changes and explicit reloads (PlaylistUpdated).
@@ -253,6 +256,14 @@ public class PlaylistsEditorViewModel : EditorViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    // Mirrors AudioMuseClient.IsConfigured (AudioMuse enabled AND a URL set). Gates the "Generate with AI"
+    // button's visibility and the generate command, so nothing reaches AudioMuse while it's disabled.
+    public bool IsAiAvailable
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public ICommand NewPlaylistCommand { get; }
 
     public ICommand NewSmartPlaylistCommand { get; }
@@ -360,6 +371,23 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             FocusAiPrompt?.Invoke();
         }
+    }
+
+    // AudioMuse's enable flag lives in another module; mirror the client's live view of it so the AI
+    // generator button appears/disappears the instant the user toggles it in Settings — without reopening
+    // this editor. The client is an injected dependency, so it subscribed (in its ctor) before this editor
+    // did; its handler has already applied the new settings when this reads IsConfigured. Collapse the
+    // panel if AI just became unavailable so no orphaned prompt is left open.
+    private void RefreshAiAvailability(AudioMuseSettingsChangedEvent e)
+    {
+        OnUi(() =>
+        {
+            IsAiAvailable = _audioMuseClient.IsConfigured;
+            if (!IsAiAvailable)
+            {
+                IsAiPanelOpen = false;
+            }
+        });
     }
 
     private void CancelGenerate()

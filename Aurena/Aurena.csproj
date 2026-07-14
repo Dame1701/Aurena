@@ -136,9 +136,6 @@
         <None Update="Skins\Bundled\Aurora\fonts\OFL.txt">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
-        <None Update="Skins\Bundled\Aurora\textures\nebula.png">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
         <None Update="Skins\Bundled\Aurora\skin.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>

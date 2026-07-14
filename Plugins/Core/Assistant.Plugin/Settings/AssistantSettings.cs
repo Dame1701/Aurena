@@ -14,6 +14,11 @@ internal sealed class AssistantSettings
 {
     public const string SectionName = "Assistant.Plugin";
 
+    // Master switch for the assistant. While false nothing starts or connects: the in-process MCP server
+    // stays down, the agent refuses prompts without touching Ollama, and the settings editor makes no probe.
+    // Off by default.
+    public bool Enabled { get; set; } = false;
+
     // Base URL of the Ollama server that runs the agent's model. Read fresh on each turn (via the shared
     // singleton) so retargeting it here takes effect on the next prompt without rebuilding the loop.
     public string Endpoint { get; set; } = "http://localhost:11434/";

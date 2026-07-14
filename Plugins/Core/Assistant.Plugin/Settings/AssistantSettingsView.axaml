@@ -10,7 +10,11 @@
     xmlns:plugin="using:Assistant.Plugin"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Title="Assistant (MCP)">
+    <common:ToggleableSection
+        Title="Assistant (MCP)"
+        ToggleDescription="Runs the local AI assistant and its in-process MCP server. Nothing starts or connects while this is off."
+        ToggleTitle="Enable Assistant"
+        IsFeatureEnabled="{CompiledBinding AssistantEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 
             <!--  Ollama server  -->
@@ -84,6 +88,6 @@
             </Grid>
 
         </StackPanel>
-    </common:SectionPanel>
+    </common:ToggleableSection>
 
 </UserControl>

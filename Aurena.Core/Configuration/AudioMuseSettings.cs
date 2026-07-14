@@ -8,6 +8,12 @@ public class AudioMuseSettings
 {
     public const string SectionName = "AudioMuse";
 
+    /// <summary>
+    ///     Master switch for the AudioMuse integration. Nothing contacts AudioMuse — and the AI
+    ///     playlist generator stays hidden — while this is false. Off by default.
+    /// </summary>
+    public bool Enabled { get; set; } = false;
+
     public string Url { get; set; } = string.Empty;
 
     public string ApiToken { get; set; } = string.Empty;

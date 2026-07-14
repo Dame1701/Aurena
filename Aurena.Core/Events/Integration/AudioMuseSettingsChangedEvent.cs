@@ -6,6 +6,7 @@
 namespace Aurena.Core.Events;
 
 public sealed record AudioMuseSettingsChangedEvent(
+    bool Enabled,
     string Url,
     string ApiToken,
     string AiProvider,
