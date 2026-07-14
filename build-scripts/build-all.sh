@@ -48,6 +48,7 @@ case "$(uname -s)" in
         ;;
     Linux)
         run "Linux .AppImage" "$SCRIPT_DIR/linux/build-appimage.sh"
+        run "Linux .flatpak"  "$SCRIPT_DIR/linux/build-flatpak.sh"
         run "Windows .zip"    "$SCRIPT_DIR/windows/build-zip.sh"
         warn "macOS .dmg skipped — needs a macOS host (run build-all.sh there to add it)."
         ;;

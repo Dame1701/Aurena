@@ -31,7 +31,7 @@ fi
 # RetroFormats.Plugin references the NostalgicPlayer source as a sibling repo OUTSIDE Aurena
 # (..\..\..\..\NostalgicPlayer\Source\…, i.e. one level above the repo root), so it must be mounted
 # too or that plugin won't compile. From /src (the repo root) the references resolve to /NostalgicPlayer.
-NP_DIR="$(cd "$REPO_ROOT/.." 2>/dev/null && pwd)/NostalgicPlayer"
+NP_DIR="$(cd "$REPO_ROOT/.." 2>/dev/null && pwd)/nostalgic-player-aurena"
 [[ -d "$NP_DIR" ]] || { echo "NostalgicPlayer source not found at $NP_DIR (sibling of the repo) — RetroFormats.Plugin needs it." >&2; exit 1; }
 
 echo "[container] Building image $IMAGE_TAG with $ENGINE (cached after first run)…"
@@ -46,7 +46,7 @@ echo "[container] Running the AppImage build…"
 # We reveal the result on the HOST afterwards instead (below).
 "$ENGINE" run --rm \
     -v "$REPO_ROOT":/src \
-    -v "$NP_DIR":/NostalgicPlayer \
+    -v "$NP_DIR":/nostalgic-player-aurena \
     -w /src \
     -e CACHE_DIR=/src/dist/linux/.toolcache \
     -e OPEN_DIR=0 \

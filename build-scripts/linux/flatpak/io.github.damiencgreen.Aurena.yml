@@ -1,0 +1,128 @@
+# Flatpak manifest for Aurena — see build-scripts/linux/build-flatpak.sh, which stages the payload
+# and drives flatpak-builder over this file.
+#
+# ── Strategy (per docs/multi-platform-bundling.md) ────────────────────────────────────────────────
+# Unlike the AppImage (a portable single file that BUNDLES a trimmed GStreamer), the Flatpak DEPENDS
+# on the runtime's GStreamer — the idiomatic Linux path. The freedesktop Platform runtime ships
+# GStreamer core+base+good; the patent-encumbered codecs (mp3/aac decode via gst-libav) come from the
+# org.freedesktop.Platform.ffmpeg-full extension mounted at /app/lib/ffmpeg. No app code change is
+# needed: Program.EnsureBundledGStreamer is a no-op off macOS, so the runtime's GStreamer simply looks
+# like the system one.
+#
+# ── Payload ───────────────────────────────────────────────────────────────────────────────────────
+# The .NET app is NOT compiled inside the flatpak-builder sandbox (no network there, and .NET restore
+# needs it). Instead build-flatpak.sh runs `dotnet publish --self-contained` on the host and stages
+# the result into `staging/app`; the `aurena` module just copies that prebuilt tree into /app. The
+# apphost is a self-contained executable, so the runtime's role is only to provide GStreamer + GL +
+# audio. (The small cdparanoia CD-ripping dependency below IS compiled from source in the sandbox — a
+# C library with no network needs, unlike the .NET restore.)
+app-id: io.github.damiencgreen.Aurena
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: Aurena
+
+finish-args:
+  # Networking — one hole covers every networked feature:
+  #   • RemoteWeb.Plugin binds 0.0.0.0:<port> (inbound LAN remote-control server + Subsonic API)
+  #   • Subsonic library source + AudioMuseAI integration make outbound HTTP(S) calls
+  #   • Assistant.Plugin MCP server binds loopback only
+  - --share=network
+  - --share=ipc
+  # Display + GPU. Avalonia uses its X11 backend (UsePlatformDetect + X11PlatformOptions in
+  # Program.cs), so it needs the real X11 socket — on a Wayland host that is XWayland. NOT
+  # --socket=fallback-x11, which withholds X11 when a Wayland session is present and would leave
+  # Avalonia's X11 backend with no display (XOpenDisplay failed). --socket=wayland is kept for the day
+  # the app opts into Avalonia's native Wayland backend; --device=dri enables GPU rendering.
+  - --socket=x11
+  - --socket=wayland
+  - --device=dri
+  # CD ripping needs raw ioctl access to the optical drive's device node (/dev/sr0). Flatpak has no
+  # granular optical/cdrom device permission (only dri/usb/input/kvm/shm/all), so exposing /dev — via
+  # --device=all — is the only way. Access itself is fine: systemd-logind puts a uaccess ACL on the
+  # drive for the logged-in user, and the app runs as that uid. Removing this line disables CD ripping
+  # but leaves every other feature working (the app degrades gracefully when no drive is reachable).
+  - --device=all
+  # Audio out (works for PipeWire via its PulseAudio shim too).
+  - --socket=pulseaudio
+  # Full filesystem access — a music library can live anywhere (home, external drives, /mnt NAS
+  # mounts). Chosen deliberately over --filesystem=home so libraries outside home stay reachable.
+  - --filesystem=host
+  # Desktop notifications (now-playing / errors), if used.
+  - --talk-name=org.freedesktop.Notifications
+
+# mp3/aac decode via gst-libav resolves libav* from this extension. The empty /app/lib/ffmpeg mount
+# point is created in the module below; add-ld-path puts it on the loader path.
+add-extensions:
+  org.freedesktop.Platform.ffmpeg-full:
+    directory: lib/ffmpeg
+    version: '24.08'
+    add-ld-path: .
+    autodelete: false
+    no-autodownload: false
+
+modules:
+  # ── CD ripping engine ─────────────────────────────────────────────────────────────────────────
+  # AudioTransformation.Plugin's LinuxDiscService reads the disc TOC via libc ioctls (self-contained)
+  # but does the actual rip by shelling out to a `cdparanoia` binary — which the freedesktop runtime
+  # does NOT ship, and a host-built copy can't be reused (it links a newer glibc than the runtime).
+  # So we build GNU libcdio + libcdio-paranoia from source in the SDK sandbox (runtime-compatible) and
+  # symlink its `cd-paranoia` to `cdparanoia`: a faithful CLI clone (same -d/-Y/-Z flags, same WAV
+  # default the plugin relies on). Paired with --device=all above, this makes CD ripping work in the
+  # sandbox. (Track *preview* uses the GStreamer `cdparanoiasrc` element, which the runtime also lacks,
+  # so preview stays unavailable — ripping, the feature that matters, does not depend on it.)
+  - name: libcdio
+    buildsystem: autotools
+    config-opts:
+      - --disable-static
+      - --disable-cxx
+      - --disable-example-progs
+    sources:
+      - type: archive
+        url: https://ftp.gnu.org/gnu/libcdio/libcdio-2.1.0.tar.bz2
+        sha256: 8550e9589dbd594bfac93b81ecf129b1dc9d0d51e90f9696f1b2f9b2af32712b
+    cleanup:
+      - /bin
+      - /include
+      - /lib/pkgconfig
+      - /share
+      - '*.la'
+
+  - name: libcdio-paranoia
+    buildsystem: autotools
+    config-opts:
+      - --disable-static
+    sources:
+      - type: archive
+        url: https://ftp.gnu.org/gnu/libcdio/libcdio-paranoia-10.2+2.0.2.tar.bz2
+        sha256: 186892539dedd661276014d71318c8c8f97ecb1250a86625256abd4defbf0d0c
+    post-install:
+      # The plugin runs `cdparanoia` by name; libcdio-paranoia installs the compatible `cd-paranoia`.
+      - ln -s cd-paranoia /app/bin/cdparanoia
+    cleanup:
+      - /include
+      - /lib/pkgconfig
+      - /share
+      - '*.la'
+
+  - name: aurena
+    buildsystem: simple
+    build-commands:
+      # Mount point for the ffmpeg-full extension (must exist for the extension to bind).
+      - mkdir -p /app/lib/ffmpeg
+      # The whole self-contained payload rides in /app/aurena so AppContext.BaseDirectory — and the
+      # Plugins/ + wwwroot/ resolved off it — stay valid.
+      - cp -r app /app/aurena
+      # Put the apphost on PATH as the manifest `command`. The apphost resolves /proc/self/exe through
+      # the symlink to /app/aurena/Aurena, so BaseDirectory is /app/aurena and plugins load.
+      - install -d /app/bin
+      - ln -sf /app/aurena/Aurena /app/bin/Aurena
+      - install -Dm644 io.github.damiencgreen.Aurena.desktop     /app/share/applications/io.github.damiencgreen.Aurena.desktop
+      - install -Dm644 io.github.damiencgreen.Aurena.metainfo.xml /app/share/metainfo/io.github.damiencgreen.Aurena.metainfo.xml
+      - install -Dm644 icons/128x128/io.github.damiencgreen.Aurena.png /app/share/icons/hicolor/128x128/apps/io.github.damiencgreen.Aurena.png
+      - install -Dm644 icons/256x256/io.github.damiencgreen.Aurena.png /app/share/icons/hicolor/256x256/apps/io.github.damiencgreen.Aurena.png
+    sources:
+      # A single staging dir assembled by build-flatpak.sh: app/ (published payload) + the desktop,
+      # metainfo and icon files installed above.
+      - type: dir
+        path: staging
