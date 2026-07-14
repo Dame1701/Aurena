@@ -29,6 +29,10 @@
                   Small icon-only buttons (tile overlays, transport play/pause) intentionally differ.  -->
             <x:Double x:Key="StandardControlHeight">35</x:Double>
 
+            <!--  Opacity the media-grid tile artwork is painted at (albums/podcasts/modules). Default fully
+                  opaque; a skin's `gridArtworkOpacity` lowers it via the SkinService override.  -->
+            <x:Double x:Key="AurenaGridArtworkOpacity">1</x:Double>
+
             <!--  AppIcon glyph footprint per Size (px). Single source of truth, consumed by the per-Size
                   styles in Aurena.UI/Themes/Controls/AppIcon.axaml. Scaled with the control-height + type
                   tokens by UiScaleService so icons grow in proportion with the UI zoom.  -->

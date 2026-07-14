@@ -153,6 +153,11 @@
         <Folder Include="Skins\Bundled\Aurora\textures\"/>
     </ItemGroup>
 
+    <ItemGroup>
+      <Content Include="Skins\Bundled\Anime\.DS_Store" />
+      <Content Include="Skins\Bundled\Anime\textures\.DS_Store" />
+    </ItemGroup>
+
     <!-- dotnet publish overlays files and never clears PublishDir, so a removed or renamed assembly
          (or a dropped plugin) lingers across publishes. Wipe the target dir first for a clean output.
          Hooked on PrepareForPublish (not Publish) so it runs before the SDK copies the host's files

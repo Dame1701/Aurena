@@ -26,6 +26,7 @@
                 <DataTemplate x:DataType="plugin:AlbumGridItemViewModel">
                     <common:CollectionTile
                         Command="{CompiledBinding AlbumSelectedCommand}"
+                        HasArtwork="{CompiledBinding HasArtwork}"
                         Subtitle="{CompiledBinding Artist}"
                         Title="{CompiledBinding Name}">
                         <common:CollectionTile.Artwork>

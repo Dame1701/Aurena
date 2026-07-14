@@ -6,7 +6,6 @@
     "light": {
       "MainWindowBackgroundBrush": "#DDEFDF",
       "PanelBackgroundBrush": "#EAF6EB",
-      "SectionPanelBackgroundBrush": "#D3E9D5",
       "MainWindowEditorsHeaderBackgroundBrush": "#CFE6D1",
       "MainWindowEditorsIconBarBackgroundBrush": "#CFE6D1",
       "MainWindowTabsHeaderBackgroundBrush": "#CFE6D1",
@@ -20,7 +19,6 @@
     "dark": {
       "MainWindowBackgroundBrush": "#050A06",
       "PanelBackgroundBrush": "#081007",
-      "SectionPanelBackgroundBrush": "#0B160A",
       "MainWindowEditorsHeaderBackgroundBrush": "#1400FF66",
       "MainWindowEditorsIconBarBackgroundBrush": "#1400FF66",
       "MainWindowTabsHeaderBackgroundBrush": "#1400FF66",
@@ -56,6 +54,7 @@
       "opacity": 0.5
     },
     "card": {
+      "colour": { "light": "#D3E9D5", "dark": "#0B160A" },
       "opacity": 0.88
     }
   },

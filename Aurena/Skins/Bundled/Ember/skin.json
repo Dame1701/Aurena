@@ -6,7 +6,6 @@
     "light": {
       "MainWindowBackgroundBrush": "#EFE3D0",
       "PanelBackgroundBrush": "#FBF4E8",
-      "SectionPanelBackgroundBrush": "#E7D9C1",
       "MainWindowEditorsHeaderBackgroundBrush": "#E7D9C1",
       "MainWindowEditorsIconBarBackgroundBrush": "#E7D9C1",
       "MainWindowTabsHeaderBackgroundBrush": "#E7D9C1",
@@ -20,7 +19,6 @@
     "dark": {
       "MainWindowBackgroundBrush": "#171009",
       "PanelBackgroundBrush": "#221812",
-      "SectionPanelBackgroundBrush": "#2C2016",
       "MainWindowEditorsHeaderBackgroundBrush": "#2C2016",
       "MainWindowEditorsIconBarBackgroundBrush": "#2C2016",
       "MainWindowTabsHeaderBackgroundBrush": "#2C2016",

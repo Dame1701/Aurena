@@ -50,6 +50,12 @@ public class CollectionTile : TemplatedControl
     public static readonly StyledProperty<object?> CaptionProperty =
         AvaloniaProperty.Register<CollectionTile, object?>(nameof(Caption));
 
+    // Whether this tile's Artwork slot shows a real image. False (the default) keeps the translucent artwork
+    // backing so an imageless tile still reads as a card; true drops it, so a semi-transparent
+    // AurenaGridArtworkOpacity reveals the skin surface behind rather than a dark box.
+    public static readonly StyledProperty<bool> HasArtworkProperty =
+        AvaloniaProperty.Register<CollectionTile, bool>(nameof(HasArtwork));
+
     internal static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<CollectionTile, double>(nameof(CalculatedHeight), 100);
 
@@ -89,6 +95,12 @@ public class CollectionTile : TemplatedControl
     {
         get => GetValue(CaptionProperty);
         set => SetValue(CaptionProperty, value);
+    }
+
+    public bool HasArtwork
+    {
+        get => GetValue(HasArtworkProperty);
+        set => SetValue(HasArtworkProperty, value);
     }
 
     internal double CalculatedHeight

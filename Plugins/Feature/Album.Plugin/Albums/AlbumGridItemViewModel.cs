@@ -57,6 +57,8 @@ internal class AlbumGridItemViewModel : ViewModelBase
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(Name));
             this.RaisePropertyChanged(nameof(Artist));
+            this.RaisePropertyChanged(nameof(ArtworkPath));
+            this.RaisePropertyChanged(nameof(HasArtwork));
         }
     }
 
@@ -67,6 +69,8 @@ internal class AlbumGridItemViewModel : ViewModelBase
             .ToList();
 
     public string? ArtworkPath => Album.ArtworkPath;
+
+    public bool HasArtwork => ArtworkPath is not null;
 
     public string Name => Album.Name;
 
@@ -101,6 +105,8 @@ internal class AlbumGridItemViewModel : ViewModelBase
 
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, Album.Id);
         this.RaisePropertyChanged(nameof(AlbumIdAndService));
+        this.RaisePropertyChanged(nameof(ArtworkPath));
+        this.RaisePropertyChanged(nameof(HasArtwork));
     }
 
     private void AlbumSelected()
