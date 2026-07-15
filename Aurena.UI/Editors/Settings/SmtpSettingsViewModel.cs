@@ -52,7 +52,13 @@ internal class SmtpSettingsViewModel : ViewModelBase
     public bool SmtpEnabled
     {
         get => _smtpEnabled;
-        set => this.RaiseAndSetIfChanged(ref _smtpEnabled, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _smtpEnabled, value);
+            // Toggling off greys out the Apply button with the rest of the section, so persist
+            // immediately — otherwise the disabled state could never be applied.
+            OnFeatureToggled(value, ApplySmtpCommand);
+        }
     }
 
     public string SmtpHost

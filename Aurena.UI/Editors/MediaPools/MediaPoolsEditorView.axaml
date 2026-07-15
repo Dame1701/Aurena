@@ -145,7 +145,7 @@
                             Spacing="4"
                             VerticalAlignment="Bottom">
                             <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Default" />
-                            <CheckBox Height="32" IsChecked="{CompiledBinding EditIsDefault, Mode=TwoWay}" />
+                            <ToggleSwitch Height="32" IsChecked="{CompiledBinding EditIsDefault, Mode=TwoWay}" />
                         </StackPanel>
                     </Grid>
 

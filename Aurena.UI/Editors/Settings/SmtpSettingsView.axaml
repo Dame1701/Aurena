@@ -10,14 +10,11 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Title="SMTP Email">
+    <common:ToggleableSection
+        Title="SMTP Email"
+        ToggleDescription="Send emails directly from Aurena (e.g. CA certificate delivery)"
+        IsFeatureEnabled="{CompiledBinding SmtpEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
-
-            <!--  Enabled toggle  -->
-            <common:SettingRow Description="Send emails directly from Aurena (e.g. CA certificate delivery)"
-                               Title="Enable SMTP">
-                <CheckBox IsChecked="{CompiledBinding SmtpEnabled, Mode=TwoWay}" />
-            </common:SettingRow>
 
             <!--  Host + Port  -->
             <Grid ColumnDefinitions="*,8,120">
@@ -114,6 +111,6 @@
             </Grid>
 
         </StackPanel>
-    </common:SectionPanel>
+    </common:ToggleableSection>
 
 </UserControl>

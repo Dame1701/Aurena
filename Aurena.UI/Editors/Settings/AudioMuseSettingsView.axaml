@@ -13,7 +13,6 @@
     <common:ToggleableSection
         Title="AudioMuse AI"
         ToggleDescription="Turns on the AudioMuse AI playlist generator. Nothing contacts AudioMuse while this is off."
-        ToggleTitle="Enable AudioMuse AI"
         IsFeatureEnabled="{CompiledBinding AudioMuseEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 

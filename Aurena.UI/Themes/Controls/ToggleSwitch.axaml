@@ -1,0 +1,114 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── ToggleSwitch: state text on the left ────────────────────────────────  -->
+    <!--
+        Semi lays the On/Off text out to the right of the switch and gives no property to move it,
+        so the only way to put it on the left is to supply the template. This re-declares Semi's
+        default ToggleSwitch template with the two grid columns swapped — state text first, switch
+        second — and nothing else changed.
+
+        A Style setter (not a ControlTheme) so the rest of Semi's ToggleSwitch theme still applies:
+        template setters beat a ControlTheme's, while every other setter (Cursor, KnobTransitions,
+        FocusAdorner) and every state style (:checked / :unchecked fills, .Loading, .Small, .Large)
+        is inherited untouched. Those state styles — and the control's own knob animation — find
+        their targets by part name, so the names below must stay exactly as Semi declares them.
+        Sizes/margins stay on Semi's DynamicResource tokens so skins and package upgrades still land.
+    -->
+    <Style Selector="ToggleSwitch">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="ToggleSwitch">
+                <Grid ColumnDefinitions="Auto, Auto" RowDefinitions="Auto, *">
+                    <ContentPresenter
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        Grid.Column="0"
+                        Grid.ColumnSpan="2"
+                        Grid.Row="0"
+                        IsVisible="{TemplateBinding Content,
+                                                    Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Margin="{DynamicResource ToggleSwitchHeaderMargin}"
+                        Name="PART_ContentPresenter"
+                        VerticalAlignment="Top" />
+
+                    <!--  Both state presenters share the column, so it sizes to the wider of the two
+                          words and the switch keeps still as the state flips. Right-aligned (Semi has
+                          Left) so the word hugs the switch now that it sits to the left of it —
+                          otherwise the narrower of the pair floats away from it.  -->
+                    <ContentPresenter
+                        Content="{TemplateBinding OnContent}"
+                        ContentTemplate="{TemplateBinding OnContentTemplate}"
+                        Grid.Column="0"
+                        Grid.Row="1"
+                        HorizontalAlignment="Right"
+                        Margin="{DynamicResource ToggleSwitchOnContentMargin}"
+                        Name="PART_OnContentPresenter"
+                        VerticalAlignment="Center"
+                        VerticalContentAlignment="Center" />
+                    <ContentPresenter
+                        Content="{TemplateBinding OffContent}"
+                        ContentTemplate="{TemplateBinding OffContentTemplate}"
+                        Grid.Column="0"
+                        Grid.Row="1"
+                        HorizontalAlignment="Right"
+                        Margin="{DynamicResource ToggleSwitchOnContentMargin}"
+                        Name="PART_OffContentPresenter"
+                        VerticalAlignment="Center"
+                        VerticalContentAlignment="Center" />
+
+                    <Border
+                        BackgroundSizing="OuterBorderEdge"
+                        BorderBrush="{DynamicResource ToggleSwitchDefaultBorderBrush}"
+                        BorderThickness="{DynamicResource ToggleSwitchDefaultBorderThickness}"
+                        CornerRadius="{DynamicResource ToggleSwitchDefaultCornerRadius}"
+                        Grid.Column="1"
+                        Grid.Row="1"
+                        Height="{DynamicResource ToggleSwitchDefaultHeight}"
+                        Name="SwitchBackgroundBorder"
+                        TemplatedControl.IsTemplateFocusTarget="True"
+                        Width="{DynamicResource ToggleSwitchDefaultWidth}">
+                        <Border.Transitions>
+                            <Transitions>
+                                <BrushTransition Duration="0:0:0.2" Property="Background" />
+                            </Transitions>
+                        </Border.Transitions>
+                        <Canvas
+                            Height="{DynamicResource ToggleSwitchIndicatorDefaultWidth}"
+                            HorizontalAlignment="Left"
+                            Name="PART_SwitchKnob"
+                            Width="{DynamicResource ToggleSwitchIndicatorDefaultWidth}">
+                            <Panel
+                                Height="{DynamicResource ToggleSwitchIndicatorDefaultWidth}"
+                                Margin="{DynamicResource ToggleSwitchIndicatorDefaultMargin}"
+                                Name="PART_MovingKnobs"
+                                Width="{DynamicResource ToggleSwitchIndicatorDefaultWidth}">
+                                <Border
+                                    Background="White"
+                                    BoxShadow="{DynamicResource ToggleSwitchIndicatorBoxShadow}"
+                                    CornerRadius="{DynamicResource ToggleSwitchIndicatorCornerRadius}"
+                                    Name="SwitchKnobIndicator" />
+                                <Arc
+                                    IsVisible="False"
+                                    Name="SwitchKnobLoadingIndicator"
+                                    StartAngle="0"
+                                    StrokeJoin="Round"
+                                    StrokeLineCap="Round"
+                                    StrokeThickness="{DynamicResource ToggleSwitchLoadingIndicatorDefaultStrokeThickness}"
+                                    SweepAngle="140">
+                                    <Arc.Stroke>
+                                        <ConicGradientBrush>
+                                            <GradientStops>
+                                                <GradientStop Color="Transparent" Offset="0.1" />
+                                                <GradientStop Color="White" Offset="0.7" />
+                                            </GradientStops>
+                                        </ConicGradientBrush>
+                                    </Arc.Stroke>
+                                </Arc>
+                            </Panel>
+                        </Canvas>
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>
