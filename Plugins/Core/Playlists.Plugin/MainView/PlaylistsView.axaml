@@ -32,12 +32,14 @@
                         <common:CollectionTile.Caption>
                             <Panel>
                                 <TextBlock
+                                    FontSize="{DynamicResource TileTitleTextRegular}"
                                     FontWeight="Bold"
                                     IsVisible="{CompiledBinding !IsRenaming}"
                                     Text="{CompiledBinding Name}"
                                     TextTrimming="CharacterEllipsis"
                                     behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenameCommand}" />
                                 <TextBox
+                                    FontSize="{DynamicResource TileTitleTextRegular}"
                                     FontWeight="Bold"
                                     IsVisible="{CompiledBinding IsRenaming}"
                                     KeyDown="PlaylistRenameTextBox_KeyDown"

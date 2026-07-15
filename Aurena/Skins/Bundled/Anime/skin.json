@@ -18,8 +18,11 @@
     }
   },
   "fonts": {
-    "default": "Kaushan Script",
-    "mono": "M PLUS 1 Code"
+    "default": {
+      "face": "Kaushan Script",
+      "sizes": { "title": 30, "subtitle": 25, "heading": 20, "body": 16, "label": 15, "caption": 14, "description": 13, "micro": 12 }
+    },
+    "mono": { "face": "M PLUS 1 Code" }
   },
   "gridArtworkOpacity": 0.8,
   "surfaces": {

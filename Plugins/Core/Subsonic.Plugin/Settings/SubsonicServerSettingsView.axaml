@@ -20,7 +20,7 @@
             <!--  Port  -->
             <Grid ColumnDefinitions="*,120">
                 <TextBlock
-                    FontSize="{StaticResource LabelFontSize}"
+                    FontSize="{DynamicResource LabelTextRegular}"
                     Grid.Column="0"
                     Text="Port"
                     VerticalAlignment="Center" />
@@ -37,7 +37,7 @@
             <!--  Username  -->
             <Grid ColumnDefinitions="*,200">
                 <TextBlock
-                    FontSize="{StaticResource LabelFontSize}"
+                    FontSize="{DynamicResource LabelTextRegular}"
                     Grid.Column="0"
                     Text="Username"
                     VerticalAlignment="Center" />
@@ -47,7 +47,7 @@
             <!--  Password  -->
             <Grid ColumnDefinitions="*,200">
                 <TextBlock
-                    FontSize="{StaticResource LabelFontSize}"
+                    FontSize="{DynamicResource LabelTextRegular}"
                     Grid.Column="0"
                     Text="Password"
                     VerticalAlignment="Center" />
@@ -84,7 +84,7 @@
             <!--  Apply + status  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding SubsonicStatus}"

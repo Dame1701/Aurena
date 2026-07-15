@@ -70,7 +70,7 @@
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     Classes.error="{CompiledBinding ConnectionStatusIsError}"
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding ConnectionStatus}"

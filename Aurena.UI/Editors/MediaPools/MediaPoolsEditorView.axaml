@@ -28,7 +28,7 @@
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="2">
-                                <TextBlock FontSize="{StaticResource BodyFontSize}" Text="{CompiledBinding Name}" />
+                                <TextBlock FontSize="{DynamicResource BodyTextRegular}" Text="{CompiledBinding Name}" />
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <common:AppIcon
                                         Foreground="{DynamicResource AurenaWarningForegroundBrush}"
@@ -38,14 +38,14 @@
                                         ToolTip.Tip="{CompiledBinding PathStatusMessage}"
                                         VerticalAlignment="Center" />
                                     <TextBlock
-                                        FontSize="{StaticResource BodyFontSize}"
+                                        FontSize="{DynamicResource BodyTextRegular}"
                                         Foreground="{DynamicResource TertiaryTextBrush}"
                                         Text="{CompiledBinding RootPath}"
                                         TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </StackPanel>
                             <TextBlock
-                                FontSize="{StaticResource MicroFontSize}"
+                                FontSize="{DynamicResource MicroTextRegular}"
                                 Foreground="{DynamicResource AurenaInfoForegroundBrush}"
                                 Grid.Column="1"
                                 IsVisible="{CompiledBinding IsDefault}"
@@ -67,7 +67,7 @@
                         Spacing="5">
                         <Button
                             Command="{CompiledBinding DeleteCommand}"
-                            FontSize="{StaticResource CaptionFontSize}"
+                            FontSize="{DynamicResource CaptionTextRegular}"
                             Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                             Height="{StaticResource StandardControlHeight}"
                             Width="{StaticResource StandardControlHeight}">
@@ -103,7 +103,7 @@
                         </Button>
                         <Button
                             Command="{CompiledBinding AddCommand}"
-                            FontSize="{StaticResource CaptionFontSize}"
+                            FontSize="{DynamicResource CaptionTextRegular}"
                             Height="{StaticResource StandardControlHeight}"
                             HorizontalContentAlignment="Center"
                             Width="{StaticResource StandardControlHeight}">
@@ -133,9 +133,9 @@
                     <!--  Name + Default on one row  -->
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Name" />
+                            <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Name" />
                             <TextBox
-                                FontSize="{StaticResource LabelFontSize}"
+                                FontSize="{DynamicResource LabelTextRegular}"
                                 PlaceholderText="e.g. Main Library"
                                 Text="{CompiledBinding EditName,
                                                        Mode=TwoWay}" />
@@ -144,24 +144,24 @@
                             Grid.Column="1"
                             Spacing="4"
                             VerticalAlignment="Bottom">
-                            <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Default" />
+                            <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Default" />
                             <CheckBox Height="32" IsChecked="{CompiledBinding EditIsDefault, Mode=TwoWay}" />
                         </StackPanel>
                     </Grid>
 
                     <!--  Root path  -->
                     <StackPanel Spacing="4">
-                        <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Root path" />
+                        <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Root path" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <TextBox
-                                FontSize="{StaticResource LabelFontSize}"
+                                FontSize="{DynamicResource LabelTextRegular}"
                                 Grid.Column="0"
                                 PlaceholderText="e.g. /mnt/nas/Music"
                                 Text="{CompiledBinding EditRootPath,
                                                        Mode=TwoWay}" />
                             <Button
                                 Command="{CompiledBinding BrowseCommand}"
-                                FontSize="{StaticResource CaptionFontSize}"
+                                FontSize="{DynamicResource CaptionTextRegular}"
                                 Grid.Column="1"
                                 Height="{StaticResource StandardControlHeight}"
                                 Padding="10,0"
@@ -192,7 +192,7 @@
                                 ToolTip.Tip="{CompiledBinding PathWarningMessage}"
                                 VerticalAlignment="Center" />
                             <TextBlock
-                                FontSize="{StaticResource DescriptionFontSize}"
+                                FontSize="{DynamicResource DescriptionTextRegular}"
                                 Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                                 Text="{CompiledBinding PathWarningMessage}"
                                 TextWrapping="Wrap"

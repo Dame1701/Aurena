@@ -33,7 +33,7 @@
                     </common:SettingRow>
 
                     <TextBlock
-                        FontSize="{StaticResource DescriptionFontSize}"
+                        FontSize="{DynamicResource DescriptionTextRegular}"
                         Foreground="{DynamicResource TertiaryTextBrush}"
                         IsVisible="{CompiledBinding !AvailableDrives.Count}"
                         Text="No CD drives detected." />
@@ -54,7 +54,7 @@
                     </common:SettingRow>
 
                     <TextBlock
-                        FontSize="{StaticResource DescriptionFontSize}"
+                        FontSize="{DynamicResource DescriptionTextRegular}"
                         Foreground="{DynamicResource TertiaryTextBrush}"
                         Text="Use Disabled only for scratched discs that stall the ripper." />
 
@@ -64,7 +64,7 @@
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="Changes take effect on the next rip"

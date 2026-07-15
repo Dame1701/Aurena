@@ -21,7 +21,7 @@
             Grid.Row="0"
             Margin="0">
             <TextBlock
-                FontSize="{StaticResource CaptionFontSize}"
+                FontSize="{DynamicResource CaptionTextRegular}"
                 FontWeight="SemiBold"
                 Grid.Column="0"
                 HorizontalAlignment="Right"
@@ -29,14 +29,14 @@
                 Classes="subtle"
                 Text="#" />
             <TextBlock
-                FontSize="{StaticResource CaptionFontSize}"
+                FontSize="{DynamicResource CaptionTextRegular}"
                 FontWeight="SemiBold"
                 Grid.Column="1"
                 Margin="0,0,8,0"
                 Classes="subtle"
                 Text="Name" />
             <TextBlock
-                FontSize="{StaticResource CaptionFontSize}"
+                FontSize="{DynamicResource CaptionTextRegular}"
                 FontWeight="SemiBold"
                 Grid.Column="2"
                 HorizontalAlignment="Stretch"
@@ -46,7 +46,7 @@
                 TextAlignment="Left"
                 Width="73" />
             <TextBlock
-                FontSize="{StaticResource CaptionFontSize}"
+                FontSize="{DynamicResource CaptionTextRegular}"
                 FontWeight="SemiBold"
                 Grid.Column="3"
                 Margin="0,0,8,0"
@@ -54,7 +54,7 @@
                 Text="End"
                 Width="75" />
             <TextBlock
-                FontSize="{StaticResource CaptionFontSize}"
+                FontSize="{DynamicResource CaptionTextRegular}"
                 FontWeight="SemiBold"
                 Grid.Column="4"
                 Margin="0,0,8,0"
@@ -80,7 +80,7 @@
                         <!--  Track #  -->
                         <TextBlock
                             FontFamily="{DynamicResource AurenaMonoFont}"
-                            FontSize="{StaticResource LabelFontSize}"
+                            FontSize="{DynamicResource LabelTextMono}"
                             Grid.Column="0"
                             HorizontalAlignment="Right"
                             Margin="0,0,8,0"
@@ -88,14 +88,14 @@
                             VerticalAlignment="Center" />
                         <!--  Editable track name  -->
                         <TextBox
-                            FontSize="{StaticResource LabelFontSize}"
+                            FontSize="{DynamicResource LabelTextRegular}"
                             Grid.Column="1"
                             Margin="0,1,8,1"
                             Text="{CompiledBinding TrackName}"
                             VerticalAlignment="Center" />
                         <TextBlock
                             FontFamily="{DynamicResource AurenaMonoFont}"
-                            FontSize="{StaticResource LabelFontSize}"
+                            FontSize="{DynamicResource LabelTextMono}"
                             Grid.Column="2"
                             Margin="0,0,8,0"
                             Classes="muted"
@@ -103,7 +103,7 @@
                             VerticalAlignment="Center" />
                         <TextBlock
                             FontFamily="{DynamicResource AurenaMonoFont}"
-                            FontSize="{StaticResource LabelFontSize}"
+                            FontSize="{DynamicResource LabelTextMono}"
                             Grid.Column="3"
                             Margin="0,0,8,0"
                             Classes="muted"
@@ -111,7 +111,7 @@
                             VerticalAlignment="Center" />
                         <TextBlock
                             FontFamily="{DynamicResource AurenaMonoFont}"
-                            FontSize="{StaticResource LabelFontSize}"
+                            FontSize="{DynamicResource LabelTextMono}"
                             Grid.Column="4"
                             Margin="0,0,8,0"
                             Text="{CompiledBinding Duration}"

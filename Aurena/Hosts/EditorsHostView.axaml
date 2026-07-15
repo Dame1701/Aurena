@@ -129,7 +129,7 @@
                         Padding="4,16,4,16"
                         x:Name="ContentHeaderBorder">
                         <TextBlock
-                            FontSize="{StaticResource HeadingFontSize}"
+                            FontSize="{DynamicResource HeadingTextRegular}"
                             HorizontalAlignment="Center"
                             Text="{CompiledBinding Path=SelectedEditor.FriendlyName,
                                                FallbackValue=''}"

@@ -22,7 +22,7 @@
             <!--  Host + Port  -->
             <Grid ColumnDefinitions="*,8,120">
                 <TextBox
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Grid.Column="0"
                     PlaceholderText="smtp.gmail.com"
                     Text="{CompiledBinding SmtpHost,
@@ -40,7 +40,7 @@
 
             <!--  Username  -->
             <TextBox
-                FontSize="{StaticResource CaptionFontSize}"
+                FontSize="{DynamicResource CaptionTextRegular}"
                 PlaceholderText="Gmail address (username)"
                 Text="{CompiledBinding SmtpUsername,
                                        Mode=TwoWay}" />
@@ -48,7 +48,7 @@
             <!--  Password  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBox
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Grid.Column="0"
                     PasswordChar="{CompiledBinding SmtpPasswordChar}"
                     PlaceholderText="App Password"
@@ -69,13 +69,13 @@
             <!--  From Name + From Address  -->
             <Grid ColumnDefinitions="*,8,*">
                 <TextBox
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Grid.Column="0"
                     PlaceholderText="From name (e.g. Aurena)"
                     Text="{CompiledBinding SmtpFromName,
                                            Mode=TwoWay}" />
                 <TextBox
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Grid.Column="2"
                     PlaceholderText="From address"
                     Text="{CompiledBinding SmtpFromAddress,
@@ -86,7 +86,7 @@
             <Grid ColumnDefinitions="*,Auto,6,Auto">
                 <TextBlock
                     Classes.error="{CompiledBinding SmtpStatusIsError}"
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding SmtpStatus}"

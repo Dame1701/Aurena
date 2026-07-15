@@ -62,6 +62,13 @@ public interface ISkinService
     void RefreshAvailableSkins();
 
     /// <summary>
+    ///     Restores the built-in skins to their shipped state — repairing edited or broken bundled skins —
+    ///     leaving user-authored skins untouched, then refreshes the picker and re-applies the active skin if
+    ///     it was one of those restored. Returns the number of built-in skins restored.
+    /// </summary>
+    int ResetBundledSkins();
+
+    /// <summary>
     ///     Turns live reload on or off for this session (an authoring aid, off by default and not persisted).
     ///     While on, the skins folder is watched and edits re-apply the active skin automatically.
     /// </summary>

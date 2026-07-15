@@ -13,7 +13,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Spacing="20">
         <TextBlock
-            FontSize="{StaticResource LabelFontSize}"
+            FontSize="{DynamicResource LabelTextRegular}"
             TextWrapping="Wrap"
             x:Name="MessageText" />
         <StackPanel Classes="dialog-buttons">

@@ -37,25 +37,25 @@
                 <StackPanel Spacing="10">
 
                     <TextBlock
-                        FontSize="{StaticResource CaptionFontSize}"
+                        FontSize="{DynamicResource CaptionTextRegular}"
                         Foreground="{DynamicResource TertiaryTextBrush}"
                         Text="Search works out of the box via Apple iTunes. For the open Podcast Index, add a free API key and secret from api.podcastindex.org."
                         TextWrapping="Wrap" />
 
                     <!--  API key  -->
                     <StackPanel Spacing="4">
-                        <TextBlock FontSize="{StaticResource LabelFontSize}" Text="API key" />
+                        <TextBlock FontSize="{DynamicResource LabelTextRegular}" Text="API key" />
                         <TextBox
-                            FontSize="{StaticResource LabelFontSize}"
+                            FontSize="{DynamicResource LabelTextRegular}"
                             PlaceholderText="API key"
                             Text="{CompiledBinding ApiKey}" />
                     </StackPanel>
 
                     <!--  API secret  -->
                     <StackPanel Spacing="4">
-                        <TextBlock FontSize="{StaticResource LabelFontSize}" Text="API secret" />
+                        <TextBlock FontSize="{DynamicResource LabelTextRegular}" Text="API secret" />
                         <TextBox
-                            FontSize="{StaticResource LabelFontSize}"
+                            FontSize="{DynamicResource LabelTextRegular}"
                             PasswordChar="•"
                             PlaceholderText="API secret"
                             Text="{CompiledBinding ApiSecret}" />
@@ -71,10 +71,10 @@
                     <!--  Default media pool (stacked: label/description above a full-width control)  -->
                     <StackPanel Spacing="4">
                         <StackPanel>
-                            <TextBlock FontSize="{StaticResource LabelFontSize}" Text="Default media pool" />
+                            <TextBlock FontSize="{DynamicResource LabelTextRegular}" Text="Default media pool" />
                             <TextBlock
                                 Classes="setting-description"
-                                FontSize="{StaticResource DescriptionFontSize}"
+                                FontSize="{DynamicResource DescriptionTextRegular}"
                                 Margin="0,2,0,0"
                                 Text="New subscriptions download into this pool, under a 'Podcasts' folder." />
                         </StackPanel>
@@ -88,7 +88,7 @@
                                     <StackPanel Spacing="1">
                                         <TextBlock Text="{CompiledBinding Name}" />
                                         <TextBlock
-                                            FontSize="{StaticResource CaptionFontSize}"
+                                            FontSize="{DynamicResource CaptionTextRegular}"
                                             Classes="muted"
                                             Text="{CompiledBinding RootPath}" />
                                     </StackPanel>
@@ -121,7 +121,7 @@
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="Changes apply on the next feed refresh or download"

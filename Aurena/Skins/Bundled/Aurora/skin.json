@@ -18,8 +18,8 @@
     }
   },
   "fonts": {
-    "default": "Outfit",
-    "mono": "Space Mono"
+    "default": { "face": "Outfit" },
+    "mono": { "face": "Space Mono" }
   },
   "surfaces": {
     "editor": {

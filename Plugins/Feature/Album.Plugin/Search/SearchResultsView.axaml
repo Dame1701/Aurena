@@ -18,7 +18,7 @@
             <!--  Albums section  -->
             <StackPanel IsVisible="{CompiledBinding HasAlbumResults}" Spacing="8">
                 <TextBlock
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource SemiColorPrimary}"
                     Text="Albums" />
@@ -28,7 +28,7 @@
             <!--  Tracks section  -->
             <StackPanel IsVisible="{CompiledBinding HasTrackResults}" Spacing="8">
                 <TextBlock
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource SemiColorPrimary}"
                     Text="Tracks" />

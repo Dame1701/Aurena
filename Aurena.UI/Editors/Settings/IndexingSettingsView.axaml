@@ -36,7 +36,7 @@
 
             <TextBlock
                 Classes="subtle"
-                FontSize="{StaticResource CaptionFontSize}"
+                FontSize="{DynamicResource CaptionTextRegular}"
                 IsVisible="{CompiledBinding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                 Text="{CompiledBinding Status}" />
 

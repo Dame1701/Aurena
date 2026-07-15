@@ -18,7 +18,7 @@
                         BorderBrush="{DynamicResource SemiColorPrimary}"
                         BorderThickness="1"
                         CornerRadius="{CompiledBinding #PART_Increment.CornerRadius}"
-                        FontSize="{DynamicResource BodyFontSize}"
+                        FontSize="{DynamicResource BodyTextRegular}"
                         Height="{DynamicResource StandardControlHeight}"
                         MaxLength="9"
                         MinHeight="0"

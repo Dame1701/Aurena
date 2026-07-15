@@ -129,7 +129,7 @@
                                 Value="{CompiledBinding StereoSeparation,
                                                         Mode=TwoWay}" />
                             <TextBlock
-                                FontSize="{StaticResource LabelFontSize}"
+                                FontSize="{DynamicResource LabelTextRegular}"
                                 Grid.Column="1"
                                 MinWidth="36"
                                 Text="{CompiledBinding StereoSeparation,
@@ -162,7 +162,7 @@
                                 Value="{CompiledBinding AyVolume,
                                                         Mode=TwoWay}" />
                             <TextBlock
-                                FontSize="{StaticResource LabelFontSize}"
+                                FontSize="{DynamicResource LabelTextRegular}"
                                 Grid.Column="1"
                                 MinWidth="36"
                                 Text="{CompiledBinding AyVolume,
@@ -190,7 +190,7 @@
                                 Value="{CompiledBinding BeeperVolume,
                                                         Mode=TwoWay}" />
                             <TextBlock
-                                FontSize="{StaticResource LabelFontSize}"
+                                FontSize="{DynamicResource LabelTextRegular}"
                                 Grid.Column="1"
                                 MinWidth="36"
                                 Text="{CompiledBinding BeeperVolume,
@@ -218,7 +218,7 @@
                                 Value="{CompiledBinding AyStereoSeparation,
                                                         Mode=TwoWay}" />
                             <TextBlock
-                                FontSize="{StaticResource LabelFontSize}"
+                                FontSize="{DynamicResource LabelTextRegular}"
                                 Grid.Column="1"
                                 MinWidth="36"
                                 Text="{CompiledBinding AyStereoSeparation,
@@ -250,16 +250,16 @@
                     <!--  HVSC path (stacked: label/description above a full-width control)  -->
                     <StackPanel Spacing="4">
                         <StackPanel>
-                            <TextBlock FontSize="{StaticResource LabelFontSize}" Text="HVSC directory" />
+                            <TextBlock FontSize="{DynamicResource LabelTextRegular}" Text="HVSC directory" />
                             <TextBlock
                                 Classes="setting-description"
-                                FontSize="{StaticResource DescriptionFontSize}"
+                                FontSize="{DynamicResource DescriptionTextRegular}"
                                 Margin="0,2,0,0"
                                 Text="Path to your High Voltage SID Collection (.../C64Music/)" />
                         </StackPanel>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <TextBox
-                                FontSize="{StaticResource LabelFontSize}"
+                                FontSize="{DynamicResource LabelTextRegular}"
                                 Grid.Column="0"
                                 PlaceholderText="e.g. /home/user/HVSC"
                                 Text="{CompiledBinding HvscPath,
@@ -317,7 +317,7 @@
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="Changes take effect on next file load"

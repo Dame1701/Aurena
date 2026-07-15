@@ -44,12 +44,12 @@
                             Spacing="2"
                             VerticalAlignment="Bottom">
                             <TextBlock
-                                FontSize="{DynamicResource TitleFontSize}"
+                                FontSize="{DynamicResource TitleTextRegular}"
                                 FontWeight="Bold"
                                 Text="{TemplateBinding Title}"
                                 TextTrimming="CharacterEllipsis" />
                             <TextBlock
-                                FontSize="{DynamicResource SubtitleFontSize}"
+                                FontSize="{DynamicResource SubtitleTextRegular}"
                                 Text="{TemplateBinding Subtitle}"
                                 TextTrimming="CharacterEllipsis" />
                         </StackPanel>

@@ -50,12 +50,6 @@
                 TextWrapping="Wrap" />
 
             <common:SettingRow
-                Description="Watch the skins folder and re-apply edits live while authoring a skin (resets on relaunch)"
-                Title="Live skin reload">
-                <ToggleSwitch IsChecked="{CompiledBinding LiveReloadEnabled, Mode=TwoWay}" />
-            </common:SettingRow>
-
-            <common:SettingRow
                 Description="Zoom the interface text and controls together. Auto follows the active skin"
                 Title="UI scale">
                 <ComboBox
@@ -70,6 +64,18 @@
                 IsVisible="{CompiledBinding UiScaleRestartRequired}"
                 Text="Restart Aurena to apply the new UI scale."
                 TextWrapping="Wrap" />
+
+            <common:SettingRow
+                Description="Watch the skins folder and re-apply edits live while authoring a skin (resets on relaunch)"
+                Title="Live skin reload">
+                <ToggleSwitch IsChecked="{CompiledBinding LiveReloadEnabled, Mode=TwoWay}" />
+            </common:SettingRow>
+
+            <common:SettingRow
+                Description="Restore the built-in skins to their original state. Your own skins are kept"
+                Title="Reset built-in skins">
+                <Button Content="Reset" x:Name="ResetSkinsButton" />
+            </common:SettingRow>
         </StackPanel>
     </common:SectionPanel>
 

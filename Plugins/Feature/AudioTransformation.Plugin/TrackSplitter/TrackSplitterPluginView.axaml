@@ -51,7 +51,7 @@
                     Open File…
                 </Button>
                 <TextBlock
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     FontWeight="SemiBold"
                     Text="{CompiledBinding Title}"
                     TextTrimming="CharacterEllipsis"
@@ -87,7 +87,7 @@
                 Spacing="4">
                 <ProgressBar Maximum="100" Value="{CompiledBinding Progress}" />
                 <TextBlock
-                    FontSize="{StaticResource LabelFontSize}"
+                    FontSize="{DynamicResource LabelTextRegular}"
                     Classes="muted"
                     Text="{CompiledBinding StatusMessage}" />
             </StackPanel>
@@ -95,7 +95,7 @@
             <!--  Status message in review / done  -->
             <TextBlock
                 DockPanel.Dock="Top"
-                FontSize="{StaticResource LabelFontSize}"
+                FontSize="{DynamicResource LabelTextRegular}"
                 IsVisible="{CompiledBinding IsReview}"
                 Margin="0,0,0,8"
                 Classes="muted"
@@ -105,7 +105,7 @@
             <!--  Analysis error / info message (Idle with a message)  -->
             <TextBlock
                 DockPanel.Dock="Top"
-                FontSize="{StaticResource LabelFontSize}"
+                FontSize="{DynamicResource LabelTextRegular}"
                 IsVisible="{CompiledBinding IsIdle}"
                 Margin="0,0,0,8"
                 Classes="muted"

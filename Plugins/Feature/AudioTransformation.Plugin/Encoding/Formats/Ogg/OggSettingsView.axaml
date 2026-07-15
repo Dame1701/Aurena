@@ -22,7 +22,7 @@
         <!--  Mode + mode-specific control  -->
         <Grid ColumnDefinitions="*,20,*">
             <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Mode" />
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Mode" />
                 <ItemsControl ItemsSource="{CompiledBinding ModeItems}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -50,12 +50,12 @@
                 Spacing="4">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock
-                        FontSize="{StaticResource DescriptionFontSize}"
+                        FontSize="{DynamicResource DescriptionTextRegular}"
                         Grid.Column="0"
                         Text="Quality"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontSize="{StaticResource DescriptionFontSize}"
+                        FontSize="{DynamicResource DescriptionTextRegular}"
                         Foreground="{DynamicResource AurenaInfoForegroundBrush}"
                         Grid.Column="1"
                         Text="{CompiledBinding Quality}"
@@ -71,11 +71,11 @@
                                             Mode=TwoWay}" />
                 <Grid ColumnDefinitions="*,*">
                     <TextBlock
-                        FontSize="{StaticResource MicroFontSize}"
+                        FontSize="{DynamicResource MicroTextRegular}"
                         Grid.Column="0"
                         Text="Smaller / lower quality" />
                     <TextBlock
-                        FontSize="{StaticResource MicroFontSize}"
+                        FontSize="{DynamicResource MicroTextRegular}"
                         Grid.Column="1"
                         HorizontalAlignment="Right"
                         Text="Larger / higher quality" />
@@ -87,7 +87,7 @@
                 Grid.Column="2"
                 IsVisible="{CompiledBinding IsBitrateMode}"
                 Spacing="4">
-                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Target bitrate (kbps)" />
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Target bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableBitrates}"
@@ -99,7 +99,7 @@
         <!--  Bitrate mode: min / max side-by-side  -->
         <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsBitrateMode}">
             <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Min bitrate (kbps)" />
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Min bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
@@ -113,7 +113,7 @@
                 </ComboBox>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="4">
-                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Max bitrate (kbps)" />
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Max bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"

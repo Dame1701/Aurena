@@ -52,13 +52,13 @@
                 Spacing="4"
                 VerticalAlignment="Center">
                 <TextBlock
-                    FontSize="{StaticResource DescriptionFontSize}"
+                    FontSize="{DynamicResource DescriptionTextRegular}"
                     FontWeight="SemiBold"
                     Classes="subtle"
                     Text="NOW PLAYING"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
-                    FontSize="{StaticResource HeadingFontSize}"
+                    FontSize="{DynamicResource HeadingTextRegular}"
                     FontWeight="Bold"
                     IsVisible="{CompiledBinding CollectionName,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -66,14 +66,14 @@
                     TextTrimming="CharacterEllipsis"
                     TextWrapping="Wrap" />
                 <TextBlock
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     IsVisible="{CompiledBinding Artist,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                     Classes="muted"
                     Text="{CompiledBinding Artist}"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     FontWeight="SemiBold"
                     IsVisible="{CompiledBinding CurrentTrackName,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -97,7 +97,7 @@
             VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock
-                    FontSize="{StaticResource DescriptionFontSize}"
+                    FontSize="{DynamicResource DescriptionTextRegular}"
                     FontWeight="SemiBold"
                     Margin="10,8,10,6"
                     Classes="subtle"
@@ -140,11 +140,11 @@
                                         Spacing="1"
                                         VerticalAlignment="Center">
                                         <TextBlock
-                                            FontSize="{StaticResource BodyFontSize}"
+                                            FontSize="{DynamicResource BodyTextRegular}"
                                             Text="{CompiledBinding Entry.TrackTitle}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
-                                            FontSize="{StaticResource CaptionFontSize}"
+                                            FontSize="{DynamicResource CaptionTextRegular}"
                                             IsVisible="{CompiledBinding Entry.Artist,
                                                                         Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                             Classes="subtle"
@@ -154,7 +154,7 @@
 
                                     <!--  Added by  -->
                                     <TextBlock
-                                        FontSize="{StaticResource CaptionFontSize}"
+                                        FontSize="{DynamicResource CaptionTextRegular}"
                                         Grid.Column="2"
                                         Margin="8,0,0,0"
                                         Classes="subtle"

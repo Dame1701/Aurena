@@ -27,11 +27,11 @@
                     <DataTemplate x:DataType="ui:EncodingProfileItem">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock
-                                FontSize="{StaticResource BodyFontSize}"
+                                FontSize="{DynamicResource BodyTextRegular}"
                                 Grid.Column="0"
                                 Text="{CompiledBinding Name}" />
                             <TextBlock
-                                FontSize="{StaticResource CaptionFontSize}"
+                                FontSize="{DynamicResource CaptionTextRegular}"
                                 Grid.Column="1"
                                 Text="{CompiledBinding Format}"
                                 VerticalAlignment="Center" />
@@ -112,10 +112,10 @@
 
                 <!--  Name  -->
                 <StackPanel Spacing="4">
-                    <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Name" />
+                    <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Name" />
                     <TextBox
                         DoubleTapped="NameBox_DoubleTapped"
-                        FontSize="{StaticResource LabelFontSize}"
+                        FontSize="{DynamicResource LabelTextRegular}"
                         PlaceholderText="e.g. High Quality MP3"
                         Text="{CompiledBinding EditName,
                                                Mode=TwoWay}"
@@ -124,7 +124,7 @@
 
                 <!--  Format selector  -->
                 <StackPanel Spacing="4">
-                    <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Format" />
+                    <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Format" />
                     <ItemsControl ItemsSource="{CompiledBinding FormatItems}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

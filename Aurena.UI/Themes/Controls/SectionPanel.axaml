@@ -35,7 +35,7 @@
                         <!--  Content always visible above the fading background  -->
                         <Grid ColumnDefinitions="*,Auto" Margin="8,5">
                             <TextBlock
-                                FontSize="{DynamicResource BodyFontSize}"
+                                FontSize="{DynamicResource BodyTextRegular}"
                                 LetterSpacing="1"
                                 Opacity="0.7"
                                 Text="{TemplateBinding Title}"

@@ -22,7 +22,7 @@
         <!--  Rate control + mode-specific control  -->
         <Grid ColumnDefinitions="*,20,*">
             <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Rate control" />
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Rate control" />
                 <ItemsControl ItemsSource="{CompiledBinding RateControlItems}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -43,7 +43,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock
-                    FontSize="{StaticResource MicroFontSize}"
+                    FontSize="{DynamicResource MicroTextRegular}"
                     Foreground="{DynamicResource AurenaInfoForegroundBrush}"
                     IsVisible="{CompiledBinding !IsFdkAacAvailable}"
                     Text="VBR requires fdkaacenc, which is not installed."
@@ -55,7 +55,7 @@
                 Grid.Column="2"
                 IsVisible="{CompiledBinding IsCbrMode}"
                 Spacing="4">
-                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Bitrate (kbps)" />
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableBitrates}"
@@ -67,7 +67,7 @@
         <!--  VBR: Preset / Peak bitrate side-by-side  -->
         <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsVbrMode}">
             <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="VBR preset (1–5)" />
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="VBR preset (1–5)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableVbrPresets}"
@@ -75,7 +75,7 @@
                                                    Mode=TwoWay}" />
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="4">
-                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Peak bitrate (kbps)" />
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Peak bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailablePeakBitrates}"

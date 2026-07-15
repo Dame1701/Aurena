@@ -23,7 +23,7 @@
                         Opacity="0.4"
                         Size="ExtraLarge" />
                     <TextBlock
-                        FontSize="{DynamicResource HeadingFontSize}"
+                        FontSize="{DynamicResource HeadingTextRegular}"
                         HorizontalAlignment="Center"
                         Text="{TemplateBinding Heading}"
                         TextAlignment="Center" />

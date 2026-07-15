@@ -52,12 +52,13 @@
                                                                 Converter={x:Static ObjectConverters.IsNull}}"
                                     RowDefinitions="Auto,Auto">
                                     <TextBlock
+                                        FontSize="{DynamicResource TileTitleTextRegular}"
                                         FontWeight="Bold"
                                         Grid.Row="0"
                                         Text="{TemplateBinding Title}"
                                         TextTrimming="CharacterEllipsis" />
                                     <TextBlock
-                                        FontSize="{DynamicResource LabelFontSize}"
+                                        FontSize="{DynamicResource LabelTextRegular}"
                                         Foreground="{DynamicResource TertiaryTextBrush}"
                                         Grid.Row="1"
                                         Margin="0,4,0,0"

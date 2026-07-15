@@ -89,14 +89,14 @@
                         <StackPanel Spacing="4">
                             <TextBlock
                                 Classes="muted"
-                                FontSize="{StaticResource BodyFontSize}"
+                                FontSize="{DynamicResource BodyTextRegular}"
                                 FontWeight="SemiBold"
                                 Text="{CompiledBinding Label}"
                                 TextWrapping="Wrap" />
                             <Grid ColumnDefinitions="52,8,52,8,*,8,*,8,56">
                                 <TextBlock
                                     Classes="muted"
-                                    FontSize="{StaticResource LabelFontSize}"
+                                    FontSize="{DynamicResource LabelTextRegular}"
                                     Grid.Column="0"
                                     Grid.ColumnSpan="2"
                                     HorizontalAlignment="Right"
@@ -104,7 +104,7 @@
                                     Text="Edit All"
                                     VerticalAlignment="Center" />
                                 <TextBox
-                                    FontSize="{StaticResource BodyFontSize}"
+                                    FontSize="{DynamicResource BodyTextRegular}"
                                     Grid.Column="2"
                                     MinHeight="0"
                                     Padding="6,5"
@@ -124,7 +124,7 @@
 
                             <!--  Track number  -->
                             <common:EditableTextCell
-                                FontSize="{StaticResource BodyFontSize}"
+                                FontSize="{DynamicResource BodyTextRegular}"
                                 Grid.Column="0"
                                 NumericOnly="True"
                                 Text="{CompiledBinding TrackNumber,
@@ -132,7 +132,7 @@
 
                             <!--  Disc number  -->
                             <common:EditableTextCell
-                                FontSize="{StaticResource BodyFontSize}"
+                                FontSize="{DynamicResource BodyTextRegular}"
                                 Grid.Column="2"
                                 NumericOnly="True"
                                 Text="{CompiledBinding DiscNumber,
@@ -140,14 +140,14 @@
 
                             <!--  Track name  -->
                             <common:EditableTextCell
-                                FontSize="{StaticResource BodyFontSize}"
+                                FontSize="{DynamicResource BodyTextRegular}"
                                 Grid.Column="4"
                                 Text="{CompiledBinding TrackName}" />
 
                             <!--  Filename: editable for target tracks, read-only for source  -->
                             <common:EditableTextCell
                                 CanEdit="{CompiledBinding !IsFromSource}"
-                                FontSize="{StaticResource BodyFontSize}"
+                                FontSize="{DynamicResource BodyTextRegular}"
                                 Grid.Column="6"
                                 Text="{CompiledBinding FileName}" />
 
