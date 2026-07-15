@@ -18,12 +18,12 @@
                         Margin="0,0,8,0"
                         VerticalAlignment="Center">
                         <TextBlock
-                            FontSize="{DynamicResource LabelFontSize}"
+                            FontSize="{DynamicResource LabelTextRegular}"
                             IsVisible="{TemplateBinding Title,
                                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                             Text="{TemplateBinding Title}" />
                         <TextBlock
-                            FontSize="{DynamicResource DescriptionFontSize}"
+                            FontSize="{DynamicResource DescriptionTextRegular}"
                             Foreground="{DynamicResource TertiaryTextBrush}"
                             IsVisible="{TemplateBinding Description,
                                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -31,11 +31,14 @@
                             Text="{TemplateBinding Description}"
                             TextWrapping="Wrap" />
                     </StackPanel>
+                    <!--  Bottom-aligned so a wrapped, multi-line description keeps the control on the row's
+                          baseline instead of floating it in the vertical middle. On a single-line row the
+                          control is the taller element, so bottom vs centre reads the same.  -->
                     <ContentPresenter
                         Content="{TemplateBinding Content}"
                         ContentTemplate="{TemplateBinding ContentTemplate}"
                         Grid.Column="1"
-                        VerticalAlignment="Center" />
+                        VerticalAlignment="Bottom" />
                 </Grid>
             </ControlTemplate>
         </Setter>

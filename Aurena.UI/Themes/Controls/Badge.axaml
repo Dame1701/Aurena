@@ -17,7 +17,7 @@
                     VerticalAlignment="Center"
                     x:Name="PART_Border">
                     <TextBlock
-                        FontSize="{DynamicResource MicroFontSize}"
+                        FontSize="{DynamicResource MicroTextRegular}"
                         FontWeight="SemiBold"
                         Text="{TemplateBinding Text}"
                         x:Name="PART_Label" />

@@ -12,7 +12,7 @@
         chrome (progress, start/cancel) lives in the scan hub's footer, not here.
     -->
     <Style Selector="common|MediaScanPanel TextBlock.column-header">
-        <Setter Property="FontSize" Value="{DynamicResource MicroFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource MicroTextRegular}" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
     </Style>
@@ -31,7 +31,7 @@
                         Margin="0,0,0,6"
                         Padding="10,6">
                         <TextBlock
-                            FontSize="{DynamicResource CaptionFontSize}"
+                            FontSize="{DynamicResource CaptionTextRegular}"
                             Foreground="{DynamicResource SemiColorDanger}"
                             Text="{TemplateBinding ErrorMessage}"
                             TextWrapping="Wrap"

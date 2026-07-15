@@ -21,7 +21,7 @@
                     <StackPanel Spacing="1">
                         <TextBlock Text="{CompiledBinding Name}" />
                         <TextBlock
-                            FontSize="{StaticResource CaptionFontSize}"
+                            FontSize="{DynamicResource CaptionTextRegular}"
                             Classes="muted"
                             Text="{CompiledBinding RootPath}" />
                     </StackPanel>

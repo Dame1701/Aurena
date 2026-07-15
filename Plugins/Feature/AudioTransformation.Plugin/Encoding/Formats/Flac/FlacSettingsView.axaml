@@ -16,12 +16,12 @@
         <StackPanel Spacing="4">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
-                    FontSize="{StaticResource DescriptionFontSize}"
+                    FontSize="{DynamicResource DescriptionTextRegular}"
                     Grid.Column="0"
                     Text="Compression level"
                     VerticalAlignment="Center" />
                 <TextBlock
-                    FontSize="{StaticResource DescriptionFontSize}"
+                    FontSize="{DynamicResource DescriptionTextRegular}"
                     Foreground="{DynamicResource AurenaInfoForegroundBrush}"
                     Grid.Column="1"
                     Text="{CompiledBinding CompressionLevel}"
@@ -37,11 +37,11 @@
                                         Mode=TwoWay}" />
             <Grid ColumnDefinitions="*,*">
                 <TextBlock
-                    FontSize="{StaticResource MicroFontSize}"
+                    FontSize="{DynamicResource MicroTextRegular}"
                     Grid.Column="0"
                     Text="Faster / larger" />
                 <TextBlock
-                    FontSize="{StaticResource MicroFontSize}"
+                    FontSize="{DynamicResource MicroTextRegular}"
                     Grid.Column="1"
                     HorizontalAlignment="Right"
                     Text="Slower / smaller" />

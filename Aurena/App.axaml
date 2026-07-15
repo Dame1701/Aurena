@@ -15,15 +15,28 @@
             <!--  Typography scale (px). Names map to ROLE, not size — single source of truth for text sizing.
                   Title/Subtitle = detail-view header; Heading = section/dialog/empty-state heading;
                   Body = primary content (the default); Label→Caption→Description = decreasing form text;
-                  Micro = ticks/badges. Deliberate one-offs (Splash, kiosk controls) stay raw.  -->
-            <x:Double x:Key="TitleFontSize">24</x:Double>
-            <x:Double x:Key="SubtitleFontSize">20</x:Double>
-            <x:Double x:Key="HeadingFontSize">16</x:Double>
-            <x:Double x:Key="BodyFontSize">13</x:Double>
-            <x:Double x:Key="LabelFontSize">12</x:Double>
-            <x:Double x:Key="CaptionFontSize">11</x:Double>
-            <x:Double x:Key="DescriptionFontSize">10</x:Double>
-            <x:Double x:Key="MicroFontSize">9</x:Double>
+                  Micro = ticks/badges. Each role is a *TextRegular token; the monospace face has its own
+                  *TextMono tokens (below) so a skin can size the two faces independently. A skin's
+                  `fontSizes` block overrides any of these by key. Deliberate one-offs (Splash, kiosk) stay raw.  -->
+            <x:Double x:Key="TitleTextRegular">24</x:Double>
+            <x:Double x:Key="SubtitleTextRegular">20</x:Double>
+            <x:Double x:Key="HeadingTextRegular">16</x:Double>
+            <x:Double x:Key="BodyTextRegular">13</x:Double>
+            <x:Double x:Key="LabelTextRegular">12</x:Double>
+            <x:Double x:Key="CaptionTextRegular">11</x:Double>
+            <x:Double x:Key="DescriptionTextRegular">10</x:Double>
+            <x:Double x:Key="MicroTextRegular">9</x:Double>
+
+            <!--  Monospace type sizes — the mono face (durations, track numbers, code-ish text) is used at
+                  Body/Label/Caption; separate tokens let a skin size mono independently of the regular face.  -->
+            <x:Double x:Key="BodyTextMono">13</x:Double>
+            <x:Double x:Key="LabelTextMono">12</x:Double>
+            <x:Double x:Key="CaptionTextMono">11</x:Double>
+
+            <!--  Media-grid tile name (album / podcast / module / playlist). A component token, not a pure
+                  role, so a skin can size the grid names on their own via the "tileTitle" role. Default 14
+                  matches the theme's inherited size the tiles used before this was made explicit.  -->
+            <x:Double x:Key="TileTitleTextRegular">14</x:Double>
 
             <!--  Standard height for interactive controls (buttons, toggles, combos) that sit in a row.
                   Small icon-only buttons (tile overlays, transport play/pause) intentionally differ.  -->

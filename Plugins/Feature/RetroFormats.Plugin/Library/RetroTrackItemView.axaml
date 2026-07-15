@@ -29,7 +29,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock
                     FontFamily="{DynamicResource AurenaMonoFont}"
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextMono}"
                     Grid.Column="0"
                     IsVisible="{CompiledBinding IsNotEditMode}"
                     Margin="0,0,10,0"
@@ -42,13 +42,13 @@
                     IsVisible="{CompiledBinding IsEditMode}"
                     Width="24" />
                 <TextBlock
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     Grid.Column="1"
                     IsVisible="{CompiledBinding IsNotEditMode}"
                     Text="{CompiledBinding DisplayName}"
                     VerticalAlignment="Center" />
                 <TextBox
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     Grid.Column="1"
                     IsVisible="{CompiledBinding IsEditMode}"
                     Margin="0,0,2,0"
@@ -80,7 +80,7 @@
                     VerticalAlignment="Stretch" />
                 <TextBlock
                     FontFamily="{DynamicResource AurenaMonoFont}"
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextMono}"
                     Grid.Column="4"
                     Margin="10,0,0,0"
                     Text="{CompiledBinding Track.Duration,

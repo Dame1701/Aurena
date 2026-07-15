@@ -14,7 +14,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel HorizontalAlignment="Center" Spacing="16">
         <TextBlock
-            FontSize="{StaticResource LabelFontSize}"
+            FontSize="{DynamicResource LabelTextRegular}"
             HorizontalAlignment="Center"
             Text="Scan with your phone's camera"
             TextAlignment="Center" />
@@ -33,7 +33,7 @@
         </Border>
 
         <SelectableTextBlock
-            FontSize="{StaticResource CaptionFontSize}"
+            FontSize="{DynamicResource CaptionTextRegular}"
             Foreground="{DynamicResource TertiaryTextBrush}"
             HorizontalAlignment="Center"
             TextAlignment="Center"
@@ -41,7 +41,7 @@
             x:Name="UrlText" />
 
         <TextBlock
-            FontSize="{StaticResource CaptionFontSize}"
+            FontSize="{DynamicResource CaptionTextRegular}"
             Foreground="{DynamicResource TertiaryTextBrush}"
             HorizontalAlignment="Center"
             Text="Remote Web must be enabled and running."

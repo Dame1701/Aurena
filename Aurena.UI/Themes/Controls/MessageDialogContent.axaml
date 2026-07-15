@@ -25,7 +25,7 @@
                         Spacing="16"
                         VerticalAlignment="Center">
                         <TextBlock
-                            FontSize="{DynamicResource LabelFontSize}"
+                            FontSize="{DynamicResource LabelTextRegular}"
                             Foreground="{DynamicResource SecondaryTextBrush}"
                             LineHeight="18"
                             Text="{TemplateBinding Message}"

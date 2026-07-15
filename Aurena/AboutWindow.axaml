@@ -24,14 +24,14 @@
             HorizontalAlignment="Center"
             Text="Aurena" />
         <TextBlock
-            FontSize="{StaticResource BodyFontSize}"
+            FontSize="{DynamicResource BodyTextRegular}"
             Foreground="{DynamicResource SecondaryTextBrush}"
             Grid.Row="1"
             HorizontalAlignment="Center"
             Margin="0,-2,0,0"
             Text="{CompiledBinding Tagline}" />
         <TextBlock
-            FontSize="{StaticResource CaptionFontSize}"
+            FontSize="{DynamicResource CaptionTextRegular}"
             Foreground="{DynamicResource TertiaryTextBrush}"
             Grid.Row="2"
             HorizontalAlignment="Center"
@@ -44,11 +44,11 @@
             Margin="0,18,0,0"
             Spacing="2">
             <TextBlock
-                FontSize="{StaticResource LabelFontSize}"
+                FontSize="{DynamicResource LabelTextRegular}"
                 HorizontalAlignment="Center"
                 Text="{CompiledBinding Author}" />
             <TextBlock
-                FontSize="{StaticResource DescriptionFontSize}"
+                FontSize="{DynamicResource DescriptionTextRegular}"
                 Foreground="{DynamicResource TertiaryTextBrush}"
                 HorizontalAlignment="Center"
                 Text="{CompiledBinding Copyright}" />
@@ -64,7 +64,7 @@
             <DockPanel Margin="14,12">
                 <TextBlock
                     DockPanel.Dock="Top"
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource SecondaryTextBrush}"
                     Margin="0,0,0,8"
                     Text="Credits &amp; licences" />
@@ -78,14 +78,14 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <!--  The project name is itself the link to nostalgicplayer.dk, in the accent colour.  -->
                         <common:LinkButton
-                            FontSize="{StaticResource DescriptionFontSize}"
+                            FontSize="{DynamicResource DescriptionTextRegular}"
                             FontWeight="SemiBold"
                             Grid.Column="0"
                             NavigateUri="https://nostalgicplayer.dk/"
                             ToolTip.Tip="https://nostalgicplayer.dk/"
                             Content="NostalgicPlayer" />
                         <TextBlock
-                            FontSize="{StaticResource DescriptionFontSize}"
+                            FontSize="{DynamicResource DescriptionTextRegular}"
                             Foreground="{DynamicResource TertiaryTextBrush}"
                             Grid.Column="1"
                             Margin="12,0,0,0"
@@ -93,7 +93,7 @@
                             VerticalAlignment="Center" />
                     </Grid>
                     <TextBlock
-                        FontSize="{StaticResource DescriptionFontSize}"
+                        FontSize="{DynamicResource DescriptionTextRegular}"
                         Foreground="{DynamicResource TertiaryTextBrush}"
                         Text="by Thomas Neumann" />
                 </StackPanel>
@@ -105,12 +105,12 @@
                                 <Grid ColumnDefinitions="*,Auto" Margin="0,2">
                                     <common:LinkButton
                                         Content="{CompiledBinding Component}"
-                                        FontSize="{StaticResource DescriptionFontSize}"
+                                        FontSize="{DynamicResource DescriptionTextRegular}"
                                         Grid.Column="0"
                                         NavigateUri="{CompiledBinding Url}"
                                         ToolTip.Tip="{CompiledBinding Url}" />
                                     <TextBlock
-                                        FontSize="{StaticResource DescriptionFontSize}"
+                                        FontSize="{DynamicResource DescriptionTextRegular}"
                                         Foreground="{DynamicResource TertiaryTextBrush}"
                                         Grid.Column="1"
                                         Margin="12,0,0,0"

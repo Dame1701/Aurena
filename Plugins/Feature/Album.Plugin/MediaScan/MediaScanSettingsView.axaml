@@ -34,7 +34,7 @@
                         VerticalAlignment="Center"
                         Width="140" />
                     <TextBlock
-                        FontSize="{StaticResource LabelFontSize}"
+                        FontSize="{DynamicResource LabelTextRegular}"
                         Text="{CompiledBinding MinimumConfidence,
                                                StringFormat={}{0:P0}}"
                         VerticalAlignment="Center"
@@ -45,7 +45,7 @@
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="Changes take effect immediately and persist across restarts"

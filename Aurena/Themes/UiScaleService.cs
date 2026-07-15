@@ -23,8 +23,10 @@ internal static class UiScaleService
     // resources — they ride on these, so scaling the two keeps a row's text and its height in proportion.
     private static readonly string[] ScaledKeys =
     [
-        "TitleFontSize", "SubtitleFontSize", "HeadingFontSize", "BodyFontSize",
-        "LabelFontSize", "CaptionFontSize", "DescriptionFontSize", "MicroFontSize",
+        "TitleTextRegular", "SubtitleTextRegular", "HeadingTextRegular", "BodyTextRegular",
+        "LabelTextRegular", "CaptionTextRegular", "DescriptionTextRegular", "MicroTextRegular",
+        "BodyTextMono", "LabelTextMono", "CaptionTextMono",
+        "TileTitleTextRegular",
         "StandardControlHeight",
         "IconSizeExtraSmall", "IconSizeSmall", "IconSizeMedium",
         "IconSizeLarge", "IconSizeExtraLarge", "IconSizeHuge"

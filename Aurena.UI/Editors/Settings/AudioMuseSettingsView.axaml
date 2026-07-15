@@ -71,7 +71,7 @@
             <!--  Save (also verifies the connection)  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="Saving verifies the connection"
@@ -111,14 +111,14 @@
                                 Kind="{icons:Phosphor XCircle}"
                                 Size="Small" />
                             <TextBlock
-                                FontSize="{StaticResource CaptionFontSize}"
+                                FontSize="{DynamicResource CaptionTextRegular}"
                                 FontWeight="SemiBold"
                                 Grid.Column="1"
                                 Margin="6,0,8,0"
                                 Text="{CompiledBinding Label}"
                                 VerticalAlignment="Center" />
                             <TextBlock
-                                FontSize="{StaticResource CaptionFontSize}"
+                                FontSize="{DynamicResource CaptionTextRegular}"
                                 Foreground="{DynamicResource SemiColorSecondary}"
                                 Grid.Column="2"
                                 Text="{CompiledBinding Detail}"

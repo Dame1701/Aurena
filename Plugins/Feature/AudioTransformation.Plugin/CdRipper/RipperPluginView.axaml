@@ -22,7 +22,7 @@
             IsVisible="{CompiledBinding IsNoDisc}">
             <StackPanel HorizontalAlignment="Center" Spacing="12">
                 <TextBlock
-                    FontSize="{StaticResource LabelFontSize}"
+                    FontSize="{DynamicResource LabelTextRegular}"
                     Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                     HorizontalAlignment="Center"
                     IsVisible="{CompiledBinding StatusMessage,
@@ -56,7 +56,7 @@
                 IsIndeterminate="True"
                 Width="200" />
             <TextBlock
-                FontSize="{StaticResource HeadingFontSize}"
+                FontSize="{DynamicResource HeadingTextRegular}"
                 HorizontalAlignment="Center"
                 Text="Reading disc…" />
         </StackPanel>

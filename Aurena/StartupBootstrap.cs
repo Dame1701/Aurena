@@ -83,6 +83,43 @@ internal static class StartupBootstrap
         }
     }
 
+    // Force-restores the built-in skins to their shipped state: deletes each bundled skin's installed copy and
+    // re-copies it from the app bundle, repairing any edits or breakage. User-authored skins in the folder are
+    // left untouched (only the folders that ship in the bundle are replaced). Returns the restored skin names;
+    // best-effort per skin, so a single failure doesn't abort the rest.
+    public static IReadOnlyList<string> ResetBundledSkins()
+    {
+        var source = Path.Combine(AppContext.BaseDirectory, "Skins", "Bundled");
+        if (!Directory.Exists(source))
+        {
+            return [];
+        }
+
+        Directory.CreateDirectory(AurenaPaths.SkinsDirectory);
+        var restored = new List<string>();
+        foreach (var skinFolder in Directory.EnumerateDirectories(source))
+        {
+            var name = Path.GetFileName(skinFolder);
+            var destination = Path.Combine(AurenaPaths.SkinsDirectory, name);
+            try
+            {
+                if (Directory.Exists(destination))
+                {
+                    Directory.Delete(destination, recursive: true);
+                }
+
+                CopyDirectory(skinFolder, destination);
+                restored.Add(name);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Could not reset bundled skin '{Skin}'", name);
+            }
+        }
+
+        return restored;
+    }
+
     private static void CopyDirectory(string source, string destination)
     {
         Directory.CreateDirectory(destination);

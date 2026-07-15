@@ -18,8 +18,8 @@
     }
   },
   "fonts": {
-    "default": "Chakra Petch",
-    "mono": "Share Tech Mono"
+    "default": { "face": "Chakra Petch" },
+    "mono": { "face": "Share Tech Mono" }
   },
   "surfaces": {
     "editor": {

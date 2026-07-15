@@ -22,7 +22,7 @@
                     Text="{CompiledBinding TrackName}"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Classes="muted"
                     Text="{CompiledBinding AlbumName}"
                     TextTrimming="CharacterEllipsis" />
@@ -36,7 +36,7 @@
                 VerticalAlignment="Center" />
             <TextBlock
                 FontFamily="{DynamicResource AurenaMonoFont}"
-                FontSize="{StaticResource LabelFontSize}"
+                FontSize="{DynamicResource LabelTextMono}"
                 Grid.Column="2"
                 Classes="muted"
                 Text="{CompiledBinding DurationFormatted}"

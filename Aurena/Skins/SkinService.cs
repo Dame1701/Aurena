@@ -8,11 +8,14 @@ using Aurena.Core.Skins;
 using Aurena.Themes;
 using Aurena.UI.Editors;
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Fonts;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging;
 using Timer = System.Threading.Timer;
 
@@ -81,6 +84,8 @@ internal sealed class SkinService : ISkinService, IDisposable
     // later accent change can re-layer the colour overrides (ReapplyOverlay) without re-parsing the file.
     private SkinDefinition? _activeDefinition;
     private HashSet<string> _activeFontKeys = new(StringComparer.Ordinal);
+    private HashSet<string> _activeFontSizeKeys = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, double> _fontSizeDefaults = new(StringComparer.Ordinal);
     private HashSet<string> _activeImageKeys = new(StringComparer.Ordinal);
     private string? _activeSkinFolder;
 
@@ -163,6 +168,21 @@ internal sealed class SkinService : ISkinService, IDisposable
         }
 
         _available = names;
+    }
+
+    public int ResetBundledSkins()
+    {
+        var restored = StartupBootstrap.ResetBundledSkins();
+        RefreshAvailableSkins();
+
+        // If the active skin is one of the restored built-ins, its files just reverted on disk, so reload it to
+        // drop any live edits. A Default or user-authored skin is untouched, so leave it applied as-is.
+        if (ActiveSkinName is { } active && restored.Contains(active))
+        {
+            Apply(active);
+        }
+
+        return restored.Count;
     }
 
     public void Apply(string? skinName)
@@ -304,6 +324,30 @@ internal sealed class SkinService : ISkinService, IDisposable
         {
             Apply(name);
         }
+
+        ForceFullRelayout();
+    }
+
+    // A DynamicResource font-size edit re-measures each TextBlock, but the virtualized media grids
+    // (ItemsRepeater + UniformGridLayout) keep their realized items' cached slot size until re-realized, so a
+    // grown caption clips until you switch tabs. Live reload is an authoring aid, so after an edit just force a
+    // full measure/arrange pass over every open window and let the edit reflow immediately. Heavy, but it only
+    // runs while live reload is on.
+    private static void ForceFullRelayout()
+    {
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            return;
+        }
+
+        foreach (var window in desktop.Windows)
+        {
+            foreach (var layoutable in window.GetVisualDescendants().OfType<Layoutable>())
+            {
+                layoutable.InvalidateMeasure();
+                layoutable.InvalidateArrange();
+            }
+        }
     }
 
     private void ApplyDefinition(Application app, SkinDefinition? definition, string skinName, string? skinFolder)
@@ -324,10 +368,10 @@ internal sealed class SkinService : ISkinService, IDisposable
             // AurenaDefaultFont/AurenaMonoFont are our own keys; DefaultFontFamily/CodeFontFamily are the
             // ones Semi's control templates actually bind, so overriding those is what reskins the bulk of
             // the UI text (our TopLevel inheritance alone is shadowed by Semi's per-control font binding).
-            ApplyFont(app, "AurenaDefaultFont", fonts.Default, newFontKeys);
-            ApplyFont(app, "DefaultFontFamily", fonts.Default, newFontKeys);
-            ApplyFont(app, "AurenaMonoFont", fonts.Mono, newFontKeys);
-            ApplyFont(app, "CodeFontFamily", fonts.Mono, newFontKeys);
+            ApplyFont(app, "AurenaDefaultFont", fonts.Default?.Face, newFontKeys);
+            ApplyFont(app, "DefaultFontFamily", fonts.Default?.Face, newFontKeys);
+            ApplyFont(app, "AurenaMonoFont", fonts.Mono?.Face, newFontKeys);
+            ApplyFont(app, "CodeFontFamily", fonts.Mono?.Face, newFontKeys);
         }
 
         RestoreUntouched(_activeFontKeys, newFontKeys, key =>
@@ -342,6 +386,7 @@ internal sealed class SkinService : ISkinService, IDisposable
         ApplySurfaceImages(app, definition, skinFolder);
         ApplyBorder(app, definition);
         ApplyGridArtwork(app, definition);
+        ApplyFontSizes(app, definition);
 
         TransportAtTop = string.Equals(definition?.Layout?.TransportPosition, "top", StringComparison.OrdinalIgnoreCase);
         EditorOnRight = string.Equals(definition?.Layout?.EditorSide, "right", StringComparison.OrdinalIgnoreCase);
@@ -834,6 +879,62 @@ internal sealed class SkinService : ISkinService, IDisposable
     private static void ApplyGridArtwork(Application app, SkinDefinition? definition)
     {
         app.Resources[GridArtworkOpacityKey] = Math.Clamp(definition?.GridArtworkOpacity ?? 1.0, 0.0, 1.0);
+    }
+
+    // A skin's fonts.sizes block overrides the typography tokens — the size analogue of the colours block,
+    // grouped by face: sizes.default role sizes drive the <Role>TextRegular tokens, sizes.mono the
+    // <Role>TextMono tokens (so a role like "body" needs no family suffix in the skin). Each token is an
+    // app-root x:Double consumed via DynamicResource, so setting it reflows live; an unknown role is warned and
+    // skipped. The pristine default is captured once and re-set on a switch to a skin that leaves it alone.
+    private void ApplyFontSizes(Application app, SkinDefinition? definition)
+    {
+        var newKeys = new HashSet<string>(StringComparer.Ordinal);
+        if (definition?.Fonts is { } fonts)
+        {
+            ApplyFaceSizes(app, fonts.Default?.Sizes, "TextRegular", newKeys);
+            ApplyFaceSizes(app, fonts.Mono?.Sizes, "TextMono", newKeys);
+        }
+
+        RestoreUntouched(_activeFontSizeKeys, newKeys, key =>
+        {
+            if (_fontSizeDefaults.TryGetValue(key, out var original))
+            {
+                app.Resources[key] = original;
+            }
+        });
+        _activeFontSizeKeys = newKeys;
+    }
+
+    // Maps each "role → px" entry of one face onto its <Role><faceSuffix> app token (e.g. body → BodyTextMono).
+    private void ApplyFaceSizes(Application app, Dictionary<string, double>? roles, string faceSuffix, HashSet<string> tracked)
+    {
+        if (roles is null)
+        {
+            return;
+        }
+
+        foreach (var (role, value) in roles)
+        {
+            if (string.IsNullOrWhiteSpace(role))
+            {
+                continue;
+            }
+
+            var key = $"{char.ToUpperInvariant(role[0])}{role[1..]}{faceSuffix}";
+            if (!app.TryGetResource(key, null, out var existing) || existing is not double current)
+            {
+                _logger.LogWarning("Skin font size role '{Role}' ({Key}) is not a known typography token; skipped", role, key);
+                continue;
+            }
+
+            if (!_fontSizeDefaults.ContainsKey(key))
+            {
+                _fontSizeDefaults[key] = current;
+            }
+
+            app.Resources[key] = value;
+            tracked.Add(key);
+        }
     }
 
     private void SetGeometryResource(Application app, string key, string? pathData, HashSet<string> tracked)

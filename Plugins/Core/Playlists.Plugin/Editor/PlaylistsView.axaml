@@ -32,13 +32,13 @@
                                 Margin="10,0,0,0"
                                 VerticalAlignment="Center">
                                 <TextBlock
-                                    FontSize="{StaticResource BodyFontSize}"
+                                    FontSize="{DynamicResource BodyTextRegular}"
                                     HorizontalAlignment="Left"
                                     IsVisible="{CompiledBinding !IsRenaming}"
                                     Text="{CompiledBinding Name}"
                                     VerticalAlignment="Center" />
                                 <TextBox
-                                    FontSize="{StaticResource BodyFontSize}"
+                                    FontSize="{DynamicResource BodyTextRegular}"
                                     IsVisible="{CompiledBinding IsRenaming}"
                                     KeyDown="PlaylistRenameTextBox_KeyDown"
                                     LostFocus="PlaylistRenameTextBox_LostFocus"
@@ -244,7 +244,7 @@
 
                         <!--  Error  -->
                         <TextBlock
-                            FontSize="{StaticResource LabelFontSize}"
+                            FontSize="{DynamicResource LabelTextRegular}"
                             Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                             IsVisible="{CompiledBinding AiError,
                                                         Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

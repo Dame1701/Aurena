@@ -14,13 +14,13 @@
             x:Name="ProgressBar" />
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock
-                FontSize="{StaticResource LabelFontSize}"
+                FontSize="{DynamicResource LabelTextRegular}"
                 Grid.Column="0"
                 Classes="muted"
                 TextTrimming="CharacterEllipsis"
                 x:Name="CurrentTrackText" />
             <TextBlock
-                FontSize="{StaticResource LabelFontSize}"
+                FontSize="{DynamicResource LabelTextRegular}"
                 Grid.Column="1"
                 Margin="12,0,0,0"
                 Classes="muted"

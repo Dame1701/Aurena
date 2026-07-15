@@ -22,7 +22,7 @@
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <TextBlock
                         FontFamily="{DynamicResource AurenaMonoFont}"
-                        FontSize="{StaticResource BodyFontSize}"
+                        FontSize="{DynamicResource BodyTextMono}"
                         FontWeight="Bold"
                         Grid.Column="0"
                         Margin="0,0,12,0"
@@ -31,14 +31,14 @@
                         VerticalAlignment="Center"
                         Width="28" />
                     <TextBlock
-                        FontSize="{StaticResource BodyFontSize}"
+                        FontSize="{DynamicResource BodyTextRegular}"
                         FontWeight="SemiBold"
                         Grid.Column="1"
                         Text="{CompiledBinding TrackDisplayName}"
                         VerticalAlignment="Center" />
                     <TextBlock
                         FontFamily="{DynamicResource AurenaMonoFont}"
-                        FontSize="{StaticResource BodyFontSize}"
+                        FontSize="{DynamicResource BodyTextMono}"
                         Grid.Column="2"
                         Classes="muted"
                         Text="{CompiledBinding TrackDisplayDuration}"
@@ -47,14 +47,14 @@
             </Border>
             <Grid ColumnDefinitions="160,*,37,*" Margin="0,0,12,0">
                 <TextBlock
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     FontWeight="SemiBold"
                     Grid.Column="1"
                     Margin="10,0,0,0"
                     Classes="muted"
                     Text="Current" />
                 <TextBlock
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     FontWeight="SemiBold"
                     Grid.Column="3"
                     Margin="5,0,0,0"

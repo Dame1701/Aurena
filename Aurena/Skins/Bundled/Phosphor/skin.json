@@ -31,8 +31,8 @@
     }
   },
   "fonts": {
-    "default": "Share Tech",
-    "mono": "VT323"
+    "default": { "face": "Share Tech" },
+    "mono": { "face": "VT323" }
   },
   "surfaces": {
     "editor": {

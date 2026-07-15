@@ -57,7 +57,7 @@
                     Width="56" />
                 <TextBlock
                     Classes="subtle"
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     HorizontalAlignment="Center"
                     Text="Loading albums…" />
             </StackPanel>

@@ -158,14 +158,30 @@ public sealed class SkinColours
 
 public sealed class SkinFonts
 {
-    /// <summary>Bundled family for the app UI face (e.g. "Inter").</summary>
-    public string? Default { get; set; }
+    /// <summary>The app UI face — its bundled family and optional per-role size overrides.</summary>
+    public SkinFace? Default { get; set; }
 
-    /// <summary>Bundled family for the monospace face.</summary>
-    public string? Mono { get; set; }
+    /// <summary>The monospace face — its bundled family and optional per-role size overrides.</summary>
+    public SkinFace? Mono { get; set; }
 
     /// <summary>Accessibility-zoom multiplier over the type + height scale. Parsed now; applied in a later phase.</summary>
     public double UiScale { get; set; } = 1.0;
+}
+
+/// <summary>
+///     One font face in a skin: the bundled family <see cref="Face" /> plus optional per-role size overrides
+///     (px), keyed by the bare role name (no family suffix). The regular face takes <c>title, subtitle,
+///     heading, body, label, caption, description, micro</c>; the mono face takes <c>body, label, caption</c>.
+///     A role maps to the <c>&lt;Role&gt;TextRegular</c> / <c>&lt;Role&gt;TextMono</c> app token; an unknown
+///     role is ignored. Any role left out keeps its App.axaml default.
+/// </summary>
+public sealed class SkinFace
+{
+    /// <summary>Bundled family name for this face (e.g. "Inter").</summary>
+    public string? Face { get; set; }
+
+    /// <summary>Optional role → px size overrides for this face.</summary>
+    public Dictionary<string, double>? Sizes { get; set; }
 }
 
 public sealed class SkinLayout

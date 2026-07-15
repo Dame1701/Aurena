@@ -55,7 +55,7 @@
                                 <TextBlock
                                     Classes="subtle"
                                     FontFamily="{DynamicResource AurenaMonoFont}"
-                                    FontSize="{StaticResource CaptionFontSize}"
+                                    FontSize="{DynamicResource CaptionTextMono}"
                                     Text="{CompiledBinding FoundCount}" />
                             </Border>
                         </StackPanel>
@@ -76,14 +76,14 @@
                                         Spacing="4"
                                         VerticalAlignment="Center">
                                         <TextBlock
-                                            FontSize="{StaticResource CaptionFontSize}"
+                                            FontSize="{DynamicResource CaptionTextRegular}"
                                             Foreground="{DynamicResource SemiColorPrimary}"
                                             Text="{CompiledBinding Label,
                                                                    StringFormat={}{0}:}"
                                             VerticalAlignment="Center" />
                                         <TextBlock
                                             FontFamily="{DynamicResource AurenaMonoFont}"
-                                            FontSize="{StaticResource CaptionFontSize}"
+                                            FontSize="{DynamicResource CaptionTextMono}"
                                             Text="{CompiledBinding Count}"
                                             VerticalAlignment="Center" />
                                     </StackPanel>
@@ -129,27 +129,27 @@
                                                 Status="{CompiledBinding Status}" />
                                             <TextBlock
                                                 Classes="subtle"
-                                                FontSize="{StaticResource CaptionFontSize}"
+                                                FontSize="{DynamicResource CaptionTextRegular}"
                                                 Grid.Column="1"
                                                 Margin="0,0,8,0"
                                                 Text="{CompiledBinding Source}"
                                                 TextTrimming="CharacterEllipsis" />
                                             <TextBlock
-                                                FontSize="{StaticResource CaptionFontSize}"
+                                                FontSize="{DynamicResource CaptionTextRegular}"
                                                 Foreground="{DynamicResource SemiColorPrimary}"
                                                 Grid.Column="2"
                                                 Margin="0,0,8,0"
                                                 Text="{CompiledBinding Name}"
                                                 TextTrimming="CharacterEllipsis" />
                                             <TextBlock
-                                                FontSize="{StaticResource CaptionFontSize}"
+                                                FontSize="{DynamicResource CaptionTextRegular}"
                                                 Foreground="{DynamicResource SemiColorPrimary}"
                                                 Grid.Column="3"
                                                 Margin="0,0,8,0"
                                                 Text="{CompiledBinding Subtitle}"
                                                 TextTrimming="CharacterEllipsis" />
                                             <TextBlock
-                                                FontSize="{StaticResource CaptionFontSize}"
+                                                FontSize="{DynamicResource CaptionTextRegular}"
                                                 Foreground="{DynamicResource SemiColorPrimary}"
                                                 Grid.Column="4"
                                                 Text="{CompiledBinding RelativePath}"
@@ -191,19 +191,19 @@
                             Spacing="4">
                             <TextBlock
                                 Classes="subtle"
-                                FontSize="{StaticResource CaptionFontSize}"
+                                FontSize="{DynamicResource CaptionTextRegular}"
                                 Text="Scanned:" />
                             <TextBlock
                                 FontFamily="{DynamicResource AurenaMonoFont}"
-                                FontSize="{StaticResource CaptionFontSize}"
+                                FontSize="{DynamicResource CaptionTextMono}"
                                 Text="{CompiledBinding Processed}" />
                             <TextBlock
                                 FontFamily="{DynamicResource AurenaMonoFont}"
-                                FontSize="{StaticResource CaptionFontSize}"
+                                FontSize="{DynamicResource CaptionTextMono}"
                                 Text="/" />
                             <TextBlock
                                 FontFamily="{DynamicResource AurenaMonoFont}"
-                                FontSize="{StaticResource CaptionFontSize}"
+                                FontSize="{DynamicResource CaptionTextMono}"
                                 Text="{CompiledBinding Total}" />
                         </StackPanel>
                         <ProgressBar
@@ -227,15 +227,15 @@
                                 Orientation="Horizontal">
                                 <TextBlock
                                     FontFamily="{DynamicResource AurenaMonoFont}"
-                                    FontSize="{StaticResource CaptionFontSize}"
+                                    FontSize="{DynamicResource CaptionTextMono}"
                                     Text="{CompiledBinding FinaliseCurrent}" />
                                 <TextBlock
                                     FontFamily="{DynamicResource AurenaMonoFont}"
-                                    FontSize="{StaticResource CaptionFontSize}"
+                                    FontSize="{DynamicResource CaptionTextMono}"
                                     Text="/" />
                                 <TextBlock
                                     FontFamily="{DynamicResource AurenaMonoFont}"
-                                    FontSize="{StaticResource CaptionFontSize}"
+                                    FontSize="{DynamicResource CaptionTextMono}"
                                     Text="{CompiledBinding FinaliseTotal}" />
                             </StackPanel>
                         </Grid>

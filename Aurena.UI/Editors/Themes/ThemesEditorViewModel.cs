@@ -271,6 +271,17 @@ public class ThemesEditorViewModel : EditorViewModel
         }
     }
 
+    /// <summary>
+    ///     Restores the built-in skins to their shipped state (user-authored skins are kept) and returns how
+    ///     many were restored. The view shows a standard dialog with the outcome + a restart prompt.
+    /// </summary>
+    public int ResetBundledSkins()
+    {
+        var restored = _skinService.ResetBundledSkins();
+        this.RaisePropertyChanged(nameof(AvailableSkins));
+        return restored;
+    }
+
     // ── UI scale ─────────────────────────────────────────────────────────
 
     public IReadOnlyList<string> UiScaleOptions { get; } = UiScaleChoices.Select(c => c.Label).ToList();

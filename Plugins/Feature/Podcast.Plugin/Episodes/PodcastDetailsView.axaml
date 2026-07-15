@@ -79,7 +79,7 @@
                                     TextTrimming="CharacterEllipsis" />
                                 <Grid ColumnDefinitions="Auto,*">
                                     <TextBlock
-                                        FontSize="{StaticResource LabelFontSize}"
+                                        FontSize="{DynamicResource LabelTextRegular}"
                                         Grid.Column="0"
                                         Classes="muted"
                                         Text="{CompiledBinding PublishedText}" />
@@ -95,7 +95,7 @@
                             </StackPanel>
                             <TextBlock
                                 FontFamily="{DynamicResource AurenaMonoFont}"
-                                FontSize="{StaticResource BodyFontSize}"
+                                FontSize="{DynamicResource BodyTextMono}"
                                 Grid.Column="1"
                                 Classes="muted"
                                 Text="{CompiledBinding DurationText}"

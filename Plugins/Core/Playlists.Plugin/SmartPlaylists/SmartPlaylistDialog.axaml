@@ -54,7 +54,7 @@
 
         <!--  Playlist name  -->
         <TextBox
-            FontSize="{StaticResource BodyFontSize}"
+            FontSize="{DynamicResource BodyTextRegular}"
             Grid.Row="0"
             Height="38"
             Margin="0,0,0,16"

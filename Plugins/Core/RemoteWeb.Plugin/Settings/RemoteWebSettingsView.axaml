@@ -20,7 +20,7 @@
             <!--  Port  -->
             <Grid ColumnDefinitions="*,120">
                 <TextBlock
-                    FontSize="{StaticResource LabelFontSize}"
+                    FontSize="{DynamicResource LabelTextRegular}"
                     Grid.Column="0"
                     Text="Port"
                     VerticalAlignment="Center" />
@@ -44,13 +44,13 @@
             <!--  Certificate path  -->
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" IsVisible="{CompiledBinding RemoteWebHttpsEnabled}">
                 <TextBlock
-                    FontSize="{StaticResource LabelFontSize}"
+                    FontSize="{DynamicResource LabelTextRegular}"
                     Grid.Column="0"
                     Margin="0,0,10,0"
                     Text="Certificate (.pfx)"
                     VerticalAlignment="Center" />
                 <TextBox
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Grid.Column="1"
                     IsReadOnly="True"
                     PlaceholderText="No certificate selected"
@@ -86,13 +86,13 @@
             <!--  Certificate password  -->
             <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{CompiledBinding RemoteWebHttpsEnabled}">
                 <TextBlock
-                    FontSize="{StaticResource LabelFontSize}"
+                    FontSize="{DynamicResource LabelTextRegular}"
                     Grid.Column="0"
                     Margin="0,0,10,0"
                     Text="Certificate password"
                     VerticalAlignment="Center" />
                 <TextBox
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Grid.Column="1"
                     PasswordChar="{CompiledBinding CertificatePasswordChar}"
                     PlaceholderText="Leave blank if none"
@@ -114,13 +114,13 @@
             <!--  Email CA certificate  -->
             <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{CompiledBinding HasRemoteWebCaCertificate}">
                 <TextBlock
-                    FontSize="{StaticResource LabelFontSize}"
+                    FontSize="{DynamicResource LabelTextRegular}"
                     Grid.Column="0"
                     Margin="0,0,10,0"
                     Text="Email CA certificate"
                     VerticalAlignment="Center" />
                 <TextBox
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Grid.Column="1"
                     PlaceholderText="Recipient email address"
                     Text="{CompiledBinding RemoteWebCaEmailRecipient,
@@ -143,7 +143,7 @@
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     Classes.error="{CompiledBinding RemoteWebStatusIsError}"
-                    FontSize="{StaticResource CaptionFontSize}"
+                    FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding RemoteWebStatus}"

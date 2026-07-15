@@ -17,7 +17,7 @@
             <!--  Collections section  -->
             <StackPanel IsVisible="{CompiledBinding HasCollectionResults}" Spacing="8">
                 <TextBlock
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource SemiColorPrimary}"
                     Text="Collections" />
@@ -47,14 +47,14 @@
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
                                             Classes="muted"
-                                            FontSize="{StaticResource CaptionFontSize}"
+                                            FontSize="{DynamicResource CaptionTextRegular}"
                                             IsVisible="{CompiledBinding HasRelativePath}"
                                             Text="{CompiledBinding RelativePath}"
                                             TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <TextBlock
                                         Classes="subtle"
-                                        FontSize="{StaticResource CaptionFontSize}"
+                                        FontSize="{DynamicResource CaptionTextRegular}"
                                         Grid.Column="2"
                                         Text="{CompiledBinding TrackCountLabel}"
                                         VerticalAlignment="Center" />
@@ -68,7 +68,7 @@
             <!--  Subsongs section  -->
             <StackPanel IsVisible="{CompiledBinding HasTrackResults}" Spacing="8">
                 <TextBlock
-                    FontSize="{StaticResource BodyFontSize}"
+                    FontSize="{DynamicResource BodyTextRegular}"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource SemiColorPrimary}"
                     Text="Subsongs" />
@@ -87,14 +87,14 @@
                                             Text="{CompiledBinding TrackName}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
-                                            FontSize="{StaticResource CaptionFontSize}"
+                                            FontSize="{DynamicResource CaptionTextRegular}"
                                             Classes="muted"
                                             Text="{CompiledBinding CollectionName}"
                                             TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <TextBlock
                                         FontFamily="{DynamicResource AurenaMonoFont}"
-                                        FontSize="{StaticResource LabelFontSize}"
+                                        FontSize="{DynamicResource LabelTextMono}"
                                         Grid.Column="2"
                                         Classes="muted"
                                         Text="{CompiledBinding DurationFormatted}"
