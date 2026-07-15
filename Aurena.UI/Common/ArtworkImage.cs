@@ -14,8 +14,8 @@ namespace Aurena.UI.Common;
 
 public class ArtworkImage : Control, IDisposable
 {
-    public static readonly StyledProperty<AlbumIdAndService> AlbumIdAndServiceProperty =
-        AvaloniaProperty.Register<ArtworkImage, AlbumIdAndService>(nameof(AlbumIdAndService));
+    public static readonly StyledProperty<AlbumIdAndService?> AlbumIdAndServiceProperty =
+        AvaloniaProperty.Register<ArtworkImage, AlbumIdAndService?>(nameof(AlbumIdAndService));
 
     public static readonly StyledProperty<IImage?> SourceProperty =
         AvaloniaProperty.Register<ArtworkImage, IImage?>(nameof(Source));
@@ -56,7 +56,7 @@ public class ArtworkImage : Control, IDisposable
         Opacity = 0;
     }
 
-    public AlbumIdAndService AlbumIdAndService
+    public AlbumIdAndService? AlbumIdAndService
     {
         get => GetValue(AlbumIdAndServiceProperty);
         set => SetValue(AlbumIdAndServiceProperty, value);

@@ -58,7 +58,7 @@
             RowDefinitions="Auto, *, Auto, Auto">
             <common:CollectionHeader Grid.Row="0">
                 <common:CollectionHeader.Artwork>
-                    <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel.AlbumIdAndService}"
+                    <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel?.AlbumIdAndService}"
                                          Stretch="UniformToFill" />
                 </common:CollectionHeader.Artwork>
                 <common:CollectionHeader.Overlay>
