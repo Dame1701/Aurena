@@ -9,11 +9,11 @@ using Avalonia.Data;
 namespace Aurena.UI.Common;
 
 /// <summary>
-///     A <see cref="SectionPanel" /> fronted by an enable checkbox: the section's controls (its
+///     A <see cref="SectionPanel" /> fronted by an enable switch: the section's controls (its
 ///     <see cref="ContentControl.Content" />) are disabled — but still show their saved values — while
 ///     <see cref="IsFeatureEnabled" /> is <c>false</c>. Centralises the "master switch greys out the
-///     section" pattern used by AudioMuse, Remote Web and the Assistant so every toggleable settings
-///     section looks and behaves identically.
+///     section" pattern used by AudioMuse, Remote Web, Subsonic and the Assistant so every toggleable
+///     settings section looks and behaves identically.
 /// </summary>
 /// <remarks>
 ///     Pair with <see cref="ViewModelBase.OnFeatureToggled" /> in the bound view-model so flipping the
@@ -25,17 +25,13 @@ public class ToggleableSection : ContentControl
     public static readonly StyledProperty<string> TitleProperty =
         AvaloniaProperty.Register<ToggleableSection, string>(nameof(Title), string.Empty);
 
-    /// <summary>Title of the enable row's checkbox, e.g. "Enable Remote Web".</summary>
-    public static readonly StyledProperty<string> ToggleTitleProperty =
-        AvaloniaProperty.Register<ToggleableSection, string>(nameof(ToggleTitle), string.Empty);
-
-    /// <summary>Grey helper text under the enable row explaining what the feature does.</summary>
+    /// <summary>Grey helper text on the enable row explaining what the feature does.</summary>
     public static readonly StyledProperty<string> ToggleDescriptionProperty =
         AvaloniaProperty.Register<ToggleableSection, string>(nameof(ToggleDescription), string.Empty);
 
     /// <summary>
     ///     The master switch. Two-way by default so a bare <c>IsFeatureEnabled="{Binding Enabled}"</c>
-    ///     round-trips the checkbox back to the view-model.
+    ///     round-trips the switch back to the view-model.
     /// </summary>
     public static readonly StyledProperty<bool> IsFeatureEnabledProperty =
         AvaloniaProperty.Register<ToggleableSection, bool>(
@@ -45,12 +41,6 @@ public class ToggleableSection : ContentControl
     {
         get => GetValue(TitleProperty);
         set => SetValue(TitleProperty, value);
-    }
-
-    public string ToggleTitle
-    {
-        get => GetValue(ToggleTitleProperty);
-        set => SetValue(ToggleTitleProperty, value);
     }
 
     public string ToggleDescription

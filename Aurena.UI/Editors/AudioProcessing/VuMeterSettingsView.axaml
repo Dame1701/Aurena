@@ -12,7 +12,7 @@
     <common:SectionPanel IsExpandable="False" Title="VU Meter">
         <common:SettingRow Description="Compensate for pink noise's bass-heavy slope (+3 dB/octave)"
                            Title="Pink noise correction">
-            <CheckBox IsChecked="{CompiledBinding PinkNoiseCorrection, Mode=TwoWay}" />
+            <ToggleSwitch IsChecked="{CompiledBinding PinkNoiseCorrection, Mode=TwoWay}" />
         </common:SettingRow>
     </common:SectionPanel>
 

@@ -126,7 +126,7 @@ public abstract class ViewModelBase : ReactiveObject, IActivatableViewModel, IDi
     }
 
     /// <summary>
-    ///     Shared behaviour for a settings section fronted by an enable checkbox (see the
+    ///     Shared behaviour for a settings section fronted by an enable switch (see the
     ///     <c>ToggleableSection</c> control): call this from the enable-flag setter, right after
     ///     <c>RaiseAndSetIfChanged</c>. Turning the feature <b>off</b> persists immediately via
     ///     <paramref name="save" /> — the section's own Save/Apply button greys out with the rest of the

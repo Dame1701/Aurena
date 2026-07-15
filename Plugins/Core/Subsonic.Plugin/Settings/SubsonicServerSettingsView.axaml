@@ -13,7 +13,6 @@
     <common:ToggleableSection
         Title="Subsonic Server"
         ToggleDescription="Exposes a Navidrome-compatible REST API for OpenSubsonic clients on the local network"
-        ToggleTitle="Enable Subsonic server"
         IsFeatureEnabled="{CompiledBinding SubsonicEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 

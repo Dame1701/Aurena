@@ -85,7 +85,7 @@
 
                     <!--  Filter  -->
                     <common:SettingRow Description="Emulates the SID analogue filter circuit"
-                                       Title="Enable filter emulation">
+                                       Title="Filter emulation">
                         <ToggleSwitch IsChecked="{CompiledBinding FilterEnabled, Mode=TwoWay}" />
                     </common:SettingRow>
 

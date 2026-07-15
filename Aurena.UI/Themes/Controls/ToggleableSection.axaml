@@ -5,7 +5,7 @@
 
     <!--  ── ToggleableSection ───────────────────────────────────────────────────
           Composes the existing SectionPanel + SettingRow rather than re-templating
-          them: an enable checkbox on top, then the consumer's content in a StackPanel
+          them: an enable switch on top, then the consumer's content in a StackPanel
           whose IsEnabled follows the switch, so a disabled section greys out but still
           shows its saved values.  -->
     <Style Selector="common|ToggleableSection">
@@ -14,15 +14,20 @@
                 <common:SectionPanel Title="{TemplateBinding Title}">
                     <StackPanel Spacing="10">
 
-                        <!--  Master switch — stays enabled so the feature can always be turned back on  -->
-                        <common:SettingRow
-                            Description="{TemplateBinding ToggleDescription}"
-                            Title="{TemplateBinding ToggleTitle}">
+                        <!--  Master switch — stays enabled so the feature can always be turned back on.
+                              The row carries no title: the section header already names the feature, so a
+                              titled row could only repeat it. The switch states the condition instead, and
+                              reads Enabled/Disabled (not On/Off) to mark it as the section's master rather
+                              than one of the per-setting rows below it.  -->
+                        <common:SettingRow Description="{TemplateBinding ToggleDescription}">
                             <!--  TemplateBinding is one-way only; use a TwoWay TemplatedParent binding so
-                                  ticking the box writes back through IsFeatureEnabled to the view-model.  -->
-                            <CheckBox IsChecked="{CompiledBinding IsFeatureEnabled,
-                                                                  RelativeSource={RelativeSource TemplatedParent},
-                                                                  Mode=TwoWay}" />
+                                  flipping the switch writes back through IsFeatureEnabled to the view-model.  -->
+                            <ToggleSwitch
+                                IsChecked="{CompiledBinding IsFeatureEnabled,
+                                                            RelativeSource={RelativeSource TemplatedParent},
+                                                            Mode=TwoWay}"
+                                OffContent="Disabled"
+                                OnContent="Enabled" />
                         </common:SettingRow>
 
                         <!--  Everything below greys out (but keeps showing its values) until the switch is on  -->

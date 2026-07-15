@@ -12,9 +12,13 @@
     <common:SectionPanel IsExpandable="False" Title="Crossfade">
         <StackPanel Spacing="10">
 
-            <!--  Enable toggle  -->
-            <common:SettingRow Description="Blend between tracks for seamless playback" Title="Enable crossfade">
-                <CheckBox IsChecked="{CompiledBinding CrossfadeEnabled, Mode=TwoWay}" />
+            <!--  Master switch — untitled, since the section header already names the feature  -->
+            <common:SettingRow Description="Blend between tracks for seamless playback">
+                <ToggleSwitch
+                    IsChecked="{CompiledBinding CrossfadeEnabled,
+                                                Mode=TwoWay}"
+                    OffContent="Disabled"
+                    OnContent="Enabled" />
             </common:SettingRow>
 
             <!--  Duration  -->

@@ -13,7 +13,6 @@
     <common:ToggleableSection
         Title="Remote Web"
         ToggleDescription="Exposes a REST API for remote control from phones and tablets on the local network"
-        ToggleTitle="Enable Remote Web"
         IsFeatureEnabled="{CompiledBinding RemoteWebEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 
@@ -37,8 +36,8 @@
             <!--  HTTPS toggle  -->
             <common:SettingRow
                 Description="Requires a PFX certificate. Phones must have your CA certificate installed."
-                Title="Enable HTTPS">
-                <CheckBox IsChecked="{CompiledBinding RemoteWebHttpsEnabled, Mode=TwoWay}" />
+                Title="HTTPS">
+                <ToggleSwitch IsChecked="{CompiledBinding RemoteWebHttpsEnabled, Mode=TwoWay}" />
             </common:SettingRow>
 
             <!--  Certificate path  -->
