@@ -1,28 +1,31 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--  ── ToggleSwitch: state text on the left ────────────────────────────────  -->
+    <!--  ── ToggleSwitch: state text on the left, drawn by us ──────────────────────  -->
     <!--
-        Semi lays the On/Off text out to the right of the switch and gives no property to move it,
-        so the only way to put it on the left is to supply the template. This re-declares Semi's
-        default ToggleSwitch template with the two grid columns swapped — state text first, switch
-        second — and nothing else changed.
+        Two problems with Semi's stock ToggleSwitch for us: its On/Off text sits to the RIGHT of the
+        switch with no property to move it, and — the real blocker — its On/Off ContentPresenters clip a
+        script skin font. The brush strokes overspill the presenter's measured text box and get chopped
+        at the glyph boundary; container padding (even 28px) does nothing because the clip is inside the
+        presenter's text layout, not at a box we can pad.
 
-        A Style setter (not a ControlTheme) so the rest of Semi's ToggleSwitch theme still applies:
-        template setters beat a ControlTheme's, while every other setter (Cursor, KnobTransitions,
-        FocusAdorner) and every state style (:checked / :unchecked fills, .Loading, .Small, .Large)
-        is inherited untouched. Those state styles — and the control's own knob animation — find
-        their targets by part name, so the names below must stay exactly as Semi declares them.
-        Sizes/margins stay on Semi's DynamicResource tokens so skins and package upgrades still land.
+        So this template ignores Semi's on/off presenters entirely. It keeps Semi's switch visuals — the
+        track (SwitchBackgroundBorder) and knob (PART_SwitchKnob / PART_MovingKnobs) under Semi's exact
+        part names, so the theme's fills, knob animation and pointer drag all still bind — and draws the
+        state word itself with a plain TextBlock, which renders the font the same as everywhere else in
+        the UI. Semi's own on/off IsVisible styles target PART_On/OffContentPresenter, which we no longer
+        declare (harmless — they just find nothing); our two labels are toggled by the :checked /
+        :unchecked styles below instead.
+
+        A Style setter (not a ControlTheme) so the rest of Semi's ToggleSwitch theme still applies.
+        Layout is a horizontal StackPanel: [state word][gap][switch].
     -->
     <Style Selector="ToggleSwitch">
         <Setter Property="Template">
             <ControlTemplate TargetType="ToggleSwitch">
-                <Grid ColumnDefinitions="Auto, Auto" RowDefinitions="Auto, *">
+                <Grid RowDefinitions="Auto, *">
                     <ContentPresenter
                         Content="{TemplateBinding Content}"
                         ContentTemplate="{TemplateBinding ContentTemplate}"
-                        Grid.Column="0"
-                        Grid.ColumnSpan="2"
                         Grid.Row="0"
                         IsVisible="{TemplateBinding Content,
                                                     Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -30,85 +33,95 @@
                         Name="PART_ContentPresenter"
                         VerticalAlignment="Top" />
 
-                    <!--  Both state presenters share the column, so it sizes to the wider of the two
-                          words and the switch keeps still as the state flips. Right-aligned (Semi has
-                          Left) so the word hugs the switch now that it sits to the left of it —
-                          otherwise the narrower of the pair floats away from it.  -->
-                    <ContentPresenter
-                        Content="{TemplateBinding OnContent}"
-                        ContentTemplate="{TemplateBinding OnContentTemplate}"
-                        Grid.Column="0"
+                    <StackPanel
                         Grid.Row="1"
-                        HorizontalAlignment="Right"
-                        Margin="{DynamicResource ToggleSwitchOnContentMargin}"
-                        Name="PART_OnContentPresenter"
-                        VerticalAlignment="Center"
-                        VerticalContentAlignment="Center" />
-                    <ContentPresenter
-                        Content="{TemplateBinding OffContent}"
-                        ContentTemplate="{TemplateBinding OffContentTemplate}"
-                        Grid.Column="0"
-                        Grid.Row="1"
-                        HorizontalAlignment="Right"
-                        Margin="{DynamicResource ToggleSwitchOnContentMargin}"
-                        Name="PART_OffContentPresenter"
-                        VerticalAlignment="Center"
-                        VerticalContentAlignment="Center" />
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
 
-                    <Border
-                        BackgroundSizing="OuterBorderEdge"
-                        BorderBrush="{DynamicResource ToggleSwitchDefaultBorderBrush}"
-                        BorderThickness="{DynamicResource ToggleSwitchDefaultBorderThickness}"
-                        CornerRadius="{DynamicResource ToggleSwitchDefaultCornerRadius}"
-                        Grid.Column="1"
-                        Grid.Row="1"
-                        Height="{DynamicResource ToggleSwitchDefaultHeight}"
-                        Name="SwitchBackgroundBorder"
-                        TemplatedControl.IsTemplateFocusTarget="True"
-                        Width="{DynamicResource ToggleSwitchDefaultWidth}">
-                        <Border.Transitions>
-                            <Transitions>
-                                <BrushTransition Duration="0:0:0.2" Property="Background" />
-                            </Transitions>
-                        </Border.Transitions>
-                        <Canvas
-                            Height="{DynamicResource ToggleSwitchIndicatorDefaultWidth}"
-                            HorizontalAlignment="Left"
-                            Name="PART_SwitchKnob"
-                            Width="{DynamicResource ToggleSwitchIndicatorDefaultWidth}">
-                            <Panel
+                        <!--  State word drawn by us as plain TextBlocks (only one visible at a time), so the
+                              word area sizes to whichever is showing and the switch sits just to its right.
+                              The Padding is deliberate: a script/brush skin font paints its strokes and slant
+                              OUTSIDE the advance-width box the text layout reserves, and a TextBlock clips to
+                              its bounds — so a label packed to its exact width (as here, against the switch)
+                              slices the overflow off. The right padding gives that overflow the spare box it
+                              has naturally everywhere else. It's slack for the font's overhang (roughly
+                              constant per size), not a per-word offset, so one value holds for any label.  -->
+                        <Panel VerticalAlignment="Center">
+                            <TextBlock
+                                Name="AurenaOnLabel"
+                                Padding="2,0,10,0"
+                                Text="{TemplateBinding OnContent}"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                Name="AurenaOffLabel"
+                                Padding="2,0,10,0"
+                                Text="{TemplateBinding OffContent}"
+                                VerticalAlignment="Center" />
+                        </Panel>
+
+                        <Border
+                            BackgroundSizing="OuterBorderEdge"
+                            BorderBrush="{DynamicResource ToggleSwitchDefaultBorderBrush}"
+                            BorderThickness="{DynamicResource ToggleSwitchDefaultBorderThickness}"
+                            CornerRadius="{DynamicResource ToggleSwitchDefaultCornerRadius}"
+                            Height="{DynamicResource ToggleSwitchDefaultHeight}"
+                            Name="SwitchBackgroundBorder"
+                            TemplatedControl.IsTemplateFocusTarget="True"
+                            Width="{DynamicResource ToggleSwitchDefaultWidth}">
+                            <Border.Transitions>
+                                <Transitions>
+                                    <BrushTransition Duration="0:0:0.2" Property="Background" />
+                                </Transitions>
+                            </Border.Transitions>
+                            <Canvas
                                 Height="{DynamicResource ToggleSwitchIndicatorDefaultWidth}"
-                                Margin="{DynamicResource ToggleSwitchIndicatorDefaultMargin}"
-                                Name="PART_MovingKnobs"
+                                HorizontalAlignment="Left"
+                                Name="PART_SwitchKnob"
                                 Width="{DynamicResource ToggleSwitchIndicatorDefaultWidth}">
-                                <Border
-                                    Background="White"
-                                    BoxShadow="{DynamicResource ToggleSwitchIndicatorBoxShadow}"
-                                    CornerRadius="{DynamicResource ToggleSwitchIndicatorCornerRadius}"
-                                    Name="SwitchKnobIndicator" />
-                                <Arc
-                                    IsVisible="False"
-                                    Name="SwitchKnobLoadingIndicator"
-                                    StartAngle="0"
-                                    StrokeJoin="Round"
-                                    StrokeLineCap="Round"
-                                    StrokeThickness="{DynamicResource ToggleSwitchLoadingIndicatorDefaultStrokeThickness}"
-                                    SweepAngle="140">
-                                    <Arc.Stroke>
-                                        <ConicGradientBrush>
-                                            <GradientStops>
-                                                <GradientStop Color="Transparent" Offset="0.1" />
-                                                <GradientStop Color="White" Offset="0.7" />
-                                            </GradientStops>
-                                        </ConicGradientBrush>
-                                    </Arc.Stroke>
-                                </Arc>
-                            </Panel>
-                        </Canvas>
-                    </Border>
+                                <Panel
+                                    Height="{DynamicResource ToggleSwitchIndicatorDefaultWidth}"
+                                    Margin="{DynamicResource ToggleSwitchIndicatorDefaultMargin}"
+                                    Name="PART_MovingKnobs"
+                                    Width="{DynamicResource ToggleSwitchIndicatorDefaultWidth}">
+                                    <Border
+                                        Background="White"
+                                        BoxShadow="{DynamicResource ToggleSwitchIndicatorBoxShadow}"
+                                        CornerRadius="{DynamicResource ToggleSwitchIndicatorCornerRadius}"
+                                        Name="SwitchKnobIndicator" />
+                                    <Arc
+                                        IsVisible="False"
+                                        Name="SwitchKnobLoadingIndicator"
+                                        StartAngle="0"
+                                        StrokeJoin="Round"
+                                        StrokeLineCap="Round"
+                                        StrokeThickness="{DynamicResource ToggleSwitchLoadingIndicatorDefaultStrokeThickness}"
+                                        SweepAngle="140">
+                                        <Arc.Stroke>
+                                            <ConicGradientBrush>
+                                                <GradientStops>
+                                                    <GradientStop Color="Transparent" Offset="0.1" />
+                                                    <GradientStop Color="White" Offset="0.7" />
+                                                </GradientStops>
+                                            </ConicGradientBrush>
+                                        </Arc.Stroke>
+                                    </Arc>
+                                </Panel>
+                            </Canvas>
+                        </Border>
+                    </StackPanel>
                 </Grid>
             </ControlTemplate>
         </Setter>
+    </Style>
+
+    <!--  Show the On word only when checked, the Off word only when unchecked. A toggle is always one or
+          the other, so exactly one label is visible.  -->
+    <Style Selector="ToggleSwitch:unchecked /template/ TextBlock#AurenaOnLabel">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ToggleSwitch:checked /template/ TextBlock#AurenaOffLabel">
+        <Setter Property="IsVisible" Value="False" />
     </Style>
 
 </Styles>
