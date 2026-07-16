@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -55,7 +56,11 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
 
-    private ConcurrentDictionary<PlaylistId, Playlist> Playlists { get; } = new();
+    // The cache holds immutable snapshots, not the live Playlist entity. Freezing on the lane (at every
+    // write site below) and reading the frozen value is what makes GetPlaylist/SearchPlaylists lock-free
+    // and safe from any thread: the remote search reader can never enumerate a track list a UI-thread
+    // refresh is mutating, because the mutable entity never enters this dictionary. See docs/message-bus.md.
+    private ConcurrentDictionary<PlaylistId, PlaylistSnapshot> Playlists { get; } = new();
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
@@ -66,16 +71,28 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     }
 
     // ISmartPlaylistRefresher: re-run a smart playlist's query so opening or selecting it reflects the
-    // current library and starts on the fresh set. A manual playlist keeps its stored rows (a no-op here).
-    // Track FilePaths are not resolved here — the engine resolves the playing track and its preload
-    // neighbour on demand at the load/preroll boundary, so opening a playlist touches no album data.
-    public Task RefreshAsync(Playlist playlist)
-        => MaterializeSmartPlaylistAsync(playlist);
+    // current library and starts on the fresh set, returning a fresh frozen snapshot. The query runs on a
+    // private detached Playlist so nothing shared is mutated off the lane — the whole point of the boundary.
+    // A manual playlist keeps its stored rows, so its snapshot is returned unchanged. Track FilePaths are
+    // not resolved here — the engine resolves the playing track and its preload neighbour on demand at the
+    // load/preroll boundary, so opening a playlist touches no album data.
+    public async Task<TrackCollectionSnapshot> RefreshAsync(TrackCollectionSnapshot playlist)
+    {
+        var snapshot = (PlaylistSnapshot)playlist;
+        if (!snapshot.IsSmart)
+        {
+            return snapshot;
+        }
 
-    public Playlist GetPlaylist(PlaylistId id)
+        var fresh = snapshot.ToPlaylist();
+        await MaterializeSmartPlaylistAsync(fresh);
+        return PlaylistSnapshot.From(fresh);
+    }
+
+    public PlaylistSnapshot GetPlaylist(PlaylistId id)
         => Playlists[id];
 
-    public IEnumerable<Playlist> SearchPlaylists(string query)
+    public IEnumerable<PlaylistSnapshot> SearchPlaylists(string query)
     {
         return Playlists.Values
             .Where(p => p.Name.Contains(query, StringComparison.OrdinalIgnoreCase));
@@ -154,16 +171,20 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
             using var scope = _serviceScopeFactory.CreateScope();
             var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
-            await playlistRepository.AddOrUpdateAsync(e.Playlist);
+            // Hydrate a detached Playlist from the immutable command payload — the live entity is born and
+            // dies on this lane, never crossing a boundary.
+            var playlist = e.Playlist.ToPlaylist();
+            await playlistRepository.AddOrUpdateAsync(playlist);
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
 
             // A smart playlist is saved as a query with no stored tracks, so run it now to populate the
-            // shared instance before publishing — otherwise the editor list and the main grid show it
-            // empty until the next full load. FilePaths are resolved lazily at playback.
-            await MaterializeSmartPlaylistAsync(e.Playlist);
-            Playlists.TryAdd(e.Playlist.Id, e.Playlist);
+            // instance before freezing — otherwise the editor list and the main grid show it empty until
+            // the next full load. FilePaths are resolved lazily at playback.
+            await MaterializeSmartPlaylistAsync(playlist);
+            var snapshot = PlaylistSnapshot.From(playlist);
+            Playlists.TryAdd(playlist.Id, snapshot);
 
-            _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
+            _messageBus.Publish(new PlaylistAddedEvent(snapshot));
         }
         catch (Exception ex)
         {
@@ -178,23 +199,26 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
             using var scope = _serviceScopeFactory.CreateScope();
             var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
-            // AddOrUpdateAsync already reads the existing row to diff its tracks; it reports whether this
-            // was an insert, so we don't need a separate existence query to choose the event below.
-            var inserted = await playlistRepository.AddOrUpdateAsync(e.Playlist);
+            // Hydrate a detached Playlist from the immutable payload; AddOrUpdateAsync reads the existing row
+            // to diff its tracks and reports whether this was an insert, so no separate existence query is
+            // needed to choose the event below.
+            var playlist = e.Playlist.ToPlaylist();
+            var inserted = await playlistRepository.AddOrUpdateAsync(playlist);
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
 
             // Re-run a smart playlist's query so an edited definition refreshes its tracks in place.
-            await MaterializeSmartPlaylistAsync(e.Playlist);
+            await MaterializeSmartPlaylistAsync(playlist);
+            var snapshot = PlaylistSnapshot.From(playlist);
 
             if (inserted)
             {
-                Playlists.TryAdd(e.Playlist.Id, e.Playlist);
-                _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
+                Playlists.TryAdd(playlist.Id, snapshot);
+                _messageBus.Publish(new PlaylistAddedEvent(snapshot));
             }
             else
             {
-                Playlists[e.Playlist.Id] = e.Playlist;
-                _messageBus.Publish(new PlaylistUpdatedEvent(e.Playlist));
+                Playlists[playlist.Id] = snapshot;
+                _messageBus.Publish(new PlaylistUpdatedEvent(snapshot));
             }
         }
         catch (DbUpdateConcurrencyException ex)
@@ -240,7 +264,8 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
         // its query run. FilePaths are resolved lazily at playback.
         await MaterializeSmartPlaylistAsync(current);
         var isNew = !Playlists.ContainsKey(id);
-        Playlists[id] = current;
+        var snapshot = PlaylistSnapshot.From(current);
+        Playlists[id] = snapshot;
 
         // A playlist we'd never seen (an external create) has to be announced as an addition so the
         // grid and editor list it; for one already on screen, an update refreshes it in place.
@@ -248,11 +273,11 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
         // hijack the desktop's current selection.
         if (isNew)
         {
-            _messageBus.Publish(new PlaylistsAddedEvent([current]));
+            _messageBus.Publish(new PlaylistsAddedEvent([snapshot]));
         }
         else
         {
-            _messageBus.Publish(new PlaylistUpdatedEvent(current));
+            _messageBus.Publish(new PlaylistUpdatedEvent(snapshot));
         }
     }
 
@@ -289,8 +314,9 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
                 var updated = await playlistRepository.GetPlaylistByIdAsync(playlistId);
                 if (updated is not null)
                 {
-                    Playlists[playlistId] = updated;
-                    _messageBus.Publish(new PlaylistUpdatedEvent(updated));
+                    var snapshot = PlaylistSnapshot.From(updated);
+                    Playlists[playlistId] = snapshot;
+                    _messageBus.Publish(new PlaylistUpdatedEvent(snapshot));
                 }
             }
         }
@@ -357,11 +383,14 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
 
     private void AddAndPublishPlaylists(params List<Playlist> playlists)
     {
+        var snapshots = new List<PlaylistSnapshot>(playlists.Count);
         foreach (var playlist in playlists)
         {
-            Playlists.TryAdd(playlist.Id, playlist);
+            var snapshot = PlaylistSnapshot.From(playlist);
+            Playlists.TryAdd(playlist.Id, snapshot);
+            snapshots.Add(snapshot);
         }
 
-        _messageBus.Publish(new PlaylistsAddedEvent(playlists));
+        _messageBus.Publish(new PlaylistsAddedEvent([.. snapshots]));
     }
 }

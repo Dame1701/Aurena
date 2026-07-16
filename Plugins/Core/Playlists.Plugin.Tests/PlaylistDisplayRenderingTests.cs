@@ -25,7 +25,7 @@ public sealed class PlaylistDisplayRenderingTests
     [Fact]
     public void TrackItemViewModel_renders_entirely_from_columns()
     {
-        var vm = new TrackItemViewModel(DescribedRow(), _ => { });
+        var vm = new TrackItemViewModel(PlaylistTrackSnapshot.From(DescribedRow()), _ => { });
 
         Assert.Equal("War Pigs", vm.Name);
         Assert.Equal("Black Sabbath", vm.ArtistName);

@@ -8,5 +8,5 @@ using Aurena.Core.TypedIds;
 namespace Aurena.Core.Events;
 
 public sealed record MediaBrowserTrackCollectionChangedEvent(
-    TrackCollection? TrackCollection,
+    TrackCollectionSnapshot? TrackCollection,
     TrackId? InitialTrackId = null) : AppEvent, IIntegrationEvent;

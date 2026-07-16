@@ -282,7 +282,7 @@ public class PlayerTransportViewModel : ViewModelBase
         // Publish a single combined event so the host VM can switch the plugin tab,
         // load the collection, and set the Tracks view atomically — three separate
         // publishes would race because each one runs in its own Task.Run.
-        _messageBus.Publish(new NavigateToPlayingCollectionEvent(pluginName, collection));
+        _messageBus.Publish(new NavigateToPlayingCollectionEvent(pluginName, TrackCollectionSnapshot.From(collection)));
     }
 
     // ─────────────────────────────────────────────────────────────────────────

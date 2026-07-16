@@ -27,7 +27,7 @@ public partial class PlaylistsEditorView : ReactiveUserControl<PlaylistsEditorVi
                 MessageDialog.ShowConfirmAsync(
                     this,
                     "Delete Playlist",
-                    $"Are you sure you want to delete '{ViewModel.SelectedPlaylist?.Playlist.Name}'?");
+                    $"Are you sure you want to delete '{ViewModel.SelectedPlaylist?.Name}'?");
 
             Disposable.Create(() => ViewModel.ConfirmDeletePlaylist = null).DisposeWith(disposables);
         });

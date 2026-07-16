@@ -204,8 +204,7 @@ internal sealed class LibraryTools
         // Navigate the UI to the collection (so the user sees what the assistant started), then announce
         // the track change — the same two-step Remote Web uses. PublishTrackChange freezes the live
         // collection into an immutable snapshot before it goes on the bus.
-        bus.Publish(new MediaBrowserTrackCollectionChangedEvent(collection));
-        bus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks, collection));
+        bus.PublishBrowse(collection);
         bus.PublishTrackChange(collection, trackIndex);
 
         var track = collection.OrderedTracks.ElementAtOrDefault(trackIndex);
@@ -271,8 +270,7 @@ internal sealed class LibraryTools
             OrderedTracks = ordered
         };
 
-        bus.Publish(new MediaBrowserTrackCollectionChangedEvent(collection));
-        bus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks, collection));
+        bus.PublishBrowse(collection);
         bus.PublishTrackChange(collection, 0);
 
         var summary = $"Playing {ordered.Count} track{(ordered.Count == 1 ? "" : "s")} in order, "

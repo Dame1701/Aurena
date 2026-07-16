@@ -14,6 +14,7 @@ C#/.NET app: host + plugins sharing one DI container, EF Core per-plugin context
 - Prefer changes that make the codebase *smaller*; a change that only adds is suspect.
 - When behaviour changes, in the same change delete what it orphans — dead fields, unreachable fallbacks, workarounds for the bug you just fixed.
 - One responsibility per method/class; resolve shared/loop-invariant work once at the right scope.
+- **When fixing a bug, write the test red first.** Add a test that reproduces the bug and *fails* against the current code, confirm it's red, then apply the fix until it's green — don't just add/update a test after the fix that only ever sees green. A test that has never failed proves nothing; a red-first test is what actually guards the property against future (including AI-authored) regressions.
 
 ## Events
 

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Net;
 using System.Reactive;
@@ -13,6 +14,7 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
@@ -51,7 +53,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly SourceId? _librarySourceId;
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly Func<Playlist, PlaylistViewModel> _playlistFactory;
+    private readonly Func<TrackCollectionSnapshot, PlaylistViewModel> _playlistFactory;
     private readonly ISmartPlaylistRefresher _refresher;
     private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
     private readonly ISmartPlaylistEditorLauncher _smartEditorLauncher;
@@ -69,7 +71,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         IEnumerable<ILibrarySource> librarySources,
         ISmartPlaylistEditorLauncher smartEditorLauncher,
         ISmartPlaylistRefresher refresher,
-        Func<Playlist, PlaylistViewModel> playlistFactory,
+        Func<TrackCollectionSnapshot, PlaylistViewModel> playlistFactory,
         IDispatcher dispatcher,
         IScheduler uiScheduler)
         : base(dispatcher)
@@ -165,7 +167,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             .ObserveOn(uiScheduler)
             .Where(x => x.active
                         && x.playlist is not null
-                        && x.activePlugin == x.playlist.Playlist.SourcePluginName)
+                        && x.activePlugin == x.playlist.Snapshot.SourcePluginName)
             .Select(x => Observable
                 .FromAsync(() => OpenPlaylistInTabAsync(x.playlist!))
                 .Catch((Exception ex) =>
@@ -312,18 +314,19 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
 
         // Re-run a smart playlist's query each time it's selected so the track list reflects the current
-        // library; a no-op for manual playlists. Display comes from each row's denormalised columns, so no
-        // per-track resolution is needed here — the refresher also makes the rows playable.
-        await _refresher.RefreshAsync(playlist.Playlist);
+        // library, adopting the fresh snapshot; a no-op for manual playlists. Display comes from each row's
+        // denormalised columns, so no per-track resolution is needed here.
+        var refreshed = (PlaylistSnapshot)await _refresher.RefreshAsync(playlist.Snapshot);
         token.ThrowIfCancellationRequested();
+        playlist.Snapshot = refreshed;
 
         // Smart-playlist rows are read-only (no delete, no drag): their membership comes from the query.
         var editable = !playlist.IsSmart;
 
-        foreach (var track in playlist.Playlist.PlaylistTracks.OrderBy(x => x.Index))
+        foreach (var row in refreshed.Rows)
         {
             token.ThrowIfCancellationRequested();
-            PlaylistTracks.Add(new TrackItemViewModel(track, DeleteTrack, editable));
+            PlaylistTracks.Add(new TrackItemViewModel(row, DeleteTrack, editable));
         }
     }
 
@@ -334,18 +337,17 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
+        var item = new TrackItemViewModel(PlaylistTrackSnapshot.From(track), DeleteTrack);
         if (position.HasValue)
         {
-            PlaylistTracks.Insert(position.Value, new TrackItemViewModel(track, DeleteTrack));
+            PlaylistTracks.Insert(position.Value, item);
         }
         else
         {
-            PlaylistTracks.Add(new TrackItemViewModel(track, DeleteTrack));
+            PlaylistTracks.Add(item);
         }
 
-        _selectedPlaylist.SyncTracks(PlaylistTracks);
-
-        _messageBus.Publish(new SavePlaylistEvent(_selectedPlaylist.Playlist));
+        SaveTrackEdits(_selectedPlaylist);
     }
 
     public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition, bool insertBefore)
@@ -359,10 +361,18 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         if (_selectedPlaylist is not null)
         {
-            _selectedPlaylist.SyncTracks(PlaylistTracks);
-            _messageBus.Publish(new SavePlaylistEvent(_selectedPlaylist.Playlist));
+            SaveTrackEdits(_selectedPlaylist);
         }
     }
+
+    // Publishes the current PlaylistTracks order as an immutable save for the selected playlist. The rows'
+    // Index is re-derived from list position, so add / move / delete all persist through this one path
+    // without mutating any shared entity.
+    private void SaveTrackEdits(PlaylistViewModel playlist)
+        => _messageBus.Publish(new SavePlaylistEvent(playlist.Snapshot.ToWrite(tracks: CurrentRows())));
+
+    private ImmutableArray<PlaylistTrackSnapshot> CurrentRows()
+        => [.. PlaylistTracks.Select((t, i) => t.Row with { Index = i })];
 
     private void ToggleAiPanel()
     {
@@ -468,10 +478,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
             }
 
             var name = AiPrompt.Length > 50 ? AiPrompt[..50] + "…" : AiPrompt;
-            var playlist = new Playlist(name);
-            playlist.SyncTracks(playlistTracks);
+            var rows = playlistTracks.Select(PlaylistTrackSnapshot.From).ToImmutableArray();
 
-            _messageBus.Publish(new AddPlaylistEvent(playlist));
+            _messageBus.Publish(new AddPlaylistEvent(
+                new PlaylistWrite(PlaylistId.Generate(), name, default, null, rows)));
 
             AiPrompt = string.Empty;
             IsAiPanelOpen = false;
@@ -505,10 +515,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
     }
 
     private void NewPlaylist()
-    {
-        var playlist = new Playlist("New Playlist");
-        _messageBus.Publish(new AddPlaylistEvent(playlist));
-    }
+        => _messageBus.Publish(new AddPlaylistEvent(
+            new PlaylistWrite(PlaylistId.Generate(), "New Playlist", default, null, [])));
 
     private async Task NewSmartPlaylistAsync()
     {
@@ -518,11 +526,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
-        var playlist = new Playlist(result.Name)
-        {
-            SmartRules = result.DefinitionJson
-        };
-        _messageBus.Publish(new AddPlaylistEvent(playlist));
+        _messageBus.Publish(new AddPlaylistEvent(
+            new PlaylistWrite(PlaylistId.Generate(), result.Name, default, result.DefinitionJson, [])));
     }
 
     private async Task EditSmartPlaylistAsync()
@@ -532,16 +537,15 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
-        var playlist = selected.Playlist;
-        var result = await _smartEditorLauncher.LaunchAsync(playlist.Name, playlist.SmartRules);
+        var snapshot = selected.Snapshot;
+        var result = await _smartEditorLauncher.LaunchAsync(snapshot.Name, snapshot.SmartRules);
         if (result is null)
         {
             return;
         }
 
-        playlist.Name = result.Name;
-        playlist.SmartRules = result.DefinitionJson;
-        _messageBus.Publish(new SavePlaylistEvent(playlist));
+        _messageBus.Publish(new SavePlaylistEvent(
+            new PlaylistWrite(snapshot.Id, result.Name, snapshot.Version, result.DefinitionJson, snapshot.Rows)));
     }
 
     // Snapshots a smart (or built-in) playlist's current tracks into a new manual playlist, giving the
@@ -554,24 +558,25 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
-        var source = selected.Playlist;
-        var copy = new Playlist($"{source.Name} (static)");
-        copy.SyncTracks(source.PlaylistTracks
-            .OrderBy(x => x.Index)
-            .Select(x => x.CloneRow())
-            .ToList());
+        var source = selected.Snapshot;
 
-        _messageBus.Publish(new AddPlaylistEvent(copy));
+        _messageBus.Publish(new AddPlaylistEvent(
+            new PlaylistWrite(PlaylistId.Generate(), $"{source.Name} (static)", default, null, ClonedRows(source))));
     }
 
     private async Task OpenPlaylistInTabAsync(PlaylistViewModel playlist)
     {
-        // Re-run a smart playlist's query so the opened tab reflects the current library; a no-op for
-        // manual playlists.
-        await _refresher.RefreshAsync(playlist.Playlist);
+        // Re-run a smart playlist's query so the opened tab reflects the current library, adopting the fresh
+        // snapshot; a no-op for manual playlists.
+        var refreshed = (PlaylistSnapshot)await _refresher.RefreshAsync(playlist.Snapshot);
+        playlist.Snapshot = refreshed;
 
-        _messageBus.Publish(new OpenCollectionEvent(playlist.Playlist, PluginName: playlist.Playlist.SourcePluginName));
+        _messageBus.Publish(new OpenCollectionEvent(refreshed, PluginName: refreshed.SourcePluginName));
     }
+
+    // Fresh row copies (new identity, same keys + display facts) for duplicating a playlist's tracks.
+    private static ImmutableArray<PlaylistTrackSnapshot> ClonedRows(PlaylistSnapshot source)
+        => [.. source.Rows.Select(r => r with { Id = PlaylistTrackId.Generate() })];
 
     private void CopyPlaylist()
     {
@@ -580,23 +585,14 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
-        var source = SelectedPlaylist.Playlist;
+        var source = SelectedPlaylist.Snapshot;
 
-        // A (user) smart playlist copies its query; a manual playlist copies its tracks. Either way the
-        // copy is a fresh, editable, non-built-in playlist. Built-ins are gated out of the command.
-        var copy = new Playlist($"{source.Name} (copy)")
-        {
-            SmartRules = source.SmartRules
-        };
-        if (!source.IsSmart)
-        {
-            copy.SyncTracks(source.PlaylistTracks
-                .OrderBy(x => x.Index)
-                .Select(x => x.CloneRow())
-                .ToList());
-        }
+        // A (user) smart playlist copies its query (and no rows); a manual playlist copies its tracks.
+        // Either way the copy is a fresh, editable, non-built-in playlist. Built-ins are gated out.
+        var rows = source.IsSmart ? [] : ClonedRows(source);
 
-        _messageBus.Publish(new AddPlaylistEvent(copy));
+        _messageBus.Publish(new AddPlaylistEvent(
+            new PlaylistWrite(PlaylistId.Generate(), $"{source.Name} (copy)", default, source.SmartRules, rows)));
     }
 
     private async Task RemovePlaylistAsync()
@@ -615,7 +611,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             }
         }
 
-        _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Playlist.Id));
+        _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Snapshot.Id));
     }
 
     private void PlaylistsAdded(PlaylistsAddedEvent e)
@@ -625,7 +621,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             try
             {
                 Playlists.AddRange(e.Playlists
-                    .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
+                    .Where(a => Playlists.All(p => p.Snapshot.Id != a.Id))
                     .Select(a => _playlistFactory(a)));
 
                 if (SelectedPlaylist is null)
@@ -654,7 +650,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
-        if (_selectedPlaylist is null || e.Playlist.Id != _selectedPlaylist.Playlist.Id)
+        if (_selectedPlaylist is null || e.Playlist.Id != _selectedPlaylist.Snapshot.Id)
         {
             return;
         }
@@ -664,16 +660,15 @@ public class PlaylistsEditorViewModel : EditorViewModel
             // The selection may have moved between the guard above and this dispatch; only refresh if
             // the updated playlist is still the one on screen.
             var selected = _selectedPlaylist;
-            if (selected is null || e.Playlist.Id != selected.Playlist.Id)
+            if (selected is null || e.Playlist.Id != selected.Snapshot.Id)
             {
                 return;
             }
 
-            // Adopt the refreshed instance as the live snapshot so the next save carries its current
-            // concurrency version, not the stale one this editor loaded. For this editor's own saves
-            // it's the same reference and a no-op; for an external (Subsonic) change it swaps in the
-            // reloaded, re-resolved copy.
-            selected.Playlist = e.Playlist;
+            // Adopt the updated snapshot so the next save carries its current concurrency version, not the
+            // stale one this editor loaded. For this editor's own saves it re-adopts the just-persisted
+            // snapshot; for an external (Subsonic) change it swaps in the reloaded, re-resolved copy.
+            selected.Snapshot = e.Playlist;
 
             // Same selection, new content — push it through the load pipeline so it goes through the
             // same Switch()/cancellation path as a selection change.
@@ -685,7 +680,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     {
         RunOnUi(() =>
         {
-            var playlist = Playlists.FirstOrDefault(p => p.Playlist.Id == e.Id);
+            var playlist = Playlists.FirstOrDefault(p => p.Snapshot.Id == e.Id);
             if (playlist is null)
             {
                 return;
@@ -711,7 +706,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
 
         PlaylistTracks.Remove(track);
-        SelectedPlaylist.SyncTracks(PlaylistTracks);
-        _messageBus.Publish(new SavePlaylistEvent(SelectedPlaylist.Playlist));
+        SaveTrackEdits(SelectedPlaylist);
     }
 }

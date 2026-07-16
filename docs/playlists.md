@@ -226,11 +226,20 @@ All desktop playlist mutations go through events handled by `PlaylistMediaLibrar
 them on **this subscriber's serial FIFO queue**: one handler completes before the next starts,
 in publish order.
 
-That ordering **is** the concurrency guard for the in-memory cache — it stops two mutations of
-the same playlist from racing (e.g. a read-modify-write in `SavePlaylistAsync` clobbering a
+That ordering **is** the concurrency guard for the *handlers* — it stops two mutations of the
+same playlist from racing (e.g. a read-modify-write in `SavePlaylistAsync` clobbering a
 concurrent edit). Because of this, the handlers must stay `await`-able and must **not** offload
 to `Task.Run` (doing so would break the serialisation). This is called out explicitly in the
 code.
+
+The ordering guarantee only covers state that stays *on* the lane, so the mutable `Playlist`
+entity never leaves it: the in-memory cache holds immutable **`PlaylistSnapshot`s** (frozen on the
+lane at each write site), the read accessors (`GetPlaylist`, `SearchPlaylists`) hand out those
+frozen values, and edits arrive as immutable **`PlaylistWrite`** command payloads that a handler
+hydrates into a throwaway `Playlist` on the lane. That is what lets the remote search provider
+read the cache from a Kestrel thread while the desktop refreshes a smart playlist, with no lock
+and no tear — the mutable entity the two would otherwise share simply doesn't exist off the lane.
+See `docs/message-bus-deep-dive.md` §3, "The limit".
 
 ### 6.2 Stage-only repository + single Unit-of-Work commit
 
@@ -248,13 +257,14 @@ PlaylistContext**: it all commits or none of it does.
 ### 6.3 Optimistic concurrency on save
 
 `Playlist.Version` is configured as an EF concurrency token (`IsConcurrencyToken`). The token
-travels with the loaded playlist — through the editor, through MessagePack/remote
-serialisation — so a save can tell whether another writer changed the row since this copy was
-read. `AddOrUpdateAsync`:
+travels on the immutable boundary types — carried on the `PlaylistSnapshot` a view reads and
+round-tripped back on the `PlaylistWrite` command it publishes (and through MessagePack/remote
+serialisation) — so a save can tell whether another writer changed the row since this copy was
+read. The lane hydrates the `PlaylistWrite` into a `Playlist` and calls `AddOrUpdateAsync`, which:
 
 - Re-reads the existing row (with its tracks) to diff.
 - Sets the EF `OriginalValue` of `Version` to **the version the caller loaded** (carried on the
-  incoming playlist), *not* the row just re-read — otherwise a write that landed between our
+  incoming payload), *not* the row just re-read — otherwise a write that landed between our
   read and save would go undetected.
 - Stamps a fresh `Version` GUID on success and writes it back onto the caller's in-memory copy.
 - A caller supplying `Guid.Empty` **opts out** of the check (last-write-wins) rather than always

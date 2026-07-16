@@ -46,6 +46,12 @@ commit and all — before the next one for that subscriber begins. The class doc
 handler block ("the message bus runs them on this subscriber's serial FIFO queue … that ordering is the
 concurrency guard"), and it is the reason those handlers are `async Task` and `await` their work.
 
+But the queue guards a subscriber's state **only while it stays on the lane**. A live mutable object that
+escapes — cached as a value, returned from a getter, or carried on an event — is no longer protected, and
+an off-lane reader can tear against an off-lane writer. That is why `PlaylistMediaLibrary` caches immutable
+`PlaylistSnapshot`s (not the live `Playlist`) and edits travel as immutable `PlaylistWrite` payloads: what
+crosses a seam must be immutable. See `message-bus-deep-dive.md` §3, "The limit".
+
 ## The rules for handlers
 
 1. **A mutation handler must be awaitable** — register it with `SubscribeAsync<T>(Func<T, Task>)` and let

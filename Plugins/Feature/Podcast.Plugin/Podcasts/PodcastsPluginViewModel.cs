@@ -194,7 +194,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
 
     private void SelectFeed(PodcastFeed feed)
     {
-        _messageBus.Publish(new OpenCollectionEvent(feed));
+        _messageBus.PublishOpenCollection(feed);
     }
 
     // Driven by the host's shared search box. The host throttles keystrokes, but a slow in-flight

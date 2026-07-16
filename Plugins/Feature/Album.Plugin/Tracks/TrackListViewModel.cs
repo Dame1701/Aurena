@@ -425,7 +425,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     // ignored here — they carry no tracks to apply. Navigation goes through ShowCollection.
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
     {
-        if (e.TrackCollection is not Models.Album album)
+        if (e.TrackCollection is not { } collection)
         {
             return;
         }
@@ -434,24 +434,26 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         // run on the dispatcher, or it races the load lambda enumerating Tracks in RebuildItems.
         OnUi(() =>
         {
-            if (album.CollectionId != SelectedTrackCollection?.CollectionId)
+            // Only the album already open here reloads. The id match guarantees the snapshot is this
+            // album's, so its OrderedTracks are AlbumTracks. SelectedTrackCollection stays the live Album
+            // set by ShowCollection (album operations downcast it) — only the track set is refreshed.
+            if (collection.CollectionId != SelectedTrackCollection?.CollectionId)
             {
                 return;
             }
 
-            if (album.OrderedTracks.Count == 0 || album.OrderedTracks.Count == Tracks.Count)
+            if (collection.OrderedTracks.Count == 0 || collection.OrderedTracks.Count == Tracks.Count)
             {
                 // No tracks to apply, or unchanged — just re-sync selection in case the ListBox reset.
                 this.RaisePropertyChanged(nameof(SelectedItemIndex));
                 return;
             }
 
-            SelectedTrackCollection = album;
             SyncCollectionHeader();
             UpdateCurrentAlbumViewModel();
             _trackSubscriptions.Clear();
             Tracks.Clear();
-            Tracks.AddRange(album.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
+            Tracks.AddRange(collection.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
             // Clear the selection and bring the playing row (marked by the glow) into view, after the
             // ListBox has processed the new items.

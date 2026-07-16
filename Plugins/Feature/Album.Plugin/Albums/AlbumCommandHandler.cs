@@ -95,7 +95,7 @@ internal sealed class AlbumCommandHandler
 
         await _artworkService.GetArtwork(finalAlbum);
 
-        _messageBus.Publish(new OpenCollectionEvent(finalAlbum));
+        _messageBus.PublishOpenCollection(finalAlbum);
     }
 
     public async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e)

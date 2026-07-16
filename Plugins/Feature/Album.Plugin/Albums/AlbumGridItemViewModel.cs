@@ -113,7 +113,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
     {
         // Publish the (track-less) summary; the host opens it instantly and the detail hydrates the
         // tracks on demand. One orchestrated navigation — no separate hydrate round-trip.
-        _messageBus.Publish(new OpenCollectionEvent(Album));
+        _messageBus.PublishOpenCollection(Album);
     }
 
     private async Task GetArtwork()
