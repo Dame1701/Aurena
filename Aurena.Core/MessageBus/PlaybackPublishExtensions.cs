@@ -4,6 +4,7 @@
 
 using Aurena.Core.Events;
 using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 
 namespace Aurena.Core.MessageBus;
 
@@ -26,4 +27,28 @@ public static class PlaybackPublishExtensions
     /// </summary>
     public static void PublishCollectionRefresh(this IMemoryMessageBus bus, TrackCollection collection)
         => bus.Publish(new PlayingCollectionRefreshedEvent(TrackCollectionSnapshot.From(collection)));
+
+    /// <summary>
+    ///     Requests the media host open <paramref name="collection" /> in its detail view. Freezes it to a
+    ///     <see cref="TrackCollectionSnapshot" /> so the live aggregate never crosses the bus; the host
+    ///     re-hydrates the owning plugin's native collection before showing it. Plugins whose detail view
+    ///     needs a richer snapshot (Playlists) publish the event with their own subtype instead of this.
+    /// </summary>
+    public static void PublishOpenCollection(
+        this IMemoryMessageBus bus, TrackCollection collection, TrackId? focusTrackId = null, string? pluginName = null)
+        => bus.Publish(new OpenCollectionEvent(TrackCollectionSnapshot.From(collection), focusTrackId, pluginName));
+
+    /// <summary>
+    ///     Announces a remote/assistant "browse to this collection": the two integration events always emitted
+    ///     together — <see cref="MediaBrowserTrackCollectionChangedEvent" /> (detail view-models live-update
+    ///     their track list) and <see cref="MediaBrowserViewChangedEvent" /> (the host switches into the Tracks
+    ///     view, gated on the selected tab owning the collection). Freezes the live collection once so neither
+    ///     event carries a live aggregate; the host re-hydrates the owning plugin's native collection to show it.
+    /// </summary>
+    public static void PublishBrowse(this IMemoryMessageBus bus, TrackCollection collection)
+    {
+        var snapshot = TrackCollectionSnapshot.From(collection);
+        bus.Publish(new MediaBrowserTrackCollectionChangedEvent(snapshot));
+        bus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks, snapshot));
+    }
 }

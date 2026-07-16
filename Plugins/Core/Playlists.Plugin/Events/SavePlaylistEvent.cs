@@ -11,4 +11,4 @@ namespace Playlists.Plugin.Events;
 // handler; after it commits it emits PlaylistUpdatedEvent (or PlaylistAddedEvent) as the notification
 // that views refresh from. Keeping the save request and the change notification as separate events is
 // what stops a refresh from looping back into another persist.
-internal sealed record SavePlaylistEvent(Playlist Playlist) : AppEvent, IDomainEvent, IAppCommand;
+internal sealed record SavePlaylistEvent(PlaylistWrite Playlist) : AppEvent, IDomainEvent, IAppCommand;

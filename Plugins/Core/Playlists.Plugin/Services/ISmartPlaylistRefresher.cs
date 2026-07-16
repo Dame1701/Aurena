@@ -2,17 +2,18 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Playlists.Plugin.Data.Models;
+using Aurena.Core.Models;
 
 namespace Playlists.Plugin.Services;
 
-// Re-runs a smart playlist's query and re-resolves its tracks in place, so opening or selecting it shows
-// the current results rather than the snapshot from the last library load. A no-op for manual playlists
-// (their tracks are stored, not computed). Implemented by PlaylistMediaLibrary, which owns the engine and
-// the resolve pipeline; exposed as a seam so the view models can refresh-before-open without depending on
-// the hosted service directly. Public because the public view models (XAML/DI-constructed) take it as a
-// constructor dependency.
+// Re-runs a smart playlist's query so opening or selecting it shows the current results rather than the
+// rows from the last library load, returning a fresh immutable snapshot. A no-op for manual playlists
+// (their rows are stored, not computed) — the passed snapshot is returned unchanged. Implemented by
+// PlaylistMediaLibrary, which owns the engine and the resolve pipeline; exposed as a seam so the view
+// models can refresh-before-open without depending on the hosted service directly. Typed against the
+// public TrackCollectionSnapshot base (the internal PlaylistSnapshot flows through it) so this stays a
+// public seam the XAML/DI view models can take without leaking the internal type.
 public interface ISmartPlaylistRefresher
 {
-    Task RefreshAsync(Playlist playlist);
+    Task<TrackCollectionSnapshot> RefreshAsync(TrackCollectionSnapshot playlist);
 }

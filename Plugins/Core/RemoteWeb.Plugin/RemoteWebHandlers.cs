@@ -92,7 +92,7 @@ internal static class RemoteWebHandlers
             return TypedResults.NotFound();
         }
 
-        PublishBrowse(messageBus, collection);
+        messageBus.PublishBrowse(collection);
         messageBus.PublishTrackChange(collection, 0);
         return TypedResults.Ok();
     }
@@ -127,7 +127,7 @@ internal static class RemoteWebHandlers
             return TypedResults.NotFound();
         }
 
-        PublishBrowse(messageBus, collection);
+        messageBus.PublishBrowse(collection);
         messageBus.PublishTrackChange(collection, trackIndex);
         return TypedResults.Ok();
     }
@@ -146,7 +146,7 @@ internal static class RemoteWebHandlers
             return TypedResults.NotFound();
         }
 
-        PublishBrowse(messageBus, collection);
+        messageBus.PublishBrowse(collection);
         return TypedResults.Ok();
     }
 
@@ -258,15 +258,5 @@ internal static class RemoteWebHandlers
         }
 
         return null;
-    }
-
-    // The view-change carries the collection so the host only navigates into the Tracks view
-    // when the selected plugin owns it (i.e. the user is on the matching tab — e.g. Albums).
-    // On any other tab the host ignores the navigation and just updates the collection under
-    // the covers, so a remote action never replaces a foreign tab with an empty details panel.
-    internal static void PublishBrowse(IMemoryMessageBus messageBus, TrackCollection collection)
-    {
-        messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(collection));
-        messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks, collection));
     }
 }

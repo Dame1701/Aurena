@@ -47,6 +47,6 @@ internal class TrackSearchResultViewModel : ViewModelBase
     {
         // Open the (track-less) summary focused on this track; the host opens it instantly and the
         // detail hydrates the tracks on demand, then selects the focused one.
-        _messageBus.Publish(new OpenCollectionEvent(Album, Track.Id));
+        _messageBus.PublishOpenCollection(Album, Track.Id);
     }
 }

@@ -1,6 +1,7 @@
 using System.Reactive.Concurrency;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
+using Aurena.Core.Models;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -25,6 +26,10 @@ public sealed class SmartPlaylistEditorBehaviorTests
     {
         var bus = new SyncBus();
         var refresher = Substitute.For<ISmartPlaylistRefresher>();
+        // The refresher now returns the fresh snapshot; with no smart engine here, echo the input back so
+        // the editor's load pipeline gets the same snapshot it selected.
+        refresher.RefreshAsync(Arg.Any<TrackCollectionSnapshot>())
+            .Returns(ci => Task.FromResult(ci.Arg<TrackCollectionSnapshot>()));
         var audioMuse = new AudioMuseClient(new AudioMuseSettings(), bus, NullLogger<AudioMuseClient>.Instance);
         var vm = new PlaylistsEditorViewModel(
             bus,
@@ -60,7 +65,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
     public void Selecting_a_smart_playlist_is_not_editable()
     {
         var (vm, bus, _) = CreateEditor();
-        bus.Publish(new PlaylistAddedEvent(SmartPlaylistWithTracks(2)));
+        bus.Publish(new PlaylistAddedEvent(PlaylistSnapshot.From(SmartPlaylistWithTracks(2))));
 
         vm.SelectedPlaylist = vm.Playlists.Single();
 
@@ -72,7 +77,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
     public void Selecting_a_manual_playlist_is_editable()
     {
         var (vm, bus, _) = CreateEditor();
-        bus.Publish(new PlaylistAddedEvent(new Playlist("Manual")));
+        bus.Publish(new PlaylistAddedEvent(PlaylistSnapshot.From(new Playlist("Manual"))));
 
         vm.SelectedPlaylist = vm.Playlists.Single();
 
@@ -83,7 +88,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
     public void Smart_playlist_track_rows_are_read_only()
     {
         var (vm, bus, _) = CreateEditor();
-        bus.Publish(new PlaylistAddedEvent(SmartPlaylistWithTracks(3)));
+        bus.Publish(new PlaylistAddedEvent(PlaylistSnapshot.From(SmartPlaylistWithTracks(3))));
 
         vm.SelectedPlaylist = vm.Playlists.Single();
 
@@ -95,35 +100,34 @@ public sealed class SmartPlaylistEditorBehaviorTests
     public void Convert_to_static_publishes_a_manual_snapshot_of_the_tracks()
     {
         var (vm, bus, _) = CreateEditor();
-        bus.Publish(new PlaylistAddedEvent(SmartPlaylistWithTracks(3)));
+        bus.Publish(new PlaylistAddedEvent(PlaylistSnapshot.From(SmartPlaylistWithTracks(3))));
         vm.SelectedPlaylist = vm.Playlists.Single();
 
         vm.ConvertToStaticPlaylistCommand.Execute(null);
 
         var added = bus.Published.OfType<AddPlaylistEvent>().Single();
         Assert.Null(added.Playlist.SmartRules); // a static (manual) playlist
-        Assert.False(added.Playlist.IsSmart);
         Assert.Equal("My Smart (static)", added.Playlist.Name);
-        Assert.Equal(3, added.Playlist.PlaylistTracks.Count);
+        Assert.Equal(3, added.Playlist.Tracks.Length);
     }
 
     [Fact]
     public void Selecting_a_smart_playlist_re_runs_its_query()
     {
         var (vm, bus, refresher) = CreateEditor();
-        bus.Publish(new PlaylistAddedEvent(SmartPlaylistWithTracks(2)));
+        bus.Publish(new PlaylistAddedEvent(PlaylistSnapshot.From(SmartPlaylistWithTracks(2))));
 
         vm.SelectedPlaylist = vm.Playlists.Single();
 
-        // Selecting the smart playlist re-runs its query (refreshes in place) before the track list loads.
-        refresher.Received().RefreshAsync(Arg.Is<Playlist>(p => p.IsSmart));
+        // Selecting the smart playlist re-runs its query before the track list loads.
+        refresher.Received().RefreshAsync(Arg.Is<TrackCollectionSnapshot>(p => ((PlaylistSnapshot)p).IsSmart));
     }
 
     [Fact]
     public void Convert_to_static_does_nothing_for_a_manual_playlist()
     {
         var (vm, bus, _) = CreateEditor();
-        bus.Publish(new PlaylistAddedEvent(new Playlist("Manual")));
+        bus.Publish(new PlaylistAddedEvent(PlaylistSnapshot.From(new Playlist("Manual"))));
         vm.SelectedPlaylist = vm.Playlists.Single();
 
         vm.ConvertToStaticPlaylistCommand.Execute(null);

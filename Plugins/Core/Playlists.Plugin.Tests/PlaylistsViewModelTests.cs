@@ -27,8 +27,8 @@ public sealed class PlaylistsViewModelTests
             _bus, trackList, p => new PlaylistViewModel(_bus, refresher, p), new ImmediateDispatcher());
     }
 
-    private static Playlist Playlist(string name)
-        => new(name);
+    private static PlaylistSnapshot Snapshot(string name)
+        => PlaylistSnapshot.From(new Playlist(name));
 
     [Fact]
     public void PlaylistsAddedEvent_PopulatesPlaylists()
@@ -37,7 +37,7 @@ public sealed class PlaylistsViewModelTests
         var vm = CreateViewModel();
 
         // Act
-        _bus.Publish(new PlaylistsAddedEvent([Playlist("Mix A"), Playlist("Mix B")]));
+        _bus.Publish(new PlaylistsAddedEvent([Snapshot("Mix A"), Snapshot("Mix B")]));
 
         // Assert
         Assert.Equal(2, vm.Playlists.Count);
@@ -48,11 +48,11 @@ public sealed class PlaylistsViewModelTests
     {
         // Arrange — one playlist already added.
         var vm = CreateViewModel();
-        var existing = Playlist("Existing");
+        var existing = Snapshot("Existing");
         _bus.Publish(new PlaylistAddedEvent(existing));
 
         // Act — a batch that re-includes it plus a new one.
-        _bus.Publish(new PlaylistsAddedEvent([existing, Playlist("New")]));
+        _bus.Publish(new PlaylistsAddedEvent([existing, Snapshot("New")]));
 
         // Assert — the duplicate is skipped (existing + New = 2, not 3).
         Assert.Equal(2, vm.Playlists.Count);
@@ -65,11 +65,11 @@ public sealed class PlaylistsViewModelTests
         var vm = CreateViewModel();
 
         // Act
-        _bus.Publish(new PlaylistAddedEvent(Playlist("Solo")));
+        _bus.Publish(new PlaylistAddedEvent(Snapshot("Solo")));
 
         // Assert
         var added = Assert.Single(vm.Playlists);
-        Assert.Equal("Solo", added.Playlist.Name);
+        Assert.Equal("Solo", added.Name);
     }
 
     [Fact]
@@ -77,18 +77,15 @@ public sealed class PlaylistsViewModelTests
     {
         // Arrange
         var vm = CreateViewModel();
-        var original = Playlist("Original");
+        var original = Snapshot("Original");
         _bus.Publish(new PlaylistAddedEvent(original));
 
         // Act — an update with the same id but a renamed playlist.
-        var renamed = new Playlist("Renamed")
-        {
-            Id = original.Id
-        };
+        var renamed = PlaylistSnapshot.From(new Playlist("Renamed") { Id = original.Id });
         _bus.Publish(new PlaylistUpdatedEvent(renamed));
 
         // Assert
-        Assert.Equal("Renamed", vm.Playlists.Single().Playlist.Name);
+        Assert.Equal("Renamed", vm.Playlists.Single().Name);
     }
 
     [Fact]
@@ -96,7 +93,7 @@ public sealed class PlaylistsViewModelTests
     {
         // Arrange
         var vm = CreateViewModel();
-        var playlist = Playlist("Doomed");
+        var playlist = Snapshot("Doomed");
         _bus.Publish(new PlaylistAddedEvent(playlist));
 
         // Act

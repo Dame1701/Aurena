@@ -17,8 +17,14 @@ namespace Aurena.Core.Events;
 ///         selected) and set when the host must switch tabs first (transport "back to playing",
 ///         remote browse).
 ///     </para>
+///     <para>
+///         Carries an immutable <see cref="TrackCollectionSnapshot" /> (never a live aggregate) — the
+///         host re-hydrates the owning plugin's native collection from its track store before opening.
+///         A plugin without a store (Playlists) consumes the snapshot directly, so its publishers pass
+///         the richer subtype (PlaylistSnapshot).
+///     </para>
 /// </summary>
 public sealed record OpenCollectionEvent(
-    TrackCollection Collection,
+    TrackCollectionSnapshot Collection,
     TrackId? FocusTrackId = null,
     string? PluginName = null) : AppEvent, IIntegrationEvent, IAppCommand;

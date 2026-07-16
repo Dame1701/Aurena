@@ -7,4 +7,4 @@ using Playlists.Plugin.Data.Models;
 
 namespace Playlists.Plugin.Events;
 
-internal sealed record PlaylistUpdatedEvent(Playlist Playlist) : AppEvent, IDomainEvent;
+internal sealed record PlaylistUpdatedEvent(PlaylistSnapshot Playlist) : AppEvent, IDomainEvent;

@@ -197,8 +197,7 @@ internal sealed class DiscoveryTools
             OrderedTracks = ordered
         };
 
-        bus.Publish(new MediaBrowserTrackCollectionChangedEvent(collection));
-        bus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks, collection));
+        bus.PublishBrowse(collection);
         bus.PublishTrackChange(collection, 0);
 
         return $"Playing {ordered.Count} tracks for \"{collectionName}\", starting with \"{ordered[0].Name}\".";

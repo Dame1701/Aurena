@@ -14,4 +14,4 @@ namespace Aurena.Core.Events;
 /// </summary>
 public sealed record NavigateToPlayingCollectionEvent(
     string PluginName,
-    TrackCollection Collection) : AppEvent, IIntegrationEvent, IAppCommand;
+    TrackCollectionSnapshot Collection) : AppEvent, IIntegrationEvent, IAppCommand;

@@ -106,7 +106,7 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
     protected override Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
 
     // The header glyph mirrors the grid tile: built-in → star, smart → cog, manual → playlist-music.
-    public IconDescriptor TypeIcon => SelectedTrackCollection is Playlist playlist
+    public IconDescriptor TypeIcon => SelectedTrackCollection is PlaylistSnapshot playlist
         ? playlist switch
         {
             { IsBuiltIn: true } => PackIconPhosphorIconsKind.Star,
@@ -121,7 +121,7 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
     // before the Tracks view is shown.
     public override void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
     {
-        if (collection is not Playlist playlist)
+        if (collection is not PlaylistSnapshot playlist)
         {
             return;
         }
@@ -188,20 +188,18 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 
     public void AddTrack(ITrack track)
     {
-        if (SelectedTrackCollection is not Playlist playlist)
+        if (SelectedTrackCollection is not PlaylistSnapshot snapshot)
         {
             return;
         }
 
-        var playlistTrack = PlaylistTrack.Describing(track);
-        playlistTrack.Index = playlist.PlaylistTracks.Count;
-        playlist.PlaylistTracks.Add(playlistTrack);
-        MessageBus.Publish(new SavePlaylistEvent(playlist));
+        var rows = snapshot.Rows.Add(PlaylistTrackSnapshot.Describing(track, snapshot.Rows.Length));
+        MessageBus.Publish(new SavePlaylistEvent(snapshot.ToWrite(tracks: rows)));
     }
 
     public void MoveTrack(PlaylistTrackItemViewModel oldItem, PlaylistTrackItemViewModel? targetItem, bool insertBefore)
     {
-        if (SelectedTrackCollection is not Playlist playlist)
+        if (SelectedTrackCollection is not PlaylistSnapshot snapshot)
         {
             return;
         }
@@ -211,27 +209,15 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             return;
         }
 
-        var reordered = _items.ToList();
-        reordered.RemoveAt(move.OldIndex);
-        reordered.Insert(move.NewIndex, oldItem);
+        // _items and snapshot.Rows are parallel (both ordered by index), so the move plan applies directly
+        // to the rows; re-derive each Index from the new position.
+        var rows = snapshot.Rows.ToList();
+        var moved = rows[move.OldIndex];
+        rows.RemoveAt(move.OldIndex);
+        rows.Insert(move.NewIndex, moved);
 
-        // Re-derive each track's Index from its new row position in one pass. Build a lookup once instead
-        // of scanning PlaylistTracks per row (the old nested FirstOrDefault was O(n²) on every drag). A
-        // track id can appear once in the list, so keying on the first occurrence preserves the prior
-        // match semantics.
-        var byTrackId = playlist.PlaylistTracks
-            .GroupBy(p => p.TrackId)
-            .ToDictionary(g => g.Key, g => g.First());
-
-        for (var i = 0; i < reordered.Count; i++)
-        {
-            if (byTrackId.TryGetValue(reordered[i].Track.Id.ToString(), out var pt))
-            {
-                pt.Index = i;
-            }
-        }
-
-        MessageBus.Publish(new SavePlaylistEvent(playlist));
+        MessageBus.Publish(new SavePlaylistEvent(
+            snapshot.ToWrite(tracks: [.. rows.Select((r, i) => r with { Index = i })])));
     }
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
@@ -277,11 +263,10 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             return;
         }
 
-        if (SelectedTrackCollection is Playlist playlist)
+        if (SelectedTrackCollection is PlaylistSnapshot snapshot)
         {
-            playlist.Name = EditingPlaylistName;
             SelectedPlaylistName = EditingPlaylistName;
-            MessageBus.Publish(new SavePlaylistEvent(playlist));
+            MessageBus.Publish(new SavePlaylistEvent(snapshot.ToWrite(EditingPlaylistName)));
         }
 
         IsRenamingPlaylist = false;

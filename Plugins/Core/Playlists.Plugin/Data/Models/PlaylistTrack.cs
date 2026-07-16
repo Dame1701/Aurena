@@ -76,19 +76,12 @@ public sealed class PlaylistTrack
         TrackNumber = track.Index;
     }
 
-    // A fresh copy of this row (new identity, same keys + display facts), for duplicating a playlist.
-    public PlaylistTrack CloneRow()
-        => CopyWith(PlaylistTrackId.Generate());
-
     // A persistence copy that keeps this row's identity and all its fields — used by the repository when
     // rebuilding the tracked collection so the denormalised display columns survive a save.
     public PlaylistTrack CopyPersistent()
-        => CopyWith(Id);
-
-    private PlaylistTrack CopyWith(PlaylistTrackId id)
         => new(SourceId, TrackId)
         {
-            Id = id,
+            Id = Id,
             Index = Index,
             Name = Name,
             ArtistName = ArtistName,

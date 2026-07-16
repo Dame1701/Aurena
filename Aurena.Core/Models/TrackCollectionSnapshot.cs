@@ -19,10 +19,13 @@ namespace Aurena.Core.Models;
 ///         structural, not a per-call-site checklist.
 ///     </para>
 /// </summary>
-public sealed class TrackCollectionSnapshot
+public class TrackCollectionSnapshot
     : TrackCollection, IGenredCollection, IArtworkCollection, IReleasedCollection
 {
-    private TrackCollectionSnapshot(TrackCollection source)
+    // Protected so a plugin can extend the frozen view with its own management facts (e.g.
+    // PlaylistSnapshot adds IsSmart/Version/SmartRules) while reusing this capability-copying ctor.
+    // The base freeze stays the single place capability completeness is established.
+    protected TrackCollectionSnapshot(TrackCollection source)
     {
         CollectionId = source.CollectionId;
         Name = source.Name;

@@ -1,5 +1,6 @@
 using System.Reactive.Concurrency;
 using Aurena.Core.Configuration;
+using Aurena.Core.Models;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -66,7 +67,7 @@ public sealed class PlaylistsEditorViewModelTests
         // Complete B's refresh. Only B's tracks land.
         refresher.ReleaseNext();
         var row = Assert.Single(vm.PlaylistTracks);
-        Assert.Equal(TrackId(b, 0), row.PlaylistTrack.TrackId);
+        Assert.Equal(TrackId(b, 0), row.Row.TrackId);
 
         AssertTracksMatchSelection(vm);
     }
@@ -173,11 +174,12 @@ public sealed class PlaylistsEditorViewModelTests
         var expected = expectedOrder.Select(i => rows[i]).ToList();
         Assert.Equal(expected, vm.PlaylistTracks);
 
-        // The new order is pushed through to the model (reindexed) and a single save is requested.
+        // The new order is carried, reindexed, on a single save command (the reorder no longer mutates a
+        // shared entity — it publishes the value).
+        var saved = Assert.Single(bus.Published.OfType<SavePlaylistEvent>());
         Assert.Equal(
-            expected.Select(r => r.PlaylistTrack.TrackId),
-            playlists["List"].Playlist.PlaylistTracks.OrderBy(t => t.Index).Select(t => t.TrackId));
-        Assert.Single(bus.Published.OfType<SavePlaylistEvent>());
+            expected.Select(r => r.Row.TrackId),
+            saved.Playlist.Tracks.OrderBy(t => t.Index).Select(t => t.TrackId));
     }
 
     [Fact]
@@ -218,7 +220,7 @@ public sealed class PlaylistsEditorViewModelTests
         var (vm, _, playlists, bus) = CreateEditor(("P0", 0), ("P1", 0), ("P2", 0));
         vm.SelectedPlaylist = playlists["P1"];
 
-        bus.Publish(new PlaylistRemovedEvent(playlists["P1"].Playlist.Id));
+        bus.Publish(new PlaylistRemovedEvent(playlists["P1"].Snapshot.Id));
 
         Assert.Same(playlists["P0"], vm.SelectedPlaylist);
         Assert.DoesNotContain(playlists["P1"], vm.Playlists);
@@ -230,7 +232,7 @@ public sealed class PlaylistsEditorViewModelTests
         var (vm, _, playlists, bus) = CreateEditor(("P0", 0), ("P1", 0));
         // P0 is the auto-selected first playlist.
 
-        bus.Publish(new PlaylistRemovedEvent(playlists["P0"].Playlist.Id));
+        bus.Publish(new PlaylistRemovedEvent(playlists["P0"].Snapshot.Id));
 
         Assert.Same(playlists["P1"], vm.SelectedPlaylist);
     }
@@ -240,7 +242,7 @@ public sealed class PlaylistsEditorViewModelTests
     {
         var (vm, _, playlists, bus) = CreateEditor(("Solo", 0));
 
-        bus.Publish(new PlaylistRemovedEvent(playlists["Solo"].Playlist.Id));
+        bus.Publish(new PlaylistRemovedEvent(playlists["Solo"].Snapshot.Id));
 
         Assert.Null(vm.SelectedPlaylist);
         Assert.Empty(vm.Playlists);
@@ -252,7 +254,7 @@ public sealed class PlaylistsEditorViewModelTests
         var (vm, _, playlists, bus) = CreateEditor(("P0", 0), ("P1", 0), ("P2", 0));
         vm.SelectedPlaylist = playlists["P2"];
 
-        bus.Publish(new PlaylistRemovedEvent(playlists["P0"].Playlist.Id));
+        bus.Publish(new PlaylistRemovedEvent(playlists["P0"].Snapshot.Id));
 
         Assert.Same(playlists["P2"], vm.SelectedPlaylist);
         Assert.Equal(2, vm.Playlists.Count);
@@ -274,22 +276,23 @@ public sealed class PlaylistsEditorViewModelTests
 
         // A refreshed copy of the same playlist (same Id) with a new version and different tracks —
         // e.g. an external Subsonic change reloaded from the database.
-        var refreshed = new Playlist("P")
+        var entity = new Playlist("P")
         {
-            Id = playlists["P"].Playlist.Id,
+            Id = playlists["P"].Snapshot.Id,
             Version = Guid.NewGuid()
         };
-        refreshed.SyncTracks(
+        entity.SyncTracks(
         [
             new PlaylistTrack(SharedTestData.Source, Guid.NewGuid().ToString("N")),
             new PlaylistTrack(SharedTestData.Source, Guid.NewGuid().ToString("N"))
         ]);
+        var refreshed = PlaylistSnapshot.From(entity);
 
         bus.Publish(new PlaylistUpdatedEvent(refreshed));
         refresher.ReleaseAll(); // resolve the reloaded tracks
 
-        Assert.Same(refreshed, vm.SelectedPlaylist!.Playlist); // adopted the new snapshot
-        Assert.Equal(refreshed.Version, vm.SelectedPlaylist!.Playlist.Version);
+        Assert.Same(refreshed, vm.SelectedPlaylist!.Snapshot); // adopted the new snapshot
+        Assert.Equal(refreshed.Version, vm.SelectedPlaylist!.Snapshot.Version);
         Assert.Equal(2, vm.PlaylistTracks.Count); // reloaded from the refreshed copy
         AssertTracksMatchSelection(vm);
     }
@@ -300,18 +303,18 @@ public sealed class PlaylistsEditorViewModelTests
         var (vm, refresher, playlists, bus) = CreateEditor(("P0", 1), ("P1", 1));
         vm.SelectedPlaylist = playlists["P0"];
         refresher.ReleaseAll();
-        var snapshotBefore = vm.SelectedPlaylist!.Playlist;
+        var snapshotBefore = vm.SelectedPlaylist!.Snapshot;
         var shownBefore = vm.PlaylistTracks.ToList();
 
         // The update targets P1, which is not selected.
-        var refreshed = new Playlist("P1")
+        var entity = new Playlist("P1")
         {
-            Id = playlists["P1"].Playlist.Id
+            Id = playlists["P1"].Snapshot.Id
         };
-        refreshed.SyncTracks([new PlaylistTrack(SharedTestData.Source, Guid.NewGuid().ToString("N"))]);
-        bus.Publish(new PlaylistUpdatedEvent(refreshed));
+        entity.SyncTracks([new PlaylistTrack(SharedTestData.Source, Guid.NewGuid().ToString("N"))]);
+        bus.Publish(new PlaylistUpdatedEvent(PlaylistSnapshot.From(entity)));
 
-        Assert.Same(snapshotBefore, vm.SelectedPlaylist!.Playlist); // selection's snapshot untouched
+        Assert.Same(snapshotBefore, vm.SelectedPlaylist!.Snapshot); // selection's snapshot untouched
         Assert.Equal(shownBefore, vm.PlaylistTracks); // track list untouched
         Assert.Equal(0, refresher.PendingCount); // no reload was triggered
     }
@@ -319,7 +322,7 @@ public sealed class PlaylistsEditorViewModelTests
     private static void AssertTracksArePrefixOfSelection(PlaylistsEditorViewModel vm)
     {
         var expected = ExpectedTrackIds(vm.SelectedPlaylist);
-        var actual = vm.PlaylistTracks.Select(t => t.PlaylistTrack.TrackId).ToList();
+        var actual = vm.PlaylistTracks.Select(t => t.Row.TrackId).ToList();
 
         Assert.True(actual.Count <= expected.Count,
             $"List has {actual.Count} rows but the selection only has {expected.Count} tracks.");
@@ -329,7 +332,7 @@ public sealed class PlaylistsEditorViewModelTests
     private static void AssertTracksMatchSelection(PlaylistsEditorViewModel vm)
     {
         var expected = ExpectedTrackIds(vm.SelectedPlaylist);
-        var actual = vm.PlaylistTracks.Select(t => t.PlaylistTrack.TrackId).ToList();
+        var actual = vm.PlaylistTracks.Select(t => t.Row.TrackId).ToList();
         Assert.Equal(expected, actual);
     }
 
@@ -337,12 +340,12 @@ public sealed class PlaylistsEditorViewModelTests
     {
         return playlist is null
             ? []
-            : playlist.Playlist.PlaylistTracks.OrderBy(t => t.Index).Select(t => t.TrackId).ToList();
+            : playlist.Snapshot.Rows.OrderBy(t => t.Index).Select(t => t.TrackId).ToList();
     }
 
     private static string TrackId(PlaylistViewModel playlist, int index)
     {
-        return playlist.Playlist.PlaylistTracks.OrderBy(t => t.Index).ElementAt(index).TrackId;
+        return playlist.Snapshot.Rows.OrderBy(t => t.Index).ElementAt(index).TrackId;
     }
 
     // Builds an editor wired to a SyncBus + ImmediateDispatcher and the gated refresher, then publishes the
@@ -380,10 +383,10 @@ public sealed class PlaylistsEditorViewModelTests
 
         // PlaylistsAddedEvent auto-selects the first playlist; release its refresh so setup ends with a
         // fully-loaded selection and nothing pending — a clean starting point.
-        bus.Publish(new PlaylistsAddedEvent(models));
+        bus.Publish(new PlaylistsAddedEvent([.. models.Select(PlaylistSnapshot.From)]));
         refresher.ReleaseAll();
 
-        var byName = vm.Playlists.ToDictionary(p => p.Playlist.Name);
+        var byName = vm.Playlists.ToDictionary(p => p.Name);
         return new EditorHarness(vm, refresher, byName, bus);
     }
 
@@ -398,15 +401,16 @@ public sealed class PlaylistsEditorViewModelTests
     // are suspended awaiting their refresh.
     private sealed class GatedRefresher : ISmartPlaylistRefresher
     {
-        private readonly Queue<TaskCompletionSource> _pending = new();
+        private readonly Queue<(TaskCompletionSource<TrackCollectionSnapshot> Tcs, TrackCollectionSnapshot Snapshot)> _pending = new();
 
         public int PendingCount => _pending.Count;
 
-        public Task RefreshAsync(Playlist playlist)
+        public Task<TrackCollectionSnapshot> RefreshAsync(TrackCollectionSnapshot playlist)
         {
             // Continuations run inline on the thread that calls SetResult, keeping the pipeline synchronous.
-            var tcs = new TaskCompletionSource();
-            _pending.Enqueue(tcs);
+            // The refresh echoes back the snapshot it was given (no smart engine in this harness).
+            var tcs = new TaskCompletionSource<TrackCollectionSnapshot>();
+            _pending.Enqueue((tcs, playlist));
             return tcs.Task;
         }
 
@@ -419,7 +423,8 @@ public sealed class PlaylistsEditorViewModelTests
                 return false;
             }
 
-            _pending.Dequeue().SetResult();
+            var (tcs, snapshot) = _pending.Dequeue();
+            tcs.SetResult(snapshot);
             return true;
         }
 

@@ -93,8 +93,8 @@ public class MediaPluginsHostViewModel : ViewModelBase
             .ObserveOn(AvaloniaScheduler.Instance)
             .Subscribe(PerformSearch);
 
-        messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
-        messageBus.Subscribe<OpenCollectionEvent>(OpenCollection);
+        messageBus.SubscribeAsync<MediaBrowserViewChangedEvent>(AlbumViewChanged);
+        messageBus.SubscribeAsync<OpenCollectionEvent>(OpenCollection);
         messageBus.Subscribe<RequestPluginTabChangeEvent>(RequestPluginTabChange);
         messageBus.SubscribeAsync<NavigateToPlayingCollectionEvent>(NavigateToPlayingCollection);
         messageBus.Subscribe<SelectedPluginRequestedEvent>(_ => PublishSelectedPlugin());
@@ -155,18 +155,25 @@ public class MediaPluginsHostViewModel : ViewModelBase
     ///     in-app open path (grid click, search result) and the transport/remote paths all funnel
     ///     through here.
     /// </summary>
-    private void OpenCollection(OpenCollectionEvent e)
+    private async Task OpenCollection(OpenCollectionEvent e)
     {
+        // The event carries a frozen snapshot (an integration event never carries a live aggregate). The
+        // owning plugin's detail ShowCollection and OwnsCollection both downcast to the native type, so
+        // re-hydrate the native collection first — through the same track-store seam the transport path
+        // uses — then resolve the plugin and open. Playlists has no track store, so this returns the
+        // snapshot unchanged and its detail view-model consumes that directly.
+        var collection = await ResolveNativeCollectionAsync(e.Collection);
+
         var plugin = e.PluginName is not null
             ? AvailablePlugins.FirstOrDefault(p => p.PluginName == e.PluginName)
-            : AvailablePlugins.FirstOrDefault(p => p.OwnsCollection(e.Collection)) ?? SelectedMediaPlugin;
+            : AvailablePlugins.FirstOrDefault(p => p.OwnsCollection(collection)) ?? SelectedMediaPlugin;
 
         if (plugin is null)
         {
             return;
         }
 
-        OnUi(() => OpenCollectionInDetail(plugin, e.Collection, e.FocusTrackId));
+        OnUi(() => OpenCollectionInDetail(plugin, collection, e.FocusTrackId));
     }
 
     // Shared navigation core. Must run on the UI thread (it mutates the detail's bound collections).
@@ -183,7 +190,7 @@ public class MediaPluginsHostViewModel : ViewModelBase
             SelectedMediaBrowserView = MediaBrowserViewType.Tracks;
         }
 
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(collection, focusTrackId));
+        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(TrackCollectionSnapshot.From(collection), focusTrackId));
     }
 
     /// <summary>
@@ -239,21 +246,23 @@ public class MediaPluginsHostViewModel : ViewModelBase
         return playing;
     }
 
-    private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
+    private async Task AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {
-        // A view-change carrying a collection comes from a remote-control browse. Only navigate
-        // the desktop into its Tracks view when the selected plugin owns that collection (the
-        // matching tab is open) — loading it through the same race-free core as in-app opens.
-        // Otherwise leave the current view untouched, but remember the owning tab so selecting it
-        // later opens straight into the now-playing track list.
+        // A view-change carrying a collection comes from a remote-control browse. The event carries a
+        // frozen snapshot (an integration event never carries a live aggregate), and OwnsCollection /
+        // ShowCollection downcast to the native type — so re-hydrate the owning plugin's native
+        // collection first, through the same track-store seam the open/transport paths use. Only navigate
+        // the desktop into its Tracks view when the selected plugin owns that collection (the matching tab
+        // is open) — otherwise leave the current view untouched, but remember the owning tab so selecting
+        // it later opens straight into the now-playing track list.
         if (args.Collection is not null)
         {
-            if (SelectedMediaPlugin?.OwnsCollection(args.Collection) == true)
+            var collection = await ResolveNativeCollectionAsync(args.Collection);
+            if (SelectedMediaPlugin?.OwnsCollection(collection) == true)
             {
                 // Load + show inline (not via OpenCollectionInDetail): the remote publisher already
                 // emitted the collection-changed broadcast, so re-publishing it here would double it.
                 var plugin = SelectedMediaPlugin;
-                var collection = args.Collection;
                 OnUi(() =>
                 {
                     plugin.DetailsViewModel?.ShowCollection(collection, null);
@@ -262,7 +271,7 @@ public class MediaPluginsHostViewModel : ViewModelBase
             }
             else
             {
-                _pendingDetailViewPlugin = AvailablePlugins.FirstOrDefault(p => p.OwnsCollection(args.Collection));
+                _pendingDetailViewPlugin = AvailablePlugins.FirstOrDefault(p => p.OwnsCollection(collection));
             }
 
             return;

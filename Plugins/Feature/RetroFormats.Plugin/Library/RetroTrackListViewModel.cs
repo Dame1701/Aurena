@@ -425,14 +425,14 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     // Navigation to a different collection comes through ShowCollection.
     private void OnTrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
     {
-        if (e.TrackCollection is not RetroTrackCollection retroTrackCollection)
+        if (e.TrackCollection is not { } collection)
         {
             return;
         }
 
         OnUi(() =>
         {
-            if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
+            if (_collection is { } current && collection.CollectionId == (Guid)current.Id)
             {
                 PlayingRow.RefreshGlow(Items, OpenCollectionId);
             }

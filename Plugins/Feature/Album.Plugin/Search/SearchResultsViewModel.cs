@@ -54,7 +54,7 @@ internal class SearchResultsViewModel : ViewModelBase, ISearchResultsViewModel
             {
                 if (_albumMap.TryGetValue(r!.Id, out var album))
                 {
-                    _messageBus.Publish(new OpenCollectionEvent(album));
+                    _messageBus.PublishOpenCollection(album);
                 }
 
                 AlbumPicker.SelectedResult = null;

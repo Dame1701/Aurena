@@ -105,7 +105,7 @@ internal sealed class RetroSearchResultsViewModel : ViewModelBase, ISearchResult
             var trackCollection = await _collectionLoader.LoadAsync(id);
             if (trackCollection is not null)
             {
-                _messageBus.Publish(new OpenCollectionEvent(trackCollection, focusTrackId));
+                _messageBus.PublishOpenCollection(trackCollection, focusTrackId);
             }
         }
         catch (Exception ex)

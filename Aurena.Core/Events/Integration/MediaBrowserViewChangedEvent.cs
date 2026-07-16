@@ -12,5 +12,5 @@ namespace Aurena.Core.Events;
 ///     only switches the desktop into a collection's Tracks view when the selected plugin owns that
 ///     collection (i.e. the matching tab is open). In-app navigation leaves it null.
 /// </summary>
-public record MediaBrowserViewChangedEvent(MediaBrowserViewType ViewType, TrackCollection? Collection = null)
+public record MediaBrowserViewChangedEvent(MediaBrowserViewType ViewType, TrackCollectionSnapshot? Collection = null)
     : AppEvent, IIntegrationEvent;

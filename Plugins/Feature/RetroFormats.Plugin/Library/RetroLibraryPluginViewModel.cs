@@ -179,7 +179,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
             var trackCollection = await _collectionLoader.LoadAsync(vm.Id);
             if (trackCollection is not null)
             {
-                _messageBus.Publish(new OpenCollectionEvent(trackCollection));
+                _messageBus.PublishOpenCollection(trackCollection);
             }
         }
         catch (Exception ex)

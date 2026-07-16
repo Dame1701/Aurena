@@ -6,12 +6,12 @@ using System.Collections.ObjectModel;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
 using Aurena.UI;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
-using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Events;
 using Playlists.Plugin.Shared;
 using Playlists.Plugin.TrackList;
@@ -22,13 +22,13 @@ namespace Playlists.Plugin.MainView;
 public class PlaylistsViewModel : MediaPluginViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
-    private readonly Func<Playlist, PlaylistViewModel> _playlistFactory;
+    private readonly Func<TrackCollectionSnapshot, PlaylistViewModel> _playlistFactory;
     private readonly PlaylistTrackListViewModel _trackListViewModel;
 
     public PlaylistsViewModel(
         IMemoryMessageBus messageBus,
         PlaylistTrackListViewModel trackListViewModel,
-        Func<Playlist, PlaylistViewModel> playlistFactory,
+        Func<TrackCollectionSnapshot, PlaylistViewModel> playlistFactory,
         IDispatcher dispatcher)
         : base(dispatcher)
     {
@@ -83,7 +83,7 @@ public class PlaylistsViewModel : MediaPluginViewModel
     private void PlaylistsAdded(PlaylistsAddedEvent e) =>
         OnUi(() =>
             Playlists.AddRange(e.Playlists
-                .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
+                .Where(a => Playlists.All(p => p.Snapshot.Id != a.Id))
                 .Select(a => _playlistFactory(a))));
 
     private void PlaylistAdded(PlaylistAddedEvent e) =>
@@ -93,14 +93,14 @@ public class PlaylistsViewModel : MediaPluginViewModel
     private void PlaylistUpdated(PlaylistUpdatedEvent e) =>
         OnUi(() =>
         {
-            var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
-            existingPlaylist.Playlist = e.Playlist;
+            var existingPlaylist = Playlists.Single(x => x.Snapshot.Id == e.Playlist.Id);
+            existingPlaylist.Snapshot = e.Playlist;
         });
 
     private void PlaylistRemoved(PlaylistRemovedEvent e) =>
         OnUi(() =>
         {
-            var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Id);
+            var existingPlaylist = Playlists.Single(x => x.Snapshot.Id == e.Id);
             Playlists.Remove(existingPlaylist);
         });
 }
