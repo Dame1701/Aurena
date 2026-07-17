@@ -20,7 +20,7 @@ internal class AlbumTrackStore : ITrackStore
     private const int MaxHydratedAlbums = 64;
 
     // Resident track-less summaries (header/artwork), kept current by the library events.
-    private readonly Dictionary<Guid, Models.Album> _albums = new();
+    private readonly Dictionary<Guid, Models.AlbumSnapshot> _albums = new();
 
     // On-demand hydrated albums (with tracks), LRU-bounded. Shared hydration cache for every
     // consumer that needs tracks: album open, web/remote, jukebox, Subsonic.
@@ -111,7 +111,7 @@ internal class AlbumTrackStore : ITrackStore
         }
     }
 
-    private void Cache(Models.Album album)
+    private void Cache(Models.AlbumSnapshot album)
     {
         lock (_sync)
         {

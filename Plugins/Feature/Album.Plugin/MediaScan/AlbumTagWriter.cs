@@ -30,20 +30,12 @@ internal interface ISidecarTagWriter
 internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<AlbumTagWriter> logger)
     : IAlbumTagWriter, ISidecarTagWriter
 {
-    public async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, IAlbumRepository albumRepository,
-        IUnitOfWork<AlbumContext> unitOfWork)
+    public async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, IAlbumRepository albumRepository, IUnitOfWork<AlbumContext> unitOfWork)
     {
-        if (e.Collection is not Models.Album album)
-        {
-            return;
-        }
-
         // Write tags to each file then immediately re-read them back. The re-read
         // values are what gets persisted to the database, so we only commit what
         // the file actually contains.
-        var verified =
-            new Dictionary<string, (string TrackName, int TrackIndex, string AlbumName, string AlbumArtist, uint
-                AlbumYear)>(StringComparer.OrdinalIgnoreCase);
+        var verified = new Dictionary<string, (string TrackName, int TrackIndex, string AlbumName, string AlbumArtist, uint AlbumYear)>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var update in e.TrackUpdates)
         {
@@ -109,7 +101,7 @@ internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<Album
         // we don't overwrite stored relative paths with the in-memory absolute ones.
         try
         {
-            var dbAlbum = await albumRepository.GetAlbumByIdAsync(album.Id);
+            var dbAlbum = await albumRepository.GetAlbumByIdAsync(e.AlbumId);
             if (dbAlbum is null)
             {
                 return;
@@ -140,11 +132,11 @@ internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<Album
             await albumRepository.AddOrUpdateAsync(dbAlbum);
             await unitOfWork.SaveChangesAsync();
 
-            messageBus.Publish(new AlbumUpdatedEvent(album));
+            messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(dbAlbum)));
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to persist tag changes to database for album '{AlbumId}'", album.Id);
+            logger.LogError(ex, "Failed to persist tag changes to database for album '{AlbumId}'", e.AlbumId);
         }
     }
 

@@ -23,14 +23,14 @@ internal class AlbumGridItemViewModel : ViewModelBase
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
 
-    private Models.Album _album;
+    private Models.AlbumSnapshot _album;
 
     public AlbumGridItemViewModel(
         IAlbumArtworkCacheService albumArtworkCache,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         IEnumerable<IAlbumContextAction> contextActions,
-        Models.Album album)
+        Models.AlbumSnapshot album)
     {
         _mediaPoolService = mediaPoolService;
         _albumArtworkCache = albumArtworkCache;
@@ -48,7 +48,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
         _album = album;
     }
 
-    public Models.Album Album
+    public Models.AlbumSnapshot Album
     {
         get => _album;
         set
@@ -68,7 +68,11 @@ internal class AlbumGridItemViewModel : ViewModelBase
             .Select(a => new AlbumContextActionViewModel(a, ToContextInfo()))
             .ToList();
 
-    public string? ArtworkPath => Album.ArtworkPath;
+    // Resolved from the snapshot's MediaPoolId at read time rather than a freeze-time value, so the path is
+    // correct regardless of whether the publishing lane had a MediaPool attached when it froze the album.
+    public string? ArtworkPath => _mediaPoolService.GetById(Album.MediaPoolId)?.RootPath is { } root
+        ? FileTypes.GetArtworkStorePath(root, Album.Id)
+        : null;
 
     public bool HasArtwork => ArtworkPath is not null;
 
@@ -98,9 +102,9 @@ internal class AlbumGridItemViewModel : ViewModelBase
 
     public void ArtworkUpdated()
     {
-        if (Album.ArtworkPath is not null)
+        if (ArtworkPath is { } artworkPath)
         {
-            _albumArtworkCache.PreloadArtwork(Album.Id, Album.ArtworkPath);
+            _albumArtworkCache.PreloadArtwork(Album.Id, artworkPath);
         }
 
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, Album.Id);
@@ -119,7 +123,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
     private async Task GetArtwork()
     {
         var forceReplace = false;
-        if (File.Exists(Album.ArtworkPath) && ConfirmReplaceArtwork is not null)
+        if (File.Exists(ArtworkPath) && ConfirmReplaceArtwork is not null)
         {
             forceReplace = await ConfirmReplaceArtwork();
             if (!forceReplace)
@@ -147,7 +151,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
 
         await Task.Run(() => File.Copy(sourcePath, destPath, true));
 
-        Album.MediaPool = pool;
+        // The snapshot's MediaPoolId already resolves ArtworkPath to destPath; just refresh the view.
         ArtworkUpdated();
     }
 

@@ -38,7 +38,7 @@ internal sealed class RetroCollectionSearchResultViewModel : ViewModelBase
 // focused on this subsong.
 internal sealed class RetroTrackSearchResultViewModel : ViewModelBase
 {
-    public RetroTrackSearchResultViewModel(RetroTrack track, RetroCollectionSummary collection)
+    public RetroTrackSearchResultViewModel(RetroTrackSnapshot track, RetroCollectionSummary collection)
     {
         Track = track;
         Collection = collection;
@@ -55,7 +55,7 @@ internal sealed class RetroTrackSearchResultViewModel : ViewModelBase
         SelectCommand = ReactiveCommand.Create(() => { });
     }
 
-    public RetroTrack Track { get; }
+    public RetroTrackSnapshot Track { get; }
     public RetroCollectionSummary Collection { get; }
     public string TrackName { get; }
     public string CollectionName { get; }

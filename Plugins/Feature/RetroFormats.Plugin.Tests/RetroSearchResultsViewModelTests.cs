@@ -30,7 +30,7 @@ public sealed class RetroSearchResultsViewModelTests
         {
             Name = trackName
         };
-        return new RetroTrackSearchResult(track, collection);
+        return new RetroTrackSearchResult(RetroTrackSnapshot.From(track), collection);
     }
 
     [Fact]

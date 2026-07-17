@@ -22,7 +22,7 @@ internal class SearchResultsViewModel : ViewModelBase, ISearchResultsViewModel
 {
     private readonly ILogger<SearchResultsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private Dictionary<AlbumId, Models.Album> _albumMap = new();
+    private Dictionary<AlbumId, Models.AlbumSnapshot> _albumMap = new();
 
     public SearchResultsViewModel(
         IMemoryMessageBus messageBus,

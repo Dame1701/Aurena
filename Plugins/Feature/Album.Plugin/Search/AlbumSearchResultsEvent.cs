@@ -3,9 +3,10 @@
 // --------------------------------------------------------------
 
 
+using System.Collections.Immutable;
+using Album.Plugin.Data.Models;
 using Aurena.Core.Events;
-using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;
 
-internal sealed record AlbumSearchResultsEvent(List<Models.Album> Albums) : AppEvent, IDomainEvent;
+internal sealed record AlbumSearchResultsEvent(ImmutableArray<AlbumSnapshot> Albums) : AppEvent, IDomainEvent;

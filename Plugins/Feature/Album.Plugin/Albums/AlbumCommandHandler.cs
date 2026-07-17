@@ -74,7 +74,7 @@ internal sealed class AlbumCommandHandler
     public async Task OnAlbumRipCompletedAsync(AlbumRipCompletedEvent e)
     {
         var newAlbums = await ScanDirectoryIntoLibraryAsync(e.PoolId, e.OutputDirectory);
-        AlbumSearchIndexing.Index(_searchService, newAlbums);
+        AlbumSearchIndexing.Index(_searchService, newAlbums.Select(Models.AlbumSnapshot.From));
 
         foreach (var newAlbum in newAlbums)
         {
@@ -91,7 +91,7 @@ internal sealed class AlbumCommandHandler
         }
 
         var finalAlbum = newAlbums[0];
-        AlbumSearchIndexing.Index(_searchService, [finalAlbum]);
+        AlbumSearchIndexing.Index(_searchService, [Models.AlbumSnapshot.From(finalAlbum)]);
 
         await _artworkService.GetArtwork(finalAlbum);
 
@@ -164,7 +164,7 @@ internal sealed class AlbumCommandHandler
         }
 
         LogScanErrors(errors, albumToRescan.DirectoryPath);
-        AlbumSearchIndexing.Index(_searchService, newAlbums);
+        AlbumSearchIndexing.Index(_searchService, newAlbums.Select(Models.AlbumSnapshot.From));
 
         var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
         await unitOfWork.SaveChangesAsync();
@@ -198,7 +198,7 @@ internal sealed class AlbumCommandHandler
 
         // Keep the persisted index in step with the delete; otherwise the stale album doc would
         // force a full re-index on the next launch (the album-count freshness check would fail).
-        _searchService.RemoveAlbumsFromSearchIndex(albumToDelete);
+        _searchService.RemoveAlbumsFromSearchIndex(albumToDelete.Id);
         _searchService.RemoveTracksFromSearchIndex(removedTrackIds);
 
         _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));

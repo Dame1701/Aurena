@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
 using Aurena.Core.Events;
 using RetroFormats.Plugin.Data.Models;
 
@@ -11,5 +12,5 @@ namespace RetroFormats.Plugin.Events;
 // load); later batches append. Domain event — carries a plugin-private summary type, consumed only
 // within this assembly.
 internal sealed record RetroCollectionsAddedEvent(
-    List<RetroCollectionSummary> Collections,
+    ImmutableArray<RetroCollectionSummary> Collections,
     bool IsInitialBatch) : AppEvent, IDomainEvent;

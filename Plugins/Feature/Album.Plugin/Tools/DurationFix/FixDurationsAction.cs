@@ -93,7 +93,7 @@ internal sealed class FixDurationsAction(
                     updated.MediaPool = albumPool;
                 }
 
-                messageBus.Publish(new AlbumUpdatedEvent(updated));
+                messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(updated)));
             }
         }
     }

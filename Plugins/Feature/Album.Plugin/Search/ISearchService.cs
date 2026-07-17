@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using Models = Album.Plugin.Data.Models;
 
@@ -11,13 +12,13 @@ internal interface ISearchService : IDisposable
 {
     void ClearIndex();
 
-    void AddAlbumsToSearchIndex(params List<Models.Album> albums);
+    void AddAlbumsToSearchIndex(params List<Models.AlbumSnapshot> albums);
 
-    void RemoveAlbumsFromSearchIndex(params List<Models.Album> albums);
+    void RemoveAlbumsFromSearchIndex(params List<AlbumId> albumIds);
 
     List<AlbumId> SearchAlbums(string searchTerms);
 
-    void AddTracksToSearchIndex(IEnumerable<(Models.AlbumTrack track, Models.Album album)> tracks);
+    void AddTracksToSearchIndex(IEnumerable<(ITrack track, Models.AlbumSnapshot album)> tracks);
 
     void RemoveTracksFromSearchIndex(IEnumerable<TrackId> trackIds);
 

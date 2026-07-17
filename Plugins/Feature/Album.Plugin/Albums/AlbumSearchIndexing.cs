@@ -16,10 +16,10 @@ internal static class AlbumSearchIndexing
     // these are two separate Lucene commits — so a crash between them must leave the album ABSENT, not
     // present-with-missing-tracks. Indexing tracks first guarantees that: the worst a crash leaves is
     // tracks-without-album, which the resume re-indexes in full next launch.
-    public static void Index(ISearchService searchService, IEnumerable<Models.Album> albums)
+    public static void Index(ISearchService searchService, IEnumerable<Models.AlbumSnapshot> albums)
     {
         var list = albums.ToList();
-        searchService.AddTracksToSearchIndex(list.SelectMany(a => a.Tracks.Select(t => (t, a))));
+        searchService.AddTracksToSearchIndex(list.SelectMany(a => a.OrderedTracks.Select(t => (t, a))));
         searchService.AddAlbumsToSearchIndex(list);
     }
 }

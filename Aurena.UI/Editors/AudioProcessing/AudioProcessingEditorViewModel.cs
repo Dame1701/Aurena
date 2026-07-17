@@ -444,7 +444,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
             _equalizerSettings.Mode,
             _equalizerSettings.AutoStrategy,
             SelectedPresetNames,
-            _equalizerSettings.ManualGains));
+            [.._equalizerSettings.ManualGains]));
     }
 
     private void PublishCrossfadeSettings()

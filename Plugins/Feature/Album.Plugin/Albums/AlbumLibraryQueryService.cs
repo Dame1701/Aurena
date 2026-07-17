@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
 using Album.Plugin.Data;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
@@ -111,13 +112,13 @@ internal sealed class AlbumLibraryQueryService
         if (string.IsNullOrEmpty(searchTerms))
         {
             var (mode, descending) = ReadSortPreferences();
-            var ordered = AlbumSortKey.Order(_cache.Values, mode, descending).ToList();
+            var ordered = AlbumSortKey.Order(_cache.Values, mode, descending).ToImmutableArray();
             _messageBus.Publish(new AlbumsAddedEvent(ordered, true, true));
             return;
         }
 
         var albumIds = _searchService.SearchAlbums(searchTerms);
-        var albumResults = new List<Models.Album>();
+        var albumResults = ImmutableArray.CreateBuilder<Models.AlbumSnapshot>();
         foreach (var albumId in albumIds)
         {
             if (_cache.TryGet(albumId, out var value))
@@ -126,12 +127,12 @@ internal sealed class AlbumLibraryQueryService
             }
         }
 
-        _messageBus.Publish(new AlbumSearchResultsEvent(albumResults));
+        _messageBus.Publish(new AlbumSearchResultsEvent(albumResults.ToImmutable()));
 
         // Tracks are no longer resident, so the matched track rows are fetched from the DB (bounded
         // by result count) and paired with their already-resident album summaries.
         var trackPairs = _searchService.SearchTracks(searchTerms).ToList();
-        var trackResults = new List<TrackSearchResult>(trackPairs.Count);
+        var trackResults = ImmutableArray.CreateBuilder<TrackSearchResult>(trackPairs.Count);
 
         if (trackPairs.Count > 0)
         {
@@ -148,7 +149,7 @@ internal sealed class AlbumLibraryQueryService
             }
         }
 
-        _messageBus.Publish(new TrackSearchResultsEvent(trackResults));
+        _messageBus.Publish(new TrackSearchResultsEvent(trackResults.ToImmutable()));
     }
 
     public void UpdateSortPreferences(string sortMode, bool descending)
@@ -160,8 +161,11 @@ internal sealed class AlbumLibraryQueryService
     // is built separately, so there is nothing to index or clear here.
     private void FlushBatch(List<Models.Album> batch, bool isInitialBatch)
     {
-        _cache.AddRange(batch);
-        _messageBus.Publish(new AlbumsAddedEvent(batch, true, isInitialBatch));
+        // Freeze once at this publish boundary; the immutable snapshots feed both the resident cache and the
+        // grid stream, so the live album never escapes the query service's lane.
+        var snapshots = batch.Select(Models.AlbumSnapshot.From).ToImmutableArray();
+        _cache.AddRange(snapshots);
+        _messageBus.Publish(new AlbumsAddedEvent(snapshots, true, isInitialBatch));
     }
 
     private (AlbumSortMode Mode, bool Descending) ReadSortPreferences()

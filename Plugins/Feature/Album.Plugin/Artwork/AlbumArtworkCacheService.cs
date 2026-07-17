@@ -2,7 +2,7 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Album.Plugin.Tracks;
-using Aurena.Core.Abstractions;
+using Aurena.Core;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Utilities;
@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
 using ReactiveUI.Avalonia;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Artwork;
 
@@ -32,15 +33,18 @@ internal class AlbumArtworkCacheService : IAlbumArtworkCacheService
     private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(1);
     private readonly Subject<Unit> _evictionTrigger = new();
     private readonly ILogger<AlbumArtworkCacheService> _logger;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly Lock _sync = new();
     private readonly AlbumTrackStore _trackStore;
 
     // Monotonic access stamp for LRU ordering; only ever touched under _sync.
     private long _accessSeq;
 
-    public AlbumArtworkCacheService(AlbumTrackStore trackStore, ILogger<AlbumArtworkCacheService> logger)
+    public AlbumArtworkCacheService(
+        AlbumTrackStore trackStore, IMediaPoolService mediaPoolService, ILogger<AlbumArtworkCacheService> logger)
     {
         _logger = logger;
+        _mediaPoolService = mediaPoolService;
         _trackStore = trackStore;
 
         _evictionTrigger
@@ -80,8 +84,12 @@ internal class AlbumArtworkCacheService : IAlbumArtworkCacheService
                 return cached.Image;
             }
 
-            var album = _trackStore.GetItem((Guid)albumId);
-            var albumArtworkPath = (album as IArtworkCollection)?.ArtworkPath;
+            // Resolve the artwork path from the snapshot's MediaPoolId at read time rather than trusting a
+            // freeze-time value: a metadata-edit update may have frozen the album without a MediaPool attached.
+            var albumArtworkPath = _trackStore.GetItem((Guid)albumId) is Models.AlbumSnapshot album
+                                   && _mediaPoolService.GetById(album.MediaPoolId)?.RootPath is { } root
+                ? FileTypes.GetArtworkStorePath(root, albumId)
+                : null;
             if (albumArtworkPath is null || !File.Exists(albumArtworkPath))
             {
                 _evictionTrigger.OnNext(Unit.Default);

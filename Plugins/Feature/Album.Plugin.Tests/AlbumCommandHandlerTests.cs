@@ -46,7 +46,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         _scope.ServiceProvider.Returns(provider);
         _scopeFactory.CreateScope().Returns(_scope);
 
-        _cache = new AlbumCache(_pools);
+        _cache = new AlbumCache();
 
         _handler = new AlbumCommandHandler(
             _scopeFactory, _bus, _artwork, _search, _scanner,
@@ -69,7 +69,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         {
             MediaPool = new MediaPool()
         };
-        _cache.Cache(album);
+        _cache.Cache(Models.AlbumSnapshot.From(album));
         var removedTrackIds = new List<TrackId>
         {
             TrackId.Generate(),
@@ -83,7 +83,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
 
         // Assert
         Assert.False(_cache.TryGet(album.Id, out _));
-        _search.Received(1).RemoveAlbumsFromSearchIndex(Arg.Is<List<Models.Album>>(a => a.Contains(album)));
+        _search.Received(1).RemoveAlbumsFromSearchIndex(Arg.Is<List<AlbumId>>(a => a.Contains(album.Id)));
         _search.Received(1).RemoveTracksFromSearchIndex(
             Arg.Is<IEnumerable<TrackId>>(ids => ids.SequenceEqual(removedTrackIds)));
         Assert.Contains(_bus.Published, e => e is AlbumRemovedEvent removed && removed.Id == album.Id);
@@ -112,7 +112,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         {
             MediaPool = new MediaPool()
         };
-        _cache.Cache(album);
+        _cache.Cache(Models.AlbumSnapshot.From(album));
         _repository.DeleteAlbumAsync(album.Id).Returns(new List<TrackId>());
         _pools.Resolve(album.MediaPoolId, album.DirectoryPath).Returns(Path.Combine("relative", "dir"));
 
@@ -147,7 +147,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
             DirectoryPath = "Album",
             MediaPool = pool
         };
-        _cache.Cache(resident);
+        _cache.Cache(Models.AlbumSnapshot.From(resident));
 
         var full = new Models.Album(resident.Id, "Resident")
         {

@@ -8,4 +8,4 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Events;
 
-internal sealed record AlbumUpdatedEvent(Models.Album Album) : AppEvent, IDomainEvent;
+internal sealed record AlbumUpdatedEvent(Models.AlbumSnapshot Album) : AppEvent, IDomainEvent;

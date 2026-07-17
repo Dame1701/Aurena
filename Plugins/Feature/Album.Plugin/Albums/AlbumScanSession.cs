@@ -98,7 +98,7 @@ internal sealed class AlbumScanSession : IMediaScanSession
         }
 
         _logger.LogInformation("Album scan completed — {AlbumCount} new album(s) added", _newAlbums.Count);
-        AlbumSearchIndexing.Index(_searchService, _newAlbums);
+        AlbumSearchIndexing.Index(_searchService, _newAlbums.Select(Models.AlbumSnapshot.From));
 
         // ItemsChanged gates post-scan work (the artwork sweep) and errors ride along so the hub can
         // surface them.
@@ -219,7 +219,7 @@ internal sealed class AlbumScanSession : IMediaScanSession
         // Keep the in-memory cache, search index and grid in step with the prune.
         if (albumsToDelete.Count > 0)
         {
-            _searchService.RemoveAlbumsFromSearchIndex(albumsToDelete);
+            _searchService.RemoveAlbumsFromSearchIndex(albumsToDelete.Select(a => a.Id).ToList());
             foreach (var album in albumsToDelete)
             {
                 _cache.Remove(album.Id);

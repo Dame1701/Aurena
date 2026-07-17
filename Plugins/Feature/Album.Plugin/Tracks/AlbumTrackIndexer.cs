@@ -80,7 +80,7 @@ internal sealed class AlbumTrackIndexer : IHostedService
         }
     }
 
-    private async Task UpsertAsync(Models.Album album)
+    private async Task UpsertAsync(Models.AlbumSnapshot album)
     {
         try
         {
@@ -124,7 +124,9 @@ internal sealed class AlbumTrackIndexer : IHostedService
 
             await foreach (var album in repository.GetAllAlbumsWithTracksAsyncEnumerable())
             {
-                batch.AddRange(AlbumFacetMapper.ToFacets(album));
+                // Freeze the live DB album to the immutable snapshot the mapper now consumes. This is the
+                // full-library reproject (background), so the per-album track copy is acceptable.
+                batch.AddRange(AlbumFacetMapper.ToFacets(Models.AlbumSnapshot.From(album)));
                 batchAlbums.Add(album);
 
                 if (batch.Count >= UpsertBatchSize)

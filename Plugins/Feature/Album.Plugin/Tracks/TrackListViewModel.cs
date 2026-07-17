@@ -27,7 +27,7 @@ namespace Album.Plugin.Tracks;
 
 internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 {
-    private readonly Func<Models.Album, AlbumGridItemViewModel> _albumViewModelFactory;
+    private readonly Func<Models.AlbumSnapshot, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly ILogger<TrackListViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
@@ -47,7 +47,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
         IEnumerable<ITrackContextAction> contextActions,
-        Func<Models.Album, AlbumGridItemViewModel> albumViewModelFactory,
+        Func<Models.AlbumSnapshot, AlbumGridItemViewModel> albumViewModelFactory,
         IMediaPoolService mediaPoolService,
         ISidecarService sidecarService,
         IRatingService ratingService,
@@ -420,40 +420,60 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             DispatcherPriority.Background);
     }
 
-    // Live reload of the collection already open when a HYDRATED copy is broadcast with a changed
-    // track set (e.g. remote browse). Track-less summary payloads (the host's open notification) are
-    // ignored here — they carry no tracks to apply. Navigation goes through ShowCollection.
+    // Live reload of the collection already open when a copy is broadcast with a changed track set (e.g.
+    // remote browse). Track-less summary payloads (the host's open notification) are ignored here — they
+    // carry no tracks to apply. Navigation goes through ShowCollection.
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
     {
-        if (e.TrackCollection is not { } collection)
+        if (e.TrackCollection is { } collection)
         {
-            return;
+            _ = ReloadOpenAlbumAsync(collection);
         }
+    }
 
-        // The bus delivers on a background thread; all access to the UI-bound Tracks collection must
-        // run on the dispatcher, or it races the load lambda enumerating Tracks in RebuildItems.
-        OnUi(() =>
+    // Re-hydrates and rebuilds the open album's track rows when a browse snapshot changes its track set.
+    // The snapshot's OrderedTracks are immutable TrackSnapshots frozen at the publish boundary, but the
+    // editable rows need the live AlbumTrack (sidecar / fingerprint editing, rating write-back), so we
+    // re-read the authoritative album by id from the store rather than reconstructing it from the frozen
+    // copy — carry the id, re-hydrate the aggregate.
+    private async Task ReloadOpenAlbumAsync(TrackCollectionSnapshot collection)
+    {
+        // Gate on the UI thread before touching the store: only the album already open here reloads, and
+        // only when the track COUNT actually changed — a playing-track move re-broadcasts the same set and
+        // must stay a cheap glow refresh, not a DB round-trip. SelectedTrackCollection stays the live Album
+        // set by ShowCollection (album operations downcast it) — only the track set is refreshed.
+        var shouldReload = await RunOnUi(() =>
         {
-            // Only the album already open here reloads. The id match guarantees the snapshot is this
-            // album's, so its OrderedTracks are AlbumTracks. SelectedTrackCollection stays the live Album
-            // set by ShowCollection (album operations downcast it) — only the track set is refreshed.
             if (collection.CollectionId != SelectedTrackCollection?.CollectionId)
             {
-                return;
+                return false;
             }
 
             if (collection.OrderedTracks.Count == 0 || collection.OrderedTracks.Count == Tracks.Count)
             {
                 // No tracks to apply, or unchanged — just re-sync selection in case the ListBox reset.
                 this.RaisePropertyChanged(nameof(SelectedItemIndex));
-                return;
+                return false;
             }
 
+            return true;
+        });
+
+        if (!shouldReload
+            || await _trackStore.GetHydratedItemAsync(collection.CollectionId) is not Models.Album hydrated)
+        {
+            return;
+        }
+
+        // The bus delivers on a background thread; all access to the UI-bound Tracks collection must run on
+        // the dispatcher, or it races the load lambda enumerating Tracks in RebuildItems.
+        OnUi(() =>
+        {
             SyncCollectionHeader();
             UpdateCurrentAlbumViewModel();
             _trackSubscriptions.Clear();
             Tracks.Clear();
-            Tracks.AddRange(collection.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
+            Tracks.AddRange(hydrated.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
             // Clear the selection and bring the playing row (marked by the glow) into view, after the
             // ListBox has processed the new items.
@@ -471,7 +491,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     private void UpdateCurrentAlbumViewModel()
     {
         CurrentAlbumViewModel = SelectedTrackCollection is Models.Album album
-            ? _albumViewModelFactory(album)
+            ? _albumViewModelFactory(Models.AlbumSnapshot.From(album))
             : null;
     }
 

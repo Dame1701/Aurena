@@ -104,7 +104,7 @@ public sealed class AlbumMediaLibraryScanLifecycleTests
 
     private AlbumMediaLibrary NewLibrary()
     {
-        var cache = new AlbumCache(_pools);
+        var cache = new AlbumCache();
         var queryService = new AlbumLibraryQueryService(
             _scopeFactory, _bus, _search, _pools, cache,
             new ConfigurationBuilder().Build(), NullLogger<AlbumLibraryQueryService>.Instance);

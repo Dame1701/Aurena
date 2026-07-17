@@ -17,9 +17,9 @@ internal static class AlbumFacetMapper
     // and the indexer share.
     public static readonly SourceId Source = (SourceId)new Guid("4acbfecd-1114-4813-afeb-220fc1ab263f");
 
-    public static List<TrackFacets> ToFacets(Models.Album album)
+    public static List<TrackFacets> ToFacets(Models.AlbumSnapshot album)
     {
-        return album.Tracks.ConvertAll(track => new TrackFacets(
+        return album.OrderedTracks.ConvertAll(track => new TrackFacets(
             Source,
             track.Id,
             track.Name,
