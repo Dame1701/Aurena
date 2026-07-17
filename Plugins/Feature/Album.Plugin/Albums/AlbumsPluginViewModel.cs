@@ -35,7 +35,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     // The unified Scan tab's PluginName, used to navigate there from the empty-state scan prompt.
     private const string ScanPluginName = "Scan";
 
-    private readonly VirtualizingItemsSource<Models.Album, AlbumGridItemViewModel, AlbumId> _albums;
+    private readonly VirtualizingItemsSource<Models.AlbumSnapshot, AlbumGridItemViewModel, AlbumId> _albums;
     private readonly IArtworkService _artworkService;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
@@ -53,7 +53,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         IMemoryMessageBus messageBus,
         IArtworkService artworkService,
         IMediaPoolService mediaPoolService,
-        Func<Models.Album, AlbumGridItemViewModel> albumGridItemFactory,
+        Func<Models.AlbumSnapshot, AlbumGridItemViewModel> albumGridItemFactory,
         TrackListViewModel trackListViewModel,
         IDispatcher dispatcher,
         ILogger<AlbumsPluginViewModel> logger,
@@ -67,7 +67,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus = messageBus;
         _artworkService = artworkService;
         _mediaPoolService = mediaPoolService;
-        _albums = new VirtualizingItemsSource<Models.Album, AlbumGridItemViewModel, AlbumId>(
+        _albums = new VirtualizingItemsSource<Models.AlbumSnapshot, AlbumGridItemViewModel, AlbumId>(
             albumGridItemFactory, a => a.Id, (vm, album) => vm.Album = album);
         _trackListViewModel = trackListViewModel;
         ScanActions = libraryScanActions.Select(a => new LibraryScanActionViewModel(a)).ToList();
@@ -344,7 +344,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     private void SortByArtist()
     {
         var sorted = _albums.Items
-            .OrderByDirection(SortDescending, a => a.ArtistRef?.SortName ?? string.Empty, StringComparer.Ordinal)
+            .OrderByDirection(SortDescending, a => a.ArtistSortName, StringComparer.Ordinal)
             .ThenBy(a => a.Year)
             .ThenBy(a => a.SortName)
             .ToList();

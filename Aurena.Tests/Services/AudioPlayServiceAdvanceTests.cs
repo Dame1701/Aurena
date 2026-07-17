@@ -144,7 +144,7 @@ public class AudioPlayServiceAdvanceTests
 
         // Assert — 2 → 3 (C), not first-occurrence+1 (1, B).
         Assert.Equal(3, service.PlayingTrackIndex);
-        _engine.Received().Load(tracks[3]);
+        _engine.Received().Load(Same(tracks[3]));
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public class AudioPlayServiceAdvanceTests
         _bus.PublishTrackChange(collection, 1);
 
         // Assert
-        _engine.Received().PreloadNextTrack(tracks[1]);
+        _engine.Received().PreloadNextTrack(Same(tracks[1]));
     }
 
     [Fact]
@@ -255,7 +255,7 @@ public class AudioPlayServiceAdvanceTests
         _bus.PublishTrackChange(small, 0);
 
         // Assert — the prerolled next is a real track from the new collection, never null.
-        _engine.Received().PreloadNextTrack(Arg.Is<ITrack?>(t => t != null && smallTracks.Contains(t)));
+        _engine.Received().PreloadNextTrack(OneOf(smallTracks));
         _engine.DidNotReceive().PreloadNextTrack(null);
         Assert.NotNull(service.PlayingTrackCollection);
     }
@@ -283,7 +283,7 @@ public class AudioPlayServiceAdvanceTests
 
         // Assert
         Assert.Equal(2, service.PlayingTrackCollection!.OrderedTracks.Count);
-        _engine.Received().PreloadNextTrack(Arg.Is<ITrack?>(t => t != null && filtered.OrderedTracks.Contains(t)));
+        _engine.Received().PreloadNextTrack(OneOf(filtered.OrderedTracks));
     }
 
     [Fact]
@@ -305,7 +305,7 @@ public class AudioPlayServiceAdvanceTests
         _bus.PublishCollectionRefresh(filtered);
 
         // Assert
-        _engine.Received().PreloadNextTrack(Arg.Is<ITrack?>(t => t != null && filtered.OrderedTracks.Contains(t)));
+        _engine.Received().PreloadNextTrack(OneOf(filtered.OrderedTracks));
         _engine.DidNotReceive().PreloadNextTrack(null);
     }
 
@@ -343,7 +343,7 @@ public class AudioPlayServiceAdvanceTests
         _bus.PublishTrackChange(collection, 0);
 
         // Assert — even with crossfade off the engine must hold a prerolled next for the instant swap.
-        _engine.Received().PreloadNextTrack(tracks[1]);
+        _engine.Received().PreloadNextTrack(Same(tracks[1]));
     }
 
     // ── Natural advance, provider (jukebox / playlist) ───────────────────────
@@ -445,7 +445,7 @@ public class AudioPlayServiceAdvanceTests
         _bus.Publish(new TransitionCompletedEvent());
 
         // Assert
-        _engine.Received().PreloadNextTrack(tracks[2]);
+        _engine.Received().PreloadNextTrack(Same(tracks[2]));
     }
 
     // ── Explicit skip (a direct, fresh load — not a prerolled transition) ─────
@@ -462,7 +462,7 @@ public class AudioPlayServiceAdvanceTests
 
         // Assert
         Assert.Equal(1, service.PlayingTrackIndex);
-        _engine.Received().Load(tracks[1]);
+        _engine.Received().Load(Same(tracks[1]));
     }
 
     [Fact]
@@ -477,8 +477,17 @@ public class AudioPlayServiceAdvanceTests
 
         // Assert
         Assert.Equal(2, service.PlayingTrackIndex);
-        _engine.Received().Load(tracks[2]);
+        _engine.Received().Load(Same(tracks[2]));
     }
+
+    // The play boundary freezes every track into an immutable by-value TrackSnapshot, so the engine is handed
+    // a copy — never the caller's instance. Assert by Id: the stable identity the snapshot preserves and the
+    // one the service itself navigates by (AudioPlayService.IndexOf compares Id).
+    private static ITrack Same(ITrack expected)
+        => Arg.Is<ITrack>(t => t.Id == expected.Id);
+
+    private static ITrack? OneOf(IEnumerable<ITrack> expected)
+        => Arg.Is<ITrack?>(t => t != null && expected.Any(x => x.Id == t.Id));
 
     // ── Test doubles ────────────────────────────────────────────────────────
 

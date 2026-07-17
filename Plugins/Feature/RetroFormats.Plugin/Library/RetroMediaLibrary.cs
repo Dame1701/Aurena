@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
@@ -241,7 +242,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
                 batch.Add(summary);
                 if (batch.Count >= BatchRetrieveCount)
                 {
-                    _messageBus.Publish(new RetroCollectionsAddedEvent(batch, firstBatch));
+                    _messageBus.Publish(new RetroCollectionsAddedEvent([..batch], firstBatch));
                     firstBatch = false;
                     batch = [];
                 }
@@ -251,7 +252,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
             // library resets the grid instead of leaving stale tiles behind.
             if (batch.Count > 0 || firstBatch)
             {
-                _messageBus.Publish(new RetroCollectionsAddedEvent(batch, firstBatch));
+                _messageBus.Publish(new RetroCollectionsAddedEvent([..batch], firstBatch));
             }
         }
         catch (Exception ex)
@@ -292,7 +293,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         var collectionResults = collectionHits
             .Where(summariesById.ContainsKey)
             .Select(id => summariesById[id])
-            .ToList();
+            .ToImmutableArray();
         _messageBus.Publish(new RetroCollectionSearchResultsEvent(collectionResults));
 
         var trackResults = new List<RetroTrackSearchResult>(trackHits.Count);
@@ -314,7 +315,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
                     && summariesById.TryGetValue(collectionId, out var summary)
                     && (track.Duration == TimeSpan.Zero || track.Duration >= minDuration))
                 {
-                    trackResults.Add(new RetroTrackSearchResult(track, summary));
+                    trackResults.Add(new RetroTrackSearchResult(RetroTrackSnapshot.From(track), summary));
                 }
             }
 
@@ -329,6 +330,6 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
             });
         }
 
-        _messageBus.Publish(new RetroTrackSearchResultsEvent(trackResults));
+        _messageBus.Publish(new RetroTrackSearchResultsEvent([..trackResults]));
     }
 }

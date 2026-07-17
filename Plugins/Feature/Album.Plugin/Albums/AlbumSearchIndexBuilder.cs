@@ -7,6 +7,7 @@ using Album.Plugin.Search;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Microsoft.Extensions.Logging;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
 
@@ -64,7 +65,7 @@ internal sealed class AlbumSearchIndexBuilder
             if (toIndex.Count > 0)
             {
                 var albums = await albumRepository.GetAlbumsByIdsWithTracksAsync(toIndex);
-                AlbumSearchIndexing.Index(_searchService, albums);
+                AlbumSearchIndexing.Index(_searchService, albums.Select(Models.AlbumSnapshot.From));
                 indexedCount += albums.Count;
             }
 

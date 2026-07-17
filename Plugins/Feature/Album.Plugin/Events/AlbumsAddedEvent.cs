@@ -3,10 +3,12 @@
 // --------------------------------------------------------------
 
 
+using System.Collections.Immutable;
 using Aurena.Core.Events;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Events;
 
-internal sealed record AlbumsAddedEvent(List<Models.Album> Albums, bool PreSorted = false, bool IsInitialBatch = false)
+internal sealed record AlbumsAddedEvent(
+    ImmutableArray<Models.AlbumSnapshot> Albums, bool PreSorted = false, bool IsInitialBatch = false)
     : AppEvent, IDomainEvent;

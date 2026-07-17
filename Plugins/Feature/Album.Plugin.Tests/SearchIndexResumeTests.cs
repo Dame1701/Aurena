@@ -1,5 +1,6 @@
 using Album.Plugin.Search;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
+using AlbumSnapshot = Album.Plugin.Data.Models.AlbumSnapshot;
 
 namespace Album.Plugin.Tests;
 
@@ -45,7 +46,7 @@ public sealed class SearchIndexResumeTests : IDisposable
     public void GetIndexedAlbumIds_ReturnsOnlyTheIndexedCandidates()
     {
         // Arrange: index two albums; query for them plus an unindexed one.
-        var indexed = new List<AlbumEntity>
+        var indexed = new List<AlbumSnapshot>
         {
             MakeAlbum("A"),
             MakeAlbum("B")
@@ -65,12 +66,12 @@ public sealed class SearchIndexResumeTests : IDisposable
     public void GetIndexedAlbumIds_ReflectsIncrementalAdds_AsAResumeWould()
     {
         // Arrange: simulate a build that got partway, then a resume that indexes the rest.
-        var first = new List<AlbumEntity>
+        var first = new List<AlbumSnapshot>
         {
             MakeAlbum("A"),
             MakeAlbum("B")
         };
-        var second = new List<AlbumEntity>
+        var second = new List<AlbumSnapshot>
         {
             MakeAlbum("C"),
             MakeAlbum("D")
@@ -90,7 +91,7 @@ public sealed class SearchIndexResumeTests : IDisposable
     public void GetIndexedAlbumIds_ExcludesRemovedAlbums()
     {
         // Arrange
-        var albums = new List<AlbumEntity>
+        var albums = new List<AlbumSnapshot>
         {
             MakeAlbum("A"),
             MakeAlbum("B"),
@@ -99,7 +100,7 @@ public sealed class SearchIndexResumeTests : IDisposable
         _searchService.AddAlbumsToSearchIndex([.. albums]);
 
         // Act
-        _searchService.RemoveAlbumsFromSearchIndex(albums[1]);
+        _searchService.RemoveAlbumsFromSearchIndex(albums[1].Id);
 
         // Assert: the removed album is no longer reported, so the build would re-index it.
         Assert.Equal(
@@ -115,7 +116,7 @@ public sealed class SearchIndexResumeTests : IDisposable
     public void GetIndexedAlbumIds_IsReReadableFromDiskAfterReopen()
     {
         // Arrange: index, then dispose so everything is flushed/committed to disk.
-        var albums = new List<AlbumEntity>
+        var albums = new List<AlbumSnapshot>
         {
             MakeAlbum("A"),
             MakeAlbum("B")
@@ -132,6 +133,6 @@ public sealed class SearchIndexResumeTests : IDisposable
             reopened.GetIndexedAlbumIds(albums.Select(a => a.Id).ToList()));
     }
 
-    private static AlbumEntity MakeAlbum(string name)
-        => new(name, "Artist", 2020);
+    private static AlbumSnapshot MakeAlbum(string name)
+        => AlbumSnapshot.From(new AlbumEntity(name, "Artist", 2020));
 }

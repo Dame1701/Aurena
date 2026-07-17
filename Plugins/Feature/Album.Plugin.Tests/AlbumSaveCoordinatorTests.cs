@@ -9,6 +9,7 @@ using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
+using AlbumSnapshot = Album.Plugin.Data.Models.AlbumSnapshot;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 using AlbumSidecar = Album.Plugin.Data.Models.AlbumSidecar;
 using TrackSidecar = Album.Plugin.Data.Models.TrackSidecar;
@@ -309,7 +310,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
             MediaPoolId = _pool.Id
         };
         album.Tracks.Add(track);
-        _search.AddTracksToSearchIndex([(track, album)]);
+        _search.AddTracksToSearchIndex([(track, AlbumSnapshot.From(album))]);
 
         var snap = new TrackSaveSnapshot(track.Id, _pool.Id, "Prodigy/Jilted/02.flac", 1,
             "No Good (Start the Dance)", "2", new TrackSidecar
@@ -331,7 +332,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         // Arrange — an album renamed in the editor must become findable under its new name.
         var album = new AlbumEntity("Untitled Bootleg", "Artist", 2000);
-        _search.AddAlbumsToSearchIndex(album);
+        _search.AddAlbumsToSearchIndex(AlbumSnapshot.From(album));
         var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
         {
             DiscNumber = 1

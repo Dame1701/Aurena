@@ -22,7 +22,7 @@ internal static class ServiceCollectionExtensions
                 Path.Combine(AurenaPaths.DataDirectory, "pending_deletes.json"),
                 sp.GetRequiredService<ILogger<PendingDeletesService>>()))
             .AddSingleton<IAlbumFolderSyncService, AlbumFolderSyncService>()
-            .AddTransient<Func<Models.Album, AlbumGridItemViewModel>>(sp =>
+            .AddTransient<Func<Models.AlbumSnapshot, AlbumGridItemViewModel>>(sp =>
             {
                 var artworkCache = sp.GetRequiredService<IAlbumArtworkCacheService>();
                 var mediaPoolService = sp.GetRequiredService<IMediaPoolService>();

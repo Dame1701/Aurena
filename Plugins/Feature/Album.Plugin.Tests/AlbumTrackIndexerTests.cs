@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using AlbumModel = Album.Plugin.Data.Models.Album;
+using AlbumSnapshot = Album.Plugin.Data.Models.AlbumSnapshot;
 using AlbumTrack = Album.Plugin.Data.Models.AlbumTrack;
 
 namespace Album.Plugin.Tests;
@@ -75,7 +76,7 @@ public sealed class AlbumTrackIndexerTests
         NewIndexer();
         var album = AlbumWithTrack(out var track);
 
-        _bus.Publish(new AlbumAddedEvent(album));
+        _bus.Publish(new AlbumAddedEvent(AlbumSnapshot.From(album)));
 
         var facet = Assert.Single(_upserted);
         Assert.Equal(AlbumFacetMapper.Source, facet.SourceId);
@@ -95,7 +96,7 @@ public sealed class AlbumTrackIndexerTests
         NewIndexer();
         var album = AlbumWithTrack(out _);
 
-        _bus.Publish(new AlbumUpdatedEvent(album));
+        _bus.Publish(new AlbumUpdatedEvent(AlbumSnapshot.From(album)));
 
         Assert.Single(_upserted);
     }
@@ -125,7 +126,7 @@ public sealed class AlbumTrackIndexerTests
         NewIndexer();
         var album = AlbumWithTrack(out _);
 
-        _bus.Publish(new AlbumAddedEvent(album));
+        _bus.Publish(new AlbumAddedEvent(AlbumSnapshot.From(album)));
 
         // The failure reason is carried through to the retry queue (the message thrown above).
         await _reconciliationQueue.Received(1)

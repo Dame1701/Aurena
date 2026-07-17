@@ -103,6 +103,58 @@ public class TrackCollectionSnapshotTests
         Assert.Same(snapshot, TrackCollectionSnapshot.From(snapshot));
     }
 
+    // The freeze is element-deep, not just aggregate-deep: each track is copied by value, so mutating a live
+    // track in place after the snapshot was taken cannot betray the frozen copy. This is the property that
+    // stops a cached-then-trimmed track leaking through every snapshot that shares its reference.
+    [Fact]
+    public void From_DeepCopiesTrackElements_SoLaterInPlaceMutationDoesNotLeak()
+    {
+        var mediaPoolId = MediaPoolId.Generate();
+        var track = new MutableTrack
+        {
+            Name = "Original",
+            Rating = 3,
+            AlbumName = "First Album",
+            ArtistName = "First Artist",
+            MediaPoolId = mediaPoolId
+        };
+        var source = new FullCollection
+        {
+            OrderedTracks = [track]
+        };
+
+        var snapshot = TrackCollectionSnapshot.From(source);
+        var frozen = snapshot.OrderedTracks[0];
+
+        // Mutate every capability field on the live track after the freeze.
+        track.Name = "Trimmed";
+        track.Rating = 5;
+        track.AlbumName = "Renamed Album";
+        track.ArtistName = "Renamed Artist";
+
+        Assert.NotSame(track, frozen);
+        Assert.Equal("Original", frozen.Name);
+        Assert.Equal(3, ((IRatableTrack)frozen).Rating);
+        Assert.Equal("First Album", ((IDescribedTrack)frozen).AlbumName);
+        Assert.Equal("First Artist", ((IDescribedTrack)frozen).ArtistName);
+        Assert.Equal(mediaPoolId, ((IFileTrack)frozen).MediaPoolId);
+    }
+
+    // The frozen element rejects a rating write — the setter exists only so the rating service can write
+    // back onto a LIVE track; a snapshot is immutable.
+    [Fact]
+    public void FrozenTrack_RejectsRatingWrite()
+    {
+        var snapshot = TrackCollectionSnapshot.From(new FullCollection
+        {
+            OrderedTracks = [new MutableTrack()]
+        });
+
+        var frozen = (IRatableTrack)snapshot.OrderedTracks[0];
+
+        Assert.Throws<NotSupportedException>(() => frozen.Rating = 4);
+    }
+
     private sealed class FakeTrack : ITrack
     {
         public TrackId Id { get; } = TrackId.Generate();
@@ -113,6 +165,24 @@ public class TrackCollectionSnapshotTests
         public TimeSpan Duration { get; init; }
         public string FilePath { get; } = string.Empty;
         public int SubsongIndex { get; init; }
+    }
+
+    // A mutable, capability-rich live track (like AlbumTrack): everything is settable so a test can mutate it
+    // in place after a snapshot was taken and prove the frozen copy is independent.
+    private sealed class MutableTrack : IFileTrack, IRatableTrack, IDescribedTrack
+    {
+        public TrackId Id { get; init; } = TrackId.Generate();
+        public SourceId SourceId { get; init; } = SharedTestData.Source;
+        public string Name { get; set; } = "track";
+        public int Index { get; set; }
+        public int DiscNumber { get; set; }
+        public TimeSpan Duration { get; set; }
+        public string FilePath { get; set; } = string.Empty;
+        public int SubsongIndex { get; set; }
+        public MediaPoolId MediaPoolId { get; set; }
+        public int Rating { get; set; }
+        public string AlbumName { get; set; } = string.Empty;
+        public string ArtistName { get; set; } = string.Empty;
     }
 
     // Album-like: advertises every capability.

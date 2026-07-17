@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
@@ -15,7 +16,7 @@ internal class TrackSearchResultViewModel : ViewModelBase
 {
     private readonly IMemoryMessageBus _messageBus;
 
-    public TrackSearchResultViewModel(Models.AlbumTrack track, Models.Album album, IMemoryMessageBus messageBus)
+    public TrackSearchResultViewModel(ITrack track, Models.AlbumSnapshot album, IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
         Track = track;
@@ -28,12 +29,12 @@ internal class TrackSearchResultViewModel : ViewModelBase
         NavigateToAlbumCommand = ReactiveCommand.Create(NavigateToAlbum);
     }
 
-    public Models.AlbumTrack Track { get; }
+    public ITrack Track { get; }
     public string TrackName { get; }
     public string AlbumName { get; }
     public string Artist { get; }
     public TimeSpan Duration { get; }
-    public Models.Album Album { get; }
+    public Models.AlbumSnapshot Album { get; }
 
     public ICommand NavigateToAlbumCommand { get; }
 

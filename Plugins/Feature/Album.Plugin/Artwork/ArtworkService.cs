@@ -81,7 +81,7 @@ internal sealed class ArtworkService : IArtworkService
                 if (await GetArtworkCoreAsync(album, poolRootPath!, cancellationToken))
                 {
                     PrepareForEvent(album, poolRootPath!);
-                    _messageBus.Publish(new AlbumUpdatedEvent(album));
+                    _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
                     continue;
                 }
 
@@ -90,7 +90,7 @@ internal sealed class ArtworkService : IArtworkService
                 {
                     File.Copy(folderJpg, artworkPath);
                     PrepareForEvent(album, poolRootPath!);
-                    _messageBus.Publish(new AlbumUpdatedEvent(album));
+                    _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
                 }
             }
             catch (Exception ex)
@@ -117,7 +117,7 @@ internal sealed class ArtworkService : IArtworkService
         }
 
         PrepareForEvent(album, poolRootPath);
-        _messageBus.Publish(new AlbumUpdatedEvent(album));
+        _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
         return true;
     }
 
@@ -223,14 +223,14 @@ internal sealed class ArtworkService : IArtworkService
 
         if (File.Exists(artworkPath) && !e.ForceReplace)
         {
-            _messageBus.Publish(new AlbumUpdatedEvent(album));
+            _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
             return;
         }
 
         if (await GetArtworkCoreAsync(album, poolRootPath, CancellationToken.None))
         {
             PrepareForEvent(album, poolRootPath);
-            _messageBus.Publish(new AlbumUpdatedEvent(album));
+            _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
         }
     }
 

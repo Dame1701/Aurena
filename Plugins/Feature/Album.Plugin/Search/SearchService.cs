@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Search;
 using Models = Album.Plugin.Data.Models;
@@ -39,7 +40,7 @@ internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISe
 
     public List<AlbumId> SearchAlbums(string searchTerms) => SearchCollections(searchTerms);
 
-    public void AddAlbumsToSearchIndex(params List<Models.Album> albums)
+    public void AddAlbumsToSearchIndex(params List<Models.AlbumSnapshot> albums)
     {
         foreach (var album in albums)
         {
@@ -58,17 +59,17 @@ internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISe
         CollectionIndex.Commit();
     }
 
-    public void RemoveAlbumsFromSearchIndex(params List<Models.Album> albums)
+    public void RemoveAlbumsFromSearchIndex(params List<AlbumId> albumIds)
     {
-        foreach (var album in albums)
+        foreach (var albumId in albumIds)
         {
-            CollectionIndex.Delete(CollectionIdField, album.Id.ToString());
+            CollectionIndex.Delete(CollectionIdField, albumId.ToString());
         }
 
         CollectionIndex.Commit();
     }
 
-    public void AddTracksToSearchIndex(IEnumerable<(Models.AlbumTrack track, Models.Album album)> tracks)
+    public void AddTracksToSearchIndex(IEnumerable<(ITrack track, Models.AlbumSnapshot album)> tracks)
     {
         foreach (var (track, album) in tracks)
         {

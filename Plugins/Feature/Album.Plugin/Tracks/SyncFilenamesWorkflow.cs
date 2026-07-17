@@ -79,6 +79,6 @@ internal sealed class SyncFilenamesWorkflow(
 
         await trackIdentificationService.UpdateTrackFilePathsAsync(result.NewRelativePaths);
         editSession.RecaptureTrackState();
-        messageBus.Publish(new AlbumUpdatedEvent(album));
+        messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
     }
 }

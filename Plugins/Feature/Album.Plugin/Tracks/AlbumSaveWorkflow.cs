@@ -60,7 +60,7 @@ internal sealed class AlbumSaveWorkflow(
         host.SyncCollectionHeader();
         if (collection is Models.Album savedAlbum)
         {
-            messageBus.Publish(new AlbumUpdatedEvent(savedAlbum));
+            messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(savedAlbum)));
         }
 
         // Capture the pre-save originals before recapturing the baseline, so the folder-move decision can

@@ -1,5 +1,6 @@
 using Album.Plugin.Search;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
+using AlbumSnapshot = Album.Plugin.Data.Models.AlbumSnapshot;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
 namespace Album.Plugin.Tests;
@@ -28,8 +29,8 @@ public sealed class SearchServiceQueryTests : IDisposable
         }
     }
 
-    private static AlbumEntity Album(string name, string artist = "Artist")
-        => new(name, artist, 2020);
+    private static AlbumSnapshot Album(string name, string artist = "Artist")
+        => AlbumSnapshot.From(new AlbumEntity(name, artist, 2020));
 
     private static TrackEntity Track(string name)
         => new($"{name}.flac")
@@ -141,7 +142,7 @@ public sealed class SearchServiceQueryTests : IDisposable
         _search.AddAlbumsToSearchIndex(album);
 
         // Act
-        _search.RemoveAlbumsFromSearchIndex(album);
+        _search.RemoveAlbumsFromSearchIndex(album.Id);
 
         // Assert
         Assert.DoesNotContain(album.Id, _search.SearchAlbums("Removable"));

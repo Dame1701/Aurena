@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using File = TagLib.File;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.MediaScan;
 
@@ -192,7 +193,7 @@ internal sealed class TrackIdentificationService(
         try
         {
             await unitOfWork.SaveChangesAsync(ct);
-            messageBus.Publish(new AlbumUpdatedEvent(album));
+            messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
             return AlbumUpdateOutcome.Updated;
         }
         catch (DbUpdateConcurrencyException)
@@ -238,7 +239,7 @@ internal sealed class TrackIdentificationService(
         var current = await repo.GetAlbumByIdReadOnlyAsync(albumId);
         if (current is not null)
         {
-            messageBus.Publish(new AlbumUpdatedEvent(current));
+            messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(current)));
         }
     }
 

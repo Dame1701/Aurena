@@ -7,6 +7,7 @@ using Aurena.Core.Reconciliation;
 using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
 
@@ -40,6 +41,6 @@ internal sealed class AlbumIndexReconciliationHandler(IServiceScopeFactory scope
             return;
         }
 
-        await index.UpsertAsync(AlbumFacetMapper.ToFacets(album), cancellationToken);
+        await index.UpsertAsync(AlbumFacetMapper.ToFacets(Models.AlbumSnapshot.From(album)), cancellationToken);
     }
 }

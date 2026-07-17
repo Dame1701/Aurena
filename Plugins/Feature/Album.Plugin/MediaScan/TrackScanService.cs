@@ -179,7 +179,7 @@ internal sealed class TrackScanService(
         if (added)
         {
             newAlbums.Add(album);
-            messageBus.Publish(new AlbumAddedEvent(album));
+            messageBus.Publish(new AlbumAddedEvent(Models.AlbumSnapshot.From(album)));
             reporter?.OnItemFound(album, MediaScanItemStatus.Added);
         }
         else if (changes > 0)
@@ -187,7 +187,7 @@ internal sealed class TrackScanService(
             // Only an album the re-scan actually changed (a track added/edited/removed) is worth
             // republishing — SaveChanges returning 0 means nothing persisted, so a clean re-scan
             // stays silent instead of churning subscribers and flooding the scan found-list.
-            messageBus.Publish(new AlbumUpdatedEvent(album));
+            messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
             reporter?.OnItemFound(album, MediaScanItemStatus.Updated);
         }
     }

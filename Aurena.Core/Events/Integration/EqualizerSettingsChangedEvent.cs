@@ -16,4 +16,4 @@ public sealed record EqualizerSettingsChangedEvent(
     EqualizerMode Mode,
     GenreBlendStrategy AutoStrategy,
     ImmutableArray<string> SelectedPresetNames,
-    double[] ManualGains) : AppEvent, IIntegrationEvent;
+    ImmutableArray<double> ManualGains) : AppEvent, IIntegrationEvent;

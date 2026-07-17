@@ -7,6 +7,7 @@ using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
 using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using Models = Album.Plugin.Data.Models;
 
@@ -176,13 +177,13 @@ internal sealed class AlbumSaveCoordinator(
             // The Lucene index is otherwise only written during a scan/rip, so an edited title would
             // stay searchable under its old (scan-time) name. Re-index with the just-saved values
             // (keyed on AlbumId/TrackId, so this is an in-place replace) to keep search in sync.
-            var indexAlbum = new Models.Album(albumDb.Id, request.CollectionName)
+            var indexAlbum = Models.AlbumSnapshot.From(new Models.Album(albumDb.Id, request.CollectionName)
             {
                 Artist = request.CollectionArtist
-            };
+            });
             searchService.AddAlbumsToSearchIndex(indexAlbum);
             searchService.AddTracksToSearchIndex(snapshots.Select(s =>
-                (new Models.AlbumTrack(s.FilePath)
+                ((ITrack)new Models.AlbumTrack(s.FilePath)
                 {
                     Id = s.Id,
                     Name = s.EditName

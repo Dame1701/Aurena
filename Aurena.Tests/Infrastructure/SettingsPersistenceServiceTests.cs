@@ -130,7 +130,7 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
 
         // Act
         _bus.Publish(new EqualizerSettingsChangedEvent(
-            true, EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, ["Rock", "Jazz"], gains));
+            true, EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, ["Rock", "Jazz"], [..gains]));
 
         // Assert — enums persist as their names, gains as a JSON array preserving order.
         var eq = ReadFile()["Equalizer"]!.AsObject();
@@ -154,7 +154,7 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
 
         // Act
         _bus.Publish(new EqualizerSettingsChangedEvent(
-            false, EqualizerMode.Manual, GenreBlendStrategy.BlendTop2, [], new double[10]));
+            false, EqualizerMode.Manual, GenreBlendStrategy.BlendTop2, [], [..new double[10]]));
 
         // Assert
         var eq = ReadFile()["Equalizer"]!.AsObject();

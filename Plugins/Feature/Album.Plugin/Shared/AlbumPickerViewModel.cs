@@ -155,14 +155,14 @@ internal sealed class AlbumPickerViewModel : ViewModelBase
     public bool IsSelectedId(AlbumId id)
         => _allowMultiSelect ? _selectedIds.Contains(id) : _selectedResult?.Id == id;
 
-    public void SetResults(IEnumerable<Models.Album> albums)
+    public void SetResults(IEnumerable<Models.AlbumSnapshot> albums)
     {
         Results.ReplaceWith(albums.Select(ToItemViewModel));
 
         IsLoading = false;
     }
 
-    public void UpdateResult(Models.Album album)
+    public void UpdateResult(Models.AlbumSnapshot album)
     {
         for (var i = 0; i < Results.Count; i++)
         {
@@ -191,7 +191,7 @@ internal sealed class AlbumPickerViewModel : ViewModelBase
         SelectedResult = null;
     }
 
-    private AlbumPickerItemViewModel ToItemViewModel(Models.Album album)
+    private AlbumPickerItemViewModel ToItemViewModel(Models.AlbumSnapshot album)
         => new(new AlbumPickerItem(
             album.Id, album.Name, album.Artist, (int)album.Year,
             new AlbumIdAndService(_artworkCache, album.Id)), this);
@@ -207,7 +207,7 @@ internal sealed class AlbumPickerViewModel : ViewModelBase
             return all
                 .Where(a => a.Id != _excludeId)
                 .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(ToItemViewModel)
+                .Select(a => ToItemViewModel(Models.AlbumSnapshot.From(a)))
                 .ToList();
         }
 
@@ -233,7 +233,7 @@ internal sealed class AlbumPickerViewModel : ViewModelBase
             var album = await repo.GetAlbumByIdAsync(id);
             if (album is not null)
             {
-                results.Add(ToItemViewModel(album));
+                results.Add(ToItemViewModel(Models.AlbumSnapshot.From(album)));
             }
         }
 

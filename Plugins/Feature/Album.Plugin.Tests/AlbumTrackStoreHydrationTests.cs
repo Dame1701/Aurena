@@ -11,6 +11,7 @@ using AlbumContext = Album.Plugin.Data.Repository.AlbumContext;
 using AlbumRepository = Album.Plugin.Data.Repository.AlbumRepository;
 using IAlbumRepository = Album.Plugin.Data.Repository.IAlbumRepository;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
+using AlbumSnapshot = Album.Plugin.Data.Models.AlbumSnapshot;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
 namespace Album.Plugin.Tests;
@@ -52,7 +53,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Arrange
         var summary = await SeedAlbumAndGetSummaryAsync(10);
         var store = CreateStore();
-        _bus.Publish(new AlbumsAddedEvent([summary], true, true));
+        _bus.Publish(new AlbumsAddedEvent([AlbumSnapshot.From(summary)], true, true));
 
         // Sanity: the resident summary has no tracks.
         Assert.Empty(store.GetItem(summary.CollectionId)!.OrderedTracks);
@@ -79,7 +80,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Arrange
         var summary = await SeedAlbumAndGetSummaryAsync(5);
         var store = CreateStore();
-        _bus.Publish(new AlbumsAddedEvent([summary], true, true));
+        _bus.Publish(new AlbumsAddedEvent([AlbumSnapshot.From(summary)], true, true));
 
         // Act
         var first = await store.GetHydratedItemAsync(summary.CollectionId);
@@ -95,11 +96,11 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Arrange
         var summary = await SeedAlbumAndGetSummaryAsync(5);
         var store = CreateStore();
-        _bus.Publish(new AlbumsAddedEvent([summary], true, true));
+        _bus.Publish(new AlbumsAddedEvent([AlbumSnapshot.From(summary)], true, true));
         var first = await store.GetHydratedItemAsync(summary.CollectionId);
 
         // Act: an update drops the stale hydrated copy.
-        _bus.Publish(new AlbumUpdatedEvent(summary));
+        _bus.Publish(new AlbumUpdatedEvent(AlbumSnapshot.From(summary)));
         var second = await store.GetHydratedItemAsync(summary.CollectionId);
 
         // Assert: a fresh instance was hydrated (cache was invalidated), still with the tracks.

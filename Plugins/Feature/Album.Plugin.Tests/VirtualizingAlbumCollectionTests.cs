@@ -8,6 +8,7 @@ using Aurena.UI;
 using Aurena.UI.Common;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
+using AlbumSnapshot = Album.Plugin.Data.Models.AlbumSnapshot;
 
 namespace Album.Plugin.Tests;
 
@@ -134,10 +135,10 @@ public sealed class VirtualizingAlbumCollectionTests
         sut.ResetTo(albums);
         _ = sut[1]; // materialize so there is a cached VM to update
         var events = CaptureChanges(sut);
-        var replacement = new AlbumEntity("Renamed", "Artist 1", 2001)
+        var replacement = AlbumSnapshot.From(new AlbumEntity("Renamed", "Artist 1", 2001)
         {
             Id = albums[1].Id
-        };
+        });
 
         // Act
         var added = sut.Upsert(replacement);
@@ -157,7 +158,7 @@ public sealed class VirtualizingAlbumCollectionTests
         var events = CaptureChanges(sut);
 
         // Act
-        var added = sut.Upsert(new AlbumEntity("New", "Newcomer", 2024));
+        var added = sut.Upsert(AlbumSnapshot.From(new AlbumEntity("New", "Newcomer", 2024)));
 
         // Assert
         Assert.True(added);
@@ -209,16 +210,16 @@ public sealed class VirtualizingAlbumCollectionTests
     }
 
     private static List<NotifyCollectionChangedEventArgs> CaptureChanges(
-        VirtualizingItemsSource<AlbumEntity, AlbumGridItemViewModel, AlbumId> sut)
+        VirtualizingItemsSource<AlbumSnapshot, AlbumGridItemViewModel, AlbumId> sut)
     {
         var events = new List<NotifyCollectionChangedEventArgs>();
         sut.CollectionChanged += (_, e) => events.Add(e);
         return events;
     }
 
-    private VirtualizingItemsSource<AlbumEntity, AlbumGridItemViewModel, AlbumId> CreateSut()
+    private VirtualizingItemsSource<AlbumSnapshot, AlbumGridItemViewModel, AlbumId> CreateSut()
     {
-        return new VirtualizingItemsSource<AlbumEntity, AlbumGridItemViewModel, AlbumId>(
+        return new VirtualizingItemsSource<AlbumSnapshot, AlbumGridItemViewModel, AlbumId>(
             album =>
             {
                 _created.Add(album.Id);
@@ -228,10 +229,10 @@ public sealed class VirtualizingAlbumCollectionTests
             (vm, album) => vm.Album = album);
     }
 
-    private static List<AlbumEntity> MakeAlbums(int count)
+    private static List<AlbumSnapshot> MakeAlbums(int count)
     {
         return Enumerable.Range(0, count)
-            .Select(i => new AlbumEntity($"Album {i}", $"Artist {i}", (uint)(2000 + i)))
+            .Select(i => AlbumSnapshot.From(new AlbumEntity($"Album {i}", $"Artist {i}", (uint)(2000 + i))))
             .ToList();
     }
 }
