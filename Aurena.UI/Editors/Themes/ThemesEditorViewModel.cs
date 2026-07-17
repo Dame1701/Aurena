@@ -36,7 +36,7 @@ public class ThemesEditorViewModel : EditorViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly ISkinService _skinService;
     private readonly IThemeTransitionService _transition;
-    private Color _customAccentColor;
+    private Color _customAccentColour;
     private bool _hasSkinError;
     private bool _liveReloadEnabled;
     private AccentMode _selectedAccentMode;
@@ -63,7 +63,7 @@ public class ThemesEditorViewModel : EditorViewModel
         RestorePersistedSkin(themeSettings);
         RestorePersistedUiScale(themeSettings);
 
-        _customAccentBrush = this.WhenAnyValue(x => x.CustomAccentColor)
+        _customAccentBrush = this.WhenAnyValue(x => x.CustomAccentColour)
             .Select(c => (IBrush)new SolidColorBrush(c))
             .ToProperty(this, x => x.CustomAccentBrush);
 
@@ -200,12 +200,12 @@ public class ThemesEditorViewModel : EditorViewModel
         }
     }
 
-    public Color CustomAccentColor
+    public Color CustomAccentColour
     {
-        get => _customAccentColor;
+        get => _customAccentColour;
         set
         {
-            this.RaiseAndSetIfChanged(ref _customAccentColor, value);
+            this.RaiseAndSetIfChanged(ref _customAccentColour, value);
 
             if (_selectedAccentMode == AccentMode.Custom)
             {
@@ -413,11 +413,11 @@ public class ThemesEditorViewModel : EditorViewModel
             && themeSettings.CustomAccentColour is { } hex
             && TryParseColour(hex, out var saved))
         {
-            _customAccentColor = saved;
+            _customAccentColour = saved;
         }
         else
         {
-            _customAccentColor = _accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
+            _customAccentColour = _accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
             if (_selectedAccentMode == AccentMode.Custom)
             {
                 _selectedAccentMode = AccentMode.System; // saved custom colour missing or invalid
@@ -439,7 +439,7 @@ public class ThemesEditorViewModel : EditorViewModel
     {
         var accent = mode switch
         {
-            AccentMode.Custom => _customAccentColor,
+            AccentMode.Custom => _customAccentColour,
             AccentMode.Skin => _skinService.SkinAccent ?? SystemAccent(),
             _ => SystemAccent()
         };
@@ -474,7 +474,7 @@ public class ThemesEditorViewModel : EditorViewModel
             _selectedMode.ToString(),
             _selectedAccentMode.ToString(),
             _selectedAccentMode == AccentMode.Custom
-                ? $"#{_customAccentColor.R:X2}{_customAccentColor.G:X2}{_customAccentColor.B:X2}"
+                ? $"#{_customAccentColour.R:X2}{_customAccentColour.G:X2}{_customAccentColour.B:X2}"
                 : null));
     }
 

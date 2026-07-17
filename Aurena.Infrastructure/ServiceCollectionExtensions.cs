@@ -4,7 +4,7 @@
 
 using Aurena.Core;
 using Aurena.Core.Configuration;
-using Aurena.Core.Equalizer;
+using Aurena.Core.Equaliser;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.Infrastructure.MessageBus;
@@ -25,9 +25,9 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IMemoryMessageBus, MemoryMessageBus>()
             .AddSingleton<SettingsPersistenceService>()
             .AddSingleton<ISettingsPersistenceService>(sp => sp.GetRequiredService<SettingsPersistenceService>())
-            .AddSingleton<IEqualizerPresetCatalog>(sp => new JsonEqualizerPresetCatalog(
-                AurenaPaths.EqualizerPresetsFilePath,
-                sp.GetRequiredService<ILogger<JsonEqualizerPresetCatalog>>()))
+            .AddSingleton<IEqualiserPresetCatalog>(sp => new JsonEqualiserPresetCatalog(
+                AurenaPaths.EqualiserPresetsFilePath,
+                sp.GetRequiredService<ILogger<JsonEqualiserPresetCatalog>>()))
             .AddSingleton<IGenrePresetResolver, GenrePresetResolver>()
             .AddSingleton<IEmailService, SmtpEmailService>();
     }
@@ -58,9 +58,9 @@ public static class ServiceCollectionExtensions
             .GetSection(SmtpSettings.SectionName)
             .Get<SmtpSettings>() ?? new SmtpSettings();
 
-        var equalizerSettings = configuration
-            .GetSection(EqualizerSettings.SectionName)
-            .Get<EqualizerSettings>() ?? new EqualizerSettings();
+        var equaliserSettings = configuration
+            .GetSection(EqualiserSettings.SectionName)
+            .Get<EqualiserSettings>() ?? new EqualiserSettings();
 
         var volumeSettings = configuration
             .GetSection(VolumeSettings.SectionName)
@@ -72,7 +72,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(vuMeterSettings);
         services.AddSingleton(audioMuseSettings);
         services.AddSingleton(smtpSettings);
-        services.AddSingleton(equalizerSettings);
+        services.AddSingleton(equaliserSettings);
         services.AddSingleton(volumeSettings);
     }
 

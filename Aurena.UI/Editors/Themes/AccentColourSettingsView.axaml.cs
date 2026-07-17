@@ -37,14 +37,14 @@ internal partial class AccentColourSettingsView : ReactiveUserControl<ThemesEdit
             return;
         }
 
-        var original = ViewModel.CustomAccentColor;
+        var original = ViewModel.CustomAccentColour;
 
         var result = await MessageDialog.ShowColourPickerAsync(
             this,
             original,
-            color => ViewModel.CustomAccentColor = color); // live preview
+            color => ViewModel.CustomAccentColour = color); // live preview
 
         // Revert to original if cancelled
-        ViewModel.CustomAccentColor = result ?? original;
+        ViewModel.CustomAccentColour = result ?? original;
     }
 }

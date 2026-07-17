@@ -161,9 +161,9 @@ internal sealed class RetroScanService(
     internal async Task ScanFileIntoCollectionAsync(RetroRepository repo, MediaPool pool, string absolutePath,
         CancellationToken ct, RetroScanState state)
     {
-        var normalizedRoot = Path.GetFullPath(pool.RootPath).TrimEnd(Path.DirectorySeparatorChar) +
+        var normalisedRoot = Path.GetFullPath(pool.RootPath).TrimEnd(Path.DirectorySeparatorChar) +
                              Path.DirectorySeparatorChar;
-        if (!Path.GetFullPath(absolutePath).StartsWith(normalizedRoot, StringComparison.Ordinal))
+        if (!Path.GetFullPath(absolutePath).StartsWith(normalisedRoot, StringComparison.Ordinal))
         {
             return;
         }

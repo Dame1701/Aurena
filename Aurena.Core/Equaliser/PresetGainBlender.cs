@@ -4,7 +4,7 @@
 
 using Aurena.Core.Configuration;
 
-namespace Aurena.Core.Equalizer;
+namespace Aurena.Core.Equaliser;
 
 /// <summary>
 ///     Combines several presets into one curve by averaging their gains band-by-band. Shared by
@@ -13,9 +13,9 @@ namespace Aurena.Core.Equalizer;
 /// </summary>
 public static class PresetGainBlender
 {
-    public static double[] Average(IReadOnlyList<EqualizerPreset> presets)
+    public static double[] Average(IReadOnlyList<EqualiserPreset> presets)
     {
-        var gains = new double[EqualizerSettings.BandCount];
+        var gains = new double[EqualiserSettings.BandCount];
         if (presets.Count == 0)
         {
             return gains;

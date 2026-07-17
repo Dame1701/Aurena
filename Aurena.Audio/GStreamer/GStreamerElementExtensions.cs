@@ -16,7 +16,7 @@ internal static class GStreamerElementExtensions
 
     // Create an optional pipeline element, returning null (rather than throwing) when its factory isn't in
     // the registry. The caller degrades gracefully — omitting the element from the chain — so a missing
-    // equalizer or spectrum plugin leaves audio playing. The intent-signalling counterpart to MakeRequired.
+    // equaliser or spectrum plugin leaves audio playing. The intent-signalling counterpart to MakeRequired.
     internal static Element? MakeOptional(this string factoryName, string? elementName) =>
         ElementFactory.Make(factoryName, elementName);
 }

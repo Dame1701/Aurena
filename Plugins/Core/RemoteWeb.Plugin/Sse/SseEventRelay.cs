@@ -37,12 +37,12 @@ internal sealed class SseEventRelay : BackgroundService
         _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
         _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
         _messageBus.SubscribeAsync<ShellModeChangedEvent>(OnShellModeChangedAsync);
-        _messageBus.SubscribeAsync<AccentColorChangedEvent>(OnAccentChangedAsync);
+        _messageBus.SubscribeAsync<AccentColourChangedEvent>(OnAccentChangedAsync);
 
         return Task.CompletedTask;
     }
 
-    private Task OnAccentChangedAsync(AccentColorChangedEvent e)
+    private Task OnAccentChangedAsync(AccentColourChangedEvent e)
         => _manager.BroadcastAsync(SseEvents.ThemeChanged,
             JsonSerializer.Serialize(new ThemeStateDto(e.AccentHex),
                 SseJsonContext.Default.ThemeStateDto));

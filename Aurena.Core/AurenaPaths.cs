@@ -18,8 +18,8 @@ public static class AurenaPaths
         Path.Combine(DataDirectory, "appsettings.json");
 
     // User-editable EQ preset catalog, kept alongside the database. Seeded from the built-in defaults
-    // on first launch (see JsonEqualizerPresetCatalog) so users can add presets and edit genre aliases.
-    public static string EqualizerPresetsFilePath { get; } =
+    // on first launch (see JsonEqualiserPresetCatalog) so users can add presets and edit genre aliases.
+    public static string EqualiserPresetsFilePath { get; } =
         Path.Combine(DataDirectory, "equalizer-presets.json");
 
     // Persistent on-disk search indexes (one subdirectory per Lucene index) so they survive a

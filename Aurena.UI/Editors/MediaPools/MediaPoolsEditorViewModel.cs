@@ -350,7 +350,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     // because any of them would make a scan visit the same files under two pools.
     private string? FindOverlappingPoolName(string? path)
     {
-        var candidate = NormalizePath(path);
+        var candidate = NormalisePath(path);
         if (candidate.Length == 0)
         {
             return null;
@@ -364,7 +364,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
                 continue;
             }
 
-            var existing = NormalizePath(pool.RootPath);
+            var existing = NormalisePath(pool.RootPath);
             if (existing.Length == 0)
             {
                 continue;
@@ -386,7 +386,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
     // Canonicalise for comparison: resolve to a full path and drop any trailing separator. Returns
     // empty for blank or malformed input so callers treat it as "nothing to compare".
-    private static string NormalizePath(string? path)
+    private static string NormalisePath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path))
         {

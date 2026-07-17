@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Aurena.Core.Equalizer;
+namespace Aurena.Core.Equaliser;
 
 /// <summary>
 ///     Turns the messy, inconsistent genre tags found in real libraries into clean lowercase tokens
@@ -10,7 +10,7 @@ namespace Aurena.Core.Equalizer;
 ///     ("Electronica/Dance", "Rap &amp; Hip-Hop") into their parts, collapses separators, and drops
 ///     non-musical bucket tags ("Other", "Soundtrack").
 /// </summary>
-public static class GenreNormalizer
+public static class GenreNormaliser
 {
     private static readonly char[] Separators = ['/', ',', '&'];
 
@@ -36,7 +36,7 @@ public static class GenreNormalizer
     };
 
     /// <summary>The distinct normalised tokens, in first-seen order.</summary>
-    public static IReadOnlyList<string> Normalize(IEnumerable<string> rawGenres)
+    public static IReadOnlyList<string> Normalise(IEnumerable<string> rawGenres)
     {
         var result = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);

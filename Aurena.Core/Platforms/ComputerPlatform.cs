@@ -5,7 +5,7 @@
 namespace Aurena.Core.Platforms;
 
 // The retro machine a track targets. A cross-assembly contract: RetroFormats tags its tracks with it
-// (one machine per file, denormalized onto each subsong), it rides on the RemoteSearchResult DTO, and the
+// (one machine per file, denormalised onto each subsong), it rides on the RemoteSearchResult DTO, and the
 // assistant resolves a user's spoken word ("Speccy", "CPC") to it via ComputerPlatformAliases so
 // "play HydroFool on the Amstrad" can pick the right version. Start with what our formats actually
 // produce; extend as further formats/machines are added.

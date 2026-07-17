@@ -358,7 +358,7 @@ internal sealed class LibraryTools
 
         // A track result carries its owning CollectionId; an album/collection result is its own id.
         var tracks = results.Where(r => r.CollectionId is not null).ToList();
-        var normalizedQuery = Normalize(query);
+        var normalisedQuery = Normalise(query);
 
         // With neither a platform nor a source named, a bare title almost always means the ordinary
         // recording, not a chiptune cover — so break ties toward the non-retro (Platform-less) candidate.
@@ -366,7 +366,7 @@ internal sealed class LibraryTools
         var preferNonRetro = string.IsNullOrWhiteSpace(platform) && string.IsNullOrWhiteSpace(source);
 
         var best =
-            Prefer(tracks.Where(r => Normalize(r.Title) == normalizedQuery), preferNonRetro)
+            Prefer(tracks.Where(r => Normalise(r.Title) == normalisedQuery), preferNonRetro)
             ?? Prefer(tracks, preferNonRetro)
             ?? Prefer(results, preferNonRetro)!;
 
@@ -383,7 +383,7 @@ internal sealed class LibraryTools
 
     // Collapses text to lowercase letters and digits so a spoken title matches the indexed one despite
     // punctuation and case: "sweet child o mine" == "Sweet Child O' Mine".
-    private static string Normalize(string text) =>
+    private static string Normalise(string text) =>
         new string(text.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
 
     // A result belongs to a requested source when its stamped Source matches, ignoring case and surrounding

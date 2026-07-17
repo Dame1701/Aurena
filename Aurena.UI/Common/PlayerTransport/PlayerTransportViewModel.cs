@@ -69,7 +69,7 @@ public class PlayerTransportViewModel : ViewModelBase
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<ShellModeChangedEvent>(OnShellModeChanged));
-        _busSubscriptions.Add(_messageBus.Subscribe<EqualizerGainsChangedEvent>(OnEqualizerGainsChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<EqualiserGainsChangedEvent>(OnEqualiserGainsChanged));
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -109,7 +109,7 @@ public class PlayerTransportViewModel : ViewModelBase
     public string? AlbumTrackName { get; private set; }
 
     /// <summary>The EQ curve currently applied, e.g. "Rock + Jazz" in auto-mode — blank when unset/off.</summary>
-    public string? EqualizerLabel { get; private set; }
+    public string? EqualiserLabel { get; private set; }
 
     // Both slots read "00:00" (subtle, disabled colour) before any media loads, rather than sitting empty.
     public string ElapsedTime => _progress.ElapsedTime;
@@ -314,12 +314,12 @@ public class PlayerTransportViewModel : ViewModelBase
         });
     }
 
-    private void OnEqualizerGainsChanged(EqualizerGainsChangedEvent e)
+    private void OnEqualiserGainsChanged(EqualiserGainsChangedEvent e)
     {
         OnUi(() =>
         {
-            EqualizerLabel = ToTransportLabel(e.SourceLabel);
-            this.RaisePropertyChanged(nameof(EqualizerLabel));
+            EqualiserLabel = ToTransportLabel(e.SourceLabel);
+            this.RaisePropertyChanged(nameof(EqualiserLabel));
         });
     }
 

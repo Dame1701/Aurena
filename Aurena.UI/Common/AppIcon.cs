@@ -34,8 +34,8 @@ public class AppIcon : ContentControl
     // bounds, so swapping between glyphs of differing ink width (e.g. the volume button's
     // SpeakerNone/Low/High) keeps the shared shape a constant size instead of jumping. No effect on
     // Material/Geometry kinds, which carry no such canvas.
-    public static readonly StyledProperty<bool> NormalizeScaleProperty =
-        AvaloniaProperty.Register<AppIcon, bool>(nameof(NormalizeScale));
+    public static readonly StyledProperty<bool> NormaliseScaleProperty =
+        AvaloniaProperty.Register<AppIcon, bool>(nameof(NormaliseScale));
 
     public AppIcon()
     {
@@ -62,10 +62,10 @@ public class AppIcon : ContentControl
         set => SetValue(WeightProperty, value);
     }
 
-    public bool NormalizeScale
+    public bool NormaliseScale
     {
-        get => GetValue(NormalizeScaleProperty);
-        set => SetValue(NormalizeScaleProperty, value);
+        get => GetValue(NormaliseScaleProperty);
+        set => SetValue(NormaliseScaleProperty, value);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -73,7 +73,7 @@ public class AppIcon : ContentControl
         base.OnPropertyChanged(change);
         if (change.Property == KindProperty
             || change.Property == WeightProperty
-            || change.Property == NormalizeScaleProperty
+            || change.Property == NormaliseScaleProperty
             || change.Property == WidthProperty
             || change.Property == HeightProperty)
         {
@@ -91,7 +91,7 @@ public class AppIcon : ContentControl
 
         if (ResolveGeometry(descriptor) is { } geo)
         {
-            if (NormalizeScale && descriptor.PhosphorKind is not null)
+            if (NormaliseScale && descriptor.PhosphorKind is not null)
             {
                 Content = BuildCanvasScaledContent(geo, width, height);
             }

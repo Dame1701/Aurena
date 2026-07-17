@@ -132,7 +132,7 @@
                     FontSize="{DynamicResource MicroTextRegular}"
                     Height="14"
                     Margin="4,0,0,0"
-                    Text="{CompiledBinding EqualizerLabel}"
+                    Text="{CompiledBinding EqualiserLabel}"
                     VerticalAlignment="Center" />
             </StackPanel>
 
@@ -327,7 +327,7 @@
                         <common:AppIcon
                             IsVisible="{CompiledBinding IsNotMuted}"
                             Kind="{CompiledBinding VolumeIcon}"
-                            NormalizeScale="True"
+                            NormaliseScale="True"
                             Size="Medium" />
                         <common:AppIcon
                             IsVisible="{CompiledBinding IsMuted}"

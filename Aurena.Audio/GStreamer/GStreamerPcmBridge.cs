@@ -21,8 +21,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private readonly AppSrc _appSrc;
     private readonly Bus _bus;
     private readonly int _channelCount;
-    private readonly Element? _equalizer;
-    private readonly GStreamerEqualizerController _equalizerController;
+    private readonly Element? _equaliser;
+    private readonly GStreamerEqualiserController _equaliserController;
     private readonly Lock _lock = new();
     private readonly ILogger<GStreamerPcmBridge> _logger;
     private readonly Pipeline _pipeline;
@@ -67,13 +67,13 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     internal GStreamerPcmBridge(
         int sampleRate,
         int channelCount,
-        GStreamerEqualizerController equalizerController,
+        GStreamerEqualiserController equaliserController,
         GStreamerSpectrumProcessor spectrumProcessor,
         ILogger<GStreamerPcmBridge> logger)
     {
         _sampleRate = sampleRate;
         _channelCount = channelCount;
-        _equalizerController = equalizerController;
+        _equaliserController = equaliserController;
         _spectrumProcessor = spectrumProcessor;
         _logger = logger;
 
@@ -86,7 +86,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 
         var spectrum = TryBuildSpectrum();
 
-        _equalizer = GStreamerNames.Factories.Equalizer10Bands.MakeOptional(GStreamerNames.Elements.Equalizer);
+        _equaliser = GStreamerNames.Factories.Equaliser10Bands.MakeOptional(GStreamerNames.Elements.Equaliser);
         _audioSink = CreateAudioSink(_outputDevice);
         _pipeline = new Pipeline(GStreamerNames.Elements.Pipeline);
 
@@ -96,9 +96,9 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             audioConvert,
             audioResample
         };
-        if (_equalizer != null)
+        if (_equaliser != null)
         {
-            chain.Add(_equalizer);
+            chain.Add(_equaliser);
         }
 
         if (spectrum != null)
@@ -119,8 +119,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             chain[i].Link(chain[i + 1]);
         }
 
-        _equalizerController.ApplyGains(_equalizer);
-        _equalizerController.Register(_equalizer);
+        _equaliserController.ApplyGains(_equaliser);
+        _equaliserController.Register(_equaliser);
 
         _appSrc.NeedData += OnNeedData;
 
@@ -152,7 +152,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _bus.Message -= OnBusMessage;
         _bus.RemoveSignalWatch();
 
-        _equalizerController.Unregister(_equalizer);
+        _equaliserController.Unregister(_equaliser);
         _pipeline.SetState(GstState.Null);
         _pipeline.Dispose();
     }
@@ -217,18 +217,18 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             return;
         }
 
-        var normalized = deviceName.NullIfBlank();
+        var normalised = deviceName.NullIfBlank();
         lock (_lock)
         {
-            if (normalized == _outputDevice)
+            if (normalised == _outputDevice)
             {
                 return;
             }
 
-            _outputDevice = normalized;
+            _outputDevice = normalised;
         }
 
-        _logger.LogInformation("PCM bridge: routing audio output to {Device}", normalized ?? "default");
+        _logger.LogInformation("PCM bridge: routing audio output to {Device}", normalised ?? "default");
         RebuildPipeline();
     }
 

@@ -270,7 +270,7 @@ public sealed class RemoteWebHandlersTests
     public void GetTheme_ReturnsAccentHex()
     {
         // Arrange
-        var accent = Substitute.For<IAccentColorResolver>();
+        var accent = Substitute.For<IAccentColourResolver>();
         accent.GetAccentHex().Returns("#abcdef");
 
         // Act

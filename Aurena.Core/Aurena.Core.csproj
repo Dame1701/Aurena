@@ -5,7 +5,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="Equalizer\equalizer-presets.json"/>
+        <EmbeddedResource Include="Equaliser\equalizer-presets.json"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -11,6 +11,6 @@ internal class MixerInfo : PlayerMixerInfo
 {
     public bool SwapSpeakers { get; set; }
     public bool EmulateFilter { get; set; }
-    public bool EnableEqualizer { get; set; }
+    public bool EnableEqualiser { get; set; }
     public bool DisableCenterSpeaker { get; init; }
 }

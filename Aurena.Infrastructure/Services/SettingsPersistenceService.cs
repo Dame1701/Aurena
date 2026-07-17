@@ -122,7 +122,7 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["FromAddress"] = e.FromAddress;
         });
 
-        Register<EqualizerSettingsChangedEvent>("Equalizer", (e, s) =>
+        Register<EqualiserSettingsChangedEvent>("Equalizer", (e, s) =>
         {
             s["Bypassed"] = e.Bypassed;
             s["Mode"] = e.Mode.ToString();

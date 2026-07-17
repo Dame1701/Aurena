@@ -17,7 +17,7 @@ namespace Aurena.Themes;
 ///     StaticResource alias (e.g. the slider fill's SliderTrackForeground). Mutating each
 ///     brush's Color in place — rather than replacing a dictionary entry — is therefore the
 ///     only thing that updates every consumer (static aliases included) immediately, with no
-///     restart. <see cref="ApplyAccentColor" /> covers all theme variants in one call.
+///     restart. <see cref="ApplyAccentColour" /> covers all theme variants in one call.
 /// </summary>
 public static class AccentColourService
 {
@@ -35,13 +35,13 @@ public static class AccentColourService
     /// </summary>
     public static bool TryApplyPlatformAccent(Application app)
     {
-        var accent = TryReadKdeAccentColor();
+        var accent = TryReadKdeAccentColour();
         if (accent is null)
         {
             return false;
         }
 
-        ApplyAccentColor(app, accent.Value);
+        ApplyAccentColour(app, accent.Value);
         return true;
     }
 
@@ -50,7 +50,7 @@ public static class AccentColourService
     ///     primary-scale brushes (and Aurena's accent-derived selection brushes) in place,
     ///     for every theme variant.  Must be called after AvaloniaXamlLoader.Load().
     /// </summary>
-    public static void ApplyAccentColor(Application app, Color accent)
+    public static void ApplyAccentColour(Application app, Color accent)
     {
         // Semi maps ThemeVariant.Default and .Light onto its light palette and .Dark onto its
         // dark palette — each a distinct set of brush instances, so all three are updated.
@@ -117,10 +117,10 @@ public static class AccentColourService
     // ── Platform readers ──────────────────────────────────────────────────────
 
     /// <summary>
-    ///     Reads AccentColor from ~/.config/kdeglobals.
+    ///     Reads the KDE <c>AccentColor</c> key from ~/.config/kdeglobals.
     ///     Returns null on non-KDE systems or if the key is absent.
     /// </summary>
-    public static Color? TryReadKdeAccentColor()
+    public static Color? TryReadKdeAccentColour()
     {
         var path = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),

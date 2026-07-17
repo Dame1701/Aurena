@@ -9,7 +9,7 @@ using Models = Album.Plugin.Data.Models;
 namespace Album.Plugin.Tracks;
 
 // The album supplier's anti-corruption mapping: an album's own model projected down to the shared
-// TrackFacets contract, one facet per track with the album-level fields denormalized onto each. Shared by
+// TrackFacets contract, one facet per track with the album-level fields denormalised onto each. Shared by
 // the live indexer and the retry handler so both produce identical facets.
 internal static class AlbumFacetMapper
 {

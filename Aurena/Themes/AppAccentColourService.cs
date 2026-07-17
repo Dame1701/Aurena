@@ -16,9 +16,9 @@ public class AppAccentColourService : IAccentColourService
 {
     public void ApplyAccent(Color accent)
     {
-        AccentColourService.ApplyAccentColor(Application.Current!, accent);
+        AccentColourService.ApplyAccentColour(Application.Current!, accent);
     }
 
     public Color? TryReadSystemAccent()
-        => AccentColourService.TryReadKdeAccentColor();
+        => AccentColourService.TryReadKdeAccentColour();
 }

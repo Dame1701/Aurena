@@ -10,27 +10,27 @@ using Microsoft.Extensions.Logging;
 
 namespace Aurena.Audio.GStreamer;
 
-internal sealed class GStreamerEqualizerController
+internal sealed class GStreamerEqualiserController
 {
-    private readonly double[] _gains = new double[EqualizerSettings.BandCount];
+    private readonly double[] _gains = new double[EqualiserSettings.BandCount];
     private readonly Lock _lock = new();
-    private readonly ILogger<GStreamerEqualizerController> _logger;
+    private readonly ILogger<GStreamerEqualiserController> _logger;
     private readonly HashSet<Element> _registered = [];
 
-    public GStreamerEqualizerController(IMemoryMessageBus messageBus, EqualizerSettings settings,
-        ILogger<GStreamerEqualizerController> logger)
+    public GStreamerEqualiserController(IMemoryMessageBus messageBus, EqualiserSettings settings,
+        ILogger<GStreamerEqualiserController> logger)
     {
         _logger = logger;
 
         // Seed the saved curve so the first pipeline built at startup applies it (ApplyGains runs on
         // construction). Bypassed/Auto start flat — Auto's coordinator fills it in on the first track change.
-        if (!settings.Bypassed && settings.Mode == EqualizerMode.Manual)
+        if (!settings.Bypassed && settings.Mode == EqualiserMode.Manual)
         {
             SetGains(settings.ManualGains);
         }
 
-        messageBus.Subscribe<EqualizerBandChangedEvent>(OnBandChanged);
-        messageBus.Subscribe<EqualizerGainsChangedEvent>(OnGainsChanged);
+        messageBus.Subscribe<EqualiserBandChangedEvent>(OnBandChanged);
+        messageBus.Subscribe<EqualiserGainsChangedEvent>(OnGainsChanged);
     }
 
     public void Register(Element? eq)
@@ -75,7 +75,7 @@ internal sealed class GStreamerEqualizerController
         }
     }
 
-    private void OnGainsChanged(EqualizerGainsChangedEvent e)
+    private void OnGainsChanged(EqualiserGainsChangedEvent e)
     {
         List<Element> targets;
         lock (_lock)
@@ -105,7 +105,7 @@ internal sealed class GStreamerEqualizerController
         }
     }
 
-    private void OnBandChanged(EqualizerBandChangedEvent e)
+    private void OnBandChanged(EqualiserBandChangedEvent e)
     {
         if (e.BandIndex < 0 || e.BandIndex >= _gains.Length)
         {

@@ -1,14 +1,14 @@
 using Aurena.Core.Configuration;
-using Aurena.Core.Equalizer;
+using Aurena.Core.Equaliser;
 using Microsoft.Extensions.Logging;
 
-namespace Aurena.Tests.Equalizer;
+namespace Aurena.Tests.Equaliser;
 
 // The built-in catalog is an embedded JSON resource. These tests assert it loads, parses, and that
 // every curve is the right width — a malformed gains row would silently mis-apply at runtime otherwise.
-public sealed class EqualizerPresetCatalogTests
+public sealed class EqualiserPresetCatalogTests
 {
-    private readonly JsonEqualizerPresetCatalog _catalog = new();
+    private readonly JsonEqualiserPresetCatalog _catalog = new();
 
     [Fact]
     public void Catalog_LoadsAllBuiltInPresets()
@@ -22,7 +22,7 @@ public sealed class EqualizerPresetCatalogTests
     [Fact]
     public void EveryPreset_HasExactlyOneGainPerBand()
     {
-        Assert.All(_catalog.Presets, p => Assert.Equal(EqualizerSettings.BandCount, p.Gains.Length));
+        Assert.All(_catalog.Presets, p => Assert.Equal(EqualiserSettings.BandCount, p.Gains.Length));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class EqualizerPresetCatalogTests
         try
         {
             // Act — first launch: the file does not exist yet.
-            var catalog = new JsonEqualizerPresetCatalog(path);
+            var catalog = new JsonEqualiserPresetCatalog(path);
 
             // Assert — the defaults were written out and the catalog matches them.
             Assert.True(File.Exists(path));
@@ -82,7 +82,7 @@ public sealed class EqualizerPresetCatalogTests
         try
         {
             // Act — a user-edited file already exists.
-            var catalog = new JsonEqualizerPresetCatalog(path);
+            var catalog = new JsonEqualiserPresetCatalog(path);
 
             // Assert — the user's catalog is served verbatim, not reseeded from defaults.
             Assert.Equal(userJson, File.ReadAllText(path));
@@ -102,11 +102,11 @@ public sealed class EqualizerPresetCatalogTests
         var path = Path.Combine(Path.GetTempPath(), $"eq-presets-{Guid.NewGuid():N}.json");
         const string garbage = "{ not valid json";
         File.WriteAllText(path, garbage);
-        var logger = new CapturingLogger<JsonEqualizerPresetCatalog>();
+        var logger = new CapturingLogger<JsonEqualiserPresetCatalog>();
         try
         {
             // Act — the user hand-edited the file into invalid JSON.
-            var catalog = new JsonEqualizerPresetCatalog(path, logger);
+            var catalog = new JsonEqualiserPresetCatalog(path, logger);
 
             // Assert — the built-in defaults are served, a warning is logged so the user can see
             // something is wrong, and the bad file is left for them to fix.

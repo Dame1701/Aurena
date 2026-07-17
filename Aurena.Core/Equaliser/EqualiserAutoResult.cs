@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Aurena.Core.Equalizer;
+namespace Aurena.Core.Equaliser;
 
 /// <summary>The outcome of resolving a track's genres into an auto-mode EQ curve.</summary>
 /// <param name="Gains">The curve to apply, in dB per band.</param>
@@ -11,7 +11,7 @@ namespace Aurena.Core.Equalizer;
 ///     Normalised genre tokens that matched no preset — surfaced so the user
 ///     can see gaps and create a binding for them.
 /// </param>
-public sealed record EqualizerAutoResult(
+public sealed record EqualiserAutoResult(
     double[] Gains,
     IReadOnlyList<string> MatchedPresetNames,
     IReadOnlyList<string> UnmatchedGenres)

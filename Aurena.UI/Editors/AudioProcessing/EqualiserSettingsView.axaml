@@ -61,7 +61,7 @@
                 </Panel>
                 <ItemsControl
                     Background="Transparent"
-                    IsEnabled="{CompiledBinding CanEditEqualizer}"
+                    IsEnabled="{CompiledBinding CanEditEqualiser}"
                     ItemsSource="{CompiledBinding Bands}"
                     ZIndex="1">
                     <ItemsControl.ItemsPanel>
@@ -70,7 +70,7 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="editors:EqualizerBand">
+                        <DataTemplate DataType="editors:EqualiserBand">
                             <StackPanel
                                 Background="Transparent"
                                 HorizontalAlignment="Center"
@@ -161,7 +161,7 @@
                     </ToggleButton>
                     <ToggleButton
                         Command="{CompiledBinding SetModeCommand}"
-                        CommandParameter="{x:Static cfg:EqualizerMode.Manual}"
+                        CommandParameter="{x:Static cfg:EqualiserMode.Manual}"
                         Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsManual,
                                                     Mode=OneWay}"
@@ -178,7 +178,7 @@
                     </ToggleButton>
                     <ToggleButton
                         Command="{CompiledBinding SetModeCommand}"
-                        CommandParameter="{x:Static cfg:EqualizerMode.Auto}"
+                        CommandParameter="{x:Static cfg:EqualiserMode.Auto}"
                         Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsAuto,
                                                     Mode=OneWay}"
@@ -289,7 +289,7 @@
                     FontSize="{DynamicResource CaptionTextRegular}"
                     Grid.Column="3"
                     Height="{StaticResource StandardControlHeight}"
-                    IsEnabled="{CompiledBinding CanEditEqualizer}"
+                    IsEnabled="{CompiledBinding CanEditEqualiser}"
                     Width="{StaticResource StandardControlHeight}">
                     <common:AppIcon
                         Kind="{icons:Phosphor ClockCounterClockwise}"
