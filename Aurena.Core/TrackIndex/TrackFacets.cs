@@ -12,7 +12,7 @@ namespace Aurena.Core.TrackIndex;
 // its own side (the anti-corruption boundary lives with the supplier); the index never sees the
 // plugin's model.
 //
-// ArtistName is the denormalized display/query value; ArtistId is the stable source key alongside it, so
+// ArtistName is the denormalised display/query value; ArtistId is the stable source key alongside it, so
 // a future artist rename can re-sync the affected index rows by id (set-based, no album re-push) instead
 // of matching on the name that just changed. Sources without an artist table (retro, podcast) leave
 // ArtistId as the default Empty.

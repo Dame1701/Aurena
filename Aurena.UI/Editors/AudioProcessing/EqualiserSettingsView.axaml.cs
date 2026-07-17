@@ -18,7 +18,7 @@ internal partial class EqualiserSettingsView : ReactiveUserControl<AudioProcessi
     private void OnBandSliderPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.GetCurrentPoint(null).Properties.IsRightButtonPressed
-            && sender is Slider { DataContext: EqualizerBand band })
+            && sender is Slider { DataContext: EqualiserBand band })
         {
             band.Gain = 0;
             e.Handled = true;

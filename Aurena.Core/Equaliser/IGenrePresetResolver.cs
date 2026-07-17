@@ -4,7 +4,7 @@
 
 using Aurena.Core.Configuration;
 
-namespace Aurena.Core.Equalizer;
+namespace Aurena.Core.Equaliser;
 
 /// <summary>
 ///     Maps a track's raw genre tags to an EQ curve: normalise → keyword-match against the preset
@@ -13,5 +13,5 @@ namespace Aurena.Core.Equalizer;
 /// </summary>
 public interface IGenrePresetResolver
 {
-    EqualizerAutoResult Resolve(IEnumerable<string> rawGenres, GenreBlendStrategy strategy);
+    EqualiserAutoResult Resolve(IEnumerable<string> rawGenres, GenreBlendStrategy strategy);
 }

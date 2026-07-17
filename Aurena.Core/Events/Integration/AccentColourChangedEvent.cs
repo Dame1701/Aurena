@@ -5,4 +5,4 @@
 
 namespace Aurena.Core.Events;
 
-public sealed record AccentColorChangedEvent(string AccentHex) : AppEvent, IIntegrationEvent;
+public sealed record AccentColourChangedEvent(string AccentHex) : AppEvent, IIntegrationEvent;

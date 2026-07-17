@@ -10,7 +10,7 @@ namespace Aurena.Tests.UI;
 // The transport shows a compact "now-applying" EQ caption that follows the same gains event the settings
 // panel uses. These tests assert the caption it derives for each kind of source label and that it clears
 // when the EQ is bypassed.
-public sealed class PlayerTransportEqualizerLabelTests
+public sealed class PlayerTransportEqualiserLabelTests
 {
 
     // These tests only assert the derived caption, so the actual band gains don't matter — a flat curve.
@@ -33,9 +33,9 @@ public sealed class PlayerTransportEqualizerLabelTests
     {
         var vm = CreateViewModel();
 
-        _bus.Publish(new EqualizerGainsChangedEvent(Flat, "Auto: Rock + Jazz"));
+        _bus.Publish(new EqualiserGainsChangedEvent(Flat, "Auto: Rock + Jazz"));
 
-        Assert.Equal("EQ: Rock + Jazz", vm.EqualizerLabel);
+        Assert.Equal("EQ: Rock + Jazz", vm.EqualiserLabel);
     }
 
     [Fact]
@@ -43,9 +43,9 @@ public sealed class PlayerTransportEqualizerLabelTests
     {
         var vm = CreateViewModel();
 
-        _bus.Publish(new EqualizerGainsChangedEvent(Flat, "Rock"));
+        _bus.Publish(new EqualiserGainsChangedEvent(Flat, "Rock"));
 
-        Assert.Equal("EQ: Rock", vm.EqualizerLabel);
+        Assert.Equal("EQ: Rock", vm.EqualiserLabel);
     }
 
     [Fact]
@@ -53,9 +53,9 @@ public sealed class PlayerTransportEqualizerLabelTests
     {
         var vm = CreateViewModel();
 
-        _bus.Publish(new EqualizerGainsChangedEvent(Flat, null));
+        _bus.Publish(new EqualiserGainsChangedEvent(Flat, null));
 
-        Assert.Equal("EQ: Custom", vm.EqualizerLabel);
+        Assert.Equal("EQ: Custom", vm.EqualiserLabel);
     }
 
     [Fact]
@@ -64,9 +64,9 @@ public sealed class PlayerTransportEqualizerLabelTests
         var vm = CreateViewModel();
 
         // First show something, then bypass.
-        _bus.Publish(new EqualizerGainsChangedEvent(Flat, "Rock"));
-        _bus.Publish(new EqualizerGainsChangedEvent(Flat, "Off"));
+        _bus.Publish(new EqualiserGainsChangedEvent(Flat, "Rock"));
+        _bus.Publish(new EqualiserGainsChangedEvent(Flat, "Off"));
 
-        Assert.True(string.IsNullOrEmpty(vm.EqualizerLabel));
+        Assert.True(string.IsNullOrEmpty(vm.EqualiserLabel));
     }
 }

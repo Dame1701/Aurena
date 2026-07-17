@@ -119,7 +119,7 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
             return [];
         }
 
-        var lower = NormalizeQuery(query);
+        var lower = NormaliseQuery(query);
         var matchAll = lower.Length == 0;
         await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
@@ -142,7 +142,7 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
             return [];
         }
 
-        var lower = NormalizeQuery(query);
+        var lower = NormaliseQuery(query);
         var matchAll = lower.Length == 0;
         await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
@@ -167,7 +167,7 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
             return [];
         }
 
-        var lower = NormalizeQuery(query);
+        var lower = NormaliseQuery(query);
         var matchAll = lower.Length == 0;
         await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
@@ -446,7 +446,7 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
     // Subsonic clients enumerate the whole library by "searching for everything": Symfonium sends
     // query="" (literally two double-quote characters, URL-encoded as %22%22), others send an empty
     // string or "*". Strip wrapping quotes/stars and whitespace; an empty result means match-all.
-    private static string NormalizeQuery(string query)
+    private static string NormaliseQuery(string query)
         => query.Trim().Trim('"', '*').Trim().ToLowerInvariant();
 
     private string? ArtworkPathFor(Models.Album album)

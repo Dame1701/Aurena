@@ -6,12 +6,12 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
-internal class EqualizerBand : ReactiveObject
+internal class EqualiserBand : ReactiveObject
 {
     private readonly Action<int, double> _onGainChanged;
     private double _gain;
 
-    public EqualizerBand(int bandIndex, string frequencyLabel, string description, Action<int, double> onGainChanged,
+    public EqualiserBand(int bandIndex, string frequencyLabel, string description, Action<int, double> onGainChanged,
         double initialGain = 0)
     {
         BandIndex = bandIndex;

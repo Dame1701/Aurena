@@ -1,14 +1,14 @@
 using Aurena.Core.Configuration;
-using Aurena.Core.Equalizer;
+using Aurena.Core.Equaliser;
 
-namespace Aurena.Tests.Equalizer;
+namespace Aurena.Tests.Equaliser;
 
 // The resolver turns raw genre tags into a curve via the three strategies. Tests use the real bundled
 // catalog so they also guard the alias data, and assert the observable contract: which presets are
 // chosen, that blending averages band-by-band, and that unmatched/empty genres fall back to Flat.
 public sealed class GenrePresetResolverTests
 {
-    private readonly JsonEqualizerPresetCatalog _catalog = new();
+    private readonly JsonEqualiserPresetCatalog _catalog = new();
     private readonly GenrePresetResolver _resolver;
 
     public GenrePresetResolverTests()
@@ -38,7 +38,7 @@ public sealed class GenrePresetResolverTests
 
         var hip = _catalog.Find("Hip-Hop")!.Gains;
         var jazz = _catalog.Find("Jazz")!.Gains;
-        for (var band = 0; band < EqualizerSettings.BandCount; band++)
+        for (var band = 0; band < EqualiserSettings.BandCount; band++)
         {
             Assert.Equal((hip[band] + jazz[band]) / 2.0, result.Gains[band], 5);
         }

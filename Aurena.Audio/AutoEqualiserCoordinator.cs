@@ -6,7 +6,7 @@ using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
-using Aurena.Core.Equalizer;
+using Aurena.Core.Equaliser;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Microsoft.Extensions.Logging;
@@ -19,10 +19,10 @@ namespace Aurena.Audio;
 ///     immediately, when the user switches into Auto or changes the blend strategy mid-playback (using the
 ///     last-played collection). Off/Manual modes are left untouched.
 /// </summary>
-internal sealed class AutoEqualizerCoordinator
+internal sealed class AutoEqualiserCoordinator
 {
     private readonly Lock _lock = new();
-    private readonly ILogger<AutoEqualizerCoordinator> _logger;
+    private readonly ILogger<AutoEqualiserCoordinator> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IGenrePresetResolver _resolver;
     private GenreBlendStrategy _autoStrategy;
@@ -34,13 +34,13 @@ internal sealed class AutoEqualizerCoordinator
     private ImmutableArray<string> _currentGenres = [];
     private Guid? _currentId;
     private string? _lastLabel;
-    private EqualizerMode _mode;
+    private EqualiserMode _mode;
 
-    public AutoEqualizerCoordinator(
+    public AutoEqualiserCoordinator(
         IMemoryMessageBus messageBus,
         IGenrePresetResolver resolver,
-        EqualizerSettings settings,
-        ILogger<AutoEqualizerCoordinator> logger)
+        EqualiserSettings settings,
+        ILogger<AutoEqualiserCoordinator> logger)
     {
         _messageBus = messageBus;
         _resolver = resolver;
@@ -50,12 +50,12 @@ internal sealed class AutoEqualizerCoordinator
         _autoStrategy = settings.AutoStrategy;
 
         _messageBus.Subscribe<MediaEngineTrackChangedEvent>(OnTrackChanged);
-        _messageBus.Subscribe<EqualizerSettingsChangedEvent>(OnSettingsChanged);
+        _messageBus.Subscribe<EqualiserSettingsChangedEvent>(OnSettingsChanged);
         _messageBus.Subscribe<PlayingCollectionGenresChangedEvent>(OnGenresChanged);
     }
 
     // Auto only drives the engine when the user is in Auto *and* not bypassing. Read under _lock.
-    private bool IsEffectivelyAuto => _mode == EqualizerMode.Auto && !_bypassed;
+    private bool IsEffectivelyAuto => _mode == EqualiserMode.Auto && !_bypassed;
 
     private void OnGenresChanged(PlayingCollectionGenresChangedEvent e)
     {
@@ -80,7 +80,7 @@ internal sealed class AutoEqualizerCoordinator
         }
     }
 
-    private void OnSettingsChanged(EqualizerSettingsChangedEvent e)
+    private void OnSettingsChanged(EqualiserSettingsChangedEvent e)
     {
         ImmutableArray<string> genres;
         bool shouldApply;
@@ -90,7 +90,7 @@ internal sealed class AutoEqualizerCoordinator
             // un-bypassing while in Auto — or when the strategy changed while in Auto. The user expects
             // the change to take the current track, not wait for the next one. Bypass counts as not-auto.
             var wasEffectivelyAuto = IsEffectivelyAuto;
-            var nowEffectivelyAuto = e is { Mode: EqualizerMode.Auto, Bypassed: false };
+            var nowEffectivelyAuto = e is { Mode: EqualiserMode.Auto, Bypassed: false };
             var enteringAuto = !wasEffectivelyAuto && nowEffectivelyAuto;
             var strategyChangedInAuto = nowEffectivelyAuto && e.AutoStrategy != _autoStrategy;
 
@@ -155,6 +155,6 @@ internal sealed class AutoEqualizerCoordinator
         // result.Gains is freshly built per Resolve call (Blend/FlatGains both allocate) and not aliased
         // after this, so hand it straight to the immutable wrapper — no copy.
         _messageBus.Publish(
-            new EqualizerGainsChangedEvent(ImmutableCollectionsMarshal.AsImmutableArray(result.Gains), label));
+            new EqualiserGainsChangedEvent(ImmutableCollectionsMarshal.AsImmutableArray(result.Gains), label));
     }
 }

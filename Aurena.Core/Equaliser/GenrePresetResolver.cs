@@ -4,34 +4,34 @@
 
 using Aurena.Core.Configuration;
 
-namespace Aurena.Core.Equalizer;
+namespace Aurena.Core.Equaliser;
 
-public sealed class GenrePresetResolver(IEqualizerPresetCatalog catalog) : IGenrePresetResolver
+public sealed class GenrePresetResolver(IEqualiserPresetCatalog catalog) : IGenrePresetResolver
 {
-    public EqualizerAutoResult Resolve(IEnumerable<string> rawGenres, GenreBlendStrategy strategy)
+    public EqualiserAutoResult Resolve(IEnumerable<string> rawGenres, GenreBlendStrategy strategy)
     {
-        var tokens = GenreNormalizer.Normalize(rawGenres);
+        var tokens = GenreNormaliser.Normalise(rawGenres);
 
         var ranked = RankMatches(tokens);
         var unmatched = tokens.Where(t => !MatchesAnyPreset(t)).ToList();
 
         if (ranked.Count == 0)
         {
-            return new EqualizerAutoResult(FlatGains(), [], unmatched);
+            return new EqualiserAutoResult(FlatGains(), [], unmatched);
         }
 
         var selected = Select(ranked, strategy);
         var gains = PresetGainBlender.Average(selected);
 
-        return new EqualizerAutoResult(gains, selected.Select(p => p.Name).ToList(), unmatched);
+        return new EqualiserAutoResult(gains, selected.Select(p => p.Name).ToList(), unmatched);
     }
 
     // Presets whose aliases appear in any token, ordered best-match first. "Best" = the longest alias
     // matched (a proxy for specificity, so "britpop" prefers Alternative/Indie over a bare "pop" match),
     // tie-broken by catalog order.
-    private List<EqualizerPreset> RankMatches(IReadOnlyList<string> tokens)
+    private List<EqualiserPreset> RankMatches(IReadOnlyList<string> tokens)
     {
-        var scored = new List<(EqualizerPreset Preset, int Score, int Order)>();
+        var scored = new List<(EqualiserPreset Preset, int Score, int Order)>();
         var order = 0;
 
         foreach (var preset in catalog.Presets)
@@ -52,7 +52,7 @@ public sealed class GenrePresetResolver(IEqualizerPresetCatalog catalog) : IGenr
             .ToList();
     }
 
-    private static int BestAliasLength(EqualizerPreset preset, IReadOnlyList<string> tokens)
+    private static int BestAliasLength(EqualiserPreset preset, IReadOnlyList<string> tokens)
     {
         var best = -1;
         foreach (var alias in preset.GenreAliases)
@@ -74,7 +74,7 @@ public sealed class GenrePresetResolver(IEqualizerPresetCatalog catalog) : IGenr
         return catalog.Presets.Any(p => p.GenreAliases.Any(a => token.Contains(a, StringComparison.Ordinal)));
     }
 
-    private static List<EqualizerPreset> Select(List<EqualizerPreset> ranked, GenreBlendStrategy strategy)
+    private static List<EqualiserPreset> Select(List<EqualiserPreset> ranked, GenreBlendStrategy strategy)
     {
         return strategy switch
         {
@@ -87,6 +87,6 @@ public sealed class GenrePresetResolver(IEqualizerPresetCatalog catalog) : IGenr
     private double[] FlatGains()
     {
         var flat = catalog.Find("Flat");
-        return flat is not null ? (double[])flat.Gains.Clone() : new double[EqualizerSettings.BandCount];
+        return flat is not null ? (double[])flat.Gains.Clone() : new double[EqualiserSettings.BandCount];
     }
 }

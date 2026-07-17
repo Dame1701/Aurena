@@ -4,7 +4,7 @@
 
 namespace Aurena.Core.Configuration;
 
-public class EqualizerSettings
+public class EqualiserSettings
 {
     public const string SectionName = "Equalizer";
 
@@ -14,7 +14,7 @@ public class EqualizerSettings
     /// <summary>Bypass the equaliser (flat response) without losing the chosen <see cref="Mode" />.</summary>
     public bool Bypassed { get; set; }
 
-    public EqualizerMode Mode { get; set; } = EqualizerMode.Manual;
+    public EqualiserMode Mode { get; set; } = EqualiserMode.Manual;
 
     public GenreBlendStrategy AutoStrategy { get; set; } = GenreBlendStrategy.BlendTop2;
 

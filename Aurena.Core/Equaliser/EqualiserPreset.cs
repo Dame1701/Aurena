@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Aurena.Core.Equalizer;
+namespace Aurena.Core.Equaliser;
 
 /// <summary>
 ///     A named 10-band EQ curve plus the genre keywords that map to it. Built-in presets are loaded
 ///     from the bundled JSON catalog; the same shape will later back user-created presets in the DB.
 /// </summary>
-public sealed class EqualizerPreset
+public sealed class EqualiserPreset
 {
     public string Name { get; set; } = string.Empty;
 

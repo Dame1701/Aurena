@@ -9,7 +9,7 @@ using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using System.Windows.Input;
 using Aurena.Core.Configuration;
-using Aurena.Core.Equalizer;
+using Aurena.Core.Equaliser;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Common;
@@ -46,25 +46,25 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     // but the settings file write is debounced so we don't rewrite appsettings.json on every tick.
     private static readonly TimeSpan GainPersistDelay = TimeSpan.FromMilliseconds(500);
 
-    private readonly EqualizerSettings _equalizerSettings;
+    private readonly EqualiserSettings _equaliserSettings;
     private readonly Subject<Unit> _gainChanged = new();
     private readonly IDisposable _gainPersistSubscription;
     private readonly IDisposable _gainsAppliedSubscription;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IEqualizerPresetCatalog _presetCatalog;
+    private readonly IEqualiserPresetCatalog _presetCatalog;
     private readonly VuMeterSettings _vuMeterSettings;
     private GenreBlendStrategy _autoStrategy;
     private bool _bypassed;
     private int _crossfadeDurationSeconds;
     private bool _crossfadeEnabled;
-    private EqualizerMode _mode;
+    private EqualiserMode _mode;
     private bool _pinkNoiseCorrection;
 
     private bool _showVuMeter;
 
     // Parameterless constructor for the Avalonia designer
     public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), new VuMeterSettings(),
-        new EqualizerSettings(), new JsonEqualizerPresetCatalog(),
+        new EqualiserSettings(), new JsonEqualiserPresetCatalog(),
         new VuMeterViewModel(new NullMessageBus(), Dispatcher.UIThread, new VuMeterSettings()), Dispatcher.UIThread)
     {
     }
@@ -73,47 +73,47 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         IMemoryMessageBus messageBus,
         CrossfadeSettings crossfadeSettings,
         VuMeterSettings vuMeterSettings,
-        EqualizerSettings equalizerSettings,
-        IEqualizerPresetCatalog presetCatalog,
+        EqualiserSettings equaliserSettings,
+        IEqualiserPresetCatalog presetCatalog,
         VuMeterViewModel vuMeterViewModel,
         IDispatcher dispatcher)
         : base(dispatcher)
     {
         _messageBus = messageBus;
         _vuMeterSettings = vuMeterSettings;
-        _equalizerSettings = equalizerSettings;
+        _equaliserSettings = equaliserSettings;
         _presetCatalog = presetCatalog;
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
         _pinkNoiseCorrection = vuMeterSettings.PinkNoiseCorrection;
         _showVuMeter = vuMeterSettings.ShowEqVuMeter;
-        _mode = equalizerSettings.Mode;
-        _bypassed = equalizerSettings.Bypassed;
-        _autoStrategy = equalizerSettings.AutoStrategy;
+        _mode = equaliserSettings.Mode;
+        _bypassed = equaliserSettings.Bypassed;
+        _autoStrategy = equaliserSettings.AutoStrategy;
 
         VuMeter = vuMeterViewModel;
 
-        var saved = equalizerSettings.SelectedPresetNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var saved = equaliserSettings.SelectedPresetNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
         PresetOptions = presetCatalog.Presets
             .Select(p => new PresetOption(p.Name, saved.Contains(p.Name), OnPresetToggled))
             .ToArray();
 
         // Bypassed seeds flat (the saved curve is preserved in settings and restored on un-bypass).
-        var seedGains = _bypassed ? Array.Empty<double>() : equalizerSettings.ManualGains;
+        var seedGains = _bypassed ? Array.Empty<double>() : equaliserSettings.ManualGains;
         Bands = BandDefinitions
-            .Select((band, i) => new EqualizerBand(i, band.Label, band.Description, OnBandGainChanged,
+            .Select((band, i) => new EqualiserBand(i, band.Label, band.Description, OnBandGainChanged,
                 GainAt(seedGains, i)))
             .ToArray();
 
         _gainPersistSubscription = _gainChanged
             .Throttle(GainPersistDelay)
-            .Subscribe(_ => PersistEqualizerSettings());
+            .Subscribe(_ => PersistEqualiserSettings());
 
         // The sliders mirror whatever curve gets applied — a preset pick here, or auto-mode elsewhere.
-        _gainsAppliedSubscription = _messageBus.Subscribe<EqualizerGainsChangedEvent>(OnGainsApplied);
+        _gainsAppliedSubscription = _messageBus.Subscribe<EqualiserGainsChangedEvent>(OnGainsApplied);
 
         ResetCommand = ReactiveCommand.Create(ResetAllBands);
-        SetModeCommand = ReactiveCommand.Create<EqualizerMode>(SetMode);
+        SetModeCommand = ReactiveCommand.Create<EqualiserMode>(SetMode);
     }
 
     /// <summary>The presets shown in the Manual-mode picker, each tickable to blend into the curve.</summary>
@@ -139,7 +139,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     /// <summary>True when at least one preset is ticked (drives the tooltip's list vs "custom" note).</summary>
     public bool HasSelectedGenres => PresetOptions.Any(o => o.IsSelected);
 
-    public EqualizerMode Mode
+    public EqualiserMode Mode
     {
         get => _mode;
         set
@@ -152,9 +152,9 @@ public class AudioProcessingEditorViewModel : EditorViewModel
             this.RaiseAndSetIfChanged(ref _mode, value);
             this.RaisePropertyChanged(nameof(IsManual));
             this.RaisePropertyChanged(nameof(IsAuto));
-            _equalizerSettings.Mode = value;
+            _equaliserSettings.Mode = value;
             ApplyMode();
-            PublishEqualizerSettings();
+            PublishEqualiserSettings();
         }
     }
 
@@ -175,20 +175,20 @@ public class AudioProcessingEditorViewModel : EditorViewModel
             this.RaiseAndSetIfChanged(ref _bypassed, value);
             this.RaisePropertyChanged(nameof(IsManual));
             this.RaisePropertyChanged(nameof(IsAuto));
-            this.RaisePropertyChanged(nameof(CanEditEqualizer));
-            _equalizerSettings.Bypassed = value;
+            this.RaisePropertyChanged(nameof(CanEditEqualiser));
+            _equaliserSettings.Bypassed = value;
             ApplyBypass();
-            PublishEqualizerSettings();
+            PublishEqualiserSettings();
         }
     }
 
     // Checked-state for the Manual/Auto radio buttons — both read false while bypassed so the buttons
     // deactivate. The Manual/Auto choice itself is untouched (held in _mode) so it can be restored.
-    public bool IsManual => !_bypassed && _mode == EqualizerMode.Manual;
-    public bool IsAuto => !_bypassed && _mode == EqualizerMode.Auto;
+    public bool IsManual => !_bypassed && _mode == EqualiserMode.Manual;
+    public bool IsAuto => !_bypassed && _mode == EqualiserMode.Auto;
 
     // Drives IsEnabled for the mode buttons, the reset button and the bands while bypassed.
-    public bool CanEditEqualizer => !_bypassed;
+    public bool CanEditEqualiser => !_bypassed;
 
     public GenreBlendStrategy AutoStrategy
     {
@@ -201,8 +201,8 @@ public class AudioProcessingEditorViewModel : EditorViewModel
             }
 
             this.RaiseAndSetIfChanged(ref _autoStrategy, value);
-            _equalizerSettings.AutoStrategy = value;
-            PublishEqualizerSettings();
+            _equaliserSettings.AutoStrategy = value;
+            PublishEqualiserSettings();
         }
     }
 
@@ -216,7 +216,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public override string FriendlyName => "Audio Processing";
     public override string EditorName => "AudioProcessing";
 
-    internal EqualizerBand[] Bands { get; }
+    internal EqualiserBand[] Bands { get; }
 
     public ICommand ResetCommand { get; }
 
@@ -273,21 +273,21 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         // Apply to the engine immediately; debounce the settings file write.
         DropToManualOnEdit();
         ClearSelectedPresets();
-        _messageBus.Publish(new EqualizerBandChangedEvent(bandIndex, gain));
+        _messageBus.Publish(new EqualiserBandChangedEvent(bandIndex, gain));
         _gainChanged.OnNext(Unit.Default);
     }
 
     private void DropToManualOnEdit()
     {
-        if (_mode == EqualizerMode.Manual)
+        if (_mode == EqualiserMode.Manual)
         {
             return;
         }
 
-        this.RaiseAndSetIfChanged(ref _mode, EqualizerMode.Manual, nameof(Mode));
+        this.RaiseAndSetIfChanged(ref _mode, EqualiserMode.Manual, nameof(Mode));
         this.RaisePropertyChanged(nameof(IsManual));
         this.RaisePropertyChanged(nameof(IsAuto));
-        _equalizerSettings.Mode = EqualizerMode.Manual;
+        _equaliserSettings.Mode = EqualiserMode.Manual;
     }
 
     // Ticking or unticking any preset is a manual choice. Blend the ticked presets into one curve and
@@ -302,14 +302,14 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
         if (names.Length > 0)
         {
-            var presets = names.Select(_presetCatalog.Find).OfType<EqualizerPreset>().ToArray();
+            var presets = names.Select(_presetCatalog.Find).OfType<EqualiserPreset>().ToArray();
             var gains = PresetGainBlender.Average(presets);
-            _equalizerSettings.ManualGains = gains;
-            _messageBus.Publish(new EqualizerGainsChangedEvent([..gains], string.Join(" + ", names)));
+            _equaliserSettings.ManualGains = gains;
+            _messageBus.Publish(new EqualiserGainsChangedEvent([..gains], string.Join(" + ", names)));
         }
 
         RaiseSelectionDisplayChanged();
-        PublishEqualizerSettings();
+        PublishEqualiserSettings();
     }
 
     // Unticking the last preset in the flyout would leave nothing selected; rather than fall through to
@@ -349,7 +349,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     // A click on the active radio is a no-op on the mode, but the click still visually un-checks the
     // ToggleButton; re-assert the bound state so it snaps back (and stays a "one is always on" pair).
-    private void SetMode(EqualizerMode mode)
+    private void SetMode(EqualiserMode mode)
     {
         // Choosing a mode also lifts bypass — the Manual/Auto buttons double as the way out of bypass.
         // Set the mode first (the engine stays flat while bypassed), then dropping bypass applies it.
@@ -365,7 +365,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     {
         if (_bypassed)
         {
-            _messageBus.Publish(new EqualizerGainsChangedEvent([..new double[EqualizerSettings.BandCount]], "Bypass"));
+            _messageBus.Publish(new EqualiserGainsChangedEvent([..new double[EqualiserSettings.BandCount]], "Bypass"));
         }
         else
         {
@@ -384,17 +384,17 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
         switch (_mode)
         {
-            case EqualizerMode.Manual:
+            case EqualiserMode.Manual:
                 var names = SelectedPresetNames;
                 var label = names.Length > 0 ? string.Join(" + ", names) : null;
-                _messageBus.Publish(new EqualizerGainsChangedEvent([.._equalizerSettings.ManualGains], label));
+                _messageBus.Publish(new EqualiserGainsChangedEvent([.._equaliserSettings.ManualGains], label));
                 break;
-            case EqualizerMode.Auto:
+            case EqualiserMode.Auto:
                 break;
         }
     }
 
-    private void OnGainsApplied(EqualizerGainsChangedEvent e)
+    private void OnGainsApplied(EqualiserGainsChangedEvent e)
     {
         // May arrive off the UI thread (auto-mode publishes from a track-change handler).
         OnUi(() =>
@@ -430,21 +430,21 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         this.RaisePropertyChanged(nameof(HasSelectedGenres));
     }
 
-    private void PersistEqualizerSettings()
+    private void PersistEqualiserSettings()
     {
-        _equalizerSettings.ManualGains = Bands.Select(b => b.Gain).ToArray();
-        PublishEqualizerSettings();
+        _equaliserSettings.ManualGains = Bands.Select(b => b.Gain).ToArray();
+        PublishEqualiserSettings();
     }
 
-    private void PublishEqualizerSettings()
+    private void PublishEqualiserSettings()
     {
-        _equalizerSettings.SelectedPresetNames = [..SelectedPresetNames];
-        _messageBus.Publish(new EqualizerSettingsChangedEvent(
-            _equalizerSettings.Bypassed,
-            _equalizerSettings.Mode,
-            _equalizerSettings.AutoStrategy,
+        _equaliserSettings.SelectedPresetNames = [..SelectedPresetNames];
+        _messageBus.Publish(new EqualiserSettingsChangedEvent(
+            _equaliserSettings.Bypassed,
+            _equaliserSettings.Mode,
+            _equaliserSettings.AutoStrategy,
             SelectedPresetNames,
-            [.._equalizerSettings.ManualGains]));
+            [.._equaliserSettings.ManualGains]));
     }
 
     private void PublishCrossfadeSettings()

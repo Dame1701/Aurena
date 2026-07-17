@@ -10,12 +10,12 @@ using Aurena.Core.Remote;
 namespace Aurena.Themes;
 
 /// <summary>
-///     Host-side <see cref="IAccentColorResolver" /> that mirrors the desktop accent for the
+///     Host-side <see cref="IAccentColourResolver" /> that mirrors the desktop accent for the
 ///     Remote web UI. Tracks the live theme choice via <see cref="ThemeSettingsChangedEvent" />
-///     and republishes a resolved <see cref="AccentColorChangedEvent" /> so the SSE relay can
+///     and republishes a resolved <see cref="AccentColourChangedEvent" /> so the SSE relay can
 ///     push the new colour to connected clients without needing any platform-accent logic.
 /// </summary>
-public sealed class AppAccentColorResolver : IAccentColorResolver
+public sealed class AppAccentColourResolver : IAccentColourResolver
 {
     private const string FallbackAccent = "#7853d5";
 
@@ -23,7 +23,7 @@ public sealed class AppAccentColorResolver : IAccentColorResolver
     private string _accentSource;
     private string? _customAccentHex;
 
-    public AppAccentColorResolver(ThemeSettings settings, IMemoryMessageBus messageBus)
+    public AppAccentColourResolver(ThemeSettings settings, IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
         _accentSource = settings.AccentSource;
@@ -40,7 +40,7 @@ public sealed class AppAccentColorResolver : IAccentColorResolver
             return _customAccentHex;
         }
 
-        var system = AccentColourService.TryReadKdeAccentColor();
+        var system = AccentColourService.TryReadKdeAccentColour();
         return system is { } c ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : FallbackAccent;
     }
 
@@ -48,6 +48,6 @@ public sealed class AppAccentColorResolver : IAccentColorResolver
     {
         _accentSource = e.AccentSource;
         _customAccentHex = e.CustomAccentColour;
-        _messageBus.Publish(new AccentColorChangedEvent(GetAccentHex()));
+        _messageBus.Publish(new AccentColourChangedEvent(GetAccentHex()));
     }
 }

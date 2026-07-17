@@ -5,4 +5,4 @@
 
 namespace Aurena.Core.Events;
 
-public sealed record EqualizerBandChangedEvent(int BandIndex, double Gain) : AppEvent, IIntegrationEvent;
+public sealed record EqualiserBandChangedEvent(int BandIndex, double Gain) : AppEvent, IIntegrationEvent;

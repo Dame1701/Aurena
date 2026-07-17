@@ -198,7 +198,7 @@ internal static class RemoteWebHandlers
 
     // ── Theme ────────────────────────────────────────────────────────────────────
 
-    public static IResult GetTheme(IAccentColorResolver accentResolver)
+    public static IResult GetTheme(IAccentColourResolver accentResolver)
         => TypedResults.Ok(new ThemeStateDto(accentResolver.GetAccentHex()));
 
     // ── Artwork ──────────────────────────────────────────────────────────────────

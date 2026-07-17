@@ -21,7 +21,7 @@ public static class AudioServiceCollectionExtensions
     /// </summary>
     public static void ActivateAudioServices(this IServiceProvider services)
     {
-        _ = services.GetRequiredService<AutoEqualizerCoordinator>();
+        _ = services.GetRequiredService<AutoEqualiserCoordinator>();
     }
 
     /// <summary>
@@ -35,11 +35,11 @@ public static class AudioServiceCollectionExtensions
         services.AddSingleton<GStreamerRuntime>();
         services.AddSingleton<IAudioRuntime>(sp => sp.GetRequiredService<GStreamerRuntime>());
         services.AddSingleton<GStreamerSpectrumProcessor>();
-        services.AddSingleton<GStreamerEqualizerController>();
-        services.AddSingleton<AutoEqualizerCoordinator>();
+        services.AddSingleton<GStreamerEqualiserController>();
+        services.AddSingleton<AutoEqualiserCoordinator>();
         services.AddSingleton(sp => new GStreamerPcmBridgeFactory(
             sp.GetRequiredService<GStreamerRuntime>(),
-            sp.GetRequiredService<GStreamerEqualizerController>(),
+            sp.GetRequiredService<GStreamerEqualiserController>(),
             sp.GetRequiredService<GStreamerSpectrumProcessor>(),
             sp.GetRequiredService<ILogger<GStreamerPcmBridge>>()));
         services.AddSingleton(sp =>

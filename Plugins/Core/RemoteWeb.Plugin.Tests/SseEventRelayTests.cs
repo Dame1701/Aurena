@@ -30,7 +30,7 @@ public class SseEventRelayTests
     public SseEventRelayTests()
     {
         _manager = new SseConnectionManager(
-            _audio, [], [], new RemoteWebShellState(), Substitute.For<IAccentColorResolver>());
+            _audio, [], [], new RemoteWebShellState(), Substitute.For<IAccentColourResolver>());
     }
 
     private async Task<SseConnection> StartRelayWithConnectionAsync()

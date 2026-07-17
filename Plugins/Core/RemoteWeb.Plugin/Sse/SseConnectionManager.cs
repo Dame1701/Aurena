@@ -21,7 +21,7 @@ namespace RemoteWeb.Plugin.Sse;
 /// </summary>
 internal sealed class SseConnectionManager : IRemoteBroadcaster
 {
-    private readonly IAccentColorResolver _accentResolver;
+    private readonly IAccentColourResolver _accentResolver;
     private readonly IAudioPlayService _audioService;
     private readonly ConcurrentDictionary<Guid, Channel<SseMessage>> _connections = new();
     private readonly IEnumerable<IRemoteApiPlugin> _plugins;
@@ -29,7 +29,7 @@ internal sealed class SseConnectionManager : IRemoteBroadcaster
     private readonly IEnumerable<ITrackStore> _trackStores;
 
     public SseConnectionManager(IAudioPlayService audioService, IEnumerable<ITrackStore> trackStores,
-        IEnumerable<IRemoteApiPlugin> plugins, RemoteWebShellState shellState, IAccentColorResolver accentResolver)
+        IEnumerable<IRemoteApiPlugin> plugins, RemoteWebShellState shellState, IAccentColourResolver accentResolver)
     {
         _audioService = audioService;
         _trackStores = trackStores;

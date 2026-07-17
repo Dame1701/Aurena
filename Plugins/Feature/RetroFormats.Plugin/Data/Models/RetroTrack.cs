@@ -32,7 +32,7 @@ internal sealed class RetroTrack : ITrack, IRatableTrack
     public string? CustomName { get; set; }
 
     // The machine this tune targets, determined once at scan from its format (and, for .ay, its replay
-    // code). All subsongs of a file share it, so it's denormalized onto each row. Lets search filter by
+    // code). All subsongs of a file share it, so it's denormalised onto each row. Lets search filter by
     // computer — "HydroFool on the Amstrad" resolves to the CPC version rather than the C64 one.
     public ComputerPlatform Platform { get; set; }
 

@@ -109,7 +109,7 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
     }
 
     [Fact]
-    public void EqualizerEvent_WritesModeStrategyAndGainsArray()
+    public void EqualiserEvent_WritesModeStrategyAndGainsArray()
     {
         // Arrange
         SeedFile("{}");
@@ -129,8 +129,8 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
         };
 
         // Act
-        _bus.Publish(new EqualizerSettingsChangedEvent(
-            true, EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, ["Rock", "Jazz"], [..gains]));
+        _bus.Publish(new EqualiserSettingsChangedEvent(
+            true, EqualiserMode.Auto, GenreBlendStrategy.BlendTop2, ["Rock", "Jazz"], [..gains]));
 
         // Assert — enums persist as their names, gains as a JSON array preserving order.
         var eq = ReadFile()["Equalizer"]!.AsObject();
@@ -146,15 +146,15 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
     }
 
     [Fact]
-    public void EqualizerEvent_NoPresets_RemovesTheKeys()
+    public void EqualiserEvent_NoPresets_RemovesTheKeys()
     {
         // Arrange — both the list key and the legacy singular key are present; an empty selection clears both.
         SeedFile("""{ "Equalizer": { "SelectedPresetName": "Jazz", "SelectedPresetNames": ["Rock"] } }""");
         var service = CreateService();
 
         // Act
-        _bus.Publish(new EqualizerSettingsChangedEvent(
-            false, EqualizerMode.Manual, GenreBlendStrategy.BlendTop2, [], [..new double[10]]));
+        _bus.Publish(new EqualiserSettingsChangedEvent(
+            false, EqualiserMode.Manual, GenreBlendStrategy.BlendTop2, [], [..new double[10]]));
 
         // Assert
         var eq = ReadFile()["Equalizer"]!.AsObject();

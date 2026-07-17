@@ -14,7 +14,7 @@ namespace RemoteWeb.Plugin.Tests;
 // connection channels (broadcast) and a recording sink (snapshot) — no HTTP involved.
 public class SseConnectionManagerTests
 {
-    private readonly IAccentColorResolver _accent = Substitute.For<IAccentColorResolver>();
+    private readonly IAccentColourResolver _accent = Substitute.For<IAccentColourResolver>();
     private readonly IAudioPlayService _audio = Substitute.For<IAudioPlayService>();
     private readonly RemoteWebShellState _shellState = new();
 

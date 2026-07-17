@@ -169,7 +169,7 @@ internal sealed class RemoteWebService : IHostedService
         // Share parent services with Kestrel DI so the hub and relay can use them
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IMemoryMessageBus>());
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IAudioPlayService>());
-        builder.Services.AddSingleton(_parentServices.GetRequiredService<IAccentColorResolver>());
+        builder.Services.AddSingleton(_parentServices.GetRequiredService<IAccentColourResolver>());
         builder.Services.AddSingleton(_settings);
         builder.Services.AddSingleton(_shellState);
         foreach (var store in _parentServices.GetServices<ITrackStore>())
@@ -223,7 +223,7 @@ internal sealed class RemoteWebService : IHostedService
         MapVolumeEndpoints(app, audioService, messageBus);
         MapSearchEndpoints(app, searchProviders);
         MapArtworkEndpoint(app, trackStores);
-        MapThemeEndpoint(app, _parentServices.GetRequiredService<IAccentColorResolver>());
+        MapThemeEndpoint(app, _parentServices.GetRequiredService<IAccentColourResolver>());
 
         foreach (var plugin in _parentServices.GetServices<IRemoteApiPlugin>())
         {
@@ -293,7 +293,7 @@ internal sealed class RemoteWebService : IHostedService
             (string collectionId) => RemoteWebHandlers.GetArtwork(collectionId, trackStores));
     }
 
-    private static void MapThemeEndpoint(WebApplication app, IAccentColorResolver accentResolver)
+    private static void MapThemeEndpoint(WebApplication app, IAccentColourResolver accentResolver)
     {
         app.MapGet("/api/theme", () => RemoteWebHandlers.GetTheme(accentResolver));
     }

@@ -9,11 +9,11 @@ namespace Aurena.Core.Events;
 
 /// <summary>
 ///     Persisted EQ state — written to the "Equalizer" settings section. Distinct from the
-///     transient <see cref="EqualizerGainsChangedEvent" /> used to apply a curve at runtime.
+///     transient <see cref="EqualiserGainsChangedEvent" /> used to apply a curve at runtime.
 /// </summary>
-public sealed record EqualizerSettingsChangedEvent(
+public sealed record EqualiserSettingsChangedEvent(
     bool Bypassed,
-    EqualizerMode Mode,
+    EqualiserMode Mode,
     GenreBlendStrategy AutoStrategy,
     ImmutableArray<string> SelectedPresetNames,
     ImmutableArray<double> ManualGains) : AppEvent, IIntegrationEvent;

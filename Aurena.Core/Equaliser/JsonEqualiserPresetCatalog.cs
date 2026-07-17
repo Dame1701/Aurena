@@ -6,22 +6,22 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Aurena.Core.Equalizer;
+namespace Aurena.Core.Equaliser;
 
 /// <summary>
 ///     Serves the EQ presets. The built-in defaults are an embedded JSON resource; at runtime they are
 ///     seeded once into a user-editable file in the data folder (so users can add presets or edit genre
 ///     aliases) and read back from there. A corrupt user file falls back to the built-in defaults.
 /// </summary>
-public sealed class JsonEqualizerPresetCatalog : IEqualizerPresetCatalog
+public sealed class JsonEqualiserPresetCatalog : IEqualiserPresetCatalog
 {
-    private const string ResourceName = "Aurena.Core.Equalizer.equalizer-presets.json";
+    private const string ResourceName = "Aurena.Core.Equaliser.equalizer-presets.json";
 
-    private readonly Dictionary<string, EqualizerPreset> _byName;
+    private readonly Dictionary<string, EqualiserPreset> _byName;
     private readonly ILogger _logger;
 
     // Designer/tests: the built-in defaults straight from the embedded resource, no disk involved.
-    public JsonEqualizerPresetCatalog() : this(null)
+    public JsonEqualiserPresetCatalog() : this(null)
     {
     }
 
@@ -30,9 +30,9 @@ public sealed class JsonEqualizerPresetCatalog : IEqualizerPresetCatalog
     ///     missing, then loaded. <c>null</c> loads the built-in defaults only.
     /// </param>
     /// <param name="logger">Records a warning when a present user file can't be read (left null in tests).</param>
-    public JsonEqualizerPresetCatalog(string? userFilePath, ILogger<JsonEqualizerPresetCatalog>? logger = null)
+    public JsonEqualiserPresetCatalog(string? userFilePath, ILogger<JsonEqualiserPresetCatalog>? logger = null)
     {
-        _logger = logger ?? NullLogger<JsonEqualizerPresetCatalog>.Instance;
+        _logger = logger ?? NullLogger<JsonEqualiserPresetCatalog>.Instance;
 
         var defaults = ReadEmbeddedDefaults();
         var presets = userFilePath is null ? defaults : SeedAndLoad(userFilePath, defaults);
@@ -41,16 +41,16 @@ public sealed class JsonEqualizerPresetCatalog : IEqualizerPresetCatalog
         _byName = presets.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
     }
 
-    public IReadOnlyList<EqualizerPreset> Presets { get; }
+    public IReadOnlyList<EqualiserPreset> Presets { get; }
 
-    public EqualizerPreset? Find(string? name)
+    public EqualiserPreset? Find(string? name)
         => name is not null && _byName.TryGetValue(name, out var preset) ? preset : null;
 
     // Write the built-in defaults out on first launch, then read the (possibly user-edited) file back.
     // Anything unreadable — file gone, or hand-edited into invalid JSON — degrades to the built-in
     // defaults rather than taking the whole app down over a cosmetic file; the user's own file is left
     // untouched so they can fix it, and we log a warning so the silent fallback is visible.
-    private EqualizerPreset[] SeedAndLoad(string userFilePath, EqualizerPreset[] defaults)
+    private EqualiserPreset[] SeedAndLoad(string userFilePath, EqualiserPreset[] defaults)
     {
         try
         {
@@ -74,17 +74,17 @@ public sealed class JsonEqualizerPresetCatalog : IEqualizerPresetCatalog
         }
     }
 
-    private static EqualizerPreset[] ReadEmbeddedDefaults()
+    private static EqualiserPreset[] ReadEmbeddedDefaults()
     {
         using var stream = OpenEmbeddedStream();
         return Deserialize(stream);
     }
 
     private static Stream OpenEmbeddedStream()
-        => typeof(JsonEqualizerPresetCatalog).Assembly.GetManifestResourceStream(ResourceName)
+        => typeof(JsonEqualiserPresetCatalog).Assembly.GetManifestResourceStream(ResourceName)
            ?? throw new InvalidOperationException($"Embedded preset catalog '{ResourceName}' not found.");
 
-    private static EqualizerPreset[] Deserialize(Stream stream)
-        => JsonSerializer.Deserialize(stream, EqualizerPresetJsonContext.Default.EqualizerPresetArray)
+    private static EqualiserPreset[] Deserialize(Stream stream)
+        => JsonSerializer.Deserialize(stream, EqualiserPresetJsonContext.Default.EqualiserPresetArray)
            ?? throw new InvalidOperationException("Preset catalog deserialized to null.");
 }

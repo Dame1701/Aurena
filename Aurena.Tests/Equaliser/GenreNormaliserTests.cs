@@ -1,15 +1,15 @@
-using Aurena.Core.Equalizer;
+using Aurena.Core.Equaliser;
 
-namespace Aurena.Tests.Equalizer;
+namespace Aurena.Tests.Equaliser;
 
-// The normalizer is the front of the genre→preset pipeline. These cases mirror the real inconsistency
+// The normaliser is the front of the genre→preset pipeline. These cases mirror the real inconsistency
 // found in the live library (mixed case, compound tags, junk buckets) documented in the plan.
-public sealed class GenreNormalizerTests
+public sealed class GenreNormaliserTests
 {
     [Fact]
     public void Lowercases_AndDeduplicatesCaseVariants()
     {
-        var result = GenreNormalizer.Normalize(["Rock", "rock", "ROCK"]);
+        var result = GenreNormaliser.Normalise(["Rock", "rock", "ROCK"]);
 
         Assert.Equal(["rock"], result);
     }
@@ -17,7 +17,7 @@ public sealed class GenreNormalizerTests
     [Fact]
     public void SplitsCompoundTags_OnSlashAmpersandComma()
     {
-        var result = GenreNormalizer.Normalize(["Electronica/Dance", "Rap & Hip-Hop", "Country, Folk"]);
+        var result = GenreNormaliser.Normalise(["Electronica/Dance", "Rap & Hip-Hop", "Country, Folk"]);
 
         Assert.Equal(["electronica", "dance", "rap", "hip hop", "country", "folk"], result);
     }
@@ -25,7 +25,7 @@ public sealed class GenreNormalizerTests
     [Fact]
     public void CollapsesHyphensAndUnderscores_ToSpaces()
     {
-        var result = GenreNormalizer.Normalize(["hip-hop", "trip_hop"]);
+        var result = GenreNormaliser.Normalise(["hip-hop", "trip_hop"]);
 
         Assert.Equal(["hip hop", "trip hop"], result);
     }
@@ -33,7 +33,7 @@ public sealed class GenreNormalizerTests
     [Fact]
     public void DoesNotSplit_RAndB()
     {
-        var result = GenreNormalizer.Normalize(["R&B"]);
+        var result = GenreNormaliser.Normalise(["R&B"]);
 
         Assert.Equal(["r&b"], result);
     }
@@ -41,7 +41,7 @@ public sealed class GenreNormalizerTests
     [Fact]
     public void DropsJunkBucketTags()
     {
-        var result = GenreNormalizer.Normalize(["Other", "General", "Soundtrack", "Game", "Rock"]);
+        var result = GenreNormaliser.Normalise(["Other", "General", "Soundtrack", "Game", "Rock"]);
 
         Assert.Equal(["rock"], result);
     }
@@ -49,7 +49,7 @@ public sealed class GenreNormalizerTests
     [Fact]
     public void IgnoresEmptyAndWhitespaceEntries()
     {
-        var result = GenreNormalizer.Normalize(["", "   ", "Jazz"]);
+        var result = GenreNormaliser.Normalise(["", "   ", "Jazz"]);
 
         Assert.Equal(["jazz"], result);
     }

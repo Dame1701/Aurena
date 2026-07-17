@@ -64,7 +64,7 @@ internal class TrackTimelineControl : Control
     // Accent-derived brushes — rebuilt whenever the accent brush's color changes
     private SolidColorBrush? _accentBrushRef; // the live resource brush we're subscribed to
     private IBrush _backgroundBrush = new SolidColorBrush(Color.FromRgb(30, 30, 38));
-    private Color _cachedAccentColor;
+    private Color _cachedAccentColour;
 
     // ─── Interaction state ────────────────────────────────────────────────────
     private int _draggingIndex = -1;
@@ -102,7 +102,7 @@ internal class TrackTimelineControl : Control
             }
 
             _accentBrushRef = null;
-            _cachedAccentColor = default;
+            _cachedAccentColour = default;
             InvalidateVisual();
         };
     }
@@ -193,16 +193,16 @@ internal class TrackTimelineControl : Control
                 _accentBrushRef.PropertyChanged += OnAccentBrushPropertyChanged;
             }
 
-            _cachedAccentColor = default; // force rebuild
+            _cachedAccentColour = default; // force rebuild
         }
 
         var accent = resourceBrush?.Color ?? Color.FromRgb(74, 158, 255);
-        if (accent == _cachedAccentColor)
+        if (accent == _cachedAccentColour)
         {
             return;
         }
 
-        _cachedAccentColor = accent;
+        _cachedAccentColour = accent;
 
         var isDark = ActualThemeVariant != ThemeVariant.Light;
         _backgroundBrush = new SolidColorBrush(isDark
@@ -218,7 +218,7 @@ internal class TrackTimelineControl : Control
     {
         if (e.Property == SolidColorBrush.ColorProperty)
         {
-            _cachedAccentColor = default;
+            _cachedAccentColour = default;
             InvalidateVisual();
         }
     }

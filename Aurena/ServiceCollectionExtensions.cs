@@ -20,7 +20,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
         services.AddSingleton<IAccentColourService, AppAccentColourService>();
-        services.AddSingleton<IAccentColorResolver, AppAccentColorResolver>();
+        services.AddSingleton<IAccentColourResolver, AppAccentColourResolver>();
         services.AddSingleton<ISkinService, SkinService>();
         services.AddSingleton<IThemeTransitionService, ThemeTransitionService>();
     }
