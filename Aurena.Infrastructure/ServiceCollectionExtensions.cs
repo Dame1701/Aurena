@@ -12,6 +12,8 @@ using Aurena.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 namespace Aurena.Infrastructure;
 
@@ -74,12 +76,42 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(volumeSettings);
     }
 
+    // Attaches an OpenTelemetry listener + OTLP exporter to the message bus's ActivitySource, so a
+    // whole publish→subscriber operation shows as a trace waterfall (e.g. in the local Aspire
+    // Dashboard). Gated on the Tracing config toggle — off by default. When off nothing listens, so
+    // the bus's StartActivity calls return null and tracing costs nothing. See docs/message-bus.md.
+    private static void RegisterMessageBusTracing(IServiceCollection services, IConfiguration configuration)
+    {
+        var tracing = configuration.GetSection("Tracing");
+        if (!tracing.GetValue<bool>("Enabled"))
+        {
+            return;
+        }
+
+        var endpoint = tracing.GetValue<string>("OtlpEndpoint");
+
+        services.AddOpenTelemetry().WithTracing(builder =>
+        {
+            builder
+                .SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("Aurena"))
+                .AddSource(MemoryMessageBus.ActivitySourceName)
+                .AddOtlpExporter(options =>
+                {
+                    if (!string.IsNullOrWhiteSpace(endpoint))
+                    {
+                        options.Endpoint = new Uri(endpoint);
+                    }
+                });
+        });
+    }
+
     extension(IServiceCollection services)
     {
         public void AddServices(IConfiguration configuration)
         {
             RegisterMessagingAndSettingsServices(services);
             RegisterConfiguredSettings(services, configuration);
+            RegisterMessageBusTracing(services, configuration);
 
             // The audio engine itself lives in Aurena.Audio; the host wires it via AddAudioEngine().
         }

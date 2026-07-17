@@ -45,6 +45,10 @@
         <PackageReference Include="Microsoft.Extensions.Http"/>
         <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions"/>
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
+        <!-- Message-bus tracing: the bus emits spans on its ActivitySource; these register a listener
+             + OTLP exporter, gated on the Tracing config toggle (ServiceCollectionExtensions). -->
+        <PackageReference Include="OpenTelemetry.Extensions.Hosting"/>
+        <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol"/>
     </ItemGroup>
 
 </Project>

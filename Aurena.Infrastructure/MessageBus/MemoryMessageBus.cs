@@ -1,15 +1,34 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Aurena.Core.MessageBus;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure.MessageBus;
 
-public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessageBus, IDisposable
+public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? configuration = null)
+    : IMemoryMessageBus, IDisposable
 {
+    // The ActivitySource name the host attaches an OpenTelemetry listener to (gated on the Tracing
+    // config toggle, wired in ServiceCollectionExtensions). Public because the concrete consumer is
+    // the host's DI in another assembly. Tracing off ⇒ no listener ⇒ StartActivity returns null and
+    // the whole instrumentation path is a no-op.
+    public const string ActivitySourceName = "Aurena.MessageBus";
+
+    private static readonly ActivitySource ActivitySource = new(ActivitySourceName);
+
+    // Event type names (typeof(T).Name) excluded from tracing — high-frequency Publish events (e.g.
+    // MediaEngineTrackPositionChangedEvent, several/sec during playback) whose spans would flood the
+    // viewer and evict the interesting traces. Read from Tracing:ExcludedEvents so it can be changed
+    // without a rebuild; empty when unconfigured. (PublishSync is untraced regardless.)
+    private readonly ImmutableHashSet<string> _untracedEventTypeNames =
+        configuration?.GetSection("Tracing:ExcludedEvents").Get<string[]>()?.ToImmutableHashSet() ?? [];
+
     private readonly CancellationTokenSource _cts = new();
 
     // Per-subscriber serial executors. Each subscriber instance gets its own FIFO queue so it
@@ -44,12 +63,32 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
             return;
         }
 
+        // High-frequency events listed in Tracing:ExcludedEvents skip tracing entirely (like
+        // PublishSync) so their spans don't flood the viewer; every other event is traced.
+        //
+        // Open the producer span for this publish (no-op when nothing listens). Its context is
+        // captured now and carried onto each subscriber's queue: dispatch hops threads via Task.Run,
+        // and the ambient Activity.Current does not survive that hop, so the handler span re-parents
+        // to this captured context to keep the whole fan-out on one trace. A handler that publishes
+        // in turn nests under its own handler span (that span is Activity.Current while it runs).
+        var traced = !_untracedEventTypeNames.Contains(typeof(T).Name);
+        using var publishSpan = traced ? StartPublishSpan(typeof(T), snapshot.Length) : null;
+        var parentContext = publishSpan?.Context ?? default;
+
         // Route each handler onto its subscriber's serial queue. Every subscriber observes
         // events in publish order and never re-enters its own handlers; a slow handler only
         // delays its own subscriber's queue, never the rest of the bus.
         foreach (var handler in snapshot)
         {
-            DispatcherFor(handler).Enqueue(() => handler.InvokeAsync(domainEvent));
+            var dispatcher = DispatcherFor(handler);
+            if (traced)
+            {
+                dispatcher.Enqueue(() => InvokeTracedAsync(handler, domainEvent, typeof(T), parentContext));
+            }
+            else
+            {
+                dispatcher.Enqueue(() => handler.InvokeAsync(domainEvent));
+            }
         }
     }
 
@@ -66,6 +105,9 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
             return;
         }
 
+        // PublishSync is deliberately NOT traced. It is the high-frequency path (audio spectrum /
+        // VU levels, scan progress ticks) firing many times a second; emitting a span per call
+        // floods the trace viewer and evicts the interesting Publish traces. Only Publish is traced.
         foreach (var handler in snapshot)
         {
             if (_cts.IsCancellationRequested)
@@ -87,6 +129,67 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
             {
                 logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
             }
+        }
+    }
+
+    // Starts the producer-side span for a Publish / PublishSync fan-out. Null when no OpenTelemetry
+    // listener is attached (tracing disabled), which keeps the path allocation-free.
+    private static Activity? StartPublishSpan(Type eventType, int subscriberCount)
+    {
+        var span = ActivitySource.StartActivity(eventType.Name, ActivityKind.Producer);
+        if (span is not null)
+        {
+            span.SetTag("messaging.system", "aurena.bus");
+            span.SetTag("messaging.operation", "publish");
+            span.SetTag("messaging.event_type", eventType.Name);
+            span.SetTag("messaging.subscriber_count", subscriberCount);
+        }
+
+        return span;
+    }
+
+    // Starts the consumer-side span for one subscriber invocation, parented to the captured publish
+    // context so an async, thread-hopped handler still lands on the originating trace.
+    private static Activity? StartHandlerSpan(Handler handler, Type eventType, ActivityContext parentContext)
+    {
+        var span = ActivitySource.StartActivity(handler.SubscriberTypeName, ActivityKind.Consumer, parentContext);
+        if (span is not null)
+        {
+            span.SetTag("messaging.operation", "handle");
+            span.SetTag("messaging.event_type", eventType.Name);
+            span.SetTag("subscriber.type", handler.SubscriberTypeName);
+        }
+
+        return span;
+    }
+
+    private static void RecordException(Activity? span, Exception ex)
+    {
+        if (span is null)
+        {
+            return;
+        }
+
+        span.AddException(ex);
+        span.SetStatus(ActivityStatusCode.Error, ex.Message);
+    }
+
+    // Runs a dispatched (async) handler inside its consumer span. Rethrows so the serial dispatcher's
+    // own catch still logs — the span carries the detail when tracing is on, the log is the backstop
+    // when it is off.
+    private static async Task InvokeTracedAsync(
+        Handler handler, object? domainEvent, Type eventType, ActivityContext parentContext)
+    {
+        using var span = StartHandlerSpan(handler, eventType, parentContext);
+        try
+        {
+            await handler.InvokeAsync(domainEvent);
+            span?.SetStatus(ActivityStatusCode.Ok);
+        }
+        catch (Exception ex)
+        {
+            RecordException(span, ex);
+            throw;
         }
     }
 
@@ -205,8 +308,13 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger) : IMemoryMessage
             IsStatic = method.IsStatic;
             TargetInstance = IsStatic ? null : action.Target;
             IsAsync = method.ReturnType == typeof(Task);
+            SubscriberTypeName = (IsStatic ? method.DeclaringType?.Name : action.Target?.GetType().Name) ?? "unknown";
             _invoke = Compile(method);
         }
+
+        // Display name for this subscriber on a trace span — the concrete instance type, or the
+        // declaring type for a static handler.
+        public string SubscriberTypeName { get; }
 
         // True for static handlers, which have no instance to serialise against.
         public bool IsStatic { get; }

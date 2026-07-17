@@ -151,6 +151,77 @@ The per-subscriber serial dispatcher is still keyed weakly (`ConditionalWeakTabl
 list holds the subscriber strongly until its subscription is disposed, the dispatcher entry is collected
 together with the subscriber once nothing roots it — no manual cleanup needed.
 
+## Tracing an operation (OpenTelemetry)
+
+The bus can emit an **OpenTelemetry trace** per publish so you can watch a whole operation — from a
+`Publish` through every subscriber it fans out to, including any downstream events a handler
+publishes in turn — as a **waterfall**, with each subscriber's success/failure and timing.
+
+- Each `Publish` opens a **producer span** named after the event type.
+- Each subscriber invocation is a **consumer span** (named after the subscriber type), parented to
+  that publish span — so all subscribers of one publish share a `TraceId` (correlation) and point
+  back at the publish `SpanId` (causation).
+- **`PublishSync` is deliberately *not* traced.** It is the high-frequency path (audio spectrum / VU
+  levels via `GStreamerSpectrumProcessor`, scan-progress ticks) that fires many times a second; a
+  span per call floods the viewer and evicts the interesting `Publish` traces, so it is excluded.
+  If you ever need to trace a `PublishSync` event, publish it once through `Publish` instead.
+- **High-frequency `Publish` events can be excluded by name** via `Tracing:ExcludedEvents` (a list of
+  `typeof(T).Name` values). The default excludes `MediaEngineTrackPositionChangedEvent` — the engine's
+  position tick, published several times a second to the transport, remote SSE and any plugin
+  now-playing UI. An excluded event is still *delivered* normally; it just emits no producer or
+  consumer spans. It's config, so you can start tracing one again by removing it — no rebuild.
+
+  > A consumer span means the handler **ran without throwing**, not that it did meaningful work: a
+  > subscriber that early-returns (e.g. the Podcast UI ignoring a position tick while an album plays)
+  > still shows a successful span. The trace is truthful about *delivery*, silent about *significance*.
+- A handler that publishes in turn nests its downstream publish span under its own consumer span,
+  because that span is `Activity.Current` while the handler runs. This is real ambient propagation:
+  it flows across the `Task.Run` dispatch hop (the bus captures the publish `ActivityContext` and
+  re-parents the handler span to it) and into anything the handler calls next — e.g. EF Core's own
+  spans nest under the handler automatically if you later add its instrumentation.
+- A throwing handler's span is marked `Error` with the exception recorded. The generic error log in
+  `SerialDispatcher` remains as the always-on backstop for when tracing is off.
+
+All of this lives in `MemoryMessageBus` on a static `ActivitySource` (`MemoryMessageBus.ActivitySourceName`,
+`"Aurena.MessageBus"`). **Subscriber signatures are unchanged** — there is no message envelope; the
+correlation identity is the ambient `Activity`, reachable inside any handler as `Activity.Current?.TraceId`.
+
+### Turning it on
+
+Off by default, toggled like the other logs via config (`appsettings.json`):
+
+```json
+"Tracing": {
+  "Enabled": false,
+  "OtlpEndpoint": "http://localhost:18889",
+  "ExcludedEvents": [ "MediaEngineTrackPositionChangedEvent" ]
+}
+```
+
+When `Enabled` is false there is no listener, so `StartActivity` returns null and the instrumentation
+costs nothing. When true, `ServiceCollectionExtensions.RegisterMessageBusTracing` attaches an OTLP
+exporter pointed at `OtlpEndpoint`.
+
+### Viewing it
+
+Run a local OTLP receiver with a trace UI — the **.NET Aspire Dashboard** is the easiest:
+
+```
+docker run --rm -it -p 18888:18888 -p 18889:18889 mcr.microsoft.com/dotnet/aspire-dashboard
+```
+
+Open `http://localhost:18888` (note the login token it prints), set `Tracing:Enabled=true`, launch
+Aurena, and the **Traces** view shows each operation's waterfall. Any OTLP-speaking viewer works as a
+drop-in (otel-desktop-viewer, Jaeger all-in-one) — the endpoint is the only thing that changes.
+
+> For a full walkthrough — where the shared `appsettings.json` lives per-OS, running the dashboard
+> container, the login token, and launching Aurena with tracing on — see **`docs/tracing-setup.md`**.
+
+The dashboard holds telemetry **in memory only**, with a bounded cap (~10k traces by default) and no
+persistence — it evicts the oldest in bulk once full, and is wiped on container restart. That's fine
+for a debugging session; raise the cap for a busy one with
+`-e DASHBOARD__TELEMETRYLIMITS__MAXTRACECOUNT=50000` on the `docker run`.
+
 ## See also
 
 Because delivery has no UI-thread affinity, a **ViewModel** handler runs off the UI thread and must
