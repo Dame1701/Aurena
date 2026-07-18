@@ -62,6 +62,27 @@ public class MemoryMessageBusTracingTests
     }
 
     [Fact]
+    public async Task Publish_WhenSubscriberNameHintGiven_NamesConsumerSpanByHint_NotClosureType()
+    {
+        using var capture = new SpanCapture(nameof(TraceEvent));
+        var bus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
+
+        // A capturing lambda: its delegate Target is a compiler-generated closure (<>c__DisplayClass…),
+        // so without the hint the consumer span would be named after that closure instead of the owner.
+        var received = 0;
+        bus.Subscribe<TraceEvent>(_ => received++, "NowPlayingViewModel");
+
+        bus.Publish(new TraceEvent());
+
+        await capture.WaitForConsumerCountAsync(1);
+
+        var handlerSpan = capture.Single(ActivityKind.Consumer);
+        Assert.Equal("NowPlayingViewModel", handlerSpan.DisplayName);
+        Assert.Equal("NowPlayingViewModel", handlerSpan.GetTagItem("subscriber.type"));
+        Assert.DoesNotContain("DisplayClass", handlerSpan.DisplayName);
+    }
+
+    [Fact]
     public async Task Publish_WhenHandlerThrows_RecordsErrorSpanWithException()
     {
         using var capture = new SpanCapture(nameof(TraceEvent));
