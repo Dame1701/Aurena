@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Aurena.Core.MessageBus;
 using Aurena.Infrastructure.MessageBus;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -83,6 +84,26 @@ public class MemoryMessageBusTracingTests
     }
 
     [Fact]
+    public async Task Publish_WhenSubscriberIsCapturingLambda_NamesConsumerSpanByEnclosingType_NotClosure()
+    {
+        using var capture = new SpanCapture(nameof(TraceEvent));
+        var bus = new MemoryMessageBus(NullLogger<MemoryMessageBus>.Instance);
+
+        // A direct lambda subscription (no explicit hint): its delegate target is a compiler-generated
+        // closure nested in LambdaSubscriber, so the span must resolve out to the enclosing type.
+        new LambdaSubscriber().Subscribe(bus);
+
+        bus.Publish(new TraceEvent());
+
+        await capture.WaitForConsumerCountAsync(1);
+
+        var handlerSpan = capture.Single(ActivityKind.Consumer);
+        Assert.Equal(nameof(LambdaSubscriber), handlerSpan.DisplayName);
+        Assert.DoesNotContain("DisplayClass", handlerSpan.DisplayName);
+        Assert.Equal(nameof(LambdaSubscriber), handlerSpan.GetTagItem("subscriber.type"));
+    }
+
+    [Fact]
     public async Task Publish_WhenHandlerThrows_RecordsErrorSpanWithException()
     {
         using var capture = new SpanCapture(nameof(TraceEvent));
@@ -164,6 +185,21 @@ public class MemoryMessageBusTracingTests
     private sealed class RecordingSubscriber
     {
         public Task HandleAsync(object e) => Task.CompletedTask;
+    }
+
+    // Subscribes with a lambda that captures a LOCAL variable — that is what forces the compiler to
+    // emit a display-class closure (a `this`-only lambda compiles to an instance method with no
+    // closure), giving the delegate target a <>c__DisplayClass type nested in this class. This is the
+    // case the enclosing-type walk-out has to resolve back to the owner.
+    private sealed class LambdaSubscriber
+    {
+        public int Received { get; private set; }
+
+        public void Subscribe(IMemoryMessageBus bus)
+        {
+            var increment = 1;
+            bus.Subscribe<TraceEvent>(_ => Received += increment);
+        }
     }
 
     // Collects stopped activities from the bus's ActivitySource for the duration of a test. The

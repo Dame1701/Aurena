@@ -314,16 +314,33 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
             IsStatic = method.IsStatic;
             TargetInstance = IsStatic ? null : action.Target;
             IsAsync = method.ReturnType == typeof(Task);
-            SubscriberTypeName = (string.IsNullOrEmpty(subscriberName)
-                ? IsStatic ? method.DeclaringType?.Name : action.Target?.GetType().Name
-                : subscriberName) ?? "unknown";
+            SubscriberTypeName = string.IsNullOrEmpty(subscriberName)
+                ? ResolveSubscriberName(method, action.Target, IsStatic)
+                : subscriberName;
             _invoke = Compile(method);
         }
 
-        // Display name for this subscriber on a trace span — the caller-supplied hint if given
-        // (a capturing lambda has no useful target type), else the concrete instance type, or the
-        // declaring type for a static handler.
+        // Display name for this subscriber on a trace span — the caller-supplied hint if given, else
+        // resolved from the delegate (see ResolveSubscriberName).
         public string SubscriberTypeName { get; }
+
+        // Names the subscriber for a trace span when no explicit hint was supplied. A method-group
+        // handler's target/declaring type is the real subscriber — use it directly. A lambda handler's
+        // is a compiler-generated closure (<>c, <>c__DisplayClassN…) nested inside the class the lambda
+        // was written in, so walk out through any generated nesting to that first real enclosing type;
+        // otherwise the span would read "<>c__DisplayClass15_0" instead of the owner. (ViewModelBase
+        // subscriptions pass an explicit hint because their wrapper lambda lives in ViewModelBase, not
+        // the concrete ViewModel the walk-out would otherwise stop at.)
+        private static string ResolveSubscriberName(MethodInfo method, object? target, bool isStatic)
+        {
+            var type = isStatic ? method.DeclaringType : target?.GetType();
+            while (type is not null && type.Name.StartsWith('<'))
+            {
+                type = type.DeclaringType;
+            }
+
+            return type?.Name ?? "unknown";
+        }
 
         // True for static handlers, which have no instance to serialise against.
         public bool IsStatic { get; }
