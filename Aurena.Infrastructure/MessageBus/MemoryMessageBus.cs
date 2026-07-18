@@ -53,8 +53,14 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
     public IDisposable Subscribe<T>(Action<T> handler)
         => Add(typeof(T), new Handler(handler));
 
+    public IDisposable Subscribe<T>(Action<T> handler, string subscriberName)
+        => Add(typeof(T), new Handler(handler, subscriberName));
+
     public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
         => Add(typeof(T), new Handler(handler));
+
+    public IDisposable SubscribeAsync<T>(Func<T, Task> handler, string subscriberName)
+        => Add(typeof(T), new Handler(handler, subscriberName));
 
     public void Publish<T>(T domainEvent) where T : class
     {
@@ -302,17 +308,20 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
         private readonly Func<object?, object?, Task> _invoke;
         private volatile bool _cancelled;
 
-        public Handler(Delegate action)
+        public Handler(Delegate action, string? subscriberName = null)
         {
             var method = action.Method;
             IsStatic = method.IsStatic;
             TargetInstance = IsStatic ? null : action.Target;
             IsAsync = method.ReturnType == typeof(Task);
-            SubscriberTypeName = (IsStatic ? method.DeclaringType?.Name : action.Target?.GetType().Name) ?? "unknown";
+            SubscriberTypeName = (string.IsNullOrEmpty(subscriberName)
+                ? IsStatic ? method.DeclaringType?.Name : action.Target?.GetType().Name
+                : subscriberName) ?? "unknown";
             _invoke = Compile(method);
         }
 
-        // Display name for this subscriber on a trace span — the concrete instance type, or the
+        // Display name for this subscriber on a trace span — the caller-supplied hint if given
+        // (a capturing lambda has no useful target type), else the concrete instance type, or the
         // declaring type for a static handler.
         public string SubscriberTypeName { get; }
 

@@ -96,7 +96,7 @@ public abstract class ViewModelBase : ReactiveObject, IActivatableViewModel, IDi
     protected void SubscribeOnUi<T>(Action<T> handler)
     {
         RequireBus();
-        Disposables.Add(_messageBus!.Subscribe<T>(e => OnUi(() => handler(e), typeof(T).Name)));
+        Disposables.Add(_messageBus!.Subscribe<T>(e => OnUi(() => handler(e), typeof(T).Name), GetType().Name));
     }
 
     /// <summary>
@@ -106,14 +106,14 @@ public abstract class ViewModelBase : ReactiveObject, IActivatableViewModel, IDi
     protected void Subscribe<T>(Action<T> handler)
     {
         RequireBus();
-        Disposables.Add(_messageBus!.Subscribe(handler));
+        Disposables.Add(_messageBus!.Subscribe(handler, GetType().Name));
     }
 
     /// <summary>Async counterpart of <see cref="Subscribe{T}" />; the handler's <c>Task</c> is awaited by the bus.</summary>
     protected void SubscribeAsync<T>(Func<T, Task> handler)
     {
         RequireBus();
-        Disposables.Add(_messageBus!.SubscribeAsync(handler));
+        Disposables.Add(_messageBus!.SubscribeAsync(handler, GetType().Name));
     }
 
     private void RequireBus()

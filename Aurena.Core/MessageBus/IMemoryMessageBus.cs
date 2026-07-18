@@ -25,10 +25,21 @@ public interface IMemoryMessageBus
     IDisposable Subscribe<T>(Action<T> handler);
 
     /// <summary>
+    ///     As <see cref="Subscribe{T}(Action{T})" />, but names the subscriber explicitly for tracing. Use when
+    ///     the handler is a capturing lambda: its compiler-generated closure type would otherwise be the trace
+    ///     span name (e.g. <c>&lt;&gt;c__DisplayClass…</c>) instead of the owning type. The default forwards to
+    ///     the un-named overload, so a non-tracing bus can ignore the hint.
+    /// </summary>
+    IDisposable Subscribe<T>(Action<T> handler, string subscriberName) => Subscribe(handler);
+
+    /// <summary>
     ///     Registers an async handler. The bus awaits the returned <see cref="Task" /> before delivering the
     ///     subscriber's next event, so the handler must not offload its work (see <see cref="IMemoryMessageBus" />).
     /// </summary>
     IDisposable SubscribeAsync<T>(Func<T, Task> handler);
+
+    /// <summary>As <see cref="Subscribe{T}(Action{T},string)" />, for an async handler.</summary>
+    IDisposable SubscribeAsync<T>(Func<T, Task> handler, string subscriberName) => SubscribeAsync(handler);
 
     /// <summary>Publishes to every subscriber via its serial queue; returns without waiting for the handlers.</summary>
     void Publish<T>(T domainEvent) where T : class;
