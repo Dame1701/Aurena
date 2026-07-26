@@ -1,10 +1,12 @@
+using System.Runtime.Versioning;
 using Aurena.Core;
 
 namespace Aurena.Tests.Core;
 
 // FileUtilities is the single definition of the media-pool relative⇄absolute boundary plus the
-// filename-safety rules (invalid chars, Windows reserved names, conflict resolution). Pure logic,
-// no disk access on these paths.
+// filename-safety rules (invalid chars, Windows reserved names, conflict resolution). Pure logic
+// apart from the writability probe at the bottom, which is empirical by design and so has to touch
+// a real directory to mean anything.
 public class FileUtilitiesTests
 {
     // ── Relative ⇄ absolute ──────────────────────────────────────────────────────
@@ -161,5 +163,113 @@ public class FileUtilitiesTests
 
         // Assert
         Assert.Equal("Album_2", result);
+    }
+
+    // ── Writability probe ────────────────────────────────────────────────────────
+
+    [Fact]
+    public void IsDirectoryWritable_IsTrue_ForAnOrdinaryWritableDirectory()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+
+        // Act / Assert
+        Assert.True(FileUtilities.IsDirectoryWritable(directory.Path));
+    }
+
+    [Fact]
+    public void IsDirectoryWritable_IsFalse_ForADirectoryThatDoesNotExist()
+    {
+        // Arrange
+        var missing = Path.Combine(Path.GetTempPath(), $"aurena-missing-{Guid.NewGuid():N}");
+
+        // Act / Assert
+        Assert.False(FileUtilities.IsDirectoryWritable(missing));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void IsDirectoryWritable_IsFalse_ForAnEmptyPath(string path)
+    {
+        Assert.False(FileUtilities.IsDirectoryWritable(path));
+    }
+
+    // A file is not a directory, and Directory.Exists says so — the guard that stops the probe trying
+    // to create a child path underneath something that cannot have children.
+    [Fact]
+    public void IsDirectoryWritable_IsFalse_ForAFilePath()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        var file = Path.Combine(directory.Path, "not-a-directory.txt");
+        File.WriteAllText(file, "x");
+
+        // Act / Assert
+        Assert.False(FileUtilities.IsDirectoryWritable(file));
+    }
+
+    // The probe must answer the question without becoming part of the answer: a stray probe file in an
+    // export destination would show up in the user's output folder.
+    [Fact]
+    public void IsDirectoryWritable_LeavesNothingBehind()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+
+        // Act
+        FileUtilities.IsDirectoryWritable(directory.Path);
+
+        // Assert
+        Assert.Empty(Directory.EnumerateFileSystemEntries(directory.Path));
+    }
+
+    // The one case that proves the probe actually probes rather than trusting Directory.Exists.
+    // The platform attributes tell the analyser what UnprivilegedPosixFact already enforces at run time —
+    // SetUnixFileMode is unreachable elsewhere, so this states the guarantee rather than adding a second one.
+    [UnprivilegedPosixFact]
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    public void IsDirectoryWritable_IsFalse_ForAReadOnlyDirectory()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        File.SetUnixFileMode(directory.Path, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+
+        try
+        {
+            // Act / Assert
+            Assert.False(FileUtilities.IsDirectoryWritable(directory.Path));
+        }
+        finally
+        {
+            // Restore write permission so the fixture can clean itself up.
+            File.SetUnixFileMode(
+                directory.Path,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    private sealed class TemporaryDirectory : IDisposable
+    {
+        public TemporaryDirectory()
+        {
+            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"aurena-test-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(Path);
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+            catch (Exception)
+            {
+                // A test fixture that cannot tidy up must not fail the run it was only supporting.
+            }
+        }
     }
 }

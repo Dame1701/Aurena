@@ -2,10 +2,14 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Text.Json;
+using Album.Plugin.Albums;
 using Album.Plugin.Events;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using Aurena.Workflow.Abstractions;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
@@ -22,10 +26,10 @@ internal enum AlbumSaveOutcome
     Conflict
 }
 
-// The metadata editor's save, lifted out of AlbumPersistenceViewModel so the whole flow reads as one
-// unit and can be driven in tests without the view model. Owns the pre-save gates, the optimistic
-// in-memory update, the folder-move decision, and the commit through the coordinator. The view model
-// keeps only the command wiring and the bound Conflict/FolderSyncRequired state.
+// The metadata editor's save. Commits the location-independent metadata synchronously (§9.1) through the
+// coordinator, then — when a rename means the on-disk folder must move — enqueues a durable, recoverable
+// relocation workflow (§12.2) rather than moving files inline. The view model keeps only the command wiring
+// and the bound Conflict/FolderSyncRequired state.
 internal sealed class AlbumSaveWorkflow(
     IAlbumEditorHost host,
     TrackEditSession editSession,
@@ -34,6 +38,8 @@ internal sealed class AlbumSaveWorkflow(
     EditorStateLoader stateLoader,
     IAlbumSaveCoordinator saveCoordinator,
     IAudioPlayService audioPlayService,
+    IMediaPoolService mediaPoolService,
+    IWorkflowEngine workflowEngine,
     IMemoryMessageBus messageBus)
 {
     public async Task<AlbumSaveOutcome> ExecuteAsync()
@@ -68,8 +74,21 @@ internal sealed class AlbumSaveWorkflow(
         var (preSaveName, preSaveArtist) = (editSession.OriginalName, editSession.OriginalArtist);
         RecaptureEditBaseline(name, artist, parsedYear);
 
-        var request = PrepareSaveRequest(collection, snapshots, name, artist, parsedYear, preSaveName, preSaveArtist);
-        return await RunCoordinatorSaveAsync(request);
+        var relocation = PrepareRelocation(collection, name, artist, preSaveName, preSaveArtist);
+        var request = new AlbumSaveRequest(
+            snapshots, name, artist, parsedYear,
+            collection as Models.Album, editSession.ProposedAlbumSidecar, editSession.OriginalAlbumSidecar);
+
+        var outcome = await RunCoordinatorSaveAsync(request);
+
+        // Persist-then-run: the metadata is committed, so the file consequence (move the folder to match the
+        // new name) is handed off as a recoverable workflow (§12.2). A conflict left nothing saved, so skip it.
+        if (outcome == AlbumSaveOutcome.Saved && relocation is not null)
+        {
+            await SubmitRelocationAsync(relocation);
+        }
+
+        return outcome;
     }
 
     // The pre-save gates: warn about unreviewed sidecar changes, warn when the album's folder is missing
@@ -134,64 +153,95 @@ internal sealed class AlbumSaveWorkflow(
         editSession.SubscribeAll();
     }
 
-    // Decides whether the album folder must move (name/artist changed, or a sync was explicitly
-    // requested, and there are files to move), stops playback if so, and assembles the save request.
-    private AlbumSaveRequest PrepareSaveRequest(
-        TrackCollection collection,
-        IReadOnlyList<TrackSaveSnapshot> snapshots,
-        string name,
-        string artist,
-        uint year,
-        string preSaveName,
-        string preSaveArtist)
+    // Decides whether the album folder must move (name/artist changed, or a sync was explicitly requested, and
+    // there are files to move) and, if so, captures what the relocation workflow needs. Stops playback of the
+    // moving album because the workflow's cleanup step deletes the old folder.
+    private RelocationPlan? PrepareRelocation(
+        TrackCollection collection, string name, string artist, string preSaveName, string preSaveArtist)
     {
-        var album = collection as Models.Album;
-        var nameOrArtistChanged = name != preSaveName || artist != preSaveArtist;
-        var wantsMove = album is not null && (nameOrArtistChanged || editSession.FolderSyncPending);
-
-        var fileCount = 0;
-        if (wantsMove && stateLoader.ResolveAlbumDir(album!) is { } dir && Directory.Exists(dir))
+        if (collection is not Models.Album album)
         {
-            fileCount = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Count();
+            return null;
         }
 
-        var hasFolderMove = wantsMove && fileCount > 0;
-        if (hasFolderMove && audioPlayService.PlayingTrackCollection?.CollectionId == album!.CollectionId)
+        var nameOrArtistChanged = name != preSaveName || artist != preSaveArtist;
+        if (!nameOrArtistChanged && !editSession.FolderSyncPending)
+        {
+            return null;
+        }
+
+        var oldDir = stateLoader.ResolveAlbumDir(album);
+        if (oldDir is null || !Directory.Exists(oldDir)
+                           || !Directory.EnumerateFiles(oldDir, "*", SearchOption.AllDirectories).Any()
+                           || mediaPoolService.GetById(album.MediaPoolId) is not { } pool)
+        {
+            return null;
+        }
+
+        if (audioPlayService.PlayingTrackCollection?.CollectionId == album.CollectionId)
         {
             audioPlayService.Stop();
         }
 
-        return new AlbumSaveRequest(
-            snapshots, name, artist, year, hasFolderMove, fileCount,
-            album, editSession.ProposedAlbumSidecar, editSession.OriginalAlbumSidecar);
+        return new RelocationPlan(album.Id, album.MediaPoolId, oldDir, pool.RootPath, name, artist, nameOrArtistChanged);
     }
 
-    // Runs the save through the coordinator behind the progress dialog, then either surfaces a
-    // concurrency conflict or finalises the session: apply any moved paths to the in-memory model, adopt
-    // the written album sidecar, clear pending folder-sync, recapture track state, and reload each
-    // track's saved sidecar.
+    // Builds and submits the relocation workflow. The target folder is computed once here (not per node) so the
+    // copy node creating it can't make a later ResolveNameConflict pick a different name. Exclusive on the
+    // album so no other relocation of it overlaps (§9); write-tags leads only when a rename changed the tags.
+    private async Task SubmitRelocationAsync(RelocationPlan plan)
+    {
+        var newDir = AlbumFolderSyncService.ComputeNewAlbumDirectory(
+            plan.PoolRoot, plan.OldDirAbs, plan.NewArtist, plan.NewName);
+        if (newDir is null)
+        {
+            return;
+        }
+
+        var targetDirRelative = mediaPoolService.ToRelative(plan.MediaPoolId, newDir);
+        var oldDirRelative = mediaPoolService.ToRelative(plan.MediaPoolId, plan.OldDirAbs);
+
+        var nodes = new List<WorkflowNodeDefinition>();
+        if (plan.NameOrArtistChanged)
+        {
+            nodes.Add(new WorkflowNodeDefinition(
+                WriteTagsNode.LogicalName, new WriteTagsNodeParameters(plan.AlbumId)));
+        }
+
+        nodes.Add(new WorkflowNodeDefinition(
+            FileCopyNodeParameters.NodeName,
+            new FileCopyNodeParameters(
+                AlbumRelocateDescriptorProvider.DescriptorKey,
+                JsonSerializer.Serialize(new AlbumRelocatePayload(plan.AlbumId, targetDirRelative)))));
+        nodes.Add(new WorkflowNodeDefinition(
+            AlbumPointerFlipNode.LogicalName, new AlbumPointerFlipNodeParameters(plan.AlbumId, targetDirRelative)));
+        nodes.Add(new WorkflowNodeDefinition(
+            AlbumCleanupNode.LogicalName, new AlbumCleanupNodeParameters(plan.MediaPoolId, oldDirRelative)));
+
+        await workflowEngine.SubmitAsync(new WorkflowDefinition(
+            $"Relocate — {plan.NewName}",
+            [.. nodes],
+            new WorkflowResourceKey(plan.AlbumId.ToString())));
+    }
+
+    // Runs the metadata save through the coordinator behind the (now fast) progress dialog, then either
+    // surfaces a concurrency conflict or finalises the session: adopt the written album sidecar, clear pending
+    // folder-sync, recapture track state, and reload each track's saved sidecar.
     private async Task<AlbumSaveOutcome> RunCoordinatorSaveAsync(AlbumSaveRequest request)
     {
         conflict.Clear();
         AlbumSaveResult? saveResult = null;
-        await dialogs.RunSaveAsync(request.HasFolderMove,
+        // The folder move is now a background workflow, so the save dialog only covers the fast metadata commit.
+        await dialogs.RunSaveAsync(includesFolderMove: false,
             async reporter => saveResult = await saveCoordinator.ExecuteAsync(reporter, request));
 
         if (saveResult?.Conflict == true)
         {
-            // Another writer changed the album while it was open. The library was reloaded to their
-            // version (OnAlbumUpdated refreshed the header), so leave the edit session dirty and warn the
-            // user instead of recapturing state as if our write had won.
+            // Another writer changed the album while it was open. The library was reloaded to their version
+            // (OnAlbumUpdated refreshed the header), so leave the edit session dirty and warn the user instead
+            // of recapturing state as if our write had won.
             conflict.RaiseReloaded();
             return AlbumSaveOutcome.Conflict;
-        }
-
-        // The coordinator persisted disk/DB truth and reports what a move changed; this is the single
-        // place that writes those paths back to the in-memory model (shared with the grid). Must run
-        // before the sidecar reload below, which resolves each track by its now-current FilePath.
-        if (request.Album is { } movedAlbum && saveResult is { NewTrackPaths: { } movedPaths })
-        {
-            AlbumEditOperations.ApplyMovedPaths(movedAlbum, movedPaths, saveResult.NewDirectoryPath);
         }
 
         if (saveResult?.WrittenAlbumSidecar is not null)
@@ -200,8 +250,8 @@ internal sealed class AlbumSaveWorkflow(
             editSession.ProposedAlbumSidecar = null;
         }
 
-        // Clear the pending-sync flag before the reload below: the reload sets ProposedSidecar = null,
-        // which re-evaluates CanSave, so the flag must already be cleared or the Save button stays on.
+        // Clear the pending-sync flag before the reload below: the reload sets ProposedSidecar = null, which
+        // re-evaluates CanSave, so the flag must already be cleared or the Save button stays on.
         editSession.FolderSyncPending = false;
 
         editSession.RecaptureTrackState();
@@ -214,4 +264,15 @@ internal sealed class AlbumSaveWorkflow(
 
         return AlbumSaveOutcome.Saved;
     }
+
+    // What the relocation workflow needs, captured before the metadata save (which leaves the pointer on the
+    // old folder). The target folder is derived at submission from NewName/NewArtist.
+    private sealed record RelocationPlan(
+        AlbumId AlbumId,
+        MediaPoolId MediaPoolId,
+        string OldDirAbs,
+        string PoolRoot,
+        string NewName,
+        string NewArtist,
+        bool NameOrArtistChanged);
 }

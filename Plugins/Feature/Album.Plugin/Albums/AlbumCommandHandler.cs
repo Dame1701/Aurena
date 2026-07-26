@@ -71,15 +71,29 @@ internal sealed class AlbumCommandHandler
         AlbumSearchIndexing.Index(_searchService, [e.Album]);
     }
 
+    // Reconciles a produced album (CD rip, import) against what actually landed on disk, then indexes it and
+    // fetches its artwork. Deliberately NOT keyed on the scan's "newly added" list: a producing workflow claims
+    // the album row up front as its anti-duplicate claim (§9.3), so the scan finds an existing album and adds
+    // nothing — which would silently skip both steps and leave the album unsearchable and coverless.
     public async Task OnAlbumRipCompletedAsync(AlbumRipCompletedEvent e)
     {
-        var newAlbums = await ScanDirectoryIntoLibraryAsync(e.PoolId, e.OutputDirectory);
-        AlbumSearchIndexing.Index(_searchService, newAlbums.Select(Models.AlbumSnapshot.From));
+        await ScanDirectoryIntoLibraryAsync(e.PoolId, e.OutputDirectory);
 
-        foreach (var newAlbum in newAlbums)
+        if (_mediaPoolService.GetById(e.PoolId) is not { } pool)
         {
-            await _artworkService.GetArtwork(newAlbum);
+            return;
         }
+
+        var album = await WithRepositoryAsync((repo, _) =>
+            repo.FindAlbumByLocationAsync(e.PoolId, pool.ToRelative(e.OutputDirectory)));
+        if (album is null)
+        {
+            _logger.LogWarning("Rip completed: no album at '{Directory}' to finalise", e.OutputDirectory);
+            return;
+        }
+
+        AlbumSearchIndexing.Index(_searchService, [Models.AlbumSnapshot.From(album)]);
+        await _artworkService.GetArtwork(album);
     }
 
     public async Task OnAlbumMergeCompletedAsync(AlbumMergeCompletedEvent e)

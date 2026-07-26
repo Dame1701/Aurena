@@ -6,8 +6,10 @@ using AudioTransformation.Plugin.Encoding.Formats.Aac;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using AudioTransformation.Plugin.Encoding.Formats.Mp3;
 using AudioTransformation.Plugin.Encoding.Formats.Ogg;
+using AudioTransformation.Plugin.Workflow;
 using Aurena.UI;
 using Aurena.UI.Editors;
+using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AudioTransformation.Plugin.Encoding;
@@ -20,7 +22,10 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<EncodingProfileService>()
             .AddSingleton<IEncodingProfileService>(sp => sp.GetRequiredService<EncodingProfileService>())
             .AddSingleton<EncodingProfilesEditorViewModel>()
-            .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<EncodingProfilesEditorViewModel>());
+            .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<EncodingProfilesEditorViewModel>())
+            // The shared audio encoder + the workflow encode node that wraps it (§12.3).
+            .AddSingleton<IAudioEncoder, GStreamerAudioEncoder>()
+            .AddSingleton<IWorkflowNodeRegistration, EncodeNodeRegistration>();
 
         AddEncodingFormats(services);
     }

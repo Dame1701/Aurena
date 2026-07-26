@@ -29,12 +29,6 @@ internal class Mp3ProfileSettings
     /// <summary>ABR target bitrate in kbps.</summary>
     public int AbrMeanBitrate { get; set; } = 192;
 
-    /// <summary>Minimum bitrate clamp in kbps (VBR/ABR). 0 = no limit.</summary>
-    public int VbrMinBitrate { get; set; } = 0;
-
-    /// <summary>Maximum bitrate clamp in kbps (VBR/ABR). 0 = no limit.</summary>
-    public int VbrMaxBitrate { get; set; } = 0;
-
     public Mp3EncodingEngineQuality EngineQuality { get; set; } = Mp3EncodingEngineQuality.Standard;
     public bool Mono { get; set; } = false;
 }

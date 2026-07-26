@@ -10,8 +10,25 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AudioTransformation.Plugin.Encoding;
 
-internal class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEncodingProfileService
+internal class EncodingProfileService(
+    IServiceScopeFactory scopeFactory,
+    IEnumerable<IEncodingFormatDescriptor> formatDescriptors) : IEncodingProfileService
 {
+    // The single definition; it was previously written out at three call sites, which had drifted.
+    //
+    // No fallback, deliberately. Every fallback here is a lie of some kind: the enum name is wrong for AAC
+    // (whose descriptor says "m4a"), and pairing a "wav" name with the encoder's old wavenc substitution was
+    // honest about the bytes only by silently giving someone a WAV when they asked for MP3. A missing
+    // descriptor means we cannot honour the requested format at all, so nothing downstream should be handed
+    // a name to proceed with.
+    //
+    // Unreachable today — every EncodingFormat value has a registered descriptor — so this is the guard that
+    // fires if a format is ever added without one.
+    public string FileExtensionFor(EncodingProfileItem profile) =>
+        formatDescriptors.FirstOrDefault(d => d.Format == profile.Format)?.FileExtension
+        ?? throw new InvalidOperationException(
+            $"No encoding format descriptor is registered for {profile.Format}.");
+
     public async Task<List<EncodingProfileItem>> GetAllAsync()
     {
         using var scope = scopeFactory.CreateScope();

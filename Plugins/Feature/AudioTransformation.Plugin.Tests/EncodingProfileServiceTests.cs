@@ -1,5 +1,7 @@
 using AudioTransformation.Plugin.Data.Repository;
 using AudioTransformation.Plugin.Encoding;
+using AudioTransformation.Plugin.Encoding.Formats.Aac;
+using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
 using Microsoft.Data.Sqlite;
@@ -38,7 +40,7 @@ public sealed class EncodingProfileServiceTests : IDisposable
     }
 
     private EncodingProfileService CreateService()
-        => new(_provider.GetRequiredService<IServiceScopeFactory>());
+        => new(_provider.GetRequiredService<IServiceScopeFactory>(), [new FlacFormatDescriptor()]);
 
     [Fact]
     public async Task Add_PersistsAndReturnsMappedItemWithId()
@@ -102,5 +104,44 @@ public sealed class EncodingProfileServiceTests : IDisposable
 
         // Assert
         Assert.Empty(await service.GetAllAsync());
+    }
+
+    // The extension lives here because submitters need it: every destination path is computed before the
+    // encode node runs, and the submitters (CD rip, collection export) sit outside this plugin.
+    [Fact]
+    public void FileExtensionFor_UsesTheFormatDescriptor()
+    {
+        // Arrange
+        var profile = new EncodingProfileItem { Format = EncodingFormat.Flac };
+
+        // Act / Assert
+        Assert.Equal("flac", CreateService().FileExtensionFor(profile));
+    }
+
+    // Only the FLAC descriptor is registered above, so MP3 has none. Refusing beats every available
+    // fallback: the enum name is wrong for AAC (its descriptor says "m4a"), and the encoder's old wavenc
+    // substitution meant asking for MP3 and quietly receiving a WAV. A format we cannot encode should not
+    // yield a file name for anything downstream to proceed with.
+    [Fact]
+    public void FileExtensionFor_Refuses_WhenNoDescriptorIsRegistered()
+    {
+        // Arrange
+        var profile = new EncodingProfileItem { Format = EncodingFormat.Mp3 };
+
+        // Act / Assert
+        Assert.Throws<InvalidOperationException>(() => CreateService().FileExtensionFor(profile));
+    }
+
+    // The pairing that matters: the name comes from the descriptor, so the bytes and the extension cannot
+    // disagree. AAC is the case a format-name fallback would have got wrong.
+    [Fact]
+    public void FileExtensionFor_UsesTheDescriptorsExtension_NotTheFormatName()
+    {
+        // Arrange
+        var service = new EncodingProfileService(
+            _provider.GetRequiredService<IServiceScopeFactory>(), [new AacFormatDescriptor()]);
+
+        // Act / Assert
+        Assert.Equal("m4a", service.FileExtensionFor(new EncodingProfileItem { Format = EncodingFormat.Aac }));
     }
 }

@@ -61,6 +61,34 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         }
     }
 
+    // A producing workflow (CD rip, import) claims the album row up front (§9.3), so by the time the rip
+    // completes the scan finds an EXISTING album and reports nothing as "newly added". Indexing and artwork
+    // must still happen — keying them off the scan's new-album list silently skips both, leaving the album
+    // unsearchable and coverless.
+    [Fact]
+    public async Task RipCompleted_IndexesAndFetchesArtwork_ForAnAlbumClaimedUpFront()
+    {
+        var pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = _tempRoot };
+        _pools.GetById(pool.Id).Returns(pool);
+
+        var albumDir = Path.Combine(_tempRoot, "Pink Floyd", "Animals");
+        Directory.CreateDirectory(albumDir);
+
+        var claimed = new Models.Album("Animals", "Pink Floyd", 1977)
+        {
+            MediaPoolId = pool.Id, DirectoryPath = "Pink Floyd/Animals"
+        };
+        // The scan adds nothing — the row already exists — which is exactly the case that used to be skipped.
+        _repository.FindAlbumByLocationAsync(pool.Id, Arg.Any<string>()).Returns(claimed);
+
+        await _handler.OnAlbumRipCompletedAsync(new AlbumRipCompletedEvent(albumDir, pool.Id));
+
+        _search.Received().AddAlbumsToSearchIndex(
+            Arg.Is<List<Models.AlbumSnapshot>>(a => a.Any(x => x.Id == claimed.Id)));
+        await _artwork.Received(1).GetArtwork(
+            Arg.Is<Models.Album>(a => a.Id == claimed.Id), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task DeleteAlbum_RemovesFromCacheAndIndex_AndPublishesRemoved()
     {

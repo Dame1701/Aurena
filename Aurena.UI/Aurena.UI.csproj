@@ -34,6 +34,9 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
+        <!-- Contracts only (Abstractions depends on Core alone, so no cycle) — lets the shared export dialog
+             and its submitter live in one place instead of once per collection-owning plugin. §12.6 -->
+        <ProjectReference Include="..\Aurena.Workflow.Abstractions\Aurena.Workflow.Abstractions.csproj"/>
         <ProjectReference Include="..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
         <ProjectReference Include="..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
         <ProjectReference Include="..\Avalonia\IconPacks.Phosphor.Bridge\IconPacks.Phosphor.Bridge.csproj"/>

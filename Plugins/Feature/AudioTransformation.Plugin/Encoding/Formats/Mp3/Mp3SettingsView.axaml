@@ -6,16 +6,11 @@
     x:DataType="mp3:Mp3SettingsViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
-    xmlns:converters="using:AudioTransformation.Plugin.Encoding"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="using:AudioTransformation.Plugin.Encoding"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mp3="using:AudioTransformation.Plugin.Encoding.Formats.Mp3"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-
-    <UserControl.Resources>
-        <converters:ZeroBitrateToDisabledConverter x:Key="ZeroBitrateToDisabled" />
-    </UserControl.Resources>
 
     <StackPanel Spacing="20">
         <!--  Mode + mode-specific control  -->
@@ -89,40 +84,6 @@
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableBitrates}"
                     SelectedItem="{CompiledBinding AbrMeanBitrate, Mode=TwoWay}" />
-            </StackPanel>
-        </Grid>
-
-        <!--  VBR / ABR: Min / Max overrides  -->
-        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsVbrOrAbr}">
-            <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Override: min bitrate (kbps)" />
-                <ComboBox
-                    HorizontalAlignment="Stretch"
-                    ItemsSource="{CompiledBinding AvailableMinBitrates}"
-                    MinWidth="120"
-                    SelectedItem="{CompiledBinding VbrMinBitrate,
-                                                   Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{CompiledBinding Converter={StaticResource ZeroBitrateToDisabled}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </StackPanel>
-            <StackPanel Grid.Column="2" Spacing="4">
-                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Override: max bitrate (kbps)" />
-                <ComboBox
-                    HorizontalAlignment="Stretch"
-                    ItemsSource="{CompiledBinding AvailableMaxBitrates}"
-                    MinWidth="120"
-                    SelectedItem="{CompiledBinding VbrMaxBitrate,
-                                                   Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{CompiledBinding Converter={StaticResource ZeroBitrateToDisabled}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
             </StackPanel>
         </Grid>
 

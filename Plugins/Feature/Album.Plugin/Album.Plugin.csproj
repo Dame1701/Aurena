@@ -59,6 +59,12 @@
         <ProjectReference Include="..\..\..\Aurena.Core\Aurena.Core.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj" Private="false"/>
+        <!-- The neutral workflow-engine contract only (never the engine itself), so this plugin can submit
+             workflows and contribute nodes without coupling to the engine internals (§6). -->
+        <ProjectReference Include="..\..\..\Aurena.Workflow.Abstractions\Aurena.Workflow.Abstractions.csproj" Private="false"/>
+        <!-- Cross-plugin contribution contracts (no behaviour): this plugin implements IAlbumIngestionContributor
+             so a producing workflow can record an album without referencing us (§17.3). -->
+        <ProjectReference Include="..\..\..\Aurena.Extensibility\Aurena.Extensibility.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
     </ItemGroup>

@@ -1,6 +1,6 @@
+using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Data.Repository;
-using Aurena.UI;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 

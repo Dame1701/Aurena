@@ -5,12 +5,16 @@
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Tracks;
 using Aurena.Core;
+using Aurena.Core.Abstractions;
+using Aurena.Core.TypedIds;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
+using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;
 
@@ -21,6 +25,8 @@ internal class AlbumGridItemViewModel : ViewModelBase
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IReadOnlyList<IAlbumContextAction> _contextActions;
     private readonly IMediaPoolService _mediaPoolService;
+    private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly IMemoryMessageBus _messageBus;
 
     private Models.AlbumSnapshot _album;
@@ -30,11 +36,15 @@ internal class AlbumGridItemViewModel : ViewModelBase
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         IEnumerable<IAlbumContextAction> contextActions,
+        IEnumerable<ICollectionContextAction> collectionActions,
+        IServiceScopeFactory scopeFactory,
         Models.AlbumSnapshot album)
     {
         _mediaPoolService = mediaPoolService;
         _albumArtworkCache = albumArtworkCache;
         _contextActions = contextActions.ToList();
+        _collectionActions = collectionActions.ToList();
+        _scopeFactory = scopeFactory;
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);
 
         _messageBus = messageBus;
@@ -62,11 +72,19 @@ internal class AlbumGridItemViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    ///     Everything contributed to this album's menu, from both extension points. The collection-level ones
+    ///     are tested against the grid's own track-less snapshot, which is all their contract promises them.
+    /// </summary>
     public IReadOnlyList<AlbumContextActionViewModel> ContextActions =>
-        _contextActions
+    [
+        .._contextActions
             .Where(a => a.CanExecute(ToContextInfo()))
-            .Select(a => new AlbumContextActionViewModel(a, ToContextInfo()))
-            .ToList();
+            .Select(a => AlbumContextActionViewModel.For(a, ToContextInfo())),
+        .._collectionActions
+            .Where(a => a.CanExecute(Album))
+            .Select(a => AlbumContextActionViewModel.For(a, HydrateForContextActionAsync))
+    ];
 
     // Resolved from the snapshot's MediaPoolId at read time rather than a freeze-time value, so the path is
     // correct regardless of whether the publishing lane had a MediaPool attached when it froze the album.
@@ -81,6 +99,13 @@ internal class AlbumGridItemViewModel : ViewModelBase
     public string Artist => Album.Artist;
 
     public AlbumIdAndService AlbumIdAndService { get; private set; }
+
+    /// <summary>
+    ///     What the user has selected in the track list this view-model heads, read when a contributed menu
+    ///     action runs rather than when the menu is built. Left null by the grid, whose tiles have no rows to
+    ///     select; an empty result means the action works on the whole album.
+    /// </summary>
+    public Func<IReadOnlyCollection<TrackId>>? SelectedTrackIdsSource { get; set; }
 
     public ICommand AlbumSelectedCommand { get; }
 
@@ -164,6 +189,25 @@ internal class AlbumGridItemViewModel : ViewModelBase
     {
         var path = _mediaPoolService.Resolve(Album.MediaPoolId, Album.DirectoryPath);
         FileUtilities.OpenFolder(path);
+    }
+
+    /// <summary>
+    ///     Loads the album with its tracks for a collection-level contributor. The grid holds TRACK-LESS
+    ///     summaries — its query includes only ArtistRef, and AlbumSelected publishes "the (track-less)
+    ///     summary" for the detail view to hydrate on demand — so handing a contributor the grid's own
+    ///     snapshot would offer it an empty album. Null when the album has been deleted since the menu opened.
+    /// </summary>
+    private async Task<CollectionContextInfo?> HydrateForContextActionAsync()
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var hydrated = await scope.ServiceProvider.GetRequiredService<IAlbumRepository>()
+            .GetAlbumByIdReadOnlyAsync(Album.Id);
+
+        return hydrated is null
+            ? null
+            : new CollectionContextInfo(
+                Models.AlbumSnapshot.From(hydrated), hydrated.Artist,
+                SelectedTrackIds: SelectedTrackIdsSource?.Invoke());
     }
 
     private async Task ImportArtworkAsync()

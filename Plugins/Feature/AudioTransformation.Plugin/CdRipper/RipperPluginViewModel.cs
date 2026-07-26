@@ -7,13 +7,17 @@ using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using AudioTransformation.Plugin.Data.Models;
+using AudioTransformation.Plugin.Workflow;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Events;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.Core.TypedIds;
 using Aurena.Core.Models;
 using Aurena.UI;
+using Aurena.Workflow.Abstractions;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
@@ -34,14 +38,15 @@ internal enum RipperState
 internal class RipperPluginViewModel : MediaPluginViewModel
 {
     private readonly IDiscService _discService;
+    private readonly ICdRipSubmissionService _ripSubmissionService;
+    private readonly IWorkflowEngine _workflowEngine;
     private readonly IEncodingProfileService _encodingProfileService;
-    private readonly IReadOnlyList<IEncodingFormatDescriptor> _formatDescriptors;
     private readonly ObservableAsPropertyHelper<bool> _isDiscReady;
+    private readonly ObservableAsPropertyHelper<bool> _isNotRipping;
+    private readonly ObservableAsPropertyHelper<bool> _isRipping;
     private readonly ObservableAsPropertyHelper<bool> _isLoading;
 
     private readonly ObservableAsPropertyHelper<bool> _isNoDisc;
-    private readonly ObservableAsPropertyHelper<bool> _isNotRipping;
-    private readonly ObservableAsPropertyHelper<bool> _isRipping;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly CdRipperSettings _settings;
@@ -50,33 +55,46 @@ internal class RipperPluginViewModel : MediaPluginViewModel
     private bool? _allTracksSelected;
     private DiscTrackViewModel? _currentlyPlayingTrack;
 
-    private CancellationTokenSource? _ripCts;
+    // Carried from the loaded disc into the submitted workflow; the grid edits titles, not the release id.
+    private string _mbReleaseId = string.Empty;
+
+    // The in-flight rip this tab submitted, and the rows it is producing (in submit order). Null when no rip
+    // of ours is running — a workflow someone else submitted is the Workflows tab's business, not this tab's.
+    private WorkflowId? _ripWorkflowId;
+    private IReadOnlyList<DiscTrackViewModel>? _ripTracks;
 
     private RipperState _state = RipperState.NoDisc;
 
     public RipperPluginViewModel(
         IDiscService discService,
+        ICdRipSubmissionService ripSubmissionService,
+        IWorkflowEngine workflowEngine,
         IEncodingProfileService encodingProfileService,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         CdRipperSettings settings,
-        IEnumerable<IEncodingFormatDescriptor> formatDescriptors,
         IDispatcher dispatcher)
-        : base(dispatcher)
+        : base(dispatcher, messageBus)
     {
         _discService = discService;
+        _ripSubmissionService = ripSubmissionService;
+        _workflowEngine = workflowEngine;
         _messageBus = messageBus;
         _encodingProfileService = encodingProfileService;
         _mediaPoolService = mediaPoolService;
         _settings = settings;
-        _formatDescriptors = formatDescriptors.ToList();
 
         AvailableProfiles = [];
         AvailablePools = [];
 
         LoadDiscCommand = ReactiveCommand.CreateFromTask(LoadDiscAsync);
+        // A rip needs somewhere to put the audio and a format to write it in, and both are null only when none
+        // are configured at all. Gating the button on them says so up front — the two combos above it are
+        // visibly empty — rather than letting the user press rip and get an error back.
         RipSelectedCommand = ReactiveCommand.CreateFromTask(RipSelectedTracksAsync,
-            this.WhenAnyValue(x => x.HasSelectedTracks));
+            this.WhenAnyValue(
+                x => x.HasSelectedTracks, x => x.SelectedPool, x => x.SelectedProfile,
+                (hasTracks, pool, profile) => hasTracks && pool is not null && profile is not null));
         SelectAllCommand = ReactiveCommand.Create(() => SetAllIncluded(true));
         SelectNoneCommand = ReactiveCommand.Create(() => SetAllIncluded(false));
         CancelRipCommand = ReactiveCommand.Create(CancelRip);
@@ -157,6 +175,25 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
+    /// <summary>
+    ///     Whether the disc is still carrying the placeholders it gets when the MusicBrainz lookup fails —
+    ///     "Unknown Album" by "Unknown Artist", tracks named after their number. Ripping in that state produces a
+    ///     folder nobody can identify later, so the rip is confirmed first.
+    ///     <para>
+    ///         Read from the editable fields rather than the lookup's outcome, so typing a name in by hand after a
+    ///         failed lookup clears the warning — which is exactly what the user should do.
+    ///     </para>
+    /// </summary>
+    public bool HasPlaceholderMetadata =>
+        string.IsNullOrWhiteSpace(DiscTitle) || DiscTitle == Disc.UnknownTitle ||
+        string.IsNullOrWhiteSpace(DiscArtist) || DiscArtist == Disc.UnknownArtist;
+
+    /// <summary>
+    ///     Set by the view to a modal confirmation. Null means no view is wired up (design time, tests), in which
+    ///     case the rip proceeds — a missing dialog must not be able to block ripping altogether.
+    /// </summary>
+    public Func<Task<bool>>? ConfirmUnnamedRip { get; set; }
+
     // ─── Pool + profile selectors ─────────────────────────────────────────────
 
     public ObservableCollection<MediaPool> AvailablePools { get; }
@@ -206,10 +243,10 @@ internal class RipperPluginViewModel : MediaPluginViewModel
     // ─── Commands ─────────────────────────────────────────────────────────────
 
     public ICommand LoadDiscCommand { get; }
+    public ICommand CancelRipCommand { get; }
     public ICommand RipSelectedCommand { get; }
     public ICommand SelectAllCommand { get; }
     public ICommand SelectNoneCommand { get; }
-    public ICommand CancelRipCommand { get; }
     public ICommand RefreshMetadataCommand { get; }
     public ICommand EjectCommand { get; }
 
@@ -217,6 +254,10 @@ internal class RipperPluginViewModel : MediaPluginViewModel
     {
         await ReloadProfilesAsync(_encodingProfileService);
         await ReloadPoolsAsync(_mediaPoolService);
+
+        // Delivery marshalled onto the UI thread for us — the handler writes bound track rows, and bus
+        // handlers otherwise arrive off-thread (docs/ui-threading.md).
+        SubscribeOnUi<WorkflowStatusChangedEvent>(OnRipWorkflowStatus);
 
         _messageBus.SubscribeAsync<EncodingProfilesChangedEvent>(async _ =>
             await ReloadProfilesAsync(_encodingProfileService));
@@ -306,6 +347,7 @@ internal class RipperPluginViewModel : MediaPluginViewModel
                 return;
             }
 
+            _mbReleaseId = disc.MusicBrainzReleaseId;
             DiscTitle = disc.Title;
             DiscArtist = disc.Artist;
             DiscYearText = disc.Year > 0 ? disc.Year.ToString() : string.Empty;
@@ -335,116 +377,185 @@ internal class RipperPluginViewModel : MediaPluginViewModel
 
     private async Task RipSelectedTracksAsync()
     {
+        // The command's canExecute already covers all three; this is the compiler's null proof, and a backstop
+        // for anything invoking the command directly. There is no message to show because there is no way to
+        // get here from the UI — the button is disabled instead.
         var selected = Tracks.Where(t => t.IsIncluded).ToList();
-        if (selected.Count == 0)
+        if (selected.Count == 0 || SelectedPool is null || SelectedProfile is null)
         {
             return;
         }
 
-        if (SelectedPool is null)
+        var ext = _encodingProfileService.FileExtensionFor(SelectedProfile);
+
+        // Confirm before ripping an album nobody will be able to identify afterwards. Asked here, at submit,
+        // rather than failing the workflow later: once the rip is running the audio is the expensive part and
+        // faulting would roll it back, whereas names can still be fixed by editing the album. Ask before any
+        // state changes — the user may be about to go and correct the title instead.
+        if (HasPlaceholderMetadata && ConfirmUnnamedRip is not null && !await ConfirmUnnamedRip())
         {
-            StatusMessage = "No media pool selected — configure one in the Media Pools editor.";
             return;
         }
 
-        if (SelectedProfile is null)
-        {
-            StatusMessage = "No encoding profile selected — create one in the Encoding Profiles editor.";
-            return;
-        }
-
-        var safeArtist =
-            FileUtilities.SanitizeFileName(DiscArtist.OrFallback("Unknown Artist"));
-        var safeTitle =
-            FileUtilities.SanitizeFileName(DiscTitle.OrFallback("Unknown Album"));
-        var outputDir = Path.Combine(SelectedPool.RootPath, safeArtist, safeTitle);
-        Directory.CreateDirectory(outputDir);
-
-        var ext = _formatDescriptors.FirstOrDefault(d => d.Format == SelectedProfile.Format)?.FileExtension
-                  ?? SelectedProfile.Format.ToString().ToLowerInvariant();
-
+        // The drive is about to belong to the rip workflow; a preview stream would fight it for the device.
         await StopCurrentPreviewAsync();
 
-        _ripCts = new CancellationTokenSource();
-        SetTrackEditability(false);
-        State = RipperState.Ripping;
+        // Titles are edited in this grid, so the disc model has to carry the user's edits into the workflow.
+        foreach (var trackVm in selected)
+        {
+            trackVm.Track.Title = trackVm.Title;
+            trackVm.Track.AlbumArtist = DiscArtist;
+        }
 
-        var ripped = 0;
-        var cancelled = false;
+        var disc = new Disc
+        {
+            Title = DiscTitle,
+            Artist = DiscArtist,
+            Year = int.TryParse(DiscYearText, out var year) ? year : 0,
+            MusicBrainzReleaseId = _mbReleaseId
+        };
 
         foreach (var trackVm in selected)
         {
-            if (_ripCts.IsCancellationRequested)
-            {
-                cancelled = true;
-                break;
-            }
-
-            trackVm.IsRipping = true;
             trackVm.IsComplete = false;
             trackVm.HasError = false;
             trackVm.Progress = 0;
-            trackVm.Track.AlbumArtist = DiscArtist;
-
-            var filename = FileUtilities.FormatTrackFileName(trackVm.Number, trackVm.Title, ext);
-            var outputPath = Path.Combine(outputDir, filename);
-
-            StatusMessage = $"Ripping track {trackVm.Number}: {trackVm.Title}…";
-
-            var reporter = new Progress<double>(pct =>
-                OnUi(() => trackVm.Progress = pct * 100));
-
-            try
-            {
-                await _discService.RipTrackAsync(
-                    trackVm.Track, _settings.Device, outputPath, SelectedProfile, reporter, _ripCts.Token);
-
-                await RunOnUi(() =>
-                {
-                    trackVm.IsRipping = false;
-                    trackVm.IsComplete = true;
-                    trackVm.IsIncluded = false;
-                    trackVm.Progress = 100;
-                });
-
-                ripped++;
-            }
-            catch (OperationCanceledException)
-            {
-                await RunOnUi(() => trackVm.IsRipping = false);
-                cancelled = true;
-                break;
-            }
-            catch (Exception ex)
-            {
-                await RunOnUi(() =>
-                {
-                    trackVm.IsRipping = false;
-                    trackVm.HasError = true;
-                    trackVm.ErrorMessage = ex.Message;
-                });
-                StatusMessage = $"Error on track {trackVm.Number}: {ex.Message}";
-            }
         }
 
-        _ripCts.Dispose();
-        _ripCts = null;
+        try
+        {
+            // Remember which rows this workflow is producing, in submit order: the engine reports progress as
+            // "item k of n" within a node, and the nodes process in exactly this order, so k indexes back here.
+            _ripTracks = selected;
+            _ripWorkflowId = await _ripSubmissionService.SubmitRipAsync(
+                disc, [.. selected.Select(t => t.Track)], SelectedPool, SelectedProfile, ext, _settings.Device);
 
+            // Show each row's bar from the moment it is queued, so the tab visibly has something in flight
+            // before the first progress tick arrives. Only after a successful submit — a rip that failed to
+            // queue must not leave rows looking busy.
+            foreach (var trackVm in selected)
+            {
+                trackVm.IsRipping = true;
+            }
+
+            SetTrackEditability(false);
+            State = RipperState.Ripping;
+            StatusMessage = $"Queued — {selected.Count} track{(selected.Count != 1 ? "s" : "")}…";
+        }
+        catch (Exception ex)
+        {
+            _ripTracks = null;
+            _ripWorkflowId = null;
+            StatusMessage = $"Could not queue the rip: {ex.Message}";
+        }
+    }
+
+    // ─── Rip progress, fed by the workflow engine ─────────────────────────────
+
+    /// <summary>
+    ///     Projects the engine's advisory progress back onto the track rows, so the tab shows what it always
+    ///     showed — a per-track bar — while the actual work runs in the engine. Only this tab's own in-flight
+    ///     rip is tracked; every other workflow belongs to the Workflows tab.
+    ///     <para>
+    ///         Two nodes produce a track's file, so each owns half its bar: <c>cd-rip</c> fills 0–50%, then
+    ///         <c>encode</c> fills 50–100% — the same split the old inline loop used, now derived from the
+    ///         engine rather than hand-scaled at the call site.
+    ///     </para>
+    /// </summary>
+    private void OnRipWorkflowStatus(WorkflowStatusChangedEvent e)
+    {
+        var status = e.Status;
+        if (_ripWorkflowId is not { } id || status.Id != id || _ripTracks is not { } tracks)
+        {
+            return;
+        }
+
+        if (status.Status is WorkflowStatus.Completed or WorkflowStatus.Faulted or WorkflowStatus.Cancelled)
+        {
+            CompleteRip(status, tracks);
+            return;
+        }
+
+        var stage = status.CurrentNodeIndex >= 0 && status.CurrentNodeIndex < status.NodeNames.Length
+            ? status.NodeNames[status.CurrentNodeIndex]
+            : string.Empty;
+
+        var half = stage switch
+        {
+            CdRipNode.LogicalName => 0,
+            EncodeNodeParameters.NodeName => 1,
+            _ => -1 // claiming the album or writing tags — no per-track bar to move
+        };
+
+        StatusMessage = status.Message ?? StatusMessage;
+        if (half < 0 || status.TotalItems <= 0)
+        {
+            return;
+        }
+
+        // The node reports (itemIndex + itemFraction) / total, so the in-flight item's own fraction is
+        // whatever is left once the completed whole items are subtracted.
+        var completed = Math.Clamp(status.CompletedItems, 0, tracks.Count);
+        var inFlightFraction = Math.Clamp(
+            (status.CurrentNodeFraction * status.TotalItems) - completed, 0d, 1d);
+
+        for (var i = 0; i < tracks.Count; i++)
+        {
+            var trackProgress = i < completed
+                ? 50d * (half + 1)
+                : i == completed
+                    ? (50d * half) + (50d * inFlightFraction)
+                    : 50d * half;
+
+            // Never walk a bar backwards: encode revisits tracks the rip already filled to 50%.
+            tracks[i].Progress = Math.Max(tracks[i].Progress, trackProgress);
+        }
+    }
+
+    private void CompleteRip(WorkflowStatusSnapshot status, IReadOnlyList<DiscTrackViewModel> tracks)
+    {
+        var succeeded = status.Status == WorkflowStatus.Completed;
+        foreach (var trackVm in tracks)
+        {
+            trackVm.Progress = succeeded ? 100 : trackVm.Progress;
+            trackVm.IsRipping = false;
+            trackVm.IsComplete = succeeded;
+            trackVm.HasError = status.Status == WorkflowStatus.Faulted;
+            trackVm.ErrorMessage = status.Status == WorkflowStatus.Faulted
+                ? status.Message ?? "Rip failed"
+                : string.Empty;
+        }
+
+        _ripWorkflowId = null;
+        _ripTracks = null;
         SetTrackEditability(true);
         State = RipperState.DiscLoaded;
 
-        if (!cancelled && ripped > 0)
+        StatusMessage = status.Status switch
         {
-            _messageBus.Publish(new AlbumRipCompletedEvent(outputDir, SelectedPool.Id));
+            WorkflowStatus.Completed => $"Done — {tracks.Count} track{(tracks.Count != 1 ? "s" : "")} ripped.",
+            WorkflowStatus.Cancelled => "Rip cancelled.",
+            _ => $"Rip failed: {status.Message ?? "see the Workflows tab"}"
+        };
+    }
+
+    private void CancelRip()
+    {
+        if (_ripWorkflowId is not { } id)
+        {
+            return;
         }
 
-        StatusMessage = cancelled
-            ? ripped == 0
-                ? "Rip cancelled."
-                : $"Cancelled — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}"
-            : ripped == 0
-                ? "No tracks ripped."
-                : $"Done — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}";
+        StatusMessage = "Cancelling…";
+        _ = _workflowEngine.CancelAsync(id);
+    }
+
+    private void SetTrackEditability(bool editable)
+    {
+        foreach (var t in Tracks)
+        {
+            t.IsEditable = editable;
+        }
     }
 
     private async Task StopCurrentPreviewAsync()
@@ -506,25 +617,11 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         await _discService.EjectAsync(_settings.Device);
     }
 
-    private void CancelRip()
-    {
-        _ripCts?.Cancel();
-        StatusMessage = "Cancelling…";
-    }
-
     private void SetAllIncluded(bool value)
     {
         foreach (var t in Tracks)
         {
             t.IsIncluded = value;
-        }
-    }
-
-    private void SetTrackEditability(bool editable)
-    {
-        foreach (var t in Tracks)
-        {
-            t.IsEditable = editable;
         }
     }
 }

@@ -1,4 +1,3 @@
-using Album.Plugin.Albums;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
@@ -16,16 +15,14 @@ using TrackSidecar = Album.Plugin.Data.Models.TrackSidecar;
 
 namespace Album.Plugin.Tests;
 
-// AlbumSaveCoordinator orchestrates a save: write per-track + album sidecars, optionally move the
-// folder (re-pointing track paths), update the DB, and queue the old folder for deletion. Observable
-// behaviour is asserted directly — sidecars are written to disk via the REAL SidecarService and read
-// back; the progress reporter's stage sequence is captured; the album entity's track paths are checked
-// after a move. Only the DB/pool/folder-move collaborators (no observable state of their own here) are
-// substituted.
+// AlbumSaveCoordinator is the metadata half of a save: write per-track + album sidecars, then update the DB
+// in one version-gated transaction (the folder move is a separate relocation workflow the caller enqueues,
+// §12.2). Observable behaviour is asserted directly — sidecars are written to disk via the REAL SidecarService
+// and read back; the progress reporter's stage sequence is captured. Only the DB/pool collaborators (no
+// observable state of their own here) are substituted.
 public sealed class AlbumSaveCoordinatorTests : IDisposable
 {
     private readonly List<string> _events = [];
-    private readonly IAlbumFolderSyncService _folderSync = Substitute.For<IAlbumFolderSyncService>();
     private readonly string _indexRoot;
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _pool;
@@ -73,7 +70,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     }
 
     private AlbumSaveCoordinator CreateCoordinator()
-        => new(_mediaPool, _sidecar, _folderSync, _trackId, _search);
+        => new(_mediaPool, _sidecar, _trackId, _search);
 
     // A snapshot for a track whose audio file lives under the pool at the given relative path.
     private TrackSaveSnapshot Snapshot(
@@ -91,12 +88,10 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         string name = "Album",
         string artist = "Artist",
         uint year = 2000,
-        bool hasFolderMove = false,
         AlbumEntity? album = null,
         AlbumSidecar? proposed = null,
         AlbumSidecar? original = null)
-        => new(
-            snapshots, name, artist, year, hasFolderMove, snapshots.Count, album, proposed, original);
+        => new(snapshots, name, artist, year, album, proposed, original);
 
     // ── Track sidecar writing ────────────────────────────────────────────────────
 
@@ -345,94 +340,5 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         // Assert — found under the new name; the distinctive old word no longer matches.
         Assert.Contains(album.Id, _search.SearchAlbums("Definitely Maybe"));
         Assert.DoesNotContain(album.Id, _search.SearchAlbums("Bootleg"));
-    }
-
-    // ── Folder move ──────────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task Execute_WithFolderMove_ReportsNewPaths_AndQueuesOldFolderDeletion()
-    {
-        // Arrange — the album has one track; the folder sync reports a successful move with a new path.
-        var album = new AlbumEntity("Album", "Artist", 2000);
-        var track = new TrackEntity("Artist/Album/01.flac")
-        {
-            Name = "T",
-            Index = 1,
-            MediaPoolId = _pool.Id
-        };
-        album.Tracks.Add(track);
-        var snap = new TrackSaveSnapshot(track.Id, _pool.Id, "Artist/Album/01.flac", 1, "T", "1",
-            new TrackSidecar
-            {
-                DiscNumber = 1
-            });
-        var newRelative = new Dictionary<TrackId, string>
-        {
-            [track.Id] = "New Artist/New Album/01.flac"
-        };
-        _folderSync.SyncFolderAsync(album, "New Artist", "Album",
-                Arg.Any<IProgress<(int, string)>>(), CancellationToken.None)
-            .Returns(new AlbumFolderSyncResult(true, Path.Combine(_root, "New Artist/New Album"),
-                newRelative, Path.Combine(_root, "Artist/Album")));
-
-        // Act
-        var result = await CreateCoordinator().ExecuteAsync(
-            _reporter, Request([snap], artist: "New Artist", hasFolderMove: true, album: album));
-
-        // Assert — the move's new paths are reported back (the caller applies them to the in-memory
-        // model; the coordinator deliberately leaves the passed-in album untouched)...
-        Assert.Equal("New Artist/New Album/01.flac", result.NewTrackPaths![track.Id]);
-        Assert.Equal(Path.Combine("New Artist", "New Album"), result.NewDirectoryPath);
-        Assert.Equal("Artist/Album/01.flac", track.FilePath); // unchanged: coordinator does not mutate
-        // ...the moved paths reached the DB through the single consolidated save (one transaction, not a
-        // separate file-path commit)...
-        await _trackId.Received(1).SaveAlbumEditAsync(
-            album.Id, "Album", "New Artist", 2000u, Arg.Any<IReadOnlyList<string>>(),
-            Arg.Any<IReadOnlyList<TrackDetailUpdate>>(),
-            Arg.Is<IReadOnlyDictionary<TrackId, string>?>(paths =>
-                paths != null && paths[track.Id] == "New Artist/New Album/01.flac"),
-            album.Version, Arg.Any<string?>(), CancellationToken.None);
-        // ...and the old folder was queued for deletion (a real, queued side effect of the move).
-        await _folderSync.Received(1).QueueFolderDeletionAsync(Path.Combine(_root, "Artist/Album"), _root);
-        Assert.Contains("begin:MovingFiles", _events);
-        Assert.Contains("begin:RemovingOldFolder", _events);
-    }
-
-    [Fact]
-    public async Task Execute_WithoutFolderMove_ReportsNoNewPaths()
-    {
-        // A save with no move reports no path changes, so the caller applies nothing to the model.
-        var album = new AlbumEntity("Album", "Artist", 2000);
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
-        {
-            DiscNumber = 1
-        });
-
-        var result = await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
-
-        Assert.Null(result.NewTrackPaths);
-        Assert.Null(result.NewDirectoryPath);
-    }
-
-    [Fact]
-    public async Task Execute_FolderMoveFails_FailsStage_AndDoesNotUpdateDatabase()
-    {
-        // Arrange — the sync returns an error, which must abort the save before the DB stage.
-        var album = new AlbumEntity("Album", "Artist", 2000);
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
-        {
-            DiscNumber = 1
-        });
-        _folderSync.SyncFolderAsync(album, "Artist", "Album",
-                Arg.Any<IProgress<(int, string)>>(), CancellationToken.None)
-            .Returns(new AlbumFolderSyncResult(false, null, null, Error: "disk full"));
-
-        // Act
-        await CreateCoordinator().ExecuteAsync(
-            _reporter, Request([snap], hasFolderMove: true, album: album));
-
-        // Assert — the move stage failed and the save aborted (no database stage was entered).
-        Assert.Contains("fail:MovingFiles:disk full", _events);
-        Assert.DoesNotContain("begin:UpdatingDatabase", _events);
     }
 }

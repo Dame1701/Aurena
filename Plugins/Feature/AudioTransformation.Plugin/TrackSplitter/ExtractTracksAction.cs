@@ -10,33 +10,22 @@ using Aurena.UI;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
-internal class ExtractTracksAction : ITrackContextAction
+internal class ExtractTracksAction(
+    TrackSplitterViewModel splitterViewModel,
+    IMediaPoolService mediaPoolService,
+    IMemoryMessageBus messageBus) : ITrackContextAction
 {
-    private readonly IMediaPoolService _mediaPoolService;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly TrackSplitterViewModel _splitterViewModel;
-
-    public ExtractTracksAction(
-        TrackSplitterViewModel splitterViewModel,
-        IMediaPoolService mediaPoolService,
-        IMemoryMessageBus messageBus)
-    {
-        _splitterViewModel = splitterViewModel;
-        _mediaPoolService = mediaPoolService;
-        _messageBus = messageBus;
-    }
-
     public string Label => "Extract Tracks";
 
     public bool CanExecute(ITrack track)
     {
-        var path = _mediaPoolService.ResolvePath(track);
+        var path = mediaPoolService.ResolvePath(track);
         return !string.IsNullOrEmpty(path) && File.Exists(path);
     }
 
     public void Execute(ITrack track)
     {
-        _splitterViewModel.LoadFile(_mediaPoolService.ResolvePath(track));
-        _messageBus.Publish(new RequestPluginTabChangeEvent("TrackSplitter"));
+        splitterViewModel.LoadFile(mediaPoolService.ResolvePath(track));
+        messageBus.Publish(new RequestPluginTabChangeEvent("TrackSplitter"));
     }
 }

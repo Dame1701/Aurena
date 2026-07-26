@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using ReactiveUI;
 using Serilog;
 using File = TagLib.File;
+using AudioTransformation.Plugin.Encoding;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 

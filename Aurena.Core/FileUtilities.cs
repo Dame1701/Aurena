@@ -75,6 +75,59 @@ public static class FileUtilities
         return $"{index:D2} - {safeName}{ext}";
     }
 
+    /// <summary>
+    ///     Whether a file written into <paramref name="directoryPath" /> would actually land, tested by writing
+    ///     and deleting a probe file rather than inspecting permissions.
+    ///     <para>
+    ///         The probe is deliberate: a read-only mount, an exhausted disk, a directory owned by another user
+    ///         and a stale network share all fail differently (and report their permissions differently) per
+    ///         platform and filesystem, whereas the only claim a caller actually cares about is "a file written
+    ///         here will land". A byte is written, not just a handle opened, because a full disk commonly lets
+    ///         the create succeed and fails at the first write.
+    ///     </para>
+    ///     <para>
+    ///         Any failure means "not writable" — the question is empirical, so an unexpected exception is a
+    ///         no rather than something to propagate to a caller that only asked whether it could write.
+    ///     </para>
+    /// </summary>
+    public static bool IsDirectoryWritable(string directoryPath)
+    {
+        if (string.IsNullOrWhiteSpace(directoryPath) || !Directory.Exists(directoryPath))
+        {
+            return false;
+        }
+
+        // Dot-prefixed and GUID-suffixed: hidden on Unix, and it cannot collide with a real file or with
+        // another probe running concurrently.
+        var probePath = Path.Combine(directoryPath, $".aurena-write-probe-{Guid.NewGuid():N}");
+
+        try
+        {
+            using (var stream = new FileStream(probePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.WriteByte(0);
+            }
+
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        finally
+        {
+            // The probe must not survive its own answer, including when the write half failed part-way.
+            try
+            {
+                File.Delete(probePath);
+            }
+            catch (Exception)
+            {
+                // A probe file we cannot remove is litter, not a reason to claim the directory is unwritable.
+            }
+        }
+    }
+
     public static string ResolveNameConflict(string name, Func<string, bool> exists)
     {
         if (!exists(name))

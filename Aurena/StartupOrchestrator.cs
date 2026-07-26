@@ -7,6 +7,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.Hosts.Scan;
+using Aurena.Hosts.Workflows;
 using Aurena.Plugins;
 using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
@@ -60,6 +61,8 @@ internal sealed class StartupOrchestrator
         Log.Logger.Debug("Scanning plugins from '{Path}'", _pluginsPath);
 
         _dataTemplates.RegisterTemplate(typeof(ScanHubViewModel), typeof(ScanHubView));
+        _dataTemplates.RegisterTemplate(typeof(WorkflowsHubViewModel), typeof(WorkflowsHubView));
+        _dataTemplates.RegisterTemplate(typeof(WorkflowsSettingsViewModel), typeof(WorkflowsSettingsView));
 
         await PluginManager.ScanAndRegister(
             _pluginsPath,

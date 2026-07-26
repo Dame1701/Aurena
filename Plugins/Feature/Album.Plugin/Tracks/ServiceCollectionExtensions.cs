@@ -5,6 +5,7 @@
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Reconciliation;
+using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Tracks;
@@ -14,6 +15,8 @@ internal static class ServiceCollectionExtensions
     public static void AddTrackServices(this IServiceCollection services)
     {
         services
+            // Contributes the write-tags node to the engine's registry at boot (§7, §12.1).
+            .AddSingleton<IWorkflowNodeRegistration, WriteTagsNodeRegistration>()
             // In-plugin consumers (TrackListViewModel, AlbumArtworkCacheService) depend on the concrete
             // AlbumTrackStore so they always get *this* store. The polymorphic ITrackStore (resolved as a
             // set by cross-plugin aggregators like Jukebox) routes through the same singleton — never as a
@@ -36,9 +39,9 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<Func<IAlbumEditorHost, TrackEditSession, AlbumSaveConflictGate, AlbumSaveWorkflow>>(sp =>
                 (host, session, conflict) =>
                     ActivatorUtilities.CreateInstance<AlbumSaveWorkflow>(sp, host, session, conflict))
-            .AddSingleton<Func<IAlbumEditorHost, TrackEditSession, AlbumSaveConflictGate, WriteTagsWorkflow>>(sp =>
-                (host, session, conflict) =>
-                    ActivatorUtilities.CreateInstance<WriteTagsWorkflow>(sp, host, session, conflict))
+            .AddSingleton<Func<IAlbumEditorHost, AlbumSaveConflictGate, WriteTagsWorkflow>>(sp =>
+                (host, conflict) =>
+                    ActivatorUtilities.CreateInstance<WriteTagsWorkflow>(sp, host, conflict))
             .AddSingleton<Func<IAlbumEditorHost, TrackEditSession, SyncFilenamesWorkflow>>(sp =>
                 (host, session) =>
                     ActivatorUtilities.CreateInstance<SyncFilenamesWorkflow>(sp, host, session))

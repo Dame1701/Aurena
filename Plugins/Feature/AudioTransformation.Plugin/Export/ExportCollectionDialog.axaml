@@ -1,0 +1,167 @@
+<common:WindowDialog
+    HeightFraction="0.4"
+    MinWidth="520"
+    Title="{CompiledBinding WindowTitle}"
+    Width="620"
+    x:Class="AudioTransformation.Plugin.Export.ExportCollectionDialog"
+    x:DataType="export:ExportCollectionDialogViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:export="using:AudioTransformation.Plugin.Export"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:encoding="using:AudioTransformation.Plugin.Encoding"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--  A Grid, not a StackPanel: the Files row takes the slack (*) so the list grows and shrinks with the
+          window, while the button row stays pinned to the bottom edge. A StackPanel hands every child its
+          natural height and distributes nothing, which is what left the file list a fixed size on resize.
+          The panels space themselves — an expanded SectionPanel already carries a 20px bottom margin.  -->
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+
+        <!--  Nothing to export is stated up front rather than left for the user to infer from a dead button.  -->
+        <TextBlock
+            Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+            IsVisible="{CompiledBinding HasNothingToExport}"
+            Grid.Row="0"
+            Margin="0,0,0,16"
+            Text="There is nothing here with a file to export."
+            TextWrapping="Wrap" />
+
+        <!--  A refusal the owning plugin raised — e.g. a retro tune of unknown length — named here before
+              submit rather than left to fault the workflow. Mutually exclusive with "nothing to export" (a
+              blocking reason is only counted against tracks that do have files), so they share the cell.  -->
+        <TextBlock
+            Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+            IsVisible="{CompiledBinding HasBlockingReason}"
+            Grid.Row="0"
+            Margin="0,0,0,16"
+            Text="{CompiledBinding BlockingReason}"
+            TextWrapping="Wrap" />
+
+        <common:SectionPanel
+            Grid.Row="1"
+            IsExpandable="False"
+            Title="Format">
+            <StackPanel Spacing="8">
+                <!--  Hidden entirely for a produced collection (retro): a copy cannot express a subsong, so
+                      "keep original format" is not a thing that collection can do.  -->
+                <CheckBox
+                    Content="Keep original format (copy without re-encoding)"
+                    IsVisible="{CompiledBinding AllowsKeepOriginalFormat}"
+                    IsChecked="{CompiledBinding KeepOriginalFormat}" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    IsEnabled="{CompiledBinding IsProfileSelectionEnabled}"
+                    ItemsSource="{CompiledBinding Profiles}"
+                    SelectedItem="{CompiledBinding SelectedProfile}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="encoding:EncodingProfileItem">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{CompiledBinding Name}" VerticalAlignment="Center" />
+                                <TextBlock
+                                    Classes="subtle"
+                                    FontSize="{DynamicResource CaptionTextRegular}"
+                                    Text="{CompiledBinding FormatLabel, StringFormat='({0})'}"
+                                    VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </common:SectionPanel>
+
+        <common:SectionPanel
+            Grid.Row="2"
+            IsExpandable="False"
+            Title="Destination">
+            <StackPanel Spacing="8">
+                <!--  Read-only and set only by Browse: a typed path would run the write probe on every
+                      keystroke, and the platform picker is the only thing that knows what a valid location
+                      looks like here.  -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBox
+                        Grid.Column="0"
+                        Height="{StaticResource StandardControlHeight}"
+                        IsReadOnly="True"
+                        Margin="0,0,8,0"
+                        PlaceholderText="No folder chosen"
+                        Text="{CompiledBinding DestinationPath}"
+                        VerticalContentAlignment="Center" />
+                    <Button
+                        Command="{CompiledBinding BrowseCommand}"
+                        FontSize="{DynamicResource CaptionTextRegular}"
+                        Grid.Column="1"
+                        Height="{StaticResource StandardControlHeight}"
+                        Padding="10,0"
+                        VerticalAlignment="Stretch"
+                        VerticalContentAlignment="Center"
+                        Width="{StaticResource StandardControlHeight}">
+                        <common:AppIcon Kind="{icons:Phosphor FolderOpen}" Size="Large" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Browse" />
+                                <TextBlock Text="Choose the folder to export into" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </Button>
+                    </Grid>
+                    <TextBlock
+                        Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                        IsVisible="{CompiledBinding DestinationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Text="{CompiledBinding DestinationError}"
+                        TextWrapping="Wrap" />
+
+                    <!--  Where the files land is part of choosing the destination, so it belongs in this panel
+                          rather than floating loose beneath the two cards.  -->
+                    <CheckBox
+                        Content="Put the files in a subfolder named after this collection"
+                        IsChecked="{CompiledBinding CreateCollectionSubfolder}" />
+                    <TextBlock
+                        Classes="subtle"
+                        FontSize="{DynamicResource CaptionTextRegular}"
+                        IsVisible="{CompiledBinding DestinationPreview, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Text="{CompiledBinding DestinationPreview}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </common:SectionPanel>
+
+            <!--  Every file, not a truncated sample: seeing the whole list is what confirms the collection is
+                  going across intact, and an empty list is the loudest possible sign something is wrong.
+                  flush: the last panel, so the docked button row supplies the gap beneath it.  -->
+            <common:SectionPanel
+                Classes="flush"
+                Grid.Row="3"
+                IsExpandable="False"
+                Title="{CompiledBinding FilesSectionTitle}">
+                <ScrollViewer
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{CompiledBinding PreviewFileNames}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock
+                                    FontFamily="{DynamicResource AurenaMonoFont}"
+                                    FontSize="{DynamicResource CaptionTextMono}"
+                                    Padding="0,2"
+                                    Text="{CompiledBinding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </common:SectionPanel>
+
+            <StackPanel
+                Classes="dialog-buttons"
+                Grid.Row="4"
+                Margin="0,16,0,0">
+                <Button
+                    Command="{CompiledBinding CancelCommand}"
+                    Content="Cancel"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+                <Button
+                    Command="{CompiledBinding SubmitCommand}"
+                    Content="Export"
+                    IsDefault="True"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            </StackPanel>
+    </Grid>
+</common:WindowDialog>

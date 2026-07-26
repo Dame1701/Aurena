@@ -6,7 +6,9 @@ using Album.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
+using Aurena.Extensibility;
 using Aurena.UI;
+using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Models = Album.Plugin.Data.Models;
@@ -22,13 +24,24 @@ internal static class ServiceCollectionExtensions
                 Path.Combine(AurenaPaths.DataDirectory, "pending_deletes.json"),
                 sp.GetRequiredService<ILogger<PendingDeletesService>>()))
             .AddSingleton<IAlbumFolderSyncService, AlbumFolderSyncService>()
+            // The album relocation workflow (§12.2): its file-set descriptor for the engine's copy node, and
+            // its domain nodes (pointer-flip, cleanup), contributed to the engine at boot.
+            .AddSingleton<IFileCollectionDescriptorProvider, AlbumRelocateDescriptorProvider>()
+            .AddSingleton<IWorkflowNodeRegistration, AlbumWorkflowNodeRegistration>()
+            // How a producing workflow (CD rip, import) obtains the nodes that record an album, without
+            // referencing this plugin — §17.3. No contributor → nowhere to put a ripped album → no rip.
+            .AddSingleton<IAlbumIngestionContributor, AlbumIngestionContributor>()
             .AddTransient<Func<Models.AlbumSnapshot, AlbumGridItemViewModel>>(sp =>
             {
                 var artworkCache = sp.GetRequiredService<IAlbumArtworkCacheService>();
                 var mediaPoolService = sp.GetRequiredService<IMediaPoolService>();
                 var bus = sp.GetRequiredService<IMemoryMessageBus>();
                 var contextActions = sp.GetRequiredService<IEnumerable<IAlbumContextAction>>();
-                return album => new AlbumGridItemViewModel(artworkCache, mediaPoolService, bus, contextActions, album);
+                var collectionActions = sp.GetRequiredService<IEnumerable<ICollectionContextAction>>();
+                var scopeFactory = sp.GetRequiredService<IServiceScopeFactory>();
+                return album => new AlbumGridItemViewModel(
+                    artworkCache, mediaPoolService, bus, contextActions, collectionActions,
+                    scopeFactory, album);
             })
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())

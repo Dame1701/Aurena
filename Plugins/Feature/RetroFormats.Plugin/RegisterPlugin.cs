@@ -15,6 +15,7 @@ using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
 using RetroFormats.Plugin.Search;
 using RetroFormats.Plugin.Settings;
+using RetroFormats.Plugin.Workflow;
 
 namespace RetroFormats.Plugin;
 
@@ -30,6 +31,7 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
         services.AddScanServices();
         services.AddSearchServices();
         services.AddLibraryServices();
+        services.AddWorkflowServices();
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)

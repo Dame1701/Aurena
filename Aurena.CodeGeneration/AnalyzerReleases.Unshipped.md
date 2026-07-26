@@ -11,3 +11,4 @@
  AURID001  | Design      | Error    | Hand-rolled Guid-backed id struct; annotate with [PrefixedGuidId] and use the generator                                           
  AURMCP001 | Reliability | Error    | Nullable MCP tool parameter has no default value; the SDK marks it required so the model omitting it fails binding                
  AUREVT001 | Immutability | Error   | Bus event (domain or integration) carries a live mutable TrackCollection; freeze to a TrackCollectionSnapshot or carry the CollectionId (CLAUDE.md) 
+ AURWF001  | Design      | Error    | Plugin node's parameter type is declared in Aurena.Workflow.Abstractions; a node's parameters must live with its node (docs/workflow-engine-plan.md §17.2 R1) 

@@ -4,9 +4,9 @@
 
 using System.Diagnostics;
 using Aurena.Core;
-using Aurena.UI;
 using Gst;
 using Task = System.Threading.Tasks.Task;
+using AudioTransformation.Plugin.Encoding;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 

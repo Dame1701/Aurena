@@ -4,15 +4,15 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using AlbumEntity = Album.Plugin.Data.Models.Album;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
 namespace Album.Plugin.Tests;
 
-// AlbumFolderSyncService moves an album's folder when its artist/title change, and renames track files
-// to match their index+title. It is file IO on plain paths, so these tests drive it against a throwaway
-// temp directory: the folder copy + progress + cancellation cleanup, the pure ComputeRenames diff, and
-// the rename execution (locked-file skip, sidecar move, failure capture).
+// AlbumFolderSyncService now computes a rename's target folder (the move itself is the engine's copy node,
+// §12.2), renames track files to match their index+title, and queues the old folder for deletion. It is file
+// IO on plain paths, so these tests drive it against a throwaway temp directory: the pure
+// ComputeNewAlbumDirectory + ComputeRenames diffs, the rename execution (locked-file skip, sidecar move,
+// failure capture), and the empty-ancestor pruning on deletion.
 public sealed class AlbumFolderSyncServiceTests : IDisposable
 {
     private readonly IPendingDeletesService _pendingDeletes = Substitute.For<IPendingDeletesService>();
@@ -35,31 +35,6 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
     private AlbumFolderSyncService CreateService()
         => new(_pendingDeletes, NullLogger<AlbumFolderSyncService>.Instance);
 
-    private static AlbumEntity Album(MediaPool? pool, string directoryPath, params TrackEntity[] tracks)
-    {
-        var album = new AlbumEntity("Album", "Artist", 2000)
-        {
-            DirectoryPath = directoryPath,
-            MediaPool = pool
-        };
-        album.Tracks.AddRange(tracks);
-        return album;
-    }
-
-    // Creates an audio file under the pool root and returns a matching track (FilePath relative to root).
-    private TrackEntity SeedTrack(MediaPool pool, string relativePath, int index, string name)
-    {
-        var abs = Path.Combine(pool.RootPath, relativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(abs)!);
-        File.WriteAllText(abs, "audio");
-        return new TrackEntity(relativePath)
-        {
-            Name = name,
-            Index = index,
-            MediaPoolId = pool.Id
-        };
-    }
-
     private MediaPool Pool()
         => new()
         {
@@ -68,77 +43,32 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
             RootPath = _root
         };
 
-    // ── SyncFolderAsync: guards ──────────────────────────────────────────────────
+    // ── ComputeNewAlbumDirectory (pure) ──────────────────────────────────────────
 
     [Fact]
-    public async Task SyncFolder_NoMediaPool_ReturnsError()
+    public void ComputeNewAlbumDirectory_ReturnsSanitisedArtistAlbumPath()
     {
-        // Arrange
-        var album = Album(null, "Artist/Album");
+        // Arrange — a rename to a folder that does not yet exist.
+        var oldDir = Path.Combine(_root, "Old Artist", "Album");
 
         // Act
-        var result = await CreateService().SyncFolderAsync(album, "New", "New", new RecordingProgress());
+        var newDir = AlbumFolderSyncService.ComputeNewAlbumDirectory(_root, oldDir, "New Artist", "New Album");
 
         // Assert
-        Assert.False(result.Moved);
-        Assert.Contains("no media pool", result.Error);
+        Assert.Equal(Path.Combine(_root, "New Artist", "New Album"), newDir);
     }
 
     [Fact]
-    public async Task SyncFolder_OldDirectoryMissing_ReturnsError()
+    public void ComputeNewAlbumDirectory_ReturnsNull_WhenTargetMatchesCurrent()
     {
-        // Arrange — the album's directory does not exist on disk.
-        var album = Album(Pool(), "Missing/Folder");
+        // Arrange — the "new" name resolves to the folder the album already lives in.
+        var current = Path.Combine(_root, "Artist", "Album");
 
         // Act
-        var result = await CreateService().SyncFolderAsync(album, "New", "New", new RecordingProgress());
+        var newDir = AlbumFolderSyncService.ComputeNewAlbumDirectory(_root, current, "Artist", "Album");
 
-        // Assert
-        Assert.False(result.Moved);
-        Assert.Contains("not found", result.Error);
-    }
-
-    // ── SyncFolderAsync: success ─────────────────────────────────────────────────
-
-    [Fact]
-    public async Task SyncFolder_CopiesFilesToNewFolder_AndReportsProgress()
-    {
-        // Arrange
-        var pool = Pool();
-        var t1 = SeedTrack(pool, "Artist/Album/01.flac", 1, "One");
-        var t2 = SeedTrack(pool, "Artist/Album/02.flac", 2, "Two");
-        var album = Album(pool, "Artist/Album", t1, t2);
-        var progress = new RecordingProgress();
-
-        // Act
-        var result = await CreateService().SyncFolderAsync(album, "New Artist", "New Album", progress);
-
-        // Assert
-        Assert.True(result.Moved);
-        var newDir = Path.Combine(_root, "New Artist", "New Album");
-        Assert.Equal(newDir, result.NewDirectory);
-        Assert.True(File.Exists(Path.Combine(newDir, "01.flac")));
-        Assert.True(File.Exists(Path.Combine(newDir, "02.flac")));
-        Assert.Equal(Path.Combine(_root, "Artist", "Album"), result.OldDirectory);
-        Assert.Equal(2, progress.Reports.Count); // one report per copied file
-        // New relative paths are reported per track, rooted at the new folder.
-        Assert.Equal(Path.Combine("New Artist", "New Album", "01.flac"), result.NewRelativePaths![t1.Id]);
-    }
-
-    [Fact]
-    public async Task SyncFolder_Cancelled_CleansUpPartialCopy_AndThrows()
-    {
-        // Arrange
-        var pool = Pool();
-        var track = SeedTrack(pool, "Artist/Album/01.flac", 1, "One");
-        var album = Album(pool, "Artist/Album", track);
-        using var cts = new CancellationTokenSource();
-        cts.Cancel();
-
-        // Act / Assert — a cancelled token aborts the copy and removes the half-built destination.
-        await Assert.ThrowsAsync<OperationCanceledException>(() =>
-            CreateService().SyncFolderAsync(album, "New Artist", "New Album", new RecordingProgress(), cts.Token));
-        Assert.False(Directory.Exists(Path.Combine(_root, "New Artist", "New Album")));
+        // Assert — no move needed.
+        Assert.Null(newDir);
     }
 
     // ── ComputeRenames (pure) ────────────────────────────────────────────────────
@@ -361,17 +291,5 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         // Assert — ancestors below the root were pruned, but the pool root itself is left intact.
         Assert.False(Directory.Exists(Path.Combine(_root, "Artist")));
         Assert.True(Directory.Exists(_root));
-    }
-
-    // Synchronous IProgress that records every report, so progress can be asserted without a
-    // synchronization context (the framework Progress<T> posts asynchronously).
-    private sealed class RecordingProgress : IProgress<(int Current, string FileName)>
-    {
-        public List<(int Current, string FileName)> Reports { get; } = [];
-
-        public void Report((int Current, string FileName) value)
-        {
-            Reports.Add(value);
-        }
     }
 }

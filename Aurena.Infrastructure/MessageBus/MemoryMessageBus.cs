@@ -26,8 +26,7 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
     // MediaEngineTrackPositionChangedEvent, several/sec during playback) whose spans would flood the
     // viewer and evict the interesting traces. Read from Tracing:ExcludedEvents so it can be changed
     // without a rebuild; empty when unconfigured. (PublishSync is untraced regardless.)
-    private readonly ImmutableHashSet<string> _untracedEventTypeNames =
-        configuration?.GetSection("Tracing:ExcludedEvents").Get<string[]>()?.ToImmutableHashSet() ?? [];
+    private readonly ImmutableHashSet<string> _untracedEventTypeNames = configuration?.GetSection("Tracing:ExcludedEvents").Get<string[]>()?.ToImmutableHashSet() ?? [];
 
     private readonly CancellationTokenSource _cts = new();
 
@@ -50,17 +49,13 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
         _cts.Cancel();
     }
 
-    public IDisposable Subscribe<T>(Action<T> handler)
-        => Add(typeof(T), new Handler(handler));
+    public IDisposable Subscribe<T>(Action<T> handler) => Add(typeof(T), new Handler(handler));
 
-    public IDisposable Subscribe<T>(Action<T> handler, string subscriberName)
-        => Add(typeof(T), new Handler(handler, subscriberName));
+    public IDisposable Subscribe<T>(Action<T> handler, string subscriberName) => Add(typeof(T), new Handler(handler, subscriberName));
 
-    public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
-        => Add(typeof(T), new Handler(handler));
+    public IDisposable SubscribeAsync<T>(Func<T, Task> handler) => Add(typeof(T), new Handler(handler));
 
-    public IDisposable SubscribeAsync<T>(Func<T, Task> handler, string subscriberName)
-        => Add(typeof(T), new Handler(handler, subscriberName));
+    public IDisposable SubscribeAsync<T>(Func<T, Task> handler, string subscriberName) => Add(typeof(T), new Handler(handler, subscriberName));
 
     public void Publish<T>(T domainEvent) where T : class
     {

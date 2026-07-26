@@ -21,15 +21,10 @@ internal static class EditorWorkflowTestDoubles
         var dialogs = Substitute.For<IEditorDialogs>();
         // Accept prompts by default; a test overrides ConfirmAsync(...).Returns(...) when it needs a refusal.
         dialogs.ConfirmAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
-        // The progress runners invoke the supplied work synchronously with throwaway sinks.
+        // The save progress runner invokes the supplied work synchronously with a throwaway sink.
         dialogs.RunSaveAsync(Arg.Any<bool>(), Arg.Any<Func<ISaveAlbumProgressReporter, Task>>())
             .Returns(ci => ci.Arg<Func<ISaveAlbumProgressReporter, Task>>()(
                 Substitute.For<ISaveAlbumProgressReporter>()));
-        dialogs.RunWriteTagsAsync(
-                Arg.Any<int>(),
-                Arg.Any<Func<IProgress<(int Current, string TrackName)>, CancellationToken, Task>>())
-            .Returns(ci => ci.Arg<Func<IProgress<(int Current, string TrackName)>, CancellationToken, Task>>()(
-                new Progress<(int, string)>(), CancellationToken.None));
         return dialogs;
     }
 }

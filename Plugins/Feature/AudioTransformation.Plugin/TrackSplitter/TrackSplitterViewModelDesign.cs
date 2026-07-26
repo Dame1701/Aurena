@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Aurena.UI;
 using Avalonia.Threading;
+using AudioTransformation.Plugin.Encoding;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
@@ -41,6 +41,10 @@ internal class TrackSplitterViewModelDesign : TrackSplitterViewModel
     {
         public Task<List<EncodingProfileItem>> GetAllAsync()
             => Task.FromResult(new List<EncodingProfileItem>());
+
+        // Design-time only, and GetAllAsync offers no profiles, so nothing can reach this with a real one.
+        public string FileExtensionFor(EncodingProfileItem profile)
+            => throw new NotSupportedException();
 
         public Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data)
             => throw new NotSupportedException();

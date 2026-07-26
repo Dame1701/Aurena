@@ -1,0 +1,21 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.UI;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AudioTransformation.Plugin.Export;
+
+internal static class ServiceCollectionExtensions
+{
+    /// <summary>
+    ///     Collection export (§12.6), owned by this plugin end to end (§17.4): the submitter, the dialog, and
+    ///     the context-menu entry that is the only way to reach them. Nothing here crosses an assembly
+    ///     boundary except <see cref="ICollectionContextAction" />, which is the point.
+    /// </summary>
+    public static void AddCollectionExport(this IServiceCollection services) =>
+        services
+            .AddSingleton<ICollectionExportService, CollectionExportService>()
+            .AddSingleton<ICollectionContextAction, ExportCollectionAction>();
+}
