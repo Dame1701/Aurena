@@ -45,6 +45,6 @@ internal partial class AppearanceSettingsView : ReactiveUserControl<ThemesEditor
         await MessageDialog.ShowAsync(
             this,
             "Built-in skins reset",
-            $"{summary} Restart Aurena for all changes to take effect.");
+            $"{summary} You may need to restart Aurena for all changes to take effect.");
     }
 }

@@ -16,7 +16,7 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 /// </summary>
 internal class TrackPreviewService : IDisposable
 {
-    private readonly object _lock = new();
+    private readonly Lock _lock = new();
     private Element? _activePipeline; // set while a segment is playing, null otherwise
     private CancellationTokenSource? _cts;
 
@@ -24,13 +24,7 @@ internal class TrackPreviewService : IDisposable
     {
         Stop();
     }
-
-    /// <summary>
-    ///     Starts playback of [start, end] in <paramref name="filePath" />.
-    ///     Cancels any currently-playing segment first.
-    /// </summary>
-    /// <param name="onPosition">Invoked periodically with the current playback position.</param>
-    /// <param name="onStopped">Invoked when playback ends (naturally or cancelled).</param>
+    
     public void PlaySegment(
         string filePath,
         TimeSpan start,

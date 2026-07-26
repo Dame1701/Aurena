@@ -6,8 +6,13 @@ namespace AudioTransformation.Plugin.Data.Models;
 
 internal class Disc
 {
-    public string Title { get; set; } = "Unknown Album";
-    public string Artist { get; set; } = "Unknown Artist";
+    // The stand-ins a disc carries when the online lookup found nothing: the TOC alone has no names in it.
+    // Named so the rip path can recognise them and warn rather than silently rip an unidentifiable album.
+    public const string UnknownTitle = "Unknown Album";
+    public const string UnknownArtist = "Unknown Artist";
+
+    public string Title { get; set; } = UnknownTitle;
+    public string Artist { get; set; } = UnknownArtist;
     public int Year { get; set; }
     public int DiscNumber { get; set; } = 1;
     public string MusicBrainzReleaseId { get; set; } = string.Empty;

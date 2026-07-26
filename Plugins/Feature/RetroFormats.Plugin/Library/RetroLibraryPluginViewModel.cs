@@ -29,6 +29,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     private const string ScanPluginName = "Scan";
     private readonly IAudioPlayService _audioPlayService;
     private readonly RetroCollectionLoader _collectionLoader;
+    private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
         _collections;
     private readonly IMediaPoolService _mediaPoolService;
@@ -45,6 +46,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         RetroFormatsSettings settings,
         IMediaPoolService mediaPoolService,
         IAudioPlayService audioPlayService,
+        IEnumerable<ICollectionContextAction> collectionActions,
         IDispatcher dispatcher)
         : base(dispatcher)
     {
@@ -55,6 +57,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         _settings = settings;
         _trackListViewModel = trackListViewModel;
         _searchResults = searchResults;
+        _collectionActions = collectionActions.ToList();
 
         _collections = new VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>(
             CreateCollectionViewModel, summary => summary.Id);
@@ -146,7 +149,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 
     private RetroCollectionViewModel CreateCollectionViewModel(RetroCollectionSummary summary)
     {
-        var vm = new RetroCollectionViewModel(summary);
+        var vm = new RetroCollectionViewModel(summary, _collectionActions, _collectionLoader.LoadAsync);
         // Fire-and-forget: OpenCollectionAsync owns its own error handling.
         vm.SelectCommand.Subscribe(unit => { _ = OpenCollectionAsync(vm); });
         return vm;

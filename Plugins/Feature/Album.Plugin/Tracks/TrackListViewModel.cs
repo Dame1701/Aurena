@@ -490,9 +490,18 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 
     private void UpdateCurrentAlbumViewModel()
     {
-        CurrentAlbumViewModel = SelectedTrackCollection is Models.Album album
-            ? _albumViewModelFactory(Models.AlbumSnapshot.From(album))
-            : null;
+        if (SelectedTrackCollection is not Models.Album album)
+        {
+            CurrentAlbumViewModel = null;
+            return;
+        }
+
+        var viewModel = _albumViewModelFactory(Models.AlbumSnapshot.From(album));
+
+        // This instance heads the track list's own header menu, so its actions act on the rows selected
+        // below it — unlike a grid tile's, which has no selection and means the whole album.
+        viewModel.SelectedTrackIdsSource = () => SelectedTrackIds;
+        CurrentAlbumViewModel = viewModel;
     }
 
     private void OnAlbumUpdated(AlbumUpdatedEvent e)

@@ -9,6 +9,7 @@ using AudioTransformation.Plugin.Encoding.Formats.Aac;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using AudioTransformation.Plugin.Encoding.Formats.Mp3;
 using AudioTransformation.Plugin.Encoding.Formats.Ogg;
+using AudioTransformation.Plugin.Export;
 using AudioTransformation.Plugin.TrackSplitter;
 using Aurena.Plugins.Abstractions;
 using Aurena.UI;
@@ -27,6 +28,7 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
         services.AddDataServices();
         services.AddEncodingServices();
         services.AddCdRipperServices();
+        services.AddCollectionExport();
         services.AddTrackSplitterServices();
     }
 

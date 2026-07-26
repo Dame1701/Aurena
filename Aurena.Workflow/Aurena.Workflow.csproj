@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <!-- When generating migrations / regenerating the compiled model (EfTooling=true), skip UseModel
+             so EF builds from OnModelCreating rather than a stale compiled model. Mirrors the plugin and
+             Infrastructure contexts' EF_TOOLING guard. -->
+        <DefineConstants Condition="'$(EfTooling)' == 'true'">$(DefineConstants);EF_TOOLING</DefineConstants>
+    </PropertyGroup>
+
+    <!-- The engine (docs/workflow-engine-plan.md §6). References Abstractions (the node contract), Core
+         (WorkflowId + shared primitives) and Infrastructure (the shared SQLite seam: UseAurenaSqlite,
+         IUnitOfWork, the migrator, the typed-id value converters). It never references a plugin. -->
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.Workflow.Abstractions\Aurena.Workflow.Abstractions.csproj"/>
+        <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
+        <ProjectReference Include="..\Aurena.Infrastructure\Aurena.Infrastructure.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"
+                          UndefineProperties="PublishTrimmed;RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Aurena.Workflow.Tests"/>
+        <InternalsVisibleTo Include="Aurena.Tests"/>
+        <!-- Lets NSubstitute/Castle proxy internal interfaces in tests. -->
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="JetBrains.Annotations"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"/>
+        <!-- Force patched SQLitePCLRaw 3.x over the vulnerable 2.1.11 the SQLite provider pulls transitively. -->
+        <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3"/>
+        <PackageReference Include="SQLitePCLRaw.core"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Folder Include="Persistence\Migrations\"/>
+    </ItemGroup>
+
+</Project>

@@ -54,6 +54,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private readonly byte[]? _npBatchOutput;
     private readonly ChannelParser[]? _npChannels;
     private readonly Queue<byte[]> _preBuffer = new();
+    private readonly ThreadPriority _renderPriority;
     private readonly int _subsongIndex;
     private long _bytesConsumed;
     // The agent's true emulation position in per-channel frames since the last InitSound. SID has no
@@ -80,11 +81,19 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     // that one spurious end is swallowed rather than permanently terminating playback.
     private volatile bool _suppressOneEnd;
 
+    /// <summary>
+    ///     <paramref name="renderPriority" /> defaults to the priority playback needs: the synthesis thread has
+    ///     to stay ahead of the audio callback, and falling behind is an audible dropout. An offline render has
+    ///     no callback to underrun, and several run at once, so it passes <see cref="ThreadPriority.Normal" />
+    ///     — a collection export at above-normal priority would preempt the UI thread on every core it uses.
+    /// </summary>
     public RetroPcmProvider(IModulePlayerAgent agent, string filePath, int subsongIndex, int sampleRate = 44100,
-        int channelCount = 2, int stereoSeparation = 100)
+        int channelCount = 2, int stereoSeparation = 100,
+        ThreadPriority renderPriority = ThreadPriority.AboveNormal)
     {
         _agent = agent;
         _subsongIndex = subsongIndex;
+        _renderPriority = renderPriority;
         SampleRate = sampleRate;
         ChannelCount = channelCount;
 
@@ -428,7 +437,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         _renderThread = new Thread(RenderLoop)
         {
             IsBackground = true,
-            Priority = ThreadPriority.AboveNormal,
+            Priority = _renderPriority,
             Name = "RetroAudioRender"
         };
         _renderThread.Start(epoch);

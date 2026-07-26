@@ -13,6 +13,7 @@ using Aurena.Themes;
 using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.Editors;
+using Aurena.Workflow;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -132,6 +133,9 @@ public class App : Application
         });
 
         collection.AddAurenaData();
+        // The workflow engine, wired but inert: no plugin registers a node yet, so its queue stays empty and
+        // its migration just creates empty tables. Dark-build contract (docs/workflow-engine-plan.md §14).
+        collection.AddWorkflowEngine();
         collection.AddServices(configuration);
         collection.AddAudioEngine();
         collection.AddUiServices();

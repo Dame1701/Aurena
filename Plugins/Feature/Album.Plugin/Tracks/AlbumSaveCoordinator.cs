@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Albums;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
@@ -27,29 +26,27 @@ internal sealed record AlbumSaveRequest(
     string CollectionName,
     string CollectionArtist,
     uint ParsedYear,
-    bool HasFolderMove,
-    int FileCount,
     Models.Album? Album,
     Models.AlbumSidecar? ProposedAlbumSidecar,
     Models.AlbumSidecar? OriginalAlbumSidecar);
 
-// The save's outcome. NewDirectoryPath/NewTrackPaths report what a folder move changed so the caller can
-// apply it to the in-memory model — the coordinator deliberately does not mutate the passed-in album.
+// The save's outcome. A folder move is no longer part of the save — it is a separate relocation workflow the
+// caller enqueues (§12.2) — so this only reports the written album sidecar and any concurrency conflict.
 internal sealed record AlbumSaveResult(
     Models.AlbumSidecar? WrittenAlbumSidecar,
-    bool Conflict = false,
-    string? NewDirectoryPath = null,
-    IReadOnlyDictionary<TrackId, string>? NewTrackPaths = null);
+    bool Conflict = false);
 
 internal interface IAlbumSaveCoordinator
 {
     Task<AlbumSaveResult> ExecuteAsync(ISaveAlbumProgressReporter reporter, AlbumSaveRequest request);
 }
 
+// The metadata half of a save: write each track's sidecar + the album sidecar, then commit the album/track
+// details in one version-gated transaction. Location-independent, so it commits immediately (§9.1); moving the
+// on-disk folder to match a rename is a separate recoverable workflow the caller enqueues afterwards (§12.2).
 internal sealed class AlbumSaveCoordinator(
     IMediaPoolService mediaPoolService,
     ISidecarService sidecarService,
-    IAlbumFolderSyncService folderSyncService,
     ITrackIdentificationService trackIdentificationService,
     ISearchService searchService) : IAlbumSaveCoordinator
 {
@@ -64,10 +61,9 @@ internal sealed class AlbumSaveCoordinator(
 
         reporter.BeginStage(SaveAlbumStage.WritingMetadata);
 
-        var lookup = poolLookup;
         await Task.WhenAll(writtenSnapshots.Select(s =>
         {
-            var absPath = FileUtilities.ToAbsolutePath(lookup[s.MediaPoolId], s.FilePath);
+            var absPath = FileUtilities.ToAbsolutePath(poolLookup[s.MediaPoolId], s.FilePath);
             var toWrite = new Models.TrackSidecar
             {
                 MbRecordingId = s.Sidecar!.MbRecordingId,
@@ -107,52 +103,12 @@ internal sealed class AlbumSaveCoordinator(
 
         reporter.CompleteStage(SaveAlbumStage.WritingMetadata);
 
-        AlbumFolderSyncResult? syncResult = null;
-        IReadOnlyDictionary<TrackId, string>? newRelativePaths = null;
-        string? newDirectoryPath = null;
-
-        if (request.HasFolderMove)
-        {
-            reporter.BeginStage(SaveAlbumStage.MovingFiles);
-
-            var moveProgress = new Progress<(int Current, string FileName)>(p =>
-                reporter.ReportMoveProgress(p.Current, request.FileCount, p.FileName));
-
-            syncResult = await folderSyncService.SyncFolderAsync(
-                request.Album!, request.CollectionArtist, request.CollectionName, moveProgress, CancellationToken.None);
-
-            if (syncResult.Error is not null)
-            {
-                reporter.FailStage(SaveAlbumStage.MovingFiles, syncResult.Error);
-                return new AlbumSaveResult(writtenAlbumSidecar);
-            }
-
-            if (syncResult.Moved && syncResult.NewDirectory is not null)
-            {
-                newRelativePaths = syncResult.NewRelativePaths;
-                newDirectoryPath = newRelativePaths is { Count: > 0 }
-                    ? Path.GetDirectoryName(newRelativePaths.Values.First())
-                    : null;
-
-                poolLookup = (await mediaPoolService.GetAllAsync())
-                    .ToDictionary(p => p.Id, p => p.RootPath);
-            }
-
-            reporter.CompleteStage(SaveAlbumStage.MovingFiles);
-        }
-
         reporter.BeginStage(SaveAlbumStage.UpdatingDatabase);
 
         if (request.Album is { } albumDb)
         {
             var allPaths = writtenSnapshots
-                .Select(s =>
-                {
-                    var root = poolLookup[s.MediaPoolId];
-                    return newRelativePaths is not null && newRelativePaths.TryGetValue(s.Id, out var rel)
-                        ? FileUtilities.ToAbsolutePath(root, rel)
-                        : FileUtilities.ToAbsolutePath(root, s.FilePath);
-                })
+                .Select(s => FileUtilities.ToAbsolutePath(poolLookup[s.MediaPoolId], s.FilePath))
                 .ToList();
 
             var trackUpdates = snapshots.Select(s => new TrackDetailUpdate(
@@ -160,13 +116,13 @@ internal sealed class AlbumSaveCoordinator(
                     s.Sidecar?.MbRecordingId))
                 .ToList();
 
-            // Album fields, every track's details and any moved paths commit as one transaction, gated by
-            // the version the editor loaded (albumDb is the edit-session album). A conflict — another writer
-            // changed the row since the user opened it — rolls the whole edit back rather than leaving the
-            // album renamed but its tracks half-updated, and we skip the dependent search writes below.
+            // Album fields and every track's details commit as one transaction, gated by the version the
+            // editor loaded. A conflict — another writer changed the row since the user opened it — rolls the
+            // whole edit back and skips the dependent search writes. No path/directory change is written here:
+            // relocation is the caller's separate workflow.
             var outcome = await trackIdentificationService.SaveAlbumEditAsync(
                 albumDb.Id, request.CollectionName, request.CollectionArtist, request.ParsedYear, allPaths,
-                trackUpdates, newRelativePaths, albumDb.Version, newDirectoryPath);
+                trackUpdates, expectedVersion: albumDb.Version);
 
             if (outcome == AlbumUpdateOutcome.Conflict)
             {
@@ -174,9 +130,9 @@ internal sealed class AlbumSaveCoordinator(
                 return new AlbumSaveResult(writtenAlbumSidecar, true);
             }
 
-            // The Lucene index is otherwise only written during a scan/rip, so an edited title would
-            // stay searchable under its old (scan-time) name. Re-index with the just-saved values
-            // (keyed on AlbumId/TrackId, so this is an in-place replace) to keep search in sync.
+            // The Lucene index is otherwise only written during a scan/rip, so an edited title would stay
+            // searchable under its old name. Re-index with the just-saved values (keyed on AlbumId/TrackId,
+            // an in-place replace) to keep search in sync.
             var indexAlbum = Models.AlbumSnapshot.From(new Models.Album(albumDb.Id, request.CollectionName)
             {
                 Artist = request.CollectionArtist
@@ -192,15 +148,6 @@ internal sealed class AlbumSaveCoordinator(
 
         reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
 
-        if (request.HasFolderMove && syncResult?.OldDirectory is not null
-                                  && firstPooled is not null && poolLookup.TryGetValue(firstPooled.MediaPoolId, out var poolRoot))
-        {
-            reporter.BeginStage(SaveAlbumStage.RemovingOldFolder);
-            await folderSyncService.QueueFolderDeletionAsync(syncResult.OldDirectory, poolRoot);
-            reporter.CompleteStage(SaveAlbumStage.RemovingOldFolder);
-        }
-
-        return new AlbumSaveResult(
-            writtenAlbumSidecar, NewDirectoryPath: newDirectoryPath, NewTrackPaths: newRelativePaths);
+        return new AlbumSaveResult(writtenAlbumSidecar);
     }
 }

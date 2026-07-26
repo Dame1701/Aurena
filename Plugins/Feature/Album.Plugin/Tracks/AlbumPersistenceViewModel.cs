@@ -31,7 +31,7 @@ internal sealed class AlbumPersistenceViewModel : ViewModelBase
         ITrackIdentificationService trackIdentificationService,
         EditorStateLoader stateLoader,
         Func<IAlbumEditorHost, TrackEditSession, AlbumSaveConflictGate, AlbumSaveWorkflow> saveWorkflowFactory,
-        Func<IAlbumEditorHost, TrackEditSession, AlbumSaveConflictGate, WriteTagsWorkflow> writeTagsWorkflowFactory,
+        Func<IAlbumEditorHost, AlbumSaveConflictGate, WriteTagsWorkflow> writeTagsWorkflowFactory,
         Func<IAlbumEditorHost, TrackEditSession, SyncFilenamesWorkflow> syncFilenamesWorkflowFactory)
     {
         _host = host;
@@ -40,7 +40,7 @@ internal sealed class AlbumPersistenceViewModel : ViewModelBase
 
         Conflict = new AlbumSaveConflictGate(trackIdentificationService);
         _saveWorkflow = saveWorkflowFactory(host, editSession, Conflict);
-        _writeTagsWorkflow = writeTagsWorkflowFactory(host, editSession, Conflict);
+        _writeTagsWorkflow = writeTagsWorkflowFactory(host, Conflict);
         _syncFilenamesWorkflow = syncFilenamesWorkflowFactory(host, editSession);
 
         // CanSave already folds in the session lock (held while a scan runs), so a header edit that marks

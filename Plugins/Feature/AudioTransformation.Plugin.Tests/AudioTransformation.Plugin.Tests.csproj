@@ -6,6 +6,9 @@
         <!-- AudioTransformation.Plugin excludes its host-provided runtime assets (Avalonia etc.); force
              the test to copy the full resolved closure so the plugin assembly can load standalone. -->
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+        <!-- Points the test host at GStreamer's native libdir on macOS (see the .runsettings header).
+             Honoured automatically by `dotnet test` and Rider, with no settings flag needed. -->
+        <RunSettingsFilePath>$(MSBuildProjectDirectory)/AudioTransformation.Plugin.Tests.runsettings</RunSettingsFilePath>
     </PropertyGroup>
 
     <ItemGroup>
@@ -22,6 +25,11 @@
             <PrivateAssets>all</PrivateAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"/>
+        <!-- The plugin marks its GStreamer binding ExcludeAssets="runtime;native" because the host supplies it.
+             There is no host here, so the tests that drive the real encoder pipeline must carry it themselves. -->
+        <PackageReference Include="gstreamer-sharp-netcore" Condition="'$(UseBundledWindowsGStreamer)' != 'true'"/>
+        <PackageReference Include="GstSharpBundle" Condition="'$(UseBundledWindowsGStreamer)' == 'true'"/>
+        <PackageReference Include="TagLibSharp"/>
     </ItemGroup>
 
     <ItemGroup>

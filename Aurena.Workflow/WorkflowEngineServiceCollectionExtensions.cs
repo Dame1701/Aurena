@@ -1,0 +1,58 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.Infrastructure.Data;
+using Aurena.Workflow.Abstractions;
+using Aurena.Workflow.Execution;
+using Aurena.Workflow.Persistence;
+using Aurena.Workflow.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Aurena.Workflow;
+
+/// <summary>
+///     Registers the workflow engine: persistence, the scheduler/executor/recovery runtime, the node registry,
+///     and the hosted service that boots it. Until the host calls this the engine does not exist at runtime —
+///     the dark-build contract (§14). Node factories are contributed separately by each plugin via
+///     <see cref="IWorkflowNodeRegistry" />.
+/// </summary>
+public static class WorkflowEngineServiceCollectionExtensions
+{
+    public static IServiceCollection AddWorkflowEngine(this IServiceCollection services)
+    {
+        // Persistence.
+        services
+            .AddDbContext<WorkflowEngineContext>()
+            .AddUnitOfWork<WorkflowEngineContext>()
+            .AddDatabaseMigrator<WorkflowEngineContext>();
+
+        // Tuning + status sink. The bus-backed reporter publishes WorkflowStatusChangedEvent for the
+        // Workflows tab (§12.5); the host always has the bus registered.
+        services.TryAddSingleton(new WorkflowEngineOptions());
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IWorkflowStatusReporter, BusWorkflowStatusReporter>();
+
+        // Runtime.
+        services.TryAddSingleton<WorkflowNodeRegistry>();
+        services.TryAddSingleton<IWorkflowNodeRegistry>(sp => sp.GetRequiredService<WorkflowNodeRegistry>());
+        services.TryAddSingleton<WorkflowExecutor>();
+        services.TryAddSingleton<WorkflowScheduler>();
+        services.TryAddSingleton<WorkflowRecoveryService>();
+        services.TryAddSingleton<IWorkflowEngine, WorkflowSubmissionService>();
+
+        // The engine's own generic file-copy node (domain nodes are contributed by plugins).
+        services.AddSingleton<IWorkflowNodeRegistration, FileCopyNodeRegistration>();
+
+        // Also domain-agnostic: "are these paths still there" names no plugin type.
+        services.AddSingleton<IWorkflowNodeRegistration, VerifySourcesNodeRegistration>();
+
+        // The degenerate descriptor — the payload carries the mappings. Domain descriptors come from plugins.
+        services.AddSingleton<IFileCollectionDescriptorProvider, ExplicitFileMappingDescriptorProvider>();
+
+        services.AddHostedService<WorkflowEngineHostedService>();
+
+        return services;
+    }
+}

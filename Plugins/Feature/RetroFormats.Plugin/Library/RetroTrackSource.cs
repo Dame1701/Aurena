@@ -42,9 +42,12 @@ internal sealed class RetroTrackSource : ITrackSource
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == id);
 
-        if (track?.MediaPoolId is { } poolId && !Path.IsPathRooted(track.FilePath))
+        if (track is not null)
         {
-            track.FilePath = _mediaPoolService.Resolve(poolId, track.FilePath);
+            // The canonical resolver now that RetroTrack is an IFileTrack: it maps the pool itself, and
+            // ToAbsolutePath leaves an already-rooted path alone, so the hand-rolled pool lookup and
+            // is-it-relative check this replaced are both redundant.
+            track.FilePath = _mediaPoolService.ResolvePath(track);
         }
 
         return track;

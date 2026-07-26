@@ -195,6 +195,8 @@
                 Opacity="{CompiledBinding TracksOpacity}"
                 SelectedIndex="{CompiledBinding SelectedItemIndex,
                                                 Mode=TwoWay}"
+                SelectedItems="{CompiledBinding SelectedItems}"
+                SelectionMode="Multiple"
                 behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
                 behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedTrackIndex}"
                 x:Name="TrackListBox">

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
 using System.Reactive.Disposables;
 using AudioTransformation.Plugin.Data.Models;
 using Aurena.Core;
@@ -9,8 +10,9 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
-using Aurena.UI;
+using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
+using AudioTransformation.Plugin.Encoding;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
@@ -18,8 +20,10 @@ namespace AudioTransformation.Plugin.CdRipper;
 internal class RipperPluginViewModelDesign : RipperPluginViewModel
 {
     public RipperPluginViewModelDesign()
-        : base(new NullDiscService(), new NullEncodingProfileService(), new NullMediaPoolService(),
-            new NullMessageBus(), new CdRipperSettings(), [], Dispatcher.UIThread)
+        : base(new NullDiscService(), new NullCdRipSubmissionService(), new NullWorkflowEngine(),
+            new NullEncodingProfileService(),
+            new NullMediaPoolService(),
+            new NullMessageBus(), new CdRipperSettings(), Dispatcher.UIThread)
     {
         DiscTitle = "Nevermind";
         DiscArtist = "Nirvana";
@@ -53,33 +57,17 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
 
     // ── Stub services ────────────────────────────────────────────────────────
 
-    private sealed class NullDiscService : IDiscService
-    {
-        public Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default)
-            => Task.FromResult<Disc?>(null);
-
-        public Task RipTrackAsync(DiscTrack track, string device, string outputPath,
-            EncodingProfileItem encodingProfile, IProgress<double> progress,
-            CancellationToken cancellationToken = default)
-            => Task.CompletedTask;
-
-        public Task PlayTrackAsync(DiscTrack track, string device, CancellationToken cancellationToken = default)
-            => Task.CompletedTask;
-
-        public Task StopPlaybackAsync()
-            => Task.CompletedTask;
-
-        public Task EjectAsync(string device)
-            => Task.CompletedTask;
-
-        public Task<IReadOnlyList<CdDriveInfo>> GetAvailableDrivesAsync()
-            => Task.FromResult<IReadOnlyList<CdDriveInfo>>([]);
-    }
+    // Disc stub: the production NullDiscService (used on platforms without disc support) is exactly this
+    // "no drives, no disc" behaviour, so the designer shares it rather than keeping a second copy.
 
     private sealed class NullEncodingProfileService : IEncodingProfileService
     {
         public Task<List<EncodingProfileItem>> GetAllAsync()
             => Task.FromResult(new List<EncodingProfileItem>());
+
+        // Design-time only, and GetAllAsync offers no profiles, so nothing can reach this with a real one.
+        public string FileExtensionFor(EncodingProfileItem profile)
+            => throw new NotSupportedException();
 
         public Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data)
             => throw new NotSupportedException();
@@ -136,5 +124,37 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
         public void PublishSync<T>(T domainEvent) where T : class
         {
         }
+    }
+
+    // Design-time stub: the previewer never submits a rip.
+    private sealed class NullCdRipSubmissionService : ICdRipSubmissionService
+    {
+        public Task<WorkflowId> SubmitRipAsync(
+            Disc disc, IReadOnlyList<DiscTrack> tracks, MediaPool pool, EncodingProfileItem profile,
+            string fileExtension, string device) => Task.FromResult(WorkflowId.Generate());
+    }
+
+    // Design-time stub: the previewer never runs a workflow, so nothing here has anything to act on.
+    private sealed class NullWorkflowEngine : IWorkflowEngine
+    {
+        public Task<WorkflowId> SubmitAsync(
+            WorkflowDefinition definition, CancellationToken cancellationToken = default)
+            => Task.FromResult(WorkflowId.Generate());
+
+        public Task CancelAsync(WorkflowId workflowId, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task<bool> RetryAsync(WorkflowId workflowId, CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
+
+        public Task<bool> DeleteAsync(WorkflowId workflowId, CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
+
+        public Task<ImmutableArray<FinishedWorkflow>> GetFinishedAsync(
+            int limit, CancellationToken cancellationToken = default)
+            => Task.FromResult(ImmutableArray<FinishedWorkflow>.Empty);
+
+        public Task<int> TrimFinishedAsync(int keep, CancellationToken cancellationToken = default)
+            => Task.FromResult(0);
     }
 }

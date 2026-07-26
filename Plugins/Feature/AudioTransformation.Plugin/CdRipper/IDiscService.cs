@@ -12,12 +12,15 @@ internal interface IDiscService
     /// <summary>Read the CD TOC, optionally enrich with MusicBrainz metadata.</summary>
     Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default);
 
-    /// <summary>Rip a single track to <paramref name="outputPath" /> using the given encoding profile.</summary>
-    Task RipTrackAsync(
+    /// <summary>
+    ///     Rip a single track to a WAV at <paramref name="outputWavPath" /> — the raw read, no encoding. The
+    ///     workflow <c>cd-rip</c> node calls this to produce the temp WAVs that the shared <c>encode</c> node
+    ///     then transcodes to the user's profile.
+    /// </summary>
+    Task RipTrackToWavAsync(
         DiscTrack track,
         string device,
-        string outputPath,
-        EncodingProfileItem encodingProfile,
+        string outputWavPath,
         IProgress<double> progress,
         CancellationToken cancellationToken = default);
 

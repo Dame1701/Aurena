@@ -17,6 +17,7 @@ internal static class TypedIdPrefixes
     public const string MediaPool = "mp-";
     public const string RetroCollection = "rc-";
     public const string Source = "src-";
+    public const string Workflow = "wf-";
 }
 
 [PrefixedGuidId(TypedIdPrefixes.MediaLibrary)]
@@ -77,5 +78,15 @@ public readonly partial struct RetroCollectionId
 [PrefixedGuidId(TypedIdPrefixes.Source)]
 [ExcludeFromCodeCoverage]
 public readonly partial struct SourceId
+{
+}
+
+// One workflow-engine job (a persisted, ordered run of nodes). Generated per submitted workflow, like the
+// entity ids above. Lives in Core rather than Aurena.Workflow.Abstractions because the Core status
+// integration events carry it too; putting it in the abstractions would force Core → Abstractions and,
+// with Abstractions → Core (this attribute), a cycle. See docs/workflow-engine-plan.md §6.
+[PrefixedGuidId(TypedIdPrefixes.Workflow)]
+[ExcludeFromCodeCoverage]
+public readonly partial struct WorkflowId
 {
 }

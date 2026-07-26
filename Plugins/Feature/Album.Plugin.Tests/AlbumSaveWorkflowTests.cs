@@ -6,23 +6,24 @@ using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.Workflow.Abstractions;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
 namespace Album.Plugin.Tests;
 
-// AlbumSaveWorkflow is the editor's save, lifted out of the view model. These pin the orchestration the
-// view model used to own and that nothing else covered: the pre-save gates (incl. the folder-missing
-// warning), the move decision, applying the coordinator's reported paths to the in-memory model, the
-// AlbumUpdatedEvent, and the Aborted/Saved/Conflict outcome. The save mechanics themselves (sidecars,
-// folder move, DB, deletion) are covered by AlbumSaveCoordinatorTests.
+// AlbumSaveWorkflow is the editor's save, lifted out of the view model. These pin the orchestration the view
+// model used to own: the pre-save gates (incl. the folder-missing warning), the metadata commit through the
+// coordinator, the AlbumUpdatedEvent, the Aborted/Saved/Conflict outcome, and — on a rename — enqueuing the
+// relocation workflow (§12.2) rather than moving files inline.
 public sealed class AlbumSaveWorkflowTests : IDisposable
 {
     private readonly IAudioPlayService _audio = Substitute.For<IAudioPlayService>();
     private readonly IMemoryMessageBus _bus = Substitute.For<IMemoryMessageBus>();
     private readonly IAlbumSaveCoordinator _coordinator = Substitute.For<IAlbumSaveCoordinator>();
     private readonly IEditorDialogs _dialogs = EditorWorkflowTestDoubles.Dialogs();
+    private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
     private readonly IAlbumEditorHost _host = EditorWorkflowTestDoubles.Host();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _pool = new()
@@ -41,6 +42,10 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
         // No written sidecar comes back by default → a plain successful save.
         _coordinator.ExecuteAsync(Arg.Any<ISaveAlbumProgressReporter>(), Arg.Any<AlbumSaveRequest>())
             .Returns(new AlbumSaveResult(null));
+        _mediaPool.GetById(_pool.Id).Returns(_pool);
+        // Relocation submission maps the computed absolute target back to a pool-relative path; a pass-through
+        // is enough for these tests (they assert that a workflow is submitted, not its exact strings).
+        _mediaPool.ToRelative(_pool.Id, Arg.Any<string>()).Returns(ci => ci.ArgAt<string>(1));
     }
 
     public void Dispose()
@@ -51,17 +56,17 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
         }
     }
 
-    private AlbumSaveWorkflow CreateWorkflow()
+    private AlbumSaveWorkflow CreateWorkflow(AlbumSaveConflictGate? gate = null)
     {
         var stateLoader = new EditorStateLoader(
             _mediaPool, Substitute.For<ISidecarService>(), Substitute.For<ITrackFingerprintCoordinator>());
-        var conflict = new AlbumSaveConflictGate(_trackId);
-        return new AlbumSaveWorkflow(_host, _session, conflict, _dialogs, stateLoader, _coordinator, _audio, _bus);
+        return new AlbumSaveWorkflow(
+            _host, _session, gate ?? new AlbumSaveConflictGate(_trackId), _dialogs, stateLoader,
+            _coordinator, _audio, _mediaPool, _engine, _bus);
     }
 
     // Sets up an open album with one track, an active session whose originals match the album. The album
-    // carries a version and the DB reports the same one, so the concurrency gate finds no conflict and
-    // passes without a dialog.
+    // carries a version and the DB reports the same one, so the concurrency gate finds no conflict.
     private AlbumEntity OpenAlbum(string artist = "Artist", string directoryPath = "Artist/Album")
     {
         var album = new AlbumEntity("Album", artist, 2000)
@@ -72,8 +77,6 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
             Version = Guid.NewGuid()
         };
         _trackId.GetAlbumVersionAsync(album.Id).Returns(album.Version);
-        // The album's track entities and the host's track view models wrap the same instances, as they do
-        // in the running editor — so a moved-path update on album.Tracks is seen through the host.
         var track = new TrackEntity($"{directoryPath}/01.flac")
         {
             Name = "One",
@@ -118,20 +121,17 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
     }
 
     [Fact]
-    public async Task Execute_NoHeaderChange_SavesWithoutFolderMove()
+    public async Task Execute_NoHeaderChange_SavesWithoutRelocating()
     {
-        // Arrange — a save with no name/artist change must not request a folder move.
+        // Arrange — a save with no name/artist change must not enqueue a relocation.
         OpenAlbum();
-        AlbumSaveRequest? captured = null;
-        _coordinator.ExecuteAsync(Arg.Any<ISaveAlbumProgressReporter>(), Arg.Do<AlbumSaveRequest>(r => captured = r))
-            .Returns(new AlbumSaveResult(null));
 
         // Act
         var outcome = await CreateWorkflow().ExecuteAsync();
 
         // Assert
         Assert.Equal(AlbumSaveOutcome.Saved, outcome);
-        Assert.False(captured!.HasFolderMove);
+        await _engine.DidNotReceive().SubmitAsync(Arg.Any<WorkflowDefinition>(), Arg.Any<CancellationToken>());
         _bus.Received().Publish(Arg.Any<AlbumUpdatedEvent>());
     }
 
@@ -142,8 +142,6 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
         OpenAlbum();
         _session.EditCollectionArtist = "New Artist";
         _mediaPool.Resolve(_pool.Id, "Artist/Album").Returns(string.Empty); // unresolvable → folder missing
-        // Decline the "folder not found" warning specifically (matched by its title + button); the
-        // factory default accepts any other prompt.
         _dialogs.ConfirmAsync("Album Folder Not Found", Arg.Any<string>(), "Update Anyway").Returns(false);
 
         // Act
@@ -156,71 +154,57 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
     }
 
     [Fact]
-    public async Task Execute_ArtistRenamed_FolderMissing_UserAccepts_SavesMetadataOnly()
+    public async Task Execute_ArtistRenamed_FolderMissing_UserAccepts_SavesMetadataOnly_NoRelocation()
     {
         // Arrange — same, but the user accepts: the save proceeds with no folder move.
         OpenAlbum();
         _session.EditCollectionArtist = "New Artist";
         _mediaPool.Resolve(_pool.Id, "Artist/Album").Returns(string.Empty);
-        AlbumSaveRequest? captured = null;
-        _coordinator.ExecuteAsync(Arg.Any<ISaveAlbumProgressReporter>(), Arg.Do<AlbumSaveRequest>(r => captured = r))
-            .Returns(new AlbumSaveResult(null));
 
         // Act
         var outcome = await CreateWorkflow().ExecuteAsync();
 
-        // Assert
+        // Assert — metadata saved, but there is no folder to move, so nothing is enqueued.
         Assert.Equal(AlbumSaveOutcome.Saved, outcome);
-        Assert.False(captured!.HasFolderMove);
+        await _engine.DidNotReceive().SubmitAsync(Arg.Any<WorkflowDefinition>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Execute_ArtistRenamed_FolderPresent_RequestsMove_AndAppliesReportedPaths()
+    public async Task Execute_ArtistRenamed_FolderPresent_EnqueuesExclusiveRelocation()
     {
-        // Arrange — artist renamed and the folder exists with files, so a move is requested. The
-        // coordinator reports the new paths, which the workflow must write back to the in-memory model.
-        var album = OpenAlbum();
+        // Arrange — artist renamed and the folder exists with files, so a relocation is enqueued.
+        OpenAlbum();
         _session.EditCollectionArtist = "New Artist";
         var dir = SeedTempDirWithFile();
         _mediaPool.Resolve(_pool.Id, "Artist/Album").Returns(dir);
-        var track = _host.Tracks[0].Track;
-        var moved = new Dictionary<TrackId, string>
-        {
-            [track.Id] = "New Artist/Album/01.flac"
-        };
-
-        AlbumSaveRequest? captured = null;
-        _coordinator.ExecuteAsync(Arg.Any<ISaveAlbumProgressReporter>(), Arg.Do<AlbumSaveRequest>(r => captured = r))
-            .Returns(new AlbumSaveResult(null, NewDirectoryPath: "New Artist/Album", NewTrackPaths: moved));
 
         // Act
         var outcome = await CreateWorkflow().ExecuteAsync();
 
-        // Assert
+        // Assert — the save committed, and a single exclusive "Relocate" workflow for the album was submitted.
         Assert.Equal(AlbumSaveOutcome.Saved, outcome);
-        Assert.True(captured!.HasFolderMove);
-        Assert.Equal("New Artist/Album/01.flac", track.FilePath); // moved path applied to the model
-        Assert.Equal("New Artist/Album", album.DirectoryPath);
+        await _engine.Received(1).SubmitAsync(
+            Arg.Is<WorkflowDefinition>(d => d.ExclusiveKey != null && d.Kind.StartsWith("Relocate")),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Execute_CoordinatorReportsConflict_ReturnsConflict_AndRaisesNotice()
+    public async Task Execute_CoordinatorReportsConflict_ReturnsConflict_RaisesNotice_AndDoesNotRelocate()
     {
-        // Arrange — the coordinator rejects the write (another writer won the race).
+        // Arrange — the coordinator rejects the write (another writer won the race), even on a rename.
         OpenAlbum();
+        _session.EditCollectionArtist = "New Artist";
+        _mediaPool.Resolve(_pool.Id, "Artist/Album").Returns(SeedTempDirWithFile());
         var conflict = new AlbumSaveConflictGate(_trackId);
-        var stateLoader = new EditorStateLoader(
-            _mediaPool, Substitute.For<ISidecarService>(), Substitute.For<ITrackFingerprintCoordinator>());
         _coordinator.ExecuteAsync(Arg.Any<ISaveAlbumProgressReporter>(), Arg.Any<AlbumSaveRequest>())
             .Returns(new AlbumSaveResult(null, true));
-        var workflow = new AlbumSaveWorkflow(
-            _host, _session, conflict, _dialogs, stateLoader, _coordinator, _audio, _bus);
 
         // Act
-        var outcome = await workflow.ExecuteAsync();
+        var outcome = await CreateWorkflow(conflict).ExecuteAsync();
 
-        // Assert — the conflict is surfaced as a dismissable notice for the view.
+        // Assert — the conflict is surfaced, and nothing left saved means no relocation.
         Assert.Equal(AlbumSaveOutcome.Conflict, outcome);
         Assert.NotNull(conflict.Notice);
+        await _engine.DidNotReceive().SubmitAsync(Arg.Any<WorkflowDefinition>(), Arg.Any<CancellationToken>());
     }
 }

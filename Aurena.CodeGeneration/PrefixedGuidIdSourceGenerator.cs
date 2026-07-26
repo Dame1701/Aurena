@@ -20,6 +20,7 @@ public class PrefixedGuidIdSourceGenerator : IIncrementalGenerator
 
         namespace %NAMESPACE%
         {
+            [JsonConverter(typeof(%NAME%.JsonConverter))]
             partial struct %NAME% : IEquatable<%NAME%>, IFormattable
             {
                 public static readonly %NAME% Empty = new(Guid.Empty);
@@ -89,7 +90,7 @@ public class PrefixedGuidIdSourceGenerator : IIncrementalGenerator
                     return true;
                 }
 
-                private class JsonConverter : JsonConverter<%NAME%>
+                internal sealed class JsonConverter : JsonConverter<%NAME%>
                 {
                     public override %NAME% Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
                     {

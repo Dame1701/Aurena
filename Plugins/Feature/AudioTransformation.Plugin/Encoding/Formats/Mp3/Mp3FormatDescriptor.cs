@@ -10,6 +10,10 @@ namespace AudioTransformation.Plugin.Encoding.Formats.Mp3;
 
 internal class Mp3FormatDescriptor : IEncodingFormatDescriptor
 {
+    // GstLameMP3EncTarget, as lamemp3enc names it: what the encoder optimises for.
+    private const int TargetQuality = 0;
+    private const int TargetBitrate = 1;
+
     public EncodingFormat Format => EncodingFormat.Mp3;
     public string DisplayName => "MP3";
     public string FileExtension => "mp3";
@@ -28,8 +32,6 @@ internal class Mp3FormatDescriptor : IEncodingFormatDescriptor
         m.CbrBitrate = settings.CbrBitrate;
         m.VbrQuality = settings.VbrQuality;
         m.AbrMeanBitrate = settings.AbrMeanBitrate;
-        m.VbrMinBitrate = settings.VbrMinBitrate;
-        m.VbrMaxBitrate = settings.VbrMaxBitrate;
         m.EngineQuality = settings.EngineQuality;
         m.Mono = settings.Mono;
     }
@@ -43,8 +45,6 @@ internal class Mp3FormatDescriptor : IEncodingFormatDescriptor
             CbrBitrate = m.CbrBitrate,
             VbrQuality = m.VbrQuality,
             AbrMeanBitrate = m.AbrMeanBitrate,
-            VbrMinBitrate = m.VbrMinBitrate,
-            VbrMaxBitrate = m.VbrMaxBitrate,
             EngineQuality = m.EngineQuality,
             Mono = m.Mono
         }, EncodingJsonContext.Default.Mp3ProfileSettings);
@@ -62,40 +62,30 @@ internal class Mp3FormatDescriptor : IEncodingFormatDescriptor
                           "GStreamer element 'lamemp3enc' not found. " +
                           "Install gstreamer1.0-plugins-ugly.");
 
-        // lamemp3enc vbr enum: 0=off (CBR), 3=abr, 4=vbr-new
+        // lamemp3enc chooses what to optimise for with target (0=quality, 1=bitrate) and then reads either
+        // "quality" or "bitrate"/"cbr". The "vbr" and "vbr-*-bitrate" properties this used to set belong to
+        // the long-deprecated "lame" element, so every mode threw PropertyNotFoundException before encoding
+        // a single sample. lamemp3enc offers no min/max clamp at all, which is why neither is carried here.
         switch (settings.Mode)
         {
             case Mp3Mode.CBR:
-                encoder["vbr"] = 0;
+                encoder["target"] = TargetBitrate;
                 encoder["bitrate"] = settings.CbrBitrate;
+                encoder["cbr"] = true;
                 break;
             case Mp3Mode.VBR:
-                encoder["vbr"] = 4;
-                encoder["vbr-quality"] = settings.VbrQuality;
-                if (settings.VbrMinBitrate > 0)
-                {
-                    encoder["vbr-min-bitrate"] = settings.VbrMinBitrate;
-                }
+                encoder["target"] = TargetQuality;
 
-                if (settings.VbrMaxBitrate > 0)
-                {
-                    encoder["vbr-max-bitrate"] = settings.VbrMaxBitrate;
-                }
-
+                // "quality" is a float 0-9.999 where 0 is best, the same direction and range as the
+                // setting's 0-9, so the level carries across unchanged.
+                encoder["quality"] = (float)settings.VbrQuality;
                 break;
             case Mp3Mode.ABR:
-                encoder["vbr"] = 3;
-                encoder["vbr-mean-bitrate"] = settings.AbrMeanBitrate;
-                if (settings.VbrMinBitrate > 0)
-                {
-                    encoder["vbr-min-bitrate"] = settings.VbrMinBitrate;
-                }
-
-                if (settings.VbrMaxBitrate > 0)
-                {
-                    encoder["vbr-max-bitrate"] = settings.VbrMaxBitrate;
-                }
-
+                // Average bitrate is the bitrate target without the constant-rate constraint: lame then
+                // varies each frame around the requested mean.
+                encoder["target"] = TargetBitrate;
+                encoder["bitrate"] = settings.AbrMeanBitrate;
+                encoder["cbr"] = false;
                 break;
         }
 

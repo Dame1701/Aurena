@@ -9,6 +9,24 @@ C#/.NET app: host + plugins sharing one DI container, EF Core per-plugin context
 - **Never widen visibility for tests.** `InternalsVisibleTo` already exposes internals to the test projects — test through the public surface, don't make a detail `public` to reach it.
 - Visibility matches real consumers: trim interface members nothing consumes polymorphically, and delete methods/returns/capabilities no caller uses (code nothing runs is where latent bugs hide).
 
+## Plugin & workflow boundaries
+
+- **A plugin's absence removes functionality, never correctness.** Features are contributed and *discovered*;
+  no contributor means the capability (and its menu entry) simply isn't there. Never hardcode one plugin's
+  feature into another's UI.
+- **A node's parameter type lives with its node.** It belongs in `Aurena.Workflow.Abstractions` **iff** the
+  node it configures lives in the engine (`file-copy`, `verify-sources`). A plugin's node keeps its parameters
+  `internal`. The engine is mechanism, not policy — nothing in `Aurena.Workflow*` may name a domain concept
+  (album, subsong, episode).
+- **A submitter never constructs another plugin's node parameters.** It asks for a contribution and receives a
+  built `WorkflowNodeDefinition`. Hoisting a parameter type "so the other plugin can build it" is the drift
+  that put albums inside the engine four times — it looks locally reasonable every time.
+- **Plugins never reference each other.** What two plugins share sinks below both, in shared vocabulary
+  (`TrackCollection`, `ITrack`, primitives) — never a plugin's domain type. Cross-plugin contribution
+  contracts live in `Aurena.Extensibility` (contracts only, no behaviour).
+
+> Full rationale, the leak inventory and the refactor sequencing: `docs/workflow-engine-plan.md` §6 and §17.
+
 ## Change hygiene
 
 - Prefer changes that make the codebase *smaller*; a change that only adds is suspect.

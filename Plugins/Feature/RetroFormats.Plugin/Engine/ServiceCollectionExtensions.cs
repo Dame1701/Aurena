@@ -14,5 +14,6 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<RetroMediaPlayerEngineContributor>();
         services.AddSingleton<IEngineContributor>(
             sp => sp.GetRequiredService<RetroMediaPlayerEngineContributor>());
+        services.AddSingleton<IRetroRenderer, NostalgicPlayerRetroRenderer>();
     }
 }

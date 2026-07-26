@@ -14,11 +14,6 @@ internal interface IEditorDialogs
 
     // Runs a save behind the staged save-progress dialog, handing the work a progress reporter.
     Task RunSaveAsync(bool includesFolderMove, Func<ISaveAlbumProgressReporter, Task> work);
-
-    // Runs a tag write behind the write-tags progress dialog, handing the work a progress sink and a
-    // cancellation token bound to the dialog's cancel button.
-    Task RunWriteTagsAsync(
-        int total, Func<IProgress<(int Current, string TrackName)>, CancellationToken, Task> work);
 }
 
 // Forwards each prompt to the corresponding static dialog window. The only place those statics are
@@ -30,8 +25,4 @@ internal sealed class EditorDialogs : IEditorDialogs
 
     public Task RunSaveAsync(bool includesFolderMove, Func<ISaveAlbumProgressReporter, Task> work)
         => SaveAlbumProgressDialog.ShowAsync(includesFolderMove, work);
-
-    public Task RunWriteTagsAsync(
-        int total, Func<IProgress<(int Current, string TrackName)>, CancellationToken, Task> work)
-        => WriteTagsProgressDialog.ShowAsync(total, work);
 }

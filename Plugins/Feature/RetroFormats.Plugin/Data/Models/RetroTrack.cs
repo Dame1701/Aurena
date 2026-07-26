@@ -8,7 +8,7 @@ using Aurena.Core.TypedIds;
 
 namespace RetroFormats.Plugin.Data.Models;
 
-internal sealed class RetroTrack : ITrack, IRatableTrack
+internal sealed class RetroTrack : ITrack, IRatableTrack, IFileTrack
 {
 
     // The canonical retro source id (stable constant Guid) — the single definition the source and any
@@ -27,6 +27,16 @@ internal sealed class RetroTrack : ITrack, IRatableTrack
 #pragma warning restore CS8618
 
     public MediaPoolId? MediaPoolId { get; set; }
+
+    // A scanned track's FilePath is relative to this pool's root (RetroScanService sets the pool on every
+    // track it creates), so the track has to advertise itself as pool-backed or IMediaPoolService.ResolvePath
+    // — which dispatches on IFileTrack — silently hands the relative path straight back. That is what made a
+    // retro path unresolvable everywhere except the one place that resolved it by hand.
+    //
+    // Explicit, and nullable-tolerant: the stored id stays optional for a track that lives outside any pool
+    // (an absolute path), and default is exactly what Resolve reads as "no such pool", so such a track comes
+    // back untouched rather than being combined with an unrelated root.
+    MediaPoolId IFileTrack.MediaPoolId => MediaPoolId ?? default;
     public RetroCollectionId? CollectionId { get; set; }
     public DateTime DateAdded { get; set; }
     public string? CustomName { get; set; }

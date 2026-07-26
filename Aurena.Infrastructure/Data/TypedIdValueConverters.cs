@@ -28,3 +28,5 @@ public class RetroCollectionIdValueConverter()
 
 // SourceId is a bare Guid (not a prefixed TypedId), stored as a Guid column like the ids above.
 public class SourceIdValueConverter() : ValueConverter<SourceId, Guid>(v => (Guid)v, v => (SourceId)v);
+
+public class WorkflowIdValueConverter() : ValueConverter<WorkflowId, Guid>(v => (Guid)v, v => (WorkflowId)v);

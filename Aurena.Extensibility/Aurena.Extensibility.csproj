@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- CHARTER
+         =======
+         Contracts by which one component contributes a capability to another's feature, without either
+         referencing the other. Implementers and consumers may be plugins, the host, the engine, or tests.
+         CONTRACTS ONLY — no implementations, no behaviour.
+
+         "May I put this here?" has a real filter: is it an extension point? A type that only one assembly
+         ever names does not belong here; nor does anything that does work.
+
+         Why its own assembly (docs/workflow-engine-plan.md §17.3):
+           - Not Aurena.Core: these contracts return WorkflowNodeDefinition, and Workflow.Abstractions
+             already references Core, so Core referencing them would cycle.
+           - Not Aurena.Workflow.Abstractions: putting a cross-plugin contract there is exactly the leak
+             this assembly closes — the engine is mechanism, not policy, and must name no domain concept.
+           - Not Aurena.Plugins.Abstractions: that one is deliberately dependency-free so a headless host
+             can load service-only plugins; adding Core + Workflow references would erode it on purpose. -->
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
+        <ProjectReference Include="..\Aurena.Workflow.Abstractions\Aurena.Workflow.Abstractions.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"
+                          UndefineProperties="PublishTrimmed;RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
+    </ItemGroup>
+
+</Project>

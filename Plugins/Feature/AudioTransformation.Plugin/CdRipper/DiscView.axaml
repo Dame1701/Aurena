@@ -11,6 +11,7 @@
     xmlns:local="using:AudioTransformation.Plugin.CdRipper"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:Aurena.Core.Models"
+    xmlns:encoding="using:AudioTransformation.Plugin.Encoding"
     xmlns:ui="using:Aurena.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -154,7 +155,7 @@
                                                    Mode=TwoWay}"
                     Width="160">
                     <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="ui:EncodingProfileItem">
+                        <DataTemplate x:DataType="encoding:EncodingProfileItem">
                             <TextBlock Text="{CompiledBinding Name}" />
                         </DataTemplate>
                     </ComboBox.ItemTemplate>

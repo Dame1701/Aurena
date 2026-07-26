@@ -13,6 +13,7 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
+using Aurena.UI;
 using Aurena.UI.TrackList;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,7 @@ namespace RetroFormats.Plugin.Library;
 internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 {
     private readonly RetroCollectionLoader _collectionLoader;
+    private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly ILogger<RetroTrackListViewModel> _logger;
     private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
@@ -41,11 +43,13 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         RetroCollectionLoader collectionLoader,
         IRatingService ratingService,
         IServiceScopeFactory serviceScopeFactory,
+        IEnumerable<ICollectionContextAction> collectionActions,
         ILogger<RetroTrackListViewModel> logger,
         IDispatcher dispatcher)
         : base(messageBus, audioPlayService, dispatcher)
     {
         _collectionLoader = collectionLoader;
+        _collectionActions = collectionActions.ToList();
         _ratingService = ratingService;
         _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
@@ -90,6 +94,18 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     } = string.Empty;
 
     public int TrackCount => Items.OfType<RetroTrackItemViewModel>().Count();
+
+    /// <summary>
+    ///     The open collection as a grid-style view-model, purely so the header's context-menu button has the
+    ///     same <c>ContextActions</c> the grid tile does — one contributed "Export…" entry, or none. Null until a
+    ///     collection is shown. Rebuilt on each open rather than tracked live: the menu shows no collection
+    ///     detail, and its action re-hydrates the collection fresh when run.
+    /// </summary>
+    public RetroCollectionViewModel? CurrentCollectionViewModel
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     public bool IsEditMode
     {
@@ -333,6 +349,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     private void PopulateFrom(RetroCollection? source)
     {
         _collection = source;
+        CurrentCollectionViewModel = source is null ? null : CollectionViewModelFor(source);
 
         _trackSubscriptions.Clear();
         Items.Clear();
@@ -437,6 +454,20 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
                 PlayingRow.RefreshGlow(Items, OpenCollectionId);
             }
         });
+    }
+
+    // Wraps the open collection in the same view-model the grid tile uses, so the header context menu is built
+    // from exactly the same contributed actions. The summary carries only what a tile shows; the menu's action
+    // re-hydrates the full collection through the loader when run.
+    private RetroCollectionViewModel CollectionViewModelFor(RetroCollection collection)
+    {
+        var summary = new RetroCollectionSummary(
+            collection.Id, collection.Name, collection.CustomName, collection.CustomArtist,
+            collection.CustomYear, collection.DirectoryPath, collection.MediaPoolId, collection.Tracks.Count);
+
+        // This is the track list's own header menu, so it acts on whatever rows are selected below it.
+        return new RetroCollectionViewModel(
+            summary, _collectionActions, _collectionLoader.LoadAsync, () => SelectedTrackIds);
     }
 
     private RetroTrackItemViewModel CreateTrackItemViewModel(RetroTrack track)

@@ -4,6 +4,9 @@
 
 using Aurena.Core.Remote;
 using Aurena.Hosts.Scan;
+using Aurena.Infrastructure.Services;
+using Aurena.Hosts.Workflows;
+using Aurena.Workflow.Abstractions;
 using Aurena.Skins;
 using Aurena.Themes;
 using Aurena.UI;
@@ -42,5 +45,18 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<MediaScanCoordinator>();
         services.AddSingleton<ScanHubViewModel>();
         services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<ScanHubViewModel>());
+
+        // The Workflows tab: another host-owned MediaPluginViewModel that observes the workflow engine's
+        // status stream and reads its finished history back from the engine (docs/workflow-engine-plan.md §12.5).
+        services.AddPluginSettings<WorkflowsSettings>(WorkflowsSettings.SectionName);
+        services.AddSettingsPersistence<WorkflowsSettingsChangedEvent>(
+            WorkflowsSettings.SectionName, (e, s) => s["MaxRecent"] = e.MaxRecent);
+        services.AddSingleton<WorkflowsHubViewModel>();
+        services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<WorkflowsHubViewModel>());
+        services.AddSingleton<WorkflowsSettingsViewModel>();
+        services.AddSingleton<ISettingsSection>(sp => sp.GetRequiredService<WorkflowsSettingsViewModel>());
+        // The demo node behind the tab's debug "enqueue a fake workflow" action, contributed to the engine's
+        // registry at boot like any real consumer would.
+        services.AddSingleton<IWorkflowNodeRegistration, DebugWorkflowNodeRegistration>();
     }
 }

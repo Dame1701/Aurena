@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <!-- The stable contract every workflow-participating plugin compiles against. It references ONLY
+         Aurena.Core (for the WorkflowId typed id and shared primitives) and never the engine
+         (Aurena.Workflow) — that is the non-negotiable in docs/workflow-engine-plan.md §6: plugins
+         depend on this tiny surface, not the churny scheduler/persistence internals. -->
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"
+                          UndefineProperties="PublishTrimmed;RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
+    </ItemGroup>
+
+</Project>

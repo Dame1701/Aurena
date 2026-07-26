@@ -1,0 +1,64 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Album.Plugin.Data.Repository;
+using Album.Plugin.MediaScan;
+using Album.Plugin.Metadata;
+using Aurena.Core;
+using Aurena.Workflow.Abstractions;
+using Microsoft.Extensions.Logging;
+using Models = Album.Plugin.Data.Models;
+
+namespace Album.Plugin.Tracks;
+
+/// <summary>
+///     Propagates an album's saved sidecar metadata into its audio-file tags, as a recoverable workflow node
+///     (docs/workflow-engine-plan.md §12.1). The album's metadata is already committed when this runs (the
+///     editor's Write Tags action is gated on no-pending-changes), so the node re-derives its file set and each
+///     file's sidecar from disk — never from the editor — which makes <c>Start</c> idempotent: a crash or retry
+///     simply re-stamps the tags, which is harmless. It wraps the existing per-file writer
+///     (<see cref="ISidecarTagWriter" />); the engine replaces only the old modal orchestration.
+/// </summary>
+internal sealed class WriteTagsNode(
+    IAlbumRepository albumRepository,
+    IMediaPoolService mediaPoolService,
+    ISidecarService sidecarService,
+    ISidecarTagWriter tagWriter,
+    ILogger<WriteTagsNode> logger) : WorkflowNode<WriteTagsNodeParameters>
+{
+    /// <summary>The registry key this node is resolved by; shared with its registration and the submitter.</summary>
+    public const string LogicalName = WriteTagsNodeParameters.NodeName;
+
+    public override async Task<WorkflowOutcome> StartAsync(
+        IWorkflowNodeContext context, CancellationToken cancellationToken)
+    {
+        var album = await albumRepository.GetAlbumByIdReadOnlyAsync(Parameters.AlbumId);
+        if (album is null)
+        {
+            // The album was deleted since the workflow was queued — nothing to propagate, and it will never
+            // reappear, so fault rather than retry forever.
+            logger.LogError("Write-tags workflow: album {AlbumId} not found; faulting", Parameters.AlbumId);
+            return WorkflowOutcome.Faulted;
+        }
+
+        var albumDir = mediaPoolService.Resolve(album.MediaPoolId, album.DirectoryPath);
+        var albumSidecar = await sidecarService.ReadAlbumAsync(albumDir);
+
+        // Tracks live directly in the album directory (as AlbumFolderSyncService / AlbumTagWriter both assume),
+        // so an absolute path is the album dir plus the track's file name; the sidecar is read back from disk.
+        var workItems = new List<(string AbsPath, string TrackName, Models.TrackSidecar? Sidecar)>(album.Tracks.Count);
+        foreach (var track in album.Tracks)
+        {
+            var absPath = Path.Combine(albumDir, Path.GetFileName(track.FilePath));
+            workItems.Add((absPath, track.Name, await sidecarService.ReadAsync(absPath)));
+        }
+
+        var total = workItems.Count;
+        var progress = new Progress<(int Current, string TrackName)>(p =>
+            context.ReportProgress(WorkflowNodeProgress.ForItems(p.Current, total, $"Writing tags — {p.TrackName}")));
+
+        await tagWriter.WriteTagsFromSidecarsAsync(workItems, albumSidecar, progress, cancellationToken);
+        return WorkflowOutcome.Succeeded;
+    }
+}

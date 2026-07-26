@@ -9,6 +9,9 @@
     <ItemGroup>
         <InternalsVisibleTo Include="RetroFormats.Plugin.Tests"/>
         <InternalsVisibleTo Include="Ay.Tests"/>
+        <!-- Lets NSubstitute proxy this assembly's internal interfaces (e.g. IRetroRenderer), as every other
+             plugin with substituted internals already does. -->
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -41,7 +44,11 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj" Private="false"/>
+        <!-- Cross-plugin contribution contracts (no behaviour): this plugin implements
+             ICollectionExportContributor so a retro collection can be exported without the exporter naming it. -->
+        <ProjectReference Include="..\..\..\Aurena.Extensibility\Aurena.Extensibility.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.Workflow.Abstractions\Aurena.Workflow.Abstractions.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj" Private="false"/>
     </ItemGroup>
 

@@ -22,7 +22,8 @@ namespace AudioTransformation.Plugin.CdRipper;
 /// <summary>
 ///     Linux implementation of <see cref="IDiscService" />.
 ///     TOC is read via ioctl (no external tools required).
-///     Ripping uses the GStreamer cdparanoiasrc → audioconvert → wavenc → filesink pipeline.
+///     Ripping shells out to cdparanoia to produce a WAV; encoding is a separate workflow step.
+///     Preview playback uses the GStreamer cdparanoiasrc → audioconvert → autoaudiosink pipeline.
 ///     Metadata is fetched from MusicBrainz using the computed disc ID.
 /// </summary>
 internal class LinuxDiscService : IDiscService
@@ -36,7 +37,6 @@ internal class LinuxDiscService : IDiscService
     private const int OrdOnly = 0;
     private const int OrdOnlyNonBlock = 0x800; // O_RDONLY | O_NONBLOCK — required for eject ioctl
 
-    private readonly IReadOnlyList<IEncodingFormatDescriptor> _formatDescriptors;
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<LinuxDiscService> _logger;
@@ -51,14 +51,12 @@ internal class LinuxDiscService : IDiscService
         HttpClient httpClient,
         ILogger<LinuxDiscService> logger,
         CdRipperSettings settings,
-        IRateLimiterRegistry rateLimiters,
-        IEnumerable<IEncodingFormatDescriptor> formatDescriptors)
+        IRateLimiterRegistry rateLimiters)
     {
         _httpClient = httpClient;
         _logger = logger;
         _settings = settings;
         _rateLimiters = rateLimiters;
-        _formatDescriptors = formatDescriptors.ToList();
         Application.Init(); // idempotent — safe if GStreamer already initialised
     }
 
@@ -103,9 +101,11 @@ internal class LinuxDiscService : IDiscService
 
         if (!string.IsNullOrEmpty(discId))
         {
-            // 8-second timeout so a slow/unreachable MusicBrainz never hangs the UI
+            // Overall budget for the lookup, retries included, so a slow or unreachable MusicBrainz never hangs
+            // the UI. Generous because it now spans several attempts, each separated by the shared limiter's
+            // 1.1s pacing plus backoff; the happy path still returns in well under a second.
             using var mbCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            mbCts.CancelAfter(TimeSpan.FromSeconds(8));
+            mbCts.CancelAfter(TimeSpan.FromSeconds(25));
             try
             {
                 await EnrichFromMusicBrainzAsync(disc, discId, mbCts.Token);
@@ -126,47 +126,6 @@ internal class LinuxDiscService : IDiscService
         }
 
         return disc;
-    }
-
-    public async Task RipTrackAsync(
-        DiscTrack track,
-        string device,
-        string outputPath,
-        EncodingProfileItem encodingProfile,
-        IProgress<double> progress,
-        CancellationToken cancellationToken = default)
-    {
-        _logger.LogInformation("Ripping track {Number} to '{Output}'", track.Number, outputPath);
-
-        var tempWav = Path.Combine(
-            Path.GetTempPath(),
-            $"aurena-rip-track{track.Number}-{Guid.NewGuid():N}.wav");
-
-        try
-        {
-            await RipToWavAsync(track, device, tempWav, progress, cancellationToken);
-            progress.Report(0.5);
-            await EncodeWavAsync(tempWav, outputPath, encodingProfile, progress, cancellationToken);
-        }
-        finally
-        {
-            try
-            {
-                if (File.Exists(tempWav))
-                {
-                    File.Delete(tempWav);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to delete temp WAV '{Path}'", tempWav);
-            }
-        }
-
-        if (File.Exists(outputPath))
-        {
-            WriteTags(outputPath, track);
-        }
     }
 
     public async Task<IReadOnlyList<CdDriveInfo>> GetAvailableDrivesAsync()
@@ -359,12 +318,12 @@ internal class LinuxDiscService : IDiscService
         }, CancellationToken.None); // CancellationToken.None so finally always runs
     }
 
-    private async Task RipToWavAsync(
+    public async Task RipTrackToWavAsync(
         DiscTrack track,
         string device,
         string outputPath,
         IProgress<double> progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var args = BuildParanoiaArgs(device, track.Number, outputPath);
         _logger.LogDebug("Launching cdparanoia {Args}", args);
@@ -470,120 +429,6 @@ internal class LinuxDiscService : IDiscService
                 break;
             }
         }
-    }
-
-    private async Task EncodeWavAsync(
-        string inputWav,
-        string outputPath,
-        EncodingProfileItem encodingProfile,
-        IProgress<double> progress,
-        CancellationToken cancellationToken)
-    {
-        await Task.Run(() =>
-        {
-            var pipeline = new Pipeline("encode");
-
-            var src = ElementFactory.Make("filesrc", "src")
-                      ?? throw new InvalidOperationException("GStreamer element 'filesrc' not found.");
-            src["location"] = inputWav;
-
-            var parse = ElementFactory.Make("wavparse", "parse")
-                        ?? throw new InvalidOperationException("GStreamer element 'wavparse' not found. " +
-                                                               "Install gstreamer1.0-plugins-good.");
-
-            var convert = ElementFactory.Make("audioconvert", "convert")
-                          ?? throw new InvalidOperationException("GStreamer element 'audioconvert' not found.");
-
-            var encoder = BuildEncoder(encodingProfile);
-
-            var sink = ElementFactory.Make("filesink", "sink")
-                       ?? throw new InvalidOperationException("GStreamer element 'filesink' not found.");
-
-            sink["location"] = outputPath;
-
-            pipeline.Add(src, parse, convert, encoder, sink);
-
-            if (!src.Link(parse))
-            {
-                throw new InvalidOperationException("Failed to link filesrc → wavparse.");
-            }
-
-            if (!parse.Link(convert))
-            {
-                throw new InvalidOperationException("Failed to link wavparse → audioconvert.");
-            }
-
-            if (!convert.Link(encoder))
-            {
-                throw new InvalidOperationException("Failed to link audioconvert → encoder.");
-            }
-
-            if (!encoder.Link(sink))
-            {
-                throw new InvalidOperationException("Failed to link encoder → filesink.");
-            }
-
-            var bus = pipeline.Bus;
-            pipeline.SetState(State.Playing);
-            pipeline.QueryDuration(Format.Time, out var totalNs);
-
-            try
-            {
-                while (!cancellationToken.IsCancellationRequested)
-                {
-                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
-
-                    if (msg is not null)
-                    {
-                        if (msg.Type == MessageType.Eos)
-                        {
-                            progress.Report(1.0);
-                            _logger.LogInformation("Track encoded successfully to '{Output}'", outputPath);
-                            break;
-                        }
-
-                        if (msg.Type == MessageType.Error)
-                        {
-                            msg.ParseError(out var err, out var debug);
-                            _logger.LogError("GStreamer encode error: {Error} [{Debug}]", err.Message, debug);
-                            throw new InvalidOperationException($"GStreamer encode error: {err.Message}");
-                        }
-                    }
-
-                    if (totalNs <= 0)
-                    {
-                        pipeline.QueryDuration(Format.Time, out totalNs);
-                    }
-
-                    if (totalNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
-                    {
-                        progress.Report(Math.Clamp(0.5 + 0.5 * pos / totalNs, 0.5, 0.99));
-                    }
-                }
-            }
-            finally
-            {
-                // Reading from a local file — SetState(Null) completes immediately
-                pipeline.SetState(State.Null);
-                bus.Dispose();
-                pipeline.Dispose();
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-        }, CancellationToken.None);
-    }
-
-    private Element BuildEncoder(EncodingProfileItem profile)
-    {
-        var descriptor = _formatDescriptors.FirstOrDefault(d => d.Format == profile.Format);
-        if (descriptor is not null)
-        {
-            return descriptor.BuildGStreamerEncoder(profile.Data);
-        }
-
-        // Fallback for unrecognised formats — encode as lossless WAV.
-        return ElementFactory.Make("wavenc", "encoder")
-               ?? throw new InvalidOperationException("GStreamer element 'wavenc' not found.");
     }
 
     // ─── P/Invoke ─────────────────────────────────────────────────────────────
@@ -738,8 +583,11 @@ internal class LinuxDiscService : IDiscService
     private async Task EnrichFromMusicBrainzAsync(Disc disc, string discId, CancellationToken ct)
     {
         var url = $"https://musicbrainz.org/ws/2/discid/{discId}?fmt=json&inc=recordings+artist-credits";
+        // Retried: MusicBrainz drops TLS handshakes sporadically, and a single miss here costs the whole rip
+        // its metadata. Only the request is inside the delegate — the parsing below must not be retried, so a
+        // disc genuinely absent from the database fails on the first attempt rather than after three.
         var json = await _rateLimiters.Get(WellKnownRateLimits.MusicBrainz.Key)
-            .ExecuteAsync(token => _httpClient.GetStringAsync(url, token), ct);
+            .ExecuteWithRetryAsync(token => _httpClient.GetStringAsync(url, token), ct: ct);
 
         using var doc = JsonDocument.Parse(json);
         var releases = doc.RootElement.GetProperty("releases");
@@ -848,30 +696,6 @@ internal class LinuxDiscService : IDiscService
         }
 
         return name.GetString();
-    }
-
-    // ─── Tag writing (TagLibSharp) ────────────────────────────────────────────
-
-    private static void WriteTags(string path, DiscTrack track)
-    {
-        try
-        {
-            using var file = TagLib.File.Create(path);
-            file.Tag.Title = track.Title;
-            file.Tag.Performers = string.IsNullOrEmpty(track.Artist) ? [] : [track.Artist];
-            if (!string.IsNullOrEmpty(track.AlbumArtist))
-            {
-                file.Tag.AlbumArtists = [track.AlbumArtist];
-            }
-
-            file.Tag.Track = (uint)track.Number;
-            file.Tag.Disc = (uint)track.DiscNumber;
-            file.Save();
-        }
-        catch
-        {
-            // Tags are optional — never propagate
-        }
     }
 
     /// <summary>Mirrors the kernel <c>cdrom_tochdr</c> struct (2 bytes).</summary>

@@ -38,6 +38,9 @@
                                         VerticalAlignment="Center" />
                                 </Panel>
                             </common:CollectionTile.Artwork>
+                            <common:CollectionTile.Overlay>
+                                <library:RetroContextMenuButton />
+                            </common:CollectionTile.Overlay>
                         </common:CollectionTile>
                     </DataTemplate>
                 </common:CollectionGrid.ItemTemplate>

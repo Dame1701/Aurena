@@ -1,0 +1,51 @@
+<UserControl
+    d:DesignHeight="{StaticResource StandardControlHeight}"
+    d:DesignWidth="35"
+    mc:Ignorable="d"
+    x:Class="RetroFormats.Plugin.Library.RetroContextMenuButton"
+    x:DataType="library:RetroCollectionViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:library="using:RetroFormats.Plugin.Library"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Transitions>
+        <Transitions>
+            <DoubleTransition
+                Duration="0:0:0.15"
+                Easing="CubicEaseOut"
+                Property="Opacity" />
+        </Transitions>
+    </UserControl.Transitions>
+    <!--  No contributor, no entries, no button: the whole affordance disappears when nothing is contributed
+          (e.g. AudioTransformation absent), which is what makes "no DLL, no menu item" fall out of the
+          mechanism rather than being coded here.  -->
+    <Button
+        Click="Button_OnClick"
+        Height="{StaticResource StandardControlHeight}"
+        HorizontalContentAlignment="Center"
+        IsVisible="{CompiledBinding HasContextActions}"
+        Padding="0"
+        VerticalContentAlignment="Center"
+        Width="{StaticResource StandardControlHeight}">
+        <ToolTip.Tip>
+            <StackPanel>
+                <TextBlock FontWeight="Bold" Text="Collection Options" />
+                <TextBlock Text="Actions for this collection" />
+            </StackPanel>
+        </ToolTip.Tip>
+        <Button.ContextMenu>
+            <!--  Populated in code-behind from the contributed actions; building MenuItems there avoids the
+                  nested-MenuItem pitfall a data-templated ContextMenu hits, matching AlbumContextMenuButton.  -->
+            <ContextMenu
+                Opacity="0.9"
+                Opening="OnContextMenuOpening"
+                x:Name="RetroContextMenu" />
+        </Button.ContextMenu>
+        <common:AppIcon
+            Kind="{icons:Phosphor List}"
+            Size="Large" />
+    </Button>
+</UserControl>

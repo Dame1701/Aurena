@@ -2,9 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Aurena.UI;
+namespace AudioTransformation.Plugin.Encoding;
 
-public enum EncodingFormat
+internal enum EncodingFormat
 {
     Mp3,
     Flac,

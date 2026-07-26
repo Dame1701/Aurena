@@ -65,7 +65,11 @@
         <!-- Not used by the host directly; referenced so the shared remote-plugin contract assembly lands
              in the host load context, where the Remote and Jukebox plugins resolve it (Private=false). -->
         <ProjectReference Include="..\Aurena.Remote.Abstractions\Aurena.Remote.Abstractions.csproj"/>
+        <!-- Not used by the host itself: plugins reference Aurena.Extensibility with Private="false", so
+             the host is what puts the contribution contracts in the output directory for them to bind to. -->
+        <ProjectReference Include="..\Aurena.Extensibility\Aurena.Extensibility.csproj"/>
         <ProjectReference Include="..\Aurena.UI\Aurena.UI.csproj"/>
+        <ProjectReference Include="..\Aurena.Workflow\Aurena.Workflow.csproj"/>
         <ProjectReference Include="..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
     </ItemGroup>
 

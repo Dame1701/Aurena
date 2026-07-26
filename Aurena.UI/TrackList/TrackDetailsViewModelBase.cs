@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.ObjectModel;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -29,8 +30,19 @@ public abstract class TrackDetailsViewModelBase : ViewModelBase, IPluginDetailsV
         MessageBus = messageBus;
         PlayingRow = new PlayingRowPresenter(audioPlayService);
 
+        // A multi-selection is the user part-way through a task (picking tracks to export), so playback
+        // advancing must not wipe it. Clearing a lone anchor row still happens: that is the case the glow
+        // is replacing, and leaving it highlighted would compete with the playing row.
         SubscribeOnUi<TrackChangedEvent>(_ =>
-            PlayingRow.FollowPlayback(PlayingRowItems, OpenCollectionId, ClearSelection));
+            PlayingRow.FollowPlayback(
+                PlayingRowItems, OpenCollectionId,
+                () =>
+                {
+                    if (SelectedItems.Count <= 1)
+                    {
+                        ClearSelection();
+                    }
+                }));
         SubscribeOnUi<MediaPlayerStateChangedEvent>(_ =>
             PlayingRow.RefreshGlow(PlayingRowItems, OpenCollectionId));
     }
@@ -41,6 +53,21 @@ public abstract class TrackDetailsViewModelBase : ViewModelBase, IPluginDetailsV
 
     // The view subscribes to scroll the playing (or focused) row into view; the presenter raises it.
     public IObservable<int> ScrollToItemIndex => PlayingRow.ScrollToItemIndex;
+
+    /// <summary>
+    ///     The rows the list has selected, owned by the bound <c>ListBox</c> — it adds and removes as the user
+    ///     ctrl- and shift-clicks. Holds whatever the list's Items hold, header rows included, which is why
+    ///     consumers read <see cref="SelectedTrackIds" /> rather than this.
+    /// </summary>
+    public ObservableCollection<object> SelectedItems { get; } = [];
+
+    /// <summary>
+    ///     The selected rows' track ids; empty when nothing is selected, which every consumer reads as "all of
+    ///     them". Group headers cannot leak in: they do not implement <see cref="ITrackRowViewModel" />, so
+    ///     this filter drops them without the base needing to know any list's header type.
+    /// </summary>
+    public IReadOnlyCollection<TrackId> SelectedTrackIds =>
+        [.. SelectedItems.OfType<ITrackRowViewModel>().Select(row => row.TrackId)];
 
     // The rows the presenter scans (header rows included); each list exposes its own concrete Items.
     protected abstract IReadOnlyList<object> PlayingRowItems { get; }

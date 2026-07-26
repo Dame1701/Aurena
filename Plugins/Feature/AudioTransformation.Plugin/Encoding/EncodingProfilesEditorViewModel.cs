@@ -215,11 +215,9 @@ internal class EncodingProfilesEditorViewModel : EditorViewModel
                         break;
                     case Mp3Mode.VBR:
                         sb.Append($"VBR Q{mp3.VbrQuality}");
-                        AppendMinMax(sb, mp3.VbrMinBitrate, mp3.VbrMaxBitrate);
                         break;
                     case Mp3Mode.ABR:
                         sb.Append($"{mp3.AbrMeanBitrate}kbps ABR");
-                        AppendMinMax(sb, mp3.VbrMinBitrate, mp3.VbrMaxBitrate);
                         break;
                 }
 

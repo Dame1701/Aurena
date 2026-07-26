@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  These tests drive the real GStreamer pipeline (encode/MP3), so the test host must be able to load
+  GStreamer's native dylibs. gstreamer-sharp maps e.g. gstreamer-1.0-0.dll -> libgstreamer-1.0.dylib,
+  and on macOS dyld only finds that leaf name if its directory is on DYLD_FALLBACK_LIBRARY_PATH — which
+  dyld captures at process start. The app itself sets this by re-exec'ing in Main (Aurena/Program.cs,
+  EnsureBundledGStreamer); the xunit test host cannot re-exec, so we set it here instead. VSTest applies
+  these variables when it spawns the fresh test-host process, so dyld sees them in time.
+
+  Both Homebrew prefixes are listed (Apple Silicon: /opt/homebrew/lib, Intel: /usr/local/lib), matching
+  Program.cs ResolveHomebrewGStreamerEnv; dyld ignores any that do not exist. The variable is a no-op on
+  Linux and Windows, where the dllmap targets (.so.0 / bundled .dll) resolve via the normal loader paths.
+-->
+<RunSettings>
+    <RunConfiguration>
+        <EnvironmentVariables>
+            <DYLD_FALLBACK_LIBRARY_PATH>/opt/homebrew/lib:/usr/local/lib</DYLD_FALLBACK_LIBRARY_PATH>
+        </EnvironmentVariables>
+    </RunConfiguration>
+</RunSettings>

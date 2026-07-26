@@ -7,6 +7,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="AudioTransformation.Plugin.Tests"/>
+        <!-- Lets NSubstitute (Castle DynamicProxy) mock internal interfaces such as IAudioEncoder. -->
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -53,6 +55,13 @@
         <ProjectReference Include="..\..\..\Aurena.Core\Aurena.Core.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj" Private="false"/>
+        <!-- The neutral workflow-engine contract only (never the engine), so this plugin can contribute the
+             encode node and submit encode workflows (§6). -->
+        <ProjectReference Include="..\..\..\Aurena.Workflow.Abstractions\Aurena.Workflow.Abstractions.csproj" Private="false"/>
+        <!-- The cross-plugin contribution contracts (§17.3) — this plugin consumes
+             ICollectionExportContributor so a collection whose audio must be produced before it can be
+             encoded (retro) can supply that step without either plugin referencing the other. -->
+        <ProjectReference Include="..\..\..\Aurena.Extensibility\Aurena.Extensibility.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
     </ItemGroup>
 
