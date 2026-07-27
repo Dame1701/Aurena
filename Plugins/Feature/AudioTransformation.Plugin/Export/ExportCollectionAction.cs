@@ -3,6 +3,8 @@
 // --------------------------------------------------------------
 
 using AudioTransformation.Plugin.Encoding;
+using AudioTransformation.Plugin.Events;
+using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.UI;
 using Aurena.UI.Icons;
@@ -17,7 +19,9 @@ namespace AudioTransformation.Plugin.Export;
 /// </summary>
 internal sealed class ExportCollectionAction(
     ICollectionExportService exportService,
-    IEncodingProfileService encodingProfileService) : ICollectionContextAction
+    IEncodingProfileService encodingProfileService,
+    ExportSettings settings,
+    IMemoryMessageBus messageBus) : ICollectionContextAction
 {
     public string Label => "Export…";
 
@@ -49,12 +53,19 @@ internal sealed class ExportCollectionAction(
             context.ItemNoun,
             context.Attribution,
             allowsKeepOriginalFormat: policy.AllowsKeepOriginalFormat,
-            blockingReason: policy.BlockingReason);
+            blockingReason: policy.BlockingReason,
+            // Open where the last export landed — re-exporting to the same drive is the common case.
+            initialDestination: settings.LastDestinationFolder);
 
         if (options is null)
         {
             return;
         }
+
+        // Remember the destination for next time: update the live singleton so a second export this session
+        // pre-fills too, and publish so it is written back for the next launch.
+        settings.LastDestinationFolder = options.DestinationRoot;
+        messageBus.Publish(new ExportSettingsChangedEvent(options.DestinationRoot));
 
         await exportService.ExportAsync(context.Collection, options, context.SelectedTrackIds);
     }

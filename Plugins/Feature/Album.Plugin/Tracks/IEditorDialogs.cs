@@ -2,6 +2,10 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.UI.Common;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+
 namespace Album.Plugin.Tracks;
 
 // The metadata editor's user-facing prompts behind one seam, so the save/write-tags/filename-sync
@@ -12,8 +16,8 @@ internal interface IEditorDialogs
     // A yes/no prompt. Returns true when the user accepts (the confirm button), false otherwise.
     Task<bool> ConfirmAsync(string title, string message, string confirmText);
 
-    // Runs a save behind the staged save-progress dialog, handing the work a progress reporter.
-    Task RunSaveAsync(bool includesFolderMove, Func<ISaveAlbumProgressReporter, Task> work);
+    // A single-button acknowledgement, shown when a save could not complete.
+    Task AlertAsync(string title, string message);
 }
 
 // Forwards each prompt to the corresponding static dialog window. The only place those statics are
@@ -23,6 +27,12 @@ internal sealed class EditorDialogs : IEditorDialogs
     public Task<bool> ConfirmAsync(string title, string message, string confirmText)
         => ConfirmDialog.ShowAsync(title, message, confirmText);
 
-    public Task RunSaveAsync(bool includesFolderMove, Func<ISaveAlbumProgressReporter, Task> work)
-        => SaveAlbumProgressDialog.ShowAsync(includesFolderMove, work);
+    public async Task AlertAsync(string title, string message)
+    {
+        if ((Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow
+            is { } owner)
+        {
+            await MessageDialog.ShowAsync(owner, title, message, DialogSeverity.Error);
+        }
+    }
 }

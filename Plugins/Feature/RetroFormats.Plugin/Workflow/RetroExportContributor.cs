@@ -8,6 +8,7 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Extensibility;
 using Aurena.Workflow.Abstractions;
+using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Library;
 
 namespace RetroFormats.Plugin.Workflow;
@@ -26,6 +27,12 @@ namespace RetroFormats.Plugin.Workflow;
 internal sealed class RetroExportContributor(IMediaPoolService mediaPoolService) : ICollectionExportContributor
 {
     public bool CanContribute(TrackCollection collection) => collection is RetroTrackCollection;
+
+    // A retro tune must be synthesised by NostalgicPlayer before anything can read it, wherever it lives — so
+    // a retro track that landed in a playlist is one this contributor would have to produce, even though the
+    // playlist is not a RetroTrackCollection. That is what lets the export drop it from an unclaimed playlist
+    // (no retro-render node runs there) rather than feed an undecodable .sid to the encode.
+    public bool Produces(ITrack track) => track is RetroTrack;
 
     /// <summary>
     ///     Refuses the export when any tune has no known length. A zero duration does not mean "short" — it

@@ -130,14 +130,17 @@ internal sealed class AlbumFolderSyncService(
                 return;
             }
 
-            if (!Directory.Exists(dirFull) || Directory.EnumerateFileSystemEntries(dirFull).Any())
+            if (!Directory.Exists(dirFull) || !HoldsOnlyIgnorableFiles(dirFull))
             {
                 return;
             }
 
             try
             {
-                Directory.Delete(dirFull);
+                // Recursive: we've verified the folder holds only ignorable OS junk (e.g. a macOS
+                // .DS_Store), so this removes that junk along with it — a non-recursive delete would throw
+                // on the leftover file and leave the orphan behind.
+                Directory.Delete(dirFull, true);
             }
             catch (Exception ex)
             {
@@ -148,6 +151,18 @@ internal sealed class AlbumFolderSyncService(
             dir = Path.GetDirectoryName(dirFull);
         }
     }
+
+    // OS-generated files that make a user-"empty" folder look populated. A folder holding only these is
+    // still an orphan worth pruning — otherwise a macOS .DS_Store (Finder drops one into every folder it
+    // opens) leaves every renamed-away artist folder behind.
+    private static readonly HashSet<string> IgnorableFileNames =
+        new(StringComparer.OrdinalIgnoreCase) { ".DS_Store", "Thumbs.db", "desktop.ini" };
+
+    // True when the folder has no subdirectories and no files other than ignorable OS junk — i.e. it holds
+    // nothing of the user's, so pruning it loses no data.
+    private static bool HoldsOnlyIgnorableFiles(string dir)
+        => !Directory.EnumerateDirectories(dir).Any()
+           && Directory.EnumerateFiles(dir).All(f => IgnorableFileNames.Contains(Path.GetFileName(f)));
 
     // Pure: which tracks have a current filename that differs from "{index} {title}.{ext}".
     internal static IReadOnlyList<FilenameRename> ComputeRenames(

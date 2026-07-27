@@ -20,6 +20,9 @@
             <common:CollectionGrid.ItemTemplate>
                 <DataTemplate x:DataType="shared:PlaylistViewModel">
                     <common:CollectionTile Command="{CompiledBinding PlaylistSelectedCommand}">
+                        <common:CollectionTile.Overlay>
+                            <shared:PlaylistContextMenuButton />
+                        </common:CollectionTile.Overlay>
                         <common:CollectionTile.Artwork>
                             <Viewbox Margin="24" Stretch="Uniform">
                                 <common:AppIcon

@@ -44,11 +44,8 @@ internal class AlbumContextActionViewModel : ReactiveObject
     /// </param>
     public static AlbumContextActionViewModel For(
         ICollectionContextAction action, Func<Task<CollectionContextInfo?>> hydrateAsync) =>
-        new(action.Label, action.IconKind, ReactiveCommand.CreateFromTask(async () =>
-        {
-            if (await hydrateAsync() is { } context)
-            {
-                await action.ExecuteAsync(context);
-            }
-        }));
+        // Shares the command with retro and playlist (via CollectionContextActionViewModel), so a contributed
+        // action hydrates — behind the same "Preparing…" spinner when the resolve is slow — and runs
+        // identically wherever it is shown.
+        new(action.Label, action.IconKind, CollectionContextActionViewModel.CommandFor(action, hydrateAsync));
 }

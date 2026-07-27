@@ -28,9 +28,6 @@
                     <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
                     <SolidColorBrush Color="#80303030" x:Key="AurenaArtworkGlyphBrush" />
 
-                    <!--  Translucent artwork fill so a selection highlight shows through (album / playlist grid items).  -->
-                    <SolidColorBrush Color="#CCF4F4F7" x:Key="AurenaArtworkBackgroundTranslucentBrush" />
-
                     <SolidColorBrush Color="#E3E3E8" x:Key="ThemeBackgroundBrush" />
                     <SolidColorBrush Color="#FFFFFF" x:Key="ThemeEditorBackgroundBrush" />
                     <SolidColorBrush Color="#C8C8D0" x:Key="ThemeEditorBackgroundDecorationBrush" />
@@ -143,9 +140,6 @@
 
                     <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
                     <SolidColorBrush Color="#80606060" x:Key="AurenaArtworkGlyphBrush" />
-
-                    <!--  Translucent artwork fill so a selection highlight shows through (album / playlist grid items).  -->
-                    <SolidColorBrush Color="#CC0d1011" x:Key="AurenaArtworkBackgroundTranslucentBrush" />
 
                     <SolidColorBrush Color="#0b0c0d" x:Key="ThemeBackgroundBrush" />
                     <SolidColorBrush Color="#101315" x:Key="ThemeEditorBackgroundBrush" />

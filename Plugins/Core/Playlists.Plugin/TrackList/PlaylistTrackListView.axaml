@@ -10,28 +10,50 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:shared="using:Playlists.Plugin.Shared"
     xmlns:trackList="using:Playlists.Plugin.TrackList"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <!--  The artwork's context-menu button is hidden until the artwork is hovered, matching albums/retro.  -->
+        <Style Selector="shared|PlaylistContextMenuButton#ArtworkMenuButton">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Border#ArtworkBorder:pointerover shared|PlaylistContextMenuButton#ArtworkMenuButton">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+    </UserControl.Styles>
     <Grid
         ColumnDefinitions="*"
         Margin="0,0,0,0"
         RowDefinitions="Auto,*,Auto">
         <Grid ColumnDefinitions="Auto,*" Grid.Row="0">
             <Border
-                Background="{DynamicResource AurenaArtworkBackgroundTranslucentBrush}"
+                Background="{DynamicResource ArtworkBackgroundBrush}"
                 ClipToBounds="True"
                 CornerRadius="5"
                 Grid.Column="0"
                 Height="200"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Top"
-                Width="200">
-                <Viewbox Margin="48" Stretch="Uniform">
-                    <common:AppIcon
-                        Foreground="{DynamicResource AurenaArtworkGlyphBrush}"
-                        Kind="{CompiledBinding TypeIcon}"
-                        Size="ExtraLarge" />
-                </Viewbox>
+                Width="200"
+                x:Name="ArtworkBorder">
+                <Panel>
+                    <Viewbox Margin="48" Stretch="Uniform">
+                        <common:AppIcon
+                            Foreground="{DynamicResource AurenaArtworkGlyphBrush}"
+                            Kind="{CompiledBinding TypeIcon}"
+                            Size="ExtraLarge" />
+                    </Viewbox>
+                    <!--  Contributed collection actions (Export…) for the open playlist — same button the grid
+                          tile shows, over the artwork and revealed on hover, exactly like albums and retro.
+                          Absent when nothing is contributed.  -->
+                    <shared:PlaylistContextMenuButton
+                        DataContext="{CompiledBinding CurrentPlaylistViewModel}"
+                        HorizontalAlignment="Left"
+                        Margin="2,2,0,0"
+                        VerticalAlignment="Top"
+                        x:Name="ArtworkMenuButton" />
+                </Panel>
             </Border>
             <Panel
                 Grid.Column="1"

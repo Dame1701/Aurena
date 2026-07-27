@@ -248,6 +248,77 @@ public sealed class CollectionExportServiceTests : IDisposable
         Assert.Equal(2, _service.ExportableTracks(collection).Count);
     }
 
+    // A playlist can mix ordinary files with a retro tune. The tune is exportable — its owner produces it —
+    // even though no contributor claims the collection as a whole (docs §12.7). Both come back.
+    [Fact]
+    public void AProduceOnlyTrackInAnUnclaimedCollection_IsStillExportable()
+    {
+        var ordinary = TrackWithFile("Dreams");
+        var tune = TrackWithFile("SID Tune");
+        var collection = new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            Name = "My Mix",
+            OrderedTracks = [ordinary, tune]
+        };
+
+        var service = CreateServiceWith(new ProduceOnlyContributor(tune.Id));
+
+        Assert.Equal(["Dreams", "SID Tune"], service.ExportableTracks(collection).Select(t => t.Name));
+    }
+
+    // The heterogeneous case: a playlist with one ordinary file and one produced tune. The produced track gets
+    // its owner's producer node and is encoded from the scratch it makes; the ordinary track passes straight
+    // through as its own file. Sources stay in collection order (positional), so each output pairs correctly.
+    [Fact]
+    public async Task AMixedCollection_ProducesOnlyItsProducedTracks_AndPassesTheRestThrough()
+    {
+        var ordinary = TrackWithFile("Dreams");
+        var tune = TrackWithFile("SID Tune");
+        var collection = new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            Name = "My Mix",
+            OrderedTracks = [ordinary, tune]
+        };
+
+        var service = CreateServiceWith(new ProduceOnlyContributor(tune.Id));
+
+        await service.ExportAsync(collection, Options(FlacProfile.Id));
+
+        var nodes = Captured().Nodes;
+        Assert.Equal(
+            new[]
+            {
+                VerifySourcesNodeParameters.NodeName, ProduceOnlyContributor.ProducerNode,
+                EncodeNodeParameters.NodeName
+            },
+            nodes.Select(n => n.LogicalName).ToArray());
+
+        var files = ((EncodeNodeParameters)nodes[2].Parameters).Files;
+        Assert.EndsWith(".mp3", files[0].SourcePath); // ordinary track: its own library file
+        Assert.EndsWith(".wav", files[1].SourcePath); // produced tune: the producer's scratch
+    }
+
+    // A mixed collection cannot keep original format — the produced tune has no copyable file — so the dialog's
+    // copy option is suppressed for the whole export, exactly as it is for a wholly retro collection.
+    [Fact]
+    public void PolicyFor_AMixedCollection_ForbidsKeepOriginal()
+    {
+        var ordinary = TrackWithFile("Dreams");
+        var tune = TrackWithFile("SID Tune");
+        var collection = new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            Name = "My Mix",
+            OrderedTracks = [ordinary, tune]
+        };
+
+        var service = CreateServiceWith(new ProduceOnlyContributor(tune.Id));
+
+        Assert.False(service.PolicyFor(collection, service.ExportableTracks(collection)).AllowsKeepOriginalFormat);
+    }
+
     [Fact]
     public void ASelectedTrackWithNoFile_IsStillExcluded()
     {
@@ -479,6 +550,11 @@ public sealed class CollectionExportServiceTests : IDisposable
 
         public bool CanContribute(TrackCollection collection) => true;
 
+        // It produces every track — and claims the collection, so the export renders them all. This also
+        // guards the "keep when claimed" direction: were the produce-only exclusion to fire on a claimed
+        // collection, this would drop every track and the producing tests below would fail.
+        public bool Produces(ITrack track) => true;
+
         public string? DescribeExportBlock(IReadOnlyList<ITrack> tracks) => Block;
 
         public CollectionExportContribution Prepare(IReadOnlyList<ITrack> tracks, string scratchDirectory)
@@ -493,6 +569,32 @@ public sealed class CollectionExportServiceTests : IDisposable
     }
 
     private sealed record StubParameters : IWorkflowNodeParameters;
+
+    // Stands in for retro when its tunes have strayed into another plugin's collection: it claims no
+    // collection kind, but names specific tracks it must produce. It is handed only the subset it produces,
+    // and renders each to a scratch WAV the encode then reads — the ordinary tracks around them pass through.
+    private sealed class ProduceOnlyContributor(params TrackId[] produces) : ICollectionExportContributor
+    {
+        public const string ProducerNode = "fake-produce-subset";
+
+        private readonly HashSet<TrackId> _produces = [.. produces];
+
+        public bool CanContribute(TrackCollection collection) => false;
+
+        public bool Produces(ITrack track) => _produces.Contains(track.Id);
+
+        public string? DescribeExportBlock(IReadOnlyList<ITrack> tracks) => null;
+
+        public CollectionExportContribution Prepare(IReadOnlyList<ITrack> tracks, string scratchDirectory)
+        {
+            var wavs = tracks
+                .Select((_, i) => Path.Combine(scratchDirectory, $"{i:D3}.wav"))
+                .ToImmutableArray();
+
+            return new CollectionExportContribution(
+                [new WorkflowNodeDefinition(ProducerNode, new StubParameters())], wavs);
+        }
+    }
 
     // The node that does the work — Source always leads the chain now.
     private WorkflowNodeDefinition WorkNode() => Captured().Nodes[1];

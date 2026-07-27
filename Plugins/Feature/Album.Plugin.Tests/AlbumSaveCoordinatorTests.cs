@@ -18,15 +18,12 @@ namespace Album.Plugin.Tests;
 // AlbumSaveCoordinator is the metadata half of a save: write per-track + album sidecars, then update the DB
 // in one version-gated transaction (the folder move is a separate relocation workflow the caller enqueues,
 // §12.2). Observable behaviour is asserted directly — sidecars are written to disk via the REAL SidecarService
-// and read back; the progress reporter's stage sequence is captured. Only the DB/pool collaborators (no
-// observable state of their own here) are substituted.
+// and read back. Only the DB/pool collaborators (no observable state of their own here) are substituted.
 public sealed class AlbumSaveCoordinatorTests : IDisposable
 {
-    private readonly List<string> _events = [];
     private readonly string _indexRoot;
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _pool;
-    private readonly ISaveAlbumProgressReporter _reporter = Substitute.For<ISaveAlbumProgressReporter>();
     private readonly string _root;
     private readonly SearchService _search;
     private readonly SidecarService _sidecar = new(NullLogger<SidecarService>.Instance);
@@ -45,14 +42,6 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         _mediaPool.GetAllAsync().Returns([_pool]);
         _indexRoot = Path.Combine(Path.GetTempPath(), $"aurena-save-idx-{Guid.NewGuid():N}");
         _search = new SearchService(_indexRoot);
-
-        // Capture the reporter's stage transitions as a flat, assertable sequence (begin/complete/fail).
-        _reporter.When(r => r.BeginStage(Arg.Any<SaveAlbumStage>()))
-            .Do(ci => _events.Add($"begin:{ci.Arg<SaveAlbumStage>()}"));
-        _reporter.When(r => r.CompleteStage(Arg.Any<SaveAlbumStage>()))
-            .Do(ci => _events.Add($"complete:{ci.Arg<SaveAlbumStage>()}"));
-        _reporter.When(r => r.FailStage(Arg.Any<SaveAlbumStage>(), Arg.Any<string>()))
-            .Do(ci => _events.Add($"fail:{ci.ArgAt<SaveAlbumStage>(0)}:{ci.ArgAt<string>(1)}"));
     }
 
     public void Dispose()
@@ -109,7 +98,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
             });
 
         // Act
-        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
+        await CreateCoordinator().ExecuteAsync(Request([snap]));
 
         // Assert — the sidecar on disk carries the edited title and the parsed index.
         var written = await _sidecar.ReadAsync(Path.Combine(_root, "Artist/Album/01.flac"));
@@ -131,7 +120,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
             });
 
         // Act
-        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
+        await CreateCoordinator().ExecuteAsync(Request([snap]));
 
         // Assert
         var written = await _sidecar.ReadAsync(Path.Combine(_root, "Artist/Album/01.flac"));
@@ -152,7 +141,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
             });
 
         // Act
-        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
+        await CreateCoordinator().ExecuteAsync(Request([snap], album: album));
 
         // Assert — the consolidated album save carried the sidecar's recording id on the track's update.
         await _trackId.Received(1).SaveAlbumEditAsync(
@@ -171,7 +160,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         var snap = Snapshot("Artist/Album/01.flac", "Title", "1", null);
 
         // Act
-        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
+        await CreateCoordinator().ExecuteAsync(Request([snap]));
 
         // Assert — no per-track sidecar exists for the skipped snapshot.
         Assert.Null(await _sidecar.ReadAsync(Path.Combine(_root, "Artist/Album/01.flac")));
@@ -189,8 +178,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         });
 
         // Act
-        var result = await CreateCoordinator().ExecuteAsync(
-            _reporter, Request([snap], "Greatest Hits", "The Band", 1991));
+        var result = await CreateCoordinator().ExecuteAsync(Request([snap], "Greatest Hits", "The Band", 1991));
 
         // Assert — both the returned sidecar and the one on disk reflect the collection details.
         Assert.NotNull(result.WrittenAlbumSidecar);
@@ -220,8 +208,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         };
 
         // Act
-        var result = await CreateCoordinator().ExecuteAsync(
-            _reporter, Request([snap], proposed: proposed, original: original));
+        var result = await CreateCoordinator().ExecuteAsync(Request([snap], proposed: proposed, original: original));
 
         // Assert
         Assert.Equal("rg-proposed", result.WrittenAlbumSidecar!.MbReleaseGroupId);
@@ -241,8 +228,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         };
 
         // Act
-        var result = await CreateCoordinator().ExecuteAsync(
-            _reporter, Request([snap], year: 0, original: original));
+        var result = await CreateCoordinator().ExecuteAsync(Request([snap], year: 0, original: original));
 
         // Assert
         Assert.Equal("1985", result.WrittenAlbumSidecar!.ReleaseDate);
@@ -260,34 +246,10 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
             });
 
         // Act
-        var result = await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
+        var result = await CreateCoordinator().ExecuteAsync(Request([snap]));
 
         // Assert
         Assert.Null(result.WrittenAlbumSidecar);
-    }
-
-    // ── Progress reporting (no move) ─────────────────────────────────────────────
-
-    [Fact]
-    public async Task Execute_NoFolderMove_ReportsMetadataThenDatabaseStages()
-    {
-        // Arrange
-        var album = new AlbumEntity("Album", "Artist", 2000);
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
-        {
-            DiscNumber = 1
-        });
-
-        // Act
-        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
-
-        // Assert — no MovingFiles / RemovingOldFolder stages when nothing moved.
-        Assert.Equal(
-            [
-                "begin:WritingMetadata", "complete:WritingMetadata",
-                "begin:UpdatingDatabase", "complete:UpdatingDatabase"
-            ],
-            _events);
     }
 
     // ── Search re-index ──────────────────────────────────────────────────────────
@@ -314,7 +276,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
             });
 
         // Act
-        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
+        await CreateCoordinator().ExecuteAsync(Request([snap], album: album));
 
         // Assert — the new title is searchable and the stale scan-time name no longer is.
         Assert.Contains((track.Id, album.Id), _search.SearchTracks("No Good (Start the Dance)"));
@@ -334,8 +296,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         });
 
         // Act
-        await CreateCoordinator().ExecuteAsync(
-            _reporter, Request([snap], "Definitely Maybe", album: album));
+        await CreateCoordinator().ExecuteAsync(Request([snap], "Definitely Maybe", album: album));
 
         // Assert — found under the new name; the distinctive old word no longer matches.
         Assert.Contains(album.Id, _search.SearchAlbums("Definitely Maybe"));

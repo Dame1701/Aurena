@@ -45,6 +45,23 @@ public interface ICollectionExportContributor
     bool CanContribute(TrackCollection collection);
 
     /// <summary>
+    ///     Whether this contributor would have to <i>produce</i> this track's audio before anything can read it
+    ///     — a retro tune is synthesised in-process, so its file can be neither decoded nor copied as audio.
+    ///     Asked per track and independently of <see cref="CanContribute" />, so a <b>heterogeneous</b>
+    ///     collection (a playlist mixing ordinary files with a retro tune) can tell which of its tracks a
+    ///     contributor must produce even though the collection itself is not that contributor's kind.
+    ///     <para>
+    ///         A track this returns true for, in a collection <b>no contributor claims</b>, has no producer to
+    ///         run — so it cannot be exported here and is dropped, reported as a shortfall rather than fed
+    ///         undecodable to the encode (docs/workflow-engine-plan.md §12.7). In a collection this contributor
+    ///         <i>does</i> claim, its tracks are produced by <see cref="Prepare" /> as before and the answer
+    ///         here is moot. Default false: a plugin with nothing to produce (all but retro today) says so
+    ///         without restating it.
+    ///     </para>
+    /// </summary>
+    bool Produces(ITrack track) => false;
+
+    /// <summary>
     ///     A user-facing reason this collection cannot be exported, shown <i>before</i> submit, or <c>null</c>
     ///     when it may proceed. This is for a fault the user can fix, not a routine absence: a retro tune whose
     ///     length was never established renders silently wrong (truncated or loop-padded), so the export is

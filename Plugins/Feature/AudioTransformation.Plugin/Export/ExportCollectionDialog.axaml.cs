@@ -34,11 +34,13 @@ internal partial class ExportCollectionDialog : WindowDialog
         string itemNoun = "track",
         string? attribution = null,
         bool allowsKeepOriginalFormat = true,
-        string? blockingReason = null)
+        string? blockingReason = null,
+        string? initialDestination = null)
     {
         var vm = new ExportCollectionDialogViewModel(
             collectionName, exportableTracks, totalItemCount, profiles, fileExtensionFor, itemNoun, attribution,
-            allowsKeepOriginalFormat: allowsKeepOriginalFormat, blockingReason: blockingReason);
+            allowsKeepOriginalFormat: allowsKeepOriginalFormat, blockingReason: blockingReason,
+            initialDestination: initialDestination);
         var dialog = new ExportCollectionDialog
         {
             DataContext = vm

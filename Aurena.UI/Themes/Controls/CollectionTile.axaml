@@ -74,11 +74,12 @@
         </Setter>
     </Style>
 
-    <!--  Artwork backing: a translucent card behind the artwork slot so an imageless tile still reads as a
-          card. A tile that has a real image drops it, so a semi-transparent AurenaGridArtworkOpacity reveals
-          the skin surface behind the (faded) artwork rather than this dark box.  -->
+    <!--  Artwork backing: the opaque themed artwork card behind the artwork slot, so an imageless tile (retro,
+          playlists, a coverless album/podcast) reads as a card in the same colour as the detail header and
+          real album art. A tile that has a real image drops it to transparent, so a semi-transparent
+          AurenaGridArtworkOpacity reveals the skin surface behind the (faded) artwork rather than this box.  -->
     <Style Selector="common|CollectionTile /template/ Border#PART_ArtworkBacking">
-        <Setter Property="Background" Value="{DynamicResource AurenaArtworkBackgroundTranslucentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ArtworkBackgroundBrush}" />
     </Style>
     <Style Selector="common|CollectionTile[HasArtwork=True] /template/ Border#PART_ArtworkBacking">
         <Setter Property="Background" Value="Transparent" />

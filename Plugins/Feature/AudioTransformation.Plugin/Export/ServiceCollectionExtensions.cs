@@ -2,6 +2,8 @@
 //  Copyright (c) 2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using AudioTransformation.Plugin.Events;
+using Aurena.Infrastructure.Services;
 using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +18,9 @@ internal static class ServiceCollectionExtensions
     /// </summary>
     public static void AddCollectionExport(this IServiceCollection services) =>
         services
+            .AddPluginSettings<ExportSettings>(ExportSettings.SectionName)
+            .AddSettingsPersistence<ExportSettingsChangedEvent>(ExportSettings.SectionName, (e, s) =>
+                s["LastDestinationFolder"] = e.LastDestinationFolder)
             .AddSingleton<ICollectionExportService, CollectionExportService>()
             .AddSingleton<ICollectionContextAction, ExportCollectionAction>();
 }

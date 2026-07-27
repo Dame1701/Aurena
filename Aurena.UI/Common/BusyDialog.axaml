@@ -1,0 +1,28 @@
+<local:WindowDialog
+    CanResize="False"
+    MinWidth="280"
+    Width="320"
+    d:DesignHeight="120"
+    d:DesignWidth="320"
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Common.BusyDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:Aurena.UI.Common"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel
+        HorizontalAlignment="Center"
+        Orientation="Horizontal"
+        Margin="24,28"
+        Spacing="16">
+        <local:ProgressRing
+            Diameter="28"
+            IsIndeterminate="True"
+            Thickness="3"
+            VerticalAlignment="Center" />
+        <TextBlock
+            VerticalAlignment="Center"
+            x:Name="MessageText" />
+    </StackPanel>
+</local:WindowDialog>

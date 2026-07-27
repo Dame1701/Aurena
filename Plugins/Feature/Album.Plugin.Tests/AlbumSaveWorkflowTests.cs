@@ -40,7 +40,7 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
     {
         _session = new TrackEditSession(_host.Tracks);
         // No written sidecar comes back by default → a plain successful save.
-        _coordinator.ExecuteAsync(Arg.Any<ISaveAlbumProgressReporter>(), Arg.Any<AlbumSaveRequest>())
+        _coordinator.ExecuteAsync(Arg.Any<AlbumSaveRequest>())
             .Returns(new AlbumSaveResult(null));
         _mediaPool.GetById(_pool.Id).Returns(_pool);
         // Relocation submission maps the computed absolute target back to a pool-relative path; a pass-through
@@ -116,8 +116,7 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
 
         // Assert
         Assert.Equal(AlbumSaveOutcome.Aborted, outcome);
-        await _coordinator.DidNotReceive().ExecuteAsync(
-            Arg.Any<ISaveAlbumProgressReporter>(), Arg.Any<AlbumSaveRequest>());
+        await _coordinator.DidNotReceive().ExecuteAsync(Arg.Any<AlbumSaveRequest>());
     }
 
     [Fact]
@@ -149,8 +148,7 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
 
         // Assert — declining the warning aborts before anything is written.
         Assert.Equal(AlbumSaveOutcome.Aborted, outcome);
-        await _coordinator.DidNotReceive().ExecuteAsync(
-            Arg.Any<ISaveAlbumProgressReporter>(), Arg.Any<AlbumSaveRequest>());
+        await _coordinator.DidNotReceive().ExecuteAsync(Arg.Any<AlbumSaveRequest>());
     }
 
     [Fact]
@@ -196,7 +194,7 @@ public sealed class AlbumSaveWorkflowTests : IDisposable
         _session.EditCollectionArtist = "New Artist";
         _mediaPool.Resolve(_pool.Id, "Artist/Album").Returns(SeedTempDirWithFile());
         var conflict = new AlbumSaveConflictGate(_trackId);
-        _coordinator.ExecuteAsync(Arg.Any<ISaveAlbumProgressReporter>(), Arg.Any<AlbumSaveRequest>())
+        _coordinator.ExecuteAsync(Arg.Any<AlbumSaveRequest>())
             .Returns(new AlbumSaveResult(null, true));
 
         // Act

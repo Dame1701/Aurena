@@ -66,7 +66,8 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
         string? attribution = null,
         Func<string, bool>? isDirectoryWritable = null,
         bool allowsKeepOriginalFormat = true,
-        string? blockingReason = null)
+        string? blockingReason = null,
+        string? initialDestination = null)
     {
         CollectionName = collectionName;
         Attribution = attribution;
@@ -80,6 +81,14 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
         BlockingReason = blockingReason;
 
         SelectedProfile = profiles.FirstOrDefault();
+
+        // Pre-fill the last-used destination so a repeat export doesn't re-hunt for the folder. Assigned after
+        // _isDirectoryWritable so its validation runs — a remembered folder that has since gone read-only or
+        // been unmounted surfaces its error here, with Submit gated, rather than faulting the workflow later.
+        if (!string.IsNullOrWhiteSpace(initialDestination))
+        {
+            DestinationPath = initialDestination;
+        }
 
         // Everything the button depends on, in one place — the destination must be present and writable, a
         // format must be settled one way or the other, there must be something to export, and the owning

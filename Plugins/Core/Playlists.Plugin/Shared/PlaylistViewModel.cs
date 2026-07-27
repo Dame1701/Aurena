@@ -4,6 +4,7 @@
 
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -22,16 +23,40 @@ public class PlaylistViewModel : ViewModelBase
     private readonly IMemoryMessageBus _messageBus;
     private readonly ISmartPlaylistRefresher _refresher;
 
+    // Resolves this playlist's path-less rows to real, path-bearing tracks when an export runs. Null when no
+    // plugin contributes a collection action (AudioTransformation absent), in which case there is no menu to
+    // build and nothing to resolve for — "no DLL, no menu entry", exactly as albums and retro behave.
+    private readonly Func<TrackCollectionSnapshot, Task<IReadOnlyList<ITrack>>>? _resolveRows;
+
     private PlaylistSnapshot _snapshot;
 
     // The ctor takes the public TrackCollectionSnapshot base so the public factory signature never mentions
     // the internal PlaylistSnapshot; a playlist grid/editor item is always a PlaylistSnapshot, so downcast.
-    public PlaylistViewModel(IMemoryMessageBus messageBus, ISmartPlaylistRefresher refresher, TrackCollectionSnapshot playlist)
+    public PlaylistViewModel(
+        IMemoryMessageBus messageBus,
+        ISmartPlaylistRefresher refresher,
+        TrackCollectionSnapshot playlist,
+        IReadOnlyList<ICollectionContextAction>? collectionActions = null,
+        Func<TrackCollectionSnapshot, Task<IReadOnlyList<ITrack>>>? resolveRows = null)
     {
         _messageBus = messageBus;
         _refresher = refresher;
+        _resolveRows = resolveRows;
 
         _snapshot = (PlaylistSnapshot)playlist;
+
+        // Whatever another plugin contributes to a collection's menu — one "Export…" entry when
+        // AudioTransformation is present, nothing when it is not, so the entry is absent without this plugin
+        // ever naming export. Built from the current snapshot; the action re-resolves the playlist when run.
+        ContextActions = resolveRows is null
+            ? []
+            :
+            [
+                .. (collectionActions ?? [])
+                    .Where(a => a.CanExecute(_snapshot))
+                    .Select(a => CollectionContextActionViewModel.For(a, HydrateForExportAsync))
+            ];
+
         PlaylistSelectedCommand = ReactiveCommand.CreateFromTask(PlaylistSelectedAsync);
 
         // Built-in (system-generated) playlists are re-seeded on every launch, so renaming one doesn't
@@ -58,6 +83,16 @@ public class PlaylistViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(TypeIcon));
         }
     }
+
+    /// <summary>
+    ///     Contributed menu entries for this playlist — "Export…" when AudioTransformation is present, empty
+    ///     otherwise. The same list the grid tile and the detail header both bind to, so both surfaces show an
+    ///     identical menu.
+    /// </summary>
+    public IReadOnlyList<CollectionContextActionViewModel> ContextActions { get; }
+
+    /// <summary>Drives the menu button's visibility — no contributed actions, no button.</summary>
+    public bool HasContextActions => ContextActions.Count > 0;
 
     public ICommand PlaylistSelectedCommand { get; }
 
@@ -106,6 +141,32 @@ public class PlaylistViewModel : ViewModelBase
         // One orchestrated navigation: the host loads the playlist into the detail view and switches
         // the view in sequence, so the tracks view never briefly shows the previously-opened playlist.
         _messageBus.Publish(new OpenCollectionEvent(Snapshot));
+    }
+
+    // Loads the full collection for a contributed export action. A playlist row is path-less — its FilePath is
+    // resolved lazily at playback (PlaylistRowTrack) — so the rows are resolved back to their real,
+    // path-bearing tracks first, letting the shared export pipeline treat a playlist like any other
+    // collection. The snapshot already carries the rows, so nothing is loaded from the repository; the CURRENT
+    // snapshot is read, so a refreshed smart playlist exports its latest contents. Whole-playlist by design —
+    // no selection subset, because exporting a playlist means exporting all of it.
+    private async Task<CollectionContextInfo?> HydrateForExportAsync()
+    {
+        if (_resolveRows is null)
+        {
+            return null;
+        }
+
+        var tracks = await _resolveRows(Snapshot);
+        var collection = new TrackCollection
+        {
+            CollectionId = Snapshot.CollectionId,
+            Name = Snapshot.Name,
+            OrderedTracks = tracks.ToList()
+        };
+
+        // A playlist credits nobody (null attribution), and its members are plain "track"s — both the export
+        // dialog's defaults.
+        return new CollectionContextInfo(collection);
     }
 
     private void BeginRename()
