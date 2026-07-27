@@ -12,7 +12,11 @@ namespace Aurena.Tests.MessageBus;
 // throws. Spans are captured through an in-process ActivityListener on the bus's ActivitySource.
 public class MemoryMessageBusTracingTests
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    // Spans are produced only after the bus dispatches each handler onto a Task.Run drain, so the
+    // poll below is racing ThreadPool scheduling. Under a full CI build (every test project plus the
+    // agent competing for threads) that first Task.Run can be delayed several seconds, so the window
+    // must be generous — matches the 60s used by the sibling MemoryMessageBusTests for the same path.
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
     [Fact]
     public async Task Publish_RecordsConsumerSpanPerSubscriber_ParentedToPublishSpan()
