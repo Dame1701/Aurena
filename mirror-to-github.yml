@@ -1,0 +1,59 @@
+# Mirrors this Azure DevOps repo to GitHub (github.com/Dame1701/Aurena).
+#
+# Azure DevOps is the SOURCE OF TRUTH. GitHub is a RAID-1-style live copy:
+# every push here force-updates GitHub to match Azure exactly (all branches +
+# tags), and --prune deletes any GitHub ref Azure no longer has. Divergence and
+# mistakes replicate too - this is redundancy, not a point-in-time backup.
+#
+# Setup required once (see mirror notes): a GitHub PAT stored as the secret
+# pipeline variable `githubPat`, and the build service needing read on this repo
+# (default). System.AccessToken is used to clone Azure; githubPat to push GitHub.
+
+trigger:
+  branches:
+    include:
+      - '*'
+  tags:
+    include:
+      - '*'
+
+# Nightly safety net in case a push ever fails to trigger a mirror run.
+schedules:
+  - cron: '0 3 * * *'
+    displayName: 'Nightly mirror safety net'
+    branches:
+      include:
+        - main
+    always: true
+
+pool: 'Local Agents'
+
+variables:
+  azureRepoUrl: 'dev.azure.com/damiencgreen/Aurena/_git/aurena'
+  githubRepoUrl: 'github.com/Dame1701/Aurena.git'
+
+steps:
+  - checkout: none
+
+  - script: |
+      set -euo pipefail
+
+      workdir="$(Agent.TempDirectory)/mirror-src.git"
+      rm -rf "$workdir"
+
+      echo "Cloning Azure DevOps (source of truth) - branches + tags only..."
+      # --bare fetches refs/heads/* and tags, NOT refs/pull/* - pushing Azure's
+      # PR refs to GitHub would be rejected (GitHub owns refs/pull/*).
+      git clone --bare "https://azdo:${AZDO_TOKEN}@$(azureRepoUrl)" "$workdir"
+      cd "$workdir"
+
+      echo "Force-mirroring branches + tags to GitHub (prune removes stale refs)..."
+      git push --prune "https://x-access-token:${GITHUB_PAT}@$(githubRepoUrl)" \
+        "+refs/heads/*:refs/heads/*" \
+        "+refs/tags/*:refs/tags/*"
+
+      echo "Mirror complete: GitHub now matches Azure."
+    displayName: 'Mirror Azure DevOps -> GitHub'
+    env:
+      AZDO_TOKEN: $(System.AccessToken)
+      GITHUB_PAT: $(githubPat)
