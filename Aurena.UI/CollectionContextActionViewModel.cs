@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using ReactiveUI;
 
@@ -37,11 +38,31 @@ public sealed class CollectionContextActionViewModel : ReactiveObject
     /// </param>
     public static CollectionContextActionViewModel For(
         ICollectionContextAction action, Func<Task<CollectionContextInfo?>> hydrateAsync) =>
-        new(action.Label, action.IconKind, ReactiveCommand.CreateFromTask(async () =>
+        new(action.Label, action.IconKind, CommandFor(action, hydrateAsync));
+
+    /// <summary>
+    ///     The command a contributed collection action runs behind, shared by every collection's menu
+    ///     view-model (album, retro, playlist) so all three behave identically: hydrate the collection —
+    ///     showing a brief spinner if that resolve is slow, as a large playlist's row-by-source resolution can
+    ///     be — then run the action against it. A null hydrate result means the collection has gone since the
+    ///     menu opened, and the action simply does not run.
+    /// </summary>
+    public static ICommand CommandFor(
+        ICollectionContextAction action, Func<Task<CollectionContextInfo?>> hydrateAsync) =>
+        ReactiveCommand.CreateFromTask(async () =>
         {
-            if (await hydrateAsync() is { } context)
+            var context = await BusyDialog.RunAsync($"Preparing {BusyLabel(action.Label)}…", hydrateAsync);
+            if (context is { })
             {
                 await action.ExecuteAsync(context);
             }
-        }));
+        });
+
+    // "Export…" → "export": the busy message reads "Preparing export…" without the action label's trailing
+    // ellipsis or capitalisation.
+    private static string BusyLabel(string label)
+    {
+        var trimmed = label.TrimEnd('.', '…', ' ');
+        return trimmed.Length == 0 ? "export" : char.ToLowerInvariant(trimmed[0]) + trimmed[1..];
+    }
 }

@@ -129,6 +129,194 @@ public class AlbumEditOperationsTests
         Assert.True(vm.IsFingerprinted);
     }
 
+    // ── MirrorRelocation ─────────────────────────────────────────────────────────
+
+    [Fact]
+    public void MirrorRelocation_MovesFolderAndTrackPaths_InPlace()
+    {
+        // Arrange — a live album at its old folder, and a snapshot of the same album after a relocation
+        // moved its folder and every track file to a new folder.
+        var live = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Old Artist/Old Album",
+            Tracks =
+            {
+                new TrackEntity("Old Artist/Old Album/1.flac"),
+                new TrackEntity("Old Artist/Old Album/2.flac")
+            }
+        };
+        var snapshot = RelocatedSnapshot(
+            live, "New Artist/New Album",
+            [(live.Tracks[0].Id, "New Artist/New Album/1.flac"),
+             (live.Tracks[1].Id, "New Artist/New Album/2.flac")]);
+
+        var trackInstances = live.Tracks.ToList();
+
+        // Act
+        AlbumEditOperations.MirrorRelocation(live, snapshot);
+
+        // Assert — the folder and each track path now point at the new location …
+        Assert.Equal("New Artist/New Album", live.DirectoryPath);
+        Assert.Equal("New Artist/New Album/1.flac", live.Tracks[0].FilePath);
+        Assert.Equal("New Artist/New Album/2.flac", live.Tracks[1].FilePath);
+
+        // … updated on the same instances, so the open view's track view models and playback keep working.
+        Assert.Same(trackInstances[0], live.Tracks[0]);
+        Assert.Same(trackInstances[1], live.Tracks[1]);
+    }
+
+    [Fact]
+    public void MirrorRelocation_MetadataOnlyUpdate_LeavesPathsUnchanged()
+    {
+        // Arrange — a snapshot carrying identical paths (a rename that didn't move the folder, or a
+        // genre-only rescan): the mirror must not disturb the live paths.
+        var live = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Artist/Album",
+            Tracks = { new TrackEntity("Artist/Album/1.flac") }
+        };
+        var snapshot = RelocatedSnapshot(
+            live, "Artist/Album", [(live.Tracks[0].Id, "Artist/Album/1.flac")]);
+
+        // Act
+        AlbumEditOperations.MirrorRelocation(live, snapshot);
+
+        // Assert
+        Assert.Equal("Artist/Album", live.DirectoryPath);
+        Assert.Equal("Artist/Album/1.flac", live.Tracks[0].FilePath);
+    }
+
+    [Fact]
+    public void MirrorRelocation_SnapshotTrackNotInLiveAlbum_IsIgnored()
+    {
+        // Arrange — a snapshot track whose id the live album doesn't carry is skipped rather than added
+        // (the live graph owns membership).
+        var live = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Old",
+            Tracks = { new TrackEntity("Old/1.flac") }
+        };
+        var snapshot = RelocatedSnapshot(
+            live, "New",
+            [(live.Tracks[0].Id, "New/1.flac"), (TrackId.Generate(), "New/ghost.flac")]);
+
+        // Act
+        AlbumEditOperations.MirrorRelocation(live, snapshot);
+
+        // Assert
+        Assert.Single(live.Tracks);
+        Assert.Equal("New/1.flac", live.Tracks[0].FilePath);
+    }
+
+    // ── AdoptRelocation ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public void AdoptRelocation_AfterMove_DoesNotLeaveSessionFalselyDirty()
+    {
+        // Arrange — an album being edited, its baseline captured at the current (old) paths and clean.
+        var live = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Old Artist/Old Album",
+            Tracks = { Numbered("Old Artist/Old Album/1.flac") }
+        };
+        var (session, _) = ActiveSessionOver(live);
+        Assert.False(session.HasUnsavedChanges);
+
+        var snapshot = RelocatedSnapshot(
+            live, "New Artist/New Album", [(live.Tracks[0].Id, "New Artist/New Album/1.flac")]);
+
+        // Act — the background relocation's committed paths arrive.
+        var changed = AlbumEditOperations.AdoptRelocation(live, snapshot, session);
+
+        // Assert — the paths moved on the live model, but the session is NOT reported as unsaved: the
+        // move re-baselined it rather than reading as a fresh edit.
+        Assert.True(changed);
+        Assert.Equal("New Artist/New Album/1.flac", live.Tracks[0].FilePath);
+        Assert.False(session.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void AdoptRelocation_PreservesGenuinePendingEdit()
+    {
+        // Arrange — the user has typed a new album name after saving (a genuine pending edit) while the
+        // relocation is still running.
+        var live = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Old",
+            Tracks = { Numbered("Old/1.flac") }
+        };
+        var (session, _) = ActiveSessionOver(live);
+        session.EditCollectionName = "Renamed Again";
+        Assert.True(session.HasUnsavedChanges);
+
+        var snapshot = RelocatedSnapshot(live, "New", [(live.Tracks[0].Id, "New/1.flac")]);
+
+        // Act
+        AlbumEditOperations.AdoptRelocation(live, snapshot, session);
+
+        // Assert — adopting the move must not swallow the user's pending rename.
+        Assert.True(session.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void AdoptRelocation_MetadataOnlyUpdate_LeavesSessionUntouched()
+    {
+        // Arrange — a snapshot with identical paths (no move): nothing to adopt.
+        var live = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Artist/Album",
+            Tracks = { Numbered("Artist/Album/1.flac") }
+        };
+        var (session, _) = ActiveSessionOver(live);
+        var snapshot = RelocatedSnapshot(
+            live, "Artist/Album", [(live.Tracks[0].Id, "Artist/Album/1.flac")]);
+
+        // Act
+        var changed = AlbumEditOperations.AdoptRelocation(live, snapshot, session);
+
+        // Assert
+        Assert.False(changed);
+        Assert.False(session.HasUnsavedChanges);
+    }
+
+    // A 1-based track entity (real tracks number from 1; the edit fields clamp to >= 1, so a 0 default
+    // would read as a spurious edit against the raw baseline).
+    private static TrackEntity Numbered(string path) => new(path) { Index = 1, DiscNumber = 1 };
+
+    // A clean, active edit session over the album's own track instances, baseline captured at the album's
+    // current values — the state the editor is in immediately after a save commits.
+    private static (TrackEditSession Session, ObservableCollection<TrackViewModel> Tracks) ActiveSessionOver(
+        AlbumEntity album)
+    {
+        var tracks = new ObservableCollection<TrackViewModel>(
+            album.Tracks.Select(t => new TrackViewModel(t)));
+        var session = new TrackEditSession(tracks);
+        session.IsActive = true;
+        session.EditCollectionName = album.Name;
+        session.EditCollectionArtist = album.Artist;
+        session.EditCollectionYear = album.Year.ToString();
+        session.CaptureOriginals(album.Name, album.Artist, album.Year.ToString());
+        session.SubscribeAll();
+        return (session, tracks);
+    }
+
+    // Freezes a snapshot of album as it would look after a relocation: a fresh album carrying the same
+    // track ids at their new folder/paths, then AlbumSnapshot.From (the same seam the pointer-flip uses).
+    private static Album.Plugin.Data.Models.AlbumSnapshot RelocatedSnapshot(
+        AlbumEntity album, string newDirectory, IReadOnlyList<(TrackId Id, string Path)> newTrackPaths)
+    {
+        var relocated = new AlbumEntity(album.Id, album.Name)
+        {
+            DirectoryPath = newDirectory
+        };
+        foreach (var (id, path) in newTrackPaths)
+        {
+            relocated.Tracks.Add(new TrackEntity(path) { Id = id });
+        }
+
+        return Album.Plugin.Data.Models.AlbumSnapshot.From(relocated);
+    }
+
     // ── BuildScanInputs ──────────────────────────────────────────────────────────
 
     [Fact]

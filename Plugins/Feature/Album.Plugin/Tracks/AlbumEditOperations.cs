@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.MediaScan;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Models = Album.Plugin.Data.Models;
@@ -59,6 +60,53 @@ internal static class AlbumEditOperations
 
             vm.ApplyMbRecordingId((vm.ProposedSidecar ?? vm.OriginalSidecar)?.MbRecordingId);
         }
+    }
+
+    // Mirrors a relocation's committed on-disk locations from a fresh snapshot onto the live in-memory
+    // album, in place. A rename moves the album's folder and every track file to a new folder (and deletes
+    // the old one), so an open track list still holding the pre-move Album would otherwise resolve its
+    // tracks — and its own folder, for a subsequent move — to paths that no longer exist. Matching by
+    // TrackId and mutating the existing Album/AlbumTrack instances (rather than swapping in the snapshot)
+    // keeps the live collection, its track view models and any in-flight playback intact; only the relative
+    // paths, invalidated by the move, change. A metadata-only update carries identical paths, so this is a
+    // no-op there.
+    internal static bool MirrorRelocation(Models.Album album, Models.AlbumSnapshot snapshot)
+    {
+        var changed = album.DirectoryPath != snapshot.DirectoryPath;
+        album.DirectoryPath = snapshot.DirectoryPath;
+
+        var liveById = album.Tracks.ToDictionary(t => t.Id);
+        foreach (var track in snapshot.OrderedTracks)
+        {
+            if (track is IFileTrack file && liveById.TryGetValue(track.Id, out var live))
+            {
+                changed |= live.FilePath != file.FilePath || live.MediaPoolId != file.MediaPoolId;
+                live.FilePath = file.FilePath;
+                live.MediaPoolId = file.MediaPoolId;
+            }
+        }
+
+        return changed;
+    }
+
+    // Adopts a completed relocation onto an album whose editor is open: mirrors the moved paths (above),
+    // then re-baselines the edit session so the move — which the just-saved baseline still records at the
+    // old paths — doesn't read back as a fresh unsaved change. Returns whether anything moved.
+    internal static bool AdoptRelocation(
+        Models.Album album, Models.AlbumSnapshot snapshot, TrackEditSession session)
+    {
+        if (!MirrorRelocation(album, snapshot))
+        {
+            return false;
+        }
+
+        // The just-saved baseline still records the tracks at their old paths, so the move would otherwise
+        // read back as an unsaved edit (the exit prompt firing right after a save). Re-baseline to the
+        // moved paths; this touches only the track baseline, so a genuine pending header edit
+        // (EditCollectionName/Artist/Year) still reads as dirty.
+        session.RecaptureTrackState();
+        session.RaiseDirtyChanged();
+        return true;
     }
 
     // Builds coordinator inputs from the scan results, keeping only tracks that matched a recording and

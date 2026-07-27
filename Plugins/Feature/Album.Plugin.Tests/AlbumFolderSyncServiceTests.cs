@@ -256,6 +256,47 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task QueueFolderDeletion_PrunesParent_LeftWithOnlyOsJunkFiles()
+    {
+        // Arrange — an artist rename on macOS: Finder has dropped a .DS_Store into the artist folder, so
+        // once the album folder is gone the parent still holds that junk file. It should still be pruned —
+        // otherwise every rename leaves an "empty" (junk-only) orphan behind.
+        StubPendingDeletesToDelete();
+        var artistDir = Path.Combine(_root, "Artist");
+        var oldAlbumDir = Path.Combine(artistDir, "Album");
+        Directory.CreateDirectory(oldAlbumDir);
+        File.WriteAllText(Path.Combine(oldAlbumDir, "01.flac"), "audio");
+        File.WriteAllText(Path.Combine(artistDir, ".DS_Store"), "junk");
+
+        // Act
+        await CreateService().QueueFolderDeletionAsync(oldAlbumDir, _root);
+
+        // Assert — the album folder and its junk-only artist parent are both gone.
+        Assert.False(Directory.Exists(oldAlbumDir));
+        Assert.False(Directory.Exists(artistDir));
+    }
+
+    [Fact]
+    public async Task QueueFolderDeletion_KeepsParentHoldingARealStrayFile()
+    {
+        // Arrange — a real (non-junk) file the user put in the artist folder means it isn't ours to remove,
+        // even though it holds no other album.
+        StubPendingDeletesToDelete();
+        var artistDir = Path.Combine(_root, "Artist");
+        var oldAlbumDir = Path.Combine(artistDir, "Album");
+        Directory.CreateDirectory(oldAlbumDir);
+        File.WriteAllText(Path.Combine(oldAlbumDir, "01.flac"), "audio");
+        File.WriteAllText(Path.Combine(artistDir, "notes.txt"), "keep me");
+
+        // Act
+        await CreateService().QueueFolderDeletionAsync(oldAlbumDir, _root);
+
+        // Assert — the album folder is gone, the parent with the real file survives.
+        Assert.False(Directory.Exists(oldAlbumDir));
+        Assert.True(Directory.Exists(artistDir));
+    }
+
+    [Fact]
     public async Task QueueFolderDeletion_KeepsParentThatStillHoldsAnotherAlbum()
     {
         // Arrange — an album rename within the same artist: the artist folder still holds the renamed

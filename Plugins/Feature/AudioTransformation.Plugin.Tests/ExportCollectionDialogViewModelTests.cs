@@ -35,6 +35,29 @@ public sealed class ExportCollectionDialogViewModelTests
         Assert.True(CanExecuteNow(vm.SubmitCommand));
     }
 
+    // The dialog opens on the last-used destination, so a repeat export doesn't re-hunt for the folder — and,
+    // being writable, is submittable straight away.
+    [Fact]
+    public void ARememberedDestination_PrefillsAndIsReadyToSubmit()
+    {
+        var vm = CreateViewModel(initialDestination: "/writable");
+
+        Assert.Equal("/writable", vm.DestinationPath);
+        Assert.True(CanExecuteNow(vm.SubmitCommand));
+    }
+
+    // A remembered folder that has since gone (unmounted drive, deleted) still pre-fills, but is refused here
+    // with its error shown — not left to fault the workflow later.
+    [Fact]
+    public void ARememberedDestination_ThatIsNoLongerWritable_IsPrefilledButRefused()
+    {
+        var vm = CreateViewModel(initialDestination: "/gone", isDirectoryWritable: _ => false);
+
+        Assert.Equal("/gone", vm.DestinationPath);
+        Assert.False(CanExecuteNow(vm.SubmitCommand));
+        Assert.NotNull(vm.DestinationError);
+    }
+
     // The whole point of probing at submit time: an unwritable destination is refused here, not by a
     // workflow that faults minutes later with the user no longer watching.
     [Fact]
@@ -266,7 +289,8 @@ public sealed class ExportCollectionDialogViewModelTests
         Func<string, bool>? isDirectoryWritable = null,
         IReadOnlyList<ITrack>? exportableTracks = null,
         bool allowsKeepOriginalFormat = true,
-        string? blockingReason = null) =>
+        string? blockingReason = null,
+        string? initialDestination = null) =>
         new(collectionName,
             exportableTracks ?? TracksNamed(exportableItemCount),
             totalItemCount,
@@ -276,7 +300,8 @@ public sealed class ExportCollectionDialogViewModelTests
             attribution,
             isDirectoryWritable ?? (_ => true),
             allowsKeepOriginalFormat,
-            blockingReason);
+            blockingReason,
+            initialDestination);
 
     private static IReadOnlyList<ITrack> TracksNamed(int count) =>
         [.. Enumerable.Range(1, count).Select(i => (ITrack)new FakeTrack($"Track {i}", $"/library/track{i}.mp3"))];

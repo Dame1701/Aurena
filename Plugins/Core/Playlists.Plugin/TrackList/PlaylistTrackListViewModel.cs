@@ -28,12 +28,17 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
     private string _selectedPlaylistName = string.Empty;
     private int _selectedTrackIndex;
 
+    private readonly Func<TrackCollectionSnapshot, PlaylistViewModel>? _playlistFactory;
+
     public PlaylistTrackListViewModel(
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
-        IDispatcher dispatcher)
+        IDispatcher dispatcher,
+        Func<TrackCollectionSnapshot, PlaylistViewModel>? playlistFactory = null)
         : base(messageBus, audioPlayService, dispatcher)
     {
+        _playlistFactory = playlistFactory;
+
         // Navigation comes through ShowCollection (called directly by the host); live edits to the
         // open playlist arrive via PlaylistUpdatedEvent. So this VM no longer needs to observe the
         // collection-change broadcast. Track-change / player-state glow is handled by the base.
@@ -101,6 +106,18 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
     public TrackCollection? SelectedTrackCollection { get; private set; }
     public IReadOnlyList<PlaylistTrackItemViewModel> Items => _items;
 
+    /// <summary>
+    ///     The open playlist as a grid-style view-model, purely so the header's context-menu button has the
+    ///     same <c>ContextActions</c> the grid tile does — one contributed "Export…" entry, or none. Null until
+    ///     a playlist is shown, or when no factory was supplied (no contributed actions to host). Rebuilt on
+    ///     each open; the action re-resolves the playlist fresh when run.
+    /// </summary>
+    public PlaylistViewModel? CurrentPlaylistViewModel
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     protected override IReadOnlyList<object> PlayingRowItems => Items;
 
     protected override Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
@@ -136,6 +153,7 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             SelectedPlaylistName = playlist.Name;
             this.RaisePropertyChanged(nameof(TypeIcon));
             SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
+            RebuildHeaderMenu(playlist);
         }
 
         ReassertSelection(focusTrackId);
@@ -169,6 +187,12 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             },
             DispatcherPriority.Background);
     }
+
+    // Wraps the open playlist in the same view-model the grid tile uses, so the header context menu is built
+    // from exactly the same contributed actions. Null factory means no plugin contributes a collection action,
+    // so there is no menu to host.
+    private void RebuildHeaderMenu(PlaylistSnapshot playlist)
+        => CurrentPlaylistViewModel = _playlistFactory?.Invoke(playlist);
 
     private void SetItems(IEnumerable<PlaylistTrackItemViewModel> items)
     {
@@ -235,6 +259,7 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             SelectedPlaylistName = playlist.Name;
             this.RaisePropertyChanged(nameof(SelectedTrackCollection));
             SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
+            RebuildHeaderMenu(playlist);
 
             // The rebuild reset the ListBox selection; clear it and bring the playing row (marked by the
             // glow) back into view.

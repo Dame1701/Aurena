@@ -4,7 +4,10 @@
 
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
+using Playlists.Plugin.Data.Models;
+using Playlists.Plugin.Library;
 using Playlists.Plugin.Services;
 
 namespace Playlists.Plugin.Shared;
@@ -21,7 +24,15 @@ internal static class ServiceCollectionExtensions
         {
             var bus = sp.GetRequiredService<IMemoryMessageBus>();
             var refresher = sp.GetRequiredService<ISmartPlaylistRefresher>();
-            return playlist => new PlaylistViewModel(bus, refresher, playlist);
+
+            // Whatever plugins contribute to a collection menu (AudioTransformation's "Export…"), plus the
+            // resolver that turns this playlist's path-less rows into real tracks when such an action runs.
+            var collectionActions = sp.GetServices<ICollectionContextAction>().ToList();
+            var resolver = sp.GetRequiredService<IPlaylistTrackResolver>();
+
+            return playlist => new PlaylistViewModel(
+                bus, refresher, playlist, collectionActions,
+                snapshot => resolver.ResolveAsync(((PlaylistSnapshot)snapshot).Rows));
         });
     }
 }

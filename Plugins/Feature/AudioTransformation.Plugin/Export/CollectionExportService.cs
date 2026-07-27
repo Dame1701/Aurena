@@ -86,6 +86,10 @@ internal sealed class CollectionExportService(
         // and a contributor names its scratch files by position (retro's "000.wav").
         var selected = selectedTrackIds is { Count: > 0 } ? selectedTrackIds.ToHashSet() : null;
 
+        // A produced track (a retro tune) is exportable wherever it lives — whether the collection is wholly
+        // retro or a playlist that merely contains one — because its owner produces it before the encode. The
+        // "has a file" gate still applies: it checks the tune's ORIGINAL file (the .sid the producer reads),
+        // which does exist at submit; the scratch it will render does not exist yet and is not checked here.
         return collection.OrderedTracks
             .Where(track => selected is null || selected.Contains(track.Id))
             .Where(track => !string.IsNullOrWhiteSpace(track.FilePath)
@@ -93,15 +97,26 @@ internal sealed class CollectionExportService(
             .ToList();
     }
 
-    // A contributor claims exactly the collections that must produce their audio (retro), and those are the
-    // ones that cannot be copied as-is — so "may we offer keep-original?" is just "is there no contributor?".
-    // Only that contributor knows a submit-time blocking reason (an unknown tune length); nobody else has one.
+    // Keep-original is offered only when nothing among the exportable tracks needs producing: a synthesised
+    // tune cannot be copied as-is (a copy cannot express a subsong), so a collection with any produced track
+    // is encode-only — whether it is wholly retro or a playlist that merely contains a retro tune. Each
+    // producing contributor is asked for a blocking reason (an unknown tune length) over only its own subset,
+    // so the count it names matches what it would produce; the reasons are joined for the dialog.
     public ExportPolicy PolicyFor(TrackCollection collection, IReadOnlyList<ITrack> exportableTracks)
     {
-        var contributor = _contributors.FirstOrDefault(c => c.CanContribute(collection));
-        return contributor is null
-            ? new ExportPolicy(AllowsKeepOriginalFormat: true, BlockingReason: null)
-            : new ExportPolicy(AllowsKeepOriginalFormat: false, contributor.DescribeExportBlock(exportableTracks));
+        var producedByContributor = exportableTracks
+            .GroupBy(track => _contributors.FirstOrDefault(c => c.Produces(track)))
+            .Where(group => group.Key is not null)
+            .ToList();
+
+        var blocks = producedByContributor
+            .Select(group => group.Key!.DescribeExportBlock(group.ToList()))
+            .Where(block => block is not null)
+            .ToList();
+
+        return new ExportPolicy(
+            AllowsKeepOriginalFormat: producedByContributor.Count == 0,
+            BlockingReason: blocks.Count == 0 ? null : string.Join(" ", blocks));
     }
 
     public async Task<WorkflowId> ExportAsync(
@@ -170,29 +185,61 @@ internal sealed class CollectionExportService(
     }
 
     /// <summary>
-    ///     Asks the contributors whether this collection's audio has to be <i>produced</i> before it can be
-    ///     encoded — a retro tune is synthesised in-process, not decoded, so GStreamer cannot read the file at
-    ///     all (§12.7).
+    ///     Routes each track to the contributor that must <i>produce</i> it — a retro tune is synthesised
+    ///     in-process, not decoded, so GStreamer cannot read the file at all (§12.7) — and passes the rest
+    ///     through as their own files. One routing serves every case: a wholly retro collection (every track
+    ///     produced by one contributor), an ordinary album/playlist/podcast (nothing produced, all passed
+    ///     through), and a <b>mixed</b> playlist (some tracks produced, the rest passed through). No track has
+    ///     more than one producer, because contributors own disjoint track kinds.
     ///     <para>
-    ///         <b>No contributor is the normal case, not a failure.</b> An album, playlist or podcast already
-    ///         has its files on disk, and exporting them needs nothing any plugin knows; the default below is
-    ///         exactly that, so those plugins contribute nothing rather than three copies of one answer.
+    ///         <b>No producer is the normal case, not a failure.</b> A track already on disk needs nothing any
+    ///         plugin knows, so it resolves to its own path — three plugins do not each restate that answer.
     ///     </para>
     /// </summary>
     private CollectionExportContribution Prepare(TrackCollection collection, IReadOnlyList<ITrack> tracks)
     {
-        var contributor = _contributors.FirstOrDefault(c => c.CanContribute(collection));
-        if (contributor is null)
+        var producerNodes = new List<WorkflowNodeDefinition>();
+        var sourcePaths = new string[tracks.Count];
+
+        // Group the produced tracks by their owning contributor, keeping each group in collection order so a
+        // contributor's positional scratch names line up with the tracks it is handed.
+        var producedIndicesByContributor = new Dictionary<ICollectionExportContributor, List<int>>();
+        for (var i = 0; i < tracks.Count; i++)
         {
-            return new CollectionExportContribution([], [..tracks.Select(mediaPoolService.ResolvePath)]);
+            var producer = _contributors.FirstOrDefault(c => c.Produces(tracks[i]));
+            if (producer is null)
+            {
+                sourcePaths[i] = mediaPoolService.ResolvePath(tracks[i]);
+                continue;
+            }
+
+            if (!producedIndicesByContributor.TryGetValue(producer, out var indices))
+            {
+                producedIndicesByContributor[producer] = indices = [];
+            }
+
+            indices.Add(i);
         }
 
-        // Keyed on the collection so a resumed workflow reuses the scratch it already produced rather than
-        // producing it again, exactly as a resumed CD rip reuses its WAVs.
-        var scratchDirectory = Path.Combine(
-            Path.GetTempPath(), "aurena-export", collection.CollectionId.ToString());
+        foreach (var (producer, indices) in producedIndicesByContributor)
+        {
+            // Scratch keyed on the collection so a resumed workflow reuses what it already produced (as a
+            // resumed CD rip reuses its WAVs), and sub-keyed by contributor so two producers' positional file
+            // names cannot collide when a playlist draws produced tracks from more than one plugin.
+            var scratchDirectory = Path.Combine(
+                Path.GetTempPath(), "aurena-export", collection.CollectionId.ToString(), producer.GetType().Name);
 
-        return contributor.Prepare(tracks, scratchDirectory);
+            var contribution = producer.Prepare(indices.Select(i => tracks[i]).ToList(), scratchDirectory);
+            producerNodes.AddRange(contribution.ProducerNodes);
+
+            // Slot each produced source back into the whole-collection positions it came from.
+            for (var j = 0; j < indices.Count; j++)
+            {
+                sourcePaths[indices[j]] = contribution.SourcePaths[j];
+            }
+        }
+
+        return new CollectionExportContribution([..producerNodes], [..sourcePaths]);
     }
 
     /// <summary>

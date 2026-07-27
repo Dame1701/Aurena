@@ -38,7 +38,7 @@ internal sealed record AlbumSaveResult(
 
 internal interface IAlbumSaveCoordinator
 {
-    Task<AlbumSaveResult> ExecuteAsync(ISaveAlbumProgressReporter reporter, AlbumSaveRequest request);
+    Task<AlbumSaveResult> ExecuteAsync(AlbumSaveRequest request);
 }
 
 // The metadata half of a save: write each track's sidecar + the album sidecar, then commit the album/track
@@ -50,7 +50,7 @@ internal sealed class AlbumSaveCoordinator(
     ITrackIdentificationService trackIdentificationService,
     ISearchService searchService) : IAlbumSaveCoordinator
 {
-    public async Task<AlbumSaveResult> ExecuteAsync(ISaveAlbumProgressReporter reporter, AlbumSaveRequest request)
+    public async Task<AlbumSaveResult> ExecuteAsync(AlbumSaveRequest request)
     {
         var snapshots = request.Snapshots;
         var poolLookup = (await mediaPoolService.GetAllAsync()).ToDictionary(p => p.Id, p => p.RootPath);
@@ -58,8 +58,6 @@ internal sealed class AlbumSaveCoordinator(
         var writtenSnapshots = snapshots
             .Where(s => s.Sidecar is not null && poolLookup.ContainsKey(s.MediaPoolId))
             .ToList();
-
-        reporter.BeginStage(SaveAlbumStage.WritingMetadata);
 
         await Task.WhenAll(writtenSnapshots.Select(s =>
         {
@@ -101,10 +99,6 @@ internal sealed class AlbumSaveCoordinator(
             }
         }
 
-        reporter.CompleteStage(SaveAlbumStage.WritingMetadata);
-
-        reporter.BeginStage(SaveAlbumStage.UpdatingDatabase);
-
         if (request.Album is { } albumDb)
         {
             var allPaths = writtenSnapshots
@@ -126,7 +120,6 @@ internal sealed class AlbumSaveCoordinator(
 
             if (outcome == AlbumUpdateOutcome.Conflict)
             {
-                reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
                 return new AlbumSaveResult(writtenAlbumSidecar, true);
             }
 
@@ -145,8 +138,6 @@ internal sealed class AlbumSaveCoordinator(
                     Name = s.EditName
                 }, indexAlbum)));
         }
-
-        reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
 
         return new AlbumSaveResult(writtenAlbumSidecar);
     }

@@ -513,9 +513,9 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 
         OnUi(() =>
         {
-            // Update metadata fields in-place so SelectedTrackCollection retains its
-            // resolved absolute file paths. DB-fetched albums carry relative paths and
-            // replacing SelectedTrackCollection with one breaks playback.
+            // Update fields in-place rather than swapping in the snapshot: SelectedTrackCollection must stay
+            // the live Models.Album (its AlbumTrack instances back the track view models and any in-flight
+            // playback), so we mirror the changed values onto it instead of replacing it.
             SelectedTrackCollection.Name = e.Album.Name;
 
             // Adopt the latest concurrency version so the next save checks against it — essential after a
@@ -526,6 +526,13 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
                 current.Artist = e.Album.Artist;
                 current.Year = e.Album.Year;
                 current.Version = e.Album.Version;
+
+                // A background relocation (rename → move folder → delete the old one) commits new track file
+                // paths and a new album folder. Adopt them onto the live album so playback and a subsequent
+                // move resolve to the new location — and re-baseline the open edit session so the move isn't
+                // mistaken for an unsaved edit. Without this the open view keeps pointing at the deleted old
+                // folder until reopened. A metadata-only update carries identical paths (no-op).
+                AlbumEditOperations.AdoptRelocation(current, e.Album, Editor.EditSession);
 
                 // Genres can be filled in after the album opened (a MusicBrainz scan aggregates and
                 // persists them on save). Mirror them onto the in-memory instance — which is also the

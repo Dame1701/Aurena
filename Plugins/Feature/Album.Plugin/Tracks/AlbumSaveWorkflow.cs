@@ -224,18 +224,27 @@ internal sealed class AlbumSaveWorkflow(
             new WorkflowResourceKey(plan.AlbumId.ToString())));
     }
 
-    // Runs the metadata save through the coordinator behind the (now fast) progress dialog, then either
-    // surfaces a concurrency conflict or finalises the session: adopt the written album sidecar, clear pending
-    // folder-sync, recapture track state, and reload each track's saved sidecar.
+    // Runs the metadata save through the coordinator, then either surfaces a concurrency conflict or finalises
+    // the session: adopt the written album sidecar, clear pending folder-sync, recapture track state, and
+    // reload each track's saved sidecar. The commit is a fast local write with no progress UI — the slow file
+    // move is the separate relocation workflow, tracked in the Workflows hub.
     private async Task<AlbumSaveOutcome> RunCoordinatorSaveAsync(AlbumSaveRequest request)
     {
         conflict.Clear();
-        AlbumSaveResult? saveResult = null;
-        // The folder move is now a background workflow, so the save dialog only covers the fast metadata commit.
-        await dialogs.RunSaveAsync(includesFolderMove: false,
-            async reporter => saveResult = await saveCoordinator.ExecuteAsync(reporter, request));
+        AlbumSaveResult saveResult;
+        try
+        {
+            saveResult = await saveCoordinator.ExecuteAsync(request);
+        }
+        catch (Exception ex)
+        {
+            // A metadata write is local IO, so a failure is exceptional; surface it rather than swallowing it,
+            // and report Aborted so no relocation is enqueued against a save that did not land.
+            await dialogs.AlertAsync("Save Failed", $"The album could not be saved.\n\n{ex.Message}");
+            return AlbumSaveOutcome.Aborted;
+        }
 
-        if (saveResult?.Conflict == true)
+        if (saveResult.Conflict)
         {
             // Another writer changed the album while it was open. The library was reloaded to their version
             // (OnAlbumUpdated refreshed the header), so leave the edit session dirty and warn the user instead
@@ -244,7 +253,7 @@ internal sealed class AlbumSaveWorkflow(
             return AlbumSaveOutcome.Conflict;
         }
 
-        if (saveResult?.WrittenAlbumSidecar is not null)
+        if (saveResult.WrittenAlbumSidecar is not null)
         {
             editSession.OriginalAlbumSidecar = saveResult.WrittenAlbumSidecar;
             editSession.ProposedAlbumSidecar = null;
