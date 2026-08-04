@@ -30,13 +30,12 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
 
-internal class AlbumsPluginViewModel : MediaPluginViewModel
+internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
 {
     // The unified Scan tab's PluginName, used to navigate there from the empty-state scan prompt.
     private const string ScanPluginName = "Scan";
 
     private readonly VirtualizingItemsSource<Models.AlbumSnapshot, AlbumGridItemViewModel, AlbumId> _albums;
-    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly SearchResultsViewModel _searchResultsViewModel;
     private readonly SortOption[] _sortOptions;
@@ -58,11 +57,10 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         IConfiguration configuration,
         IEnumerable<ILibraryScanAction> libraryScanActions,
         SearchResultsViewModel searchResultsViewModel)
-        : base(dispatcher, messageBus)
+        : base(mediaPoolService, messageBus, dispatcher)
     {
         _searchResultsViewModel = searchResultsViewModel;
         _messageBus = messageBus;
-        _mediaPoolService = mediaPoolService;
         _workflowEngine = workflowEngine;
         _albums = new VirtualizingItemsSource<Models.AlbumSnapshot, AlbumGridItemViewModel, AlbumId>(
             albumGridItemFactory, a => a.Id, (vm, album) => vm.Album = album);
@@ -71,8 +69,6 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         // Empty-state shortcut: jump to the unified Scan tab and start scanning every media pool in
         // one click.
         StartScanCommand = ReactiveCommand.Create(GoToScannerAndScan);
-        OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
-            _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
         var artist = new SortOption
         {
@@ -150,8 +146,6 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         // The post-scan artwork sweep is no longer triggered here off MediaLibraryScanCompletedEvent: it is a
         // node chained onto the end of the scan workflow the Scan tab submits (§12.4), so a scan fetches its
         // own artwork. This tab keeps only the manual "Fetch artwork" affordance below.
-        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
-
         // The Album tab only *observes* the artwork workflow: this projection of the engine's status
         // stream drives the progress + cancel affordance and holds no execution state of its own.
         SubscribeOnUi<WorkflowStatusChangedEvent>(e => OnArtworkWorkflowStatus(e.Status));
@@ -181,16 +175,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     public bool HasAlbums => AlbumCount > 0;
 
-    // Drives the empty page: without a media pool the tab points the user at the Media Pools
-    // editor instead of inviting a (futile) scan.
-    public bool HasMediaPool
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
-    public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
 
     public IReadOnlyList<LibraryScanActionViewModel> ScanActions { get; }
 
@@ -258,12 +243,6 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
-    private async Task RefreshHasMediaPoolAsync()
-    {
-        var pools = await _mediaPoolService.GetAllAsync();
-        await RunOnUi(() => HasMediaPool = pools.Count > 0);
-    }
-
     public override void PerformSearch(string searchterms)
     {
         // The grid (MediaPanels) is hidden behind the search-results overlay while a search is active,
@@ -285,6 +264,9 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
             if (e.IsInitialBatch)
             {
                 _albums.ResetTo(e.Albums);
+                // The initial batch is the first load settling (even when empty) — drop the loading gate
+                // so the empty-state page can now show the right prompt if the library really is empty.
+                IsLibraryLoading = false;
             }
             else
             {

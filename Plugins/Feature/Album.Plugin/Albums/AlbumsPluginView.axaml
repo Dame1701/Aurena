@@ -50,6 +50,7 @@
             Grid.Row="1"
             HasContent="{CompiledBinding HasAlbums}"
             HasMediaPool="{CompiledBinding HasMediaPool}"
+            Loading="{CompiledBinding IsLibraryLoading}"
             Margin="10,10,10,0"
             OpenMediaPoolsCommand="{CompiledBinding OpenMediaPoolsCommand}"
             ScanCommand="{CompiledBinding StartScanCommand}" />

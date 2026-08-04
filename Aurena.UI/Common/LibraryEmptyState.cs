@@ -28,12 +28,18 @@ namespace Aurena.UI.Common;
 ///         </item>
 ///     </list>
 ///     When <see cref="HasContent" /> is true the whole control collapses, so it can sit as an
-///     overlay over the (empty) grid without gating the populated case.
+///     overlay over the (empty) grid without gating the populated case.  It also stays collapsed
+///     while <see cref="Loading" /> is true: the library grids populate a beat after the tab is
+///     shown (the load is async), so neither prompt should flash over a library that is merely
+///     mid-load.
 /// </summary>
 public class LibraryEmptyState : TemplatedControl
 {
     public static readonly StyledProperty<bool> HasMediaPoolProperty =
         AvaloniaProperty.Register<LibraryEmptyState, bool>(nameof(HasMediaPool));
+
+    public static readonly StyledProperty<bool> LoadingProperty =
+        AvaloniaProperty.Register<LibraryEmptyState, bool>(nameof(Loading));
 
     public static readonly StyledProperty<bool> HasContentProperty =
         AvaloniaProperty.Register<LibraryEmptyState, bool>(nameof(HasContent));
@@ -69,6 +75,14 @@ public class LibraryEmptyState : TemplatedControl
     {
         get => GetValue(HasMediaPoolProperty);
         set => SetValue(HasMediaPoolProperty, value);
+    }
+
+    // True while the tab's first library load is still in flight. Suppresses both empty states so the
+    // page stays blank until the load settles, rather than flashing a prompt over an incoming library.
+    public bool Loading
+    {
+        get => GetValue(LoadingProperty);
+        set => SetValue(LoadingProperty, value);
     }
 
     public bool HasContent
@@ -113,11 +127,14 @@ public class LibraryEmptyState : TemplatedControl
         set => SetValue(ScanButtonTextProperty, value);
     }
 
-    // No pool means no content is possible, so the pool prompt simply tracks pool absence.
-    public bool ShowNoPoolState => !HasMediaPool;
+    // No pool means no content is possible, so the pool prompt simply tracks pool absence — but never
+    // while still loading, or it flashes before the pool status resolves.
+    public bool ShowNoPoolState => !Loading && !HasMediaPool;
 
-    // Only when a pool exists, the library is empty, and the tab actually has something to say.
-    public bool ShowContentState => HasMediaPool && !HasContent && !string.IsNullOrEmpty(ContentHeading);
+    // Only when a pool exists, the library is empty, and the tab actually has something to say — and the
+    // load has settled, so an incoming library never briefly shows the "scan your pools" invitation.
+    public bool ShowContentState =>
+        !Loading && HasMediaPool && !HasContent && !string.IsNullOrEmpty(ContentHeading);
 
     public bool ShowScanButton => ScanCommand is not null;
 
@@ -127,12 +144,14 @@ public class LibraryEmptyState : TemplatedControl
 
         if (change.Property == HasMediaPoolProperty ||
             change.Property == HasContentProperty ||
-            change.Property == ContentHeadingProperty)
+            change.Property == ContentHeadingProperty ||
+            change.Property == LoadingProperty)
         {
             RaisePropertyChanged(ShowNoPoolStateProperty, !ShowNoPoolState, ShowNoPoolState);
             RaisePropertyChanged(ShowContentStateProperty, !ShowContentState, ShowContentState);
         }
-        else if (change.Property == ScanCommandProperty)
+
+        if (change.Property == ScanCommandProperty)
         {
             RaisePropertyChanged(ShowScanButtonProperty, !ShowScanButton, ShowScanButton);
         }

@@ -22,7 +22,7 @@ using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Library;
 
-internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
+internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
 {
 
     // The unified Scan tab's PluginName, used to navigate there from the empty-state scan prompt.
@@ -32,7 +32,6 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
         _collections;
-    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroSearchResultsViewModel _searchResults;
     private readonly RetroFormatsSettings _settings;
@@ -48,12 +47,11 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         IAudioPlayService audioPlayService,
         IEnumerable<ICollectionContextAction> collectionActions,
         IDispatcher dispatcher)
-        : base(dispatcher)
+        : base(mediaPoolService, messageBus, dispatcher)
     {
         _messageBus = messageBus;
         _collectionLoader = collectionLoader;
         _audioPlayService = audioPlayService;
-        _mediaPoolService = mediaPoolService;
         _settings = settings;
         _trackListViewModel = trackListViewModel;
         _searchResults = searchResults;
@@ -75,13 +73,10 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<RetroLibraryLoadedEvent>(_ => RequestCollections());
 
         _messageBus.SubscribeAsync<RetroSettingsChangedEvent>(OnSettingsChangedAsync);
-        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
 
         // Empty-state shortcut: jump to the unified Scan tab and start scanning every media pool in
         // one click.
         StartScanCommand = ReactiveCommand.Create(GoToScannerAndScan);
-        OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
-            _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
     }
 
     // Exposed as IList for the grid's ItemsSource binding; the concrete virtualizing collection is
@@ -95,16 +90,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 
     public string CollectionCountLabel => $"{CollectionCount} Collection{(CollectionCount == 1 ? string.Empty : "s")}";
 
-    // Drives the empty page: without a media pool the tab points the user at the Media Pools
-    // editor instead of inviting a (futile) scan.
-    public bool HasMediaPool
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
-    public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Cpu;
     public override string FriendlyName => "Retro Modules";
@@ -136,12 +122,6 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         RequestCollections();
     }
 
-    private async Task RefreshHasMediaPoolAsync()
-    {
-        var pools = await _mediaPoolService.GetAllAsync();
-        await RunOnUi(() => HasMediaPool = pools.Count > 0);
-    }
-
     private void RequestCollections()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.RetroMediaLibraryId));
@@ -165,6 +145,10 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
             if (e.IsInitialBatch)
             {
                 _collections.ResetTo(e.Collections);
+                // The initial batch is the first load settling (always published, even when empty) — drop
+                // the loading gate so the empty-state page can show the scan prompt if there really is
+                // nothing to list.
+                IsLibraryLoading = false;
             }
             else
             {
