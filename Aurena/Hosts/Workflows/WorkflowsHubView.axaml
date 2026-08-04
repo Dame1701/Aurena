@@ -318,7 +318,7 @@
                                 Classes="rowAction"
                                 Command="{CompiledBinding RetryCommand}"
                                 IsVisible="{CompiledBinding CanRetry}"
-                                ToolTip.Tip="Retry from the node that failed">
+                                ToolTip.Tip="Retry from where it stopped">
                                 <common:AppIcon Kind="{icons:Phosphor ArrowClockwise}" Size="Small" />
                             </Button>
                             <Button
