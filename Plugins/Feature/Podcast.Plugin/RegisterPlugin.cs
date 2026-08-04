@@ -14,8 +14,8 @@ using Podcast.Plugin.Discovery;
 using Podcast.Plugin.Download;
 using Podcast.Plugin.Episodes;
 using Podcast.Plugin.Feeds;
-using Podcast.Plugin.Files;
 using Podcast.Plugin.Podcasts;
+using Podcast.Plugin.Relocation;
 using Podcast.Plugin.Settings;
 using Podcast.Plugin.Shared;
 
@@ -33,7 +33,7 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
             .AddFeedServices()
             .AddDiscoveryServices()
             .AddDownloadServices()
-            .AddFileServices()
+            .AddRelocationServices()
             .AddArtworkServices()
             .AddPodcastServices()
             .AddEpisodeServices();

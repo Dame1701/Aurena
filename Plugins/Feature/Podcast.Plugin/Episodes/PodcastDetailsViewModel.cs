@@ -19,6 +19,7 @@ using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Download;
 using Podcast.Plugin.Events;
+using Podcast.Plugin.Podcasts;
 using ReactiveUI;
 
 namespace Podcast.Plugin.Episodes;
@@ -30,6 +31,7 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
     private readonly IPodcastArtworkCache _artworkCache;
     private readonly IAudioPlayService _audioPlayService;
     private readonly IEpisodeDownloadService _downloadService;
+    private readonly IMediaPoolService _mediaPoolService;
 
     private readonly Dictionary<TrackId, PodcastEpisodeViewModel> _episodesByTrackId = new();
     private readonly Dictionary<TrackId, DateTime> _lastSaved = new();
@@ -40,6 +42,7 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
 
     private PodcastFeed? _feed;
     private (TrackId Track, double Seconds)? _pendingResume;
+    private MediaPoolId? _reassignTargetPoolId;
 
     public PodcastDetailsViewModel(
         IServiceScopeFactory scopeFactory,
@@ -47,6 +50,7 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
         IAudioPlayService audioPlayService,
         IEpisodeDownloadService downloadService,
         IPodcastArtworkCache artworkCache,
+        IMediaPoolService mediaPoolService,
         IDispatcher dispatcher,
         ILogger<PodcastDetailsViewModel> logger)
         : base(dispatcher)
@@ -56,11 +60,17 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
         _audioPlayService = audioPlayService;
         _downloadService = downloadService;
         _artworkCache = artworkCache;
+        _mediaPoolService = mediaPoolService;
         _logger = logger;
 
         // Navigation comes through ShowCollection (called directly by the host); this VM no longer
         // observes the collection-change broadcast.
         _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(OnPositionChanged);
+
+        // A pool change relocates the feed's files asynchronously (workflow engine); the pointer-flip node
+        // publishes this once the feed points at its new pool. Re-resolve the pool name and end any in-flight
+        // "Reassigning…" state. Also fires on download completion — a no-op re-resolve in that case.
+        _messageBus.SubscribeAsync<PodcastLibraryUpdatedEvent>(_ => RefreshPoolAsync());
 
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(PlayAt);
         BackCommand = ReactiveCommand.Create(BackToSubscriptions);
@@ -102,6 +112,52 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
 
     public bool HasArtwork => ArtworkPath is not null;
 
+    // The media pool the feed's episodes download into, shown at the foot of the episode list. Empty when
+    // the feed has no pool assigned or it has since been deleted, which hides the indicator.
+    public string MediaPoolName
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowPoolName));
+        }
+    } = string.Empty;
+
+    // While a pool change submitted from this view is in flight (the relocation runs asynchronously on the
+    // workflow engine), the foot shows a "Reassigning…" status instead of the pool name. Cleared when the
+    // pointer-flip completes and PodcastLibraryUpdatedEvent reports the feed now sits in the target pool.
+    public bool IsReassigning
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowPoolName));
+        }
+    }
+
+    public string ReassignStatus
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    // The pool name is shown only when we have one and aren't mid-reassignment (the spinner replaces it then).
+    public bool ShowPoolName => MediaPoolName.Length > 0 && !IsReassigning;
+
+    // Builds the per-feed view model that heads this episode list's artwork context menu. Supplied by the
+    // owning grid VM so the menu's actions (change pool, locate, unsubscribe) reuse the grid's callbacks
+    // instead of this VM duplicating them. Null until the grid wires it in.
+    internal Func<PodcastFeed, PodcastFeedViewModel>? FeedViewModelFactory { get; set; }
+
+    // The feed VM bound by the artwork overlay's PodcastContextMenuButton. Null until a feed is loaded.
+    public PodcastFeedViewModel? CurrentFeedViewModel
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     // Navigation load: the host calls this directly when a podcast feed is opened. The episode load
     // is async (DB + listen state); it marshals its own UI writes, so a fire-and-forget launch here
     // is fine — the host has already switched to the Tracks view.
@@ -134,6 +190,9 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
             }
 
             var artworkPath = await _artworkCache.GetLocalPathAsync(feed.ImageUrl);
+            var poolName = feed.DownloadPoolId is { } poolId
+                ? _mediaPoolService.GetById(poolId)?.Name ?? string.Empty
+                : string.Empty;
 
             await RunOnUi(() =>
             {
@@ -141,6 +200,8 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
                 FeedName = feed.Name;
                 FeedAuthor = feed.Artist;
                 ArtworkPath = artworkPath;
+                MediaPoolName = poolName;
+                CurrentFeedViewModel = FeedViewModelFactory?.Invoke(feed);
 
                 _episodesByTrackId.Clear();
                 Episodes.Clear();
@@ -154,6 +215,84 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "[Podcast] Failed to load episodes");
+        }
+    }
+
+    // Called by the grid VM when a pool change is submitted from this view's header menu, so the foot shows
+    // progress while the (asynchronous) relocation runs. The target pool id lets RefreshPoolAsync tell this
+    // relocation's completion apart from an unrelated library update (e.g. a download finishing mid-move).
+    internal void BeginReassign(MediaPoolId targetPoolId, string targetPoolName)
+    {
+        OnUi(() =>
+        {
+            _reassignTargetPoolId = targetPoolId;
+            ReassignStatus = $"Reassigning to {targetPoolName}…";
+            IsReassigning = true;
+        });
+    }
+
+    // Re-reads the feed after a library update and reflects it at the foot, ending the "Reassigning…" state
+    // once the feed actually sits in the pool we were moving it to. A relocation re-points every episode's
+    // LocalPath in the DB, so the loaded (still-open) feed keeps the old, now-missing paths in memory —
+    // playback resolves against those and would fail until a restart. We re-point the in-memory episodes here
+    // (in place, since the row view models share those instances) so the moved files play without a restart.
+    private async Task RefreshPoolAsync()
+    {
+        var collectionId = _feed?.CollectionId;
+        if (collectionId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
+            var feed = await repository.GetFeedAsync(collectionId.Value);
+            if (feed is null)
+            {
+                return;
+            }
+
+            var poolId = feed.DownloadPoolId;
+            var poolName = poolId is { } id ? _mediaPoolService.GetById(id)?.Name ?? string.Empty : string.Empty;
+
+            // Resolve each episode's fresh path and on-disk state off the UI thread (File.Exists touches disk).
+            var paths = feed.Episodes.ToDictionary(
+                e => e.Id,
+                e => (Local: e.LocalPath, Downloaded: e.LocalPath is { Length: > 0 } p && File.Exists(p)));
+
+            await RunOnUi(() =>
+            {
+                if (_feed is null)
+                {
+                    return;
+                }
+
+                _feed.DownloadPoolId = poolId;
+                MediaPoolName = poolName;
+
+                foreach (var (id, row) in _episodesByTrackId)
+                {
+                    if (paths.TryGetValue(id, out var refreshed))
+                    {
+                        row.Episode.LocalPath = refreshed.Local;
+                        row.IsDownloaded = refreshed.Downloaded;
+                    }
+                }
+
+                // Only end the spinner once the feed sits in the pool we were moving it to; a library update
+                // from another cause (a download completing) leaves an in-flight move still running.
+                if (IsReassigning && poolId == _reassignTargetPoolId)
+                {
+                    IsReassigning = false;
+                    _reassignTargetPoolId = null;
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Podcast] Failed to refresh media pool");
         }
     }
 

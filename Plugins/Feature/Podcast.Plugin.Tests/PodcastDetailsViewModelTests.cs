@@ -1,4 +1,5 @@
 using Aurena.Core;
+using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.Testing;
 using Microsoft.Data.Sqlite;
@@ -11,6 +12,7 @@ using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Download;
 using Podcast.Plugin.Episodes;
+using Podcast.Plugin.Events;
 
 namespace Podcast.Plugin.Tests;
 
@@ -47,7 +49,7 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
         => new(
             _provider.GetRequiredService<IServiceScopeFactory>(), _bus,
             Substitute.For<IAudioPlayService>(), Substitute.For<IEpisodeDownloadService>(),
-            Substitute.For<IPodcastArtworkCache>(),
+            Substitute.For<IPodcastArtworkCache>(), Substitute.For<IMediaPoolService>(),
             new ImmediateDispatcher(), NullLogger<PodcastDetailsViewModel>.Instance);
 
     private async Task<PodcastFeed> SubscribeFeedAsync(string name, string author, int episodeCount)
@@ -135,6 +137,53 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
 
         // Assert
         Assert.Empty(vm.Episodes);
+    }
+
+    [Fact]
+    public async Task LibraryUpdated_AfterRelocation_RepointsOpenEpisodesToTheNewFiles()
+    {
+        // Arrange — a subscribed feed with one downloaded episode sitting in its original pool folder.
+        var oldPath = Path.Combine(Path.GetTempPath(), "old-pool", "ep-0.mp3");
+        var feed = new PodcastFeed { Name = "Show", Artist = "Host", FeedUrl = "https://feed" };
+        feed.Episodes.Add(new PodcastEpisode
+        {
+            EpisodeGuid = "ep-0",
+            Index = 0,
+            Name = "Episode 0",
+            EnclosureUrl = "https://cdn/0.mp3",
+            LocalPath = oldPath
+        });
+        var episodeId = feed.Episodes[0].Id;
+
+        PodcastFeed subscribed;
+        using (var scope = _provider.CreateScope())
+        {
+            subscribed = await scope.ServiceProvider.GetRequiredService<IPodcastRepository>().SubscribeAsync(feed);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
+        }
+
+        var vm = CreateViewModel();
+        await vm.LoadFeedAsync(subscribed);
+
+        // Precondition: the open list holds the old path, which playback resolves against.
+        Assert.Equal(oldPath, vm.Episodes[0].Episode.FilePath);
+
+        // Act — a relocation re-points the episode in the DB (its file now lives in the new pool folder),
+        // then announces the library change the same way the pointer-flip node does.
+        var newPath = Path.Combine(Path.GetTempPath(), "new-pool", "ep-0.mp3");
+        using (var scope = _provider.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IPodcastRepository>().RelocateFeedAsync(
+                subscribed.CollectionId,
+                MediaPoolId.Generate(),
+                new Dictionary<TrackId, string> { [episodeId] = newPath });
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
+        }
+
+        _bus.Publish(new PodcastLibraryUpdatedEvent());
+
+        // Assert — the still-open episode now resolves to the relocated file, so it plays without a restart.
+        Assert.Equal(newPath, vm.Episodes[0].Episode.FilePath);
     }
 
     [Fact]

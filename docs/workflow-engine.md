@@ -271,6 +271,7 @@ Each is a code path that builds its node list and submits a workflow.
 |---|---|---|---|---|
 | **Write tags** | `WriteTagsWorkflow` (editor "Write Tags") | `write-tags` | — (safe-to-overlap) | n/a |
 | **Relocation** (album/artist rename) | `AlbumSaveWorkflow` (on save, when the name changed) | `write-tags → file-copy → album-pointer-flip → album-cleanup` | `albumId` | default (64 MiB) |
+| **Podcast relocation** (change a feed's media pool) | `PodcastRelocationService` (the feed's "change media pool" action) | `file-copy → podcast-pointer-flip → podcast-cleanup` (cleanup omitted when the feed was never downloaded) | `feedId` | default (64 MiB) |
 | **CD rip** | `CdRipSubmissionService` (`AudioTransformation.Plugin`) | `album-db-store → cd-rip → encode → write-tags → album-finalise` | `cd-rip:{device}` | n/a |
 | **Collection export** | `CollectionExportService` (`AudioTransformation.Plugin/Export`) | `verify-sources → «producer nodes» → encode`, or `→ file-copy` when keeping the original format | `collection-export:{collectionId}:{dest}` | **0** on the copy path |
 | **Library scan** | `ScanHubViewModel` (the Scan tab's Start) | `scan-pool → «post-scan contributions»` (today: `artwork-scan`) | `scan` | n/a |
@@ -475,7 +476,6 @@ to the Scan tab's banner. Admission is **per-key exclusive on `"scan"`** (two sc
   context-menu entry and `itemNoun: "episode"`. (Albums, playlists and retro collections are wired.)
 - **The "pending relocation" busy-lock** (§10) — blocking a second structural edit on an album mid-relocation.
   Exclusive admission + the optimistic version check cover most of it today.
-- **Rerouting `Podcast.Plugin`'s own copy/merge** onto the shared copy node.
 - **`WindowsDiscService`** — the CD-rip plugin has exactly one platform gate; adding Windows is one branch.
 - **The per-file interactive view** (§5.1) — the tab acts per *workflow*, not per file.
 - Whether the export destination and profile **persist between exports** (§15).

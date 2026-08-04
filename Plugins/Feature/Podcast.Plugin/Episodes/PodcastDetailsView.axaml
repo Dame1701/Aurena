@@ -10,6 +10,7 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:detail="using:Podcast.Plugin.Episodes"
+    xmlns:podcasts="using:Podcast.Plugin.Podcasts"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -19,6 +20,27 @@
     <UserControl.Styles>
         <Style Selector="TextBlock.isPlayed">
             <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <!--  In-progress "breathing" for the relocation status: a slow sine fade in and out, mirroring the
+              assistant's "Thinking…" in the mini player. The '.thinking' class is toggled by IsReassigning;
+              clearing it stops the loop.  -->
+        <Style Selector="StackPanel.thinking">
+            <Style.Animations>
+                <Animation
+                    Duration="0:0:1.6"
+                    Easing="SineEaseInOut"
+                    IterationCount="Infinite">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0.85" />
+                    </KeyFrame>
+                    <KeyFrame Cue="50%">
+                        <Setter Property="Opacity" Value="0.3" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="0.85" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
         </Style>
     </UserControl.Styles>
     <Grid Margin="12" RowDefinitions="Auto,*,Auto">
@@ -43,6 +65,9 @@
                         Stretch="UniformToFill" />
                 </Panel>
             </common:CollectionHeader.Artwork>
+            <common:CollectionHeader.Overlay>
+                <podcasts:PodcastContextMenuButton DataContext="{CompiledBinding CurrentFeedViewModel}" />
+            </common:CollectionHeader.Overlay>
         </common:CollectionHeader>
 
         <ListBox
@@ -164,11 +189,45 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <!--  Right-side back button  -->
+        <!--  Foot: media-pool indicator (left) + back button (right)  -->
         <Grid
             ColumnDefinitions="Auto,*,Auto"
             Grid.Row="2"
             Margin="0,8,0,0">
+            <Panel Grid.Column="0" VerticalAlignment="Center">
+                <!--  Current media pool  -->
+                <StackPanel
+                    IsVisible="{CompiledBinding ShowPoolName}"
+                    Orientation="Horizontal"
+                    Spacing="6">
+                    <ToolTip.Tip>
+                        <TextBlock Text="The media pool these episodes download into" />
+                    </ToolTip.Tip>
+                    <TextBlock
+                        Classes="muted"
+                        Text="Media Pool:"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        Classes="muted"
+                        Text="{CompiledBinding MediaPoolName}"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+                <!--  Relocation in progress: the whole status line breathes while the move runs.  -->
+                <StackPanel
+                    Classes.thinking="{CompiledBinding IsReassigning}"
+                    IsVisible="{CompiledBinding IsReassigning}"
+                    Orientation="Horizontal"
+                    Spacing="6">
+                    <TextBlock
+                        Classes="muted"
+                        Text="Media Pool:"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        Classes="muted"
+                        Text="{CompiledBinding ReassignStatus}"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+            </Panel>
             <Button
                 Command="{CompiledBinding BackCommand}"
                 Grid.Column="2"

@@ -48,6 +48,7 @@
         <ProjectReference Include="..\..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.Workflow.Abstractions\Aurena.Workflow.Abstractions.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
     </ItemGroup>
 
