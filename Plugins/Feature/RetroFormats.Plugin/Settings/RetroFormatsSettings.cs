@@ -34,4 +34,7 @@ internal class RetroFormatsSettings
     // with no length metadata has no intrinsic duration; this is how long to play it before auto-advancing.
     // Applied to the stored duration at scan time, so changing it wants a rescan to refresh the library.
     public int DefaultAyLengthSeconds { get; set; } = 180;
+
+    // Same fallback for Atari 8-bit POKEY tunes (SAP and the native composer formats) that declare no length.
+    public int DefaultAsapLengthSeconds { get; set; } = 180;
 }

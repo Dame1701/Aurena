@@ -78,6 +78,7 @@ internal sealed class AurenaSidSettings(RetroFormatsSettings settings) : ISettin
             ("Ay", "BeeperVolume") => settings.BeeperVolume,
             ("Ay", "StereoSeparation") => settings.AyStereoSeparation,
             ("Ay", "DefaultLengthSeconds") => settings.DefaultAyLengthSeconds,
+            ("Asap", "DefaultLengthSeconds") => settings.DefaultAsapLengthSeconds,
             _ => defaultValue
         };
     }
@@ -125,6 +126,7 @@ internal sealed class AurenaSidSettings(RetroFormatsSettings settings) : ISettin
             case ("Ay", "BeeperVolume"): settings.BeeperVolume = value; break;
             case ("Ay", "StereoSeparation"): settings.AyStereoSeparation = value; break;
             case ("Ay", "DefaultLengthSeconds"): settings.DefaultAyLengthSeconds = value; break;
+            case ("Asap", "DefaultLengthSeconds"): settings.DefaultAsapLengthSeconds = value; break;
         }
     }
 

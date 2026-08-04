@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Standalone NostalgicPlayer player agent for Atari 8-bit POKEY chiptunes (SAP, RMT, TMC, MPT, CMC,
+         DLT, FC, ...). Kept self-contained so it can be offered upstream and dropped into the NostalgicPlayer
+         source as an additional agent. The emulation core (asap.cs) is a vendored, generated source file -
+         the ASAP engine transpiled from Fusion to C#; unlike Ay it has no external chip-core dependency. -->
+    <PropertyGroup>
+        <AssemblyName>Asap</AssemblyName>
+        <RootNamespace>Polycode.NostalgicPlayer.Agent.Player.Asap</RootNamespace>
+        <!-- Asap is a dependency of RetroFormats.Plugin, not a plugin. Don't let the CopyPluginAfterBuild
+             target (Plugins/Directory.Build.targets) stage it as its own Plugins/Asap/ dir - loaded first by
+             PluginManager it would break dependency resolution at play time (see Ay.csproj). -->
+        <StageAsPlugin>false</StageAsPlugin>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Asap.Tests"/>
+        <InternalsVisibleTo Include="RetroFormats.Plugin.Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\nostalgic-player-aurena\Source\NostalgicPlayer.Kit\NostalgicPlayer.Kit.csproj"/>
+        <ProjectReference Include="..\..\..\..\..\nostalgic-player-aurena\Source\NostalgicPlayer.Kit.Utility\NostalgicPlayer.Kit.Utility.csproj"/>
+    </ItemGroup>
+
+</Project>

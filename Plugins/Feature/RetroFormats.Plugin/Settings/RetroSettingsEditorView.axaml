@@ -243,6 +243,25 @@
                 </StackPanel>
             </common:SectionPanel>
 
+            <!--  Atari 8-bit (POKEY): SAP and the native composer formats  -->
+            <common:SectionPanel Title="Atari 8-bit (POKEY)">
+                <StackPanel Spacing="10">
+
+                    <!--  Default length for tunes that declare none  -->
+                    <common:SettingRow
+                        Description="Play time for tunes that declare no length (chiptunes loop forever). Applied on the next rescan."
+                        Title="Default length (seconds)">
+                        <common:NumericStepper
+                            Maximum="600"
+                            Minimum="5"
+                            Step="5"
+                            Value="{CompiledBinding DefaultAsapLengthSeconds,
+                                                    Mode=TwoWay}" />
+                    </common:SettingRow>
+
+                </StackPanel>
+            </common:SectionPanel>
+
             <!--  HVSC Catalog  -->
             <common:SectionPanel Title="HVSC Catalog">
                 <StackPanel Spacing="10">
