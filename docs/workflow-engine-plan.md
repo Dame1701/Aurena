@@ -47,16 +47,16 @@ makes both mandatory, so a node cannot exist without a name and there is nothing
 slice the **artwork sweep became a node** (§12.4), which fixed an off-lane cancellation race, and the demo
 `DebugWorkflowNode` scaffolding was retired now that five real consumers exercise the surface.
 
-**► DESIGNED, NOT BUILT — build in this order (all designed 2026-07-27):**
-1. **§19 crash-resume policy** — a node marked non-resumable-across-restart (today: `cd-rip` alone) makes
-   recovery mark the workflow `Faulted` instead of re-queueing it, so a rip no longer spins the drive up
-   unbidden on next launch. Small, standalone, and it shrinks §18.
-2. **§18 workflow origin** — a persisted attribution string on the workflow, carried on the status snapshot, so
-   a tab can re-attach to its **own** recovered workflow. Needed by §12.4; after §19 it concerns Albums and
-   Scan only.
-3. **§12.4 the library scan into the engine** — one workflow of `scan-pool × N → scan-finalise → artwork-scan`,
-   per-pool *nodes* rather than per-pool *workflows*. The largest of the three; phased S1–S5 inside §12.4, with
-   three decisions still open and two preconditions in existing code.
+**► ALL BUILT (designed 2026-07-27):**
+1. **§19 crash-resume policy** ✅ (2026-07-31, commit `72d75ab0`) — a node marked non-resumable-across-restart
+   (today: `cd-rip` alone) makes recovery mark the workflow `Faulted` instead of re-queueing it, so a rip no
+   longer spins the drive up unbidden on next launch.
+2. **§18 workflow origin** ✅ (2026-07-31, commit `72d75ab0`) — a persisted attribution string on the workflow,
+   carried on the status snapshot, so a tab can re-attach to its **own** recovered workflow.
+3. **§12.4 the library scan into the engine** ✅ (2026-08-04, verified working) — built as a **single**
+   `scan-pool` node (whole selected-pool walk) `→ artwork-scan`, *not* the per-pool `scan-pool × N →
+   scan-finalise` chain originally sketched, and per-key exclusive rather than the §9.2 global barrier. See the
+   §12.4 progress note below and `docs/workflow-engine.md` "The library scan".
 
 Design settled 2026-07-18/19 after reviewing the two ancestor engines (two earlier commercial render-farm engines, referred to below as Engine A and Engine B); every architectural fork is resolved. The design below is self-contained so a fresh session can implement the remaining phases.
 
@@ -317,13 +317,23 @@ The first encode node wraps Aurena's existing GStreamer transcode pipelines, sta
 
 A CD-rip is a **pure producer** — it creates a *new* album — so it follows §9.3: create the folder + upfront placeholder entry (keyed on `(MediaPoolId, pool-relative DirectoryPath)`), drop the CDDB sidecar early, write tracks in, end-rescan to finalise. Because it produces into a new isolated folder, it is **safe-to-overlap** and can run concurrently with a scan (§9.2). A crash mid-rip can't resume (disc gone) → recovery marks it terminal rather than re-queueing it. *(Two corrections, 2026-07-27 — see **§19**, which supersedes this sentence: the outcome is **`Faulted`**, not `Failed`, because `Failed` is retryable and would retry into the same wall; and the unwind covers **only the in-flight node**, not the placeholder entry, because per-row Retry — which did not exist when this was written — resumes at the faulted node and needs the completed nodes' work still in place. Also **not built**: recovery currently re-queues every in-flight workflow unconditionally.)*
 
-### 12.4 Scanning + get-artwork in the engine (artwork ✅ BUILT 2026-07-27; the scan half designed 2026-07-27, not built)
+### 12.4 Scanning + get-artwork in the engine (✅ BOTH HALVES BUILT — artwork 2026-07-27, scan 2026-08-04)
 
 > **PROGRESS (2026-07-27): the get-artwork half is BUILT** — `artwork-scan` (`Album.Plugin/Artwork`) wraps the
 > existing sweep as a node, exclusive on its own key; the Album tab submits it and only *observes* the status
 > stream. It fixed a real race (the tab owned the sweep on `Task.Run` with an off-lane `_artworkCts` —
 > `CODE_REVIEW.md` F1), and the Scan hub's separate "finalising" strip plus its two events were deleted with it.
-> **The scan half is Phase 2** — designed below, agreed with Damien, not built.
+>
+> **PROGRESS (2026-08-04): the scan half is BUILT and verified working** — but with three deliberate divergences
+> from the design below. (1) **One `scan-pool` node for the whole selected-pool walk**, not per-pool `scan-pool
+> × N`: a single node kept `MediaScanCoordinator`'s single shared walk + end-of-run prune and the existing
+> progress events unchanged; per-pool nodes would have fragmented the session/prune model. (2) **No
+> `scan-finalise` node** — the coordinator already finalises at the end of its walk. (3) **Per-key exclusive on
+> `"scan"`**, *not* the §9.2 global "engine empty" barrier + cancel-or-queue-then-drain dialog (that stays
+> deferred). The node lives in `Aurena.UI` (`ScanPoolNode`, wrapping an extracted `IMediaScanCoordinator`);
+> artwork is appended as a *contributed* follow-on via a new `IPostScanContributor` (`Aurena.Extensibility`), so
+> the host never names artwork. The `MediaLibraryScanCompletedEvent → submit artwork` trigger is retired (the
+> event stays for the smart-playlist indexer). As-built detail: `docs/workflow-engine.md` "The library scan".
 
 Move media scanning and artwork-fetching into the engine too — **not** by splitting scanning into many nodes, but by running the existing scan code **as a node**. Shape: a **scan-media node per selected pool**, chained, then a **get-artwork node** at the end — `scan-pool-1 → … → scan-pool-N → get-artwork`. This is a **linear chain, not fan-out** (just a workflow with more than two nodes). The nodes **wrap the existing scan/artwork code** and emit the same progress events, so all existing UI hooks stay; the payoff is a **centralised job/cancel view** fed by the engine's queue+status — one place to watch and cancel everything. This is the strongest argument for the engine as the app's *unified job substrate*. Its *watch* half ships early as the read-only Workflows tab (§12.5); the *cancel-everything / per-scan-node* interactive half is what earns its keep once ≥2 consumers exist, and stays V2.
 

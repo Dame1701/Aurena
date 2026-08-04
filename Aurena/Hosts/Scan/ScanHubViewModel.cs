@@ -5,12 +5,15 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reactive;
+using System.Collections.Immutable;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.UI;
 using Aurena.UI.Icons;
+using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Configuration;
@@ -18,30 +21,47 @@ using ReactiveUI;
 
 namespace Aurena.Hosts.Scan;
 
-// The unified Scan tab. Drives one library scan across every registered IMediaScanConsumer via the
-// MediaScanCoordinator (a single directory walk), and renders what each media pool turned up in its
-// own tab. The plugins still own their persistence; this is purely orchestration + presentation.
+// The unified Scan tab. Submits one library-scan workflow (a scan-pool node over the selected pools,
+// followed by whatever plugins contribute post-scan — the album artwork sweep today) and observes it
+// through the engine's status stream, rather than driving the walk itself. The scan-pool node runs the
+// shared directory walk across every registered IMediaScanConsumer; this tab renders what each media pool
+// turned up. The plugins still own their persistence; this is purely orchestration + presentation.
 internal sealed class ScanHubViewModel : MediaPluginViewModel
 {
-    private readonly MediaScanCoordinator _coordinator;
+    // The workflow is exclusive on this key so two scans never overlap (§12.4); a second Start while one runs
+    // is prevented at the button by IsScanning, and would queue behind it if it ever slipped through.
+    private static readonly WorkflowResourceKey ScanExclusiveKey = new("scan");
+
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+
+    // Post-scan follow-on nodes, built by whoever contributes them (the album plugin appends its artwork
+    // sweep). The host never names those nodes — a plugin's absence just removes its follow-on.
+    private readonly IReadOnlyList<IPostScanContributor> _postScanContributors;
 
     // Each registered scan consumer: its library id (to route found items) and its display label (to
     // seed each pool's per-source tallies). Ordered to match the plugin tab order (Shell:PluginTabOrder)
     // so the tallies read in the same order as the tabs. A new scanning plugin shows up automatically.
     private readonly IReadOnlyList<(MediaLibraryId Id, string Label)> _sources;
 
+    private readonly IWorkflowEngine _workflowEngine;
+
+    // The scan workflow this tab is currently tracking, so Cancel acts on it and its terminal status clears
+    // the scanning affordance. Null when no scan is in flight.
+    private WorkflowId? _scanWorkflowId;
+
     public ScanHubViewModel(
-        MediaScanCoordinator coordinator,
+        IWorkflowEngine workflowEngine,
+        IEnumerable<IPostScanContributor> postScanContributors,
         IEnumerable<IMediaScanConsumer> consumers,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         IConfiguration configuration,
         IDispatcher dispatcher)
-        : base(dispatcher)
+        : base(dispatcher, messageBus)
     {
-        _coordinator = coordinator;
+        _workflowEngine = workflowEngine;
+        _postScanContributors = postScanContributors.ToList();
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
         _sources = OrderByTabOrder(consumers.ToList(), configuration["Shell:PluginTabOrder"])
@@ -53,7 +73,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         StartScanCommand = ReactiveCommand.CreateFromTask(StartScanAsync,
             this.WhenAnyValue(x => x.IsScanning, x => x.HasSelectedPool,
                 (scanning, hasSelected) => !scanning && hasSelected));
-        CancelScanCommand = ReactiveCommand.Create(CancelScan,
+        CancelScanCommand = ReactiveCommand.CreateFromTask(CancelScanAsync,
             this.WhenAnyValue(x => x.IsScanning, x => x.IsCancelling,
                 (scanning, cancelling) => scanning && !cancelling));
         OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
@@ -63,6 +83,14 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         _messageBus.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
         _messageBus.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
+
+        // The scan-pool node publishes the problems its walk hit here (it can't return them the way the old
+        // awaited coordinator call did), so the banner still surfaces them.
+        _messageBus.Subscribe<MediaScanCompletedEvent>(OnScanCompleted);
+
+        // The tab only *observes* its scan workflow: this projection of the engine's status stream drives the
+        // scanning/cancelling affordance and holds no execution state beyond the id it is tracking.
+        SubscribeOnUi<WorkflowStatusChangedEvent>(e => OnScanWorkflowStatus(e.Status));
 
         // The library empty-state "scan now" prompts navigate here and ask for an immediate scan.
         _messageBus.Subscribe<StartMediaScanRequestedEvent>(_ => OnUi(StartScanIfIdle));
@@ -135,6 +163,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelScanCommand { get; }
+
     public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
 
     public override void PerformSearch(string searchTerms)
@@ -161,6 +190,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     protected override async Task InitialiseAsync()
     {
         await LoadPoolsAsync();
+        await AdoptInFlightScanAsync();
     }
 
     private async Task LoadPoolsAsync()
@@ -173,8 +203,8 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         });
     }
 
-    // The pool tabs are built up front; the coordinator offloads the actual walk to a background
-    // thread, so awaiting it here never blocks the UI.
+    // Builds the pool tabs, then submits the scan workflow and returns — the walk runs inside the scan-pool
+    // node on the engine's own thread, so this never blocks the UI on the scan.
     private async Task StartScanAsync()
     {
         await LoadPoolsAsync();
@@ -204,30 +234,35 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             pool.Reset();
         }
 
-        // Reset the scan state in a finally so an unexpected throw from the coordinator can never leave
-        // the tab stuck "scanning" — disabled start, dead cancel — with no way out.
+        // Submit the scan as a workflow and observe it, rather than driving the walk here. The scan-pool node
+        // runs the shared directory walk (so the scan gains recovery and Workflows-tab visibility) and any
+        // contributed follow-on — the album artwork sweep — runs in the same chain (§12.4). IsScanning is set
+        // now so Start disables immediately; the workflow's terminal status is what clears it again.
+        var nodes = ImmutableArray.CreateBuilder<WorkflowNodeDefinition>();
+        nodes.Add(new WorkflowNodeDefinition(
+            ScanPoolNodeParameters.NodeName,
+            new ScanPoolNodeParameters([.. includedPools.Select(p => p.PoolId)])));
+        foreach (var contributor in _postScanContributors)
+        {
+            nodes.AddRange(contributor.BuildPostScanNodes());
+        }
+
+        _scanWorkflowId = await _workflowEngine.SubmitAsync(new WorkflowDefinition(
+            "Scan library", nodes.ToImmutable(), ScanExclusiveKey, PluginName));
         IsScanning = true;
-        try
-        {
-            var errors = await _coordinator.ScanAsync(includedPools.Select(p => p.PoolId).ToList());
-            if (errors.Count > 0)
-            {
-                ErrorMessage = FormatErrors(errors);
-            }
-        }
-        finally
-        {
-            IsScanning = false;
-            IsCancelling = false;
-        }
     }
 
-    // Stop the walk (a no-op if it already finished). The coordinator returning drives StartScanAsync's
-    // finally, which clears IsScanning and IsCancelling.
-    private void CancelScan()
+    // Request cancellation of the tracked scan workflow (a no-op if none is in flight). The workflow's
+    // terminal Cancelled status drives the projection below, which clears IsScanning and IsCancelling.
+    private async Task CancelScanAsync()
     {
+        if (_scanWorkflowId is not { } id)
+        {
+            return;
+        }
+
         IsCancelling = true;
-        _coordinator.Cancel();
+        await _workflowEngine.CancelAsync(id);
     }
 
     private void OnScanStarted(MediaScanStartedEvent e)
@@ -236,6 +271,57 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         {
             Total = e.Total;
             Processed = 0;
+        });
+    }
+
+    // The scan-pool node reports the walk's problems here once it finishes; surface them in the banner (or
+    // clear it on a clean run).
+    private void OnScanCompleted(MediaScanCompletedEvent e)
+    {
+        OnUi(() => ErrorMessage = e.Errors.Length > 0 ? FormatErrors(e.Errors) : string.Empty);
+    }
+
+    // Read-only projection of the engine's status stream onto the scanning affordance (on the UI lane via
+    // SubscribeOnUi). Unlike the album tab's artwork projection, the whole workflow is this tab's — recognised
+    // by Origin (§18) — so there is no "which node is running" test: it tracks the scan from queue to done,
+    // and does not surrender the affordance when the chain reaches the contributed artwork node.
+    private void OnScanWorkflowStatus(WorkflowStatusSnapshot status)
+    {
+        // Terminal first, judged only on the id we are tracking, so a finished scan clears the affordance
+        // regardless of which node it ended on.
+        if (status.Status is WorkflowStatus.Completed or WorkflowStatus.Cancelled or WorkflowStatus.Faulted)
+        {
+            if (status.Id == _scanWorkflowId)
+            {
+                _scanWorkflowId = null;
+                IsScanning = false;
+                IsCancelling = false;
+            }
+
+            return;
+        }
+
+        if (status.Origin != PluginName)
+        {
+            return;
+        }
+
+        _scanWorkflowId = status.Id;
+        IsScanning = true;
+    }
+
+    // Adopt a scan already in flight. Launch recovery re-emits a recovered scan's status while the host is
+    // still starting hosted services — before this tab exists to hear it — so relying on the live stream alone
+    // would leave a recovered scan running invisibly here until its next status change (§18.4).
+    private async Task AdoptInFlightScanAsync()
+    {
+        var active = await _workflowEngine.GetActiveAsync();
+        await RunOnUi(() =>
+        {
+            foreach (var status in active)
+            {
+                OnScanWorkflowStatus(status);
+            }
         });
     }
 

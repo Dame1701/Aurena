@@ -273,13 +273,15 @@ Each is a code path that builds its node list and submits a workflow.
 | **Relocation** (album/artist rename) | `AlbumSaveWorkflow` (on save, when the name changed) | `write-tags → file-copy → album-pointer-flip → album-cleanup` | `albumId` | default (64 MiB) |
 | **CD rip** | `CdRipSubmissionService` (`AudioTransformation.Plugin`) | `album-db-store → cd-rip → encode → write-tags → album-finalise` | `cd-rip:{device}` | n/a |
 | **Collection export** | `CollectionExportService` (`AudioTransformation.Plugin/Export`) | `verify-sources → «producer nodes» → encode`, or `→ file-copy` when keeping the original format | `collection-export:{collectionId}:{dest}` | **0** on the copy path |
-| **Artwork sweep** | `AlbumsPluginViewModel.SubmitArtworkScanAsync` (after a scan that changed albums, or the tab's button) | `artwork-scan` | `artwork-scan` | n/a |
+| **Library scan** | `ScanHubViewModel` (the Scan tab's Start) | `scan-pool → «post-scan contributions»` (today: `artwork-scan`) | `scan` | n/a |
+| **Artwork sweep** | `AlbumsPluginViewModel.SubmitArtworkScanAsync` (the tab's "Fetch artwork" button) | `artwork-scan` | `artwork-scan` | n/a |
 
-Only the album chains name a node list up front. The **rip** and **export** chains are *assembled from
+Only the album chains name a node list up front. The **rip**, **export** and **scan** chains are *assembled from
 contributions*: the rip slots its own `cd-rip → encode` pair between the `ClaimNodes` and `CompletionNodes` an
-`IAlbumIngestionContributor` hands back, and the export inserts whatever producer nodes an
-`ICollectionExportContributor` supplies (today: retro's `retro-render`). Neither submitter references the
-contributing plugin or constructs its parameters.
+`IAlbumIngestionContributor` hands back, the export inserts whatever producer nodes an
+`ICollectionExportContributor` supplies (today: retro's `retro-render`), and the scan appends whatever nodes
+each `IPostScanContributor` returns after its `scan-pool` node (today: the album artwork sweep). No submitter
+references the contributing plugin or constructs its parameters.
 
 Descriptor keys in use: `"album-relocate"` (relocation, target inside the media pool) and
 `"explicit-mappings"` (the degenerate descriptor whose payload *is* the mappings — used by export, so a copy
@@ -444,12 +446,31 @@ progress line via `SubscribeOnUi`, and cancels through `IWorkflowEngine.CancelAs
 "finalising" strip went with it, along with the two now-dead events (`MediaScanPostProcessProgressEvent`,
 `CancelMediaScanPostProcessRequestedEvent`) — the sweep is visible on the Workflows tab like everything else.
 
+The sweep now also runs as the **library scan's follow-on node** (see below), so a scan fetches its own
+artwork. It is *contributed*, not chained by the host: `ArtworkPostScanContributor` (`Album.Plugin/Artwork`)
+implements `IPostScanContributor` and returns the `artwork-scan` node, so the Scan tab never names artwork.
+
+## The library scan
+
+The Scan tab (`ScanHubViewModel`) no longer drives the walk directly — it **submits and observes** a `Scan
+library` workflow: `scan-pool → «post-scan contributions»` (today `artwork-scan`), exclusive on `scan`, with
+`Origin "Scan"`. The `scan-pool` node (`Aurena.UI/ScanPoolNode.cs`) wraps the existing `MediaScanCoordinator`
+through an extracted `IMediaScanCoordinator` seam: **one node runs the whole selected-pool walk**, preserving
+the coordinator's single shared walk and end-of-run orphan prune (per-pool *nodes* were the earlier design in
+§12.4; a single node kept the walk/prune model and the existing progress events unchanged). The node re-derives
+everything from disk, so its `Start` is idempotent under retry and crash-recovery.
+
+The walk's fine-grained events are untouched: the coordinator still publishes `MediaScanStartedEvent` /
+`MediaScanProgressEvent` / `MediaScanItemFoundEvent`, which the Scan tab renders, and the node also bridges the
+started/progress pair into node progress so the Workflows tab bar advances too. The aggregated problems the
+walk hits — which the node cannot *return* the way the old awaited call did — ride a new `MediaScanCompletedEvent`
+to the Scan tab's banner. Admission is **per-key exclusive on `"scan"`** (two scans never overlap); the strict
+"scan only when the engine is empty" global barrier of §12.4 was *not* built. Retiring the old
+`MediaLibraryScanCompletedEvent → submit artwork` trigger is what makes artwork the scan's follow-on node;
+`MediaLibraryScanCompletedEvent` itself stays (the smart-playlist indexer still consumes it).
+
 ## Not yet built
 
-- **The library scan itself as a workflow** — **designed in `workflow-engine-plan.md` §12.4** (2026-07-27), not
-  built: one workflow of `scan-pool × N → scan-finalise → artwork-scan`, retiring today's
-  `MediaLibraryScanCompletedEvent → submit artwork` trigger. Per-pool *nodes*, not per-pool *workflows* — the
-  reasoning, what transfers from `MediaScanCoordinator`, and the three open decisions are all in §12.4.
 - **Export for podcasts** — the service is collection-agnostic and podcast paths already resolve; it needs the
   context-menu entry and `itemNoun: "episode"`. (Albums, playlists and retro collections are wired.)
 - **The "pending relocation" busy-lock** (§10) — blocking a second structural edit on an album mid-relocation.

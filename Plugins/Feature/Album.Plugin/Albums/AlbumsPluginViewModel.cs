@@ -147,9 +147,9 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
         _messageBus.Subscribe<AlbumDeleteFailedEvent>(OnAlbumDeleteFailed);
 
-        // A completed library scan that added or changed albums kicks off an artwork sweep — now a
-        // workflow the engine owns, submitted on this subscriber's own lane rather than a detached Task.Run.
-        _messageBus.SubscribeAsync<MediaLibraryScanCompletedEvent>(OnLibraryScanCompletedAsync);
+        // The post-scan artwork sweep is no longer triggered here off MediaLibraryScanCompletedEvent: it is a
+        // node chained onto the end of the scan workflow the Scan tab submits (§12.4), so a scan fetches its
+        // own artwork. This tab keeps only the manual "Fetch artwork" affordance below.
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
 
         // The Album tab only *observes* the artwork workflow: this projection of the engine's status
@@ -391,16 +391,6 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     {
         _messageBus.Publish(new RequestPluginTabChangeEvent(ScanPluginName));
         _messageBus.Publish(new StartMediaScanRequestedEvent());
-    }
-
-    private async Task OnLibraryScanCompletedAsync(MediaLibraryScanCompletedEvent e)
-    {
-        // Only sweep for artwork when the album scan actually added or changed albums — a clean
-        // re-scan (nothing found) has no new albums to fetch art for.
-        if (e.Id == MediaLibraryIds.AlbumMediaLibraryId && e.ItemsChanged > 0)
-        {
-            await SubmitArtworkScanAsync();
-        }
     }
 
     // Hand the library-wide artwork sweep to the workflow engine. The exclusive key serialises it against

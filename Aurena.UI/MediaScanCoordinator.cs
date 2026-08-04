@@ -21,7 +21,7 @@ namespace Aurena.UI;
 public sealed class MediaScanCoordinator(
     IEnumerable<IMediaScanConsumer> consumers,
     IMediaPoolService mediaPoolService,
-    IMemoryMessageBus messageBus)
+    IMemoryMessageBus messageBus) : IMediaScanCoordinator
 {
     // Guards the _cts handle against the dispose/null in ScanAsync's finally racing Cancel().
     private readonly Lock _ctsGate = new();
