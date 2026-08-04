@@ -96,7 +96,10 @@ internal sealed class AlbumLibraryQueryService
                 counter++;
             }
 
-            if (retrievedBatch.Count > 0)
+            // Always publish the initial batch — even when empty — so an emptied library resets the grid
+            // instead of leaving stale tiles behind, and the grid tab gets a definite "load settled"
+            // signal to drop its loading gate. (Mirrors RetroMediaLibrary.RequestItemsAsync.)
+            if (retrievedBatch.Count > 0 || firstBatch)
             {
                 FlushBatch(retrievedBatch, firstBatch);
             }

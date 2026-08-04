@@ -50,6 +50,7 @@
                 ContentIcon="{icons:Phosphor Cpu}"
                 HasContent="{CompiledBinding HasCollections}"
                 HasMediaPool="{CompiledBinding HasMediaPool}"
+                Loading="{CompiledBinding IsLibraryLoading}"
                 OpenMediaPoolsCommand="{CompiledBinding OpenMediaPoolsCommand}"
                 ScanCommand="{CompiledBinding StartScanCommand}" />
         </Panel>

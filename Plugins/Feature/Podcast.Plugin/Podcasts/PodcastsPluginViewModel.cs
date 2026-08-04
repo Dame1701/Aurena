@@ -29,13 +29,12 @@ using ReactiveUI;
 
 namespace Podcast.Plugin.Podcasts;
 
-internal class PodcastsPluginViewModel : MediaPluginViewModel
+internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
 {
     private readonly PodcastDetailsViewModel _detailsViewModel;
     private readonly IEpisodeDownloadService _downloadService;
     private readonly PodcastFeedViewModelFactory _feedFactory;
     private readonly ILogger<PodcastsPluginViewModel> _logger;
-    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IPodcastSearch _search;
@@ -55,13 +54,12 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         PodcastSearchResultsViewModel searchResults,
         IDispatcher dispatcher,
         ILogger<PodcastsPluginViewModel> logger)
-        : base(dispatcher)
+        : base(mediaPoolService, messageBus, dispatcher)
     {
         _scopeFactory = scopeFactory;
         _messageBus = messageBus;
         _search = search;
         _feedFactory = feedFactory;
-        _mediaPoolService = mediaPoolService;
         _downloadService = downloadService;
         _settings = settings;
         _detailsViewModel = detailsViewModel;
@@ -79,13 +77,9 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
             RevealFeedLocation);
 
         _messageBus.Subscribe<PodcastLibraryUpdatedEvent>(_ => ReloadSubscriptions());
-        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
         _messageBus.Subscribe<PodcastRefreshStartedEvent>(OnRefreshStarted);
         _messageBus.Subscribe<PodcastRefreshProgressEvent>(OnRefreshProgress);
         _messageBus.Subscribe<PodcastRefreshCompletedEvent>(_ => OnRefreshCompleted());
-
-        OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
-            _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
         Subscriptions.CollectionChanged += (_, _) =>
         {
@@ -152,34 +146,21 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    // Gates the whole tab: podcasts require a media pool to download into. Until one exists
-    // the UI shows a "create a media pool" prompt instead.
-    public bool HasMediaPool
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    // Opens the host's Media Pools editor so the user can create the pool the tab needs.
-    public ICommand OpenMediaPoolsCommand { get; }
-
     protected override async Task InitialiseAsync()
     {
         await RefreshHasMediaPoolAsync();
         await LoadSubscriptionsAsync();
-    }
-
-    private async Task RefreshHasMediaPoolAsync()
-    {
-        var pools = await _mediaPoolService.GetAllAsync();
-        await RunOnUi(() => HasMediaPool = pools.Count > 0);
+        // Both the pool status and the subscriptions have resolved — drop the loading gate so the shared
+        // empty-state page can show its "create a media pool" prompt only if a pool genuinely doesn't
+        // exist, instead of flashing it while the pool status is still being read.
+        await RunOnUi(() => IsLibraryLoading = false);
     }
 
     // The pool new subscriptions adopt: the configured default, else the app default pool,
     // else the first pool. Null only when no pools exist (the tab is gated in that case).
     private async Task<MediaPoolId?> ResolveDefaultPoolAsync()
     {
-        var pools = await _mediaPoolService.GetAllAsync();
+        var pools = await MediaPoolService.GetAllAsync();
         if (pools.Count == 0)
         {
             return null;
@@ -341,7 +322,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
     // flag via PodcastLibraryUpdatedEvent once the feed points at the new pool.
     private async Task ChangeFeedPoolFromDetailsAsync(PodcastFeed feed, MediaPoolId newPoolId)
     {
-        var poolName = _mediaPoolService.GetById(newPoolId)?.Name ?? string.Empty;
+        var poolName = MediaPoolService.GetById(newPoolId)?.Name ?? string.Empty;
         _detailsViewModel.BeginReassign(newPoolId, poolName);
         await ChangeFeedPoolAsync(feed, newPoolId);
     }
@@ -380,7 +361,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
     // Surfaces the available pools to the per-feed "change media pool" dialog.
     private async Task<IReadOnlyList<MediaPoolItem>> GetMediaPoolItemsAsync()
     {
-        var pools = await _mediaPoolService.GetAllAsync();
+        var pools = await MediaPoolService.GetAllAsync();
         return pools
             .Select(p => new MediaPoolItem
             {

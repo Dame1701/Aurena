@@ -21,6 +21,7 @@
               shared empty state collapses (no scan invitation for podcasts).  -->
         <common:LibraryEmptyState
             HasMediaPool="{CompiledBinding HasMediaPool}"
+            Loading="{CompiledBinding IsLibraryLoading}"
             OpenMediaPoolsCommand="{CompiledBinding OpenMediaPoolsCommand}" />
 
         <Grid IsVisible="{CompiledBinding HasMediaPool}" RowDefinitions="*,Auto">
