@@ -16,6 +16,12 @@ namespace Aurena.Core.Events;
 /// </summary>
 /// <param name="Id">The workflow's identity; the tab upserts its row by this.</param>
 /// <param name="Kind">A short human-readable label ("Write tags — Abbey Road").</param>
+/// <param name="Origin">
+///     Who submitted the workflow (by convention the submitting tab's <c>PluginName</c>), or null for an
+///     unknown origin. Carried so a tab can recognise its own work in a stream that reports everyone's —
+///     including after a restart, where recovery re-emits a workflow the submitter no longer has an id for
+///     (§18). Identity, not authority: it says "this is mine to display", never "this is safe to act on".
+/// </param>
 /// <param name="NodeNames">The ordered logical node names — the tab maps these to friendly stage labels and counts them for "step X of Y".</param>
 /// <param name="CurrentNodeIndex">Zero-based index of the node currently running (or reached).</param>
 /// <param name="CurrentNodeFraction">The current node's advisory completion in 0..1, for the overall bar.</param>
@@ -26,6 +32,7 @@ namespace Aurena.Core.Events;
 public sealed record WorkflowStatusSnapshot(
     WorkflowId Id,
     string Kind,
+    string? Origin,
     ImmutableArray<string> NodeNames,
     int CurrentNodeIndex,
     double CurrentNodeFraction,

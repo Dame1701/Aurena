@@ -22,6 +22,15 @@ internal sealed class WorkflowRecord
     /// <summary>A short human-readable label for the UI/logs ("Write tags — Abbey Road"). Display only.</summary>
     public string Kind { get; set; } = string.Empty;
 
+    /// <summary>
+    ///     Who submitted this (the submitting tab's <c>PluginName</c>), or null for an unknown origin — which
+    ///     every workflow written before this column existed legitimately is. Persisted precisely so it outlives
+    ///     the process: a tab's in-memory <see cref="WorkflowId" /> does not survive a restart, but this does,
+    ///     so a recovered workflow can still be recognised by whoever started it (§18). Attribution only —
+    ///     nothing in the scheduler or the executor may read it.
+    /// </summary>
+    public string? Origin { get; set; }
+
     public WorkflowRunState State { get; set; } = WorkflowRunState.Pending;
 
     /// <summary>Index of the node currently running / to run next. The only per-workflow position persisted.</summary>

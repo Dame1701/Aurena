@@ -20,7 +20,6 @@ namespace Aurena.Tests.UI;
 public sealed class WorkflowsHubListMovementTests
 {
     // The debug enqueue actions are a test-mode affordance; these tests are about everything else.
-    private static readonly AppEnvironment NotTestMode = new(isKiosk: false, isTestMode: false);
 
     private readonly SyncBus _bus = new();
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
@@ -38,7 +37,7 @@ public sealed class WorkflowsHubListMovementTests
 
         // A generous retention limit keeps these tests about list movement rather than eviction.
         _hub = new WorkflowsHubViewModel(
-            _bus, _engine, registry, new WorkflowsSettings { MaxRecent = 30 }, NotTestMode, new ImmediateDispatcher());
+            _bus, _engine, registry, new WorkflowsSettings { MaxRecent = 30 }, new ImmediateDispatcher());
     }
 
     // A retried workflow reports Queued again while its row is still sitting in the finished list. Without
@@ -126,6 +125,7 @@ public sealed class WorkflowsHubListMovementTests
         _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
             id,
             "Demo",
+            Origin: null,
             ImmutableArray.Create("write-tags", "file-copy"),
             CurrentNodeIndex: 0,
             CurrentNodeFraction: 0,

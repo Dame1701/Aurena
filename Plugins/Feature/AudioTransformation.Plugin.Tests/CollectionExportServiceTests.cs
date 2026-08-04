@@ -68,7 +68,7 @@ public sealed class CollectionExportServiceTests : IDisposable
         await _service.ExportAsync(collection, Options(FlacProfile.Id));
 
         var node = WorkNode();
-        Assert.Equal(EncodeNodeParameters.NodeName, node.LogicalName);
+        Assert.Equal(EncodeNode.LogicalName, node.LogicalName);
         Assert.Equal(FlacProfile.Id, Assert.IsType<EncodeNodeParameters>(node.Parameters).ProfileId);
     }
 
@@ -291,7 +291,7 @@ public sealed class CollectionExportServiceTests : IDisposable
             new[]
             {
                 VerifySourcesNodeParameters.NodeName, ProduceOnlyContributor.ProducerNode,
-                EncodeNodeParameters.NodeName
+                EncodeNode.LogicalName
             },
             nodes.Select(n => n.LogicalName).ToArray());
 
@@ -417,7 +417,7 @@ public sealed class CollectionExportServiceTests : IDisposable
         var nodes = Captured().Nodes;
         Assert.Equal(2, nodes.Length);
         Assert.Equal(VerifySourcesNodeParameters.NodeName, nodes[0].LogicalName);
-        Assert.Equal(EncodeNodeParameters.NodeName, nodes[1].LogicalName);
+        Assert.Equal(EncodeNode.LogicalName, nodes[1].LogicalName);
     }
 
     // It has to check the same paths the work node will read, or it is verifying nothing that matters.
@@ -459,7 +459,7 @@ public sealed class CollectionExportServiceTests : IDisposable
 
         var nodes = Captured().Nodes;
         Assert.Equal(
-            new[] { VerifySourcesNodeParameters.NodeName, StubContributor.ProducerNode, EncodeNodeParameters.NodeName },
+            new[] { VerifySourcesNodeParameters.NodeName, StubContributor.ProducerNode, EncodeNode.LogicalName },
             nodes.Select(n => n.LogicalName).ToArray());
         Assert.True(((EncodeNodeParameters)nodes[2].Parameters).DeleteSourcesAfterEncode);
     }

@@ -26,14 +26,16 @@ namespace Aurena.Workflow.Execution;
 ///     45 MB / 120 MB" message), so the Workflows tab shows a live bar for a big transfer. A file it cannot copy
 ///     makes the node <c>Failed</c> (the engine retries, skipping the done files), then <c>Faulted</c> at the ceiling.
 /// </summary>
+/// <summary>Identity for the engine's generic file-copy node — its name (from the public params) + display.</summary>
+internal sealed class FileCopyNodeIdentity() : NodeIdentity(
+    FileCopyNodeParameters.NodeName,
+    new WorkflowNodeDisplay("Copy files", "Copy the collection's files to their destination", "Copy"));
+
 internal sealed class FileCopyNode(
     IEnumerable<IFileCollectionDescriptorProvider> providers,
     WorkflowEngineOptions options,
-    ILogger<FileCopyNode> logger) : WorkflowNode<FileCopyNodeParameters>
+    ILogger<FileCopyNode> logger) : WorkflowNode<FileCopyNodeIdentity, FileCopyNodeParameters>
 {
-    /// <summary>The registry key this node is resolved by; shared with its registration and submitters.</summary>
-    public const string LogicalName = FileCopyNodeParameters.NodeName;
-
     private const int ChunkSize = 1 << 20; // 1 MiB read/write buffer.
     private const long FlushInterval = 8L << 20; // Fsync every 8 MiB — bounds the re-work an interruption costs.
 

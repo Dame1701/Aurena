@@ -24,10 +24,9 @@ internal static class ServiceCollectionExtensions
                 Path.Combine(AurenaPaths.DataDirectory, "pending_deletes.json"),
                 sp.GetRequiredService<ILogger<PendingDeletesService>>()))
             .AddSingleton<IAlbumFolderSyncService, AlbumFolderSyncService>()
-            // The album relocation workflow (§12.2): its file-set descriptor for the engine's copy node, and
-            // its domain nodes (pointer-flip, cleanup), contributed to the engine at boot.
+            // The album relocation workflow (§12.2): its file-set descriptor for the engine's copy node. The
+            // domain nodes it uses (pointer-flip, cleanup) are discovered by the engine at boot by reflection.
             .AddSingleton<IFileCollectionDescriptorProvider, AlbumRelocateDescriptorProvider>()
-            .AddSingleton<IWorkflowNodeRegistration, AlbumWorkflowNodeRegistration>()
             // How a producing workflow (CD rip, import) obtains the nodes that record an album, without
             // referencing this plugin — §17.3. No contributor → nowhere to put a ripped album → no rip.
             .AddSingleton<IAlbumIngestionContributor, AlbumIngestionContributor>()

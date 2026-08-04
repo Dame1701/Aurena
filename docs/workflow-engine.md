@@ -1,9 +1,10 @@
 # The workflow engine
 
-Aurena's workflow engine runs ordered, resource-affecting operations (write tags, move a folder, copy an
-album to a destination, and — later — encode) as **persisted, recoverable jobs**, so a multi-step procedure
-survives a crash and resumes cleanly. Heavy file work is deferred off the UI: an edit commits its metadata
-synchronously and the file consequence runs as a background workflow you can watch on the **Workflows** tab.
+Aurena's workflow engine runs ordered, resource-affecting operations (write tags, move a folder, rip a CD,
+encode and export a collection, sweep for artwork) as **persisted, recoverable jobs**, so a multi-step
+procedure survives a crash and resumes cleanly. Heavy file work is deferred off the UI: an edit commits its
+metadata synchronously and the file consequence runs as a background workflow you watch — and can cancel,
+retry or delete — on the **Workflows** tab.
 
 This note documents the system **as built**. For the design rationale, the discarded alternatives, and the
 phasing, see [`workflow-engine-plan.md`](workflow-engine-plan.md); section references like "§12.2" point into
@@ -17,13 +18,22 @@ The dependency direction is strict, and it is what keeps plugins decoupled from 
 
 | Assembly | Contains | References |
 |---|---|---|
-| **`Aurena.Workflow.Abstractions`** | the neutral contracts: `IWorkflowNode` / `WorkflowNode<T>`, `IWorkflowNodeParameters`, `IWorkflowNodeRegistration`, `IFileCollectionDescriptor(Provider)`, `WorkflowFileMapping`, `WorkflowOutcome`, `WorkflowResourceKey`, and the **submission surface** `IWorkflowEngine` / `WorkflowDefinition` / `WorkflowNodeDefinition` / `FileCopyNodeParameters` | ~nothing (Core for `WorkflowId`) |
-| **`Aurena.Workflow`** (the engine) | scheduler, executor, recovery, persistence (own SQLite context), the hosted service, and the generic `FileCopyNode` | Abstractions, Core, Infrastructure |
-| **plugins** (e.g. `Album.Plugin`) | domain nodes + descriptors + the code that submits workflows | **only `Aurena.Workflow.Abstractions`** (never the engine) |
+| **`Aurena.Workflow.Abstractions`** | the neutral contracts: `IWorkflowNode` / `WorkflowNode<TIdentity,TParameters>` / `NodeIdentity` / `WorkflowNodeDisplay`, `IWorkflowNodeParameters`, `IWorkflowNodeRegistry`, `IFileCollectionDescriptor(Provider)`, `WorkflowFileMapping`, `WorkflowOutcome`, `WorkflowResourceKey`, and the **submission surface** `IWorkflowEngine` / `WorkflowDefinition` / `WorkflowNodeDefinition`, plus the two **engine** nodes' parameters (`FileCopyNodeParameters`, `VerifySourcesNodeParameters`) | ~nothing (Core for `WorkflowId`) |
+| **`Aurena.Extensibility`** | cross-plugin **contribution contracts only, no behaviour**: `ICollectionExportContributor`, `IAlbumIngestionContributor` — how one plugin asks another for nodes without naming its types (§17.3) | Core, Abstractions |
+| **`Aurena.Workflow`** (the engine) | scheduler, executor, recovery, node discovery, persistence (own SQLite context), the hosted service, and the generic `FileCopyNode` / `VerifySourcesNode` | Abstractions, Core, Infrastructure |
+| **plugins** (e.g. `Album.Plugin`) | domain nodes + their `internal` parameter types + descriptors + the code that submits workflows | `Aurena.Workflow.Abstractions` (+ `Aurena.Extensibility` to contribute) — **never the engine** |
 
-A plugin references **only the abstractions**. It can submit workflows and contribute nodes because both the
-submission surface and the registration contract live there; the engine internals (scheduler, DB) stay hidden.
-This is why removing a plugin can never strand the engine.
+A plugin references **only the abstractions**. It can submit workflows and contribute nodes because the
+submission surface and the node base class live there; the engine internals (scheduler, DB, the registry's
+population) stay hidden. This is why removing a plugin can never strand the engine.
+
+**`Aurena.Workflow.Abstractions` names no domain concept** — 19 types, none of them an album, subsong or
+episode. A plugin node's parameter type stays `internal` beside its node, and a submitter in another assembly
+obtains that node as a *built* `WorkflowNodeDefinition` through an `Aurena.Extensibility` contributor rather
+than constructing its parameters. This is build-checked by **`AURWF001`**
+(`WorkflowNodeParameterLocationAnalyzer`), which flags a plugin node whose parameter type lives in the
+abstractions; the engine assembly is exempt, because `file-copy` and `verify-sources` are the two nodes whose
+parameters legitimately live there. See `workflow-engine-plan.md` §17.
 
 ---
 
@@ -31,10 +41,13 @@ This is why removing a plugin can never strand the engine.
 
 - **Workflow** — an ordered, **linear** list of nodes built in code and submitted as a unit (`WorkflowDefinition`).
   Each node runs only if the previous one succeeded. There is no branching and no join (§5).
-- **Node** — one operation, implementing `IWorkflowNode` (usually via `WorkflowNode<TParameters>`). Resolved at
-  run time by a **logical name** (a string like `"file-copy"`) from a registry, never by an assembly-qualified
-  type — so a refactor can't strand a persisted workflow, and a removed plugin's node degrades to a graceful
-  fault instead of an `Assembly.Load` crash.
+- **Node** — one operation, implementing `IWorkflowNode` (in practice via
+  `WorkflowNode<TIdentity, TParameters>`). Resolved at run time by a **logical name** (a string like
+  `"file-copy"`) from a registry, never by an assembly-qualified type — so a refactor can't strand a persisted
+  workflow, and a removed plugin's node degrades to a graceful fault instead of an `Assembly.Load` crash.
+- **Node identity** — a node's logical name plus how it presents on the Workflows tab, declared once in a
+  trivial `NodeIdentity` subclass beside the node. The engine **discovers nodes by reflection** from it; there
+  is no registration to write (see *Writing a node*).
 - **Node parameters** — a small immutable typed template (`IWorkflowNodeParameters`) carrying only ids / paths /
   primitives. The engine serialises it to JSON opaquely at submission and hands it back at run time; rich inputs
   (the actual file list) are **re-derived at execution**, which is what keeps a node's `Start` idempotent.
@@ -64,28 +77,58 @@ This is why removing a plugin can never strand the engine.
    in-flight node's idempotent `Start`.
 4. **Recover** (`WorkflowRecoveryService`, once at boot) — rehydrate every workflow still `Pending`/`Running`
    at the last shutdown and re-queue it; the executor re-runs the in-flight node. Held exclusive keys are
-   reconstructed as the recovered workflows are admitted oldest-first.
+   reconstructed as the recovered workflows are admitted oldest-first. The exception is a workflow stopped
+   inside a node that **cannot resume after a restart** — see below.
 
-`WorkflowEngineHostedService` boots the engine: it **drains all `IWorkflowNodeRegistration`s into the registry
-first** (so a recovered workflow's node resolves), then runs recovery, then hands off to the scheduler loop for
-the app's lifetime.
+`WorkflowEngineHostedService` boots the engine: `WorkflowNodeDiscovery` **populates the registry by reflection
+first** (so a recovered workflow's node resolves), then recovery runs, then it hands off to the scheduler loop
+for the app's lifetime.
 
 **Persistence** is the engine's own SQLite context (`WorkflowEngineContext`, tables `Wf_Workflow` / `Wf_Node`,
 migration `InitialWorkflowEngine`) — separate from every plugin and from the kernel, so it can't bloat Core.
+
+### Nodes that must not resume after a restart
+
+Most nodes re-derive from durable state — files on disk, DB rows, a pool to walk — and resume correctly by
+design. A few cannot: their work depends on something the restart destroyed. A node says so by implementing the
+marker **`INonResumableAfterRestart`** (today `cd-rip` alone, which needs the physical disc):
+
+```csharp
+internal sealed class CdRipNode(…) : WorkflowNode<CdRipNodeIdentity, CdRipNodeParameters>, INonResumableAfterRestart
+```
+
+Discovery reads the marker **off the type** and records it in the registry, so recovery can ask whether a node
+may resume without constructing it. Recovery then, per in-flight workflow, looks at the node at
+`CurrentNodeIndex` — the one it would resume *into* — and if that node is marked:
+
+- **nothing is enqueued**, so nothing is admitted and no hardware is touched at launch (the whole point: a rip
+  interrupted by a crash must not spin the drive up on next launch);
+- **only that node** is rolled back — `CurrentNodeIndex` advances on success alone, so everything before it
+  genuinely completed, and Retry resumes *at* that node and needs what they established still in place;
+- the workflow is marked **`Faulted`**, not `Failed` — `Failed` is retryable, so the executor would drive
+  straight back into the same wall, whereas a Faulted row offers **Retry**, which is exactly the affordance
+  wanted: reinsert the disc, press Retry, it picks up where it stopped. The status message names the cause.
+
+The policy is deliberately per **node**, not per workflow: a rip chain interrupted during `encode` has every
+track already on disk and needs no disc at all. See `workflow-engine-plan.md` §19.
 
 ---
 
 ## Writing a node
 
-Derive from `WorkflowNode<TParameters>`; the base owns the parameter (de)serialisation.
+Write two types beside each other — an **identity** and the **node** — and you are done. There is nothing to
+register: the engine finds the node by reflection at boot.
 
 ```csharp
 internal sealed record WriteTagsNodeParameters(AlbumId AlbumId) : IWorkflowNodeParameters;
 
-internal sealed class WriteTagsNode(/* injected deps */) : WorkflowNode<WriteTagsNodeParameters>
-{
-    public const string LogicalName = "write-tags";
+/// The node's stable logical name + how its card reads on the Workflows tab.
+internal sealed class WriteTagsNodeIdentity() : NodeIdentity(
+    "write-tags", new WorkflowNodeDisplay("Write tags", "Write the album's metadata into its audio files", "TagSimple"));
 
+internal sealed class WriteTagsNode(/* injected deps */)
+    : WorkflowNode<WriteTagsNodeIdentity, WriteTagsNodeParameters>
+{
     public override async Task<WorkflowOutcome> StartAsync(IWorkflowNodeContext context, CancellationToken ct)
     {
         // Re-derive inputs from Parameters.AlbumId (never trust carried state); do the work;
@@ -94,24 +137,44 @@ internal sealed class WriteTagsNode(/* injected deps */) : WorkflowNode<WriteTag
 }
 ```
 
+A submitter names the node as `WriteTagsNode.LogicalName` — a static the base derives from the identity, so
+the string is defined in exactly **one** place. The pattern is foolproof by construction: `NodeIdentity` has no
+parameterless constructor, and `WorkflowNode<,>` requires an identity, so a node **cannot** exist without a
+name, and there is nothing to keep in sync.
+
+**Discovery** (`WorkflowNodeDiscovery`, engine-side) scans the loaded assemblies that reference the
+abstractions, and for each concrete `WorkflowNode<,>` builds its identity — a trivial, dependency-free object,
+never the node itself, which carries DI collaborators — reading the name and display off it and registering
+`name → sp => ActivatorUtilities.CreateInstance(sp, nodeType)` against the executor's per-workflow scope. Only
+the string is ever persisted, so a node may move namespace or assembly, or be renamed, and every persisted
+workflow still resolves. Two nodes claiming one name is a **boot-time fault**, deliberately.
+
+> A central `enum` of node names was considered and **rejected**: it would re-centralise what the registration
+> classes already proved wrong, name plugin domain concepts in the shared layer, be closed to plugins, and be
+> worse for persistence (an int is fragile; a name is back to a string). *Naming* a node needs no analyzer —
+> the type system already makes it impossible to get wrong. (`AURWF001` enforces a separate rule: where a
+> node's parameter type may live.)
+
+The one asymmetry worth knowing: the two **engine** nodes (`file-copy`, `verify-sources`) also expose a public
+`…Parameters.NodeName` const, because plugins submit them from across the assembly boundary and cannot reach
+the engine's `internal` identity — those identities read that const. Plugin nodes put the literal in their
+identity and expose it through `LogicalName`.
+
 Rules that matter:
 
 - **`Start` must be idempotent and self-verifying.** On a retry or crash-recovery it re-runs, so it must inspect
   the world and skip work already done (a file already present-and-verified is skipped, a partial one redone).
+  If re-running it at *launch* would act on state the restart destroyed (a disc in the drive, an open device),
+  mark the node `INonResumableAfterRestart` as well — idempotence makes a retry safe, not an automatic resume
+  welcome (see the recovery section above).
 - **Filesystem / external IO directly is fine**; **domain-data mutations go through the owning lane.** A node
   runs off every plugin's bus lane, so it must not write a plugin's DB directly on its own thread — it either
   publishes a command the lane applies, or (as the relocation pointer-flip does) uses an existing
   **version-gated** service call. (See `docs/message-bus.md` for lane ownership.)
-- **Register the node** by contributing an `IWorkflowNodeRegistration` in DI. The engine drains them at boot:
-
-```csharp
-internal sealed class WriteTagsNodeRegistration : IWorkflowNodeRegistration
-{
-    public void Register(IWorkflowNodeRegistry registry) =>
-        registry.Register(WriteTagsNode.LogicalName, sp => new WriteTagsNode(sp.GetRequiredService<...>()));
-}
-// in the plugin's DI: services.AddSingleton<IWorkflowNodeRegistration, WriteTagsNodeRegistration>();
-```
+- **The node's dependencies come from DI** — whatever it takes in its constructor must be registered by its
+  own plugin, since discovery builds it with `ActivatorUtilities` from the workflow's scope. That resolution
+  is **lazy**: a missing registration boots clean and only fails when a user finally runs the workflow, so pin
+  the wiring with a test rather than trusting the boot log.
 
 Progress is **advisory** (`WorkflowNodeProgress` — a fraction, item counts, a message). It is never persisted;
 it drives the Workflows tab and is re-derived on resume.
@@ -208,12 +271,19 @@ Each is a code path that builds its node list and submits a workflow.
 |---|---|---|---|---|
 | **Write tags** | `WriteTagsWorkflow` (editor "Write Tags") | `write-tags` | — (safe-to-overlap) | n/a |
 | **Relocation** (album/artist rename) | `AlbumSaveWorkflow` (on save, when the name changed) | `write-tags → file-copy → album-pointer-flip → album-cleanup` | `albumId` | default (64 MiB) |
-| **Copy to destination** | `AlbumExportService.CopyAlbumToDestinationAsync` | `file-copy` | `album-export:{albumId}:{dest}` | **0** (always resumable) |
 | **CD rip** | `CdRipSubmissionService` (`AudioTransformation.Plugin`) | `album-db-store → cd-rip → encode → write-tags → album-finalise` | `cd-rip:{device}` | n/a |
-| **Collection export** | `CollectionExportService` (`Aurena.UI`) | `verify-sources → encode`, or `verify-sources → file-copy` when keeping the original format | `collection-export:{collectionId}:{dest}` | **0** on the copy path |
+| **Collection export** | `CollectionExportService` (`AudioTransformation.Plugin/Export`) | `verify-sources → «producer nodes» → encode`, or `→ file-copy` when keeping the original format | `collection-export:{collectionId}:{dest}` | **0** on the copy path |
+| **Artwork sweep** | `AlbumsPluginViewModel.SubmitArtworkScanAsync` (after a scan that changed albums, or the tab's button) | `artwork-scan` | `artwork-scan` | n/a |
 
-Descriptor keys in use: `"album-relocate"` (relocation, target inside the media pool), `"album-export"` (export,
-mirrors the library structure under an arbitrary destination root). The **pointer-flip** node commits the DB's
+Only the album chains name a node list up front. The **rip** and **export** chains are *assembled from
+contributions*: the rip slots its own `cd-rip → encode` pair between the `ClaimNodes` and `CompletionNodes` an
+`IAlbumIngestionContributor` hands back, and the export inserts whatever producer nodes an
+`ICollectionExportContributor` supplies (today: retro's `retro-render`). Neither submitter references the
+contributing plugin or constructs its parameters.
+
+Descriptor keys in use: `"album-relocate"` (relocation, target inside the media pool) and
+`"explicit-mappings"` (the degenerate descriptor whose payload *is* the mappings — used by export, so a copy
+moves exactly the files the user saw rather than re-deriving them at run time). The **pointer-flip** node commits the DB's
 new track paths + directory via the existing version-gated `SaveAlbumEditAsync` (the linearisation point); the
 **cleanup** node deletes the old folder best-effort. Relocation is a *move* (copy → flip → delete); export is a
 plain *copy* (source and DB untouched).
@@ -233,17 +303,51 @@ workflow as a left-to-right chain of node cards, keeps a database-backed history
 limit, not a display one), and offers per-row **cancel / retry / delete** — retry resuming at the faulted node. The engine
 publishes an immutable **`WorkflowStatusChangedEvent`** (an `IIntegrationEvent` in
 `Aurena.Core/Events/Integration/`) on the bus at every transition and as a throttled progress tick, carrying a
-`WorkflowStatusSnapshot` (id, kind, ordered node names, current index, fraction, item counts, message, status).
-The tab `SubscribeOnUi`s to it and shows:
+`WorkflowStatusSnapshot` (id, kind, origin, ordered node names, current index, fraction, item counts, message,
+status). The tab `SubscribeOnUi`s to it and shows:
 
 - an **Active** list (queued / running) and a **Recently completed** list (terminal workflows, newest-first,
-  capped, timestamped — so a fast job leaves a visible trace instead of vanishing);
+  timestamped — so a fast job leaves a visible trace instead of vanishing);
 - top-line **counts** (queued / running / faulted);
-- an **expandable per-node breakdown** on every row: the steps in order with live status (pending / running /
-  done / faulted), and a **byte-level progress bar** on the running node.
+- a **node diagram** per row: the workflow drawn as a left-to-right chain of node cards, each labelled from its
+  own `NodeIdentity`'s `WorkflowNodeDisplay`, with progress filling the running card and downstream cards faded
+  when a failure means they never ran. A node whose plugin was removed still draws, via
+  `WorkflowNodeDisplay.Unknown`.
 
-The per-node breakdown is a pure projection of the snapshot's node names + current index — no extra engine data.
-The tab is read-only in V1 (no cancel/retry buttons yet, though cooperative cancel exists in the engine).
+The diagram is a pure projection of the snapshot's node names + current index — no extra engine data. Node
+presentation is declared by the node itself, so the host holds no lookup table of stage labels.
+
+**History is the database.** Finished workflows are read back on open via `IWorkflowEngine.GetFinishedAsync`,
+so they survive a relaunch, and `MaxRecent` (Settings → Workflows; default 30, clamped 5–500) is a
+**retention** limit rather than a display one — a workflow falling off the end is *deleted*, and Clear deletes
+too. Anything else and the tab and the table diverge into an invisible pile of records no button can reach.
+
+### A tab that watches its own workflow
+
+The status stream reports **every** workflow, so a tab that projects one onto its own UI (the Album tab's
+artwork sweep, the Ripper tab's per-track bars) has to recognise which is its. Two questions, answered
+separately:
+
+- **Is it mine?** Match `WorkflowStatusSnapshot.Origin` — the attribution string the submitter set on its
+  `WorkflowDefinition`, by convention its own `PluginName`. Unlike the `WorkflowId` the tab holds in memory,
+  origin is *persisted*, so it still identifies the workflow after a restart. It is **identity, not authority**:
+  it never answers "is this safe to act on from here" (§18.3).
+- **Is my node the one running?** Compare `NodeNames[CurrentNodeIndex]`, never `NodeNames.Contains(…)` — a node
+  can appear inside a larger workflow someone else submitted, and "contains" would adopt the whole thing.
+  Terminal statuses are the exception: a finished workflow reports an index past its last node, so judge those
+  on the tracked id instead.
+
+**Re-attaching after a restart** needs one more thing: recovery re-emits a recovered workflow's status while the
+host is still starting hosted services — before any tab exists to hear it. So a re-attaching tab calls
+**`IWorkflowEngine.GetActiveAsync()`** once when it initialises (the symmetric partner to `GetFinishedAsync`)
+and applies those snapshots through the same handler. `AlbumsPluginViewModel.AdoptInFlightArtworkScanAsync` is
+the worked example. See `workflow-engine-plan.md` §18.
+
+**Row actions.** Each row offers only what its state allows, bound to `IsVisible` (never a greyed-out button):
+**Cancel** while `Queued`/`Running`, **Retry** when `Faulted`, **Delete** once terminal. Retry resumes **at the
+faulted node** — the earlier nodes have already done their work — resetting that node onward to `Pending`,
+zeroing its attempt count, and keeping its original FIFO place. Both re-check state engine-side, because a
+button only describes the row as it was last painted.
 
 ---
 
@@ -253,11 +357,17 @@ To make a new "do X to a collection" operation:
 
 1. **Describe the files.** Implement `IFileCollectionDescriptorProvider` (if you need the copy node) that maps
    the collection's files → their destinations, keyed by a new string. Register it as
-   `IFileCollectionDescriptorProvider`.
-2. **Add any domain nodes** the operation needs (e.g. a commit-to-lane node), each with an
-   `IWorkflowNodeRegistration`.
+   `IFileCollectionDescriptorProvider`. (For an explicit list settled at submit, the engine's
+   `"explicit-mappings"` provider already does this.)
+2. **Add any domain nodes** the operation needs (e.g. a commit-to-lane node) — a node plus its identity, per
+   *Writing a node*. Nothing to register.
 3. **Submit** a `WorkflowDefinition` from a code entry point (a service/command), choosing the node order, the
    exclusive key, and any per-node parameters (e.g. the copy threshold).
+
+If the operation needs a node **another plugin owns**, do not construct its parameters (`AURWF001` will stop
+you, and it is a boundary leak besides): ask for a contribution through `Aurena.Extensibility` and splice the
+built definitions into your chain. If nothing implements the contract, the capability simply isn't there — a
+plugin's absence removes functionality, never correctness.
 
 Everything else — persistence, retry, recovery, admission, progress, the tab — is already there.
 
@@ -266,8 +376,8 @@ Everything else — persistence, retry, recovery, admission, progress, the tab �
 ## Encoding
 
 The `encode` node (`AudioTransformation.Plugin`, logical name `"encode"`) transcodes a set of files to an
-encoding profile — the shared step for CD-rip (`rip → db-store → encode`) and, later, exporting existing
-albums / retro tracks. Its parameters are the source→destination `WorkflowFileMapping`s (each destination
+encoding profile — the shared step for the CD-rip chain and for exporting an existing album, playlist or retro
+collection. Its parameters are the source→destination `WorkflowFileMapping`s (each destination
 already carrying the profile's extension) + the profile id; it wraps a shared **`IAudioEncoder`** seam
 (`GStreamerAudioEncoder`: `filesrc → decodebin → audioconvert → audioresample → <profile encoder> → filesink`,
 so it accepts any decodable input and applies the profile's settings). It is idempotent — a completed output
@@ -286,11 +396,13 @@ allowlist, not a "not in a media pool" denylist.
 
 ## Collection export
 
-`ICollectionExportService` (`Aurena.UI/Common`) turns any `TrackCollection` plus the export dialog's choice into
-one submitted workflow. It serves every collection type from one implementation, because `Album`,
-`PlaylistSnapshot`, `RetroTrackCollection` and `PodcastFeed` all derive from `TrackCollection`.
+`ICollectionExportService` (`AudioTransformation.Plugin/Export`) turns any `TrackCollection` plus the export
+dialog's choice into one submitted workflow. It serves every collection type from one implementation, because
+`Album`, `PlaylistSnapshot`, `RetroTrackCollection` and `PodcastFeed` all derive from `TrackCollection`.
+Export lives wholly in that plugin — service, dialog, view-model and the `ICollectionContextAction` that puts
+"Export…" on a collection's context menu — so no plugin, no Export entry.
 
-Two rules make that possible:
+Three rules make that possible:
 
 - **Paths go through `IMediaPoolService.ResolvePath(track)`**, never `track.FilePath` directly. An album track's
   path is relative to its media pool; `ResolvePath` maps an `IFileTrack` through its pool and passes anything
@@ -298,18 +410,53 @@ Two rules make that possible:
 - **Everything is computed at submit.** The user exports the collection as they saw it, and both nodes stay
   idempotent. Output names come from the DB entry, numbered by **position in the collection** (not the track's
   own number, which collides across a playlist) — so names are unique by construction.
+- **A track whose audio must be *produced* is routed to its contributor.** A retro tune is synthesised
+  in-process by the vendored NostalgicPlayer, so GStreamer cannot read the file at all: `RetroExportContributor`
+  contributes a `retro-render` node that writes each tune (subsong included) to a scratch WAV, and the encode
+  reads those instead. Routing is **per track**, so a playlist mixing ordinary files with a retro tune works;
+  a produced track in a collection no contributor claims is dropped and reported as a shortfall rather than fed
+  undecodable to the encode. No producer is the normal case — an album, playlist or podcast already has its
+  files on disk, and three plugins do not each restate that.
 
 A caller gates on `ExportableTracks`, which is also what feeds the dialog's count, so the filter and the
-displayed number cannot disagree.
+displayed number cannot disagree. A contributor may also **refuse** an export before submit via
+`DescribeExportBlock` — retro does, when a tune has no known length (usually an unconfigured HVSC song-lengths
+path), because rendering an arbitrary length produces silently wrong audio the user cannot detect. That is
+distinct from an un-downloaded podcast episode, which is legitimately absent and quietly excluded.
+
+`verify-sources` always runs against the **tracks' own files**, never the contributor's source paths: for a
+producing collection the encode reads scratch that does not exist at submit, and what is worth checking is that
+the originals are still where the library says. `DeleteSourcesAfterEncode` is then *derived* — true exactly
+when a producer made the sources — rather than being another thing a submitter can get wrong.
+
+## The artwork sweep
+
+`artwork-scan` (`Album.Plugin/Artwork`) sweeps the library for albums with no stored cover art and fetches it.
+Its parameters are **empty** by design: the node re-derives the missing set from the database at run time and
+skips any album whose artwork file already exists, which is exactly what makes its `Start` idempotent under
+retry and crash-recovery.
+
+It moved into the engine to close a real race (`CODE_REVIEW.md` F1). The Album tab used to own the sweep with
+`_ = Task.Run(...)` and a mutable `_artworkCts` written off the bus lane — a TOCTOU on the "already scanning"
+check and a cancel that could be lost. Now the tab **submits and observes**: it publishes the workflow
+(exclusive on `artwork-scan`, so two sweeps can never overlap), projects `WorkflowStatusChangedEvent` onto its
+progress line via `SubscribeOnUi`, and cancels through `IWorkflowEngine.CancelAsync`. The Scan hub's separate
+"finalising" strip went with it, along with the two now-dead events (`MediaScanPostProcessProgressEvent`,
+`CancelMediaScanPostProcessRequestedEvent`) — the sweep is visible on the Workflows tab like everything else.
 
 ## Not yet built
 
-- **Export for playlists, podcasts and retro collections** — the service is collection-agnostic, but each type
-  needs its context menu wired, and retro needs more than that (see `workflow-engine-plan.md` §12.7).
+- **The library scan itself as a workflow** — **designed in `workflow-engine-plan.md` §12.4** (2026-07-27), not
+  built: one workflow of `scan-pool × N → scan-finalise → artwork-scan`, retiring today's
+  `MediaLibraryScanCompletedEvent → submit artwork` trigger. Per-pool *nodes*, not per-pool *workflows* — the
+  reasoning, what transfers from `MediaScanCoordinator`, and the three open decisions are all in §12.4.
+- **Export for podcasts** — the service is collection-agnostic and podcast paths already resolve; it needs the
+  context-menu entry and `itemNoun: "episode"`. (Albums, playlists and retro collections are wired.)
 - **The "pending relocation" busy-lock** (§10) — blocking a second structural edit on an album mid-relocation.
   Exclusive admission + the optimistic version check cover most of it today.
 - **Rerouting `Podcast.Plugin`'s own copy/merge** onto the shared copy node.
 - **`WindowsDiscService`** — the CD-rip plugin has exactly one platform gate; adding Windows is one branch.
-- **Scan** as a workflow consumer, and the per-file interactive view.
+- **The per-file interactive view** (§5.1) — the tab acts per *workflow*, not per file.
+- Whether the export destination and profile **persist between exports** (§15).
 
 See `workflow-engine-plan.md` for the full roadmap and the reasoning behind these deferrals.

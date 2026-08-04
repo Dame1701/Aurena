@@ -66,11 +66,13 @@
                     Grid.Column="0"
                     IsEnabled="{CompiledBinding HasMediaPool}"
                     Orientation="Horizontal">
+                    <!--  Submit the artwork workflow; hidden while one is already running (its progress and
+                          cancel take its place). The workflow itself is watched on the Workflows tab too.  -->
                     <Button
                         Background="Transparent"
                         Command="{CompiledBinding ScanArtworkCommand}"
                         Height="{StaticResource StandardControlHeight}"
-                        IsEnabled="{CompiledBinding !IsArtworkScanning}"
+                        IsVisible="{CompiledBinding !ArtworkScanActive}"
                         Margin="0,0,2,0"
                         Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
@@ -83,6 +85,42 @@
                             Kind="{icons:Phosphor Image}"
                             Size="Large" />
                     </Button>
+                    <!--  While the sweep runs: a cancel (into the engine) plus a compact progress bar and
+                          its live message. This is a read-only projection of the workflow's status.  -->
+                    <StackPanel
+                        IsVisible="{CompiledBinding ArtworkScanActive}"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center">
+                        <Button
+                            Background="Transparent"
+                            Command="{CompiledBinding CancelArtworkScanCommand}"
+                            Height="{StaticResource StandardControlHeight}"
+                            Margin="0,0,2,0"
+                            Width="{StaticResource StandardControlHeight}">
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Cancel Artwork Scan" />
+                                    <TextBlock Text="Stop fetching missing artwork" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                            <common:AppIcon
+                                Kind="{icons:Phosphor X}"
+                                Size="Large" />
+                        </Button>
+                        <ProgressBar
+                            Maximum="1"
+                            Minimum="0"
+                            Value="{CompiledBinding ArtworkProgress}"
+                            VerticalAlignment="Center"
+                            Width="120" />
+                        <TextBlock
+                            Classes="subtle"
+                            MaxWidth="240"
+                            Text="{CompiledBinding ArtworkStatusMessage}"
+                            TextTrimming="CharacterEllipsis"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
                     <ItemsControl IsVisible="{CompiledBinding ScanActions.Count}"
                                   ItemsSource="{CompiledBinding ScanActions}">
                         <ItemsControl.ItemsPanel>
@@ -113,7 +151,7 @@
                     </ItemsControl>
                 </StackPanel>
                 <!--  Centre column: operation status, with the album count overlaid on top. The artwork
-                  sweep's progress / cancel live on the Scan tab now, not here.  -->
+                  sweep's progress / cancel live in the left action group (and on the Workflows tab).  -->
                 <Grid Grid.Column="1">
                     <TextBlock
                         Opacity="{CompiledBinding ShowOperationInfoMessage,

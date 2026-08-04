@@ -11,9 +11,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Albums;
 
-/// <summary>The pointer-flip node's template: which album, and the pool-relative folder its files now live in.</summary>
-internal sealed record AlbumPointerFlipNodeParameters(AlbumId AlbumId, string TargetDirRelative)
-    : IWorkflowNodeParameters;
+/// <summary>Identity for the album-pointer-flip node — its logical name + Workflows-tab display.</summary>
+internal sealed class AlbumPointerFlipNodeIdentity() : NodeIdentity(
+    "album-pointer-flip", new WorkflowNodeDisplay("Update location", "Point the album's tracks at their new folder", "MapPin"));
 
 /// <summary>
 ///     The relocation's commit / linearisation point (§12.2): after the copy has landed every file at the new
@@ -28,9 +28,9 @@ internal sealed class AlbumPointerFlipNode(
     IAlbumRepository albumRepository,
     IMediaPoolService mediaPoolService,
     ITrackIdentificationService trackIdentificationService,
-    ILogger<AlbumPointerFlipNode> logger) : WorkflowNode<AlbumPointerFlipNodeParameters>
+    ILogger<AlbumPointerFlipNode> logger)
+    : WorkflowNode<AlbumPointerFlipNodeIdentity, AlbumPointerFlipNodeParameters>
 {
-    public const string LogicalName = "album-pointer-flip";
 
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)

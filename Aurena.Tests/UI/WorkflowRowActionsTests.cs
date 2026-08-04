@@ -128,6 +128,7 @@ public sealed class WorkflowRowActionsTests
         new(
             WorkflowId.Generate(),
             "Demo",
+            Origin: null,
             ImmutableArray.Create("write-tags", "file-copy"),
             CurrentNodeIndex: 0,
             CurrentNodeFraction: 0,

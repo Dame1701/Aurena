@@ -102,7 +102,7 @@ internal sealed class CdRipSubmissionService(
             new WorkflowNodeDefinition(
                 CdRipNode.LogicalName, new CdRipNodeParameters(device, wavs.ToImmutable())),
             new WorkflowNodeDefinition(
-                EncodeNodeParameters.NodeName,
+                EncodeNode.LogicalName,
                 new EncodeNodeParameters(encodes.ToImmutable(), profile.Id, DeleteSourcesAfterEncode: true)));
 
         var nodes = ingestion.ClaimNodes.AddRange(producerNodes).AddRange(ingestion.CompletionNodes);

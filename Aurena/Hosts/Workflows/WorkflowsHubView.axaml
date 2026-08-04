@@ -482,32 +482,5 @@
             </ScrollViewer>
         </Panel>
 
-        <!--  Footer. The enqueue actions are development affordances — they submit workflows whose nodes only
-              sleep — so the whole bar is hidden unless the app was launched in test mode (AURENA_TESTMODE=1,
-              or the testmode switch), alongside the other fakes that mode swaps in.  -->
-        <Border
-            Classes="footer-bar"
-            Grid.Row="2"
-            IsVisible="{CompiledBinding ShowDebugActions}">
-            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
-                <Button
-                    Command="{CompiledBinding EnqueueFailingWorkflowCommand}"
-                    Height="{StaticResource StandardControlHeight}"
-                    ToolTip.Tip="Faults on the second of four nodes, to show the failure states">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <common:AppIcon Kind="{icons:Phosphor Warning}" Size="Small" />
-                        <TextBlock Text="Enqueue failing workflow" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button
-                    Command="{CompiledBinding EnqueueDemoWorkflowCommand}"
-                    Height="{StaticResource StandardControlHeight}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <common:AppIcon Kind="{icons:Phosphor FlowArrow}" Size="Small" />
-                        <TextBlock Text="Enqueue fake workflow" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-        </Border>
     </Grid>
 </UserControl>

@@ -152,21 +152,6 @@ public sealed class ScanHubViewModelTests
     }
 
     [Fact]
-    public void PostProcess_DrivesFinalisingRegion_AndClearsOnComplete()
-    {
-        var vm = CreateViewModel();
-
-        _bus.Publish(new MediaScanPostProcessProgressEvent("Downloading artwork", 3, 10, false));
-        Assert.True(vm.IsFinalising);
-        Assert.Equal("Downloading artwork", vm.FinaliseLabel);
-        Assert.Equal(3, vm.FinaliseCurrent);
-        Assert.Equal(10, vm.FinaliseTotal);
-
-        _bus.Publish(new MediaScanPostProcessProgressEvent("Artwork up to date", 0, 0, true));
-        Assert.False(vm.IsFinalising);
-    }
-
-    [Fact]
     public void Start_BuildsOnePoolTabPerPool_AndFlagsMediaPoolPresent()
     {
         var vm = CreateViewModel();
@@ -210,54 +195,9 @@ public sealed class ScanHubViewModelTests
             Assert.Equal(["Retro", "Albums"], tab.SourceCounts.Select(s => s.Label)));
     }
 
-    // ── Scan / finalise / cancel state invariants ───────────────────────────────────────────────
+    // ── Scan / cancel state invariants ──────────────────────────────────────────────────────────
     // These pin the transitions so a future change can't reintroduce a stuck or un-cancellable state —
-    // the bug class behind the StartScanAsync try/finally, the shared cancel, and the IsBusy plumbing.
-
-    [Fact]
-    public void WhileFinalising_StartIsDisabled_ButCancelStaysAvailable()
-    {
-        var vm = CreateViewModel();
-
-        _bus.Publish(new MediaScanPostProcessProgressEvent("Downloading artwork", 1, 10, false));
-
-        Assert.True(vm.IsBusy);
-        Assert.False(CanExecuteNow(vm.StartScanCommand));
-        Assert.True(CanExecuteNow(vm.CancelScanCommand));
-    }
-
-    [Fact]
-    public void Cancel_WhileFinalising_RequestsPostProcessCancellation_AndLatchesCancelling()
-    {
-        var vm = CreateViewModel();
-        _bus.Publish(new MediaScanPostProcessProgressEvent("Downloading artwork", 1, 10, false));
-
-        vm.CancelScanCommand.Execute().Subscribe();
-
-        // The shared cancel reaches the finalising phase's owner via the command, and latches so the
-        // button can't be hammered while the cancel is in flight.
-        Assert.True(vm.IsCancelling);
-        Assert.Contains(_bus.Published, e => e is CancelMediaScanPostProcessRequestedEvent);
-        Assert.False(CanExecuteNow(vm.CancelScanCommand));
-    }
-
-    [Fact]
-    public void FinaliseComplete_ClearsCancelling_AndReenablesStart()
-    {
-        var vm = CreateViewModel();
-        // Finalising only follows a scan, so a pool is loaded and selected — and Start re-enables only
-        // when one is. Load the tabs first so the precondition matches the real flow.
-        StartScan(vm);
-        _bus.Publish(new MediaScanPostProcessProgressEvent("Downloading artwork", 1, 10, false));
-        vm.CancelScanCommand.Execute().Subscribe();
-
-        _bus.Publish(new MediaScanPostProcessProgressEvent("Artwork up to date", 0, 0, true));
-
-        Assert.False(vm.IsFinalising);
-        Assert.False(vm.IsCancelling);
-        Assert.False(vm.IsBusy);
-        Assert.True(CanExecuteNow(vm.StartScanCommand));
-    }
+    // the bug class behind the StartScanAsync try/finally and the IsBusy plumbing.
 
     [Fact]
     public void Scan_ThatThrows_ResetsScanningState_RatherThanStickingBusy()

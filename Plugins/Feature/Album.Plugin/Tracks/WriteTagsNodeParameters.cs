@@ -17,8 +17,4 @@ namespace Album.Plugin.Tracks;
 ///         <c>IAlbumIngestionContributor</c> rather than constructing this type.
 ///     </para>
 /// </summary>
-internal sealed record WriteTagsNodeParameters(AlbumId AlbumId) : IWorkflowNodeParameters
-{
-    /// <summary>The logical name this plugin registers the write-tags node under.</summary>
-    public const string NodeName = "write-tags";
-}
+internal sealed record WriteTagsNodeParameters(AlbumId AlbumId) : IWorkflowNodeParameters;

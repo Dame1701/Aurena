@@ -8,6 +8,10 @@ using Microsoft.Extensions.Logging;
 
 namespace AudioTransformation.Plugin.Workflow;
 
+/// <summary>Identity for the encode node — its logical name + Workflows-tab display.</summary>
+internal sealed class EncodeNodeIdentity() : NodeIdentity(
+    "encode", new WorkflowNodeDisplay("Encode", "Encode the audio to the chosen format", "WaveSine"));
+
 /// <summary>
 ///     Transcodes a set of audio files to an encoding profile (docs/workflow-engine-plan.md §12.3) — the shared
 ///     encode step for CD-rip (<c>db-store → rip → encode → …</c>) and for collection export (§12.6). Wraps the
@@ -18,8 +22,9 @@ namespace AudioTransformation.Plugin.Workflow;
 internal sealed class EncodeNode(
     IAudioEncoder audioEncoder,
     IEncodingProfileService encodingProfileService,
-    ILogger<EncodeNode> logger) : WorkflowNode<EncodeNodeParameters>
+    ILogger<EncodeNode> logger) : WorkflowNode<EncodeNodeIdentity, EncodeNodeParameters>
 {
+
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)
     {

@@ -166,6 +166,7 @@ internal sealed class WorkflowScheduler(
             statusReporter.Report(WorkflowStatusSnapshots.Create(
                 record.Id,
                 record.Kind,
+                record.Origin,
                 [.. record.Nodes.OrderBy(n => n.NodeIndex).Select(n => n.LogicalName)],
                 record.CurrentNodeIndex,
                 WorkflowStatus.Cancelled));

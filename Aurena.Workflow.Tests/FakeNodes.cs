@@ -19,6 +19,7 @@ public sealed class FakeNodeMonitor
 {
     private readonly object _lock = new();
     private readonly ConcurrentDictionary<string, int> _attempts = new(StringComparer.Ordinal);
+    private readonly ConcurrentBag<string> _rolledBack = [];
     private TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _concurrent;
 
@@ -43,7 +44,12 @@ public sealed class FakeNodeMonitor
     /// </summary>
     public TimeSpan UninterruptibleWork { get; init; }
 
+    /// <summary>The markers of the nodes whose rollback ran, so a test can assert what was unwound.</summary>
+    public IReadOnlyCollection<string> RolledBack => _rolledBack;
+
     public void ReleaseGate() => _gate.TrySetResult();
+
+    public void RecordRollback(string marker) => _rolledBack.Add(marker);
 
     public async Task<WorkflowOutcome> RunAsync(string marker, CancellationToken cancellationToken)
     {
@@ -82,9 +88,34 @@ public sealed class FakeNodeMonitor
     }
 }
 
-/// <summary>The one node kind the harness registers (logical name "fake"); its behaviour comes from the monitor.</summary>
-internal sealed class FakeNode(FakeNodeMonitor monitor) : WorkflowNode<FakeParameters>
+/// <summary>Identity for the harness's fake node.</summary>
+internal sealed class FakeNodeIdentity() : NodeIdentity("fake", new WorkflowNodeDisplay("Fake", "A fake node", "Circle"));
+
+/// <summary>The default node kind the harness registers (logical name "fake"); its behaviour comes from the monitor.</summary>
+internal sealed class FakeNode(FakeNodeMonitor monitor) : WorkflowNode<FakeNodeIdentity, FakeParameters>
 {
     public override Task<WorkflowOutcome> StartAsync(IWorkflowNodeContext context, CancellationToken cancellationToken)
         => monitor.RunAsync(Parameters.Marker, cancellationToken);
+}
+
+/// <summary>Identity for the harness's node that cannot survive a restart.</summary>
+internal sealed class VolatileFakeNodeIdentity() : NodeIdentity(
+    "fake-volatile", new WorkflowNodeDisplay("Fake volatile", "A node that cannot resume after a restart", "Circle"));
+
+/// <summary>
+///     A node in the <c>cd-rip</c> shape: it runs like any other, but an interrupted run of it must never be
+///     picked up again at launch (§19). Its rollback reports itself to the monitor, which is how a test sees
+///     that recovery unwound exactly the in-flight node and nothing else.
+/// </summary>
+internal sealed class VolatileFakeNode(FakeNodeMonitor monitor)
+    : WorkflowNode<VolatileFakeNodeIdentity, FakeParameters>, INonResumableAfterRestart
+{
+    public override Task<WorkflowOutcome> StartAsync(IWorkflowNodeContext context, CancellationToken cancellationToken)
+        => monitor.RunAsync(Parameters.Marker, cancellationToken);
+
+    public override ValueTask RollbackAsync(IWorkflowNodeContext context, CancellationToken cancellationToken)
+    {
+        monitor.RecordRollback(Parameters.Marker);
+        return default;
+    }
 }

@@ -12,6 +12,10 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
 
+/// <summary>Identity for the write-tags node — its logical name + Workflows-tab display.</summary>
+internal sealed class WriteTagsNodeIdentity() : NodeIdentity(
+    "write-tags", new WorkflowNodeDisplay("Write tags", "Write the album's metadata into its audio files", "TagSimple"));
+
 /// <summary>
 ///     Propagates an album's saved sidecar metadata into its audio-file tags, as a recoverable workflow node
 ///     (docs/workflow-engine-plan.md §12.1). The album's metadata is already committed when this runs (the
@@ -25,10 +29,8 @@ internal sealed class WriteTagsNode(
     IMediaPoolService mediaPoolService,
     ISidecarService sidecarService,
     ISidecarTagWriter tagWriter,
-    ILogger<WriteTagsNode> logger) : WorkflowNode<WriteTagsNodeParameters>
+    ILogger<WriteTagsNode> logger) : WorkflowNode<WriteTagsNodeIdentity, WriteTagsNodeParameters>
 {
-    /// <summary>The registry key this node is resolved by; shared with its registration and the submitter.</summary>
-    public const string LogicalName = WriteTagsNodeParameters.NodeName;
 
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)

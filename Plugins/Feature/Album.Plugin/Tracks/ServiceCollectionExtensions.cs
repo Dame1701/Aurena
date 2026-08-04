@@ -15,8 +15,6 @@ internal static class ServiceCollectionExtensions
     public static void AddTrackServices(this IServiceCollection services)
     {
         services
-            // Contributes the write-tags node to the engine's registry at boot (§7, §12.1).
-            .AddSingleton<IWorkflowNodeRegistration, WriteTagsNodeRegistration>()
             // In-plugin consumers (TrackListViewModel, AlbumArtworkCacheService) depend on the concrete
             // AlbumTrackStore so they always get *this* store. The polymorphic ITrackStore (resolved as a
             // set by cross-plugin aggregators like Jukebox) routes through the same singleton — never as a

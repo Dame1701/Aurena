@@ -7,7 +7,7 @@ namespace Aurena.Workflow.Abstractions;
 /// <summary>
 ///     Supplies an <see cref="IFileCollectionDescriptor" /> to the generic file-copy node, keyed by a logical
 ///     name (§6/§7). A plugin registers one per relocation kind (Album registers "album-relocate"); the engine
-///     collects them (like <see cref="IWorkflowNodeRegistration" />) and the copy node — whose params carry a
+///     collects them from DI and the copy node — whose params carry a
 ///     descriptor key + an opaque JSON payload — finds the matching provider and asks it to build the
 ///     descriptor for that payload. This keeps the copy node domain-agnostic: it never references a plugin type.
 /// </summary>

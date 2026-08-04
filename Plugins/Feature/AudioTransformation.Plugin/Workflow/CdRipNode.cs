@@ -2,27 +2,15 @@
 //  Copyright (c) 2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.Immutable;
 using AudioTransformation.Plugin.CdRipper;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging;
 
 namespace AudioTransformation.Plugin.Workflow;
 
-/// <summary>
-///     One track to lift off the disc: its CD track number, and the temp WAV to produce. The track's
-///     <i>metadata</i> is deliberately absent — the node re-reads the TOC at run time (§7: rich inputs are
-///     re-derived, parameters stay primitive), so a resumed rip cannot act on a stale title.
-/// </summary>
-internal sealed record CdRipTrackRequest(int Number, string DestinationWavPath);
-
-/// <summary>
-///     The rip node's template: which drive to read, and the tracks to lift off it. The WAV destinations are
-///     computed once at submit time (there is no inter-node blackboard), so the <c>encode</c> node that follows
-///     is handed the same paths as its sources.
-/// </summary>
-internal sealed record CdRipNodeParameters(string Device, ImmutableArray<CdRipTrackRequest> Tracks)
-    : IWorkflowNodeParameters;
+/// <summary>Identity for the cd-rip node — its logical name + Workflows-tab display.</summary>
+internal sealed class CdRipNodeIdentity() : NodeIdentity(
+    "cd-rip", new WorkflowNodeDisplay("Rip CD", "Read the disc's tracks to raw audio", "Disc"));
 
 /// <summary>
 ///     Rips CD tracks to raw temp WAVs (docs/workflow-engine-plan.md §12.3) — the producer step of
@@ -33,10 +21,16 @@ internal sealed record CdRipNodeParameters(string Device, ImmutableArray<CdRipTr
 ///         <see cref="WorkflowPartFile.Suffix" /> temp then atomically renamed, so a crash never leaves a
 ///         truncated WAV that a resume would mistake for a finished one.
 ///     </para>
+///     <para>
+///         <see cref="INonResumableAfterRestart" />: idempotence makes a <i>retry</i> safe, but it cannot make an
+///         automatic resume welcome. Nobody ejects the disc during a crash, so re-queueing the rip at the next
+///         launch would spin the drive up unbidden (§19). Recovery faults it instead; the user reinserts the disc
+///         and presses Retry.
+///     </para>
 /// </summary>
-internal sealed class CdRipNode(IDiscService discService, ILogger<CdRipNode> logger) : WorkflowNode<CdRipNodeParameters>
+internal sealed class CdRipNode(IDiscService discService, ILogger<CdRipNode> logger)
+    : WorkflowNode<CdRipNodeIdentity, CdRipNodeParameters>, INonResumableAfterRestart
 {
-    public const string LogicalName = "cd-rip";
 
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)

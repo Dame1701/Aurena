@@ -38,6 +38,19 @@ public interface IWorkflowEngine
     Task<bool> DeleteAsync(WorkflowId workflowId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    ///     The workflows still in flight (queued or running), oldest first — the same snapshots the live status
+    ///     stream carries, for a consumer that was not listening when they were last reported.
+    ///     <para>
+    ///         This is what makes re-attachment by <see cref="WorkflowDefinition.Origin" /> reliable (§18.4).
+    ///         Launch recovery re-emits every recovered workflow's status at boot, but that happens while the
+    ///         host is still starting hosted services — before any tab ViewModel exists to hear it. A tab that
+    ///         wants its own recovered work asks here when it initialises rather than hoping the re-emission
+    ///         arrived after it subscribed.
+    ///     </para>
+    /// </summary>
+    Task<ImmutableArray<WorkflowStatusSnapshot>> GetActiveAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     ///     The most recently finished workflows, newest first, so a UI can show history that outlives the
     ///     process rather than only what it happened to watch this session.
     /// </summary>

@@ -14,8 +14,4 @@ namespace Album.Plugin.Albums;
 ///     <c>IAlbumIngestionContributor</c> rather than constructing it.
 /// </summary>
 internal sealed record AlbumFinaliseNodeParameters(MediaPoolId MediaPoolId, string DirectoryPath)
-    : IWorkflowNodeParameters
-{
-    /// <summary>The logical name this plugin registers the finalise node under.</summary>
-    public const string NodeName = "album-finalise";
-}
+    : IWorkflowNodeParameters;

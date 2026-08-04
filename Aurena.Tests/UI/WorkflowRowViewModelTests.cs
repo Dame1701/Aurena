@@ -76,6 +76,7 @@ public sealed class WorkflowRowViewModelTests
         new(
             WorkflowId.Generate(),
             "Demo",
+            Origin: null,
             ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
             currentNodeIndex,
             CurrentNodeFraction: 0.5,

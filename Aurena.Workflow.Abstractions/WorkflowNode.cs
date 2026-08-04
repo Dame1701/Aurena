@@ -7,15 +7,25 @@ using System.Text.Json;
 namespace Aurena.Workflow.Abstractions;
 
 /// <summary>
-///     The base class node authors derive from, pairing a node to its typed parameter template. It owns the
+///     The base class node authors derive from. It pairs a node to two things the type system then makes
+///     mandatory: its <typeparamref name="TIdentity" /> (the stable logical name + display, see
+///     <see cref="NodeIdentity" />) and its <typeparamref name="TParameters" /> template. It owns the
 ///     (de)serialisation of its own template — the engine only ever hands it opaque JSON (§7). Read the typed
 ///     values through <see cref="Parameters" /> inside <see cref="StartAsync" />.
 /// </summary>
+/// <typeparam name="TIdentity">This node kind's identity — the single source of its logical name (defined beside it).</typeparam>
 /// <typeparam name="TParameters">This node kind's immutable parameter template (defined in the owning plugin).</typeparam>
-public abstract class WorkflowNode<TParameters> : IWorkflowNode, IParameterisedWorkflowNode
+public abstract class WorkflowNode<TIdentity, TParameters> : IWorkflowNode, IParameterisedWorkflowNode
+    where TIdentity : NodeIdentity, new()
     where TParameters : class, IWorkflowNodeParameters
 {
     private TParameters? _parameters;
+
+    /// <summary>
+    ///     This node kind's stable logical name — its <typeparamref name="TIdentity" />'s value. The same string
+    ///     the engine discovers and persists; reference it when building a <see cref="WorkflowNodeDefinition" />.
+    /// </summary>
+    public static string LogicalName { get; } = new TIdentity().Value;
 
     /// <summary>
     ///     This node's typed template, rehydrated by the engine before <see cref="StartAsync" />. Reading it

@@ -10,6 +10,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Albums;
 
+/// <summary>Identity for the album-finalise node — its logical name + Workflows-tab display.</summary>
+internal sealed class AlbumFinaliseNodeIdentity() : NodeIdentity(
+    "album-finalise", new WorkflowNodeDisplay("Finalise", "Reconcile the album once its files have landed", "CheckCircle"));
+
 /// <summary>
 ///     The closing node of a producing workflow (§9.3's "end-of-rip rescan"): it announces that the folder is
 ///     complete, so the library reconciles the album against what actually landed, indexes it for search, and
@@ -29,9 +33,8 @@ namespace Album.Plugin.Albums;
 internal sealed class AlbumFinaliseNode(
     IMediaPoolService mediaPoolService,
     IMemoryMessageBus messageBus,
-    ILogger<AlbumFinaliseNode> logger) : WorkflowNode<AlbumFinaliseNodeParameters>
+    ILogger<AlbumFinaliseNode> logger) : WorkflowNode<AlbumFinaliseNodeIdentity, AlbumFinaliseNodeParameters>
 {
-    public const string LogicalName = AlbumFinaliseNodeParameters.NodeName;
 
     public override Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)

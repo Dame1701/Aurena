@@ -48,22 +48,20 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             .Select(c => (c.Id, c.Label))
             .ToList();
 
-        // Start is disabled while either phase runs (the walk or the finalising sweep), and while no
-        // pool is ticked for inclusion (a scan would touch nothing); cancel is available throughout
-        // both phases, until a cancel is already in flight.
+        // Start is disabled while a scan runs, and while no pool is ticked for inclusion (a scan would
+        // touch nothing); cancel is available for the duration of the scan, until a cancel is in flight.
         StartScanCommand = ReactiveCommand.CreateFromTask(StartScanAsync,
-            this.WhenAnyValue(x => x.IsScanning, x => x.IsFinalising, x => x.HasSelectedPool,
-                (scanning, finalising, hasSelected) => !scanning && !finalising && hasSelected));
+            this.WhenAnyValue(x => x.IsScanning, x => x.HasSelectedPool,
+                (scanning, hasSelected) => !scanning && hasSelected));
         CancelScanCommand = ReactiveCommand.Create(CancelScan,
-            this.WhenAnyValue(x => x.IsScanning, x => x.IsFinalising, x => x.IsCancelling,
-                (scanning, finalising, cancelling) => (scanning || finalising) && !cancelling));
+            this.WhenAnyValue(x => x.IsScanning, x => x.IsCancelling,
+                (scanning, cancelling) => scanning && !cancelling));
         OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
             _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
         _messageBus.Subscribe<MediaScanStartedEvent>(OnScanStarted);
         _messageBus.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
         _messageBus.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
-        _messageBus.Subscribe<MediaScanPostProcessProgressEvent>(OnPostProcess);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
 
         // The library empty-state "scan now" prompts navigate here and ask for an immediate scan.
@@ -114,9 +112,8 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    // True while either phase is running — the walk or the finalising sweep. Drives the shared cancel
-    // button's visibility so one control covers both.
-    public bool IsBusy => IsScanning || IsFinalising;
+    // True while the scan walk is running. Drives the cancel button's visibility.
+    public bool IsBusy => IsScanning;
 
     public int Total
     {
@@ -136,36 +133,6 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
-    // The post-scan finalising phase (e.g. the album artwork sweep), shown independently of the main
-    // scan progress so the user sees the library is still settling after the walk finishes.
-    public bool IsFinalising
-    {
-        get;
-        private set
-        {
-            this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(IsBusy));
-        }
-    }
-
-    public string FinaliseLabel
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
-
-    public int FinaliseCurrent
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public int FinaliseTotal
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelScanCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
@@ -183,7 +150,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // empty-state prompt) can't fault the command by executing it while it's disabled.
     private void StartScanIfIdle()
     {
-        if (!IsScanning && !IsFinalising && HasSelectedPool)
+        if (!IsScanning && HasSelectedPool)
         {
             StartScanCommand.Execute().Subscribe();
         }
@@ -228,7 +195,6 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         Total = 0;
         Processed = 0;
         IsCancelling = false;
-        IsFinalising = false;
 
         // Tabs are reconciled rather than rebuilt now, so clear the previous run's found items and
         // tallies here instead — otherwise a re-scan would append to them. Only the included pools are
@@ -239,8 +205,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         }
 
         // Reset the scan state in a finally so an unexpected throw from the coordinator can never leave
-        // the tab stuck "scanning" — disabled start, dead cancel — with no way out. The finalising
-        // phase is reset by its own completion event (the owning plugin always publishes one).
+        // the tab stuck "scanning" — disabled start, dead cancel — with no way out.
         IsScanning = true;
         try
         {
@@ -257,14 +222,12 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         }
     }
 
-    // One cancel for both phases: stop the walk (a no-op if it already finished) and ask whoever owns
-    // the finalising sweep to stop too. The owning plugin closes the phase out with its completion
-    // event, which clears IsCancelling.
+    // Stop the walk (a no-op if it already finished). The coordinator returning drives StartScanAsync's
+    // finally, which clears IsScanning and IsCancelling.
     private void CancelScan()
     {
         IsCancelling = true;
         _coordinator.Cancel();
-        _messageBus.Publish(new CancelMediaScanPostProcessRequestedEvent());
     }
 
     private void OnScanStarted(MediaScanStartedEvent e)
@@ -288,27 +251,6 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
             var source = _sources.FirstOrDefault(s => s.Id == e.Source).Label ?? string.Empty;
             tab.Add(source, e.Name, e.Subtitle, e.RelativePath, e.Status);
-        });
-    }
-
-    private void OnPostProcess(MediaScanPostProcessProgressEvent e)
-    {
-        OnUi(() =>
-        {
-            if (e.Complete)
-            {
-                IsFinalising = false;
-                IsCancelling = false;
-                FinaliseLabel = string.Empty;
-                FinaliseCurrent = 0;
-                FinaliseTotal = 0;
-                return;
-            }
-
-            IsFinalising = true;
-            FinaliseLabel = e.Label;
-            FinaliseCurrent = e.Current;
-            FinaliseTotal = e.Total;
         });
     }
 

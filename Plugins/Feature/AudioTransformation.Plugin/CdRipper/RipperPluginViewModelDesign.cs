@@ -7,6 +7,7 @@ using System.Reactive.Disposables;
 using AudioTransformation.Plugin.Data.Models;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
+using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -149,6 +150,10 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
 
         public Task<bool> DeleteAsync(WorkflowId workflowId, CancellationToken cancellationToken = default)
             => Task.FromResult(false);
+
+        public Task<ImmutableArray<WorkflowStatusSnapshot>> GetActiveAsync(
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(ImmutableArray<WorkflowStatusSnapshot>.Empty);
 
         public Task<ImmutableArray<FinishedWorkflow>> GetFinishedAsync(
             int limit, CancellationToken cancellationToken = default)

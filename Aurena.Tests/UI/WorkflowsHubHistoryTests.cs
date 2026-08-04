@@ -21,7 +21,6 @@ namespace Aurena.Tests.UI;
 public sealed class WorkflowsHubHistoryTests
 {
     // The debug enqueue actions are a test-mode affordance; these tests are about everything else.
-    private static readonly AppEnvironment NotTestMode = new(isKiosk: false, isTestMode: false);
 
     private readonly SyncBus _bus = new();
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
@@ -132,19 +131,7 @@ public sealed class WorkflowsHubHistoryTests
         await _engine.Received(1).TrimFinishedAsync(5, Arg.Any<CancellationToken>());
     }
 
-    // The enqueue-a-fake-workflow actions submit workflows whose nodes only sleep, so they belong with the
-    // other fakes test mode swaps in rather than in front of a real user.
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TheDebugEnqueueActions_AreOfferedOnlyInTestMode(bool testMode)
-    {
-        var hub = CreateHub(maxRecent: 30, new AppEnvironment(isKiosk: false, isTestMode: testMode));
-
-        Assert.Equal(testMode, hub.ShowDebugActions);
-    }
-
-    private WorkflowsHubViewModel CreateHub(int maxRecent, AppEnvironment? environment = null)
+    private WorkflowsHubViewModel CreateHub(int maxRecent)
     {
         var registry = Substitute.For<IWorkflowNodeRegistry>();
         registry.TryGetDisplay(Arg.Any<string>(), out Arg.Any<WorkflowNodeDisplay>())
@@ -155,7 +142,7 @@ public sealed class WorkflowsHubHistoryTests
             });
 
         return new WorkflowsHubViewModel(
-            _bus, _engine, registry, new WorkflowsSettings { MaxRecent = maxRecent }, environment ?? NotTestMode,
+            _bus, _engine, registry, new WorkflowsSettings { MaxRecent = maxRecent },
             new ImmediateDispatcher());
     }
 
@@ -177,6 +164,7 @@ public sealed class WorkflowsHubHistoryTests
         new(
             id,
             "Demo",
+            Origin: null,
             ImmutableArray.Create("write-tags", "file-copy"),
             CurrentNodeIndex: 0,
             CurrentNodeFraction: 0,

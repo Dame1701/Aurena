@@ -92,16 +92,16 @@ public sealed class RipProgressProjectionTests : IDisposable
     private void PublishStatus(
         string node, int completedItems, double nodeFraction, WorkflowStatus status = WorkflowStatus.Running)
         => _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
-            _workflowId, "Rip — Animals",
+            _workflowId, "Rip — Animals", Origin: null,
             // Album's node names are its internal constants (§17.2 R1); this projection test only needs the
             // logical-name strings the rip workflow carries, so it names them as data.
             [
-                "album-db-store", CdRipNode.LogicalName, EncodeNodeParameters.NodeName, "write-tags"
+                "album-db-store", CdRipNode.LogicalName, EncodeNode.LogicalName, "write-tags"
             ],
             CurrentNodeIndex: node switch
             {
-                CdRipNode.LogicalName => 1,
-                EncodeNodeParameters.NodeName => 2,
+                _ when node == CdRipNode.LogicalName => 1,
+                _ when node == EncodeNode.LogicalName => 2,
                 _ => 0
             },
             nodeFraction, completedItems, TotalItems: 2, Message: null, status)));
@@ -132,7 +132,7 @@ public sealed class RipProgressProjectionTests : IDisposable
     {
         await StartRipAsync();
 
-        PublishStatus(EncodeNodeParameters.NodeName, completedItems: 2, nodeFraction: 1.0, WorkflowStatus.Completed);
+        PublishStatus(EncodeNode.LogicalName, completedItems: 2, nodeFraction: 1.0, WorkflowStatus.Completed);
 
         Assert.All(_vm.Tracks, t => Assert.True(t.ShowProgress));
         Assert.All(_vm.Tracks, t => Assert.Equal(100, t.Progress));
@@ -168,7 +168,7 @@ public sealed class RipProgressProjectionTests : IDisposable
         await StartRipAsync();
         PublishStatus(CdRipNode.LogicalName, completedItems: 2, nodeFraction: 1.0);
 
-        PublishStatus(EncodeNodeParameters.NodeName, completedItems: 1, nodeFraction: 0.5);
+        PublishStatus(EncodeNode.LogicalName, completedItems: 1, nodeFraction: 0.5);
 
         Assert.Equal(100, _vm.Tracks[0].Progress);
         Assert.Equal(50, _vm.Tracks[1].Progress); // ripped, awaiting encode
@@ -179,7 +179,7 @@ public sealed class RipProgressProjectionTests : IDisposable
     {
         await StartRipAsync();
         PublishStatus(CdRipNode.LogicalName, completedItems: 2, nodeFraction: 1.0);
-        PublishStatus(EncodeNodeParameters.NodeName, completedItems: 2, nodeFraction: 1.0);
+        PublishStatus(EncodeNode.LogicalName, completedItems: 2, nodeFraction: 1.0);
 
         // A late/duplicate tick from the earlier node must not undo finished work.
         PublishStatus(CdRipNode.LogicalName, completedItems: 0, nodeFraction: 0);
@@ -194,7 +194,7 @@ public sealed class RipProgressProjectionTests : IDisposable
         await StartRipAsync();
         Assert.Equal(RipperState.Ripping, _vm.State);
 
-        PublishStatus(EncodeNodeParameters.NodeName, 2, 1.0, WorkflowStatus.Completed);
+        PublishStatus(EncodeNode.LogicalName, 2, 1.0, WorkflowStatus.Completed);
 
         Assert.All(_vm.Tracks, t => Assert.True(t.IsComplete));
         Assert.All(_vm.Tracks, t => Assert.Equal(100, t.Progress));
@@ -207,7 +207,7 @@ public sealed class RipProgressProjectionTests : IDisposable
     {
         await StartRipAsync();
 
-        PublishStatus(EncodeNodeParameters.NodeName, 1, 0.5, WorkflowStatus.Faulted);
+        PublishStatus(EncodeNode.LogicalName, 1, 0.5, WorkflowStatus.Faulted);
 
         Assert.All(_vm.Tracks, t => Assert.True(t.HasError));
         Assert.All(_vm.Tracks, t => Assert.False(t.IsComplete));
@@ -220,7 +220,7 @@ public sealed class RipProgressProjectionTests : IDisposable
         await StartRipAsync();
 
         _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
-            WorkflowId.Generate(), "Copy — something else", [FileCopyNodeParameters.NodeName],
+            WorkflowId.Generate(), "Copy — something else", null, [FileCopyNodeParameters.NodeName],
             0, 1.0, 5, 5, null, WorkflowStatus.Completed)));
 
         Assert.All(_vm.Tracks, t => Assert.False(t.IsComplete));
