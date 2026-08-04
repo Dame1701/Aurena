@@ -13,6 +13,7 @@ using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
 using RetroFormats.Plugin.Search;
+using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Tests;
 
@@ -62,7 +63,8 @@ public sealed class RetroScanServiceTests : IDisposable
     private RetroScanService CreateService()
         => new(
             new RetroAgentRegistry(), _provider.GetRequiredService<IServiceScopeFactory>(),
-            _mediaPool, _bus, _searchService, NullLogger<RetroScanService>.Instance);
+            _mediaPool, _bus, _searchService, new RetroFormatsSettings(),
+            NullLogger<RetroScanService>.Instance);
 
     private MediaPool PoolWithDirectory(string name = "Retro")
     {

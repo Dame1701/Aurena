@@ -91,6 +91,33 @@
         <Setter Property="Foreground" Value="{DynamicResource AurenaErrorForegroundBrush}" />
     </Style>
 
+    <!--  ── Breathing text (activity pulse) ─────────────────────────────────────  -->
+    <!--  Toggle Classes.breathing on a TextBlock to fade it slowly in and out while some work is in
+          flight: the assistant thinking, the media pool a library scan is currently walking. A slow sine
+          fade (0.85 → 0.3 → 0.85) so the pulse reads as "alive" rather than blinking. Class-triggered, so
+          removing the class stops the loop and the text settles back to its own resting Opacity — which is
+          how the caller stops it (e.g. on scan completion or cancellation). The :is() selector matches
+          SelectableTextBlock too (it reports its own StyleKey, so a bare TextBlock selector would miss it).
+          The single home for this idiom — apply the class, don't re-author the animation per view.  -->
+    <Style Selector=":is(TextBlock).breathing">
+        <Style.Animations>
+            <Animation
+                Duration="0:0:1.6"
+                Easing="SineEaseInOut"
+                IterationCount="Infinite">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0.85" />
+                </KeyFrame>
+                <KeyFrame Cue="50%">
+                    <Setter Property="Opacity" Value="0.3" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="0.85" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
     <!--  ── Global default font ─────────────────────────────────────────────────  -->
     <!--  Inter as the app-wide UI face. Set on TopLevel so it cascades to windows *and*
           popup roots (flyouts, tooltips, context menus); per-control FontFamily setters

@@ -128,6 +128,25 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task PublishesAPoolStartedEvent_PerPool_InWalkOrder()
+    {
+        // Arrange — two pools; the walk visits them in turn, announcing each as it starts so the Scan hub
+        // can show which pool is active.
+        var first = PoolWith(("D", "a.flac"));
+        var second = PoolWith(("D", "b.flac"));
+        _mediaPool.GetAllAsync().Returns([first, second]);
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+
+        // Act
+        await CreateCoordinator(album).ScanAsync();
+
+        // Assert — one per pool, in the order they were walked.
+        Assert.Equal(
+            [first.Id, second.Id],
+            _bus.Published.OfType<MediaScanPoolStartedEvent>().Select(e => e.PoolId));
+    }
+
+    [Fact]
     public async Task BracketsTheWalk_WithBeginAndComplete()
     {
         // Arrange

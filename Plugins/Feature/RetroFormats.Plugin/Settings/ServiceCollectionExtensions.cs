@@ -5,6 +5,7 @@
 using Aurena.Core.MessageBus;
 using Aurena.Infrastructure.Services;
 using Aurena.UI.Editors;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using RetroFormats.Plugin.Events;
 
@@ -40,7 +41,8 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<RetroSettingsEditorViewModel>(sp =>
             new RetroSettingsEditorViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
-                sp.GetRequiredService<RetroFormatsSettings>()));
+                sp.GetRequiredService<RetroFormatsSettings>(),
+                sp.GetRequiredService<IDispatcher>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<RetroSettingsEditorViewModel>());
     }
 }

@@ -20,8 +20,10 @@ using Polycode.NostalgicPlayer.Kit.Streams;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Engine;
+using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Search;
+using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Scan;
 
@@ -31,6 +33,7 @@ internal sealed class RetroScanService(
     IMediaPoolService mediaPoolService,
     IMemoryMessageBus messageBus,
     RetroSearchService searchService,
+    RetroFormatsSettings settings,
     ILogger<RetroScanService> logger)
 {
     // Flush the staged tracks to disk and clear the change tracker this often (in files), so a full
@@ -66,6 +69,11 @@ internal sealed class RetroScanService(
                 .Where(p => scannedPoolIds.Contains(p.Id))
                 .ToList();
 
+            // Fill the HVSC path from a scanned pool before any file is loaded, so this same run gets
+            // song lengths and STIL — the SID worker reads HvscPath live per file (see SetBaseDir in
+            // SidPlayWorker), so a value set here is picked up by every subsequent .sid load.
+            TryAutoDetectHvsc(pools);
+
             var existing = await repo.GetAllCollectionsAsync(ct);
             var collectionCache = existing
                 .GroupBy(c => (c.DirectoryPath, c.MediaPoolId))
@@ -94,6 +102,29 @@ internal sealed class RetroScanService(
             await scope.DisposeAsync();
             throw;
         }
+    }
+
+    // Sets HvscPath from a scanned pool that carries the HVSC layout, but only when the current value is
+    // blank or no longer a valid HVSC base — an explicit, working choice is never overwritten, while a
+    // path left over from a moved/deleted collection self-heals. Silent: the settings field updating is
+    // the only user-visible trace. Publishes the change so it persists and the editor/consumers stay in
+    // sync; the write is on the scan's own flow, ahead of the file walk, so no in-flight handler races it.
+    private void TryAutoDetectHvsc(IReadOnlyCollection<MediaPool> pools)
+    {
+        if (!string.IsNullOrWhiteSpace(settings.HvscPath) && HvscDetector.IsHvscBase(settings.HvscPath))
+        {
+            return;
+        }
+
+        var detected = HvscDetector.Detect(pools);
+        if (detected is null || string.Equals(detected, settings.HvscPath, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        settings.HvscPath = detected;
+        messageBus.Publish(RetroSettingsChangedEvent.From(settings));
+        logger.LogInformation("Retro: auto-detected HVSC at {Path}", detected);
     }
 
     // Persist what's been staged since the last flush, then detach it so the tracked graph (and thus

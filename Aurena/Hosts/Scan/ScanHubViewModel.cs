@@ -81,6 +81,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
         _messageBus.Subscribe<MediaScanStartedEvent>(OnScanStarted);
         _messageBus.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
+        _messageBus.Subscribe<MediaScanPoolStartedEvent>(OnScanPoolStarted);
         _messageBus.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
 
@@ -275,10 +276,38 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     }
 
     // The scan-pool node reports the walk's problems here once it finishes; surface them in the banner (or
-    // clear it on a clean run).
+    // clear it on a clean run). The walk is over, so no pool is being scanned any more — settle every
+    // breathing tab title.
     private void OnScanCompleted(MediaScanCompletedEvent e)
     {
-        OnUi(() => ErrorMessage = e.Errors.Length > 0 ? FormatErrors(e.Errors) : string.Empty);
+        OnUi(() =>
+        {
+            ErrorMessage = e.Errors.Length > 0 ? FormatErrors(e.Errors) : string.Empty;
+            ClearActiveScanIndicators();
+        });
+    }
+
+    // The walk has moved on to this pool: pulse its tab title and settle the others. The coordinator walks
+    // pools in sequence, so exactly one tab breathes at a time.
+    private void OnScanPoolStarted(MediaScanPoolStartedEvent e)
+    {
+        OnUi(() =>
+        {
+            foreach (var pool in Pools)
+            {
+                pool.IsActivelyScanning = pool.PoolId == e.PoolId;
+            }
+        });
+    }
+
+    // Stop every pool's breathing pulse. Called when the walk finishes and, as the guaranteed backstop,
+    // when the scan workflow reaches a terminal state — so a cancelled scan leaves no tab still breathing.
+    private void ClearActiveScanIndicators()
+    {
+        foreach (var pool in Pools)
+        {
+            pool.IsActivelyScanning = false;
+        }
     }
 
     // Read-only projection of the engine's status stream onto the scanning affordance (on the UI lane via
@@ -296,6 +325,10 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
                 _scanWorkflowId = null;
                 IsScanning = false;
                 IsCancelling = false;
+
+                // Guaranteed stop for the tab-title pulse: a cancelled or faulted scan may never publish
+                // MediaScanCompletedEvent, so clear here too (already on the UI lane via SubscribeOnUi).
+                ClearActiveScanIndicators();
             }
 
             return;

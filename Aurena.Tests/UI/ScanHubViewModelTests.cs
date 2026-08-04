@@ -279,6 +279,57 @@ public sealed class ScanHubViewModelTests
         Assert.True(vm.IsCancelling);
     }
 
+    // ── Active-pool breathing indicator ─────────────────────────────────────────────────────────
+    // The tab title of the pool currently being walked breathes; it settles when the walk moves on, when
+    // the scan completes, and — the requirement the user called out — when the scan is cancelled.
+
+    [Fact]
+    public void PoolStarted_BreathesThatTab_AndSettlesTheOthers()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+        var tabA = vm.Pools.Single(p => p.PoolId == _poolA.Id);
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+
+        _bus.Publish(new MediaScanPoolStartedEvent(_poolB.Id));
+
+        Assert.False(tabA.IsActivelyScanning);
+        Assert.True(tabB.IsActivelyScanning);
+
+        // The walk moves on to A: exactly one tab breathes at a time, so B settles as A lights.
+        _bus.Publish(new MediaScanPoolStartedEvent(_poolA.Id));
+
+        Assert.True(tabA.IsActivelyScanning);
+        Assert.False(tabB.IsActivelyScanning);
+    }
+
+    [Fact]
+    public void ScanCompleted_SettlesEveryBreathingTab()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+        _bus.Publish(new MediaScanPoolStartedEvent(_poolB.Id));
+
+        _bus.Publish(new MediaScanCompletedEvent([]));
+
+        Assert.All(vm.Pools, tab => Assert.False(tab.IsActivelyScanning));
+    }
+
+    [Fact]
+    public void CancellingTheScan_SettlesEveryBreathingTab()
+    {
+        // A cancelled (or faulted) scan may never publish MediaScanCompletedEvent, so the terminal
+        // workflow status is the guaranteed stop for the pulse — no tab may be left breathing.
+        var vm = CreateViewModel();
+        StartScan(vm);
+        _bus.Publish(new MediaScanPoolStartedEvent(_poolB.Id));
+        Assert.True(vm.Pools.Single(p => p.PoolId == _poolB.Id).IsActivelyScanning);
+
+        _bus.Publish(new WorkflowStatusChangedEvent(Status(_scanId, WorkflowStatus.Cancelled)));
+
+        Assert.All(vm.Pools, tab => Assert.False(tab.IsActivelyScanning));
+    }
+
     private static WorkflowStatusSnapshot Status(WorkflowId id, WorkflowStatus status) =>
         new(id, "Scan library", "Scan", [ScanPoolNodeParameters.NodeName], 0, 0, 0, 0, null, status);
 

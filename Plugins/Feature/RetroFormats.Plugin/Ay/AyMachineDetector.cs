@@ -17,7 +17,9 @@ public enum AyTargetMachine
 // from the first recognised AY port access (0xFFFD/0xBFFD ⇒ Spectrum, 0xF4xx PPI ⇒ CPC). So we run the
 // tune's own Z80 for a bounded handful of 50 Hz frames until it touches a port, then read the result.
 // Cheap and one-time (the caller runs it at scan, only for .ay): init code writes to the PSG on the very
-// first frame or two, so the loop nearly always breaks immediately; the cap is just a safety net.
+// first frame or two, so the loop nearly always breaks immediately; the cap is just a safety net. Runs the
+// CPU only (RunDetectionFrame) — a machine is read from the port writes, never the audio — so it never pays
+// the ayumi/beeper DSP; that matters for pure-beeper tunes, which resolve no machine and so run the full cap.
 // Kept free of any host/platform type so the .ay agent stays self-contained (upstreamable).
 public static class AyMachineDetector
 {
@@ -46,13 +48,9 @@ public static class AyMachineDetector
         var driver = new AyReplayDriver(song, SampleRate);
         try
         {
-            // One frame of audio never exceeds SampleRate/50 samples; these throwaway buffers give ample room.
-            var left = new short[SampleRate];
-            var right = new short[SampleRate];
-
             for (var frame = 0; frame < MaxFrames; frame++)
             {
-                driver.RenderFrame(left, right);
+                driver.RunDetectionFrame();
                 if (driver.TargetMachine != AyReplayDriver.Machine.Unknown || driver.Faulted)
                 {
                     break;
