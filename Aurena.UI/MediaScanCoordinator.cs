@@ -109,6 +109,11 @@ public sealed class MediaScanCoordinator(
                 foreach (var pool in pools)
                 {
                     ct.ThrowIfCancellationRequested();
+
+                    // Mark this pool as the one now being walked, so the Scan hub can show which pool is
+                    // active. The loop is sequential, so the next pool's event supersedes this one; the
+                    // hub clears the marker when the scan ends or is cancelled.
+                    messageBus.Publish(new MediaScanPoolStartedEvent(pool.Id));
                     await ScanTreeAsync(pool, pool.RootPath, participants, progress, errors, ct);
                 }
             }

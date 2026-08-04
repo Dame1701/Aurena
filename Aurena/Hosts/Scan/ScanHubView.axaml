@@ -45,7 +45,10 @@
                                 Padding="0"
                                 ToolTip.Tip="Include this media pool in the scan"
                                 VerticalAlignment="Center" />
-                            <TextBlock Text="{CompiledBinding Name}" VerticalAlignment="Center" />
+                            <TextBlock
+                                Classes.breathing="{CompiledBinding IsActivelyScanning}"
+                                Text="{CompiledBinding Name}"
+                                VerticalAlignment="Center" />
                             <Border
                                 Background="{DynamicResource SectionPanelBackgroundBrush}"
                                 CornerRadius="8"

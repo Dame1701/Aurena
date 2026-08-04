@@ -73,6 +73,15 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = true;
 
+    // True while the scan walk is currently inside this pool. Drives the tab title's breathing pulse so
+    // the user can see which pool is being scanned. Set by the hub from MediaScanPoolStartedEvent and
+    // cleared when the walk moves on to the next pool or the scan ends (including on cancellation).
+    public bool IsActivelyScanning
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public ObservableCollection<ScannedItem> Items { get; } = [];
 
     // One tally per scanning source, in registration order, shown in the panel's stats row.
@@ -107,6 +116,7 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
     {
         Items.Clear();
         FoundCount = 0;
+        IsActivelyScanning = false;
         foreach (var sourceCount in SourceCounts)
         {
             sourceCount.Reset();

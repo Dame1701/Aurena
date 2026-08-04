@@ -250,6 +250,27 @@ internal sealed class AyReplayDriver : IDisposable
     }
 
     /// <summary>
+    ///     Advances one 50 Hz frame of the emulated CPU only — the port writes it makes resolve
+    ///     <see cref="TargetMachine" /> — without rendering any audio. Used by the scan-time machine detector,
+    ///     which reads the detected machine and discards the sound, so it must not pay for the ayumi/beeper DSP
+    ///     that <see cref="RenderFrame" /> runs. Matters most for pure-beeper tunes, which never resolve a
+    ///     machine and so run the full frame cap.
+    /// </summary>
+    internal void RunDetectionFrame()
+    {
+        // The per-frame write lists accumulate via the OUT trap; clear them each frame so they stay bounded
+        // across the (up to) 50 detection frames a never-resolving beeper tune runs.
+        _beeperTransitions.Clear();
+        _ayWrites.Clear();
+        _cpu.TStates = 0; // frame-relative timing, as RunFrameCpu's slice loop expects
+
+        if (!Faulted)
+        {
+            RunGuarded(RunFrameCpu);
+        }
+    }
+
+    /// <summary>
     ///     Advances one 50 Hz frame: fires the hardware interrupt, runs the emulated player for one frame of CPU
     ///     time, then renders the resulting audio into <paramref name="left" /> / <paramref name="right" />.
     /// </summary>

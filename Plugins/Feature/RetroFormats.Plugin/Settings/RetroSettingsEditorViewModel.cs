@@ -7,6 +7,7 @@ using System.Windows.Input;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
+using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 using RetroFormats.Plugin.Events;
@@ -25,7 +26,9 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroFormatsSettings _settings;
 
-    public RetroSettingsEditorViewModel(IMemoryMessageBus messageBus, RetroFormatsSettings settings)
+    public RetroSettingsEditorViewModel(
+        IMemoryMessageBus messageBus, RetroFormatsSettings settings, IDispatcher dispatcher)
+        : base(dispatcher, messageBus)
     {
         _messageBus = messageBus;
         _settings = settings;
@@ -52,6 +55,12 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         ApplyCommand = ReactiveCommand.Create(Apply);
         BrowseHvscCommand =
             ReactiveCommand.CreateFromTask(() => BrowseHvscRequestedAsync?.Invoke() ?? Task.CompletedTask);
+
+        // The HVSC path can be filled in from outside this editor: the library scan auto-detects it and
+        // publishes this event. Reflect just that field live, so it appears the moment it is found rather
+        // than only after a restart. Only HvscPath — the other fields change solely through this editor's
+        // own Apply, so resyncing them from the event would clobber the user's unsaved edits.
+        SubscribeOnUi<RetroSettingsChangedEvent>(e => HvscPath = e.HvscPath);
     }
 
     public static IReadOnlyList<string> CiaModelNames { get; } =
@@ -218,25 +227,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         _settings.AyStereoSeparation = AyStereoSeparation;
         _settings.DefaultAyLengthSeconds = DefaultAyLengthSeconds;
 
-        _messageBus.Publish(new RetroSettingsChangedEvent(
-            _settings.CiaModel,
-            _settings.ClockSpeed,
-            _settings.ClockSpeedOption,
-            _settings.SidModel,
-            _settings.SidModelOption,
-            _settings.FilterEnabled,
-            _settings.DigiBoostEnabled,
-            _settings.Mixer,
-            _settings.StereoSeparation,
-            _settings.HvscPath,
-            _settings.StilEnabled,
-            _settings.BugListEnabled,
-            _settings.SongLengthEnabled,
-            MinSubsongDurationSeconds,
-            _settings.AyVolume,
-            _settings.BeeperVolume,
-            _settings.AyStereoSeparation,
-            _settings.DefaultAyLengthSeconds));
+        _messageBus.Publish(RetroSettingsChangedEvent.From(_settings));
     }
 
     private static int IndexOf(string[] values, string value)
