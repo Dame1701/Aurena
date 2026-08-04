@@ -482,8 +482,8 @@ internal class RipperPluginViewModel : MediaPluginViewModel
 
         var half = stage switch
         {
-            CdRipNode.LogicalName => 0,
-            EncodeNodeParameters.NodeName => 1,
+            _ when stage == CdRipNode.LogicalName => 0,
+            _ when stage == EncodeNode.LogicalName => 1,
             _ => -1 // claiming the album or writing tags — no per-track bar to move
         };
 

@@ -70,11 +70,17 @@ internal sealed class WorkflowEngineHarness : IAsyncDisposable
             scope.ServiceProvider.GetRequiredService<WorkflowEngineContext>().Database.EnsureCreated();
         }
 
-        _provider.GetRequiredService<WorkflowNodeRegistry>()
-            .Register(
-                "fake",
-                new WorkflowNodeDisplay("Fake", "A test double node", "Circle"),
-                sp => new FakeNode(sp.GetRequiredService<FakeNodeMonitor>()));
+        var registry = _provider.GetRequiredService<WorkflowNodeRegistry>();
+        registry.Register(
+            FakeNode.LogicalName,
+            new WorkflowNodeDisplay("Fake", "A test double node", "Circle"),
+            resumesAfterRestart: true,
+            sp => new FakeNode(sp.GetRequiredService<FakeNodeMonitor>()));
+        registry.Register(
+            VolatileFakeNode.LogicalName,
+            new WorkflowNodeDisplay("Fake volatile", "A test double node that cannot resume", "Circle"),
+            resumesAfterRestart: false,
+            sp => new VolatileFakeNode(sp.GetRequiredService<FakeNodeMonitor>()));
 
         _loop = Task.Run(() => _provider.GetRequiredService<WorkflowScheduler>().RunAsync(_cts.Token));
     }
@@ -84,13 +90,37 @@ internal sealed class WorkflowEngineHarness : IAsyncDisposable
     public IWorkflowEngine Engine => _provider.GetRequiredService<IWorkflowEngine>();
 
     public Task<WorkflowId> SubmitAsync(string kind, WorkflowResourceKey? exclusiveKey, params string[] markers)
+        => SubmitAsync(kind, exclusiveKey, null, markers);
+
+    /// <summary>
+    ///     Submit attributed to a submitter (§18). Deliberately <b>not</b> an overload of
+    ///     <see cref="SubmitAsync(string, WorkflowResourceKey?, string[])" />: with a trailing
+    ///     <c>params string[]</c>, an extra leading string is indistinguishable from the first marker, and
+    ///     overload resolution silently swallows one into <c>origin</c>.
+    /// </summary>
+    public Task<WorkflowId> SubmitWithOriginAsync(
+        string origin, string kind, WorkflowResourceKey? exclusiveKey, params string[] markers)
+        => SubmitAsync(kind, exclusiveKey, origin, markers);
+
+    private Task<WorkflowId> SubmitAsync(
+        string kind, WorkflowResourceKey? exclusiveKey, string? origin, string[] markers)
         => Engine.SubmitAsync(new WorkflowDefinition(
             kind,
-            [.. markers.Select(m => new WorkflowNodeDefinition("fake", new FakeParameters(m)))],
-            exclusiveKey));
+            [.. markers.Select(m => new WorkflowNodeDefinition(FakeNode.LogicalName, new FakeParameters(m)))],
+            exclusiveKey,
+            origin));
 
-    /// <summary>Insert a workflow already mid-flight (State=Running), as a crash would have left it.</summary>
-    public async Task<WorkflowId> SeedRunningWorkflowAsync(int currentNodeIndex, params string[] markers)
+    /// <summary>
+    ///     Insert a workflow already mid-flight (State=Running), as a crash would have left it. Each node is
+    ///     given as its logical name plus the marker its behaviour is scripted by, so a chain can mix node kinds.
+    /// </summary>
+    public Task<WorkflowId> SeedRunningWorkflowAsync(
+        int currentNodeIndex, params (string LogicalName, string Marker)[] nodes)
+        => SeedRunningWorkflowAsync(null, currentNodeIndex, nodes);
+
+    /// <summary>As above, but attributed to a submitter — what §18's re-attachment is matched on.</summary>
+    public async Task<WorkflowId> SeedRunningWorkflowAsync(
+        string? origin, int currentNodeIndex, params (string LogicalName, string Marker)[] nodes)
     {
         var id = WorkflowId.Generate();
         await using var scope = _provider.CreateAsyncScope();
@@ -99,15 +129,16 @@ internal sealed class WorkflowEngineHarness : IAsyncDisposable
         {
             Id = id,
             Kind = "seeded",
+            Origin = origin,
             State = WorkflowRunState.Running,
             CurrentNodeIndex = currentNodeIndex,
             CreatedAtUtc = DateTime.UtcNow,
-            Nodes = [.. markers.Select((m, i) => new WorkflowNodeRecord
+            Nodes = [.. nodes.Select((n, i) => new WorkflowNodeRecord
             {
                 WorkflowId = id,
                 NodeIndex = i,
-                LogicalName = "fake",
-                ParametersJson = $"{{\"Marker\":\"{m}\"}}",
+                LogicalName = n.LogicalName,
+                ParametersJson = $"{{\"Marker\":\"{n.Marker}\"}}",
                 State = i < currentNodeIndex ? WorkflowNodeState.Succeeded : WorkflowNodeState.Pending,
             })],
         });
@@ -124,6 +155,18 @@ internal sealed class WorkflowEngineHarness : IAsyncDisposable
         await using var scope = _provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<WorkflowEngineContext>();
         return await context.Workflows.AnyAsync(w => w.Id == id);
+    }
+
+    /// <summary>The per-node states in node order — what a rollback/fault is judged to have touched.</summary>
+    public async Task<IReadOnlyList<WorkflowNodeState>> GetNodeStatesAsync(WorkflowId id)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<WorkflowEngineContext>();
+        return await context.Nodes
+            .Where(n => n.WorkflowId == id)
+            .OrderBy(n => n.NodeIndex)
+            .Select(n => n.State)
+            .ToListAsync();
     }
 
     public async Task<WorkflowRunState> GetStateAsync(WorkflowId id)

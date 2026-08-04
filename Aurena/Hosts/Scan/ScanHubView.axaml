@@ -178,13 +178,13 @@
             IsVisible="{CompiledBinding HasMediaPool}">
             <Grid ColumnDefinitions="*,Auto">
 
-                <!--  Progress: media-scan walk by default, finalising sweep once it starts.  -->
+                <!--  Progress: the media-scan walk.  -->
                 <Panel
                     Grid.Column="0"
                     Margin="0,0,12,0"
                     VerticalAlignment="Center">
 
-                    <StackPanel IsVisible="{CompiledBinding !IsFinalising}" Orientation="Vertical">
+                    <StackPanel Orientation="Vertical">
                         <StackPanel
                             Margin="0,0,0,3"
                             Orientation="Horizontal"
@@ -213,39 +213,6 @@
                             Minimum="0"
                             Value="{CompiledBinding Processed}" />
                     </StackPanel>
-
-                    <StackPanel IsVisible="{CompiledBinding IsFinalising}" Orientation="Vertical">
-                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,3">
-                            <TextBlock
-                                Classes="subtle"
-                                Grid.Column="0"
-                                Text="{CompiledBinding FinaliseLabel}"
-                                TextTrimming="CharacterEllipsis" />
-                            <StackPanel
-                                Grid.Column="1"
-                                Margin="8,0,0,0"
-                                Orientation="Horizontal">
-                                <TextBlock
-                                    FontFamily="{DynamicResource AurenaMonoFont}"
-                                    FontSize="{DynamicResource CaptionTextMono}"
-                                    Text="{CompiledBinding FinaliseCurrent}" />
-                                <TextBlock
-                                    FontFamily="{DynamicResource AurenaMonoFont}"
-                                    FontSize="{DynamicResource CaptionTextMono}"
-                                    Text="/" />
-                                <TextBlock
-                                    FontFamily="{DynamicResource AurenaMonoFont}"
-                                    FontSize="{DynamicResource CaptionTextMono}"
-                                    Text="{CompiledBinding FinaliseTotal}" />
-                            </StackPanel>
-                        </Grid>
-                        <ProgressBar
-                            Foreground="{DynamicResource SemiColorPrimary}"
-                            Maximum="{CompiledBinding FinaliseTotal,
-                                                      Converter={StaticResource ProgressMaximumConverter}}"
-                            Minimum="0"
-                            Value="{CompiledBinding FinaliseCurrent}" />
-                    </StackPanel>
                 </Panel>
 
                 <!--
@@ -255,7 +222,7 @@
                 -->
                 <Panel Grid.Column="1" VerticalAlignment="Center">
 
-                    <!--  Cancel (shown while either phase runs: the walk or the artwork sweep).  -->
+                    <!--  Cancel (shown while the scan runs).  -->
                     <Button
                         Background="Transparent"
                         Command="{CompiledBinding CancelScanCommand}"

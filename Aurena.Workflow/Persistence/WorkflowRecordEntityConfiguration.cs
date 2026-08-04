@@ -16,6 +16,10 @@ internal sealed class WorkflowRecordEntityConfiguration : IEntityTypeConfigurati
         builder.Property(w => w.Id).ValueGeneratedNever();
 
         builder.Property(w => w.Kind).IsRequired();
+
+        // Deliberately un-indexed and never filtered on in SQL: origin is matched by the submitter against the
+        // handful of in-flight workflows, not queried across history (§18.3 — attribution, not a routing key).
+        builder.Property(w => w.Origin);
         builder.Property(w => w.State).HasConversion<string>().IsRequired();
         builder.Property(w => w.Access).HasConversion<string>().IsRequired();
         builder.Property(w => w.ExclusiveResourceKey);

@@ -23,9 +23,8 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<IEncodingProfileService>(sp => sp.GetRequiredService<EncodingProfileService>())
             .AddSingleton<EncodingProfilesEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<EncodingProfilesEditorViewModel>())
-            // The shared audio encoder + the workflow encode node that wraps it (§12.3).
-            .AddSingleton<IAudioEncoder, GStreamerAudioEncoder>()
-            .AddSingleton<IWorkflowNodeRegistration, EncodeNodeRegistration>();
+            // The shared audio encoder the workflow encode node wraps (§12.3).
+            .AddSingleton<IAudioEncoder, GStreamerAudioEncoder>();
 
         AddEncodingFormats(services);
     }

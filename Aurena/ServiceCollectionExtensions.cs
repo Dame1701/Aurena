@@ -55,8 +55,5 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<WorkflowsHubViewModel>());
         services.AddSingleton<WorkflowsSettingsViewModel>();
         services.AddSingleton<ISettingsSection>(sp => sp.GetRequiredService<WorkflowsSettingsViewModel>());
-        // The demo node behind the tab's debug "enqueue a fake workflow" action, contributed to the engine's
-        // registry at boot like any real consumer would.
-        services.AddSingleton<IWorkflowNodeRegistration, DebugWorkflowNodeRegistration>();
     }
 }

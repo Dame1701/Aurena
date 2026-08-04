@@ -174,7 +174,7 @@ internal sealed class CollectionExportService(
             // atomically and skips finished outputs, so a failed export resumes by re-running it (§12.6).
             // Sources are reclaimed only when a producer made them — otherwise they ARE the user's library.
             : new WorkflowNodeDefinition(
-                EncodeNodeParameters.NodeName,
+                EncodeNode.LogicalName,
                 new EncodeNodeParameters(
                     files, profile.Id, DeleteSourcesAfterEncode: !contribution.ProducerNodes.IsEmpty));
 

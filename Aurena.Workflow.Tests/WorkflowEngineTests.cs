@@ -120,7 +120,8 @@ public class WorkflowEngineTests
         await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor());
 
         // A crash left this workflow Running at node 1 (node 0 already Succeeded).
-        var id = await harness.SeedRunningWorkflowAsync(currentNodeIndex: 1, "a", "b");
+        var id = await harness.SeedRunningWorkflowAsync(
+            currentNodeIndex: 1, (FakeNode.LogicalName, "a"), (FakeNode.LogicalName, "b"));
 
         await harness.RecoverAsync();
 

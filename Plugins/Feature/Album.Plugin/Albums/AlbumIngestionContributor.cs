@@ -32,7 +32,7 @@ internal sealed class AlbumIngestionContributor : IAlbumIngestionContributor
         // scan resolves against, so it has to exist ahead of the requester's audio-producing nodes.
         var claimNodes = ImmutableArray.Create(
             new WorkflowNodeDefinition(
-                AlbumDbStoreNodeParameters.NodeName,
+                AlbumDbStoreNode.LogicalName,
                 new AlbumDbStoreNodeParameters(
                     albumId, request.MediaPoolId, request.DirectoryPath, request.Name, request.Artist,
                     request.Year, request.MusicBrainzReleaseId, tracks)));
@@ -41,9 +41,9 @@ internal sealed class AlbumIngestionContributor : IAlbumIngestionContributor
         // index and fetch artwork.
         var completionNodes = ImmutableArray.Create(
             new WorkflowNodeDefinition(
-                WriteTagsNodeParameters.NodeName, new WriteTagsNodeParameters(albumId)),
+                WriteTagsNode.LogicalName, new WriteTagsNodeParameters(albumId)),
             new WorkflowNodeDefinition(
-                AlbumFinaliseNodeParameters.NodeName,
+                AlbumFinaliseNode.LogicalName,
                 new AlbumFinaliseNodeParameters(request.MediaPoolId, request.DirectoryPath)));
 
         return new AlbumIngestionNodes(claimNodes, completionNodes);

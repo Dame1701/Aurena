@@ -6,23 +6,14 @@ namespace Aurena.Workflow.Abstractions;
 
 /// <summary>
 ///     Resolves nodes by <b>logical name</b> so a persisted workflow never stores an assembly-qualified type
-///     (§7, §11). Each plugin registers its nodes ("file-copy", "album-store", …) → a factory at startup; the
-///     engine rehydrates a persisted workflow's node names through here. A name whose plugin was removed
-///     resolves to nothing, so recovery degrades to a graceful <see cref="WorkflowOutcome.Faulted" /> rather
-///     than crashing on an <c>Assembly.Load</c>.
-///     <para>
-///         The factory takes an <see cref="IServiceProvider" /> (BCL, no DI-package dependency) so a node can be
-///         built with its injected collaborators from the engine's execution scope.
-///     </para>
+///     (§7, §11). The engine populates it at boot by reflection (see the discovery step) — one entry per node
+///     kind, keyed on its <see cref="NodeIdentity" />'s value — and rehydrates a persisted workflow's node names
+///     through here. A name whose plugin was removed resolves to nothing, so recovery degrades to a graceful
+///     <see cref="WorkflowOutcome.Faulted" /> rather than crashing on an <c>Assembly.Load</c>. This read-only
+///     seam is all a consumer (e.g. the Workflows tab) ever needs; population lives inside the engine.
 /// </summary>
 public interface IWorkflowNodeRegistry
 {
-    /// <summary>
-    ///     Register a node factory under a stable logical name, along with how the node presents itself in the
-    ///     Workflows tab. Throws if the name is already registered.
-    /// </summary>
-    void Register(string logicalName, WorkflowNodeDisplay display, Func<IServiceProvider, IWorkflowNode> factory);
-
     /// <summary>
     ///     Build the node registered under <paramref name="logicalName" /> using <paramref name="services" />.
     ///     Returns <c>false</c> if no node is registered under that name (a removed plugin).

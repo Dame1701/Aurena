@@ -230,7 +230,8 @@ internal sealed class WorkflowExecutor(
     private static WorkflowStatusSnapshot Snapshot(
         WorkflowRecord workflow, ImmutableArray<string> nodeNames, int index, WorkflowStatus status,
         WorkflowNodeProgress progress = default) =>
-        WorkflowStatusSnapshots.Create(workflow.Id, workflow.Kind, nodeNames, index, status, progress);
+        WorkflowStatusSnapshots.Create(
+            workflow.Id, workflow.Kind, workflow.Origin, nodeNames, index, status, progress);
 
     // The executor only reaches here for a node-level terminal (Completed is handled at the loop's end),
     // so a non-Cancelled terminal is a fault.

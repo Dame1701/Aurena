@@ -9,6 +9,7 @@ using Aurena.Workflow.Persistence;
 using Aurena.Workflow.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.Workflow;
 
@@ -42,11 +43,12 @@ public static class WorkflowEngineServiceCollectionExtensions
         services.TryAddSingleton<WorkflowRecoveryService>();
         services.TryAddSingleton<IWorkflowEngine, WorkflowSubmissionService>();
 
-        // The engine's own generic file-copy node (domain nodes are contributed by plugins).
-        services.AddSingleton<IWorkflowNodeRegistration, FileCopyNodeRegistration>();
-
-        // Also domain-agnostic: "are these paths still there" names no plugin type.
-        services.AddSingleton<IWorkflowNodeRegistration, VerifySourcesNodeRegistration>();
+        // Nodes reach the engine by reflection at boot (see WorkflowNodeDiscovery) — there is no per-node
+        // registration to write. Scan the app's loaded assemblies; only those referencing the abstractions can
+        // define a node, and the engine's own nodes (file-copy, verify-sources) are found the same way.
+        services.TryAddSingleton(sp => new WorkflowNodeDiscovery(
+            AppDomain.CurrentDomain.GetAssemblies,
+            sp.GetRequiredService<ILogger<WorkflowNodeDiscovery>>()));
 
         // The degenerate descriptor — the payload carries the mappings. Domain descriptors come from plugins.
         services.AddSingleton<IFileCollectionDescriptorProvider, ExplicitFileMappingDescriptorProvider>();

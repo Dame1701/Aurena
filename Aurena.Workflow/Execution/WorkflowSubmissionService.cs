@@ -36,6 +36,7 @@ internal sealed class WorkflowSubmissionService(
         {
             Id = id,
             Kind = definition.Kind,
+            Origin = definition.Origin,
             State = WorkflowRunState.Pending,
             CurrentNodeIndex = 0,
             CreatedAtUtc = createdAt,
@@ -60,7 +61,8 @@ internal sealed class WorkflowSubmissionService(
 
         scheduler.Enqueue(new PendingWorkflow(id, exclusiveKey, createdAt));
         statusReporter.Report(WorkflowStatusSnapshots.Create(
-            id, definition.Kind, [.. definition.Nodes.Select(n => n.LogicalName)], 0, WorkflowStatus.Queued));
+            id, definition.Kind, definition.Origin, [.. definition.Nodes.Select(n => n.LogicalName)], 0,
+            WorkflowStatus.Queued));
         return id;
     }
 
@@ -103,6 +105,7 @@ internal sealed class WorkflowSubmissionService(
         statusReporter.Report(WorkflowStatusSnapshots.Create(
             record.Id,
             record.Kind,
+            record.Origin,
             [.. record.Nodes.OrderBy(n => n.NodeIndex).Select(n => n.LogicalName)],
             record.CurrentNodeIndex,
             WorkflowStatus.Queued));
@@ -129,6 +132,35 @@ internal sealed class WorkflowSubmissionService(
         context.Workflows.Remove(record);
         await context.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<ImmutableArray<WorkflowStatusSnapshot>> GetActiveAsync(
+        CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<WorkflowEngineContext>();
+
+        // Oldest first — the order the scheduler drains them in, so a consumer reads them the way they will run.
+        var records = await context.Workflows
+            .AsNoTracking()
+            .Include(w => w.Nodes)
+            .Where(w => w.State == WorkflowRunState.Pending || w.State == WorkflowRunState.Running)
+            .OrderBy(w => w.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+
+        // Reported as Queued rather than Running even for a record mid-run: the persisted row cannot say how far
+        // into its current node the live executor is, and progress is advisory and re-derived anyway (§7). The
+        // next status tick from the run itself corrects it.
+        return
+        [
+            .. records.Select(record => WorkflowStatusSnapshots.Create(
+                record.Id,
+                record.Kind,
+                record.Origin,
+                [.. record.Nodes.OrderBy(n => n.NodeIndex).Select(n => n.LogicalName)],
+                record.CurrentNodeIndex,
+                WorkflowStatus.Queued))
+        ];
     }
 
     public async Task<ImmutableArray<FinishedWorkflow>> GetFinishedAsync(
@@ -188,6 +220,7 @@ internal sealed class WorkflowSubmissionService(
             WorkflowStatusSnapshots.Create(
                 record.Id,
                 record.Kind,
+                record.Origin,
                 [.. nodes.Select(n => n.LogicalName)],
                 record.State == WorkflowRunState.Completed ? nodes.Count : record.CurrentNodeIndex,
                 record.State switch

@@ -20,10 +20,10 @@ using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
+using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 using Models = Album.Plugin.Data.Models;
@@ -36,37 +36,34 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     private const string ScanPluginName = "Scan";
 
     private readonly VirtualizingItemsSource<Models.AlbumSnapshot, AlbumGridItemViewModel, AlbumId> _albums;
-    private readonly IArtworkService _artworkService;
-    private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly SearchResultsViewModel _searchResultsViewModel;
     private readonly SortOption[] _sortOptions;
     private readonly Subject<Unit> _sortTrigger = new();
     private readonly TrackListViewModel _trackListViewModel;
-    private CancellationTokenSource? _artworkCts;
+    private readonly IWorkflowEngine _workflowEngine;
+    private WorkflowId? _artworkWorkflowId;
     private Action _currentSort;
     private string _currentSortMode;
     private bool _initialized;
 
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
-        IArtworkService artworkService,
         IMediaPoolService mediaPoolService,
+        IWorkflowEngine workflowEngine,
         Func<Models.AlbumSnapshot, AlbumGridItemViewModel> albumGridItemFactory,
         TrackListViewModel trackListViewModel,
         IDispatcher dispatcher,
-        ILogger<AlbumsPluginViewModel> logger,
         IConfiguration configuration,
         IEnumerable<ILibraryScanAction> libraryScanActions,
         SearchResultsViewModel searchResultsViewModel)
-        : base(dispatcher)
+        : base(dispatcher, messageBus)
     {
         _searchResultsViewModel = searchResultsViewModel;
-        _logger = logger;
         _messageBus = messageBus;
-        _artworkService = artworkService;
         _mediaPoolService = mediaPoolService;
+        _workflowEngine = workflowEngine;
         _albums = new VirtualizingItemsSource<Models.AlbumSnapshot, AlbumGridItemViewModel, AlbumId>(
             albumGridItemFactory, a => a.Id, (vm, album) => vm.Album = album);
         _trackListViewModel = trackListViewModel;
@@ -150,15 +147,19 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
         _messageBus.Subscribe<AlbumDeleteFailedEvent>(OnAlbumDeleteFailed);
 
-        _messageBus.Subscribe<MediaLibraryScanCompletedEvent>(OnLibraryScanCompleted);
+        // A completed library scan that added or changed albums kicks off an artwork sweep — now a
+        // workflow the engine owns, submitted on this subscriber's own lane rather than a detached Task.Run.
+        _messageBus.SubscribeAsync<MediaLibraryScanCompletedEvent>(OnLibraryScanCompletedAsync);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
 
-        ScanArtworkCommand = ReactiveCommand.Create(StartArtworkScan,
-            this.WhenAnyValue(x => x.IsArtworkScanning, s => !s));
+        // The Album tab only *observes* the artwork workflow: this projection of the engine's status
+        // stream drives the progress + cancel affordance and holds no execution state of its own.
+        SubscribeOnUi<WorkflowStatusChangedEvent>(e => OnArtworkWorkflowStatus(e.Status));
 
-        // The artwork sweep's progress and cancel live on the Scan tab now; cancelling there reaches
-        // this plugin (the phase's owner) via the shared command.
-        _messageBus.Subscribe<CancelMediaScanPostProcessRequestedEvent>(_ => CancelArtworkScan());
+        ScanArtworkCommand = ReactiveCommand.CreateFromTask(SubmitArtworkScanAsync,
+            this.WhenAnyValue(x => x.ArtworkScanActive, active => !active));
+        CancelArtworkScanCommand = ReactiveCommand.CreateFromTask(CancelArtworkScanAsync,
+            this.WhenAnyValue(x => x.ArtworkScanActive));
 
         _albums.CollectionChanged += (_, _) =>
         {
@@ -193,15 +194,30 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     public IReadOnlyList<LibraryScanActionViewModel> ScanActions { get; }
 
-    // The artwork sweep's progress now surfaces on the Scan tab (via MediaScanPostProcessProgressEvent);
-    // this flag stays local only to gate the "Scan Artwork" button while a sweep is running.
-    public bool IsArtworkScanning
+    // The artwork sweep runs as a workflow the engine owns; these three are a read-only projection of its
+    // status stream, written only on the UI lane (in OnArtworkWorkflowStatus). The tab shows progress and
+    // offers a cancel without holding any execution state of its own — the inverse of the owned
+    // CancellationTokenSource this replaced.
+    public bool ArtworkScanActive
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    public double ArtworkProgress
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string ArtworkStatusMessage
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
     public ReactiveCommand<Unit, Unit> ScanArtworkCommand { get; }
+    public ReactiveCommand<Unit, Unit> CancelArtworkScanCommand { get; }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.VinylRecord;
 
@@ -231,6 +247,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     protected override async Task InitialiseAsync()
     {
         await RefreshHasMediaPoolAsync();
+        await AdoptInFlightArtworkScanAsync();
 
         if (_initialized)
         {
@@ -376,60 +393,91 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new StartMediaScanRequestedEvent());
     }
 
-    private void OnLibraryScanCompleted(MediaLibraryScanCompletedEvent e)
+    private async Task OnLibraryScanCompletedAsync(MediaLibraryScanCompletedEvent e)
     {
         // Only sweep for artwork when the album scan actually added or changed albums — a clean
         // re-scan (nothing found) has no new albums to fetch art for.
         if (e.Id == MediaLibraryIds.AlbumMediaLibraryId && e.ItemsChanged > 0)
         {
-            StartArtworkScan();
+            await SubmitArtworkScanAsync();
         }
     }
 
-    private void StartArtworkScan()
+    // Hand the library-wide artwork sweep to the workflow engine. The exclusive key serialises it against
+    // any other artwork sweep, so two never run at once (the F1 hazard); a redundant submission is a fast
+    // no-op because the node skips every album that already has artwork. Attributed to this tab (§18) so the
+    // projection below can recognise it as ours in a stream that reports everyone's — including on the next
+    // launch, when the id this call returns is long gone.
+    private async Task SubmitArtworkScanAsync() =>
+        await _workflowEngine.SubmitAsync(new WorkflowDefinition(
+            "Album artwork",
+            [new WorkflowNodeDefinition(ArtworkScanNode.LogicalName, new ArtworkScanNodeParameters())],
+            new WorkflowResourceKey(ArtworkScanNode.LogicalName),
+            PluginName));
+
+    private async Task CancelArtworkScanAsync()
     {
-        if (IsArtworkScanning)
+        if (_artworkWorkflowId is { } id)
+        {
+            await _workflowEngine.CancelAsync(id);
+        }
+    }
+
+    // Read-only projection of the engine's status stream onto the tab's artwork affordance. Runs on the UI
+    // lane (SubscribeOnUi), so every write to the projection state is single-threaded. The stream carries
+    // every workflow in the app, so this answers two separate questions about each one — see below.
+    private void OnArtworkWorkflowStatus(WorkflowStatusSnapshot status)
+    {
+        // Terminal first, and judged only on the id: a finished workflow reports an index past its last node,
+        // so the "is the artwork node running" test below cannot recognise it. Clearing only the sweep we are
+        // tracking is what lets a later queued sweep that has already announced itself keep the affordance lit
+        // through the hand-off.
+        if (status.Status is WorkflowStatus.Completed or WorkflowStatus.Cancelled or WorkflowStatus.Faulted)
+        {
+            if (status.Id == _artworkWorkflowId)
+            {
+                _artworkWorkflowId = null;
+                ArtworkScanActive = false;
+                ArtworkProgress = 0;
+                ArtworkStatusMessage = string.Empty;
+            }
+
+            return;
+        }
+
+        // 1. Is it ours? Origin, not the id we happen to be holding — that is what survives a restart (§18).
+        // 2. Is the artwork node the one *running*? Asking whether the workflow merely contains that node
+        //    would have this tab adopt the library scan, whose chain ends with it (§12.4).
+        if (status.Origin != PluginName || CurrentNodeOf(status) != ArtworkScanNode.LogicalName)
         {
             return;
         }
 
-        _ = Task.Run(RunArtworkScanAsync);
+        _artworkWorkflowId = status.Id;
+        ArtworkScanActive = true;
+        ArtworkProgress = status.CurrentNodeFraction;
+        ArtworkStatusMessage = status.Message ?? "Fetching artwork…";
     }
 
-    private void CancelArtworkScan()
+    private static string? CurrentNodeOf(WorkflowStatusSnapshot status) =>
+        status.CurrentNodeIndex >= 0 && status.CurrentNodeIndex < status.NodeNames.Length
+            ? status.NodeNames[status.CurrentNodeIndex]
+            : null;
+
+    // Adopt a sweep that is already in flight. Launch recovery re-emits a recovered workflow's status while
+    // the host is still starting hosted services — before this tab exists to hear it — so relying on the live
+    // stream alone would leave a recovered sweep running invisibly here until its next progress tick (§18.4).
+    // Narrow race accepted: a sweep that finishes between the query and this apply leaves the affordance lit
+    // until the next sweep's terminal status clears it.
+    private async Task AdoptInFlightArtworkScanAsync()
     {
-        _artworkCts?.Cancel();
-    }
-
-    private async Task RunArtworkScanAsync()
-    {
-        _artworkCts = new CancellationTokenSource();
-        await RunOnUi(() => IsArtworkScanning = true);
-
-        // Report artwork progress to the scan hub, which owns the progress UI for the finalising phase
-        // regardless of which tab is open.
-        var progress = new Progress<ArtworkScanProgress>(p =>
-            _messageBus.Publish(new MediaScanPostProcessProgressEvent(
-                $"Downloading artwork — {p.Artist} — {p.AlbumName}", p.Current, p.Total, false)));
-
-        try
+        var active = await _workflowEngine.GetActiveAsync();
+        await RunOnUi(() =>
         {
-            await _artworkService.RetrieveAllArtwork(progress, _artworkCts.Token);
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Artwork scan failed");
-        }
-        finally
-        {
-            await RunOnUi(() => IsArtworkScanning = false);
-            _artworkCts = null;
-
-            // Close out the hub's finalising phase whatever the outcome (success, cancel, error).
-            _messageBus.Publish(new MediaScanPostProcessProgressEvent("Artwork up to date", 0, 0, true));
-        }
+            foreach (var status in active)
+            {
+                OnArtworkWorkflowStatus(status);
+            }
+        });
     }
 }

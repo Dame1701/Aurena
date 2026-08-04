@@ -15,12 +15,16 @@ internal sealed class WorkflowNodeRegistry : IWorkflowNodeRegistry
 {
     private readonly Dictionary<string, Registration> _registrations = new(StringComparer.Ordinal);
 
-    public void Register(string logicalName, WorkflowNodeDisplay display, Func<IServiceProvider, IWorkflowNode> factory)
+    public void Register(
+        string logicalName,
+        WorkflowNodeDisplay display,
+        bool resumesAfterRestart,
+        Func<IServiceProvider, IWorkflowNode> factory)
     {
         ArgumentException.ThrowIfNullOrEmpty(logicalName);
         ArgumentNullException.ThrowIfNull(factory);
 
-        if (!_registrations.TryAdd(logicalName, new Registration(display, factory)))
+        if (!_registrations.TryAdd(logicalName, new Registration(display, resumesAfterRestart, factory)))
         {
             throw new InvalidOperationException($"A workflow node is already registered under '{logicalName}'.");
         }
@@ -50,7 +54,18 @@ internal sealed class WorkflowNodeRegistry : IWorkflowNodeRegistry
         return false;
     }
 
+    /// <summary>
+    ///     Whether an interrupted run of this node may be picked up again at launch (§19). Answered from the
+    ///     node's <see cref="INonResumableAfterRestart" /> marker, recorded at discovery — so recovery can ask
+    ///     without building the node, which is the point: a node that must not resume must not be constructed,
+    ///     let alone started. An unregistered name (a removed plugin) answers <c>true</c>; resolving it fails a
+    ///     moment later and the executor's existing path faults the workflow gracefully.
+    /// </summary>
+    public bool ResumesAfterRestart(string logicalName) =>
+        !_registrations.TryGetValue(logicalName, out var registration) || registration.ResumesAfterRestart;
+
     private readonly record struct Registration(
         WorkflowNodeDisplay Display,
+        bool ResumesAfterRestart,
         Func<IServiceProvider, IWorkflowNode> Factory);
 }

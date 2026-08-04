@@ -28,8 +28,4 @@ namespace AudioTransformation.Plugin.Workflow;
 internal sealed record EncodeNodeParameters(
     ImmutableArray<WorkflowFileMapping> Files,
     Guid ProfileId,
-    bool DeleteSourcesAfterEncode = false) : IWorkflowNodeParameters
-{
-    /// <summary>The logical name <c>AudioTransformation.Plugin</c> registers the encode node under.</summary>
-    public const string NodeName = "encode";
-}
+    bool DeleteSourcesAfterEncode = false) : IWorkflowNodeParameters;

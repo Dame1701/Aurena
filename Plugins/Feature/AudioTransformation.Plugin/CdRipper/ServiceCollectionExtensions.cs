@@ -47,10 +47,6 @@ internal static class ServiceCollectionExtensions
             services.AddSingleton<IDiscService, NullDiscService>();
         }
 
-        // The node resolves IDiscService, so it registers on every platform — on a non-Linux host the null
-        // service simply means no drive is ever offered, and so no rip workflow is ever submitted.
-        services.AddSingleton<IWorkflowNodeRegistration, CdRipNodeRegistration>();
-
         services
             .AddSingleton<ICdRipSubmissionService, CdRipSubmissionService>()
             .AddSingleton<RipperPluginViewModel>(sp => new RipperPluginViewModel(

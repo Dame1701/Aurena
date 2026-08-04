@@ -15,6 +15,10 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
 
+/// <summary>Identity for the album-db-store node — its logical name + Workflows-tab display.</summary>
+internal sealed class AlbumDbStoreNodeIdentity() : NodeIdentity(
+    "album-db-store", new WorkflowNodeDisplay("Create album", "Create the album row and claim its folder", "FloppyDisk"));
+
 /// <summary>
 ///     The <b>first</b> node of a producing workflow (§9.3): it creates the album's folder, drops its metadata
 ///     sidecar, and stakes the placeholder DB entry — before any audio lands in the pool.
@@ -38,9 +42,8 @@ internal sealed class AlbumDbStoreNode(
     IMediaPoolService mediaPoolService,
     ISidecarService sidecarService,
     IMemoryMessageBus messageBus,
-    ILogger<AlbumDbStoreNode> logger) : WorkflowNode<AlbumDbStoreNodeParameters>
+    ILogger<AlbumDbStoreNode> logger) : WorkflowNode<AlbumDbStoreNodeIdentity, AlbumDbStoreNodeParameters>
 {
-    public const string LogicalName = AlbumDbStoreNodeParameters.NodeName;
 
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)

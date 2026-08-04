@@ -3,14 +3,13 @@
 // --------------------------------------------------------------
 
 using Aurena.Core;
-using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 
 namespace Album.Plugin.Albums;
 
-/// <summary>The cleanup node's template: the pool the album lives in, and its now-vacated old folder.</summary>
-internal sealed record AlbumCleanupNodeParameters(MediaPoolId MediaPoolId, string OldDirRelative)
-    : IWorkflowNodeParameters;
+/// <summary>Identity for the album-cleanup node — its logical name + Workflows-tab display.</summary>
+internal sealed class AlbumCleanupNodeIdentity() : NodeIdentity(
+    "album-cleanup", new WorkflowNodeDisplay("Clean up", "Remove the album's old folder once the move has landed", "Broom"));
 
 /// <summary>
 ///     The relocation's final, best-effort step (§12.2): remove the old folder now the copy and pointer-flip
@@ -20,9 +19,8 @@ internal sealed record AlbumCleanupNodeParameters(MediaPoolId MediaPoolId, strin
 /// </summary>
 internal sealed class AlbumCleanupNode(
     IMediaPoolService mediaPoolService,
-    IAlbumFolderSyncService folderSyncService) : WorkflowNode<AlbumCleanupNodeParameters>
+    IAlbumFolderSyncService folderSyncService) : WorkflowNode<AlbumCleanupNodeIdentity, AlbumCleanupNodeParameters>
 {
-    public const string LogicalName = "album-cleanup";
 
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)

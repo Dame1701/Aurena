@@ -35,8 +35,4 @@ internal sealed record AlbumDbStoreNodeParameters(
     string Artist,
     uint Year,
     string MusicBrainzReleaseId,
-    ImmutableArray<AlbumDbStoreTrack> Tracks) : IWorkflowNodeParameters
-{
-    /// <summary>The logical name this plugin registers the store node under.</summary>
-    public const string NodeName = "album-db-store";
-}
+    ImmutableArray<AlbumDbStoreTrack> Tracks) : IWorkflowNodeParameters;

@@ -27,6 +27,37 @@ submit. Destination picking reuses Avalonia's folder picker plus a write-probe. 
 formats are rendered by NostalgicPlayer, not decodable by GStreamer, so it needs a `retro-render` node first)
 and podcasts export downloaded episodes only. See §12.6 for the decisions and the rejected alternatives.
 
+**PHASE 3 COMPLETE + THE BOUNDARY REFACTOR (2026-07-21)** — the CD-rip producer chain
+(`album-db-store → cd-rip → encode → write-tags → album-finalise`, exclusive on the drive) and **collection
+export** both shipped and were verified end-to-end against a real disc and a real album. Retro export followed
+(§12.7 R1–R4), which first required the **§17 Extensibility refactor**: `Aurena.Extensibility` now holds the
+cross-plugin contribution contracts, export moved wholesale into `AudioTransformation.Plugin`, Album's node
+parameters went back `internal`, `AlbumExportService` was deleted as callerless, and
+`Aurena.Workflow.Abstractions` ended at **19 types naming no domain concept** — enforced from here on by
+**AURWF001** rather than by prose. The Workflows tab also stopped being read-only: it draws each workflow as a
+node diagram, keeps its history **in the database** (`MaxRecent` is a retention limit), and offers per-row
+cancel / retry / delete.
+
+**NODE DISCOVERY BY REFLECTION + THE ARTWORK NODE (2026-07-27, branch `feature/ArtworkscanInWorkflows`)** —
+`IWorkflowNodeRegistration` and all nine registration classes are **deleted**. A node now declares its logical
+name and display once in a `NodeIdentity` subclass beside it, derives from
+`WorkflowNode<TIdentity, TParameters>`, and is discovered at boot by `WorkflowNodeDiscovery`; the type system
+makes both mandatory, so a node cannot exist without a name and there is nothing to keep in sync. A central
+`enum` of node names was considered and rejected (see `workflow-engine.md` → "Writing a node"). In the same
+slice the **artwork sweep became a node** (§12.4), which fixed an off-lane cancellation race, and the demo
+`DebugWorkflowNode` scaffolding was retired now that five real consumers exercise the surface.
+
+**► DESIGNED, NOT BUILT — build in this order (all designed 2026-07-27):**
+1. **§19 crash-resume policy** — a node marked non-resumable-across-restart (today: `cd-rip` alone) makes
+   recovery mark the workflow `Faulted` instead of re-queueing it, so a rip no longer spins the drive up
+   unbidden on next launch. Small, standalone, and it shrinks §18.
+2. **§18 workflow origin** — a persisted attribution string on the workflow, carried on the status snapshot, so
+   a tab can re-attach to its **own** recovered workflow. Needed by §12.4; after §19 it concerns Albums and
+   Scan only.
+3. **§12.4 the library scan into the engine** — one workflow of `scan-pool × N → scan-finalise → artwork-scan`,
+   per-pool *nodes* rather than per-pool *workflows*. The largest of the three; phased S1–S5 inside §12.4, with
+   three decisions still open and two preconditions in existing code.
+
 Design settled 2026-07-18/19 after reviewing the two ancestor engines (two earlier commercial render-farm engines, referred to below as Engine A and Engine B); every architectural fork is resolved. The design below is self-contained so a fresh session can implement the remaining phases.
 
 **Goal:** A small, recoverable workflow engine that runs ordered, resource-affecting operations (tag-writing, folder moves, transcodes, deletes) as persisted jobs, so a multi-step procedure survives a crash and resumes cleanly. Its **first job (V1)** is to replace the album **save** system — today a bespoke, synchronous, non-recoverable sequence that writes tags (`Album.Plugin/Tracks/WriteTagsWorkflow.cs` + `AlbumSaveConflictGate`) *and*, on a rename, moves the folder (`AlbumFolderSyncService`) — with a durable, replayable workflow (§12.1–12.2). Tag-writing and relocation are **one system**: a rename does both. Later increments add **encoding** (CD-rip first). It **supersedes** the outbox idea floated for the cross-resource consistency gap in `docs/code-reviews/2026-07-17-architectural-review.md`: rather than a one-off outbox we build the engine, because the same machinery is needed repeatedly (tag-writing, relocation, transcode, and the future node-based workflow system, "V2").
@@ -126,8 +157,9 @@ This gives per-file resume and per-file progress *without* engine fan-out. A *re
 
 | Assembly | Layer | Contains | References |
 |---|---|---|---|
-| **`Aurena.Workflow.Abstractions`** | core, neutral | `IWorkflowNode`, `IFileCollectionDescriptor`, the outcome enum, the node-registry contract, the **generic resource-key + claim** types | ~nothing |
-| **`Aurena.Workflow`** (engine) | core | scheduler + bounded worker pool, admission (§9), persist-then-replay recovery + rollback, the workflow `DbContext` + migration, the hosted service, and the **generic file-copy/move node** | Abstractions, Core |
+| **`Aurena.Workflow.Abstractions`** | core, neutral | `IWorkflowNode`, `NodeIdentity`, `IFileCollectionDescriptor`, the outcome enum, the node-registry read contract, the **generic resource-key + claim** types | ~nothing |
+| **`Aurena.Extensibility`** | core, neutral | cross-plugin **contribution contracts only** (§17.3) — no behaviour | Core, Abstractions |
+| **`Aurena.Workflow`** (engine) | core | scheduler + bounded worker pool, admission (§9), persist-then-replay recovery + rollback, **reflection node discovery**, the workflow `DbContext` + migration, the hosted service, and the **generic file-copy/move node** | Abstractions, Core |
 | **`AudioTransformation.Plugin`** | plugin | the encode node *(V2)* | Abstractions |
 | **`Album.Plugin`** | plugin | the album-store node + `IFileCollectionDescriptor` impl + the pointer-flip command + its lane handler | Abstractions |
 | **`RetroFormats.Plugin`** | plugin | the retro-collection-store node + descriptor impl | Abstractions |
@@ -165,9 +197,9 @@ IWorkflowNode:
   The engine just re-runs the in-flight node's `Start`; each node decides how much it can resume.
 - **A node that *can't* resume on recovery reports `Failed`, and the engine calls its `Rollback`** to undo partial artefacts (§11). Most nodes are always-resumable, so this fires only for external-source producers (a CD-rip whose disc is gone). No separate "can-resume" query is needed — a `Start` that reports `Failed` on the recovery path drives the rollback.
 - **Nodes may do filesystem/external IO directly**, but **domain-data mutations go through a command to the owning lane** (§10).
-- **Nodes are resolved by logical name** from a registry (each plugin registers `"file-copy"`, `"album-store"`, … → factory). Persisted workflows store the logical name, never an assembly-qualified type. A removed plugin's node degrades to a graceful `Faulted` at recovery, not an `Assembly.Load` crash.
+- **Nodes are resolved by logical name** from a registry. Persisted workflows store the logical name, never an assembly-qualified type. A removed plugin's node degrades to a graceful `Faulted` at recovery, not an `Assembly.Load` crash. *As built (2026-07-27), a node's name and display are declared once in a `NodeIdentity` subclass beside it and the engine **discovers nodes by reflection** — the per-plugin `IWorkflowNodeRegistration` this bullet originally described is deleted. See `workflow-engine.md` → "Writing a node".*
 - **`IFileCollectionDescriptor`** (in the abstractions) is how a domain object presents its file set + target layout to the generic copy node: domain plugins (Album/Retro) implement it; the copy node consumes it. Direction stays domain-plugin → contract, never copy-node → Album.
-- **A node's parameters are a typed template, not a property bag.** Each node kind owns an immutable `…Parameters : IWorkflowNodeParameters` record in its plugin (`WriteTagsNodeParameters(AlbumId AlbumId)`), and derives from `WorkflowNode<TParameters>` — the base pairs the node to its template and owns (de)serialisation. At submission the engine serialises the template to JSON opaquely (by runtime type); at run/recovery it hands the JSON back through `IParameterisedWorkflowNode.BindParameters`, and the base rehydrates the concrete type so the node body reads `Parameters` fully typed. The engine never references a concrete template — domain-agnostic intact. Templates carry only small serialisable values (ids, paths); rich inputs (the file list) are re-derived at run time, which is what keeps `Start` idempotent. (Typed ids round-trip via the `[PrefixedGuidId]` JSON converter.) *This is the Engine A node/parameter-object pattern.*
+- **A node's parameters are a typed template, not a property bag.** Each node kind owns an immutable `…Parameters : IWorkflowNodeParameters` record in its plugin (`WriteTagsNodeParameters(AlbumId AlbumId)`), and derives from `WorkflowNode<TIdentity, TParameters>` — the base pairs the node to *both* its identity (§7, above) and its template, and owns (de)serialisation. At submission the engine serialises the template to JSON opaquely (by runtime type); at run/recovery it hands the JSON back through `IParameterisedWorkflowNode.BindParameters`, and the base rehydrates the concrete type so the node body reads `Parameters` fully typed. The engine never references a concrete template — domain-agnostic intact. Templates carry only small serialisable values (ids, paths); rich inputs (the file list) are re-derived at run time, which is what keeps `Start` idempotent. (Typed ids round-trip via the `[PrefixedGuidId]` JSON converter.) *This is the Engine A node/parameter-object pattern.*
 
 ---
 
@@ -283,13 +315,203 @@ Part of V1, not a later phase: when the album name changes the on-disk folder mu
 
 The first encode node wraps Aurena's existing GStreamer transcode pipelines, starting with the CD-rip path (`AudioTransformation.Plugin/CdRipper`). Lives in `AudioTransformation.Plugin`; per-track encoding is the same serial multi-file-node shape (§5.1).
 
-A CD-rip is a **pure producer** — it creates a *new* album — so it follows §9.3: create the folder + upfront placeholder entry (keyed on `(MediaPoolId, pool-relative DirectoryPath)`), drop the CDDB sidecar early, write tracks in, end-rescan to finalise. Because it produces into a new isolated folder, it is **safe-to-overlap** and can run concurrently with a scan (§9.2). A crash mid-rip can't resume (disc gone) → recovery **rolls back** the partial folder + placeholder entry and marks it `Failed` (§11); the user re-rips.
+A CD-rip is a **pure producer** — it creates a *new* album — so it follows §9.3: create the folder + upfront placeholder entry (keyed on `(MediaPoolId, pool-relative DirectoryPath)`), drop the CDDB sidecar early, write tracks in, end-rescan to finalise. Because it produces into a new isolated folder, it is **safe-to-overlap** and can run concurrently with a scan (§9.2). A crash mid-rip can't resume (disc gone) → recovery marks it terminal rather than re-queueing it. *(Two corrections, 2026-07-27 — see **§19**, which supersedes this sentence: the outcome is **`Faulted`**, not `Failed`, because `Failed` is retryable and would retry into the same wall; and the unwind covers **only the in-flight node**, not the placeholder entry, because per-row Retry — which did not exist when this was written — resumes at the faulted node and needs the completed nodes' work still in place. Also **not built**: recovery currently re-queues every in-flight workflow unconditionally.)*
 
-### 12.4 Candidate: scanning + get-artwork (unify jobs, one place to watch/cancel)
+### 12.4 Scanning + get-artwork in the engine (artwork ✅ BUILT 2026-07-27; the scan half designed 2026-07-27, not built)
+
+> **PROGRESS (2026-07-27): the get-artwork half is BUILT** — `artwork-scan` (`Album.Plugin/Artwork`) wraps the
+> existing sweep as a node, exclusive on its own key; the Album tab submits it and only *observes* the status
+> stream. It fixed a real race (the tab owned the sweep on `Task.Run` with an off-lane `_artworkCts` —
+> `CODE_REVIEW.md` F1), and the Scan hub's separate "finalising" strip plus its two events were deleted with it.
+> **The scan half is Phase 2** — designed below, agreed with Damien, not built.
 
 Move media scanning and artwork-fetching into the engine too — **not** by splitting scanning into many nodes, but by running the existing scan code **as a node**. Shape: a **scan-media node per selected pool**, chained, then a **get-artwork node** at the end — `scan-pool-1 → … → scan-pool-N → get-artwork`. This is a **linear chain, not fan-out** (just a workflow with more than two nodes). The nodes **wrap the existing scan/artwork code** and emit the same progress events, so all existing UI hooks stay; the payoff is a **centralised job/cancel view** fed by the engine's queue+status — one place to watch and cancel everything. This is the strongest argument for the engine as the app's *unified job substrate*. Its *watch* half ships early as the read-only Workflows tab (§12.5); the *cancel-everything / per-scan-node* interactive half is what earns its keep once ≥2 consumers exist, and stays V2.
 
 **Scan admission** is *exclusive against mutators, concurrent with producers* — see §9.2, with its cancel-or-queue-then-drain dialog. get-artwork is the scan workflow's last node, so it shares that admission. Because scan can overlap pure producers (§9.3), a CD-rip and a scan can run at the same time.
+
+#### The constraint that decides the shape: a node boundary is a session boundary
+
+A scan session (`Aurena.UI/IMediaScanConsumer.cs`, `IMediaScanSession`) holds a live DI scope, an EF change
+tracker tuned for bulk ingest, and accumulated per-run state. **A node cannot hand any of that to the next
+node** — separate scopes, no blackboard, and the workflow must survive a crash *between* nodes. So whatever
+granularity the nodes have is also the granularity of sessions, of orphan pruning, and of scan-completion.
+
+That sounds restrictive; it is what makes per-pool nodes *safe* rather than risky. Pruning correctness depends
+only on "did **this** node's own walk finish" — per-node state, never carried — which is exactly the property
+the engine's re-run-the-in-flight-node model preserves.
+
+The migration is small because `IMediaScanConsumer.BeginScanAsync(scannedPoolIds, ct)` **already** parameterises
+a run by pool set, and both sessions already scope pruning to it (`AlbumScanSession`, `RetroScanSession` — the
+comments there record the bug that wiped a library on a single-pool scan). A per-pool scan is not a new
+capability; it is the existing partial-scan path invoked N times.
+
+#### Multi-pool: one workflow, N pool nodes — SETTLED (Damien, 2026-07-27)
+
+| | Shape | Verdict |
+|---|---|---|
+| **A** | one `scan-library` node covering every pool → `artwork-scan` | Works and is the smallest diff, but the diagram shows one card for a multi-minute 58k-file scan, and a crash at pool 4 of 5 re-walks all five. Doesn't deliver this section's promise. |
+| **B** | **one workflow: `scan-pool × N` → `scan-finalise` → `artwork-scan`** | **Chosen.** |
+| **C** | N separate workflows, one per pool | Rejected — see below. |
+
+**Why C is rejected.** It is the tempting reading of "pools are independent", so the reasons are worth keeping.
+Separate workflows run **concurrently** under `SlotCount`, so two pools would write the same SQLite file at
+once; today's serialisation is a property of `MediaScanCoordinator`'s single dispatch thread, and C silently
+discards it. Reclaiming it with a shared exclusive key (`"library-scan"`) rebuilds a queue by hand and still
+leaves the real problem: **there is no "last" workflow in a set of independent ones**, so `artwork-scan` has
+nowhere to attach without a cross-workflow completion counter — precisely the state the engine deliberately
+does not have (§5). One user action would also become N rows, N cancels and N independent faults.
+
+**Why B works.** Nodes run strictly in order, one at a time, so serial pool processing is free and identical to
+today's guarantee. What falls out of it:
+
+- **Resume granularity becomes the pool.** A fault or crash at pool 4 resumes at pool 4; pools 1–3 are not
+  re-walked. On a large library that is the main prize.
+- **Progress is honest per node.** Each node counts its own pool (the existing count pass moves inside the node,
+  scoped to one pool — the same total work) and reports `WorkflowNodeProgress.ForItems`. The overall bar is the
+  engine's existing `(completed nodes + fraction) / node count`.
+- **The pool set is fixed at submit**, which is correct: it *is* the user's tick-box selection, exactly as the
+  export dialog's choice is fixed at submit.
+
+**C is deferred, not closed.** Pools genuinely are independent, and parallel pool scanning is that shape. It is
+blocked by one SQLite file and per-scope change trackers, not by the engine — revisit only if scan wall-time
+becomes the complaint.
+
+#### The chain
+
+```
+scan-pool(A) → scan-pool(B) → scan-pool(C) → scan-finalise → artwork-scan
+```
+
+| Node | Lives in | Parameters | Does |
+|---|---|---|---|
+| `scan-pool` | beside the coordinator (`Aurena.UI` today — see the open decisions) | `MediaPoolId` | opens one session per `IMediaScanConsumer` scoped to **this pool**, counts, walks, prunes that pool's orphans, saves, disposes |
+| `scan-finalise` | same | `ImmutableArray<MediaPoolId>` | the genuinely once-per-run work: facet-index reconcile, `RetroLibraryLoadedEvent`, one `MediaLibraryScanCompletedEvent` per library |
+| `artwork-scan` | `Album.Plugin/Artwork` | *(none)* | unchanged — already built |
+
+`scan-finalise` earns its place because two follow-ons are library-wide rather than per-pool:
+`AlbumTrackIndexer.ReconcileAsync` is a full facet reconcile, and `RetroLibraryLoadedEvent` drives a UI reload —
+firing either N times is idempotent but wasteful, and the second is visibly flickery. The per-pool prune and the
+incremental search indexing stay in `scan-pool`, where they are already correctly scoped.
+
+**No new extensibility contract is needed.** `IMediaScanConsumer` already *is* the discovered-contribution
+pattern (§17.3's shape, predating it), and already lives in an assembly plugins reference. A scanning plugin
+joins by registering one, and its absence removes its source from the scan — no change.
+
+#### Where artwork sits, and what that deletes
+
+Today the sweep is triggered *by an event*: `AlbumsPluginViewModel` subscribes to
+`MediaLibraryScanCompletedEvent` and submits an artwork workflow when `ItemsChanged > 0`. As the chain's last
+node that indirection goes:
+
+- `OnLibraryScanCompletedAsync` and the trigger are **deleted**.
+- The `ItemsChanged > 0` gate goes with them — the node re-derives the missing set anyway, so a no-change
+  rescan costs one query. **`ItemsChanged` then has no production consumer at all** and comes off the event.
+- The Album tab keeps `SubmitArtworkScanAsync` for the standalone "fetch artwork" button: the same node,
+  submitted as a one-node workflow. Two submitters, one node.
+
+#### ⚠ Two preconditions in existing code — fix these first, red-first
+
+Both are consequences of `artwork-scan` stopping being a workflow *of its own* and becoming a node *inside*
+another workflow. Neither is caught by the current tests, and neither is optional.
+
+**Neither is a live defect today** — nothing but the sweep itself contains that node, so there is no bug to
+reproduce on `main`. They are preconditions: they must land **with or before** the scan slice, and a cold
+session should not go hunting for a symptom that cannot yet occur.
+
+**1. ✅ DONE (2026-07-28, with §18).** The Album tab's projection now filters on origin + current node, and
+tracks its own id from `SubmitAsync`; only the Cancel *shape* gate (`NodeNames.Length == 1`) was left out,
+because with the origin filter in place no scan workflow can reach `_artworkWorkflowId` — add it if the Album
+tab ever submits a multi-node workflow containing the artwork node. The original text follows.
+
+**1. The Album tab's projection would adopt the whole scan.** `AlbumsPluginViewModel.OnArtworkWorkflowStatus`
+filters the status stream with `status.NodeNames.Contains(ArtworkScanNode.LogicalName)` — and a scan workflow
+*contains* that node. So from the moment the scan starts, the Album tab would light its artwork affordance and
+render the scan's `CurrentNodeFraction` under the message "Fetching artwork…", for the whole run. Worse,
+`CancelArtworkScanCommand` would call `CancelAsync` on that id, so "stop fetching artwork" would **silently
+abort the library scan**.
+
+The filter asks *"does this workflow contain the artwork node?"* when it means *"is the artwork node the one
+running?"*. Fix:
+
+- **Project on the current node** — `status.NodeNames[status.CurrentNodeIndex] == ArtworkScanNode.LogicalName`.
+  The indicator then lights when a scan *reaches* its artwork stage, which is the behaviour you want.
+- **Offer Cancel only for an artwork-only workflow** (`NodeNames.Length == 1`), because cancelling a node
+  cancels its whole workflow.
+- **Track the id from `SubmitAsync`'s return value**, not by scraping it off the stream. The tab's own
+  submission is authoritative; inferring it is what let the projection adopt a workflow that was never its own.
+
+*On gating Cancel by "did this tab start it" instead.* An **in-memory** owner check was rejected — it has a
+hole (a recovered artwork-only sweep is entirely safe to cancel but has no owner after a restart, so the tab
+would show live progress beside a dead button). A **persisted** origin, Damien's follow-up, closes that hole
+and is worth building for its own reasons — but as *identity*, not as the safety gate; see **§18**, and §18.3
+in particular for why the cancel gate stays shape-based even once origin exists. Note also that withholding
+Cancel here protects nothing on its own, since the Workflows tab already offers it on that row.
+
+**2. The two artwork paths must share one exclusive key.** The standalone sweep is exclusive on
+`"artwork-scan"`; a scan workflow exclusive on `"library-scan"` names a *different* key, so **the engine would
+let both run at once** — a sweep from the Album tab overlapping the scan's own artwork node. That is the F1
+hazard returning by another route: two sweeps double-fetching against one per-IP MusicBrainz budget and writing
+the same cache files. A workflow has exactly one key, so both must name the same one; settle on a single shared
+constant meaning "a library-wide sweep is in progress" and use it for the scan workflow *and* the standalone
+sweep. Serialising a sweep against a scan is correct anyway — you do not want one during the other.
+
+#### What transfers from today
+
+The Scan tab becomes a **submitter + observer**, exactly as the Ripper tab and the artwork projection already are.
+
+| Today | After |
+|---|---|
+| `ScanHubViewModel.StartScanAsync` → `_coordinator.ScanAsync(poolIds)` | build `scan-pool` nodes from the ticked pools → `SubmitAsync`, keep the `WorkflowId` |
+| `_coordinator.Cancel()` | `IWorkflowEngine.CancelAsync(id)` |
+| `IsScanning` / `IsCancelling` owned by a `try/finally` | projected from `WorkflowStatusChangedEvent`, filtered by id |
+| `MediaScanStartedEvent` + `MediaScanProgressEvent` → `Total` / `Processed` | **both deleted** — the engine already reports item counts per node, and two progress channels means two truths (the rip slice's lesson). One production subscriber, one publisher; clean removal. |
+| `MediaScanItemFoundEvent` → per-pool found lists | **unchanged** — it already carries `PoolId` |
+| `MediaScanCoordinator`'s `Interlocked` start gate, `_cts`, `_ctsGate`, `Cancel()` | **deleted** — the engine owns concurrency and cancellation, and the Scan tab is the only production caller |
+
+`MediaScanCoordinator` shrinks to what its name claims: a walker that dispatches a directory tree to consumers,
+driven by a node rather than owning a run.
+
+#### Errors have no return value in a workflow
+
+`ScanAsync` **returns** `IReadOnlyList<string>` and the tab formats it into the banner. A node returns nothing to
+its submitter — the submitter is long gone by the time it runs — so the errors must become an event: a per-pool
+notification carrying pool id, errors and the tally, published by `scan-pool`, which the tab accumulates as it
+goes. That is *better* than today (a pool's problems surface when they happen, not after the whole run), and it
+lets `MediaLibraryScanCompletedEvent` shrink to a bare "this library's run finished" signal from `scan-finalise`.
+
+#### Semantics: cancel, a missing pool, admission
+
+- **Cancel** — the running node's session sees `ct.IsCancellationRequested`, skips pruning, and still saves
+  partial work with `CancellationToken.None` (both sessions already do exactly this). Downstream pool nodes and
+  `artwork-scan` show as `Skipped`. Identical to today's behaviour, now visible on the diagram.
+- **A scan now survives a restart.** Recovery re-queues an interrupted scan on next launch — today's scan is
+  simply lost. That is the feature working as intended, but the Scan tab cannot re-attach to a recovered run
+  (the same gap the Ripper tab has), so it would churn the disk with nothing on the Scan tab explaining why.
+  **This is why §18 (workflow origin) is sequenced before this slice.**
+- **A pool that vanished or won't mount between submit and run** — `Succeeded` with a message, **not** `Faulted`:
+  it is not an error, and faulting would strand `artwork-scan` behind it. Pruning must not run for it, which the
+  existing `Directory.Exists` filter already ensures.
+- **Admission** — the workflow takes an exclusive key, so two scans cannot overlap (replacing the `Interlocked`
+  gate). That key must be the **same one the standalone artwork sweep uses** — see precondition 2 above, or the
+  two artwork paths run concurrently. §9.2's fuller "exclusive against mutators, drain-or-cancel" still needs
+  engine surface that does not exist — a workflow excluding a *class* of workflows rather than a key — so it
+  stays deferred.
+
+#### Decisions — ALL SETTLED 2026-07-28, none open
+
+1. **`scan-finalise` is its own node.** Explicit, resumable, visible on the diagram, and it is the
+   `album-finalise` precedent.
+2. **The Scan tab keeps its progress UI and projects it** (Damien, 2026-07-28), as the Ripper tab does — its
+   Total/Processed counter, per-pool found-rows and error banner all stay, driven by the engine's status stream
+   filtered on `Origin` (§18) instead of by owning the run. `MediaScanStartedEvent` / `MediaScanProgressEvent`
+   are still deleted: the engine already reports item counts per node, and two progress channels means two
+   truths (the rip slice's lesson). `MediaScanItemFoundEvent` survives untouched — it already carries `PoolId`.
+3. **Both new nodes live in `Aurena.UI`**, beside the coordinator. The project edge exists and `AURWF001` is
+   satisfied because their parameters sit beside them. `MediaScanCoordinator` is not really UI and this slice is
+   where that starts to show — **moving it stays scope creep, flagged and not done.**
+
+**Still to do before/with the build: precondition 2** (the shared exclusive key) — it is the one precondition
+that has *not* landed.
 
 ### 12.5 V1 observability — a read-only Workflows tab
 
@@ -314,9 +536,11 @@ V1 ships a **minimal, read-only "Workflows" tab** so a human can *confirm the en
 
 **Read-only in V1.** No cancel/retry buttons yet. (Cooperative cancel exists in the node contract §7, but wiring a button to it — and per-file cancel — is the V2 interactive view.) *Superseded 2026-07-21 — the tab now offers per-row cancel/retry/delete; see `workflow-engine.md`.*
 
-**Phase-1 payoff (why it lands with the dark engine).** With the unwired engine (§14) the queue is empty, so the tab shows an *empty state* + a live "engine running" heartbeat — which is itself the Phase-1 proof that the hosted service booted and the read surface is flowing. A debug/test **"enqueue a fake workflow"** action (fake nodes + fake descriptor, the same ones the Phase-1 harness uses) drives visible rows advancing through stages and percentages end-to-end, exercising the whole notification surface *before any real consumer exists*. That is the "confirm it's all working" surface, available from day one.
+**Phase-1 payoff (why it lands with the dark engine).** With the unwired engine (§14) the queue is empty, so the tab shows an *empty state* + a live "engine running" heartbeat — which is itself the Phase-1 proof that the hosted service booted and the read surface is flowing. A debug/test **"enqueue a fake workflow"** action (fake nodes + fake descriptor, the same ones the Phase-1 harness uses) drives visible rows advancing through stages and percentages end-to-end, exercising the whole notification surface *before any real consumer exists*. That is the "confirm it's all working" surface, available from day one. *Retired 2026-07-27: the demo `DebugWorkflowNode` scaffolding and both test-mode enqueue buttons are deleted — five real consumers now exercise the surface, and the fakes that remain live in the test projects.*
 
-### 12.6 Encode-and-export a collection (designed 2026-07-21, not yet built)
+**Also superseded — the tab draws a node diagram, not a stage readout.** Points 3 and 4 above describe a friendly stage name mapped by the host and a `step 2 of 4` line; as built, each row *is* a chain of node cards, and each card's label/description/icon are declared by the node's own `NodeIdentity` (the host's `WorkflowStageLabels` lookup was deleted). History is read back from the database rather than kept in memory. See `workflow-engine.md` → "Observability".
+
+### 12.6 Encode-and-export a collection (designed 2026-07-21, ✅ BUILT)
 
 The other half of Phase 3, and the feature §12.3's encode node and §13's copy-album-to-destination were both
 built to compose into: **export any collection to a chosen folder, in a chosen encoding format.** This is the
@@ -449,7 +673,7 @@ Albums ship and are verified end-to-end. Three things changed in the building:
 
 ---
 
-## 12.7 Retro-collection export — phased (designed 2026-07-21, not built)
+## 12.7 Retro-collection export — phased (designed 2026-07-21, ✅ BUILT: R1–R4 all done)
 
 Retro is deferred out of §12.6 because it is not one change. **Three separate problems**, only the third of
 which is the one usually named:
@@ -648,11 +872,16 @@ non-PCM source, then encode it".
 
 ---
 
-## 17. Plugin-boundary drift and the Extensibility refactor (designed 2026-07-21, not built)
+## 17. Plugin-boundary drift and the Extensibility refactor (designed 2026-07-21, ✅ COMPLETE — all 6 steps)
 
 Planning R4 (retro export) surfaced that the boundary rules in **§6** had been broken four times during
-implementation. This section records the finding, the sharpened rules, and the target design. **R4 is blocked
-on this refactor** — wiring retro export under the current pattern would move "subsong" into the engine.
+implementation. This section records the finding, the sharpened rules, and the target design. R4 was blocked
+on this refactor — wiring retro export under the then-current pattern would have moved "subsong" into the
+engine.
+
+> **STATUS: complete (2026-07-21).** All six steps in §17.7 are done, R4 included.
+> `Aurena.Workflow.Abstractions` ended at **19 types, naming no domain concept**, and the rule is now
+> build-checked by **AURWF001** rather than left in prose. The finding below is kept for the reasoning.
 
 ### 17.1 The finding
 
@@ -863,3 +1092,211 @@ Each step builds and ships green:
    R4 above.
 
 `Aurena.Workflow.Abstractions` ends at 19 types, naming no domain concept.
+
+---
+
+## 18. Workflow origin — attribution and recovery re-attachment (designed 2026-07-27, ✅ BUILT 2026-07-28)
+
+### 18.1 The problem it solves
+
+A tab that submits a workflow keeps its `WorkflowId` **in memory** and filters the status stream on it. That
+works until the app restarts. Recovery re-queues the workflow and it runs again — but the tab that started it
+no longer knows the id, so it cannot re-attach, and the work proceeds invisibly except on the Workflows tab.
+
+This is not hypothetical, and it is not one tab's problem:
+
+- **Ripper — ✂ removed from this section's motivation (2026-07-27).** It *looks* like the same gap
+  (`RipperPluginViewModel` filters on `status.Id != _ripWorkflowId`, so a recovered rip shows no per-track
+  progress), but origin does **not** close it: the per-track bars project onto `_ripTracks`, the submitted rows
+  in submit order, which exist only in memory and cannot be rebuilt — the track titles are deliberately absent
+  from the persisted node parameters (§12.3's re-derive-rich-inputs rule), and the tab cannot re-read the TOC
+  to recover them without assuming a disc the `cd-rip` node itself refuses to assume.
+  **§19 dissolves the problem instead of solving it:** a rip that cannot resume after a restart is marked
+  `Faulted` at recovery, so there is no recovered rip to re-attach *to* — the row sits on the Workflows tab
+  with Retry. Two heavier alternatives (exposing persisted node parameters to consumers; a plugin-side
+  rip-in-progress record) were considered and rejected — the first opens parameter-reading as a general engine
+  capability, the second creates a second source of truth about one workflow.
+- **Albums** — the artwork sweep has the same shape.
+- **Scan** — §12.4 makes a scan resumable, so an interrupted scan will resume on next launch and churn the disk
+  with nothing on the Scan tab to explain why. Shipping the scan slice without this ships the gap.
+
+### 18.2 The design
+
+A **persisted, opaque origin string** on the workflow, carried through to the status stream:
+
+- `string? Origin` on `WorkflowDefinition`, beside `Kind` (which is already display-only).
+- A column on `Wf_Workflow` + a migration — the `AddWorkflowFinishedAt` shape exactly. Existing rows backfill to
+  **null, meaning "unknown origin"**, which is a legitimate value here rather than a stranded one (unlike a null
+  `FinishedAtUtc`, which made a record invisible to both history and retention).
+- The field on `WorkflowStatusSnapshot`, so it rides the live stream, `GetFinishedAsync`, and recovery's
+  re-emission alike.
+
+**Re-attachment then needs no new engine query.** Recovered workflows re-emit their status at boot (§11), so a
+tab that matches on `Origin` adopts its own recovered work through the subscription it already has.
+
+**The value is the submitting tab's `MediaPluginViewModel.PluginName`** — "Albums", "Scan", "Ripper". That
+vocabulary already exists and is already used cross-assembly (tab ordering via `Shell:PluginTabOrder`,
+`IMediaScanConsumer.PluginName`), so this introduces no new naming scheme.
+
+### 18.3 Guardrails
+
+- **Attribution metadata only — never an admission, routing or scheduling input.** The moment the scheduler
+  reads `Origin`, the engine has started caring who submitted something, and policy has leaked into mechanism
+  (§3, §6). It exists to be *displayed* and *matched by the submitter*, nothing else.
+- **A free string, like `Kind` — not an enum in the abstractions.** An enum of tab names is the central-`enum`
+  shape rejected for node names (§12.4's discovery note / `workflow-engine.md`), for identical reasons: it
+  centralises what plugins own, names plugin concepts in the shared layer, and is closed to extension.
+- **Origin is identity, not authority.** It answers "is this mine to display and re-attach to". It does **not**
+  answer "is it safe to act on this from here" — that is a property of the workflow's *shape*. See §12.4's
+  precondition 1, where the cancel gate stays `NodeNames.Length == 1` precisely because a future multi-node
+  workflow submitted *from* the Albums tab would pass an origin check and still be unsafe to cancel from there.
+
+### 18.4 To settle — SETTLED while building (2026-07-28)
+
+- **Subscription timing — the re-emission is *not* reliable, and a catch-up query is the answer.** Checked
+  against `StartupOrchestrator`: hosted services are started (and `BackgroundService.StartAsync` returns the
+  moment `RecoverAsync` hits its first await, so recovery then runs *concurrently*) and only afterwards is the
+  main window shown — which is when tab ViewModels are first resolved. So a recovered workflow's boot status
+  lands before any tab exists to hear it, non-deterministically. Resolving the tab ViewModels earlier was
+  rejected: it would construct every plugin tab before the services they depend on have started, to fix a
+  timing problem that a query settles outright. **Built: `IWorkflowEngine.GetActiveAsync()`**, the symmetric
+  partner to `GetFinishedAsync` — the in-flight workflows as the same snapshots the live stream carries — which
+  a re-attaching tab reads once on activation.
+- **Display: store only** (Damien, 2026-07-28). Origin is not shown on the Workflows tab row; it exists to be
+  matched by the submitter. Displaying it stays available for free if it is ever wanted.
+
+### 18.5 Sequencing
+
+Its own slice, landing **before** §12.4's scan work, which is the consumer that would otherwise ship the gap.
+~~It pays for itself the day it lands by closing the Ripper gap~~ — **that justification expired when §19
+landed**, which dissolved the Ripper gap rather than closing it (§18.1). What it pays for now is the Album tab's
+adoption fix (below) and, next, the Scan tab.
+
+### 18.6 As built (2026-07-28)
+
+- **`string? Origin` on `WorkflowDefinition`** (last, defaulted, so no existing submitter changed), on
+  `WorkflowRecord`, and on `WorkflowStatusSnapshot` beside `Kind`. Migration `AddWorkflowOrigin` — one nullable
+  TEXT column, **no backfill and no index**: null legitimately means "unknown origin", and nothing queries by it.
+- **Every emission path carries it**: submission, the executor's per-node snapshots, the scheduler's
+  cancel-while-queued, recovery's re-queue *and* its §19 fault, retry, and `GetFinishedAsync`'s history.
+- **`GetActiveAsync()`** returns in-flight workflows as `Queued` snapshots regardless of their live state — the
+  persisted row cannot say how far into its current node the executor is, and progress is advisory and
+  re-derived anyway (§7); the run's next tick corrects it.
+- **One consumer, and it is the Album tab.** It submits its sweep with `Origin = PluginName` and its projection
+  now asks two separate questions: *is it mine* (origin — the thing that survives a restart) and *is the artwork
+  node the one running* (`NodeNames[CurrentNodeIndex]`). The second is **§12.4's precondition 1**, landing here
+  because the origin rewrite touched the same three lines: the old `NodeNames.Contains(artwork-scan)` filter
+  would have had the Album tab adopt the whole library scan and let its Cancel abort it. Terminal statuses are
+  still judged on the tracked id alone, because a completed workflow reports an index past its last node.
+- **Deliberately still unattributed:** rip, export, relocate and write-tags submit with a null origin. Nothing
+  reads their attribution, and inventing it now would be a field with no consumer (the Workflows tab is
+  store-only). They cost one argument each whenever a submitter wants re-attachment.
+- **Known narrow race, accepted and commented:** a sweep that finishes between `GetActiveAsync` and the tab
+  applying its result leaves the affordance lit until the next sweep's terminal status clears it. The
+  alternative — no catch-up — fails every time instead of rarely.
+- **Tests:** `WorkflowOriginTests` (origin rides every snapshot, survives recovery and history, `GetActiveAsync`
+  returns in-flight only) and `ArtworkSweepProjectionTests` over a real `AlbumsPluginViewModel`, written
+  red-first: another tab's workflow containing the artwork node is ignored, our own workflow *not at* the
+  artwork node is ignored, a recovered sweep is adopted from the catch-up query and Cancel then acts on it.
+
+---
+
+## 19. Crash-resume policy — nodes that must not resume after a restart (designed 2026-07-27, ✅ BUILT 2026-07-28)
+
+### 19.1 The finding
+
+**§12.3 already specified this and the implementation dropped it.** It reads: "A crash mid-rip can't resume
+(disc gone) → recovery **rolls back** the partial folder + placeholder entry and marks it `Failed`; the user
+re-rips." What was built is `WorkflowRecoveryService` re-queueing **every** `Pending`/`Running` workflow
+unconditionally.
+
+So today, if the app dies with the disc still in the drive — the common case, since nobody ejects during a
+crash — the rip is re-queued on next launch and **the drive spins up unbidden**. The `cd-rip` node's TOC
+re-read protects correctness (a swapped disc or an empty drive faults), but not the surprise.
+
+### 19.2 The decision: node-level, not workflow-level
+
+A `Resumable` flag on `WorkflowDefinition` was the first instinct (Damien, 2026-07-27) and was **rejected as too
+coarse**. The rip chain is `album-db-store → cd-rip → encode → write-tags → album-finalise`, and **only
+`cd-rip` needs the disc**. A crash during `encode` has every track already ripped to scratch WAVs and needs no
+CD at all — a workflow-level flag would discard a rip that was 90% done and had only transcoding left.
+
+Node-level asks the right question, because recovery resumes at `CurrentNodeIndex`: *can the node we would
+resume **into** survive a restart?* `cd-rip` no; `encode` yes.
+
+It also resists drift. A per-submission flag rots — a second submit site forgets it or copies it wrongly —
+whereas resumability is intrinsic to what the node *does*. Declared beside the node, it cannot be got wrong per
+caller. Same reasoning as `NodeIdentity` (§7): declare once, discover it, nothing to keep in sync.
+
+**Marked today: `cd-rip`, and only `cd-rip`.** Every other node re-derives from durable state — files on disk,
+DB rows, a pool to walk — and resumes correctly by design.
+
+### 19.3 Mechanism
+
+A **type-level marker on the node**, read at discovery and stored in the registry beside the display:
+
+- A marker interface on the node type, **not** a flag on `NodeIdentity` — identity stays identity, and
+  discovery can test the type without constructing the node (which carries DI collaborators).
+- `WorkflowNodeDiscovery` records it; the registry exposes it next to `TryGetDisplay`.
+- Recovery, per in-flight workflow: resolve the node at `CurrentNodeIndex`; if it is marked, take the terminal
+  path below instead of enqueueing.
+
+**Timing: at recovery, before enqueueing** — not on the node's next `StartAsync`. Nothing is admitted, nothing
+opens the drive. That is the entire point.
+
+**Outcome: `Faulted`, not `Failed`.** `Failed` is retryable, so the executor would retry straight back into the
+same wall. `Faulted` is terminal-needs-intervention, and a Faulted row already offers **Retry**, which resumes
+at that node — exactly the affordance wanted: reinsert the disc, press Retry, it picks up where it stopped. The
+message names the cause.
+
+### 19.4 Rollback scope — only the in-flight node (correcting §12.3)
+
+`CurrentNodeIndex` advances only on success, so it points at the *unfinished* node; everything before it
+genuinely completed. §12.3 assumed the unwind cascades back through those — **that is now wrong**, because it
+was written before per-row Retry existed.
+
+Retry resumes *at the faulted node*. If recovery had cascaded, Retry would restart `cd-rip` with the album row,
+folder and track rows that `album-db-store` established all deleted underneath it: `encode` would write into a
+directory that no longer exists and `write-tags` would find no rows. So **roll back the in-flight node only** —
+`CdRipNode.RollbackAsync` removes its partial scratch WAVs, and everything the completed nodes established
+stays where the retry needs it.
+
+**The cost is bounded and self-healing.** A user who never retries (scratched disc, changed their mind) leaves
+a trackless album row and an empty folder. That is precisely the state `AlbumDbStoreNode.RollbackAsync`'s
+"only if still track-less" guard is designed to be safe about, and the next library scan prunes it — an album
+left with no tracks is removed entirely by the orphan pass (§13).
+
+**Open follow-up (deliberately not folded in):** `Delete` on a faulted row unwinds nothing today; it removes the
+record only. Deleting a faulted rip is arguably the moment the cascade *is* wanted, since the user is saying
+"forget this". Left as its own decision rather than smuggled into this slice.
+
+### 19.5 Size and sequencing
+
+Small and independent: a marker interface, a registry field, one branch in recovery, and rollbacks that already
+exist. **Sequence it first** of the three designed-not-built slices — it stands alone, and it removes the
+Ripper half of §18's motivation (see §18.1), which makes that slice smaller in turn.
+
+### 19.6 As built (2026-07-28)
+
+Landed exactly as designed, no deviations:
+
+- **`INonResumableAfterRestart`** — an empty marker interface in `Aurena.Workflow.Abstractions`. `CdRipNode`
+  implements it; nothing else does.
+- **`WorkflowNodeDiscovery`** tests `typeof(INonResumableAfterRestart).IsAssignableFrom(nodeType)` and passes
+  the answer to `WorkflowNodeRegistry.Register(…, resumesAfterRestart, factory)`, which stores it beside the
+  display and answers `ResumesAfterRestart(logicalName)`. That query is on the **internal** registry class only —
+  recovery is its one consumer, so the public `IWorkflowNodeRegistry` did not widen. An unregistered name
+  answers `true`, leaving the existing "removed plugin → graceful fault at resolve" path untouched.
+- **`WorkflowRecoveryService`** now loads the tracked records (`Include(w => w.Nodes)`) instead of an anonymous
+  projection — it needs to write to them — and, per workflow, asks the registry about the node at
+  `CurrentNodeIndex` before enqueueing. Marked → roll that node back in its own scope (best-effort, logged),
+  mark it `Faulted`, `MarkTerminal(Faulted)`, and report a `Faulted` snapshot whose message reads
+  *"'Rip CD' cannot resume after a restart — retry it when ready."* The label comes from the node's own
+  `WorkflowNodeDisplay`, so the engine still names no domain concept.
+- **A `Pending` workflow is faulted too**, not just a `Running` one. It never started a node, but auto-starting
+  a queued rip at launch is the same unbidden drive spin-up — and the code needs no special case for it.
+- **Tests** (`WorkflowCrashResumePolicyTests`, written red first): faults without running; rolls back only the
+  in-flight node and leaves the completed one `Succeeded`; **resumes normally when the workflow has already
+  passed its non-resumable node** (the guard against the workflow-level flag rejected in §19.2); faults a
+  never-started one; and Retry then runs it to completion from the node it stopped on.
+  `WorkflowNodeDiscoveryTests` pins that the marker is read off the type.

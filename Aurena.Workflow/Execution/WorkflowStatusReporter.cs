@@ -79,10 +79,11 @@ internal static class WorkflowStatusSnapshots
     public static WorkflowStatusSnapshot Create(
         WorkflowId id,
         string kind,
+        string? origin,
         ImmutableArray<string> nodeNames,
         int currentNodeIndex,
         WorkflowStatus status,
         WorkflowNodeProgress progress = default) =>
-        new(id, kind, nodeNames, currentNodeIndex,
+        new(id, kind, origin, nodeNames, currentNodeIndex,
             progress.Fraction, progress.CompletedItems, progress.TotalItems, progress.Message, status);
 }

@@ -23,12 +23,14 @@ namespace Aurena.Workflow.Execution;
 ///         have restored it, Retry on the row resumes at this node and re-checks.
 ///     </para>
 /// </summary>
-internal sealed class VerifySourcesNode(ILogger<VerifySourcesNode> logger)
-    : WorkflowNode<VerifySourcesNodeParameters>
-{
-    /// <summary>The registry key this node is resolved by; shared with its registration and submitters.</summary>
-    public const string LogicalName = VerifySourcesNodeParameters.NodeName;
+/// <summary>Identity for the engine's source-verification node — its name (from the public params) + display.</summary>
+internal sealed class VerifySourcesNodeIdentity() : NodeIdentity(
+    VerifySourcesNodeParameters.NodeName,
+    new WorkflowNodeDisplay("Source", "The files being drawn from, checked to be still in place", "MusicNotes"));
 
+internal sealed class VerifySourcesNode(ILogger<VerifySourcesNode> logger)
+    : WorkflowNode<VerifySourcesNodeIdentity, VerifySourcesNodeParameters>
+{
     public override Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)
     {

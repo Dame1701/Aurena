@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.Core;
@@ -47,18 +46,14 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
         IWorkflowEngine engine,
         IWorkflowNodeRegistry registry,
         WorkflowsSettings settings,
-        AppEnvironment environment,
         IDispatcher dispatcher)
         : base(dispatcher, messageBus)
     {
         _engine = engine;
         _registry = registry;
         _settings = settings;
-        ShowDebugActions = environment.IsTestMode;
         _rowActions = new WorkflowRowActions(CancelRowAsync, RetryRowAsync, DeleteRowAsync);
 
-        EnqueueDemoWorkflowCommand = ReactiveCommand.CreateFromTask(EnqueueDemoWorkflowAsync);
-        EnqueueFailingWorkflowCommand = ReactiveCommand.CreateFromTask(EnqueueFailingWorkflowAsync);
         ClearRecentCommand = ReactiveCommand.CreateFromTask(ClearRecentAsync);
 
         SubscribeOnUi<WorkflowStatusChangedEvent>(e => OnStatusChanged(e.Status));
@@ -116,18 +111,6 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
 
     /// <summary>Drives the empty "engine running" state: nothing active and nothing recent.</summary>
     public bool IsIdle => !HasWorkflows && !HasRecentWorkflows;
-
-    /// <summary>
-    ///     Whether to offer the enqueue-a-fake-workflow actions. They submit workflows whose nodes only sleep,
-    ///     so they belong with the other fakes test mode swaps in rather than in front of a real user. Fixed at
-    ///     construction — the mode is resolved once from the launch arguments and cannot change while running.
-    /// </summary>
-    public bool ShowDebugActions { get; }
-
-    public ReactiveCommand<Unit, Unit> EnqueueDemoWorkflowCommand { get; }
-
-    /// <summary>Enqueues a demo workflow that faults mid-chain, to exercise the tab's failure states.</summary>
-    public ReactiveCommand<Unit, Unit> EnqueueFailingWorkflowCommand { get; }
 
     public ReactiveCommand<Unit, Unit> ClearRecentCommand { get; }
 
@@ -327,28 +310,5 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
         RecentWorkflows.Remove(row);
         Workflows.Remove(row);
         RecomputeCounts();
-    }
-
-    private async Task EnqueueDemoWorkflowAsync()
-    {
-        var nodes = ImmutableArray.Create(
-            new WorkflowNodeDefinition("debug-write-tags", new DebugWorkflowParameters(8, 250)),
-            new WorkflowNodeDefinition("debug-copy", new DebugWorkflowParameters(6, 250)),
-            new WorkflowNodeDefinition("debug-cleanup", new DebugWorkflowParameters(3, 250)));
-
-        await _engine.SubmitAsync(new WorkflowDefinition("Demo workflow", nodes));
-    }
-
-    // Faults on the second of four nodes, so the diagram shows all four states at once: a completed node, the
-    // red node that ended it, and two faded ones that never ran.
-    private async Task EnqueueFailingWorkflowAsync()
-    {
-        var nodes = ImmutableArray.Create(
-            new WorkflowNodeDefinition("debug-write-tags", new DebugWorkflowParameters(8, 250)),
-            new WorkflowNodeDefinition("debug-copy", new DebugWorkflowParameters(8, 250, Fails: true)),
-            new WorkflowNodeDefinition("debug-cleanup", new DebugWorkflowParameters(3, 250)),
-            new WorkflowNodeDefinition("debug-finalise", new DebugWorkflowParameters(3, 250)));
-
-        await _engine.SubmitAsync(new WorkflowDefinition("Failing demo workflow", nodes));
     }
 }
