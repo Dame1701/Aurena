@@ -25,9 +25,10 @@ public interface IWorkflowEngine
     Task CancelAsync(WorkflowId workflowId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Re-queue a faulted workflow, resuming at the node that faulted — the nodes before it succeeded and
-    ///     must not run a second time. Returns false if the workflow is missing or is not faulted, so a stale
-    ///     button cannot restart something that has moved on.
+    ///     Re-queue a faulted or cancelled workflow, resuming at the node it stopped on — the nodes before it
+    ///     succeeded and must not run a second time. Returns false if the workflow is missing or is neither
+    ///     faulted nor cancelled (i.e. still running, queued, or completed), so a stale button cannot restart
+    ///     something that has moved on.
     /// </summary>
     Task<bool> RetryAsync(WorkflowId workflowId, CancellationToken cancellationToken = default);
 

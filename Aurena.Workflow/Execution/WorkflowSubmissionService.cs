@@ -80,16 +80,19 @@ internal sealed class WorkflowSubmissionService(
             .Include(w => w.Nodes)
             .SingleOrDefaultAsync(w => w.Id == workflowId, cancellationToken);
 
-        // Only a faulted workflow is retryable. Anything else is either still going or finished on purpose,
-        // and a button the user clicked a moment ago may be describing a state that has since moved on.
-        if (record is null || record.State != WorkflowRunState.Faulted)
+        // A faulted or a cancelled workflow is retryable — both stopped part-way with work still to do. Anything
+        // else is still going or finished on purpose, and a button the user clicked a moment ago may be
+        // describing a state that has since moved on.
+        if (record is null || record.State is not (WorkflowRunState.Faulted or WorkflowRunState.Cancelled))
         {
             return false;
         }
 
-        // Resume at the node that faulted: CurrentNodeIndex still points there (it only advances on success),
-        // and everything before it has already done its work. Its own rollback ran when it faulted, so it
-        // starts clean, and its attempt count resets or it would hit the retry ceiling immediately.
+        // Resume at the node it stopped on: CurrentNodeIndex still points there (it only advances on success),
+        // and everything before it has already done its work. A faulted node was rolled back when it faulted; a
+        // cancelled node was not, so it resumes on top of its own partial work — safe because the executor
+        // re-runs the node's idempotent Start (which skips what is already done), the same resume crash recovery
+        // relies on. Its attempt count resets or it would hit the retry ceiling immediately.
         foreach (var node in record.Nodes.Where(n => n.NodeIndex >= record.CurrentNodeIndex))
         {
             node.State = WorkflowNodeState.Pending;

@@ -88,8 +88,9 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
     /// <summary>Cancellable while there is still a run to stop — queued (dropped) or running (token tripped).</summary>
     public bool CanCancel => Status is WorkflowStatus.Queued or WorkflowStatus.Running;
 
-    /// <summary>Only a workflow that failed can be retried; the engine resumes it at the node that faulted.</summary>
-    public bool CanRetry => Status == WorkflowStatus.Faulted;
+    /// <summary>A workflow that failed or was cancelled can be retried; the engine resumes it at the node it
+    ///     stopped on. Cancel a scan or an export, clear whatever prompted the stop, and Retry picks it up there.</summary>
+    public bool CanRetry => Status is WorkflowStatus.Faulted or WorkflowStatus.Cancelled;
 
     /// <summary>
     ///     Deletable once it is no longer live. Cancel first if you want rid of something still running — the

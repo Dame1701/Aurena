@@ -51,6 +51,27 @@ public sealed class WorkflowRetryAndDeleteTests
         Assert.Equal(WorkflowRunState.Completed, await harness.WaitForTerminalAsync(id));
     }
 
+    // A workflow the user cancelled is resumable exactly like a faulted one: cancel a scan or an export, clear
+    // whatever prompted the stop, and Retry picks it up at the node it stopped on rather than from the top. The
+    // cancelled node was not rolled back, so this leans on the same idempotent resume that crash recovery does.
+    [Fact]
+    public async Task Retry_OfACancelledWorkflow_ResumesItToCompletion()
+    {
+        var monitor = new FakeNodeMonitor { Gated = true };
+        await using var harness = new WorkflowEngineHarness(monitor);
+
+        var id = await harness.SubmitAsync("gated", null, "a");
+        await harness.WaitForStartsAsync(1);
+        await harness.Engine.CancelAsync(id);
+        Assert.Equal(WorkflowRunState.Cancelled, await harness.WaitForTerminalAsync(id));
+
+        // Whatever prompted the cancel is cleared, so the resumed run is unobstructed.
+        monitor.ReleaseGate();
+
+        Assert.True(await harness.Engine.RetryAsync(id));
+        Assert.Equal(WorkflowRunState.Completed, await harness.WaitForTerminalAsync(id));
+    }
+
     // The tab needs the row to move back to Active, which it only does off a status snapshot.
     [Fact]
     public async Task Retry_ReportsTheWorkflowAsQueuedAgain()

@@ -24,7 +24,7 @@ public sealed class WorkflowRowActionsTests
     [InlineData(WorkflowStatus.Queued, true, false, false)]
     [InlineData(WorkflowStatus.Running, true, false, false)]
     [InlineData(WorkflowStatus.Completed, false, false, true)]
-    [InlineData(WorkflowStatus.Cancelled, false, false, true)]
+    [InlineData(WorkflowStatus.Cancelled, false, true, true)]
     [InlineData(WorkflowStatus.Faulted, false, true, true)]
     public void TheActionsOfferedFollowTheStatus(
         WorkflowStatus status, bool canCancel, bool canRetry, bool canDelete)
@@ -65,7 +65,7 @@ public sealed class WorkflowRowActionsTests
     }
 
     [Fact]
-    public async Task RetryCommand_IsAvailable_OnlyOnAFaultedWorkflow()
+    public async Task RetryCommand_IsAvailable_OnAFaultedOrCancelledWorkflow()
     {
         var row = NewRow();
 
@@ -73,6 +73,9 @@ public sealed class WorkflowRowActionsTests
         Assert.False(await row.RetryCommand.CanExecute.FirstAsync());
 
         row.Update(Snapshot(WorkflowStatus.Faulted));
+        Assert.True(await row.RetryCommand.CanExecute.FirstAsync());
+
+        row.Update(Snapshot(WorkflowStatus.Cancelled));
         Assert.True(await row.RetryCommand.CanExecute.FirstAsync());
     }
 
