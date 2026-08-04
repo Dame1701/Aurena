@@ -51,6 +51,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         BeeperVolume = settings.BeeperVolume;
         AyStereoSeparation = settings.AyStereoSeparation;
         DefaultAyLengthSeconds = settings.DefaultAyLengthSeconds;
+        DefaultAsapLengthSeconds = settings.DefaultAsapLengthSeconds;
 
         ApplyCommand = ReactiveCommand.Create(Apply);
         BrowseHvscCommand =
@@ -196,6 +197,13 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    // Fallback play time (seconds) for Atari 8-bit POKEY tunes with no declared length. Next rescan applies it.
+    public int DefaultAsapLengthSeconds
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ICommand BrowseHvscCommand { get; }
 
@@ -226,6 +234,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         _settings.BeeperVolume = BeeperVolume;
         _settings.AyStereoSeparation = AyStereoSeparation;
         _settings.DefaultAyLengthSeconds = DefaultAyLengthSeconds;
+        _settings.DefaultAsapLengthSeconds = DefaultAsapLengthSeconds;
 
         _messageBus.Publish(RetroSettingsChangedEvent.From(_settings));
     }

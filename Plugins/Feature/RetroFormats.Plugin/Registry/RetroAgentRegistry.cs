@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Platforms;
+using Polycode.NostalgicPlayer.Agent.Player.Asap;
 using Polycode.NostalgicPlayer.Agent.Player.Ay;
 using Polycode.NostalgicPlayer.Agent.Player.HivelyTracker;
 using Polycode.NostalgicPlayer.Agent.Player.ModTracker;
@@ -41,20 +42,29 @@ internal sealed class RetroAgentRegistry
     private static readonly HashSet<string> AyExtensions =
         new(["ay"], StringComparer.OrdinalIgnoreCase);
 
+    // Atari 8-bit POKEY formats (SAP + the native composers). Self-contained modules only; the companion-file
+    // variants (md1/md2 + .d8/.d15 sample files) are deferred until the extra-files loader is wired.
+    private static readonly HashSet<string> AsapExtensions =
+        new(["sap", "cmc", "cm3", "cmr", "cms", "dmc", "dlt", "mpt", "mpd", "rmt", "tmc", "tm8", "tm2", "fc"],
+            StringComparer.OrdinalIgnoreCase);
+
     public IReadOnlySet<string> Extensions { get; } = new HashSet<string>(
         XmpExtensions
             .Concat(ModTrackerExtensions)
             .Concat(SidExtensions)
             .Concat(HivelyExtensions)
             .Concat(TfmxExtensions)
-            .Concat(AyExtensions),
+            .Concat(AyExtensions)
+            .Concat(AsapExtensions),
         StringComparer.OrdinalIgnoreCase);
 
     // The machine a file targets, derived purely from its format — the cheap, at-scan classification that
     // reuses the same extension groupings CreateAgent routes on, so the two never drift. SID formats are the
     // C64, the tracker families are the Amiga; the multi-platform Xmp-only formats (s3m/it/xm) stay Unknown
     // rather than assert a machine we can't be sure of. ".ay" is Unknown here too — Spectrum vs Amstrad CPC
-    // isn't in the format, only in the replay code, so the scanner resolves it via AyMachineDetector.
+    // isn't in the format, only in the replay code, so the scanner resolves it via AyMachineDetector. ASAP
+    // formats are the Atari 8-bit, but ComputerPlatform has no such value yet, so they also stay Unknown until
+    // an Atari8Bit member is added.
     public ComputerPlatform PlatformForExtension(string filePath)
     {
         var ext = Path.GetExtension(filePath).TrimStart('.').ToLowerInvariant();
@@ -117,7 +127,23 @@ internal sealed class RetroAgentRegistry
             return CreateAyAgent(filePath);
         }
 
+        if (AsapExtensions.Contains(ext))
+        {
+            return CreateAsapAgent(filePath);
+        }
+
         return null;
+    }
+
+    private static IModulePlayerAgent? CreateAsapAgent(string filePath)
+    {
+        using var loader = new SimpleLoader(filePath);
+        using var stream = loader.OpenFile();
+        var moduleStream = new ModuleStream(stream, false);
+        var fileInfo = new PlayerFileInfo(filePath, moduleStream, loader);
+
+        var agent = (IModulePlayerAgent)new Asap(NostalgicPlayerBootstrap.AgentWorkerFactory).CreateInstance(Guid.Empty);
+        return agent.Identify(fileInfo) == AgentResult.Ok ? agent : null;
     }
 
     private static IModulePlayerAgent? CreateAyAgent(string filePath)
