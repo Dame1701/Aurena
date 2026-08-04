@@ -23,6 +23,7 @@ using Podcast.Plugin.Download;
 using Podcast.Plugin.Episodes;
 using Podcast.Plugin.Events;
 using Podcast.Plugin.Feeds;
+using Podcast.Plugin.Relocation;
 using Podcast.Plugin.Settings;
 using ReactiveUI;
 
@@ -66,6 +67,16 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         _detailsViewModel = detailsViewModel;
         _logger = logger;
         _searchResults = searchResults;
+
+        // Let the episode-list header show the same context menu as the grid tiles: hand the details VM a
+        // feed-VM factory pre-bound to this VM's callbacks, so the menu's actions run through the same paths.
+        _detailsViewModel.FeedViewModelFactory = feed => _feedFactory(
+            feed,
+            SelectFeed,
+            UnsubscribeFromDetailsAsync,
+            ChangeFeedPoolFromDetailsAsync,
+            GetMediaPoolItemsAsync,
+            RevealFeedLocation);
 
         _messageBus.Subscribe<PodcastLibraryUpdatedEvent>(_ => ReloadSubscriptions());
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync());
@@ -290,6 +301,15 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         }
     }
 
+    // Unsubscribe invoked from the episode-list header rather than a grid tile: after removal, return to
+    // the subscriptions grid so the user isn't left viewing a feed that no longer exists. (From the grid
+    // this navigation would be a no-op, so it's only wired onto the details-view path.)
+    private async Task UnsubscribeFromDetailsAsync(PodcastFeed feed)
+    {
+        await UnsubscribeFeedAsync(feed);
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+    }
+
     private async Task UnsubscribeFeedAsync(PodcastFeed feed)
     {
         try
@@ -312,14 +332,28 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         }
     }
 
+    // Hand the feed's file move to the workflow engine (§12.2): the durable, recoverable
+    // file-copy → pointer-flip → cleanup chain, tracked on the Workflows tab. Submission is quick; the grid
+    // shows the feed at its old pool until the workflow flips the pointer and publishes
+    // PodcastLibraryUpdatedEvent, which reloads it at the new location.
+    // Change-pool invoked from the episode-list header: flag the details view as reassigning (so it shows a
+    // "Reassigning…" spinner) before submitting the relocation, which completes asynchronously and clears the
+    // flag via PodcastLibraryUpdatedEvent once the feed points at the new pool.
+    private async Task ChangeFeedPoolFromDetailsAsync(PodcastFeed feed, MediaPoolId newPoolId)
+    {
+        var poolName = _mediaPoolService.GetById(newPoolId)?.Name ?? string.Empty;
+        _detailsViewModel.BeginReassign(newPoolId, poolName);
+        await ChangeFeedPoolAsync(feed, newPoolId);
+    }
+
     private async Task ChangeFeedPoolAsync(PodcastFeed feed, MediaPoolId newPoolId)
     {
         IsBusy = true;
         try
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
-            var downloadService = scope.ServiceProvider.GetRequiredService<IEpisodeDownloadService>();
-            await downloadService.MoveFeedToPoolAsync(feed.CollectionId, newPoolId);
+            var relocation = scope.ServiceProvider.GetRequiredService<IPodcastRelocationService>();
+            await relocation.SubmitAsync(feed.CollectionId, newPoolId);
         }
         catch (Exception ex)
         {

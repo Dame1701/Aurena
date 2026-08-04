@@ -9,14 +9,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Data.Repository;
-using Podcast.Plugin.Files;
 using Podcast.Plugin.Shared;
 
 namespace Podcast.Plugin.Download;
 
 internal sealed class EpisodeDownloadService : IEpisodeDownloadService
 {
-    private readonly IFileCopyService _fileCopyService;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<EpisodeDownloadService> _logger;
     private readonly IMediaPoolService _mediaPoolService;
@@ -26,13 +24,11 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
         IHttpClientFactory httpClientFactory,
         IServiceScopeFactory scopeFactory,
         IMediaPoolService mediaPoolService,
-        IFileCopyService fileCopyService,
         ILogger<EpisodeDownloadService> logger)
     {
         _httpClientFactory = httpClientFactory;
         _scopeFactory = scopeFactory;
         _mediaPoolService = mediaPoolService;
-        _fileCopyService = fileCopyService;
         _logger = logger;
     }
 
@@ -137,67 +133,7 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
             return null;
         }
 
-        return Path.Combine(pool.RootPath, "Podcasts", feedId.ToString());
-    }
-
-    public async Task<bool> MoveFeedToPoolAsync(
-        Guid feedId,
-        MediaPoolId newPoolId,
-        IProgress<FileCopyProgress>? progress = null,
-        CancellationToken cancellationToken = default)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
-
-        var feed = await repository.GetFeedAsync(feedId, cancellationToken);
-        if (feed is null)
-        {
-            return false;
-        }
-
-        if (feed.DownloadPoolId == newPoolId)
-        {
-            return true;
-        }
-
-        var newDir = GetDownloadDirectory(feedId, newPoolId);
-        if (newDir is null)
-        {
-            _logger.LogWarning("[Podcast] Cannot move feed {FeedId}: target pool {Pool} is unresolvable",
-                feedId, newPoolId);
-            return false;
-        }
-
-        var oldDir = GetDownloadDirectory(feedId, feed.DownloadPoolId);
-
-        // Physically relocate whatever has been downloaded. Empty/absent source is a no-op copy.
-        if (oldDir is not null)
-        {
-            var result = await _fileCopyService.CopyDirectoryAsync(
-                oldDir,
-                newDir,
-                new FileCopyOptions
-                {
-                    DeleteSourceOnSuccess = true
-                },
-                progress,
-                cancellationToken);
-
-            if (!result.Success)
-            {
-                return false;
-            }
-        }
-
-        // Re-point downloaded episodes at their new home (files keep their names within the feed dir).
-        var newLocalPaths = feed.Episodes
-            .Where(e => e.LocalPath is { Length: > 0 })
-            .ToDictionary(e => e.Id, e => Path.Combine(newDir, Path.GetFileName(e.LocalPath!)));
-
-        await repository.RelocateFeedAsync(feedId, newPoolId, newLocalPaths, cancellationToken);
-        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>()
-            .SaveChangesAsync(cancellationToken);
-        return true;
+        return Path.Combine(pool.RootPath, PodcastPaths.FeedDirRelative(feedId));
     }
 
     private void TryDeletePartial(string path)

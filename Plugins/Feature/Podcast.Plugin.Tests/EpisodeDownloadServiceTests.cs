@@ -11,7 +11,6 @@ using NSubstitute;
 using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Download;
-using Podcast.Plugin.Files;
 
 namespace Podcast.Plugin.Tests;
 
@@ -22,7 +21,6 @@ namespace Podcast.Plugin.Tests;
 public sealed class EpisodeDownloadServiceTests : IDisposable
 {
     private readonly SqliteConnection _connection;
-    private readonly IFileCopyService _fileCopy = Substitute.For<IFileCopyService>();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _pool;
     private readonly ServiceProvider _provider;
@@ -68,7 +66,7 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(_handler));
         return new EpisodeDownloadService(
             factory, _provider.GetRequiredService<IServiceScopeFactory>(),
-            _mediaPool, _fileCopy, NullLogger<EpisodeDownloadService>.Instance);
+            _mediaPool, NullLogger<EpisodeDownloadService>.Instance);
     }
 
     // Subscribes the given feed (with its episodes) into the in-memory DB so the repository can resolve
