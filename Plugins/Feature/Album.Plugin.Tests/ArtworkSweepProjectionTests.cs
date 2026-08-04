@@ -7,6 +7,7 @@ using System.Reactive;
 using System.Reactive.Linq;
 using Album.Plugin.Artwork;
 using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using NSubstitute;
@@ -104,6 +105,18 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
 
         Assert.False(_harness.Vm.ArtworkScanActive);
         Assert.Equal(0, _harness.Vm.ArtworkProgress);
+    }
+
+    [Fact]
+    public void CompletedLibraryScan_DoesNotSubmitAnArtworkWorkflow()
+    {
+        // The post-scan artwork sweep is now a node chained onto the end of the scan workflow the Scan tab
+        // submits (§12.4) — no longer a separate workflow this tab kicks off on MediaLibraryScanCompletedEvent.
+        // A completed scan (even one that changed albums) must trigger no submission here.
+        _harness.Bus.Publish(new MediaLibraryScanCompletedEvent(MediaLibraryIds.AlbumMediaLibraryId, 3, []));
+
+        _harness.Engine.DidNotReceive().SubmitAsync(
+            Arg.Any<WorkflowDefinition>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

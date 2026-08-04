@@ -43,6 +43,9 @@ public static class ServiceCollectionExtensions
         // The unified Scan tab: a host-owned MediaPluginViewModel (so it appears as a top-level tab)
         // that drives every plugin's scan through one shared directory walk.
         services.AddSingleton<MediaScanCoordinator>();
+        // The scan-pool node drives the walk through this seam (so the scan gains recovery + Workflows-tab
+        // visibility); the node itself is discovered by the engine at boot by reflection.
+        services.AddSingleton<IMediaScanCoordinator>(sp => sp.GetRequiredService<MediaScanCoordinator>());
         services.AddSingleton<ScanHubViewModel>();
         services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<ScanHubViewModel>());
 

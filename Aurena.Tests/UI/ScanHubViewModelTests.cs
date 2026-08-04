@@ -1,12 +1,14 @@
-using System.Collections;
+using System.Collections.Immutable;
 using System.Reactive;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.Hosts.Scan;
 using Aurena.UI;
+using Aurena.Workflow.Abstractions;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
@@ -21,6 +23,8 @@ namespace Aurena.Tests.UI;
 public sealed class ScanHubViewModelTests
 {
     private readonly SyncBus _bus = new();
+    private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
+    private readonly WorkflowId _scanId = WorkflowId.Generate();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _poolA = new()
     {
@@ -35,17 +39,19 @@ public sealed class ScanHubViewModelTests
         RootPath = "/b"
     };
 
-    private ScanHubViewModel CreateViewModel(string? tabOrder = null)
+    private ScanHubViewModel CreateViewModel(
+        string? tabOrder = null, params IPostScanContributor[] contributors)
     {
         _mediaPool.GetAllAsync().Returns([_poolA, _poolB]);
+        _engine.SubmitAsync(Arg.Any<WorkflowDefinition>(), Arg.Any<CancellationToken>()).Returns(_scanId);
+        _engine.GetActiveAsync(Arg.Any<CancellationToken>()).Returns([]);
         var consumers = new[]
         {
             TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums"),
             TestData.Consumer(MediaLibraryIds.RetroMediaLibraryId, "Retro")
         };
         return new ScanHubViewModel(
-            new MediaScanCoordinator([], _mediaPool, _bus),
-            consumers, _mediaPool, _bus, Config(tabOrder), new ImmediateDispatcher());
+            _engine, contributors, consumers, _mediaPool, _bus, Config(tabOrder), new ImmediateDispatcher());
     }
 
     private static IConfiguration Config(string? tabOrder)
@@ -169,7 +175,7 @@ public sealed class ScanHubViewModelTests
         // Arrange — a configuration with no pools.
         _mediaPool.GetAllAsync().Returns([]);
         var vm = new ScanHubViewModel(
-            new MediaScanCoordinator([], _mediaPool, _bus),
+            _engine, [],
             [TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums")],
             _mediaPool, _bus, Config(null), new ImmediateDispatcher());
 
@@ -195,44 +201,89 @@ public sealed class ScanHubViewModelTests
             Assert.Equal(["Retro", "Albums"], tab.SourceCounts.Select(s => s.Label)));
     }
 
-    // ── Scan / cancel state invariants ──────────────────────────────────────────────────────────
-    // These pin the transitions so a future change can't reintroduce a stuck or un-cancellable state —
-    // the bug class behind the StartScanAsync try/finally and the IsBusy plumbing.
+    // ── Submit + observe ────────────────────────────────────────────────────────────────────────
+    // The hub no longer drives the walk: it submits a scan workflow and watches the engine's status stream.
+    // These pin the workflow it builds, and that its scanning/cancelling affordance tracks that workflow.
 
     [Fact]
-    public void Scan_ThatThrows_ResetsScanningState_RatherThanStickingBusy()
+    public void Start_SubmitsAScanWorkflow_LedByTheScanNode_ExclusiveAndAttributed()
     {
-        // A coordinator whose ScanAsync faults (its consumer enumeration throws) must still leave the
-        // hub recoverable — not stuck "scanning" with a disabled start and a dead cancel.
-        _mediaPool.GetAllAsync().Returns([_poolA]);
-        var vm = new ScanHubViewModel(
-            new MediaScanCoordinator(new ThrowingConsumers(), _mediaPool, _bus),
-            [TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums")],
-            _mediaPool, _bus, Config(null), new ImmediateDispatcher());
+        var vm = CreateViewModel();
 
-        using var thrown = vm.StartScanCommand.ThrownExceptions.Subscribe(_ => { });
-        vm.StartScanCommand.Execute().Subscribe(_ => { }, _ => { });
+        StartScan(vm);
+
+        _engine.Received(1).SubmitAsync(
+            Arg.Is<WorkflowDefinition>(d =>
+                d.Origin == "Scan" &&
+                d.ExclusiveKey == new WorkflowResourceKey("scan") &&
+                d.Nodes[0].LogicalName == ScanPoolNodeParameters.NodeName),
+            Arg.Any<CancellationToken>());
+        Assert.True(vm.IsScanning);
+    }
+
+    [Fact]
+    public void Start_AppendsContributedFollowOnNodes_AfterTheScanNode()
+    {
+        // A plugin contributes its post-scan work (the album artwork sweep). The host never names it — it
+        // just appends whatever contributors return after the scan node.
+        var contributor = Substitute.For<IPostScanContributor>();
+        contributor.BuildPostScanNodes().Returns(
+            ImmutableArray.Create(new WorkflowNodeDefinition("artwork-scan", new FakeParameters())));
+        var vm = CreateViewModel(contributors: contributor);
+
+        StartScan(vm);
+
+        _engine.Received(1).SubmitAsync(
+            Arg.Is<WorkflowDefinition>(d =>
+                d.Nodes.Length == 2 &&
+                d.Nodes[0].LogicalName == ScanPoolNodeParameters.NodeName &&
+                d.Nodes[1].LogicalName == "artwork-scan"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void TerminalStatusForTheTrackedScan_ClearsTheScanningAffordance()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+        Assert.True(vm.IsScanning);
+
+        _bus.Publish(new WorkflowStatusChangedEvent(Status(_scanId, WorkflowStatus.Completed)));
 
         Assert.False(vm.IsScanning);
-        Assert.False(vm.IsBusy);
-        Assert.True(CanExecuteNow(vm.StartScanCommand));
     }
 
-    // Reads a command's current CanExecute synchronously — it replays the latest value on subscribe.
-    private static bool CanExecuteNow(ReactiveCommand<Unit, Unit> command)
+    [Fact]
+    public void AnotherWorkflowsStatus_DoesNotTouchTheScanningAffordance()
     {
-        var canExecute = false;
-        using var subscription = command.CanExecute.Subscribe(value => canExecute = value);
-        return canExecute;
+        var vm = CreateViewModel();
+
+        // A workflow from another tab (different origin) must never light the Scan tab's affordance.
+        _bus.Publish(new WorkflowStatusChangedEvent(
+            new WorkflowStatusSnapshot(
+                WorkflowId.Generate(), "Album artwork", "Albums", ["artwork-scan"], 0, 0, 0, 0, null,
+                WorkflowStatus.Running)));
+
+        Assert.False(vm.IsScanning);
     }
 
-    // A consumer sequence that throws when enumerated, so the coordinator's ScanAsync faults on its
-    // first line (consumers.ToList()) — used to exercise the hub's exception-safe scan-state reset.
-    private sealed class ThrowingConsumers : IEnumerable<IMediaScanConsumer>
+    [Fact]
+    public void Cancel_RequestsCancellationOfTheTrackedScanWorkflow()
     {
-        public IEnumerator<IMediaScanConsumer> GetEnumerator() => throw new InvalidOperationException("scan boom");
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        var vm = CreateViewModel();
+        StartScan(vm);
+
+        vm.CancelScanCommand.Execute().Subscribe();
+
+        _engine.Received(1).CancelAsync(_scanId, Arg.Any<CancellationToken>());
+        Assert.True(vm.IsCancelling);
     }
+
+    private static WorkflowStatusSnapshot Status(WorkflowId id, WorkflowStatus status) =>
+        new(id, "Scan library", "Scan", [ScanPoolNodeParameters.NodeName], 0, 0, 0, 0, null, status);
+
+    // A minimal node-parameter payload for a contributed follow-on node in the append test.
+    private sealed record FakeParameters : IWorkflowNodeParameters;
 
     private static class TestData
     {
