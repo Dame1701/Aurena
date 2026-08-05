@@ -288,10 +288,6 @@ internal class RipperPluginViewModel : MediaPluginViewModel
     }
 
 
-    public override void PerformSearch(string terms)
-    {
-    }
-
     protected override void ScanForMedia()
     {
     }

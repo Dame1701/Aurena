@@ -38,7 +38,6 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
     {
         globalDataTemplates.RegisterTemplate(typeof(RetroLibraryPluginViewModel), typeof(RetroLibraryView));
         globalDataTemplates.RegisterTemplate(typeof(RetroTrackListViewModel), typeof(RetroTrackListView));
-        globalDataTemplates.RegisterTemplate(typeof(RetroSearchResultsViewModel), typeof(RetroSearchResultsView));
         globalDataTemplates.RegisterTemplate(typeof(RetroSettingsEditorViewModel), typeof(RetroSettingsEditorView));
     }
 }

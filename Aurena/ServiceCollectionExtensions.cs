@@ -38,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PlaybackWarningViewModel>();
         services.AddSingleton<VuMeterViewModel>();
         services.AddSingleton<EditorsHostViewModel>();
+        services.AddSingleton<GlobalSearchViewModel>();
         services.AddSingleton<MediaPluginsHostViewModel>();
 
         // The unified Scan tab: a host-owned MediaPluginViewModel (so it appears as a top-level tab)

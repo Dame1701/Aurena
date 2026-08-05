@@ -3,6 +3,8 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Remote;
+using Aurena.Extensibility;
+using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Search;
@@ -13,8 +15,9 @@ internal static class ServiceCollectionExtensions
     {
         services
             .AddSingleton<ISearchService, SearchService>()
-            .AddSingleton<SearchResultsViewModel>()
             .AddSingleton<AlbumRemoteSearchProvider>()
-            .AddSingleton<IRemoteSearchProvider>(sp => sp.GetRequiredService<AlbumRemoteSearchProvider>());
+            .AddSingleton<IRemoteSearchProvider>(sp => sp.GetRequiredService<AlbumRemoteSearchProvider>())
+            .AddSingleton<IGlobalSearchProvider, AlbumGlobalSearchProvider>()
+            .AddSingleton<ISearchTileArtworkResolver, AlbumSearchTileArtworkResolver>();
     }
 }

@@ -45,6 +45,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\Aurena.Core\Aurena.Core.csproj" Private="false"/>
+        <ProjectReference Include="..\..\..\Aurena.Extensibility\Aurena.Extensibility.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj" Private="false"/>
         <ProjectReference Include="..\..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>

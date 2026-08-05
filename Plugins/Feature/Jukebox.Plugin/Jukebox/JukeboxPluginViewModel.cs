@@ -39,7 +39,6 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
     public override IconDescriptor Icon => GeometryIcons.Jukebox;
     public override string FriendlyName => "Jukebox";
     public override string PluginName => "Jukebox";
-    public override bool SupportsSearch => false;
     public override ShellMode? ShellMode => new JukeboxShellMode(_hasQueueNext);
 
     public string? CollectionName
@@ -78,10 +77,6 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public override void PerformSearch(string searchTerms)
-    {
     }
 
     protected override void ScanForMedia()

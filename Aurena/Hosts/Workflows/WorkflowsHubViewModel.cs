@@ -114,10 +114,6 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
 
     public ReactiveCommand<Unit, Unit> ClearRecentCommand { get; }
 
-    public override void PerformSearch(string searchTerms)
-    {
-    }
-
     protected override void ScanForMedia()
     {
     }

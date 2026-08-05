@@ -72,10 +72,6 @@ public class PlaylistsViewModel : MediaPluginViewModel
         return Task.CompletedTask;
     }
 
-    public override void PerformSearch(string searchTerms)
-    {
-    }
-
     protected override void ScanForMedia()
     {
     }

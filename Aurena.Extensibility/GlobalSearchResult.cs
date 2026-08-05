@@ -1,0 +1,33 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.Core.TypedIds;
+
+namespace Aurena.Extensibility;
+
+// One row in the unified global-search results list, contributed by an IGlobalSearchProvider. A pure,
+// immutable value: it carries what the list renders (Title, Subtitle, Format badge) plus the identity the
+// host needs to open it (CollectionId + optional FocusTrackId), and nothing else. Opening is by identity —
+// the host re-hydrates the owning plugin's native collection through its ITrackStore and navigates — so the
+// host never learns the contributing plugin's domain types, and no live aggregate or behaviour rides on the
+// result.
+public sealed record GlobalSearchResult
+{
+    // What the row shows, and the primary text the host ranks against (album / track / collection name).
+    public required string Title { get; init; }
+
+    // Secondary line — artist, album, or podcast — also considered when ranking. Null when there is none.
+    public string? Subtitle { get; init; }
+
+    // Short badge shown beside the title to make the kind clear (e.g. "FLAC", "MP3", "SID").
+    public required string Format { get; init; }
+
+    // The collection to open. The host re-hydrates it via ITrackStore, so a plain Guid is enough — no
+    // plugin-specific id type crosses the boundary.
+    public required Guid CollectionId { get; init; }
+
+    // Set when the hit is a track within the collection, so the host opens the collection focused on it.
+    // Null for a collection-level hit (album / feed), which opens without a focused track.
+    public TrackId? FocusTrackId { get; init; }
+}

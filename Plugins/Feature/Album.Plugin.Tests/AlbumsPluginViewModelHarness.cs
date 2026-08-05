@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Albums;
-using Album.Plugin.Search;
 using Aurena.Core;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
@@ -12,7 +11,6 @@ using Aurena.UI;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using AlbumContext = Album.Plugin.Data.Repository.AlbumContext;
 using Models = Album.Plugin.Data.Models;
@@ -44,12 +42,7 @@ internal sealed class AlbumsPluginViewModelHarness : IDisposable
             _trackList.Vm,
             new ImmediateDispatcher(),
             new ConfigurationBuilder().Build(),
-            [],
-            new SearchResultsViewModel(
-                Bus,
-                Substitute.For<IAlbumArtworkCacheService>(),
-                new ImmediateDispatcher(),
-                NullLogger<SearchResultsViewModel>.Instance));
+            []);
     }
 
     public SyncBus Bus => _trackList.Bus;

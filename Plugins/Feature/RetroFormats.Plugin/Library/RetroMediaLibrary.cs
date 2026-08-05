@@ -55,7 +55,6 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _logger = logger;
 
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
-        _messageBus.SubscribeAsync<RetroLibrarySearchItemsEvent>(SearchItemsAsync);
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -261,25 +260,19 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         }
     }
 
-    // Turns a search request into collection + subsong result events. Hits are mapped back to summaries
-    // (and subsong rows) by id from the DB, bounded by the ≤20 results each index returns — so the
-    // service stays self-contained and never reaches into the grid VM's resident set.
-    private async Task SearchItemsAsync(RetroLibrarySearchItemsEvent e)
+    // The matched collections + subsong rows for a query, which the retro global-search provider maps to
+    // unified results. Hits are mapped back to summaries (and subsong rows) by id from the DB, bounded by
+    // the ≤20 results each index returns — so the service stays self-contained and never reaches into the
+    // grid VM's resident set. Returns empty for a blank query.
+    public async Task<RetroSearchResults> SearchForResultsAsync(string searchTerms)
     {
-        if (e.Id != MediaLibraryIds.RetroMediaLibraryId)
+        if (string.IsNullOrWhiteSpace(searchTerms))
         {
-            return;
+            return new RetroSearchResults([], []);
         }
 
-        if (string.IsNullOrWhiteSpace(e.SearchTerms))
-        {
-            _messageBus.Publish(new RetroCollectionSearchResultsEvent([]));
-            _messageBus.Publish(new RetroTrackSearchResultsEvent([]));
-            return;
-        }
-
-        var collectionHits = _searchService.SearchCollections(e.SearchTerms);
-        var trackHits = _searchService.SearchTracks(e.SearchTerms);
+        var collectionHits = _searchService.SearchCollections(searchTerms);
+        var trackHits = _searchService.SearchTracks(searchTerms);
 
         using var scope = _serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
@@ -294,7 +287,6 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
             .Where(summariesById.ContainsKey)
             .Select(id => summariesById[id])
             .ToImmutableArray();
-        _messageBus.Publish(new RetroCollectionSearchResultsEvent(collectionResults));
 
         var trackResults = new List<RetroTrackSearchResult>(trackHits.Count);
         if (trackHits.Count > 0)
@@ -330,6 +322,6 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
             });
         }
 
-        _messageBus.Publish(new RetroTrackSearchResultsEvent([..trackResults]));
+        return new RetroSearchResults(collectionResults, [.. trackResults]);
     }
 }

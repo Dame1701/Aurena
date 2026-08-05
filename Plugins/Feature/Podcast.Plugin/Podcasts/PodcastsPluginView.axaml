@@ -24,9 +24,30 @@
             Loading="{CompiledBinding IsLibraryLoading}"
             OpenMediaPoolsCommand="{CompiledBinding OpenMediaPoolsCommand}" />
 
-        <Grid IsVisible="{CompiledBinding HasMediaPool}" RowDefinitions="*,Auto">
+        <Grid IsVisible="{CompiledBinding HasMediaPool}" RowDefinitions="Auto,*,Auto">
+            <!--  This tab's own discovery search — finds NEW shows in the podcast directory to subscribe to.
+                  Distinct from the header's global search, which searches your existing library.  -->
+            <Grid Grid.Row="0" Margin="10,10,10,4">
+                <TextBox
+                    BorderBrush="{DynamicResource DividerForegroundBrush}"
+                    BorderThickness="1"
+                    CornerRadius="9"
+                    Height="36"
+                    Padding="28,0,26,0"
+                    PlaceholderText="Search the podcast directory to subscribe…"
+                    Text="{CompiledBinding DiscoveryQuery}"
+                    VerticalContentAlignment="Center" />
+                <common:AppIcon
+                    HorizontalAlignment="Left"
+                    Kind="{icons:Phosphor MagnifyingGlass}"
+                    Margin="6,0,0,0"
+                    Opacity="0.6"
+                    Size="Small"
+                    VerticalAlignment="Center"
+                    ZIndex="1" />
+            </Grid>
             <common:CollectionGrid
-                Grid.Row="0"
+                Grid.Row="1"
                 ItemsSource="{CompiledBinding Subscriptions}"
                 Margin="10,10,10,0">
                 <common:CollectionGrid.ItemTemplate>
@@ -60,10 +81,19 @@
                 </common:CollectionGrid.ItemTemplate>
             </common:CollectionGrid>
 
+            <!--  Discovery results overlay the subscriptions grid while a discovery query is active; the
+                  results view paints its own surface, so it fully covers the grid beneath.  -->
+            <Border
+                Grid.Row="1"
+                IsVisible="{CompiledBinding ShowDiscovery}"
+                Margin="10,10,10,0">
+                <ContentControl Content="{CompiledBinding Discovery}" />
+            </Border>
+
             <!--  Bottom bar (full-bleed footer, mirrors Albums): the count spans the full width and
                   centres on the panel, so it stays in the same place across tabs regardless of the side
                   controls; the refresh button sits on the left and the refresh status fills the centre.  -->
-            <Border Classes="footer-bar" Grid.Row="1">
+            <Border Classes="footer-bar" Grid.Row="2">
                 <Grid ColumnDefinitions="Auto,*">
                     <Button
                         Background="Transparent"

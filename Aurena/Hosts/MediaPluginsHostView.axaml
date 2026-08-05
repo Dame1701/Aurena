@@ -82,8 +82,7 @@
                     </ItemsControl>
                     <Grid
                         Grid.Column="2"
-                        HorizontalAlignment="Stretch"
-                        IsVisible="{CompiledBinding ShowSearch}">
+                        HorizontalAlignment="Stretch">
                         <TextBox
                             BorderBrush="{DynamicResource DividerForegroundBrush}"
                             BorderThickness="1"
@@ -91,8 +90,8 @@
                             Height="36"
                             HorizontalAlignment="Stretch"
                             Padding="28,0,26,0"
-                            PlaceholderText="Search…"
-                            Text="{CompiledBinding SearchText}"
+                            PlaceholderText="Search your library…"
+                            Text="{CompiledBinding GlobalSearch.Query}"
                             VerticalAlignment="Center"
                             VerticalContentAlignment="Center" />
                         <common:AppIcon
@@ -110,7 +109,7 @@
                             Height="24"
                             HorizontalAlignment="Right"
                             HorizontalContentAlignment="Center"
-                            IsVisible="{CompiledBinding SearchText,
+                            IsVisible="{CompiledBinding GlobalSearch.Query,
                                                     Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                             Margin="0,0,2,0"
                             Padding="0"
@@ -148,8 +147,8 @@
                         </Transitions>
                     </TransitioningContentControl.Transitions>
                 </TransitioningContentControl>
-                <Border IsVisible="{CompiledBinding ShowSearchResults}">
-                    <ContentControl Content="{CompiledBinding SearchResultsViewModel}" Padding="5" />
+                <Border IsVisible="{CompiledBinding ShowGlobalSearch}">
+                    <ContentControl Content="{CompiledBinding GlobalSearch}" Padding="5" />
                 </Border>
             </Grid>
 

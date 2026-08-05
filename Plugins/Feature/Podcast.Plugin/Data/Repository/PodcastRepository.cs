@@ -19,12 +19,56 @@ internal sealed class PodcastRepository : IPodcastRepository
         _context = context;
     }
 
+    // A downloaded episode's badge: its file extension upper-cased (e.g. "MP3", "M4A"); empty when none.
+    private static string FormatOf(string localPath)
+        => Path.GetExtension(localPath).TrimStart('.').ToUpperInvariant();
+
     public async Task<IReadOnlyList<PodcastFeed>> GetSubscriptionsAsync(CancellationToken cancellationToken = default)
     {
         return await _context.Feeds
             .AsNoTracking()
             .OrderBy(f => f.Name)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PodcastLibrarySearchResults> SearchLibraryAsync(
+        string query, CancellationToken cancellationToken = default)
+    {
+        var term = query.Trim();
+        if (term.Length == 0)
+        {
+            return new PodcastLibrarySearchResults([], []);
+        }
+
+        var pattern = $"%{term}%";
+
+        var feedRows = await _context.Feeds
+            .AsNoTracking()
+            .Where(f => EF.Functions.Like(f.Name, pattern) || EF.Functions.Like(f.Artist, pattern))
+            .OrderBy(f => f.Name)
+            .Select(f => new { f.CollectionId, f.Name, f.Artist })
+            .ToListAsync(cancellationToken);
+
+        var feeds = feedRows
+            .Select(f => new PodcastFeedHit(f.CollectionId, f.Name, f.Artist))
+            .ToList();
+
+        // Only downloaded episodes (LocalPath set) are actually in the library; join each to its feed for
+        // the show name + the collection id to open.
+        var episodeRows = await (
+                from e in _context.Episodes.AsNoTracking()
+                join f in _context.Feeds.AsNoTracking() on e.FeedId equals f.CollectionId
+                where e.LocalPath != null && e.LocalPath != "" && EF.Functions.Like(e.Name, pattern)
+                orderby e.Name
+                select new { e.Id, e.Name, e.LocalPath, FeedCollectionId = f.CollectionId, FeedName = f.Name })
+            .ToListAsync(cancellationToken);
+
+        var episodes = episodeRows
+            .Select(e => new PodcastEpisodeHit(
+                e.Id, e.Name, FormatOf(e.LocalPath!), e.FeedCollectionId, e.FeedName))
+            .ToList();
+
+        return new PodcastLibrarySearchResults(feeds, episodes);
     }
 
     public async Task<PodcastFeed?> GetFeedAsync(Guid collectionId, CancellationToken cancellationToken = default)

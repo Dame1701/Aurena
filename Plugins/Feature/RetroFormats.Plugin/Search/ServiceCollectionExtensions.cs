@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Remote;
+using Aurena.Extensibility;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace RetroFormats.Plugin.Search;
@@ -13,7 +14,7 @@ internal static class ServiceCollectionExtensions
     {
         services
             .AddSingleton<RetroSearchService>()
-            .AddSingleton<RetroSearchResultsViewModel>()
-            .AddSingleton<IRemoteSearchProvider, RetroRemoteSearchProvider>();
+            .AddSingleton<IRemoteSearchProvider, RetroRemoteSearchProvider>()
+            .AddSingleton<IGlobalSearchProvider, RetroGlobalSearchProvider>();
     }
 }

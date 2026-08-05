@@ -8,7 +8,6 @@ using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Album.Plugin.Artwork;
 using Album.Plugin.Events;
-using Album.Plugin.Search;
 using Album.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.Events;
@@ -37,7 +36,6 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
 
     private readonly VirtualizingItemsSource<Models.AlbumSnapshot, AlbumGridItemViewModel, AlbumId> _albums;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly SearchResultsViewModel _searchResultsViewModel;
     private readonly SortOption[] _sortOptions;
     private readonly Subject<Unit> _sortTrigger = new();
     private readonly TrackListViewModel _trackListViewModel;
@@ -55,11 +53,9 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
         TrackListViewModel trackListViewModel,
         IDispatcher dispatcher,
         IConfiguration configuration,
-        IEnumerable<ILibraryScanAction> libraryScanActions,
-        SearchResultsViewModel searchResultsViewModel)
+        IEnumerable<ILibraryScanAction> libraryScanActions)
         : base(mediaPoolService, messageBus, dispatcher)
     {
-        _searchResultsViewModel = searchResultsViewModel;
         _messageBus = messageBus;
         _workflowEngine = workflowEngine;
         _albums = new VirtualizingItemsSource<Models.AlbumSnapshot, AlbumGridItemViewModel, AlbumId>(
@@ -212,10 +208,6 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
 
     public override IPluginDetailsViewModel DetailsViewModel => _trackListViewModel;
 
-    public override bool SupportsSearch => true;
-
-    public override ISearchResultsViewModel SearchResultsViewModel => _searchResultsViewModel;
-
     public override IReadOnlyList<SortOption> SortOptions => _sortOptions;
 
     // Exposed as IList for the grid's ItemsSource binding; the concrete virtualizing collection is
@@ -241,17 +233,6 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
 
         _initialized = true;
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
-    }
-
-    public override void PerformSearch(string searchterms)
-    {
-        // The grid (MediaPanels) is hidden behind the search-results overlay while a search is active,
-        // and search matches surface separately via AlbumSearchResultsEvent — so the grid must keep its
-        // full contents, not be emptied here. Emptying it left the grid blank when navigation returned
-        // to MediaPanels before the async empty-search refill ran (e.g. the transport "back to album"
-        // button clears the search text, and a back-press inside that throttle window lands on an empty
-        // grid showing the "No albums found" empty state despite a populated library).
-        _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
     }
 
     private void AlbumsAdded(AlbumsAddedEvent e)

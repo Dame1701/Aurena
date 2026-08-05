@@ -15,7 +15,6 @@ using Aurena.UI;
 using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
 
 namespace Aurena;
 
@@ -23,9 +22,8 @@ public class MediaPluginsHostViewModel : ViewModelBase
 {
     private readonly IMemoryMessageBus _messageBus;
 
+    private readonly ObservableAsPropertyHelper<bool> _showGlobalSearch;
     private readonly ObservableAsPropertyHelper<bool> _showMediaPanels;
-    private readonly ObservableAsPropertyHelper<bool> _showSearch;
-    private readonly ObservableAsPropertyHelper<bool> _showSearchResults;
     private readonly ObservableAsPropertyHelper<bool> _showTracks;
     private readonly IReadOnlyList<ITrackStore> _trackStores;
     private ShellMode? _currentShellMode; // null = standard player shell
@@ -39,13 +37,15 @@ public class MediaPluginsHostViewModel : ViewModelBase
         IMemoryMessageBus messageBus,
         IEnumerable<MediaPluginViewModel> mediaPlugins,
         IEnumerable<ITrackStore> trackStores,
+        GlobalSearchViewModel globalSearch,
         IDispatcher dispatcher)
         : base(dispatcher)
     {
         _messageBus = messageBus;
         _trackStores = trackStores.ToList();
+        GlobalSearch = globalSearch;
 
-        ClearSearchCommand = ReactiveCommand.Create(() => SearchText = string.Empty);
+        ClearSearchCommand = ReactiveCommand.Create(() => GlobalSearch.Query = string.Empty);
 
         _showMediaPanels = this.WhenAnyValue(x => x.SelectedMediaBrowserView)
             .Select(v => v == MediaBrowserViewType.MediaPanels)
@@ -55,20 +55,28 @@ public class MediaPluginsHostViewModel : ViewModelBase
             .Select(v => v == MediaBrowserViewType.Tracks)
             .ToProperty(this, x => x.ShowTracks);
 
-        _showSearchResults = this.WhenAnyValue(x => x.SelectedMediaBrowserView)
-            .Select(v => v == MediaBrowserViewType.SearchResults)
-            .ToProperty(this, x => x.ShowSearchResults);
+        _showGlobalSearch = this.WhenAnyValue(x => x.SelectedMediaBrowserView)
+            .Select(v => v == MediaBrowserViewType.GlobalSearch)
+            .ToProperty(this, x => x.ShowGlobalSearch);
 
-        _showSearch = this.WhenAnyValue(x => x.SelectedMediaPlugin)
-            .Select(p => p?.SupportsSearch == true)
-            .ToProperty(this, x => x.ShowSearch);
+        // The global-search box drives its own mode above the tabs: a non-blank query shows the merged
+        // results view; clearing it returns to the panels. The query persists across tab switches (nothing
+        // in the tab-change paths touches it), so search is genuinely global rather than per-tab.
+        GlobalSearch.WhenAnyValue(x => x.Query)
+            .Subscribe(query =>
+            {
+                if (!string.IsNullOrWhiteSpace(query))
+                {
+                    SelectedMediaBrowserView = MediaBrowserViewType.GlobalSearch;
+                }
+                else if (SelectedMediaBrowserView == MediaBrowserViewType.GlobalSearch)
+                {
+                    SelectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
+                }
+            });
 
         this.WhenAnyValue(x => x.SelectedMediaPlugin)
-            .Subscribe(_ =>
-            {
-                this.RaisePropertyChanged(nameof(PluginDetailsViewModel));
-                this.RaisePropertyChanged(nameof(SearchResultsViewModel));
-            });
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(PluginDetailsViewModel)));
 
         AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["Shell:PluginTabOrder"]);
 
@@ -85,13 +93,6 @@ public class MediaPluginsHostViewModel : ViewModelBase
         {
             SelectPlugin(AvailablePlugins.FirstOrDefault());
         }
-
-        this.WhenAnyValue(x => x.SearchText)
-            .Skip(1)
-            .Throttle(TimeSpan.FromMilliseconds(300))
-            .DistinctUntilChanged()
-            .ObserveOn(AvaloniaScheduler.Instance)
-            .Subscribe(PerformSearch);
 
         messageBus.SubscribeAsync<MediaBrowserViewChangedEvent>(AlbumViewChanged);
         messageBus.SubscribeAsync<OpenCollectionEvent>(OpenCollection);
@@ -116,20 +117,13 @@ public class MediaPluginsHostViewModel : ViewModelBase
 
     public ICommand ClearSearchCommand { get; }
 
-    public ISearchResultsViewModel? SearchResultsViewModel => SelectedMediaPlugin?.SearchResultsViewModel;
-
-    public string SearchText
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    public GlobalSearchViewModel GlobalSearch { get; }
 
     public IPluginDetailsViewModel? PluginDetailsViewModel => SelectedMediaPlugin?.DetailsViewModel;
 
     public bool ShowMediaPanels => _showMediaPanels.Value;
     public bool ShowTracks => _showTracks.Value;
-    public bool ShowSearchResults => _showSearchResults.Value;
-    public bool ShowSearch => _showSearch.Value;
+    public bool ShowGlobalSearch => _showGlobalSearch.Value;
 
     private void RequestPluginTabChange(RequestPluginTabChangeEvent args)
     {
@@ -137,11 +131,6 @@ public class MediaPluginsHostViewModel : ViewModelBase
         if (plugin is null)
         {
             return;
-        }
-
-        if (!string.IsNullOrEmpty(SearchText))
-        {
-            SearchText = string.Empty;
         }
 
         SelectPlugin(plugin);
@@ -219,15 +208,7 @@ public class MediaPluginsHostViewModel : ViewModelBase
         // browse/play uses, then open that.
         var collection = await ResolveNativeCollectionAsync(e.Collection);
 
-        OnUi(() =>
-        {
-            if (!string.IsNullOrEmpty(SearchText))
-            {
-                SearchText = string.Empty;
-            }
-
-            OpenCollectionInDetail(plugin, collection, null);
-        });
+        OnUi(() => OpenCollectionInDetail(plugin, collection, null));
     }
 
     // Resolves a (possibly frozen) playing collection back to the owning plugin's native collection via
@@ -277,50 +258,21 @@ public class MediaPluginsHostViewModel : ViewModelBase
             return;
         }
 
-        // If returning to the media panels while a search is still active,
-        // go back to search results instead (covers both: direct back from
-        // search results, and back from a track opened via search results).
-        SelectedMediaBrowserView =
-            args.ViewType == MediaBrowserViewType.MediaPanels && !string.IsNullOrEmpty(SearchText)
-                ? MediaBrowserViewType.SearchResults
-                : args.ViewType;
-    }
-
-    private void PerformSearch(string searchText)
-    {
-        if (string.IsNullOrEmpty(searchText))
+        // A back-to-panels navigation (detail view's back button) must not reveal the tabs while a search
+        // is still active — the search box owns the space above the tabs, so return to the results list and
+        // leave the tabs hidden until the query is cleared.
+        if (args.ViewType == MediaBrowserViewType.MediaPanels
+            && !string.IsNullOrWhiteSpace(GlobalSearch.Query))
         {
-            SelectedMediaPlugin?.SearchResultsViewModel?.Clear();
-            // Only return to the media panels if we were in search results.
-            // If the user navigated to a track list (e.g. via the transport
-            // "back to album" button), leave the Tracks view in place — the
-            // 300 ms throttle fires after the navigation is already complete.
-            if (SelectedMediaBrowserView == MediaBrowserViewType.SearchResults)
-            {
-                SelectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
-            }
-        }
-        else
-        {
-            SelectedMediaBrowserView = MediaBrowserViewType.SearchResults;
+            SelectedMediaBrowserView = MediaBrowserViewType.GlobalSearch;
+            return;
         }
 
-        SelectedMediaPlugin?.PerformSearch(searchText);
+        SelectedMediaBrowserView = args.ViewType;
     }
 
     private void ChangeSelectedMediaPlugin(MediaPluginViewModel mediaPlugin)
     {
-        // Each plugin's search is independent: switching tabs abandons any active search and
-        // returns to the new plugin's panels, rather than carrying the query or a stale results pane.
-        if (!string.IsNullOrEmpty(SearchText))
-        {
-            SearchText = string.Empty;
-            if (SelectedMediaBrowserView == MediaBrowserViewType.SearchResults)
-            {
-                SelectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
-            }
-        }
-
         var previousModeId = _currentShellMode?.Id;
         var newMode = mediaPlugin.ShellMode;
 
