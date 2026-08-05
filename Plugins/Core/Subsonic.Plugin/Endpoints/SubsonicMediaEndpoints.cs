@@ -72,12 +72,19 @@ internal static class SubsonicMediaEndpoints
             return false;
         }
 
+        // A track whose source can synthesise it (a retro tune GStreamer can't decode) has no client-playable
+        // original — its raw bytes are a SID/SAP/… program, not audio — so a client's `format=raw` can't be
+        // honoured for it. Resolved up front so the decision can override `raw`; reused below to feed the
+        // encoder from a live PCM stream rather than the file.
+        var decodable = await ResolveDecodableSourceAsync(ctx, song);
+
         var profile = SubsonicStreamDecision.ResolveTargetProfile(
             transcoderPresent: true,
             profileId,
             ctx.Request.Query["format"].FirstOrDefault(),
             song.FilePath,
-            await transcoder.GetProfilesAsync());
+            await transcoder.GetProfilesAsync(),
+            sourceIsSynthesisedOnly: decodable is not null);
         if (profile is null)
         {
             log?.LogInformation(
@@ -103,11 +110,9 @@ internal static class SubsonicMediaEndpoints
             return true;
         }
 
-        // A track whose source can synthesise it (a retro tune GStreamer can't decode) is encoded from a live
-        // PCM stream instead of its file; everything decodable takes the file path. Either way the encoder
-        // pushes buffers to the response as it produces them, so playback starts after the first buffer.
-        var decodable = await ResolveDecodableSourceAsync(ctx, song);
-
+        // A synthesised source (resolved above) is encoded from a live PCM stream instead of its file;
+        // everything decodable takes the file path. Either way the encoder pushes buffers to the response as it
+        // produces them, so playback starts after the first buffer.
         log?.LogInformation(
             "Subsonic stream '{Title}': transcoding {Source} → {Target} (profile '{Profile}'){Cap}{Via}.",
             song.Title, sourceSuffix, profile.Suffix, profile.Name,

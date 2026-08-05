@@ -17,7 +17,8 @@ internal static class SubsonicStreamDecision
         Guid configuredProfileId,
         string? formatQuery,
         string sourceFilePath,
-        IReadOnlyList<StreamProfileInfo> availableProfiles)
+        IReadOnlyList<StreamProfileInfo> availableProfiles,
+        bool sourceIsSynthesisedOnly)
     {
         // Nothing to transcode with, or transcoding is off.
         if (!transcoderPresent || configuredProfileId == Guid.Empty)
@@ -25,8 +26,13 @@ internal static class SubsonicStreamDecision
             return null;
         }
 
-        // The Subsonic client explicitly asked for the untranscoded original.
-        if (string.Equals(formatQuery, "raw", StringComparison.OrdinalIgnoreCase))
+        // The Subsonic client explicitly asked for the untranscoded original — honoured for a real audio file
+        // the client can decode. A synthesised-only source (a retro tune GStreamer can't decode) has no
+        // playable "original": its raw bytes are a SID/SAP/… program no client can render, so `raw` is
+        // meaningless for it. Some clients (Substreamer) send `raw` unconditionally; obeying it would serve
+        // unplayable bytes, so for these sources we ignore `raw` and transcode to the configured default.
+        if (!sourceIsSynthesisedOnly
+            && string.Equals(formatQuery, "raw", StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
