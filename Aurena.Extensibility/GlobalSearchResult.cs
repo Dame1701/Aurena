@@ -30,4 +30,10 @@ public sealed record GlobalSearchResult
     // Set when the hit is a track within the collection, so the host opens the collection focused on it.
     // Null for a collection-level hit (album / feed), which opens without a focused track.
     public TrackId? FocusTrackId { get; init; }
+
+    // The contributing plugin's identity glyph (a Phosphor icon name, e.g. "Cpu"), shown on the result's
+    // grid tile when the collection has no cached artwork — so a coverless retro/album/podcast tile carries
+    // its source's icon instead of a blank card. A plain name keeps this contract UI-free; the host resolves
+    // it to an icon. Null leaves a coverless tile blank, as before.
+    public string? FallbackIcon { get; init; }
 }

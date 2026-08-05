@@ -4,6 +4,7 @@
 // -
 using Album.Plugin.Albums;
 using Aurena.Extensibility;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Album.Plugin.Search;
 
@@ -16,6 +17,10 @@ internal sealed class AlbumGlobalSearchProvider : IGlobalSearchProvider
     // is badged "Album" — distinguishing it in the merged list from a track row, which is badged with its
     // actual file format.
     private const string AlbumFormat = "Album";
+
+    // The Albums tab's identity glyph, shown on a coverless album tile in global search when no cached art
+    // was resolved for it.
+    private static readonly string AlbumIcon = nameof(PackIconPhosphorIconsKind.VinylRecord);
     private readonly AlbumLibraryQueryService _queryService;
 
     public AlbumGlobalSearchProvider(AlbumLibraryQueryService queryService)
@@ -48,7 +53,8 @@ internal sealed class AlbumGlobalSearchProvider : IGlobalSearchProvider
                 Title = album.Name,
                 Subtitle = album.Artist,
                 Format = AlbumFormat,
-                CollectionId = album.CollectionId
+                CollectionId = album.CollectionId,
+                FallbackIcon = AlbumIcon
             });
         }
 

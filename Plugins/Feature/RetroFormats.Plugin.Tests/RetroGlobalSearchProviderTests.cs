@@ -27,6 +27,8 @@ public sealed class RetroGlobalSearchProviderTests
         Assert.Equal(TestData.CollectionBadge, result.Format);
         Assert.Equal((Guid)collection.Id, result.CollectionId);
         Assert.Null(result.FocusTrackId);
+        // A coverless collection tile falls back to the retro tab's identity glyph.
+        Assert.Equal("Cpu", result.FallbackIcon);
     }
 
     [Fact]

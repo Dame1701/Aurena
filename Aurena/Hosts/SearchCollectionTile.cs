@@ -5,6 +5,7 @@
 using System.Windows.Input;
 using Aurena.Extensibility;
 using Aurena.UI;
+using Aurena.UI.Icons;
 using ReactiveUI;
 
 namespace Aurena;
@@ -27,6 +28,13 @@ internal sealed class SearchCollectionTile
     {
         _result = result;
         Artwork = artwork;
+
+        var fallbackIcon = IconDescriptor.FromPhosphorName(result.FallbackIcon);
+        FallbackIcon = fallbackIcon ?? default;
+        // Show the source's identity glyph only for a coverless tile that supplied one — a tile with real art
+        // shows the art, and one with neither stays a blank card exactly as before.
+        ShowFallbackIcon = artwork is null && fallbackIcon is not null;
+
         OpenCommand = ReactiveCommand.Create(() => open(result));
         PlayCommand = ReactiveCommand.Create(() => play(result));
     }
@@ -41,6 +49,14 @@ internal sealed class SearchCollectionTile
     // True only when there is a real image to show; drops the opaque backing card so faded art reveals the
     // skin surface behind it, exactly as the Albums/Retro tabs do.
     public bool HasArtwork => Artwork is not null;
+
+    // The contributing source's identity glyph, drawn over the (empty) artwork card of a coverless tile — the
+    // same treatment the Retro tab gives its imageless tiles. Meaningful only when ShowFallbackIcon is true.
+    public IconDescriptor FallbackIcon { get; }
+
+    // True when this is a coverless tile whose source supplied an identity glyph to show in place of a blank
+    // card.
+    public bool ShowFallbackIcon { get; }
 
     // Single-click: opens the collection (deferred so a double-click can pre-empt it — see the host VM).
     public ICommand OpenCommand { get; }

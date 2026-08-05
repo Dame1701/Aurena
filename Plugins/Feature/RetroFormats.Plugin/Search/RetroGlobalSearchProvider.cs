@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Extensibility;
+using IconPacks.Avalonia.PhosphorIcons;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Library;
 
@@ -17,6 +18,10 @@ internal sealed class RetroGlobalSearchProvider : IGlobalSearchProvider
     // collection result is badged "Retro" — distinguishing it in the merged list from a subsong row, which
     // is badged with its actual chiptune format.
     private const string CollectionFormat = "Retro";
+
+    // The retro tab's identity glyph, shown on a coverless collection tile in global search (as the Retro
+    // library grid does for its imageless tiles).
+    private static readonly string CollectionIcon = nameof(PackIconPhosphorIconsKind.Cpu);
     private readonly RetroMediaLibrary _library;
 
     public RetroGlobalSearchProvider(RetroMediaLibrary library)
@@ -49,6 +54,7 @@ internal sealed class RetroGlobalSearchProvider : IGlobalSearchProvider
                 Subtitle = collection.CustomArtist,
                 Format = CollectionFormat,
                 CollectionId = (Guid)collection.Id,
+                FallbackIcon = CollectionIcon,
             });
         }
 

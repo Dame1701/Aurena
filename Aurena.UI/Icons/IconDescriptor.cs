@@ -49,4 +49,10 @@ public readonly struct IconDescriptor
 
     public static implicit operator IconDescriptor(PackIconPhosphorIconsKind phosphorKind)
         => new(phosphorKind);
+
+    // Resolves a weight-agnostic Phosphor glyph name (as carried across UI-free boundaries, e.g. a
+    // GlobalSearchResult's FallbackIcon) to a descriptor. Null/blank/unknown names return null so callers
+    // can treat "no icon" and "bad name" the same and fall back to a blank slot.
+    public static IconDescriptor? FromPhosphorName(string? name)
+        => Enum.TryParse<PackIconPhosphorIconsKind>(name, out var kind) ? kind : null;
 }

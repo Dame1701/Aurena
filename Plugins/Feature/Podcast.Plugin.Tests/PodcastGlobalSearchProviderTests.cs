@@ -31,6 +31,8 @@ public sealed class PodcastGlobalSearchProviderTests
         Assert.Equal("Podcast", result.Format);
         Assert.Equal(collectionId, result.CollectionId);
         Assert.Null(result.FocusTrackId);
+        // A coverless feed tile falls back to the Podcasts tab's identity glyph.
+        Assert.Equal("MicrophoneStage", result.FallbackIcon);
     }
 
     [Fact]
