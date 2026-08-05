@@ -24,7 +24,13 @@ internal class EncodingProfileService(
     // Unreachable today — every EncodingFormat value has a registered descriptor — so this is the guard that
     // fires if a format is ever added without one.
     public string FileExtensionFor(EncodingProfileItem profile) =>
-        formatDescriptors.FirstOrDefault(d => d.Format == profile.Format)?.FileExtension
+        DescriptorFor(profile).FileExtension;
+
+    public string StreamingFileExtensionFor(EncodingProfileItem profile) =>
+        DescriptorFor(profile).StreamingFileExtension;
+
+    private IEncodingFormatDescriptor DescriptorFor(EncodingProfileItem profile) =>
+        formatDescriptors.FirstOrDefault(d => d.Format == profile.Format)
         ?? throw new InvalidOperationException(
             $"No encoding format descriptor is registered for {profile.Format}.");
 

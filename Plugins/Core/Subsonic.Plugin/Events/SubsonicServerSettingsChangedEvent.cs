@@ -13,4 +13,5 @@ internal sealed record SubsonicServerSettingsChangedEvent(
     int Port,
     string Username,
     string Password,
-    string ApiKey) : AppEvent, IDomainEvent;
+    string ApiKey,
+    Guid StreamingProfileId) : AppEvent, IDomainEvent;

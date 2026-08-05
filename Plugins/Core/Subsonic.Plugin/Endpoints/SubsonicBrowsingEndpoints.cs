@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Aurena.Core.TypedIds;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using static Subsonic.Plugin.SubsonicMappers;
@@ -19,12 +18,24 @@ internal static class SubsonicBrowsingEndpoints
         SubsonicEndpoints.MapTwin(app, "getArtists", GetArtistsAsync);
         SubsonicEndpoints.MapTwin(app, "getIndexes", GetIndexesAsync);
         SubsonicEndpoints.MapTwin(app, "getArtist", GetArtistAsync);
+        SubsonicEndpoints.MapTwin(app, "getArtistInfo", GetArtistInfoAsync);
+        SubsonicEndpoints.MapTwin(app, "getArtistInfo2", GetArtistInfo2Async);
         SubsonicEndpoints.MapTwin(app, "getMusicDirectory", GetMusicDirectoryAsync);
     }
 
+    // Aurena holds no artist biography / similar-artist / image metadata, but the endpoint must exist: an
+    // unmapped route 404s, which clients (DSub) surface as a "Resource not found" popup when browsing an
+    // album. A valid empty payload satisfies them. Two endpoints, one shape — getArtistInfo2 is the ID3
+    // form, getArtistInfo the folder form.
+    private static Task GetArtistInfoAsync(HttpContext ctx)
+        => WriteSubsonicAsync(ctx, Ok() with { ArtistInfo = new SubsonicArtistInfo() });
+
+    private static Task GetArtistInfo2Async(HttpContext ctx)
+        => WriteSubsonicAsync(ctx, Ok() with { ArtistInfo2 = new SubsonicArtistInfo() });
+
     private static async Task GetArtistsAsync(HttpContext ctx)
     {
-        var artists = await ctx.Library().GetArtistsAsync();
+        var artists = await ctx.ScopedLibrary().GetArtistsAsync();
         await WriteSubsonicAsync(ctx, Ok() with
         {
             Artists = new SubsonicArtistsIndex(BuildIndex(artists))
@@ -33,7 +44,7 @@ internal static class SubsonicBrowsingEndpoints
 
     private static async Task GetIndexesAsync(HttpContext ctx)
     {
-        var artists = await ctx.Library().GetArtistsAsync();
+        var artists = await ctx.ScopedLibrary().GetArtistsAsync();
         await WriteSubsonicAsync(ctx, Ok() with
         {
             Indexes = new SubsonicIndexes
@@ -85,17 +96,30 @@ internal static class SubsonicBrowsingEndpoints
             return;
         }
 
-        // An artist directory lists albums; an album directory lists songs.
-        if (ArtistId.TryParse(id, out _))
+        // Resolve by asking the library, not by parsing the id's prefix: an album directory lists songs, an
+        // artist directory lists albums. Trying getAlbum first keeps this source-agnostic — a retro
+        // collection id (rc-) is an album here just like an album-plugin id (al-), so folder-mode clients
+        // open retro albums too (the old AlbumId-prefix test rejected rc- and dropped them to the root
+        // listing). An artist id (ar-) is an album in no source, so it falls through to the artist branch; a
+        // music-folder root id (a bare int) is neither and falls through to the root listing below.
+        if (await library.GetAlbumAsync(id) is { } album)
         {
-            var result = await library.GetArtistAsync(id);
-            if (result is null)
+            await WriteSubsonicAsync(ctx, Ok() with
             {
-                await WriteErrorAsync(ctx, 70, "Directory not found");
-                return;
-            }
+                Directory = new SubsonicDirectory
+                {
+                    Id = album.Album.Id,
+                    Parent = album.Album.ArtistId,
+                    Name = album.Album.Name,
+                    Child = album.Songs.Select(MapSong).ToArray()
+                }
+            });
+            return;
+        }
 
-            var (artist, albums) = result.Value;
+        if (await library.GetArtistAsync(id) is { } artistResult)
+        {
+            var (artist, albums) = artistResult;
             await WriteSubsonicAsync(ctx, Ok() with
             {
                 Directory = new SubsonicDirectory
@@ -119,37 +143,19 @@ internal static class SubsonicBrowsingEndpoints
             return;
         }
 
-        if (AlbumId.TryParse(id, out _))
-        {
-            var album = await library.GetAlbumAsync(id);
-            if (album is null)
-            {
-                await WriteErrorAsync(ctx, 70, "Directory not found");
-                return;
-            }
-
-            await WriteSubsonicAsync(ctx, Ok() with
-            {
-                Directory = new SubsonicDirectory
-                {
-                    Id = album.Value.Album.Id,
-                    Parent = album.Value.Album.ArtistId,
-                    Name = album.Value.Album.Name,
-                    Child = album.Value.Songs.Select(MapSong).ToArray()
-                }
-            });
-            return;
-        }
-
-        // A non-typed id is the music-folder root (getMusicFolders returns id 1); list every artist as a
-        // browsable directory so a pure folder-mode client can walk the tree from the top.
-        var artists = await library.GetArtistsAsync();
+        // A non-album, non-artist id is a music-folder root (getMusicFolders returns one int id per source):
+        // scope the artist listing to that folder's source so a folder-mode client walks just that library,
+        // labelled with the folder's name. An unknown/absent id yields the merged aggregate — every artist
+        // under the generic library label, as before.
+        var scoped = library.ForFolder(id);
+        var artists = await scoped.GetArtistsAsync();
+        var rootName = ReferenceEquals(scoped, library) ? "Aurena Library" : scoped.DisplayName;
         await WriteSubsonicAsync(ctx, Ok() with
         {
             Directory = new SubsonicDirectory
             {
                 Id = id,
-                Name = "Aurena Library",
+                Name = rootName,
                 Child = artists.Select(a => new SubsonicSongDto
                 {
                     Id = a.Id,

@@ -6,6 +6,7 @@ using AudioTransformation.Plugin.Encoding.Formats.Aac;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using AudioTransformation.Plugin.Encoding.Formats.Mp3;
 using AudioTransformation.Plugin.Encoding.Formats.Ogg;
+using Aurena.Core.Streaming;
 using Aurena.UI.Editors;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,7 +22,10 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<EncodingProfilesEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<EncodingProfilesEditorViewModel>())
             // The shared audio encoder the workflow encode node wraps (§12.3).
-            .AddSingleton<IAudioEncoder, GStreamerAudioEncoder>();
+            .AddSingleton<IAudioEncoder, GStreamerAudioEncoder>()
+            // The Core streaming seam: lets the Subsonic server transcode on the fly to a chosen profile,
+            // without either plugin referencing the other. Absent plugin ⇒ absent seam ⇒ stream passthrough.
+            .AddSingleton<IStreamTranscoder, AudioStreamTranscoder>();
 
         AddEncodingFormats(services);
     }

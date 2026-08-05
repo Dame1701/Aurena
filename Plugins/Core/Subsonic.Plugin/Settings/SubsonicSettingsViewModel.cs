@@ -2,8 +2,10 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Streaming;
 using Aurena.UI;
 using Aurena.UI.Editors;
 using ReactiveUI;
@@ -11,26 +13,47 @@ using Subsonic.Plugin.Events;
 
 namespace Subsonic.Plugin;
 
+// A streaming-format choice in the picker. Guid.Empty is the "None" row (serve the original file).
+internal sealed record StreamingProfileOption(Guid Id, string Label);
+
 internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
 {
     private readonly IMemoryMessageBus _messageBus;
+
+    // Optional: absent when the audio-transformation plugin isn't loaded, in which case the streaming-format
+    // row is hidden and no transcoding is offered. Injected as a collection so DI supplies an empty one
+    // rather than failing to construct the view-model.
+    private readonly IStreamTranscoder? _transcoder;
+
+    private static readonly StreamingProfileOption NoneOption = new(Guid.Empty, "None (original format)");
+
     private string _subsonicApiKey;
     private bool _subsonicEnabled;
     private string _subsonicPassword;
     private int _subsonicPort;
     private string _subsonicUsername;
 
-    public SubsonicSettingsViewModel(IMemoryMessageBus messageBus, SubsonicSettings settings)
+    // The profile to reselect once the list has loaded (async): seeded from settings, updated on Apply.
+    private Guid _pendingProfileId;
+
+    public SubsonicSettingsViewModel(
+        IMemoryMessageBus messageBus, SubsonicSettings settings, IEnumerable<IStreamTranscoder> transcoders)
     {
         _messageBus = messageBus;
+        _transcoder = transcoders.FirstOrDefault();
         _subsonicEnabled = settings.Enabled;
         _subsonicPort = settings.Port;
         _subsonicUsername = settings.Username;
         _subsonicPassword = settings.Password;
         _subsonicApiKey = settings.ApiKey;
 
+        StreamingProfiles.Add(NoneOption);
+        SelectedStreamingProfile = NoneOption;
+        _pendingProfileId = settings.StreamingProfileId;
+
         ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
         GenerateApiKeyCommand = ReactiveCommand.Create(GenerateApiKey);
+        LoadStreamingProfilesCommand = ReactiveCommand.CreateFromTask(LoadStreamingProfilesAsync);
 
         messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
     }
@@ -77,19 +100,61 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
+    // Whether to show the streaming-format row at all — only when a transcoder (the audio-transformation
+    // plugin) is present to do the work.
+    public bool StreamingSupported => _transcoder is not null;
+
+    // The streaming-format choices: "None" plus one row per encoding profile, loaded on open.
+    public ObservableCollection<StreamingProfileOption> StreamingProfiles { get; } = new();
+
+    public StreamingProfileOption? SelectedStreamingProfile
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public ReactiveCommand<Unit, Unit> ApplySubsonicCommand { get; }
 
     public ReactiveCommand<Unit, Unit> GenerateApiKeyCommand { get; }
 
+    private ReactiveCommand<Unit, Unit> LoadStreamingProfilesCommand { get; }
+
     public void Initialise()
     {
         _messageBus.Publish(new SubsonicServerStateRequestedEvent());
+        LoadStreamingProfilesCommand.Execute().Subscribe();
+    }
+
+    private async Task LoadStreamingProfilesAsync()
+    {
+        if (_transcoder is null)
+        {
+            return;
+        }
+
+        var infos = await _transcoder.GetProfilesAsync();
+
+        OnUi(() =>
+        {
+            StreamingProfiles.Clear();
+            StreamingProfiles.Add(NoneOption);
+            foreach (var info in infos)
+            {
+                StreamingProfiles.Add(new StreamingProfileOption(info.Id, $"{info.Name} ({info.Suffix})"));
+            }
+
+            // Reselect the persisted profile if it still exists; otherwise fall back to None.
+            SelectedStreamingProfile =
+                StreamingProfiles.FirstOrDefault(o => o.Id == _pendingProfileId) ?? NoneOption;
+        });
     }
 
     private void ApplySubsonic()
     {
+        var profileId = SelectedStreamingProfile?.Id ?? Guid.Empty;
+        _pendingProfileId = profileId;
         _messageBus.Publish(new SubsonicServerSettingsChangedEvent(
-            _subsonicEnabled, _subsonicPort, _subsonicUsername, _subsonicPassword, _subsonicApiKey));
+            _subsonicEnabled, _subsonicPort, _subsonicUsername, _subsonicPassword, _subsonicApiKey, profileId));
         SubsonicStatus = _subsonicEnabled ? "Applying…" : "Stopping…";
     }
 

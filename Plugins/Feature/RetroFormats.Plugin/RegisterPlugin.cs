@@ -10,6 +10,7 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using RetroFormats.Plugin.Data;
 using RetroFormats.Plugin.Engine;
+using RetroFormats.Plugin.Integrations.Library;
 using RetroFormats.Plugin.Library;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
@@ -31,6 +32,7 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
         services.AddScanServices();
         services.AddSearchServices();
         services.AddLibraryServices();
+        services.AddLibrarySource();
         services.AddWorkflowServices();
     }
 

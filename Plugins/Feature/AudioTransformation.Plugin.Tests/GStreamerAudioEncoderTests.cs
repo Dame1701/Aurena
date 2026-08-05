@@ -93,6 +93,55 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
             encoder.EncodeAsync(source, destination, profile, null, cts.Token));
     }
 
+    [Fact]
+    public async Task EncodePcmToStreamAsync_EncodesRawPcmProgressively()
+    {
+        Application.Init();
+
+        // Raw interleaved S16LE PCM (no WAV header) fed straight into the appsrc pipeline — the retro path,
+        // where a tune is synthesised to PCM rather than read from a decodable file.
+        var pcm = new MemoryStream(GenerateSinePcm(2));
+        var output = new MemoryStream();
+
+        var descriptor = new FlacFormatDescriptor();
+        var encoder = new GStreamerAudioEncoder([descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
+        var profile = new EncodingProfileItem
+        {
+            Id = Guid.NewGuid(),
+            Name = "FLAC",
+            Format = EncodingFormat.Flac,
+            Data = descriptor.CreateDefaultData()
+        };
+
+        await encoder.EncodePcmToStreamAsync(pcm, 44100, 2, output, profile, 0, CancellationToken.None);
+
+        var written = output.ToArray();
+        Assert.True(written.Length > 1024, $"output was only {written.Length} bytes — pipeline likely stalled");
+        Assert.Equal("fLaC"u8.ToArray(), written[..4]);
+    }
+
+    /// <summary>44.1 kHz 16-bit stereo sine tone as raw interleaved S16LE PCM (no container).</summary>
+    private static byte[] GenerateSinePcm(int seconds)
+    {
+        const int sampleRate = 44100;
+        const int channels = 2;
+        var frames = sampleRate * seconds;
+
+        var buffer = new byte[frames * channels * sizeof(short)];
+        var offset = 0;
+        for (var frame = 0; frame < frames; frame++)
+        {
+            var sample = (short)(Math.Sin(2 * Math.PI * 440 * frame / sampleRate) * short.MaxValue * 0.5);
+            for (var channel = 0; channel < channels; channel++)
+            {
+                BitConverter.TryWriteBytes(buffer.AsSpan(offset), sample);
+                offset += sizeof(short);
+            }
+        }
+
+        return buffer;
+    }
+
     /// <summary>Writes a 44.1 kHz 16-bit stereo sine-tone WAV — real decodable audio, no test asset needed.</summary>
     private static void WriteSineWav(string path, int seconds)
     {

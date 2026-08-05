@@ -5,6 +5,7 @@
 using Aurena.Core;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Streaming;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -71,7 +72,8 @@ internal sealed class SubsonicHostedService : IHostedService
             Port = e.Port,
             Username = e.Username,
             Password = e.Password,
-            ApiKey = e.ApiKey
+            ApiKey = e.ApiKey,
+            StreamingProfileId = e.StreamingProfileId
         };
 
         if (e.Enabled)
@@ -138,10 +140,39 @@ internal sealed class SubsonicHostedService : IHostedService
 
         // Bridge the plugin singletons from the main app container into the web app's container, plus the
         // settings snapshot this server was built with — handlers and auth resolve all of these per request.
-        builder.Services.AddSingleton(_serviceProvider.GetRequiredService<ILibrarySource>());
+        // Every loaded library plugin (album, retro, …) is bridged and presented to the endpoints as one
+        // aggregate library; with a single source this is a pass-through.
+        builder.Services.AddSingleton(
+            new AggregateLibrarySource(_serviceProvider.GetServices<ILibrarySource>().ToList()));
         builder.Services.AddSingleton(_serviceProvider.GetRequiredService<IPlaylistSource>());
         builder.Services.AddSingleton(_serviceProvider.GetRequiredService<IRatingService>());
         builder.Services.AddSingleton(_settings);
+
+        // Optional: only present when the audio-transformation plugin is loaded. Absent ⇒ the stream endpoint
+        // serves the original file (no transcoding), keeping the server correct without that plugin.
+        if (_serviceProvider.GetService<IStreamTranscoder>() is { } transcoder)
+        {
+            builder.Services.AddSingleton(transcoder);
+
+            // Only meaningful when there's a transcoder: caches completed transcodes so a repeat play is
+            // served as a seekable file rather than re-encoded.
+            builder.Services.AddSingleton<SubsonicTranscodeCache>();
+        }
+
+        // Optional: sources that can synthesise a tune GStreamer can't decode (retro) to PCM for the stream
+        // path. Each loaded provider is bridged; absent ⇒ retro simply can't stream (served as-is instead).
+        foreach (var provider in _serviceProvider.GetServices<IDecodableSourceProvider>())
+        {
+            builder.Services.AddSingleton(provider);
+        }
+
+        // The web app's own logging is cleared (above) to keep Kestrel/ASP.NET noise out of Aurena's log, so
+        // resolve a real logger from the host factory for the endpoints that need to say what they did — e.g.
+        // the stream endpoint reporting its transcode decision. Registering this one concrete ILogger<T> from
+        // the host factory doesn't reintroduce framework noise (Kestrel logs under other categories, still
+        // cleared).
+        builder.Services.AddSingleton(
+            _serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Subsonic.Stream"));
 
         var app = builder.Build();
 

@@ -52,10 +52,13 @@ internal static class SubsonicSystemEndpoints
             }
         });
 
+    // One music folder per loaded library source (Albums, Retro, …) so a client can browse or page each as
+    // its own library; browse endpoints honour the returned ids via musicFolderId.
     private static Task GetMusicFoldersAsync(HttpContext ctx)
         => WriteSubsonicAsync(ctx, Ok() with
         {
-            MusicFolders = new SubsonicMusicFolders([new SubsonicMusicFolder(1, "Aurena Library")])
+            MusicFolders = new SubsonicMusicFolders(
+                ctx.Library().Folders.Select(f => new SubsonicMusicFolder(f.Id, f.Name)).ToArray())
         });
 
     // The library is always current (Aurena scans it itself), so report a finished, non-scanning state.

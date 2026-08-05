@@ -50,7 +50,7 @@ internal static class SubsonicAlbumEndpoints
         int? fromYear = int.TryParse(q["fromYear"], out var fy) ? fy : null;
         int? toYear = int.TryParse(q["toYear"], out var ty) ? ty : null;
 
-        var library = ctx.Library();
+        var library = ctx.ScopedLibrary();
 
         // The Subsonic ordering vocabulary is translated to the neutral library seam here — byGenre and
         // random are distinct operations (a filter and a sample), not sorts.

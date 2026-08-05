@@ -50,7 +50,7 @@ internal static class SubsonicSearchEndpoints
     private static async Task<(SubsonicArtistEntry[] Artists, SubsonicAlbumDto[] Albums, SubsonicSongDto[] Songs)>
         SearchAsync(HttpContext ctx)
     {
-        var library = ctx.Library();
+        var library = ctx.ScopedLibrary();
         var q = ctx.Request.Query;
         var query = q["query"].FirstOrDefault() ?? string.Empty;
 

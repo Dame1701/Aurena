@@ -103,6 +103,44 @@ public sealed class SubsonicXmlSerializationTests
     }
 
     [Fact]
+    public void ArtistInfo2_IsSerialisedAsAChildElement_EvenWhenEmpty()
+    {
+        // getArtistInfo2 must return a valid payload, not a 404: an empty <artistInfo2/> is enough to stop
+        // DSub erroring when it requests artist metadata Aurena doesn't hold.
+        var xml = Serialize(Ok() with { ArtistInfo2 = new SubsonicArtistInfo() });
+
+        Assert.Contains("<artistInfo2", xml);
+        // No metadata to emit, so no similar-artist children.
+        Assert.DoesNotContain("<similarArtist", xml);
+    }
+
+    [Fact]
+    public void ControlCharactersInData_AreStripped_NotThrown()
+    {
+        // Raw SID/HVSC metadata carries null-padded, PETSCII header fields, so a scanned title can hold a
+        // control char XmlWriter rejects, which would fault the whole getAlbum/search response. The
+        // serializer must sanitise the data rather than throw. A valid surrogate pair (astral char) survives.
+        var nul = ((char)0x00).ToString();
+        var bel = ((char)0x07).ToString();
+        var treble = char.ConvertFromUtf32(0x1F3B5); // musical note, a valid surrogate pair
+
+        var song = new SubsonicSongDto
+        {
+            Id = "tr-1",
+            Title = "Speed" + nul + bel + "nik " + treble,
+            Album = "Demo"
+        };
+
+        var xml = Serialize(Ok() with { Song = song });
+
+        Assert.Contains("Speednik " + treble, xml); // control chars gone, text + surrogate pair intact
+        // Ordinal char checks: a culture-sensitive DoesNotContain treats NUL as an ignorable character and
+        // reports it "found" even when absent, which would mask the very thing under test.
+        Assert.False(xml.Contains(nul[0]), "NUL survived into the XML");
+        Assert.False(xml.Contains(bel[0]), "BEL survived into the XML");
+    }
+
+    [Fact]
     public void Error_IsSerialisedAsChildElementWithAttributes()
     {
         var response = Ok() with

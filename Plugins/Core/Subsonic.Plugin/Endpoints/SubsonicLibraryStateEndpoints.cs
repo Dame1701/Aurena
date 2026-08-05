@@ -22,6 +22,11 @@ internal static class SubsonicLibraryStateEndpoints
         SubsonicEndpoints.MapTwin(app, "unstar", WriteOkAsync);
         SubsonicEndpoints.MapTwin(app, "setRating", SetRatingAsync);
         SubsonicEndpoints.MapTwin(app, "scrobble", WriteOkAsync);
+        // Aurena doesn't persist a per-user play queue, but the routes must exist: an unmapped route 404s,
+        // and DSub calls savePlayQueue on every track change — a bare 404 there surfaces as a network error.
+        // Acknowledge the save; report an empty queue on read (a valid "nothing saved" response).
+        SubsonicEndpoints.MapTwin(app, "savePlayQueue", WriteOkAsync);
+        SubsonicEndpoints.MapTwin(app, "getPlayQueue", WriteOkAsync);
         SubsonicEndpoints.MapTwin(app, "getNowPlaying", GetNowPlayingAsync);
         SubsonicEndpoints.MapTwin(app, "getVideos", GetVideosAsync);
         SubsonicEndpoints.MapTwin(app, "getBookmarks", GetBookmarksAsync);
@@ -48,11 +53,13 @@ internal static class SubsonicLibraryStateEndpoints
             return;
         }
 
-        // Subsonic ratings target songs; rate them against whichever source backs the library, so this
-        // stays correct without naming a plugin (the library carries its own SourceId).
-        if (TrackId.TryParse(id, out var trackId))
+        // Subsonic ratings target songs; rate them against the source that actually owns the track, so a
+        // retro rating lands on the retro source and an album rating on the album source — without this
+        // endpoint naming either plugin.
+        if (TrackId.TryParse(id, out var trackId)
+            && await ctx.Library().FindOwningSourceAsync(id) is { } sourceId)
         {
-            await ctx.Ratings().SetRatingAsync(ctx.Library().SourceId, trackId, rating);
+            await ctx.Ratings().SetRatingAsync(sourceId, trackId, rating);
         }
 
         await WriteOkAsync(ctx);
