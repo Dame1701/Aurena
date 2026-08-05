@@ -3,14 +3,7 @@ Bugs / Features
 
 Album Plugin
 - Ability to move albums from one media pool to another
-- Rescan media when there are a lot of tracks the UI updates are flickery or when opening an album sometimes that has a lot of tracks. Virtualisation?
-- Click on button in transport bar takes us to the album but does not highlight the playing track
-- When you leave a playlist of album tracklist and go back in,  the currently selected / playing track is lost
-- When you click on the player transport button it doesn't highlight the playing track. Also when origin is album go to album. When playlist go to playlist
 - Show genre in tracklikst and any other useful info. 
-- Allow track ratings
-- Allow AI to build playlists based on prompts
-- When I return to the albums list there seems to be a bit of a momentary UI glitch, the context menu icon flickers of the currently hovered over album and clicking on it is not responsive at first i.e. it takes a while to open the track list.
 
 Web Remote
 - If the app is restarted, and the web ui reconnects the player retains the previous state but is now unresponsive until I search and open a new track
@@ -19,8 +12,6 @@ Amazon Music etc.
 - Can we have a feature that connects up to services like Amazon music and allows me to download my albums that I have purchased? Not right now it appears
 
 General
-- Ability to save different equaliser settings and ability to assign them to a particular album if we want
-- Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - Fix if invalid data entered into year get red exception on screen
 - Need a tab for users to provide admin access and see who we currently have with email etc.
 - I think we need to add something to the general tab base class that states whether switching to that tab stops playback or not. I think ripper, extractor and jukebox should, maybe podcasts too when done.
@@ -33,9 +24,6 @@ Disc Ripper Plugin
 - Eject not ejecting disc
 - When cancel happens you should be asked if you want to keep the ripped files or delete the folder.
 
-Export
-- Export any files from anything e.g. album, playlist to an output folder in the selected encoding format
-
 Visualisations
 - Add some nice patterned visualisations?
 
@@ -46,31 +34,13 @@ Track Extractor Plugin
 - have a reveal folder next to the extraction path too.
 
 Jukebox
-- Main UI add Jukebox to the display top middle like all the tabs
-- If I skip to the end of a track, rather than playing the next track for the jukebox it plays the next track in the album. It only corrects this if I go in and out of jukebox mode
 - Have a coloured square next to the playing track that says who added it.
-- When I change the cooldown, have to refresh the website to get the changes. They should be applied immediately
-- Persist the jukebox playlist to the database
-- When we switch modes to jukebox the currently playing track should be removed or switched to whatever is in the jukebox. Right now it doesn't change from the player
-
-Playlists
-- Export playlists including tracks in the selected format with track renumber and writing of metadata
-- I think the album view does not suit, maybe a list instead...? Or if we keep the album picture ability?
-- When reorganising tracks the selected track gets incorrectly set sometimes
 
 Extra features
 - Online radio stations e.g. LastFM
 - Phone remote control of the player so we can select different tracks etc.
-- Might be able to make a version that runs on a PI
-- Add rest API to control the app play tracks, skip tracks, display albums, tracks, search etc. so we can remote control from a phone.
 - In the encoding profiles editor have the ability to give it a file and construct a template that matches the format of that file as closely as possible
 - We need to have different grouping mechanisms for album. By metadata as the primary mechanism, by folder if metadata fails, have a switch for the two modes
-
-Themes
-- Themes with Json Theamer or similar
-
-AI
-- Playlist generation using AudioMuse local llm. Figure out what interface I need to provide it with
 
 MediaServer
 - Support some standard media server protocols so I can be driven by the amp, playstation, xbox or whatever
@@ -79,12 +49,10 @@ Remote playback
 - We will want to be able to log in so some sort of authorisation is required.      
 - I think we want all the DTOs in a separate assembly so it can be referenced by everything that needs it
 - Put the css into a separate file for every ts component
-- Artwork is trimmed off. Might want to scale it down so it fits into the whole space but shows all.
 - When search type is changed, the search box is cleared. It should not be
 - Should have a show all on the search screen so we can see everything.
 - Add the sort that we see in the main player to the search screen
 - Does it use virtualisation?
-- Can we transit play pause with a nice css animation?
 
 - Artist migration
   1. Run migration 1: dotnet ef migrations add ExtractArtistTable --project Plugins/Album.Plugin --startup-project Aurena/Aurena.csproj                                                                                                                                                                                                     
@@ -99,11 +67,4 @@ Remote playback
  Bugs
   - If we can't get album artwork we should also try folder.jpg
   - Sometimes when albums are ripped, the saved album only has one or two tracks in it. You have to do a rescan to see them all
-      
-Finger Printing albums
-  - If you don't confirm the dialog and cancel out of it, none of the sidecars are updated. Maybe all but the ones you haven't confirmed should be
-  
-File copier
-   - We need a proper robust file copy service that we can send copy jobs to i.e. a list fo files, destination directory etc. and have to do the work,
-    send feedback and an end result. This will be used for the merge album work, moving objects to new media pools, exporting encoded tracks etc.
                                                                                             
