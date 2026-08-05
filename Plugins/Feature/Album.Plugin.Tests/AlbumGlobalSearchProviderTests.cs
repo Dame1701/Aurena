@@ -32,6 +32,8 @@ public sealed class AlbumGlobalSearchProviderTests
         Assert.Equal(TestData.AlbumBadge, result.Format);
         Assert.Equal(snapshot.CollectionId, result.CollectionId);
         Assert.Null(result.FocusTrackId);
+        // A coverless album tile falls back to the Albums tab's identity glyph.
+        Assert.Equal("VinylRecord", result.FallbackIcon);
     }
 
     [Fact]

@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Extensibility;
+using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
 using Podcast.Plugin.Data.Repository;
 
@@ -17,6 +18,10 @@ internal sealed class PodcastGlobalSearchProvider : IGlobalSearchProvider
     // A feed row's badge is a "kind" label (a show has no single file format), matching the "Album"/"Retro"
     // convention; an episode row is badged with its downloaded file's format.
     private const string FeedFormat = "Podcast";
+
+    // The Podcasts tab's identity glyph, shown on a coverless feed tile in global search — podcast tiles have
+    // no cached-art resolver, so this is what a feed without downloaded show art displays.
+    private static readonly string FeedIcon = nameof(PackIconPhosphorIconsKind.MicrophoneStage);
     private readonly IServiceScopeFactory _scopeFactory;
 
     public PodcastGlobalSearchProvider(IServiceScopeFactory scopeFactory)
@@ -50,7 +55,8 @@ internal sealed class PodcastGlobalSearchProvider : IGlobalSearchProvider
                 Title = feed.Name,
                 Subtitle = string.IsNullOrWhiteSpace(feed.Artist) ? null : feed.Artist,
                 Format = FeedFormat,
-                CollectionId = feed.CollectionId
+                CollectionId = feed.CollectionId,
+                FallbackIcon = FeedIcon
             });
         }
 

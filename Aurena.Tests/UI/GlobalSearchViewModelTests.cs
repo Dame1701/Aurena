@@ -8,6 +8,7 @@ using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
+using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.UI;
@@ -217,15 +218,38 @@ public sealed class GlobalSearchViewModelTests
             NullLogger<GlobalSearchViewModel>.Instance);
 
     private static GlobalSearchResult Result(
-        string title, string? subtitle = null, Guid collectionId = default, TrackId? focus = null)
+        string title, string? subtitle = null, Guid collectionId = default, TrackId? focus = null,
+        string? fallbackIcon = null)
         => new()
         {
             Title = title,
             Subtitle = subtitle,
             Format = "Format",
             CollectionId = collectionId,
-            FocusTrackId = focus
+            FocusTrackId = focus,
+            FallbackIcon = fallbackIcon
         };
+
+    [Fact]
+    public async Task RunSearchAsync_shows_a_coverless_tiles_source_glyph_and_hides_it_when_none_supplied()
+    {
+        // Arrange — no artwork resolvers, so every tile is coverless: one hit supplies its source's identity
+        // glyph, the other supplies none.
+        var vm = CreateViewModel([new StubProvider(
+            Result("With icon", fallbackIcon: nameof(PackIconPhosphorIconsKind.Cpu)),
+            Result("Without icon"))]);
+
+        // Act
+        await vm.RunSearchAsync("icon");
+
+        // Assert — the tile with a glyph shows it; the tile without one stays a blank card.
+        var withIcon = Assert.Single(vm.CollectionResults, t => t.Title == "With icon");
+        Assert.True(withIcon.ShowFallbackIcon);
+        Assert.Equal(PackIconPhosphorIconsKind.Cpu, withIcon.FallbackIcon.PhosphorKind);
+
+        var withoutIcon = Assert.Single(vm.CollectionResults, t => t.Title == "Without icon");
+        Assert.False(withoutIcon.ShowFallbackIcon);
+    }
 
     private static ITrack Track() => new FakeTrack();
 
