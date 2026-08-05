@@ -61,7 +61,7 @@ internal sealed class WorkflowScheduler(
                         OnCompleted(completed.WorkflowId);
                         break;
                     case CancelRequested cancel:
-                        await OnCancelAsync(cancel.WorkflowId, stoppingToken);
+                        OnCancel(cancel.WorkflowId, stoppingToken);
                         break;
                 }
 
@@ -140,7 +140,7 @@ internal sealed class WorkflowScheduler(
         }
     }
 
-    private async Task OnCancelAsync(WorkflowId workflowId, CancellationToken stoppingToken)
+    private void OnCancel(WorkflowId workflowId, CancellationToken stoppingToken)
     {
         if (_runningState.TryGetValue(workflowId, out var state))
         {
@@ -148,7 +148,8 @@ internal sealed class WorkflowScheduler(
             return;
         }
 
-        // Queued but not started: drop it and persist the terminal state.
+        // Queued but not started: drop it on the loop (in-memory), then persist the terminal state off the loop.
+        // Doing the DB round-trip inline would stall admission of every other workflow behind it (§3).
         var pending = _pending.FirstOrDefault(w => w.Id == workflowId);
         if (pending is null)
         {
@@ -156,13 +157,27 @@ internal sealed class WorkflowScheduler(
         }
 
         _pending.Remove(pending);
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<WorkflowEngineContext>();
-        var record = await context.Workflows
-            .Include(w => w.Nodes)
-            .SingleOrDefaultAsync(w => w.Id == workflowId, stoppingToken);
-        if (record is not null)
+
+        // Onto a worker, not a bare fire-and-forget: SQLite's async methods complete synchronously, so an
+        // un-offloaded call would run the whole DB round-trip on this loop thread before ever suspending —
+        // exactly the admission stall we are removing. Task.Run guarantees it leaves the loop immediately.
+        _ = Task.Run(() => PersistQueuedCancellationAsync(workflowId, stoppingToken));
+    }
+
+    private async Task PersistQueuedCancellationAsync(WorkflowId workflowId, CancellationToken stoppingToken)
+    {
+        try
         {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var context = scope.ServiceProvider.GetRequiredService<WorkflowEngineContext>();
+            var record = await context.Workflows
+                .Include(w => w.Nodes)
+                .SingleOrDefaultAsync(w => w.Id == workflowId, stoppingToken);
+            if (record is null)
+            {
+                return;
+            }
+
             record.MarkTerminal(WorkflowRunState.Cancelled, timeProvider.GetUtcNow().UtcDateTime);
             await context.SaveChangesAsync(stoppingToken);
             statusReporter.Report(WorkflowStatusSnapshots.Create(
@@ -172,6 +187,14 @@ internal sealed class WorkflowScheduler(
                 [.. record.Nodes.OrderBy(n => n.NodeIndex).Select(n => n.LogicalName)],
                 record.CurrentNodeIndex,
                 WorkflowStatus.Cancelled));
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Normal shutdown; the workflow stays queued on disk and is re-evaluated on next launch.
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to persist cancellation of queued workflow {WorkflowId}", workflowId);
         }
     }
 

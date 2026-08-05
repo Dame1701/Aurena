@@ -6,7 +6,6 @@ using Aurena.UI.Input;
 using Avalonia;
 using Avalonia.Input;
 using ReactiveUI.Avalonia;
-using Serilog;
 
 namespace RetroFormats.Plugin.Library;
 
@@ -60,7 +59,7 @@ internal partial class RetroTrackItemView : ReactiveUserControl<RetroTrackItemVi
         var data = new DataTransfer();
         data.Add(item);
 
-        _ = StartDragAsync(args, data);
+        _ = DragHelper.StartAsync(args, data, nameof(RetroTrackItemView));
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -68,17 +67,5 @@ internal partial class RetroTrackItemView : ReactiveUserControl<RetroTrackItemVi
         base.OnPointerReleased(e);
         _pressPosition = null;
         _pressArgs = null;
-    }
-
-    private static async Task StartDragAsync(PointerPressedEventArgs args, DataTransfer data)
-    {
-        try
-        {
-            await DragDrop.DoDragDropAsync(args, data, DragDropEffects.Move);
-        }
-        catch (Exception ex)
-        {
-            Log.Logger.Warning(ex, "Drag-and-drop failed in RetroTrackItemView");
-        }
     }
 }

@@ -8,6 +8,7 @@ using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
 using Aurena.Hosts.Workflows;
 using Aurena.Workflow.Abstractions;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Aurena.Tests.UI;
@@ -148,7 +149,7 @@ public sealed class WorkflowsHubHistoryTests
             {
                 MaxRecent = maxRecent
             },
-            new ImmediateDispatcher());
+            new ImmediateDispatcher(), NullLogger<WorkflowsHubViewModel>.Instance);
     }
 
     // Activation is what runs the hub's initialisation; the dispatcher is synchronous, so a short yield is

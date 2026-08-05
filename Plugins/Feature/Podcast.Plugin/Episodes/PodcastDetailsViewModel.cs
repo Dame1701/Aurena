@@ -40,6 +40,12 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
 
     private readonly IServiceScopeFactory _scopeFactory;
 
+    // Listen-state saves are fire-and-forget from frequent position ticks, each on its own DI scope. Chaining
+    // them onto a single serial tail (guarded by _saveLock) keeps them committing in submission order, so a
+    // newer position can't be clobbered by a stale save that happened to open its scope first (F7).
+    private readonly object _saveLock = new();
+    private Task _saveTail = Task.CompletedTask;
+
     private PodcastFeed? _feed;
     private (TrackId Track, double Seconds)? _pendingResume;
     private MediaPoolId? _reassignTargetPoolId;
@@ -347,7 +353,7 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
     {
         row.Played = !row.Played;
         row.Progress = row.Played ? 1 : 0;
-        _ = SaveListenStateAsync(new ListenState
+        EnqueueSave(new ListenState
         {
             EpisodeGuid = row.Episode.EpisodeGuid,
             Played = row.Played,
@@ -412,7 +418,7 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
             if (e.Position >= PlayedThresholdPercent && !row.Played)
             {
                 row.Played = true;
-                _ = SaveListenStateAsync(new ListenState
+                EnqueueSave(new ListenState
                 {
                     EpisodeGuid = row.Episode.EpisodeGuid,
                     Played = true,
@@ -424,7 +430,7 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
 
             if (ShouldSave(e.TrackId))
             {
-                _ = SaveListenStateAsync(new ListenState
+                EnqueueSave(new ListenState
                 {
                     EpisodeGuid = row.Episode.EpisodeGuid,
                     Played = row.Played,
@@ -445,6 +451,24 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
 
         _lastSaved[trackId] = now;
         return true;
+    }
+
+    // Chains a save onto the serial tail so saves for this VM commit one-at-a-time in submission order,
+    // preventing a stale position (whose scope opened first) from landing after — and clobbering — a newer
+    // one. SaveListenStateAsync swallows its own faults, so the previous tail never faults the chain.
+    private void EnqueueSave(ListenState state)
+    {
+        lock (_saveLock)
+        {
+            var previous = _saveTail;
+            _saveTail = SaveAfterAsync(previous, state);
+        }
+    }
+
+    private async Task SaveAfterAsync(Task previous, ListenState state)
+    {
+        await previous;
+        await SaveListenStateAsync(state);
     }
 
     private async Task SaveListenStateAsync(ListenState state)

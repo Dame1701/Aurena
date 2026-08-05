@@ -8,6 +8,7 @@ using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
 using Aurena.Hosts.Workflows;
 using Aurena.Workflow.Abstractions;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Aurena.Tests.UI;
@@ -38,7 +39,7 @@ public sealed class WorkflowsHubListMovementTests
             _bus, _engine, registry, new WorkflowsSettings
             {
                 MaxRecent = 30
-            }, new ImmediateDispatcher());
+            }, new ImmediateDispatcher(), NullLogger<WorkflowsHubViewModel>.Instance);
     }
 
     // A retried workflow reports Queued again while its row is still sitting in the finished list. Without

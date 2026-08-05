@@ -16,6 +16,7 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Aurena.UI.TrackList;
 using Avalonia.Threading;
 using DynamicData;
@@ -245,7 +246,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         SyncCollectionHeader();
         UpdateCurrentAlbumViewModel();
 
-        _ = LoadTracksAsync(album, focusTrackId);
+        FireAndForget.Run(() => LoadTracksAsync(album, focusTrackId), _logger);
     }
 
     private int GetEffectiveDiscNumber(TrackViewModel vm)
@@ -427,7 +428,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     {
         if (e.TrackCollection is { } collection)
         {
-            _ = ReloadOpenAlbumAsync(collection);
+            FireAndForget.Run(() => ReloadOpenAlbumAsync(collection), _logger);
         }
     }
 

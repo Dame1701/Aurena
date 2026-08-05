@@ -314,6 +314,55 @@ public class AudioPlayServiceAdvanceTests
     }
 
     [Fact]
+    public void Refresh_DuplicateTrackId_KeepsPlayingIndexOnActualOccurrence()
+    {
+        // Arrange — playing the SECOND occurrence (index 2) of a duplicated track id. An in-place refresh that
+        // keeps the same tracks must leave playback on that second occurrence; reconstructing the position by a
+        // first-match id scan would relocate it to the FIRST occurrence (index 0).
+        var (collection, _) = DuplicateCollection();
+        var service = StartPlaying(collection, 2);
+
+        var refreshed = new TrackCollection
+        {
+            CollectionId = collection.CollectionId, // same identity, same contents in the same order
+            OrderedTracks = collection.OrderedTracks.ToList()
+        };
+
+        // Act
+        _bus.PublishCollectionRefresh(refreshed);
+
+        // Assert — still on the second occurrence, not relocated to the first.
+        Assert.Equal(2, service.PlayingTrackIndex);
+    }
+
+    [Fact]
+    public void Refresh_DuplicateTrackId_FilteredSmaller_RelocatesToSurvivingOccurrence()
+    {
+        // Arrange — same second-occurrence setup, but the refresh drops the B between the two A's. The playing
+        // entry (the second A) survives and shifts from index 2 to index 1; the carried identity must follow it
+        // there rather than land on the first A.
+        var (collection, _) = DuplicateCollection(); // 0=A, 1=B, 2=A, 3=C
+        var service = StartPlaying(collection, 2);
+
+        var filtered = new TrackCollection
+        {
+            CollectionId = collection.CollectionId,
+            OrderedTracks =
+            [
+                collection.OrderedTracks[0], // A
+                collection.OrderedTracks[2], // A (the one playing)
+                collection.OrderedTracks[3] // C
+            ]
+        };
+
+        // Act
+        _bus.PublishCollectionRefresh(filtered);
+
+        // Assert — the second A, now at index 1.
+        Assert.Equal(1, service.PlayingTrackIndex);
+    }
+
+    [Fact]
     public void Refresh_DifferentCollection_IsIgnored()
     {
         // Arrange — a refresh for a collection that isn't the one playing must not touch playback.
