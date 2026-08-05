@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -22,8 +22,6 @@ internal class IndexingSettingsViewModel : ViewModelBase
     private readonly IReadOnlyList<ISearchIndexRebuilder> _rebuilders;
     private string _currentLabel = string.Empty;
     private bool _isRebuilding;
-    private double _progress;
-    private string _status = string.Empty;
 
     public IndexingSettingsViewModel() : this([], DesignStubs.MessageBus, Dispatcher.UIThread)
     {
@@ -52,15 +50,15 @@ internal class IndexingSettingsViewModel : ViewModelBase
     // 0..1 fraction for the progress bar.
     public double Progress
     {
-        get => _progress;
-        private set => this.RaiseAndSetIfChanged(ref _progress, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string Status
     {
-        get => _status;
-        private set => this.RaiseAndSetIfChanged(ref _status, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     private void OnIndexingProgress(LibraryIndexingProgressEvent e)
     {

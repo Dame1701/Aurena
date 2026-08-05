@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Kiosk.Plugin;
 
 // A Wi-Fi network visible to the kiosk. Signal is 0-100; Secured = needs a password; IsActive = the

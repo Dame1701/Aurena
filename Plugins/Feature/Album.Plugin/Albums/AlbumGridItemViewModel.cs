@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Windows.Input;
@@ -9,10 +9,8 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Tracks;
 using Aurena.Core;
-using Aurena.Core.Abstractions;
-using Aurena.Core.TypedIds;
-using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
@@ -23,11 +21,11 @@ namespace Album.Plugin.Albums;
 internal class AlbumGridItemViewModel : ViewModelBase
 {
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
+    private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly IReadOnlyList<IAlbumContextAction> _contextActions;
     private readonly IMediaPoolService _mediaPoolService;
-    private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
-    private readonly IServiceScopeFactory _scopeFactory;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     private Models.AlbumSnapshot _album;
 

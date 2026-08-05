@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Services;
 using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.Hosting;

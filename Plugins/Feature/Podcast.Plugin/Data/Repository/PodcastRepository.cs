@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using Podcast.Plugin.Data.Models;
@@ -18,10 +18,6 @@ internal sealed class PodcastRepository : IPodcastRepository
     {
         _context = context;
     }
-
-    // A downloaded episode's badge: its file extension upper-cased (e.g. "MP3", "M4A"); empty when none.
-    private static string FormatOf(string localPath)
-        => Path.GetExtension(localPath).TrimStart('.').ToUpperInvariant();
 
     public async Task<IReadOnlyList<PodcastFeed>> GetSubscriptionsAsync(CancellationToken cancellationToken = default)
     {
@@ -46,7 +42,12 @@ internal sealed class PodcastRepository : IPodcastRepository
             .AsNoTracking()
             .Where(f => EF.Functions.Like(f.Name, pattern) || EF.Functions.Like(f.Artist, pattern))
             .OrderBy(f => f.Name)
-            .Select(f => new { f.CollectionId, f.Name, f.Artist })
+            .Select(f => new
+            {
+                f.CollectionId,
+                f.Name,
+                f.Artist
+            })
             .ToListAsync(cancellationToken);
 
         var feeds = feedRows
@@ -60,7 +61,14 @@ internal sealed class PodcastRepository : IPodcastRepository
                 join f in _context.Feeds.AsNoTracking() on e.FeedId equals f.CollectionId
                 where e.LocalPath != null && e.LocalPath != "" && EF.Functions.Like(e.Name, pattern)
                 orderby e.Name
-                select new { e.Id, e.Name, e.LocalPath, FeedCollectionId = f.CollectionId, FeedName = f.Name })
+                select new
+                {
+                    e.Id,
+                    e.Name,
+                    e.LocalPath,
+                    FeedCollectionId = f.CollectionId,
+                    FeedName = f.Name
+                })
             .ToListAsync(cancellationToken);
 
         var episodes = episodeRows
@@ -234,4 +242,8 @@ internal sealed class PodcastRepository : IPodcastRepository
             existing.LastPlayedAt = state.LastPlayedAt;
         }
     }
+
+    // A downloaded episode's badge: its file extension upper-cased (e.g. "MP3", "M4A"); empty when none.
+    private static string FormatOf(string localPath)
+        => Path.GetExtension(localPath).TrimStart('.').ToUpperInvariant();
 }

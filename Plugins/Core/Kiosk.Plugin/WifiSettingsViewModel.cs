@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.UI;
@@ -16,16 +16,7 @@ namespace Kiosk.Plugin;
 internal sealed class WifiSettingsViewModel : ViewModelBase
 {
     private readonly IWifiService _wifiService;
-    private string _connectTargetSsid = string.Empty;
-    private bool _isConnectFormVisible;
-    private bool _isConnecting;
-    private bool _isManualEntry;
-    private bool _isScanning;
-    private bool _isSupported;
-    private string _manualSsid = string.Empty;
-    private string _password = string.Empty;
     private WifiNetworkViewModel? _selected;
-    private string _statusMessage = string.Empty;
 
     public WifiSettingsViewModel(IWifiService wifiService)
     {
@@ -41,58 +32,58 @@ internal sealed class WifiSettingsViewModel : ViewModelBase
 
     public bool IsSupported
     {
-        get => _isSupported;
-        private set => this.RaiseAndSetIfChanged(ref _isSupported, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsScanning
     {
-        get => _isScanning;
-        private set => this.RaiseAndSetIfChanged(ref _isScanning, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsConnecting
     {
-        get => _isConnecting;
-        private set => this.RaiseAndSetIfChanged(ref _isConnecting, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsConnectFormVisible
     {
-        get => _isConnectFormVisible;
-        private set => this.RaiseAndSetIfChanged(ref _isConnectFormVisible, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsManualEntry
     {
-        get => _isManualEntry;
-        private set => this.RaiseAndSetIfChanged(ref _isManualEntry, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string ManualSsid
     {
-        get => _manualSsid;
-        set => this.RaiseAndSetIfChanged(ref _manualSsid, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string Password
     {
-        get => _password;
-        set => this.RaiseAndSetIfChanged(ref _password, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     // The SSID shown (read-only) at the top of the connect form when connecting to a listed network.
     public string ConnectTargetSsid
     {
-        get => _connectTargetSsid;
-        private set => this.RaiseAndSetIfChanged(ref _connectTargetSsid, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string StatusMessage
     {
-        get => _statusMessage;
-        private set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public ReactiveCommand<Unit, Unit> ScanCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenManualCommand { get; }

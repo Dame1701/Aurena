@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Events;
 using Aurena.Workflow.Persistence;
 
@@ -17,7 +17,10 @@ public sealed class WorkflowCancellationTests
     [Fact]
     public async Task CancellingARunningWorkflow_PersistsTheCancelledState()
     {
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { Gated = true });
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            Gated = true
+        });
         var id = await harness.SubmitAsync("gated", null, "a");
         await harness.WaitForStartsAsync(1);
 
@@ -33,7 +36,10 @@ public sealed class WorkflowCancellationTests
     {
         var reporter = new RecordingStatusReporter();
         await using var harness = new WorkflowEngineHarness(
-            new FakeNodeMonitor { Gated = true }, statusReporter: reporter);
+            new FakeNodeMonitor
+            {
+                Gated = true
+            }, statusReporter: reporter);
         var id = await harness.SubmitAsync("gated", null, "a");
         await harness.WaitForStartsAsync(1);
 
@@ -48,7 +54,10 @@ public sealed class WorkflowCancellationTests
     [Fact]
     public async Task ACancelledWorkflow_IsNotResurrectedByRecovery()
     {
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { Gated = true });
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            Gated = true
+        });
         var id = await harness.SubmitAsync("gated", null, "a");
         await harness.WaitForStartsAsync(1);
         await harness.Engine.CancelAsync(id);
@@ -70,7 +79,10 @@ public sealed class WorkflowCancellationTests
     public async Task CancellingANodeThatIgnoresItsToken_StillEndsAsCancelled()
     {
         await using var harness = new WorkflowEngineHarness(
-            new FakeNodeMonitor { UninterruptibleWork = TimeSpan.FromMilliseconds(300) });
+            new FakeNodeMonitor
+            {
+                UninterruptibleWork = TimeSpan.FromMilliseconds(300)
+            });
         var id = await harness.SubmitAsync("stubborn", null, "a", "b");
         await harness.WaitForStartsAsync(1);
 
@@ -84,7 +96,10 @@ public sealed class WorkflowCancellationTests
     {
         var reporter = new RecordingStatusReporter();
         await using var harness = new WorkflowEngineHarness(
-            new FakeNodeMonitor { UninterruptibleWork = TimeSpan.FromMilliseconds(300) },
+            new FakeNodeMonitor
+            {
+                UninterruptibleWork = TimeSpan.FromMilliseconds(300)
+            },
             statusReporter: reporter);
         var id = await harness.SubmitAsync("stubborn", null, "a", "b");
         await harness.WaitForStartsAsync(1);
@@ -99,7 +114,10 @@ public sealed class WorkflowCancellationTests
     public async Task CancellingANodeThatIgnoresItsToken_IsNotResurrectedByRecovery()
     {
         await using var harness = new WorkflowEngineHarness(
-            new FakeNodeMonitor { UninterruptibleWork = TimeSpan.FromMilliseconds(300) });
+            new FakeNodeMonitor
+            {
+                UninterruptibleWork = TimeSpan.FromMilliseconds(300)
+            });
         var id = await harness.SubmitAsync("stubborn", null, "a", "b");
         await harness.WaitForStartsAsync(1);
         await harness.Engine.CancelAsync(id);
@@ -118,7 +136,10 @@ public sealed class WorkflowCancellationTests
     public async Task CancellingDuringRetryBackoff_StillEndsAsCancelled()
     {
         await using var harness = new WorkflowEngineHarness(
-            new FakeNodeMonitor { FailuresBeforeSuccess = 10 },
+            new FakeNodeMonitor
+            {
+                FailuresBeforeSuccess = 10
+            },
             new WorkflowEngineOptions
             {
                 SlotCount = 1,

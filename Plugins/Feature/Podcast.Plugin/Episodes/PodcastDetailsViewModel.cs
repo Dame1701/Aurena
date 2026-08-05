@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Aurena.Core;
@@ -31,11 +31,11 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
     private readonly IPodcastArtworkCache _artworkCache;
     private readonly IAudioPlayService _audioPlayService;
     private readonly IEpisodeDownloadService _downloadService;
-    private readonly IMediaPoolService _mediaPoolService;
 
     private readonly Dictionary<TrackId, PodcastEpisodeViewModel> _episodesByTrackId = new();
     private readonly Dictionary<TrackId, DateTime> _lastSaved = new();
     private readonly ILogger<PodcastDetailsViewModel> _logger;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
 
     private readonly IServiceScopeFactory _scopeFactory;

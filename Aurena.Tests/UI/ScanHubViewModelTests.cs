@@ -1,5 +1,8 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
-using System.Reactive;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
@@ -12,7 +15,6 @@ using Aurena.Workflow.Abstractions;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
-using ReactiveUI;
 
 namespace Aurena.Tests.UI;
 
@@ -24,7 +26,6 @@ public sealed class ScanHubViewModelTests
 {
     private readonly SyncBus _bus = new();
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
-    private readonly WorkflowId _scanId = WorkflowId.Generate();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _poolA = new()
     {
@@ -38,6 +39,7 @@ public sealed class ScanHubViewModelTests
         Name = "Pool B",
         RootPath = "/b"
     };
+    private readonly WorkflowId _scanId = WorkflowId.Generate();
 
     private ScanHubViewModel CreateViewModel(
         string? tabOrder = null, params IPostScanContributor[] contributors)

@@ -1,9 +1,12 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Data.Repository;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Aac;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using Aurena.Infrastructure.Data;
-using Aurena.UI;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -112,7 +115,10 @@ public sealed class EncodingProfileServiceTests : IDisposable
     public void FileExtensionFor_UsesTheFormatDescriptor()
     {
         // Arrange
-        var profile = new EncodingProfileItem { Format = EncodingFormat.Flac };
+        var profile = new EncodingProfileItem
+        {
+            Format = EncodingFormat.Flac
+        };
 
         // Act / Assert
         Assert.Equal("flac", CreateService().FileExtensionFor(profile));
@@ -126,7 +132,10 @@ public sealed class EncodingProfileServiceTests : IDisposable
     public void FileExtensionFor_Refuses_WhenNoDescriptorIsRegistered()
     {
         // Arrange
-        var profile = new EncodingProfileItem { Format = EncodingFormat.Mp3 };
+        var profile = new EncodingProfileItem
+        {
+            Format = EncodingFormat.Mp3
+        };
 
         // Act / Assert
         Assert.Throws<InvalidOperationException>(() => CreateService().FileExtensionFor(profile));
@@ -142,6 +151,9 @@ public sealed class EncodingProfileServiceTests : IDisposable
             _provider.GetRequiredService<IServiceScopeFactory>(), [new AacFormatDescriptor()]);
 
         // Act / Assert
-        Assert.Equal("m4a", service.FileExtensionFor(new EncodingProfileItem { Format = EncodingFormat.Aac }));
+        Assert.Equal("m4a", service.FileExtensionFor(new EncodingProfileItem
+        {
+            Format = EncodingFormat.Aac
+        }));
     }
 }

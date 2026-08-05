@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Animation;
@@ -30,11 +30,8 @@ internal sealed class SlideOut
     public static readonly AttachedProperty<ICommand?> CompletedCommandProperty =
         AvaloniaProperty.RegisterAttached<SlideOut, Control, ICommand?>("CompletedCommand");
 
-    private SlideOut()
+    static SlideOut()
     {
-    }
-
-    static SlideOut() =>
         LeavingProperty.Changed.AddClassHandler<Control>((target, e) =>
         {
             if ((bool)e.NewValue!)
@@ -42,6 +39,11 @@ internal sealed class SlideOut
                 _ = PlayAsync(target);
             }
         });
+    }
+
+    private SlideOut()
+    {
+    }
 
     public static void SetLeaving(Control target, bool value) => target.SetValue(LeavingProperty, value);
 
@@ -71,8 +73,8 @@ internal sealed class SlideOut
                     Setters =
                     {
                         new Setter(Layoutable.MaxHeightProperty, from),
-                        new Setter(Visual.OpacityProperty, 1d),
-                    },
+                        new Setter(Visual.OpacityProperty, 1d)
+                    }
                 },
                 new KeyFrame
                 {
@@ -80,10 +82,10 @@ internal sealed class SlideOut
                     Setters =
                     {
                         new Setter(Layoutable.MaxHeightProperty, 0d),
-                        new Setter(Visual.OpacityProperty, 0d),
-                    },
-                },
-            },
+                        new Setter(Visual.OpacityProperty, 0d)
+                    }
+                }
+            }
         };
 
         await animation.RunAsync(target);

@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System;
 using System.Collections.Specialized;
 using Avalonia.Controls;
@@ -79,9 +78,7 @@ public class StackLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegates
         int index,
         Size availableSize,
         VirtualizingLayoutContext context)
-    {
-        return availableSize;
-    }
+        => availableSize;
 
     Size IFlowLayoutAlgorithmDelegates.Algorithm_GetProvisionalArrangeSize(
         int index,
@@ -98,16 +95,12 @@ public class StackLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegates
     }
 
     bool IFlowLayoutAlgorithmDelegates.Algorithm_ShouldBreakLine(int index, double remainingSpace)
-    {
-        return true;
-    }
+        => true;
 
     FlowLayoutAnchorInfo IFlowLayoutAlgorithmDelegates.Algorithm_GetAnchorForRealizationRect(
         Size availableSize,
         VirtualizingLayoutContext context)
-    {
-        return GetAnchorForRealizationRect(availableSize, context);
-    }
+        => GetAnchorForRealizationRect(availableSize, context);
 
     FlowLayoutAnchorInfo IFlowLayoutAlgorithmDelegates.Algorithm_GetAnchorForTargetElement(
         int targetIndex,
@@ -126,7 +119,11 @@ public class StackLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegates
             offset = index * averageElementSize + _orientation.MajorStart(state.FlowAlgorithm.LastExtent);
         }
 
-        return new FlowLayoutAnchorInfo { Index = index, Offset = offset };
+        return new FlowLayoutAnchorInfo
+        {
+            Index = index,
+            Offset = offset
+        };
     }
 
     Rect IFlowLayoutAlgorithmDelegates.Algorithm_GetExtent(
@@ -138,8 +135,7 @@ public class StackLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegates
         Layoutable? lastRealized,
         int lastRealizedItemIndex,
         Rect lastRealizedLayoutBounds)
-    {
-        return GetExtent(
+        => GetExtent(
             availableSize,
             context,
             firstRealized,
@@ -148,7 +144,6 @@ public class StackLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegates
             lastRealized,
             lastRealizedItemIndex,
             lastRealizedLayoutBounds);
-    }
 
     void IFlowLayoutAlgorithmDelegates.Algorithm_OnElementMeasured(Layoutable element, int index, Size availableSize,
         Size measureSize, Size desiredSize, Size provisionalArrangeSize, VirtualizingLayoutContext context)
@@ -271,10 +266,14 @@ public class StackLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegates
             }
         }
 
-        return new FlowLayoutAnchorInfo { Index = anchorIndex, Offset = offset };
+        return new FlowLayoutAnchorInfo
+        {
+            Index = anchorIndex,
+            Offset = offset
+        };
     }
 
-    protected internal override void InitializeForContextCore(VirtualizingLayoutContext context)
+    internal protected override void InitializeForContextCore(VirtualizingLayoutContext context)
     {
         var state = context.LayoutState;
         var stackState = state as StackLayoutState;
@@ -294,13 +293,13 @@ public class StackLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegates
         stackState.InitializeForContext(context, this);
     }
 
-    protected internal override void UninitializeForContextCore(VirtualizingLayoutContext context)
+    internal protected override void UninitializeForContextCore(VirtualizingLayoutContext context)
     {
         var stackState = (StackLayoutState)context.LayoutState!;
         stackState.UninitializeForContext(context);
     }
 
-    protected internal override Size MeasureOverride(VirtualizingLayoutContext context, Size availableSize)
+    internal protected override Size MeasureOverride(VirtualizingLayoutContext context, Size availableSize)
     {
         ((StackLayoutState)context.LayoutState!).OnMeasureStart();
 
@@ -318,7 +317,7 @@ public class StackLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegates
         return new Size(desiredSize.Width, desiredSize.Height);
     }
 
-    protected internal override Size ArrangeOverride(VirtualizingLayoutContext context, Size finalSize)
+    internal protected override Size ArrangeOverride(VirtualizingLayoutContext context, Size finalSize)
     {
         var value = GetFlowAlgorithm(context).Arrange(
             finalSize,
@@ -330,7 +329,7 @@ public class StackLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegates
         return new Size(value.Width, value.Height);
     }
 
-    protected internal override void OnItemsChangedCore(VirtualizingLayoutContext context, object? source,
+    internal protected override void OnItemsChangedCore(VirtualizingLayoutContext context, object? source,
         NotifyCollectionChangedEventArgs args)
     {
         GetFlowAlgorithm(context).OnItemsSourceChanged(source, args, context);
@@ -384,7 +383,5 @@ public class StackLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegates
     }
 
     private static FlowLayoutAlgorithm GetFlowAlgorithm(VirtualizingLayoutContext context)
-    {
-        return ((StackLayoutState)context.LayoutState!).FlowAlgorithm;
-    }
+        => ((StackLayoutState)context.LayoutState!).FlowAlgorithm;
 }

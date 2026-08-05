@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Workflow.Persistence;
 
 /// <summary>
@@ -26,5 +26,5 @@ internal enum WorkflowNodeState
     Faulted,
 
     /// <summary>Cooperatively cancelled at a clean boundary.</summary>
-    Cancelled,
+    Cancelled
 }

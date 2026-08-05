@@ -1,10 +1,13 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
-using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.UI;
@@ -38,9 +41,11 @@ public sealed class GlobalSearchViewModelTests
     {
         // Arrange — a collection-level hit (no focused track) and a track-level hit (focuses a track) for the
         // same query: the album matches on its title, its track on the shared subtitle.
-        var vm = CreateViewModel([new StubProvider(
-            Result("Dark Side of the Moon"),
-            Result("Time", "Dark Side of the Moon", focus: TrackId.Generate()))]);
+        var vm = CreateViewModel([
+            new StubProvider(
+                Result("Dark Side of the Moon"),
+                Result("Time", "Dark Side of the Moon", focus: TrackId.Generate()))
+        ]);
 
         // Act
         await vm.RunSearchAsync("Dark");
@@ -55,9 +60,11 @@ public sealed class GlobalSearchViewModelTests
     public async Task RunSearchAsync_keeps_a_hit_that_matches_only_on_its_subtitle()
     {
         // Arrange — one hit matches "floyd" only via its subtitle; the other matches on neither field.
-        var vm = CreateViewModel([new StubProvider(
-            Result("Wish You Were Here", "Pink Floyd"),
-            Result("Abbey Road", "The Beatles"))]);
+        var vm = CreateViewModel([
+            new StubProvider(
+                Result("Wish You Were Here", "Pink Floyd"),
+                Result("Abbey Road", "The Beatles"))
+        ]);
 
         // Act
         await vm.RunSearchAsync("floyd");
@@ -102,7 +109,11 @@ public sealed class GlobalSearchViewModelTests
         // Arrange — a track store that owns the result's collection id, and a captured open event.
         var collectionId = Guid.NewGuid();
         var focusTrackId = TrackId.Generate();
-        var native = new FakeCollection { CollectionId = collectionId, Name = "Album" };
+        var native = new FakeCollection
+        {
+            CollectionId = collectionId,
+            Name = "Album"
+        };
         var vm = CreateViewModel([], new FakeStore(native));
 
         OpenCollectionEvent? captured = null;
@@ -216,6 +227,8 @@ public sealed class GlobalSearchViewModelTests
             FocusTrackId = focus
         };
 
+    private static ITrack Track() => new FakeTrack();
+
     private sealed class StubProvider(params GlobalSearchResult[] results) : IGlobalSearchProvider
     {
         public Task<IReadOnlyList<GlobalSearchResult>> SearchAsync(string query, CancellationToken ct)
@@ -227,8 +240,6 @@ public sealed class GlobalSearchViewModelTests
         public Task<IReadOnlyList<GlobalSearchResult>> SearchAsync(string query, CancellationToken ct)
             => throw new InvalidOperationException("provider is broken");
     }
-
-    private static ITrack Track() => new FakeTrack();
 
     private sealed class FakeCollection : TrackCollection
     {

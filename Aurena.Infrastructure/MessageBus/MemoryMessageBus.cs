@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
@@ -22,12 +26,6 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
 
     private static readonly ActivitySource ActivitySource = new(ActivitySourceName);
 
-    // Event type names (typeof(T).Name) excluded from tracing — high-frequency Publish events (e.g.
-    // MediaEngineTrackPositionChangedEvent, several/sec during playback) whose spans would flood the
-    // viewer and evict the interesting traces. Read from Tracing:ExcludedEvents so it can be changed
-    // without a rebuild; empty when unconfigured. (PublishSync is untraced regardless.)
-    private readonly ImmutableHashSet<string> _untracedEventTypeNames = configuration?.GetSection("Tracing:ExcludedEvents").Get<string[]>()?.ToImmutableHashSet() ?? [];
-
     private readonly CancellationTokenSource _cts = new();
 
     // Per-subscriber serial executors. Each subscriber instance gets its own FIFO queue so it
@@ -43,6 +41,12 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
 
     // Stand-in key for static handlers, which have no target instance to serialise on.
     private readonly object _staticHandlerKey = new();
+
+    // Event type names (typeof(T).Name) excluded from tracing — high-frequency Publish events (e.g.
+    // MediaEngineTrackPositionChangedEvent, several/sec during playback) whose spans would flood the
+    // viewer and evict the interesting traces. Read from Tracing:ExcludedEvents so it can be changed
+    // without a rebuild; empty when unconfigured. (PublishSync is untraced regardless.)
+    private readonly ImmutableHashSet<string> _untracedEventTypeNames = configuration?.GetSection("Tracing:ExcludedEvents").Get<string[]>()?.ToImmutableHashSet() ?? [];
 
     public void Dispose()
     {
@@ -319,6 +323,16 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
         // resolved from the delegate (see ResolveSubscriberName).
         public string SubscriberTypeName { get; }
 
+        // True for static handlers, which have no instance to serialise against.
+        public bool IsStatic { get; }
+
+        // True for handlers registered via SubscribeAsync (return Task). Used so PublishSync can
+        // dispatch these instead of blocking the caller on their completion.
+        public bool IsAsync { get; }
+
+        // The subscriber instance, or null for static handlers. Held strongly for the handler's life.
+        public object? TargetInstance { get; }
+
         // Names the subscriber for a trace span when no explicit hint was supplied. A method-group
         // handler's target/declaring type is the real subscriber — use it directly. A lambda handler's
         // is a compiler-generated closure (<>c, <>c__DisplayClassN…) nested inside the class the lambda
@@ -336,16 +350,6 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
 
             return type?.Name ?? "unknown";
         }
-
-        // True for static handlers, which have no instance to serialise against.
-        public bool IsStatic { get; }
-
-        // True for handlers registered via SubscribeAsync (return Task). Used so PublishSync can
-        // dispatch these instead of blocking the caller on their completion.
-        public bool IsAsync { get; }
-
-        // The subscriber instance, or null for static handlers. Held strongly for the handler's life.
-        public object? TargetInstance { get; }
 
         // Called by Subscription.Dispose so that any snapshot already in-flight skips this handler.
         public void Cancel()

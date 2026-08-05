@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Aurena.Core.Events;
@@ -20,7 +20,6 @@ namespace Jukebox.Plugin.Jukebox;
 internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
-    private Bitmap? _artworkBitmap;
     private bool _hasQueueNext;
 
     public JukeboxPluginViewModel(
@@ -55,8 +54,8 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
 
     public Bitmap? ArtworkBitmap
     {
-        get => _artworkBitmap;
-        private set => this.RaiseAndSetIfChanged(ref _artworkBitmap, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string? CurrentTrackName

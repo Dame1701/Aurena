@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Net;
@@ -372,7 +372,13 @@ public class PlaylistsEditorViewModel : EditorViewModel
         => _messageBus.Publish(new SavePlaylistEvent(playlist.Snapshot.ToWrite(tracks: CurrentRows())));
 
     private ImmutableArray<PlaylistTrackSnapshot> CurrentRows()
-        => [.. PlaylistTracks.Select((t, i) => t.Row with { Index = i })];
+        =>
+        [
+            .. PlaylistTracks.Select((t, i) => t.Row with
+            {
+                Index = i
+            })
+        ];
 
     private void ToggleAiPanel()
     {
@@ -576,7 +582,13 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     // Fresh row copies (new identity, same keys + display facts) for duplicating a playlist's tracks.
     private static ImmutableArray<PlaylistTrackSnapshot> ClonedRows(PlaylistSnapshot source)
-        => [.. source.Rows.Select(r => r with { Id = PlaylistTrackId.Generate() })];
+        =>
+        [
+            .. source.Rows.Select(r => r with
+            {
+                Id = PlaylistTrackId.Generate()
+            })
+        ];
 
     private void CopyPlaylist()
     {

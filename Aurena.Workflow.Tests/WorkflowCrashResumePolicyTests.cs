@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Events;
 using Aurena.Workflow.Persistence;
 
@@ -24,7 +24,7 @@ public class WorkflowCrashResumePolicyTests
 
         // A crash left the rip mid-disc: node 0 done, the volatile node in flight.
         var id = await harness.SeedRunningWorkflowAsync(
-            currentNodeIndex: 1, (FakeNode.LogicalName, "store"), (VolatileFakeNode.LogicalName, "rip"));
+            1, (FakeNode.LogicalName, "store"), (VolatileFakeNode.LogicalName, "rip"));
 
         await harness.RecoverAsync();
 
@@ -49,16 +49,23 @@ public class WorkflowCrashResumePolicyTests
         await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor());
 
         var id = await harness.SeedRunningWorkflowAsync(
-            currentNodeIndex: 1, (FakeNode.LogicalName, "store"), (VolatileFakeNode.LogicalName, "rip"));
+            1, (FakeNode.LogicalName, "store"), (VolatileFakeNode.LogicalName, "rip"));
 
         await harness.RecoverAsync();
 
         // §19.4: CurrentNodeIndex advances on success alone, so node 0 genuinely completed — and Retry resumes
         // *at* node 1, which needs what node 0 established still in place. Unwinding it would leave the retry
         // writing into a folder that no longer exists.
-        Assert.Equal(new[] { "rip" }, harness.Monitor.RolledBack.ToArray());
+        Assert.Equal(new[]
+        {
+            "rip"
+        }, harness.Monitor.RolledBack.ToArray());
         Assert.Equal(
-            new[] { WorkflowNodeState.Succeeded, WorkflowNodeState.Faulted },
+            new[]
+            {
+                WorkflowNodeState.Succeeded,
+                WorkflowNodeState.Faulted
+            },
             await harness.GetNodeStatesAsync(id));
     }
 
@@ -70,7 +77,7 @@ public class WorkflowCrashResumePolicyTests
         // The rip finished; the crash landed in the node after it. Every track is already on disk, so no disc
         // is needed — this is exactly what a workflow-level flag would have thrown away (§19.2).
         var id = await harness.SeedRunningWorkflowAsync(
-            currentNodeIndex: 1, (VolatileFakeNode.LogicalName, "rip"), (FakeNode.LogicalName, "encode"));
+            1, (VolatileFakeNode.LogicalName, "rip"), (FakeNode.LogicalName, "encode"));
 
         await harness.RecoverAsync();
 
@@ -87,7 +94,7 @@ public class WorkflowCrashResumePolicyTests
         // Queued but never admitted before the crash. Nothing has been ripped, but starting it at launch is the
         // same unbidden drive spin-up — the user submits a rip, not a rip-whenever-the-app-next-opens.
         var id = await harness.SeedRunningWorkflowAsync(
-            currentNodeIndex: 0, (VolatileFakeNode.LogicalName, "rip"));
+            0, (VolatileFakeNode.LogicalName, "rip"));
 
         await harness.RecoverAsync();
 
@@ -101,7 +108,7 @@ public class WorkflowCrashResumePolicyTests
         await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor());
 
         var id = await harness.SeedRunningWorkflowAsync(
-            currentNodeIndex: 1, (FakeNode.LogicalName, "store"), (VolatileFakeNode.LogicalName, "rip"));
+            1, (FakeNode.LogicalName, "store"), (VolatileFakeNode.LogicalName, "rip"));
         await harness.RecoverAsync();
 
         // The affordance the Faulted outcome exists for: the disc goes back in, the user presses Retry, and the

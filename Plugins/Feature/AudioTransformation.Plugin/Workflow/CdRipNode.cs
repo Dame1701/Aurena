@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.CdRipper;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging;
@@ -77,7 +77,7 @@ internal sealed class CdRipNode(IDiscService discService, ILogger<CdRipNode> log
                     $"Ripping track {request.Number}")));
 
             await discService.RipTrackToWavAsync(track, Parameters.Device, partPath, progress, cancellationToken);
-            File.Move(partPath, request.DestinationWavPath, overwrite: true);
+            File.Move(partPath, request.DestinationWavPath, true);
 
             context.ReportProgress(WorkflowNodeProgress.ForItems(i + 1, requests.Length, name));
         }

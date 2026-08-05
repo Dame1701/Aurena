@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
@@ -24,8 +24,6 @@ internal class SmtpSettingsViewModel : ViewModelBase
     private string _smtpHost = string.Empty;
     private string _smtpPassword = string.Empty;
     private int _smtpPort;
-    private string _smtpStatus = string.Empty;
-    private bool _smtpStatusIsError;
     private string _smtpUsername = string.Empty;
 
     public SmtpSettingsViewModel() : this(DesignStubs.MessageBus, new SmtpSettings(), DesignStubs.EmailService)
@@ -99,14 +97,14 @@ internal class SmtpSettingsViewModel : ViewModelBase
 
     public string SmtpStatus
     {
-        get => _smtpStatus;
-        set => this.RaiseAndSetIfChanged(ref _smtpStatus, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public bool SmtpStatusIsError
     {
-        get => _smtpStatusIsError;
-        set => this.RaiseAndSetIfChanged(ref _smtpStatusIsError, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsSmtpPasswordVisible

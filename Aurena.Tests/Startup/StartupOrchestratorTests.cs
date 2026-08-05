@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Avalonia.Controls.Templates;

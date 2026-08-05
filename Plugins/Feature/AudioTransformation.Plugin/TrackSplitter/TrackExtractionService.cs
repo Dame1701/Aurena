@@ -1,12 +1,12 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Diagnostics;
+using AudioTransformation.Plugin.Encoding;
 using Aurena.Core;
 using Gst;
 using Task = System.Threading.Tasks.Task;
-using AudioTransformation.Plugin.Encoding;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 

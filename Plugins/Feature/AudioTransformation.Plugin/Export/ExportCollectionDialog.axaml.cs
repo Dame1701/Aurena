@@ -1,14 +1,13 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using AudioTransformation.Plugin.Encoding;
 using Aurena.Core.Abstractions;
+using Aurena.UI.Common;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
-using AudioTransformation.Plugin.Encoding;
-using Aurena.UI.Common;
 
 namespace AudioTransformation.Plugin.Export;
 

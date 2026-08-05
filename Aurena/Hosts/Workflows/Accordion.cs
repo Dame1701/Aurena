@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
@@ -28,10 +28,6 @@ internal sealed class Accordion
 {
     private static readonly TimeSpan Duration = TimeSpan.FromMilliseconds(750);
 
-    private Accordion()
-    {
-    }
-
     public static readonly AttachedProperty<bool> ExpandedProperty =
         AvaloniaProperty.RegisterAttached<Accordion, Control, bool>("Expanded");
 
@@ -39,8 +35,14 @@ internal sealed class Accordion
     private static readonly AttachedProperty<CancellationTokenSource?> RunProperty =
         AvaloniaProperty.RegisterAttached<Accordion, Control, CancellationTokenSource?>("Run");
 
-    static Accordion() =>
+    static Accordion()
+    {
         ExpandedProperty.Changed.AddClassHandler<Control>((target, e) => Animate(target, (bool)e.NewValue!));
+    }
+
+    private Accordion()
+    {
+    }
 
     public static void SetExpanded(Control target, bool value) => target.SetValue(ExpandedProperty, value);
 
@@ -84,8 +86,8 @@ internal sealed class Accordion
                     Setters =
                     {
                         new Setter(Layoutable.MaxHeightProperty, from),
-                        new Setter(Visual.OpacityProperty, expanded ? 0d : 1d),
-                    },
+                        new Setter(Visual.OpacityProperty, expanded ? 0d : 1d)
+                    }
                 },
                 new KeyFrame
                 {
@@ -93,10 +95,10 @@ internal sealed class Accordion
                     Setters =
                     {
                         new Setter(Layoutable.MaxHeightProperty, to),
-                        new Setter(Visual.OpacityProperty, expanded ? 1d : 0d),
-                    },
-                },
-            },
+                        new Setter(Visual.OpacityProperty, expanded ? 1d : 0d)
+                    }
+                }
+            }
         };
 
         await animation.RunAsync(target, cts.Token);

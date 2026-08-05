@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Workflow.Abstractions;
 
 /// <summary>
@@ -11,7 +11,8 @@ namespace Aurena.Workflow.Abstractions;
 ///     <code>internal sealed class ArtworkScanNodeIdentity() : NodeIdentity("artwork-scan", new("Fetch artwork", …));</code>
 ///     <para>
 ///         This is what makes the pattern <b>foolproof by construction</b>: the base has no parameterless
-///         constructor, so a subclass <i>cannot</i> exist without supplying a name, and <see cref="WorkflowNode{TIdentity,TParameters}" />
+///         constructor, so a subclass <i>cannot</i> exist without supplying a name, and
+///         <see cref="WorkflowNode{TIdentity,TParameters}" />
 ///         requires one, so a node cannot exist without an identity. There is nothing to keep in sync and nothing
 ///         to forget — the name is defined in exactly one place.
 ///     </para>

@@ -31,8 +31,12 @@
     }
   },
   "fonts": {
-    "default": { "face": "Share Tech" },
-    "mono": { "face": "VT323" }
+    "default": {
+      "face": "Share Tech"
+    },
+    "mono": {
+      "face": "VT323"
+    }
   },
   "surfaces": {
     "editor": {
@@ -54,7 +58,10 @@
       "opacity": 0.5
     },
     "card": {
-      "colour": { "light": "#D3E9D5", "dark": "#0B160A" },
+      "colour": {
+        "light": "#D3E9D5",
+        "dark": "#0B160A"
+      },
       "opacity": 0.88
     }
   },

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Concurrent;
 using Aurena.Workflow.Abstractions;
 
@@ -17,10 +17,10 @@ public sealed record FakeParameters(string Marker) : IWorkflowNodeParameters;
 /// </summary>
 public sealed class FakeNodeMonitor
 {
-    private readonly object _lock = new();
     private readonly ConcurrentDictionary<string, int> _attempts = new(StringComparer.Ordinal);
+    private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly object _lock = new();
     private readonly ConcurrentBag<string> _rolledBack = [];
-    private TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _concurrent;
 
     /// <summary>Released once each time a node body begins (across retries) — a test awaits it to sync.</summary>

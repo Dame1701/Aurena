@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.UI;
 using ReactiveUI;
 
@@ -56,6 +56,7 @@ internal class Mp3SettingsViewModel : ViewModelBase, IFormatSettingsViewModel
     public bool IsCbrMode => Mode == Mp3Mode.CBR;
     public bool IsVbrMode => Mode == Mp3Mode.VBR;
     public bool IsAbrMode => Mode == Mp3Mode.ABR;
+
     public int CbrBitrate
     {
         get;
@@ -72,10 +73,7 @@ internal class Mp3SettingsViewModel : ViewModelBase, IFormatSettingsViewModel
     public int AbrMeanBitrate
     {
         get;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref field, value);
-        }
+        set => this.RaiseAndSetIfChanged(ref field, value);
     } = 192;
 
     public Mp3EncodingEngineQuality EngineQuality

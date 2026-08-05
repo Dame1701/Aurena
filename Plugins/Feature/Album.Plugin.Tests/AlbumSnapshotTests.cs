@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
@@ -22,7 +26,10 @@ public sealed class AlbumSnapshotTests
         {
             SortName = "Paranoid",
             ArtistId = SabbathId,
-            ArtistRef = new ArtistEntity("Black Sabbath") { SortName = "Black Sabbath" },
+            ArtistRef = new ArtistEntity("Black Sabbath")
+            {
+                SortName = "Black Sabbath"
+            },
             DateAdded = new DateTime(1970, 9, 18, 0, 0, 0, DateTimeKind.Utc),
             Version = Guid.NewGuid(),
             MediaPoolId = MediaPoolId.Generate(),

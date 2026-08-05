@@ -1,14 +1,13 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive.Linq;
-using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Events;
-using Aurena.Core.Models;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
@@ -40,7 +39,6 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IPodcastSearch _search;
-    private readonly PodcastSearchResultsViewModel _searchResults;
     private readonly PodcastSettings _settings;
     private CancellationTokenSource? _searchCts;
 
@@ -66,7 +64,7 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
         _settings = settings;
         _detailsViewModel = detailsViewModel;
         _logger = logger;
-        _searchResults = searchResults;
+        Discovery = searchResults;
 
         // Let the episode-list header show the same context menu as the grid tiles: hand the details VM a
         // feed-VM factory pre-bound to this VM's callbacks, so the menu's actions run through the same paths.
@@ -108,12 +106,6 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
 
     public override IPluginDetailsViewModel DetailsViewModel => _detailsViewModel;
 
-    // Declares that this tab owns podcast feeds, so the host can route one here from anywhere — e.g. a
-    // global-search episode result clicked while another tab is selected — instead of falling back to the
-    // current tab. The open path hydrates a PodcastFeed (see PodcastTrackStore).
-    public override bool OwnsCollection(TrackCollection collection)
-        => collection is PodcastFeed;
-
     public ObservableCollection<PodcastFeedViewModel> Subscriptions { get; } = [];
 
     public int SubscriptionCount => Subscriptions.Count;
@@ -138,7 +130,7 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
     public bool ShowDiscovery => !string.IsNullOrWhiteSpace(DiscoveryQuery);
 
     // The discovery results list (the shows found in the podcast directory) for this tab's search.
-    public PodcastSearchResultsViewModel Discovery => _searchResults;
+    public PodcastSearchResultsViewModel Discovery { get; }
 
     public bool IsBusy
     {
@@ -175,6 +167,12 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    // Declares that this tab owns podcast feeds, so the host can route one here from anywhere — e.g. a
+    // global-search episode result clicked while another tab is selected — instead of falling back to the
+    // current tab. The open path hydrates a PodcastFeed (see PodcastTrackStore).
+    public override bool OwnsCollection(TrackCollection collection)
+        => collection is PodcastFeed;
 
     protected override async Task InitialiseAsync()
     {
@@ -222,14 +220,14 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
 
         if (string.IsNullOrWhiteSpace(query))
         {
-            _searchResults.Clear();
+            Discovery.Clear();
             return;
         }
 
         var cts = new CancellationTokenSource();
         _searchCts = cts;
 
-        await RunOnUi(() => _searchResults.IsSearching = true);
+        await RunOnUi(() => Discovery.IsSearching = true);
         try
         {
             var results = await _search.SearchAsync(query, cts.Token);
@@ -241,7 +239,7 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
 
             await RunOnUi(() =>
             {
-                _searchResults.Results.ReplaceWith(results.Select(result =>
+                Discovery.Results.ReplaceWith(results.Select(result =>
                     new PodcastSearchResultViewModel(result, SubscribeToResultAsync)
                     {
                         IsSubscribed = subscribedUrls.Contains(result.FeedUrl)
@@ -259,7 +257,7 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
         {
             if (_searchCts == cts)
             {
-                await RunOnUi(() => _searchResults.IsSearching = false);
+                await RunOnUi(() => Discovery.IsSearching = false);
                 _searchCts = null;
             }
         }

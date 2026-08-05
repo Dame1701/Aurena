@@ -1,11 +1,12 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
+using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Shared;
 
@@ -27,11 +28,12 @@ internal interface IPodcastRelocationService
 }
 
 internal sealed class PodcastRelocationService(
-    IWorkflowEngine workflowEngine, IServiceScopeFactory scopeFactory) : IPodcastRelocationService
+    IWorkflowEngine workflowEngine,
+    IServiceScopeFactory scopeFactory) : IPodcastRelocationService
 {
     public async Task SubmitAsync(Guid feedId, MediaPoolId newPoolId, CancellationToken cancellationToken = default)
     {
-        Data.Models.PodcastFeed? feed;
+        PodcastFeed? feed;
         using (var scope = scopeFactory.CreateScope())
         {
             feed = await scope.ServiceProvider.GetRequiredService<IPodcastRepository>()

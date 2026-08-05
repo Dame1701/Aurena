@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.TypedIds;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Search;

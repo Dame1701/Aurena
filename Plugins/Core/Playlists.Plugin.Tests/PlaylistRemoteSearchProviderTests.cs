@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Infrastructure.Data;
 using Aurena.Testing;
 using Microsoft.Data.Sqlite;
@@ -24,10 +28,10 @@ namespace Playlists.Plugin.Tests;
 // it — by publishing AddPlaylistEvent, which SyncBus drives through the library's handler to completion.
 public sealed class PlaylistRemoteSearchProviderTests : IDisposable
 {
-    private readonly SqliteConnection _connection;
     private readonly SyncBus _bus = new();
-    private readonly ServiceProvider _provider;
+    private readonly SqliteConnection _connection;
     private readonly PlaylistMediaLibrary _library;
+    private readonly ServiceProvider _provider;
 
     public PlaylistRemoteSearchProviderTests()
     {
@@ -112,7 +116,7 @@ public sealed class PlaylistRemoteSearchProviderTests : IDisposable
         // distinct immutable instance the mutable Playlist can never be reached through.
         var cached = _library.GetPlaylist(playlist.Id);
         Assert.IsType<PlaylistSnapshot>(cached);
-        Assert.NotSame((object)playlist, cached);
+        Assert.NotSame(playlist, cached);
         Assert.Equal(playlist.CollectionId, cached.CollectionId);
         Assert.Equal(playlist.Name, cached.Name);
         Assert.Equal(playlist.OrderedTracks.Count, cached.OrderedTracks.Count);

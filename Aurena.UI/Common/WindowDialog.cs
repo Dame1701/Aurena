@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -124,6 +124,6 @@ public class WindowDialog : Window
         var ownerHeight = (int)(owner.Bounds.Height * owner.RenderScaling);
         var ourHeight = (int)(Height * RenderScaling);
 
-        Position = new PixelPoint(Position.X, owner.Position.Y + ((ownerHeight - ourHeight) / 2));
+        Position = new PixelPoint(Position.X, owner.Position.Y + (ownerHeight - ourHeight) / 2);
     }
 }

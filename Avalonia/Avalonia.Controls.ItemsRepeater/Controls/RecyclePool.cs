@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -85,9 +84,7 @@ public class RecyclePool
     }
 
     internal string GetReuseKey(Control element)
-    {
-        return element.GetValue(ReuseKeyProperty);
-    }
+        => element.GetValue(ReuseKeyProperty);
 
     internal void SetReuseKey(Control element, string value)
     {

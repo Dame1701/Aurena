@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
@@ -21,14 +21,11 @@ namespace Playlists.Plugin.TrackList;
 
 public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 {
-    private string _editingPlaylistName = string.Empty;
-    private bool _isRenamingPlaylist;
-
-    private List<PlaylistTrackItemViewModel> _items = [];
-    private string _selectedPlaylistName = string.Empty;
-    private int _selectedTrackIndex;
 
     private readonly Func<TrackCollectionSnapshot, PlaylistViewModel>? _playlistFactory;
+
+    private List<PlaylistTrackItemViewModel> _items = [];
+    private int _selectedTrackIndex;
 
     public PlaylistTrackListViewModel(
         IMemoryMessageBus messageBus,
@@ -59,21 +56,21 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 
     public bool IsRenamingPlaylist
     {
-        get => _isRenamingPlaylist;
-        private set => this.RaiseAndSetIfChanged(ref _isRenamingPlaylist, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string EditingPlaylistName
     {
-        get => _editingPlaylistName;
-        set => this.RaiseAndSetIfChanged(ref _editingPlaylistName, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string SelectedPlaylistName
     {
-        get => _selectedPlaylistName;
-        private set => this.RaiseAndSetIfChanged(ref _selectedPlaylistName, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public int SelectedTrackIndex
     {
@@ -241,7 +238,13 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
         rows.Insert(move.NewIndex, moved);
 
         MessageBus.Publish(new SavePlaylistEvent(
-            snapshot.ToWrite(tracks: [.. rows.Select((r, i) => r with { Index = i })])));
+            snapshot.ToWrite(tracks:
+            [
+                .. rows.Select((r, i) => r with
+                {
+                    Index = i
+                })
+            ])));
     }
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)

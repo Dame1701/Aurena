@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Encoding;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging;
@@ -60,7 +60,7 @@ internal sealed class EncodeNode(
                 new WorkflowNodeProgress((fileIndex + fraction) / files.Length, fileIndex, files.Length, $"Encoding {name}")));
 
             await audioEncoder.EncodeAsync(mapping.SourcePath, partPath, profile, progress, cancellationToken);
-            File.Move(partPath, mapping.DestinationPath, overwrite: true);
+            File.Move(partPath, mapping.DestinationPath, true);
 
             // Only once the output is atomically in place: until the rename lands, the source is the only copy.
             ReclaimSource(mapping.SourcePath);

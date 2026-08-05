@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
@@ -33,8 +33,8 @@ public sealed class PlaylistTrackResolverTests
 
         var rows = new[]
         {
-            Row(RetroSource, retroTrack, index: 1),
-            Row(SharedTestData.Source, albumTrack, index: 0)
+            Row(RetroSource, retroTrack, 1),
+            Row(SharedTestData.Source, albumTrack, 0)
         };
 
         // Act
@@ -49,11 +49,11 @@ public sealed class PlaylistTrackResolverTests
     {
         // Arrange — the album source is present; the retro plugin (and so its source) is not.
         var albumTrack = Resolvable(SharedTestData.Source);
-        var orphanedRow = Row(RetroSource, Substitute.For<ITrack>(), index: 1);
+        var orphanedRow = Row(RetroSource, Substitute.For<ITrack>(), 1);
 
         var rows = new[]
         {
-            Row(SharedTestData.Source, albumTrack, index: 0),
+            Row(SharedTestData.Source, albumTrack, 0),
             orphanedRow
         };
 
@@ -69,11 +69,11 @@ public sealed class PlaylistTrackResolverTests
     {
         // Arrange — a row whose id the source no longer knows (the track was deleted from the library).
         var present = Resolvable(SharedTestData.Source);
-        var missingRow = Row(SharedTestData.Source, Substitute.For<ITrack>(), index: 1);
+        var missingRow = Row(SharedTestData.Source, Substitute.For<ITrack>(), 1);
 
         var rows = new[]
         {
-            Row(SharedTestData.Source, present, index: 0),
+            Row(SharedTestData.Source, present, 0),
             missingRow
         };
 
@@ -110,7 +110,7 @@ public sealed class PlaylistTrackResolverTests
 
     private static PlaylistTrackSnapshot Row(SourceId sourceId, ITrack track, int index) => new(
         PlaylistTrackId.Generate(), sourceId, track.Id.ToString(), index,
-        Name: "n", ArtistName: "a", AlbumName: "al", DurationTicks: 0, TrackNumber: 0);
+        "n", "a", "al", 0, 0);
 
     // A track source that resolves only the ids registered against it, honouring the batched ResolveManyAsync
     // the resolver calls — the same shape PlaylistSourceTests uses.
@@ -118,11 +118,12 @@ public sealed class PlaylistTrackResolverTests
     {
         private readonly Dictionary<string, ITrack> _known = new();
 
-        public FakeSource(SourceId sourceId) => SourceId = sourceId;
+        public FakeSource(SourceId sourceId)
+        {
+            SourceId = sourceId;
+        }
 
         public SourceId SourceId { get; }
-
-        public void Add(ITrack track) => _known[track.Id.ToString()] = track;
 
         public Task<ITrack?> ResolveAsync(string trackId) =>
             Task.FromResult(_known.GetValueOrDefault(trackId));
@@ -130,5 +131,7 @@ public sealed class PlaylistTrackResolverTests
         public Task<IReadOnlyList<ITrack>> ResolveManyAsync(IReadOnlyList<string> trackIds) =>
             Task.FromResult<IReadOnlyList<ITrack>>(
                 trackIds.Where(_known.ContainsKey).Select(id => _known[id]).ToList());
+
+        public void Add(ITrack track) => _known[track.Id.ToString()] = track;
     }
 }

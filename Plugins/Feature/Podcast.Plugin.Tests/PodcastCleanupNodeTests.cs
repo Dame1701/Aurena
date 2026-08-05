@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.Models;
@@ -22,7 +26,12 @@ public sealed class PodcastCleanupNodeTests : IDisposable
 
     public PodcastCleanupNodeTests()
     {
-        _mediaPool.GetById(_poolId).Returns(new MediaPool { Id = _poolId, Name = "P", RootPath = _root });
+        _mediaPool.GetById(_poolId).Returns(new MediaPool
+        {
+            Id = _poolId,
+            Name = "P",
+            RootPath = _root
+        });
         _mediaPool.Resolve(_poolId, RelativeDir).Returns(Path.Combine(_root, RelativeDir));
     }
 

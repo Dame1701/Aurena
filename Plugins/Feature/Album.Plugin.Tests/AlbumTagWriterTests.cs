@@ -1,5 +1,10 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
+using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.Testing;
 using Microsoft.Data.Sqlite;
@@ -10,6 +15,7 @@ using AlbumContext = Album.Plugin.Data.Repository.AlbumContext;
 using AlbumRepository = Album.Plugin.Data.Repository.AlbumRepository;
 using IAlbumRepository = Album.Plugin.Data.Repository.IAlbumRepository;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
+using File = TagLib.File;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
 namespace Album.Plugin.Tests;
@@ -58,12 +64,22 @@ public sealed class AlbumTagWriterTests : IDisposable
         // WAV files on disk carrying the OLD tags.
         var file1 = Path.Combine(_tempRoot, "01.wav");
         var file2 = Path.Combine(_tempRoot, "02.wav");
-        WavFixture.Write(file1, title: "Old One", album: "Old Album", artist: "Old Artist", track: 1, year: 1990);
-        WavFixture.Write(file2, title: "Old Two", album: "Old Album", artist: "Old Artist", track: 2, year: 1990);
+        WavFixture.Write(file1, "Old One", "Old Album", "Old Artist", 1, year: 1990);
+        WavFixture.Write(file2, "Old Two", "Old Album", "Old Artist", 2, year: 1990);
 
         var album = new AlbumEntity("Old Album", "Old Artist", 1990);
-        album.Tracks.Add(new TrackEntity("01.wav") { AlbumId = album.Id, Name = "Old One", Index = 1 });
-        album.Tracks.Add(new TrackEntity("02.wav") { AlbumId = album.Id, Name = "Old Two", Index = 2 });
+        album.Tracks.Add(new TrackEntity("01.wav")
+        {
+            AlbumId = album.Id,
+            Name = "Old One",
+            Index = 1
+        });
+        album.Tracks.Add(new TrackEntity("02.wav")
+        {
+            AlbumId = album.Id,
+            Name = "Old Two",
+            Index = 2
+        });
         await SeedAsync(album);
 
         var writer = new AlbumTagWriter(_bus, NullLogger<AlbumTagWriter>.Instance);
@@ -95,7 +111,7 @@ public sealed class AlbumTagWriterTests : IDisposable
         Assert.Equal("New Two", saved.Tracks.Single(t => t.FilePath == "02.wav").Name);
 
         // And the files themselves now carry the new tags (the persisted values come from re-reading them).
-        using var reread = TagLib.File.Create(file1);
+        using var reread = File.Create(file1);
         Assert.Equal("New One", reread.Tag.Title);
         Assert.Equal("New Album", reread.Tag.Album);
 
@@ -108,7 +124,12 @@ public sealed class AlbumTagWriterTests : IDisposable
     {
         // Arrange — the referenced file does not exist, so nothing is verified and no write should happen.
         var album = new AlbumEntity("Untouched", "Artist", 2000);
-        album.Tracks.Add(new TrackEntity("01.wav") { AlbumId = album.Id, Name = "One", Index = 1 });
+        album.Tracks.Add(new TrackEntity("01.wav")
+        {
+            AlbumId = album.Id,
+            Name = "One",
+            Index = 1
+        });
         await SeedAsync(album);
 
         var writer = new AlbumTagWriter(_bus, NullLogger<AlbumTagWriter>.Instance);
@@ -137,7 +158,7 @@ public sealed class AlbumTagWriterTests : IDisposable
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
     }
 
-    private async Task<AlbumEntity?> GetAlbumAsync(Aurena.Core.TypedIds.AlbumId id)
+    private async Task<AlbumEntity?> GetAlbumAsync(AlbumId id)
     {
         using var scope = _provider.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().GetAlbumByIdReadOnlyAsync(id);

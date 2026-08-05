@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Album.Plugin.Albums;
 using Album.Plugin.Data.Repository;
@@ -38,7 +42,11 @@ public sealed class AlbumPointerFlipNodeTests
             DirectoryPath = "Artist/Album",
             Version = Guid.NewGuid()
         };
-        album.Tracks.Add(new TrackEntity("01.flac") { Name = "One", Index = 1 });
+        album.Tracks.Add(new TrackEntity("01.flac")
+        {
+            Name = "One",
+            Index = 1
+        });
         _repository.GetAlbumByIdReadOnlyAsync(album.Id).Returns(album);
         _mediaPool.Resolve(poolId, "New Artist/Album").Returns("/pool/New Artist/Album");
         _mediaPool.ToRelative(poolId, Arg.Any<string>()).Returns(ci => ci.ArgAt<string>(1));

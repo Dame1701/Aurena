@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Core.Search;
 
 // Relevance bands for ranking a candidate string against a search query, strongest first. The members are
@@ -23,5 +23,5 @@ public enum MatchTier
     Substring,
 
     // no match — excluded from results
-    None,
+    None
 }

@@ -1,13 +1,12 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
-using Aurena.Core.Abstractions;
-using Aurena.Core.TypedIds;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Export;
-using AudioTransformation.Plugin.Workflow;
+using Aurena.Core.Abstractions;
+using Aurena.Core.TypedIds;
 using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Tests;
@@ -18,10 +17,20 @@ namespace AudioTransformation.Plugin.Tests;
 public sealed class ExportCollectionDialogViewModelTests
 {
     private static readonly EncodingProfileItem Flac =
-        new() { Id = Guid.NewGuid(), Name = "FLAC", Format = EncodingFormat.Flac };
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "FLAC",
+            Format = EncodingFormat.Flac
+        };
 
     private static readonly EncodingProfileItem Mp3 =
-        new() { Id = Guid.NewGuid(), Name = "MP3 320", Format = EncodingFormat.Mp3 };
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "MP3 320",
+            Format = EncodingFormat.Mp3
+        };
 
     [Fact]
     public void Export_IsRefused_UntilADestinationIsChosen()
@@ -187,7 +196,7 @@ public sealed class ExportCollectionDialogViewModelTests
     [Fact]
     public void TheWindowTitle_NamesTheCollectionAndWhoItIsBy()
     {
-        var vm = CreateViewModel(collectionName: "Magical Mystery Tour", attribution: "The Beatles");
+        var vm = CreateViewModel("Magical Mystery Tour", attribution: "The Beatles");
 
         Assert.Equal("Export — Magical Mystery Tour (The Beatles)", vm.WindowTitle);
     }
@@ -199,7 +208,7 @@ public sealed class ExportCollectionDialogViewModelTests
     [InlineData("   ")]
     public void TheWindowTitle_OmitsTheBrackets_WhenThereIsNobodyToCredit(string? attribution)
     {
-        var vm = CreateViewModel(collectionName: "Road Trip", attribution: attribution);
+        var vm = CreateViewModel("Road Trip", attribution: attribution);
 
         Assert.Equal("Export — Road Trip", vm.WindowTitle);
     }
@@ -306,6 +315,14 @@ public sealed class ExportCollectionDialogViewModelTests
     private static IReadOnlyList<ITrack> TracksNamed(int count) =>
         [.. Enumerable.Range(1, count).Select(i => (ITrack)new FakeTrack($"Track {i}", $"/library/track{i}.mp3"))];
 
+    // Reads a command's current CanExecute synchronously — it replays the latest value on subscribe.
+    private static bool CanExecuteNow(ReactiveCommand<Unit, Unit> command)
+    {
+        var canExecute = false;
+        using var subscription = command.CanExecute.Subscribe(value => canExecute = value);
+        return canExecute;
+    }
+
     private sealed record FakeTrack(string Name, string FilePath) : ITrack
     {
         public TrackId Id { get; } = TrackId.Generate();
@@ -314,13 +331,5 @@ public sealed class ExportCollectionDialogViewModelTests
         public int DiscNumber => 1;
         public TimeSpan Duration => TimeSpan.FromMinutes(3);
         public int SubsongIndex => 0;
-    }
-
-    // Reads a command's current CanExecute synchronously — it replays the latest value on subscribe.
-    private static bool CanExecuteNow(ReactiveCommand<Unit, Unit> command)
-    {
-        var canExecute = false;
-        using var subscription = command.CanExecute.Subscribe(value => canExecute = value);
-        return canExecute;
     }
 }

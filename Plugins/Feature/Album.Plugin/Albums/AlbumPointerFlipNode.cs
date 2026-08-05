@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.Data.Repository;
 using Album.Plugin.MediaScan;
 using Aurena.Core;
@@ -63,7 +63,7 @@ internal sealed class AlbumPointerFlipNode(
             AlbumUpdateOutcome.Updated => WorkflowOutcome.Succeeded,
             // Another writer bumped the version mid-flight — re-run reloads a fresh version and retries.
             AlbumUpdateOutcome.Conflict => WorkflowOutcome.Failed,
-            _ => WorkflowOutcome.Faulted,
+            _ => WorkflowOutcome.Faulted
         };
     }
 }

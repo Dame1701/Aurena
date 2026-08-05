@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Aurena.UI;
@@ -17,7 +17,6 @@ namespace Playlists.Plugin.SmartPlaylists;
 internal sealed class RuleRowViewModel : ViewModelBase
 {
     private readonly ITrackPropertyCatalog _catalog;
-    private FilterOption _selectedFilter = null!;
     private PropertyDescriptor _selectedProperty;
 
     public RuleRowViewModel(
@@ -67,9 +66,9 @@ internal sealed class RuleRowViewModel : ViewModelBase
 
     public FilterOption SelectedFilter
     {
-        get => _selectedFilter;
-        set => this.RaiseAndSetIfChanged(ref _selectedFilter, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = null!;
 
     // Editor visibility flags — exactly one is true for a given property.
     public bool IsText => SelectedProperty.Editor == ValueEditorKind.Text;

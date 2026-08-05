@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Events;
 using Aurena.Workflow.Abstractions;
 using Aurena.Workflow.Persistence;
@@ -15,7 +15,7 @@ public class WorkflowEngineTests
     {
         await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor());
 
-        var id = await harness.SubmitAsync("two-node", exclusiveKey: null, "a", "b");
+        var id = await harness.SubmitAsync("two-node", null, "a", "b");
 
         Assert.Equal(WorkflowRunState.Completed, await harness.WaitForTerminalAsync(id));
         Assert.Equal(2, harness.Monitor.TotalStarts);
@@ -25,9 +25,12 @@ public class WorkflowEngineTests
     public async Task FailingNode_RetriesThenSucceeds()
     {
         // Fails twice, succeeds on the third attempt; ceiling is 3.
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { FailuresBeforeSuccess = 2 });
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            FailuresBeforeSuccess = 2
+        });
 
-        var id = await harness.SubmitAsync("retrying", exclusiveKey: null, "a");
+        var id = await harness.SubmitAsync("retrying", null, "a");
 
         Assert.Equal(WorkflowRunState.Completed, await harness.WaitForTerminalAsync(id));
         Assert.Equal(3, harness.Monitor.TotalStarts); // 2 failed + 1 succeeded
@@ -36,9 +39,12 @@ public class WorkflowEngineTests
     [Fact]
     public async Task NodeThatNeverSucceeds_FaultsAtTheRetryCeiling()
     {
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { FailuresBeforeSuccess = 999 });
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            FailuresBeforeSuccess = 999
+        });
 
-        var id = await harness.SubmitAsync("poisoned", exclusiveKey: null, "a");
+        var id = await harness.SubmitAsync("poisoned", null, "a");
 
         Assert.Equal(WorkflowRunState.Faulted, await harness.WaitForTerminalAsync(id));
         Assert.Equal(3, harness.Monitor.TotalStarts); // stops at the ceiling, not forever
@@ -47,11 +53,19 @@ public class WorkflowEngineTests
     [Fact]
     public async Task SlotCount_BoundsConcurrency()
     {
-        var options = new WorkflowEngineOptions { SlotCount = 1, RetryCeiling = 3, RetryBackoff = _ => TimeSpan.Zero };
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { Gated = true }, options);
+        var options = new WorkflowEngineOptions
+        {
+            SlotCount = 1,
+            RetryCeiling = 3,
+            RetryBackoff = _ => TimeSpan.Zero
+        };
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            Gated = true
+        }, options);
 
-        var first = await harness.SubmitAsync("w1", exclusiveKey: null, "a");
-        var second = await harness.SubmitAsync("w2", exclusiveKey: null, "b");
+        var first = await harness.SubmitAsync("w1", null, "a");
+        var second = await harness.SubmitAsync("w2", null, "b");
 
         await harness.WaitForStartsAsync(1);
         await Task.Delay(100); // give a second node the chance to (wrongly) start
@@ -66,8 +80,16 @@ public class WorkflowEngineTests
     [Fact]
     public async Task ExclusiveWorkflows_OnTheSameKey_DoNotOverlap()
     {
-        var options = new WorkflowEngineOptions { SlotCount = 3, RetryCeiling = 3, RetryBackoff = _ => TimeSpan.Zero };
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { Gated = true }, options);
+        var options = new WorkflowEngineOptions
+        {
+            SlotCount = 3,
+            RetryCeiling = 3,
+            RetryBackoff = _ => TimeSpan.Zero
+        };
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            Gated = true
+        }, options);
         var key = new WorkflowResourceKey("album-1");
 
         await harness.SubmitAsync("relocate-1", key, "a");
@@ -82,8 +104,16 @@ public class WorkflowEngineTests
     [Fact]
     public async Task ExclusiveWorkflows_OnDifferentKeys_Overlap()
     {
-        var options = new WorkflowEngineOptions { SlotCount = 3, RetryCeiling = 3, RetryBackoff = _ => TimeSpan.Zero };
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { Gated = true }, options);
+        var options = new WorkflowEngineOptions
+        {
+            SlotCount = 3,
+            RetryCeiling = 3,
+            RetryBackoff = _ => TimeSpan.Zero
+        };
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            Gated = true
+        }, options);
 
         await harness.SubmitAsync("relocate-1", new WorkflowResourceKey("album-1"), "a");
         await harness.SubmitAsync("relocate-2", new WorkflowResourceKey("album-2"), "b");
@@ -99,7 +129,7 @@ public class WorkflowEngineTests
         var reporter = new RecordingStatusReporter();
         await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor(), statusReporter: reporter);
 
-        var id = await harness.SubmitAsync("two-node", exclusiveKey: null, "a", "b");
+        var id = await harness.SubmitAsync("two-node", null, "a", "b");
         Assert.Equal(WorkflowRunState.Completed, await harness.WaitForTerminalAsync(id));
 
         var statuses = reporter.StatusesFor(id);
@@ -111,7 +141,11 @@ public class WorkflowEngineTests
         // The terminal snapshot carries the workflow's shape for the tab (kind + ordered node names).
         var terminal = reporter.Snapshots.Last(s => s.Id == id);
         Assert.Equal("two-node", terminal.Kind);
-        Assert.Equal(new[] { "fake", "fake" }, terminal.NodeNames.ToArray());
+        Assert.Equal(new[]
+        {
+            "fake",
+            "fake"
+        }, terminal.NodeNames.ToArray());
     }
 
     [Fact]
@@ -121,7 +155,7 @@ public class WorkflowEngineTests
 
         // A crash left this workflow Running at node 1 (node 0 already Succeeded).
         var id = await harness.SeedRunningWorkflowAsync(
-            currentNodeIndex: 1, (FakeNode.LogicalName, "a"), (FakeNode.LogicalName, "b"));
+            1, (FakeNode.LogicalName, "a"), (FakeNode.LogicalName, "b"));
 
         await harness.RecoverAsync();
 

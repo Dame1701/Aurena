@@ -1,15 +1,12 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Encoding.Formats.Aac;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using AudioTransformation.Plugin.Encoding.Formats.Mp3;
 using AudioTransformation.Plugin.Encoding.Formats.Ogg;
-using AudioTransformation.Plugin.Workflow;
-using Aurena.UI;
 using Aurena.UI.Editors;
-using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AudioTransformation.Plugin.Encoding;

@@ -1,6004 +1,30047 @@
-// asap.cs - Atari 8-bit POKEY chiptune engine (SAP, RMT, TMC, MPT, CMC, DLT, FC, ...).
-//
-// VENDORED, GENERATED SOURCE - DO NOT HAND-EDIT.
-// Produced by the Fusion transpiler (fut 3.2.14) from the ASAP 8.0.0 sources
-// (asap.fu, asap6502.fu, asapinfo.fu, cpu6502.fu, pokey.fu + prebuilt 6502/*.obx),
-//   fut -o asap.cs -I 6502 asap.fu asap6502.fu asapinfo.fu cpu6502.fu pokey.fu -n Sf.Asap
-// To update: regenerate from a newer ASAP release with the matching fut version, do not edit here.
-//
-// ASAP (Another Slight Atari Player) Copyright (C) 2005-2026 Piotr Fusik.
-// Licensed under the GNU General Public License v2 or later (see COPYING in the ASAP sources).
-// Upstream: https://asap.sourceforge.net/  -  https://github.com/pfusik/asap
-//
-// Generated automatically with "fut". Do not edit.
-using System;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text;
-namespace Sf.Asap
+
+namespace Sf.Asap;
+
+public abstract class ASAPFileLoader
 {
 
-	public abstract class ASAPFileLoader
-	{
-
-		public abstract int Load(string filename, byte[] buffer, int length);
-	}
-
-	class ASAPMptSamples
-	{
-
-		const int MinLength = 288;
-
-		const int MaxLength = 12320;
-
-		internal readonly byte[] Content = new byte[12320];
-
-		internal int ContentLength;
-
-		internal bool Is15kHz;
-
-		bool DoLoad(ASAPFileLoader loader, string moduleFilename, int moduleFilenameLength, int extNumber)
-		{
-			string extInitial = moduleFilename[moduleFilenameLength - 3] == 'M' ? "D" : "d";
-			string filename = $"{moduleFilename.Substring(0, moduleFilenameLength - 3)}{extInitial}{extNumber}";
-			this.ContentLength = loader.Load(filename, this.Content, 12320);
-			if (this.ContentLength < 288)
-				return false;
-			int end = -1;
-			for (int i = 0; i < 16; i++) {
-				int start = this.Content[i];
-				if (start == 0) {
-					for (; i < 16; i++) {
-						if (this.Content[i] != 0 || this.Content[16 + i] != 0)
-							return false;
-					}
-					break;
-				}
-				if (i > 0 && start != end)
-					return false;
-				end = this.Content[16 + i];
-				if (end <= start)
-					return false;
-			}
-			return this.ContentLength >= ((end - this.Content[0]) << 8) + 32;
-		}
-
-		public bool Load(ASAPFileLoader loader, string moduleFilename)
-		{
-			int moduleFilenameLength = moduleFilename.Length;
-			if (moduleFilename[moduleFilenameLength - 1] == '1' && DoLoad(loader, moduleFilename, moduleFilenameLength, 15)) {
-				this.Is15kHz = true;
-				return true;
-			}
-			if (DoLoad(loader, moduleFilename, moduleFilenameLength, 8)) {
-				this.Is15kHz = false;
-				return true;
-			}
-			return false;
-		}
-
-		public void Relocate(int music, int musicLast)
-		{
-			int start = (this.Content[0] << 8) - 32;
-			if ((musicLast < start || music >= start + this.ContentLength) && start >= 3840)
-				return;
-			int h = 4064 + this.ContentLength <= music ? 16 : (53280 - this.ContentLength) >> 8;
-			h -= this.Content[0];
-			for (int i = 0; i < 32; i++) {
-				if (this.Content[i] != 0)
-					this.Content[i] += (byte) h;
-			}
-		}
-	}
-
-	enum NmiStatus
-	{
-		Reset,
-		OnVBlank,
-		WasVBlank
-	}
-
-	/// <summary>Atari 8-bit chip music emulator.</summary>
-	/// <remarks>This class performs no I/O operations - all music data must be passed in byte arrays.</remarks>
-	public class ASAP
-	{
-		public ASAP()
-		{
-			this.SilenceCycles = 0;
-			this.Cpu.Asap = this;
-		}
-
-		/// <summary>Default output sample rate.</summary>
-		public const int SampleRate = 44100;
-
-		internal int NextEventCycle;
-
-		readonly Cpu6502 Cpu = new Cpu6502();
-
-		int NextScanlineCycle;
-
-		NmiStatus Nmist;
-
-		int Consol;
-
-		readonly byte[] Covox = new byte[4];
-
-		readonly PokeyPair Pokeys = new PokeyPair();
-
-		readonly ASAPInfo ModuleInfo = new ASAPInfo();
-
-		int MptSamplesPage;
-
-		bool MptSamples15kHz;
-
-		int MptSamplesCurrentAddress;
-
-		bool MptSamplesSecondNibble;
-
-		int NextPlayerCycle;
-
-		int TmcPerFrameCounter;
-
-		int CurrentSong;
-
-		int CurrentDuration;
-
-		int BlocksPlayed;
-
-		int SilenceCycles;
-
-		int SilenceCyclesCounter;
-
-		bool GtiaOrCovoxPlayedThisFrame;
-
-		int CurrentSampleRate = 44100;
-
-		/// <summary>Returns the output sample rate.</summary>
-		public int GetSampleRate() => this.CurrentSampleRate;
-
-		/// <summary>Sets the output sample rate.</summary>
-		public void SetSampleRate(int sampleRate)
-		{
-			this.CurrentSampleRate = sampleRate;
-		}
-
-		/// <summary>Enables silence detection.</summary>
-		/// <remarks>Causes playback to stop after the specified period of silence.</remarks>
-		/// <param name="seconds">Length of silence which ends playback. Zero disables silence detection.</param>
-		public void DetectSilence(int seconds)
-		{
-			this.SilenceCyclesCounter = this.SilenceCycles = seconds * 1773447;
-		}
-
-		internal int PeekHardware(int addr)
-		{
-			switch (addr & 65311) {
-			case 53268:
-				return this.ModuleInfo.IsNtsc() ? 15 : 1;
-			case 53279:
-				return ~this.Consol & 15;
-			case 53770:
-			case 53786:
-			case 53774:
-			case 53790:
-				return this.Pokeys.Peek(addr, this.Cpu.Cycle);
-			case 53772:
-			case 53788:
-			case 53775:
-			case 53791:
-				return 255;
-			case 54283:
-			case 54299:
-				int cycle = this.Cpu.Cycle;
-				if (cycle > (this.ModuleInfo.IsNtsc() ? 29868 : 35568))
-					return 0;
-				return cycle / 228;
-			case 54287:
-			case 54303:
-				switch (this.Nmist) {
-				case NmiStatus.Reset:
-					return 31;
-				case NmiStatus.WasVBlank:
-					return 95;
-				default:
-					return this.Cpu.Cycle < 28291 ? 31 : 95;
-				}
-			default:
-				return this.Cpu.Memory[addr];
-			}
-		}
-
-		internal void PokeHardware(int addr, int data)
-		{
-			if (addr >> 8 == 210) {
-				int t = this.Pokeys.Poke(addr, data, this.Cpu.Cycle);
-				if (this.NextEventCycle > t)
-					this.NextEventCycle = t;
-			}
-			else if ((addr & 65295) == 54282) {
-				int x = this.Cpu.Cycle % 114;
-				this.Cpu.Cycle += (x <= 106 ? 106 : 220) - x;
-			}
-			else if ((addr & 65295) == 54287) {
-				this.Nmist = this.Cpu.Cycle < 28292 ? NmiStatus.OnVBlank : NmiStatus.Reset;
-			}
-			else if ((addr & 65280) == this.ModuleInfo.GetCovoxAddress()) {
-				addr &= 3;
-				Pokey pokey = addr == 0 || addr == 3 ? this.Pokeys.BasePokey : this.Pokeys.ExtraPokey;
-				int delta = data - this.Covox[addr];
-				if (delta != 0) {
-					pokey.AddExternalDelta(this.Pokeys, this.Cpu.Cycle, delta << 17);
-					this.Covox[addr] = (byte) data;
-					this.GtiaOrCovoxPlayedThisFrame = true;
-				}
-			}
-			else if ((addr & 65311) == 53279) {
-				int delta = ((this.Consol & 8) - (data & 8)) << 20;
-				if (delta != 0) {
-					int cycle = this.Cpu.Cycle;
-					this.Pokeys.BasePokey.AddExternalDelta(this.Pokeys, cycle, delta);
-					this.Pokeys.ExtraPokey.AddExternalDelta(this.Pokeys, cycle, delta);
-					this.GtiaOrCovoxPlayedThisFrame = true;
-				}
-				this.Consol = data;
-			}
-			else
-				this.Cpu.Memory[addr] = (byte) data;
-		}
-
-		void StoreJsr(int addr, int target)
-		{
-			this.Cpu.Memory[addr] = 32;
-			this.Cpu.Memory[addr + 1] = (byte) target;
-			this.Cpu.Memory[addr + 2] = (byte) (target >> 8);
-		}
-
-		void Call6502(int target)
-		{
-			StoreJsr(53760, target);
-			this.Cpu.Memory[53763] = 210;
-			this.Cpu.Pc = 53760;
-		}
-
-		void Call6502PreservingRegisters(int target)
-		{
-			this.Cpu.PushPc();
-			this.Cpu.Memory[53760] = 8;
-			this.Cpu.Memory[53761] = 72;
-			this.Cpu.Memory[53762] = 138;
-			this.Cpu.Memory[53763] = 72;
-			this.Cpu.Memory[53764] = 152;
-			this.Cpu.Memory[53765] = 72;
-			StoreJsr(53766, target);
-			this.Cpu.Memory[53769] = 104;
-			this.Cpu.Memory[53770] = 168;
-			this.Cpu.Memory[53771] = 104;
-			this.Cpu.Memory[53772] = 170;
-			this.Cpu.Memory[53773] = 104;
-			this.Cpu.Memory[53774] = 64;
-			this.Cpu.Pc = 53760;
-		}
-
-		void Call6502Player()
-		{
-			int player = this.ModuleInfo.Player;
-			switch (this.ModuleInfo.Type) {
-			case ASAPModuleType.SapB:
-				Call6502(player);
-				break;
-			case ASAPModuleType.SapC:
-			case ASAPModuleType.Cmc:
-			case ASAPModuleType.Cm3:
-			case ASAPModuleType.Cmr:
-			case ASAPModuleType.Cms:
-				Call6502(player + 6);
-				break;
-			case ASAPModuleType.SapD:
-				if (player >= 0)
-					Call6502PreservingRegisters(player);
-				break;
-			case ASAPModuleType.SapS:
-				int i = this.Cpu.Memory[69] - 1;
-				this.Cpu.Memory[69] = (byte) i;
-				if (i == 0)
-					this.Cpu.Memory[45179] = (byte) (this.Cpu.Memory[45179] + 1);
-				break;
-			case ASAPModuleType.Dlt:
-				Call6502(player + 259);
-				break;
-			case ASAPModuleType.Mpt:
-			case ASAPModuleType.Rmt:
-			case ASAPModuleType.Tm2:
-			case ASAPModuleType.Fc:
-				Call6502(player + 3);
-				break;
-			case ASAPModuleType.Md1:
-			case ASAPModuleType.Md2:
-				Call6502PreservingRegisters(player + 3);
-				break;
-			case ASAPModuleType.Tmc:
-				if (--this.TmcPerFrameCounter <= 0) {
-					this.TmcPerFrameCounter = this.Cpu.Memory[this.ModuleInfo.GetMusicAddress() + 31];
-					Call6502(player + 3);
-				}
-				else
-					Call6502(player + 6);
-				break;
-			case ASAPModuleType.D15:
-				if (this.Cpu.Cycle < 1254 || this.MptSamplesCurrentAddress >> 8 >= this.Cpu.Memory[this.ModuleInfo.GetMusicAddress() + 16 + this.CurrentSong])
-					break;
-				int b = this.Cpu.Memory[this.MptSamplesCurrentAddress];
-				if (this.MptSamplesSecondNibble) {
-					this.MptSamplesCurrentAddress++;
-					this.MptSamplesSecondNibble = false;
-				}
-				else {
-					b >>= 4;
-					this.MptSamplesSecondNibble = true;
-				}
-				this.Pokeys.Poke(53761, b | 240, this.Cpu.Cycle);
-				break;
-			}
-		}
-
-		internal bool IsIrq() => this.Pokeys.BasePokey.Irqst != 255;
-
-		internal void HandleEvent()
-		{
-			int cycle = this.Cpu.Cycle;
-			if (cycle >= this.NextScanlineCycle) {
-				if (cycle - this.NextScanlineCycle < 50)
-					this.Cpu.Cycle = cycle += 9;
-				this.NextScanlineCycle += 114;
-				if (cycle >= this.NextPlayerCycle) {
-					Call6502Player();
-					this.NextPlayerCycle += 114 * this.ModuleInfo.GetPlayerRateScanlines();
-				}
-			}
-			int nextEventCycle = this.NextScanlineCycle;
-			nextEventCycle = this.Pokeys.BasePokey.CheckIrq(cycle, nextEventCycle);
-			nextEventCycle = this.Pokeys.ExtraPokey.CheckIrq(cycle, nextEventCycle);
-			this.NextEventCycle = nextEventCycle;
-		}
-
-		int Do6502Frame()
-		{
-			this.NextEventCycle = 0;
-			this.NextScanlineCycle = 0;
-			this.Nmist = this.Nmist == NmiStatus.Reset ? NmiStatus.OnVBlank : NmiStatus.WasVBlank;
-			int cycles = this.ModuleInfo.IsNtsc() ? 29868 : 35568;
-			this.Cpu.DoFrame(cycles);
-			this.Cpu.Cycle -= cycles;
-			if (this.NextPlayerCycle != 8388608)
-				this.NextPlayerCycle -= cycles;
-			for (int i = 3;; i >>= 1) {
-				this.Pokeys.BasePokey.Channels[i].EndFrame(cycles);
-				this.Pokeys.ExtraPokey.Channels[i].EndFrame(cycles);
-				if (i == 0)
-					break;
-			}
-			return cycles;
-		}
-
-		int DoFrame()
-		{
-			this.GtiaOrCovoxPlayedThisFrame = false;
-			this.Pokeys.StartFrame();
-			int cycles = Do6502Frame();
-			this.Pokeys.EndFrame(cycles);
-			return cycles;
-		}
-
-		/// <summary>Loads music data ("module").</summary>
-		/// <param name="filename">Filename, used to determine the format.</param>
-		/// <param name="module">Contents of the file.</param>
-		/// <param name="moduleLen">Length of the file.</param>
-		public void Load(string filename, byte[] module, int moduleLen)
-		{
-			LoadWithExtraFiles(filename, module, moduleLen, null);
-		}
-
-		/// <summary>Loads music data, possibly from several files.</summary>
-		/// <param name="filename">Filename of the main file ("module").</param>
-		/// <param name="loader">File loader.</param>
-		public void LoadFiles(string filename, ASAPFileLoader loader)
-		{
-			byte[] module = new byte[65000];
-			int moduleLen = loader.Load(filename, module, 65000);
-			if (moduleLen < 0)
-				throw new ASAPFormatException("File not found");
-			LoadWithExtraFiles(filename, module, moduleLen, loader);
-		}
-
-		/// <summary>Loads music data, possibly with extra files.</summary>
-		/// <param name="filename">Filename, used to determine the format.</param>
-		/// <param name="module">Contents of the main file.</param>
-		/// <param name="moduleLen">Length of the main file.</param>
-		/// <param name="loader">Loader for extra files, should they be needed.</param>
-		public void LoadWithExtraFiles(string filename, byte[] module, int moduleLen, ASAPFileLoader loader)
-		{
-			this.ModuleInfo.Load(filename, module, moduleLen);
-			byte[] playerRoutine = ASAP6502.GetPlayerRoutine(this.ModuleInfo);
-			if (playerRoutine != null) {
-				int player = ASAPInfo.GetWord(playerRoutine, 2);
-				int playerLastByte = ASAPInfo.GetWord(playerRoutine, 4);
-				int music = this.ModuleInfo.GetMusicAddress();
-				if (music <= playerLastByte)
-					throw new ASAPFormatException("Module address conflicts with the player routine");
-				if (this.ModuleInfo.Type == ASAPModuleType.Md1 || this.ModuleInfo.Type == ASAPModuleType.Md2) {
-					if (loader == null)
-						throw new ASAPFormatException("MD1/MD2 not supported in this ASAP port");
-					ASAPMptSamples samples = new ASAPMptSamples();
-					if (!samples.Load(loader, filename))
-						throw new ASAPFormatException("Missing D15/D8 file");
-					samples.Relocate(music, music + moduleLen - 5);
-					this.MptSamplesPage = samples.Content[0];
-					this.MptSamples15kHz = samples.Is15kHz;
-					Array.Copy(samples.Content, 0, this.Cpu.Memory, (this.MptSamplesPage << 8) - 32, samples.ContentLength);
-				}
-				this.Cpu.Memory[19456] = 0;
-				if (this.ModuleInfo.Type == ASAPModuleType.Fc)
-					Array.Copy(module, 0, this.Cpu.Memory, music, moduleLen);
-				else
-					Array.Copy(module, 6, this.Cpu.Memory, music, moduleLen - 6);
-				Array.Copy(playerRoutine, 6, this.Cpu.Memory, player, playerLastByte + 1 - player);
-				if (this.ModuleInfo.Player < 0)
-					this.ModuleInfo.Player = player;
-				return;
-			}
-			if (this.ModuleInfo.Type == ASAPModuleType.D15) {
-				Array.Copy(module, 0, this.Cpu.Memory, this.ModuleInfo.GetMusicAddress(), moduleLen);
-				return;
-			}
-			Array.Clear(this.Cpu.Memory, 0, 65536);
-			int moduleIndex = this.ModuleInfo.HeaderLen + 2;
-			while (moduleIndex + 5 <= moduleLen) {
-				int startAddr = ASAPInfo.GetWord(module, moduleIndex);
-				int blockLen = ASAPInfo.GetWord(module, moduleIndex + 2) + 1 - startAddr;
-				if (blockLen <= 0 || moduleIndex + blockLen > moduleLen)
-					throw new ASAPFormatException("Invalid binary block");
-				moduleIndex += 4;
-				Array.Copy(module, moduleIndex, this.Cpu.Memory, startAddr, blockLen);
-				moduleIndex += blockLen;
-				if (moduleIndex == moduleLen)
-					return;
-				if (moduleIndex + 7 <= moduleLen && module[moduleIndex] == 255 && module[moduleIndex + 1] == 255)
-					moduleIndex += 2;
-			}
-			throw new ASAPFormatException("Invalid binary block");
-		}
-
-		/// <summary>Returns information about the loaded module.</summary>
-		public ASAPInfo GetInfo() => this.ModuleInfo;
-
-		void Do6502Init(int pc, int a, int x, int y)
-		{
-			this.Cpu.Pc = pc;
-			this.Cpu.A = a & 255;
-			this.Cpu.X = x & 255;
-			this.Cpu.Y = y & 255;
-			this.Cpu.Memory[53760] = 210;
-			this.Cpu.Memory[510] = 255;
-			this.Cpu.Memory[511] = 209;
-			this.Cpu.S = 253;
-			for (int frame = 0; frame < 50; frame++) {
-				Do6502Frame();
-				if (this.Cpu.Pc == 53760)
-					return;
-			}
-			throw new ASAPFormatException("INIT routine didn't return");
-		}
-
-		void RestartSong()
-		{
-			this.NextPlayerCycle = 8388608;
-			this.BlocksPlayed = 0;
-			this.SilenceCyclesCounter = this.SilenceCycles;
-			this.Cpu.Reset();
-			this.Nmist = NmiStatus.OnVBlank;
-			this.Consol = 8;
-			this.Covox[0] = 128;
-			this.Covox[1] = 128;
-			this.Covox[2] = 128;
-			this.Covox[3] = 128;
-			this.Pokeys.Initialize(this.ModuleInfo.IsNtsc(), this.ModuleInfo.GetChannels() > 1, this.CurrentSampleRate);
-			int player = this.ModuleInfo.Player;
-			int music = this.ModuleInfo.GetMusicAddress();
-			switch (this.ModuleInfo.Type) {
-			case ASAPModuleType.SapB:
-				Do6502Init(this.ModuleInfo.GetInitAddress(), this.CurrentSong, 0, 0);
-				break;
-			case ASAPModuleType.SapC:
-			case ASAPModuleType.Cmc:
-			case ASAPModuleType.Cm3:
-			case ASAPModuleType.Cmr:
-			case ASAPModuleType.Cms:
-				Do6502Init(player + 3, 112, music, music >> 8);
-				Do6502Init(player + 3, 0, this.CurrentSong, 0);
-				break;
-			case ASAPModuleType.SapD:
-			case ASAPModuleType.SapS:
-				this.Cpu.Pc = this.ModuleInfo.GetInitAddress();
-				this.Cpu.A = this.CurrentSong;
-				this.Cpu.X = 0;
-				this.Cpu.Y = 0;
-				this.Cpu.S = 255;
-				break;
-			case ASAPModuleType.Dlt:
-				Do6502Init(player + 256, 0, 0, this.ModuleInfo.SongPos[this.CurrentSong]);
-				break;
-			case ASAPModuleType.Mpt:
-			case ASAPModuleType.Md1:
-			case ASAPModuleType.Md2:
-				Do6502Init(player, 0, music >> 8, music);
-				if (this.ModuleInfo.Type != ASAPModuleType.Mpt)
-					Do6502Init(player, 3, this.MptSamplesPage - 1, 224);
-				Do6502Init(player, 2, this.ModuleInfo.SongPos[this.CurrentSong], 0);
-				if (this.ModuleInfo.Type == ASAPModuleType.Mpt)
-					break;
-				this.Cpu.Pc = player;
-				this.Cpu.A = this.ModuleInfo.Type == ASAPModuleType.Md1 ? 5 : 6;
-				this.Cpu.X = this.MptSamples15kHz ? 1 : 0;
-				this.Cpu.S = 255;
-				break;
-			case ASAPModuleType.Rmt:
-				Do6502Init(player, this.ModuleInfo.SongPos[this.CurrentSong], music, music >> 8);
-				break;
-			case ASAPModuleType.Tmc:
-			case ASAPModuleType.Tm2:
-				Do6502Init(player, 112, music >> 8, music);
-				Do6502Init(player, 0, this.CurrentSong, 0);
-				this.TmcPerFrameCounter = 1;
-				break;
-			case ASAPModuleType.Fc:
-				Do6502Init(player, this.CurrentSong, 0, 0);
-				break;
-			case ASAPModuleType.D15:
-				this.MptSamplesCurrentAddress = this.Cpu.Memory[this.ModuleInfo.GetMusicAddress() + this.CurrentSong] << 8;
-				this.MptSamplesSecondNibble = false;
-				this.Cpu.Memory[53760] = 210;
-				this.Cpu.Pc = 53760;
-				break;
-			}
-			this.Pokeys.BasePokey.EndSongInit();
-			this.Pokeys.ExtraPokey.EndSongInit();
-			this.NextPlayerCycle = 0;
-		}
-
-		/// <summary>Prepares playback of the specified song of the loaded module.</summary>
-		/// <param name="song">Zero-based song index.</param>
-		/// <param name="duration">Playback time in milliseconds, -1 means infinity.</param>
-		public void PlaySong(int song, int duration)
-		{
-			if (song < 0 || song >= this.ModuleInfo.GetSongs())
-				throw new ASAPArgumentException("Song number out of range");
-			this.CurrentSong = song;
-			this.CurrentDuration = duration;
-			RestartSong();
-		}
-
-		/// <summary>Mutes the selected POKEY channels.</summary>
-		/// <param name="mask">An 8-bit mask which selects POKEY channels to be muted.</param>
-		public void MutePokeyChannels(int mask)
-		{
-			this.Pokeys.BasePokey.Mute(mask);
-			this.Pokeys.ExtraPokey.Mute(mask >> 4);
-		}
-
-		/// <summary>Returns current playback position in blocks.</summary>
-		/// <remarks>A block is one sample or a pair of samples for stereo.</remarks>
-		public int GetBlocksPlayed() => this.BlocksPlayed;
-
-		/// <summary>Returns current playback position in milliseconds.</summary>
-		public int GetPosition() => this.BlocksPlayed * 10 / (this.CurrentSampleRate / 100);
-
-		int MillisecondsToBlocks(int milliseconds)
-		{
-			long ms = milliseconds;
-			return (int) (ms * this.CurrentSampleRate / 1000);
-		}
-
-		/// <summary>Changes the playback position.</summary>
-		/// <param name="block">The requested absolute position in samples (always 44100 per second, even in stereo).</param>
-		public void SeekSample(int block)
-		{
-			if (block < this.BlocksPlayed)
-				RestartSong();
-			while (this.BlocksPlayed + this.Pokeys.ReadySamplesEnd < block) {
-				this.BlocksPlayed += this.Pokeys.ReadySamplesEnd;
-				DoFrame();
-			}
-			this.Pokeys.ReadySamplesStart = block - this.BlocksPlayed;
-			this.BlocksPlayed = block;
-		}
-
-		/// <summary>Changes the playback position.</summary>
-		/// <param name="position">The requested absolute position in milliseconds.</param>
-		public void Seek(int position)
-		{
-			SeekSample(MillisecondsToBlocks(position));
-		}
-
-		static void PutLittleEndian(byte[] buffer, int offset, int value)
-		{
-			buffer[offset] = (byte) value;
-			buffer[offset + 1] = (byte) (value >> 8);
-			buffer[offset + 2] = (byte) (value >> 16);
-			buffer[offset + 3] = (byte) (value >> 24);
-		}
-
-		static int FourCC(string s) => (s[0] | s[1] << 8 | s[2] << 16 | s[3] << 24) & 2147483647;
-
-		static void PutLittleEndians(byte[] buffer, int offset, int value1, int value2)
-		{
-			PutLittleEndian(buffer, offset, value1);
-			PutLittleEndian(buffer, offset + 4, value2);
-		}
-
-		static int PutWavMetadata(byte[] buffer, int offset, int fourCC, string value)
-		{
-			int len = value.Length;
-			if (len > 0) {
-				PutLittleEndians(buffer, offset, fourCC, (len | 1) + 1);
-				offset += 8;
-				for (int i = 0; i < len; i++)
-					buffer[offset++] = (byte) value[i];
-				buffer[offset++] = 0;
-				if ((len & 1) == 0)
-					buffer[offset++] = 0;
-			}
-			return offset;
-		}
-
-		/// <summary>Fills leading bytes of the specified buffer with WAV file header.</summary>
-		/// <remarks>Returns the number of changed bytes.</remarks>
-		/// <param name="buffer">The destination buffer.</param>
-		/// <param name="format">Format of samples.</param>
-		/// <param name="metadata">Include metadata (title, author, date).</param>
-		public int GetWavHeader(byte[] buffer, ASAPSampleFormat format, bool metadata)
-		{
-			int use16bit = format != ASAPSampleFormat.U8 ? 1 : 0;
-			int blockSize = this.ModuleInfo.GetChannels() << use16bit;
-			int bytesPerSecond = this.CurrentSampleRate * blockSize;
-			int totalBlocks = MillisecondsToBlocks(this.CurrentDuration);
-			int nBytes = (totalBlocks - this.BlocksPlayed) * blockSize;
-			PutLittleEndian(buffer, 8, 1163280727);
-			PutLittleEndians(buffer, 12, 544501094, 16);
-			buffer[20] = 1;
-			buffer[21] = 0;
-			buffer[22] = (byte) this.ModuleInfo.GetChannels();
-			buffer[23] = 0;
-			PutLittleEndians(buffer, 24, this.CurrentSampleRate, bytesPerSecond);
-			buffer[32] = (byte) blockSize;
-			buffer[33] = 0;
-			buffer[34] = (byte) (8 << use16bit);
-			buffer[35] = 0;
-			int i = 36;
-			if (metadata) {
-				int year = this.ModuleInfo.GetYear();
-				if (this.ModuleInfo.GetTitle().Length > 0 || this.ModuleInfo.GetAuthor().Length > 0 || year > 0) {
-					PutLittleEndian(buffer, 44, 1330007625);
-					i = PutWavMetadata(buffer, 48, 1296125513, this.ModuleInfo.GetTitle());
-					i = PutWavMetadata(buffer, i, 1414676809, this.ModuleInfo.GetAuthor());
-					if (year > 0) {
-						PutLittleEndians(buffer, i, 1146241865, 6);
-						for (int j = 3; j >= 0; j--) {
-							buffer[i + 8 + j] = (byte) ('0' + year % 10);
-							year /= 10;
-						}
-						buffer[i + 12] = 0;
-						buffer[i + 13] = 0;
-						i += 14;
-					}
-					PutLittleEndians(buffer, 36, 1414744396, i - 44);
-				}
-			}
-			PutLittleEndians(buffer, 0, 1179011410, i + nBytes);
-			PutLittleEndians(buffer, i, 1635017060, nBytes);
-			return i + 8;
-		}
-
-		int GenerateAt(byte[] buffer, int bufferOffset, int bufferLen, ASAPSampleFormat format)
-		{
-			if (this.SilenceCycles > 0 && this.SilenceCyclesCounter <= 0)
-				return 0;
-			int blockShift = this.ModuleInfo.GetChannels() - (format == ASAPSampleFormat.U8 ? 1 : 0);
-			int bufferBlocks = bufferLen >> blockShift;
-			if (this.CurrentDuration > 0) {
-				int remainingBlocks = MillisecondsToBlocks(this.CurrentDuration) - this.BlocksPlayed;
-				if (bufferBlocks > remainingBlocks)
-					bufferBlocks = remainingBlocks;
-			}
-			int block = 0;
-			for (;;) {
-				int blocks = this.Pokeys.Generate(buffer, bufferOffset + (block << blockShift), bufferBlocks - block, format);
-				this.BlocksPlayed += blocks;
-				block += blocks;
-				if (block >= bufferBlocks)
-					break;
-				int cycles = DoFrame();
-				if (this.SilenceCycles > 0) {
-					if (this.Pokeys.IsSilent() && !this.GtiaOrCovoxPlayedThisFrame) {
-						this.SilenceCyclesCounter -= cycles;
-						if (this.SilenceCyclesCounter <= 0)
-							break;
-					}
-					else
-						this.SilenceCyclesCounter = this.SilenceCycles;
-				}
-			}
-			return block << blockShift;
-		}
-
-		/// <summary>Fills the specified buffer with generated samples.</summary>
-		/// <param name="buffer">The destination buffer.</param>
-		/// <param name="bufferLen">Number of bytes to fill.</param>
-		/// <param name="format">Format of samples.</param>
-		public int Generate(byte[] buffer, int bufferLen, ASAPSampleFormat format) => GenerateAt(buffer, 0, bufferLen, format);
-
-		/// <summary>Returns POKEY channel volume - an integer between 0 and 15.</summary>
-		/// <param name="channel">POKEY channel number (from 0 to 7).</param>
-		public int GetPokeyChannelVolume(int channel)
-		{
-			Pokey pokey = (channel & 4) == 0 ? this.Pokeys.BasePokey : this.Pokeys.ExtraPokey;
-			return pokey.Channels[channel & 3].Audc & 15;
-		}
-	}
-
-	static class ASAP6502
-	{
-
-		internal static byte[] GetPlayerRoutine(ASAPInfo info)
-		{
-			switch (info.Type) {
-			case ASAPModuleType.Cmc:
-				return FuResource.cmc_obx;
-			case ASAPModuleType.Cm3:
-				return FuResource.cm3_obx;
-			case ASAPModuleType.Cmr:
-				return FuResource.cmr_obx;
-			case ASAPModuleType.Cms:
-				return FuResource.cms_obx;
-			case ASAPModuleType.Dlt:
-				return FuResource.dlt_obx;
-			case ASAPModuleType.Mpt:
-			case ASAPModuleType.Md1:
-			case ASAPModuleType.Md2:
-				return FuResource.mpt_obx;
-			case ASAPModuleType.Rmt:
-				return info.GetChannels() == 1 ? FuResource.rmt4_obx : FuResource.rmt8_obx;
-			case ASAPModuleType.Tmc:
-				return FuResource.tmc_obx;
-			case ASAPModuleType.Tm2:
-				return FuResource.tm2_obx;
-			case ASAPModuleType.Fc:
-				return FuResource.fc_obx;
-			default:
-				return null;
-			}
-		}
-	}
-
-	enum ASAPModuleType
-	{
-		SapB,
-		SapC,
-		SapD,
-		SapS,
-		Cmc,
-		Cm3,
-		Cmr,
-		Cms,
-		Dlt,
-		Mpt,
-		Md1,
-		Md2,
-		Rmt,
-		Tmc,
-		Tm2,
-		Fc,
-		D15
-	}
-
-	/// <summary>Exception thrown when the input file is invalid.</summary>
-	public class ASAPFormatException : Exception
-	{
-		public ASAPFormatException() { }
-		public ASAPFormatException(String message) : base(message) { }
-		public ASAPFormatException(String message, Exception innerException) : base(message, innerException) { }
-	}
-
-	/// <summary>Exception thrown when an invalid argument is passed.</summary>
-	public class ASAPArgumentException : Exception
-	{
-		public ASAPArgumentException() { }
-		public ASAPArgumentException(String message) : base(message) { }
-		public ASAPArgumentException(String message, Exception innerException) : base(message, innerException) { }
-	}
-
-	class DurationParser
-	{
-
-		string Source;
-
-		int Position;
-
-		int Length;
-
-		int ParseDigit(int max)
-		{
-			if (this.Position >= this.Length)
-				throw new ASAPFormatException("Invalid duration");
-			int digit = this.Source[this.Position++] - '0';
-			if (digit < 0 || digit > max)
-				throw new ASAPFormatException("Invalid duration");
-			return digit;
-		}
-
-		internal int Parse(string s)
-		{
-			this.Source = s;
-			this.Position = 0;
-			this.Length = s.Length;
-			int result = ParseDigit(9);
-			int digit;
-			if (this.Position < this.Length) {
-				digit = s[this.Position] - '0';
-				if (digit >= 0 && digit <= 9) {
-					this.Position++;
-					result = result * 10 + digit;
-				}
-				if (this.Position < this.Length && s[this.Position] == ':') {
-					this.Position++;
-					digit = ParseDigit(5);
-					result = result * 60 + digit * 10;
-					digit = ParseDigit(9);
-					result += digit;
-				}
-			}
-			result *= 1000;
-			if (this.Position >= this.Length)
-				return result;
-			if (s[this.Position++] != '.')
-				throw new ASAPFormatException("Invalid duration");
-			digit = ParseDigit(9);
-			result += digit * 100;
-			if (this.Position >= this.Length)
-				return result;
-			digit = ParseDigit(9);
-			result += digit * 10;
-			if (this.Position >= this.Length)
-				return result;
-			digit = ParseDigit(9);
-			result += digit;
-			return result;
-		}
-	}
-
-	/// <summary>Information about a music file.</summary>
-	public class ASAPInfo
-	{
-		public ASAPInfo()
-		{
-		}
-
-		/// <summary>ASAP version - major part.</summary>
-		public const int VersionMajor = 8;
-
-		/// <summary>ASAP version - minor part.</summary>
-		public const int VersionMinor = 0;
-
-		/// <summary>ASAP version - micro part.</summary>
-		public const int VersionMicro = 0;
-
-		/// <summary>ASAP version as a string.</summary>
-		public const string Version = "8.0.0";
-
-		/// <summary>Years ASAP was created in.</summary>
-		public const string Years = "2005-2026";
-
-		/// <summary>Short credits for ASAP.</summary>
-		public const string Credits = "Another Slight Atari Player (C) 2005-2026 Piotr Fusik\nCMC, MPT, TMC, TM2 players (C) 1994-2005 Marcin Lewandowski\nRMT player (C) 2002-2005 Radek Sterba\nDLT player (C) 2009 Marek Konopka\nCMS player (C) 1999 David Spilka\nFC player (C) 2011 Jerzy Kut\n";
-
-		/// <summary>Short license notice.</summary>
-		/// <remarks>Display after the credits.</remarks>
-		public const string Copyright = "This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.";
-
-		/// <summary>Maximum length of a supported input file.</summary>
-		/// <remarks>You may assume that files longer than this are not supported by ASAP.</remarks>
-		public const int MaxModuleLength = 65000;
-
-		/// <summary>Maximum length of text metadata.</summary>
-		public const int MaxTextLength = 127;
-
-		/// <summary>Maximum number of songs in a file.</summary>
-		public const int MaxSongs = 32;
-
-		string Filename;
-
-		string Author;
-
-		string Title;
-
-		string Date;
-
-		int Channels;
-
-		int Songs;
-
-		int DefaultSong;
-
-		readonly int[] Durations = new int[32];
-
-		readonly bool[] Loops = new bool[32];
-
-		bool Ntsc;
-
-		internal ASAPModuleType Type;
-
-		internal ASAPModuleType OriginalType;
-
-		int Fastplay;
-
-		int Music;
-
-		int Init;
-
-		internal int Player;
-
-		int CovoxAddr;
-
-		internal int HeaderLen;
-
-		internal readonly byte[] SongPos = new byte[32];
-
-		static bool IsValidChar(int c) => c >= ' ' && c <= '|' && c != '`' && c != '{';
-
-		internal static int GetWord(byte[] array, int i) => array[i] + (array[i + 1] << 8);
-
-		void ParseModule(byte[] module, int moduleLen)
-		{
-			if ((module[0] != 255 || module[1] != 255) && (module[0] != 0 || module[1] != 0))
-				throw new ASAPFormatException("Invalid two leading bytes of the module");
-			this.Music = GetWord(module, 2);
-			int musicLastByte = GetWord(module, 4);
-			if (this.Music <= 55295 && musicLastByte >= 53248)
-				throw new ASAPFormatException("Module address conflicts with hardware registers");
-			int blockLen = musicLastByte + 1 - this.Music;
-			if (6 + blockLen != moduleLen) {
-				if (this.Type != ASAPModuleType.Rmt || 11 + blockLen > moduleLen)
-					throw new ASAPFormatException("Module length doesn't match headers");
-				int infoAddr = GetWord(module, 6 + blockLen);
-				if (infoAddr != this.Music + blockLen)
-					throw new ASAPFormatException("Invalid address of RMT info");
-				int infoLen = GetWord(module, 8 + blockLen) + 1 - infoAddr;
-				if (10 + blockLen + infoLen != moduleLen)
-					throw new ASAPFormatException("Invalid RMT info block");
-			}
-		}
-
-		void AddSong(int playerCalls)
-		{
-			long scanlines = playerCalls * this.Fastplay;
-			this.Durations[this.Songs++] = (int) (scanlines * 38000 / 591149);
-		}
-
-		const int SeenThisCall = 1;
-
-		const int SeenBefore = 2;
-
-		const int SeenRepeat = 3;
-
-		void ParseCmcSong(byte[] module, int pos)
-		{
-			int tempo = module[25];
-			int playerCalls = 0;
-			int repStartPos = 0;
-			int repEndPos = 0;
-			int repTimes = 0;
-			byte[] seen = new byte[85];
-			while (pos >= 0 && pos < 85) {
-				if (pos == repEndPos && repTimes > 0) {
-					for (int i = 0; i < 85; i++)
-						if (seen[i] == 1 || seen[i] == 3)
-							seen[i] = 0;
-					repTimes--;
-					pos = repStartPos;
-				}
-				if (seen[pos] != 0) {
-					if (seen[pos] != 1)
-						this.Loops[this.Songs] = true;
-					break;
-				}
-				seen[pos] = 1;
-				int p1 = module[518 + pos];
-				int p2 = module[603 + pos];
-				int p3 = module[688 + pos];
-				if (p1 == 254 || p2 == 254 || p3 == 254) {
-					pos++;
-					continue;
-				}
-				p1 |= this.Type == ASAPModuleType.Cms ? 7 : 15;
-				switch (p1) {
-				case 135:
-				case 167:
-					pos++;
-					break;
-				case 143:
-					pos = -1;
-					break;
-				case 151:
-					if (p2 < 128) {
-						playerCalls += p2;
-						if (p3 < 128)
-							playerCalls += p3 * 50;
-					}
-					pos++;
-					break;
-				case 159:
-					pos = p2;
-					break;
-				case 175:
-					pos -= p2;
-					break;
-				case 191:
-					pos += p2;
-					break;
-				case 207:
-					if (p2 < 128) {
-						tempo = p2;
-						pos++;
-					}
-					else
-						pos = -1;
-					break;
-				case 223:
-					pos++;
-					repStartPos = pos;
-					repEndPos = pos + p2;
-					repTimes = p3 - 1;
-					break;
-				case 239:
-					this.Loops[this.Songs] = true;
-					pos = -1;
-					break;
-				default:
-					p2 = repTimes > 0 ? 3 : 2;
-					for (p1 = 0; p1 < 85; p1++)
-						if (seen[p1] == 1)
-							seen[p1] = (byte) p2;
-					playerCalls += tempo * (this.Type == ASAPModuleType.Cm3 ? 48 : 64);
-					pos++;
-					break;
-				}
-			}
-			AddSong(playerCalls);
-		}
-
-		const int CmrBassTableOffset = 1807;
-
-		void ParseCmc(byte[] module, int moduleLen, ASAPModuleType type)
-		{
-			if (moduleLen < 774)
-				throw new ASAPFormatException("Module too short");
-			this.OriginalType = this.Type = type;
-			ParseModule(module, moduleLen);
-			int lastPos = 84;
-			while (--lastPos >= 0) {
-				if (module[518 + lastPos] < 176 || module[603 + lastPos] < 64 || module[688 + lastPos] < 64)
-					break;
-				if (this.Channels == 2) {
-					if (module[774 + lastPos] < 176 || module[859 + lastPos] < 64 || module[944 + lastPos] < 64)
-						break;
-				}
-			}
-			this.Songs = 0;
-			ParseCmcSong(module, 0);
-			for (int pos = 0; pos < lastPos && this.Songs < 32; pos++)
-				if (module[518 + pos] == 143 || module[518 + pos] == 239)
-					ParseCmcSong(module, pos + 1);
-		}
-
-		static bool IsDltTrackEmpty(byte[] module, int pos)
-		{
-			return module[8198 + pos] >= 67 && module[8454 + pos] >= 64 && module[8710 + pos] >= 64 && module[8966 + pos] >= 64;
-		}
-
-		static bool IsDltPatternEnd(byte[] module, int pos, int i)
-		{
-			for (int ch = 0; ch < 4; ch++) {
-				int pattern = module[8198 + (ch << 8) + pos];
-				if (pattern < 64) {
-					int offset = 6 + (pattern << 7) + (i << 1);
-					if ((module[offset] & 128) == 0 && (module[offset + 1] & 128) != 0)
-						return true;
-				}
-			}
-			return false;
-		}
-
-		void ParseDltSong(byte[] module, bool[] seen, int pos)
-		{
-			while (pos < 128 && !seen[pos] && IsDltTrackEmpty(module, pos))
-				seen[pos++] = true;
-			this.SongPos[this.Songs] = (byte) pos;
-			int playerCalls = 0;
-			bool loop = false;
-			int tempo = 6;
-			while (pos < 128) {
-				if (seen[pos]) {
-					loop = true;
-					break;
-				}
-				seen[pos] = true;
-				int p1 = module[8198 + pos];
-				if (p1 == 64 || IsDltTrackEmpty(module, pos))
-					break;
-				if (p1 == 65)
-					pos = module[8326 + pos];
-				else if (p1 == 66)
-					tempo = module[8326 + pos++];
-				else {
-					for (int i = 0; i < 64 && !IsDltPatternEnd(module, pos, i); i++)
-						playerCalls += tempo;
-					pos++;
-				}
-			}
-			if (playerCalls > 0) {
-				this.Loops[this.Songs] = loop;
-				AddSong(playerCalls);
-			}
-		}
-
-		void ParseDlt(byte[] module, int moduleLen)
-		{
-			if (moduleLen != 11270 && moduleLen != 11271)
-				throw new ASAPFormatException("Invalid module length");
-			this.OriginalType = this.Type = ASAPModuleType.Dlt;
-			ParseModule(module, moduleLen);
-			if (this.Music != 8192)
-				throw new ASAPFormatException("Unsupported module address");
-			bool[] seen = new bool[128];
-			this.Songs = 0;
-			for (int pos = 0; pos < 128 && this.Songs < 32; pos++) {
-				if (!seen[pos])
-					ParseDltSong(module, seen, pos);
-			}
-			if (this.Songs == 0)
-				throw new ASAPFormatException("No songs found");
-		}
-
-		void ParseMptSong(byte[] module, bool[] globalSeen, int songLen, int pos)
-		{
-			int addrToOffset = GetWord(module, 2) - 6;
-			int tempo = module[463];
-			int playerCalls = 0;
-			byte[] seen = new byte[256];
-			int[] patternOffset = new int[4];
-			int[] blankRows = new int[4];
-			int[] blankRowsCounter = new int[4];
-			while (pos < songLen) {
-				if (seen[pos] != 0) {
-					if (seen[pos] != 1)
-						this.Loops[this.Songs] = true;
-					break;
-				}
-				seen[pos] = 1;
-				globalSeen[pos] = true;
-				int i = module[464 + pos * 2];
-				if (i == 255) {
-					pos = module[465 + pos * 2];
-					continue;
-				}
-				int ch;
-				for (ch = 3; ch >= 0; ch--) {
-					i = module[454 + ch] + (module[458 + ch] << 8) - addrToOffset;
-					i = module[i + pos * 2];
-					if (i >= 64)
-						break;
-					i <<= 1;
-					i = GetWord(module, 70 + i);
-					patternOffset[ch] = i == 0 ? 0 : i - addrToOffset;
-					blankRowsCounter[ch] = 0;
-				}
-				if (ch >= 0)
-					break;
-				for (i = 0; i < songLen; i++)
-					if (seen[i] == 1)
-						seen[i] = 2;
-				for (int patternRows = module[462]; --patternRows >= 0;) {
-					for (ch = 3; ch >= 0; ch--) {
-						if (patternOffset[ch] == 0)
-							continue;
-						if (--blankRowsCounter[ch] >= 0)
-							continue;
-						for (;;) {
-							i = module[patternOffset[ch]++];
-							if (i < 64 || i == 254)
-								break;
-							if (i < 128)
-								continue;
-							if (i < 192) {
-								blankRows[ch] = i - 128;
-								continue;
-							}
-							if (i < 208)
-								continue;
-							if (i < 224) {
-								tempo = i - 207;
-								continue;
-							}
-							patternRows = 0;
-						}
-						blankRowsCounter[ch] = blankRows[ch];
-					}
-					playerCalls += tempo;
-				}
-				pos++;
-			}
-			if (playerCalls > 0)
-				AddSong(playerCalls);
-		}
-
-		void ParseMpt(byte[] module, int moduleLen, ASAPModuleType type)
-		{
-			if (moduleLen < 464)
-				throw new ASAPFormatException("Module too short");
-			this.OriginalType = this.Type = type;
-			ParseModule(module, moduleLen);
-			int track0Addr = GetWord(module, 2) + 458;
-			if (module[454] + (module[458] << 8) != track0Addr)
-				throw new ASAPFormatException("Invalid address of the first track");
-			int songLen = (module[455] + (module[459] << 8) - track0Addr) >> 1;
-			if (songLen > 254)
-				throw new ASAPFormatException("Song too long");
-			bool[] globalSeen = new bool[256];
-			this.Songs = 0;
-			for (int pos = 0; pos < songLen && this.Songs < 32; pos++) {
-				if (!globalSeen[pos]) {
-					this.SongPos[this.Songs] = (byte) pos;
-					ParseMptSong(module, globalSeen, songLen, pos);
-				}
-			}
-			if (this.Songs == 0)
-				throw new ASAPFormatException("No songs found");
-		}
-
-		static int GetRmtInstrumentFrames(byte[] module, int instrument, int volume, int volumeFrame, bool onExtraPokey)
-		{
-			int addrToOffset = GetWord(module, 2) - 6;
-			instrument = GetWord(module, 14) - addrToOffset + (instrument << 1);
-			if (module[instrument + 1] == 0)
-				return 0;
-			instrument = GetWord(module, instrument) - addrToOffset;
-			int perFrame = module[12];
-			int playerCall = volumeFrame * perFrame;
-			int playerCalls = playerCall;
-			int index = module[instrument] + 1 + playerCall * 3;
-			int indexEnd = module[instrument + 2] + 3;
-			int indexLoop = module[instrument + 3];
-			if (indexLoop >= indexEnd)
-				return 0;
-			int volumeSlideDepth = module[instrument + 6];
-			int volumeMin = module[instrument + 7];
-			if (index >= indexEnd)
-				index = (index - indexEnd) % (indexEnd - indexLoop) + indexLoop;
-			else {
-				do {
-					int vol = module[instrument + index];
-					if (onExtraPokey)
-						vol >>= 4;
-					if ((vol & 15) >= GetRmtInstrumentFrames_rmtVolumeSilent[volume])
-						playerCalls = playerCall + 1;
-					playerCall++;
-					index += 3;
-				}
-				while (index < indexEnd);
-			}
-			if (volumeSlideDepth == 0)
-				return playerCalls / perFrame;
-			int volumeSlide = 128;
-			bool silentLoop = false;
-			for (;;) {
-				if (index >= indexEnd) {
-					if (silentLoop)
-						break;
-					silentLoop = true;
-					index = indexLoop;
-				}
-				int vol = module[instrument + index];
-				if (onExtraPokey)
-					vol >>= 4;
-				if ((vol & 15) >= GetRmtInstrumentFrames_rmtVolumeSilent[volume]) {
-					playerCalls = playerCall + 1;
-					silentLoop = false;
-				}
-				playerCall++;
-				index += 3;
-				volumeSlide -= volumeSlideDepth;
-				if (volumeSlide < 0) {
-					volumeSlide += 256;
-					if (--volume <= volumeMin)
-						break;
-				}
-			}
-			return playerCalls / perFrame;
-		}
-
-		void ParseRmtSong(byte[] module, bool[] globalSeen, int songLen, int posShift, int pos)
-		{
-			int addrToOffset = GetWord(module, 2) - 6;
-			int tempo = module[11];
-			int frames = 0;
-			int songOffset = GetWord(module, 20) - addrToOffset;
-			int patternLoOffset = GetWord(module, 16) - addrToOffset;
-			int patternHiOffset = GetWord(module, 18) - addrToOffset;
-			byte[] seen = new byte[256];
-			int[] patternBegin = new int[8];
-			int[] patternOffset = new int[8];
-			int[] blankRows = new int[8];
-			int[] instrumentNo = new int[8];
-			int[] instrumentFrame = new int[8];
-			int[] volumeValue = new int[8];
-			int[] volumeFrame = new int[8];
-			while (pos < songLen) {
-				if (seen[pos] != 0) {
-					if (seen[pos] != 1)
-						this.Loops[this.Songs] = true;
-					break;
-				}
-				seen[pos] = 1;
-				globalSeen[pos] = true;
-				if (module[songOffset + (pos << posShift)] == 254) {
-					pos = module[songOffset + (pos << posShift) + 1];
-					continue;
-				}
-				for (int ch = 0; ch < 1 << posShift; ch++) {
-					int p = module[songOffset + (pos << posShift) + ch];
-					if (p == 255)
-						blankRows[ch] = 256;
-					else {
-						patternOffset[ch] = patternBegin[ch] = module[patternLoOffset + p] + (module[patternHiOffset + p] << 8) - addrToOffset;
-						if (patternOffset[ch] < 0)
-							return;
-						blankRows[ch] = 0;
-					}
-				}
-				for (int i = 0; i < songLen; i++)
-					if (seen[i] == 1)
-						seen[i] = 2;
-				for (int patternRows = module[10]; --patternRows >= 0;) {
-					for (int ch = 0; ch < 1 << posShift; ch++) {
-						if (--blankRows[ch] > 0)
-							continue;
-						for (;;) {
-							int i = module[patternOffset[ch]++];
-							if ((i & 63) < 62) {
-								i += module[patternOffset[ch]++] << 8;
-								if ((i & 63) != 61) {
-									instrumentNo[ch] = i >> 10;
-									instrumentFrame[ch] = frames;
-								}
-								volumeValue[ch] = i >> 6 & 15;
-								volumeFrame[ch] = frames;
-								break;
-							}
-							if (i == 62) {
-								blankRows[ch] = module[patternOffset[ch]++];
-								break;
-							}
-							if ((i & 63) == 62) {
-								blankRows[ch] = i >> 6;
-								break;
-							}
-							if ((i & 191) == 63) {
-								tempo = module[patternOffset[ch]++];
-								continue;
-							}
-							if (i == 191) {
-								patternOffset[ch] = patternBegin[ch] + module[patternOffset[ch]];
-								continue;
-							}
-							patternRows = -1;
-							break;
-						}
-						if (patternRows < 0)
-							break;
-					}
-					if (patternRows >= 0)
-						frames += tempo;
-				}
-				pos++;
-			}
-			int instrumentFrames = 0;
-			for (int ch = 0; ch < 1 << posShift; ch++) {
-				int frame = instrumentFrame[ch];
-				frame += GetRmtInstrumentFrames(module, instrumentNo[ch], volumeValue[ch], volumeFrame[ch] - frame, ch >= 4);
-				if (instrumentFrames < frame)
-					instrumentFrames = frame;
-			}
-			if (frames > instrumentFrames) {
-				if (frames - instrumentFrames > 100)
-					this.Loops[this.Songs] = false;
-				frames = instrumentFrames;
-			}
-			if (frames > 0)
-				AddSong(frames);
-		}
-
-		static bool ValidateRmt(byte[] module, int moduleLen)
-		{
-			if (moduleLen < 48)
-				return false;
-			if (module[6] != 'R' || module[7] != 'M' || module[8] != 'T' || module[13] != 1)
-				return false;
-			return true;
-		}
-
-		void ParseRmt(byte[] module, int moduleLen)
-		{
-			if (!ValidateRmt(module, moduleLen))
-				throw new ASAPFormatException("Invalid RMT file");
-			int posShift;
-			switch (module[9]) {
-			case (byte) '4':
-				posShift = 2;
-				break;
-			case (byte) '8':
-				this.Channels = 2;
-				posShift = 3;
-				break;
-			default:
-				throw new ASAPFormatException("Unsupported number of channels");
-			}
-			int perFrame = module[12];
-			if (perFrame < 1 || perFrame > 4)
-				throw new ASAPFormatException("Unsupported player call rate");
-			this.OriginalType = this.Type = ASAPModuleType.Rmt;
-			ParseModule(module, moduleLen);
-			int blockLen = GetWord(module, 4) + 1 - this.Music;
-			int songLen = GetWord(module, 4) + 1 - GetWord(module, 20);
-			if (posShift == 3 && (songLen & 4) != 0 && module[6 + blockLen - 4] == 254)
-				songLen += 4;
-			songLen >>= posShift;
-			if (songLen >= 256)
-				throw new ASAPFormatException("Song too long");
-			bool[] globalSeen = new bool[256];
-			this.Songs = 0;
-			for (int pos = 0; pos < songLen && this.Songs < 32; pos++) {
-				if (!globalSeen[pos]) {
-					this.SongPos[this.Songs] = (byte) pos;
-					ParseRmtSong(module, globalSeen, songLen, posShift, pos);
-				}
-			}
-			this.Fastplay = 312 / perFrame;
-			this.Player = 1536;
-			if (this.Songs == 0)
-				throw new ASAPFormatException("No songs found");
-			byte[] title = new byte[127];
-			int titleLen;
-			for (titleLen = 0; titleLen < 127 && 10 + blockLen + titleLen < moduleLen; titleLen++) {
-				int c = module[10 + blockLen + titleLen];
-				if (c == 0)
-					break;
-				title[titleLen] = (byte) (IsValidChar(c) ? c : ' ');
-			}
-			this.Title = Encoding.UTF8.GetString(title, 0, titleLen);
-		}
-
-		void ParseTmcSong(byte[] module, int pos)
-		{
-			int addrToOffset = GetWord(module, 2) - 6;
-			int tempo = module[36] + 1;
-			int frames = 0;
-			int[] patternOffset = new int[8];
-			int[] blankRows = new int[8];
-			while (module[437 + pos] < 128) {
-				for (int ch = 7; ch >= 0; ch--) {
-					int pat = module[437 + pos - 2 * ch];
-					patternOffset[ch] = module[166 + pat] + (module[294 + pat] << 8) - addrToOffset;
-					blankRows[ch] = 0;
-				}
-				for (int patternRows = 64; --patternRows >= 0;) {
-					for (int ch = 7; ch >= 0; ch--) {
-						if (--blankRows[ch] >= 0)
-							continue;
-						for (;;) {
-							int i = module[patternOffset[ch]++];
-							if (i < 64) {
-								patternOffset[ch]++;
-								break;
-							}
-							if (i == 64) {
-								i = module[patternOffset[ch]++];
-								if ((i & 127) == 0)
-									patternRows = 0;
-								else
-									tempo = (i & 127) + 1;
-								if (i >= 128)
-									patternOffset[ch]++;
-								break;
-							}
-							if (i < 128) {
-								i = module[patternOffset[ch]++] & 127;
-								if (i == 0)
-									patternRows = 0;
-								else
-									tempo = i + 1;
-								patternOffset[ch]++;
-								break;
-							}
-							if (i < 192)
-								continue;
-							blankRows[ch] = i - 191;
-							break;
-						}
-					}
-					frames += tempo;
-				}
-				pos += 16;
-			}
-			if (module[436 + pos] < 128)
-				this.Loops[this.Songs] = true;
-			AddSong(frames);
-		}
-
-		static int ParseTmcTitle(byte[] title, int titleLen, byte[] module, int moduleOffset)
-		{
-			int lastOffset = moduleOffset + 29;
-			while (module[lastOffset] == ' ') {
-				if (--lastOffset < moduleOffset)
-					return titleLen;
-			}
-			if (titleLen > 0) {
-				title[titleLen++] = (byte) ' ';
-				title[titleLen++] = (byte) '|';
-				title[titleLen++] = (byte) ' ';
-			}
-			while (moduleOffset <= lastOffset) {
-				int c = module[moduleOffset++] & 127;
-				switch (c) {
-				case 20:
-					c = '*';
-					break;
-				case 1:
-				case 3:
-				case 5:
-				case 12:
-				case 14:
-				case 15:
-				case 19:
-					c += 96;
-					break;
-				case 24:
-				case 26:
-					c = 'z';
-					break;
-				default:
-					if (!IsValidChar(c))
-						c = ' ';
-					break;
-				}
-				title[titleLen++] = (byte) c;
-			}
-			return titleLen;
-		}
-
-		void ParseTmc(byte[] module, int moduleLen)
-		{
-			if (moduleLen < 464)
-				throw new ASAPFormatException("Module too short");
-			this.OriginalType = this.Type = ASAPModuleType.Tmc;
-			ParseModule(module, moduleLen);
-			this.Channels = 2;
-			int i = 0;
-			while (module[102 + i] == 0) {
-				if (++i >= 64)
-					throw new ASAPFormatException("No instruments");
-			}
-			int lastPos = (module[102 + i] << 8) + module[38 + i] - GetWord(module, 2) - 432;
-			if (437 + lastPos >= moduleLen)
-				throw new ASAPFormatException("Module too short");
-			do {
-				if (lastPos <= 0)
-					throw new ASAPFormatException("No songs found");
-				lastPos -= 16;
-			}
-			while (module[437 + lastPos] >= 128);
-			this.Songs = 0;
-			ParseTmcSong(module, 0);
-			for (i = 0; i < lastPos && this.Songs < 32; i += 16)
-				if (module[437 + i] >= 128)
-					ParseTmcSong(module, i + 16);
-			i = module[37];
-			if (i < 1 || i > 4)
-				throw new ASAPFormatException("Unsupported player call rate");
-			this.Fastplay = 312 / i;
-			byte[] title = new byte[127];
-			int titleLen = ParseTmcTitle(title, 0, module, 6);
-			this.Title = Encoding.UTF8.GetString(title, 0, titleLen);
-		}
-
-		void ParseTm2Song(byte[] module, int pos)
-		{
-			int addrToOffset = GetWord(module, 2) - 6;
-			int tempo = module[36] + 1;
-			int playerCalls = 0;
-			int[] patternOffset = new int[8];
-			int[] blankRows = new int[8];
-			for (;;) {
-				int patternRows = module[918 + pos];
-				if (patternRows == 0)
-					break;
-				if (patternRows >= 128) {
-					this.Loops[this.Songs] = true;
-					break;
-				}
-				for (int ch = 7; ch >= 0; ch--) {
-					int pat = module[917 + pos - 2 * ch];
-					patternOffset[ch] = module[262 + pat] + (module[518 + pat] << 8) - addrToOffset;
-					blankRows[ch] = 0;
-				}
-				while (--patternRows >= 0) {
-					for (int ch = 7; ch >= 0; ch--) {
-						if (--blankRows[ch] >= 0)
-							continue;
-						for (;;) {
-							int i = module[patternOffset[ch]++];
-							if (i == 0) {
-								patternOffset[ch]++;
-								break;
-							}
-							if (i < 64) {
-								if (module[patternOffset[ch]++] >= 128)
-									patternOffset[ch]++;
-								break;
-							}
-							if (i < 128) {
-								patternOffset[ch]++;
-								break;
-							}
-							if (i == 128) {
-								blankRows[ch] = module[patternOffset[ch]++];
-								break;
-							}
-							if (i < 192)
-								break;
-							if (i < 208) {
-								tempo = i - 191;
-								continue;
-							}
-							if (i < 224) {
-								patternOffset[ch]++;
-								break;
-							}
-							if (i < 240) {
-								patternOffset[ch] += 2;
-								break;
-							}
-							if (i < 255) {
-								blankRows[ch] = i - 240;
-								break;
-							}
-							blankRows[ch] = 64;
-							break;
-						}
-					}
-					playerCalls += tempo;
-				}
-				pos += 17;
-			}
-			AddSong(playerCalls);
-		}
-
-		void ParseTm2(byte[] module, int moduleLen)
-		{
-			if (moduleLen < 932)
-				throw new ASAPFormatException("Module too short");
-			this.OriginalType = this.Type = ASAPModuleType.Tm2;
-			ParseModule(module, moduleLen);
-			int i = module[37];
-			if (i < 1 || i > 4)
-				throw new ASAPFormatException("Unsupported player call rate");
-			this.Fastplay = 312 / i;
-			this.Player = 2048;
-			if (module[31] != 0)
-				this.Channels = 2;
-			int lastPos = 65535;
-			for (i = 0; i < 128; i++) {
-				int instrAddr = module[134 + i] + (module[774 + i] << 8);
-				if (instrAddr != 0 && instrAddr < lastPos)
-					lastPos = instrAddr;
-			}
-			for (i = 0; i < 256; i++) {
-				int patternAddr = module[262 + i] + (module[518 + i] << 8);
-				if (patternAddr != 0 && patternAddr < lastPos)
-					lastPos = patternAddr;
-			}
-			lastPos -= GetWord(module, 2) + 896;
-			if (902 + lastPos >= moduleLen)
-				throw new ASAPFormatException("Module too short");
-			int c;
-			do {
-				if (lastPos <= 0)
-					throw new ASAPFormatException("No songs found");
-				lastPos -= 17;
-				c = module[918 + lastPos];
-			}
-			while (c == 0 || c >= 128);
-			this.Songs = 0;
-			ParseTm2Song(module, 0);
-			for (i = 0; i < lastPos && this.Songs < 32; i += 17) {
-				c = module[918 + i];
-				if (c == 0 || c >= 128)
-					ParseTm2Song(module, i + 17);
-			}
-			byte[] title = new byte[127];
-			int titleLen = ParseTmcTitle(title, 0, module, 39);
-			titleLen = ParseTmcTitle(title, titleLen, module, 71);
-			titleLen = ParseTmcTitle(title, titleLen, module, 103);
-			this.Title = Encoding.UTF8.GetString(title, 0, titleLen);
-		}
-
-		static int AfterFF(byte[] module, int moduleLen, int currentOffset)
-		{
-			while (currentOffset < moduleLen) {
-				if (module[currentOffset++] == 255)
-					return currentOffset;
-			}
-			throw new ASAPFormatException("Module too short");
-		}
-
-		static int GetFcTrackCommand(byte[] module, int[] trackPos, int n) => module[3 + (n << 8) + trackPos[n]];
-
-		static bool IsFcSongEnd(byte[] module, int[] trackPos)
-		{
-			bool allLoop = true;
-			for (int n = 0; n < 3; n++) {
-				if (trackPos[n] >= 256)
-					return true;
-				switch (GetFcTrackCommand(module, trackPos, n)) {
-				case 254:
-					return true;
-				case 255:
-					break;
-				default:
-					allLoop = false;
-					break;
-				}
-			}
-			return allLoop;
-		}
-
-		static bool ValidateFc(byte[] module, int moduleLen)
-		{
-			if (moduleLen < 899)
-				return false;
-			if (module[0] != 38 || module[1] != 35)
-				return false;
-			return true;
-		}
-
-		void ParseFc(byte[] module, int moduleLen)
-		{
-			if (!ValidateFc(module, moduleLen))
-				throw new ASAPFormatException("Invalid FC file");
-			this.OriginalType = this.Type = ASAPModuleType.Fc;
-			this.Player = 1024;
-			this.Music = 2560;
-			this.Songs = 0;
-			this.HeaderLen = -1;
-			int[] patternOffsets = new int[64];
-			int currentOffset = 899;
-			for (int i = 0; i < 64; i++) {
-				patternOffsets[i] = currentOffset;
-				currentOffset = AfterFF(module, moduleLen, currentOffset);
-			}
-			for (int i = 0; i < 32; i++)
-				currentOffset = AfterFF(module, moduleLen, currentOffset);
-			for (int pos = 0; pos < 256 && this.Songs < 32;) {
-				int[] trackPos = new int[3];
-				for (int n = 0; n < 3; n++)
-					trackPos[n] = pos;
-				int[] patternDelay = new int[3];
-				int[] noteDuration = new int[3];
-				int[] patternPos = new int[3];
-				int playerCalls = 0;
-				this.Loops[this.Songs] = true;
-				while (!IsFcSongEnd(module, trackPos)) {
-					for (int n = 0; n < 3; n++) {
-						if (GetFcTrackCommand(module, trackPos, n) == 255)
-							continue;
-						if (patternDelay[n]-- > 0)
-							continue;
-						while (trackPos[n] < 256) {
-							int trackCmd = GetFcTrackCommand(module, trackPos, n);
-							if (trackCmd < 64) {
-								int patternCmd = module[patternOffsets[trackCmd] + patternPos[n]++];
-								if (patternCmd < 64) {
-									patternDelay[n] = noteDuration[n];
-									break;
-								}
-								else if (patternCmd < 96)
-									noteDuration[n] = patternCmd - 64;
-								else if (patternCmd == 255) {
-									patternDelay[n] = 0;
-									noteDuration[n] = 0;
-									patternPos[n] = 0;
-									trackPos[n]++;
-								}
-							}
-							else if (trackCmd == 64)
-								trackPos[n] += 2;
-							else if (trackCmd == 254) {
-								this.Loops[this.Songs] = false;
-								break;
-							}
-							else if (trackCmd == 255)
-								break;
-							else
-								trackPos[n]++;
-						}
-					}
-					if (IsFcSongEnd(module, trackPos))
-						break;
-					playerCalls += module[2];
-				}
-				pos = -1;
-				for (int n = 0; n < 3; n++) {
-					int nxtrkpos = trackPos[n];
-					if (patternPos[n] > 0)
-						nxtrkpos++;
-					if (pos < nxtrkpos)
-						pos = nxtrkpos;
-				}
-				pos++;
-				if (pos <= 256)
-					AddSong(playerCalls);
-			}
-		}
-
-		internal const int MptSamplesVblkPauseScanlines = 11;
-
-		void ParseMptSamples(byte[] content, int contentLen)
-		{
-			if (contentLen < 288)
-				throw new ASAPFormatException("File too short");
-			this.OriginalType = this.Type = ASAPModuleType.D15;
-			this.Songs = 0;
-			this.HeaderLen = -1;
-			int end = -1;
-			for (int i = 0; i < 16; i++) {
-				int start = content[i];
-				if (start == 0) {
-					for (; i < 16; i++) {
-						if (content[i] != 0 || content[16 + i] != 0)
-							throw new ASAPFormatException("Invalid header");
-					}
-					break;
-				}
-				if (i > 0 && start != end)
-					throw new ASAPFormatException("Invalid header");
-				end = content[16 + i];
-				if (end <= start)
-					throw new ASAPFormatException("Invalid header");
-				int samples = (end - start) << 9;
-				AddSong(samples + samples / 301 * 11);
-			}
-			if (contentLen < ((end - content[0]) << 8) + 32)
-				throw new ASAPFormatException("File too short");
-			this.Music = (content[0] << 8) - 32;
-		}
-
-		static string ParseText(byte[] module, int i, int argEnd)
-		{
-			int len = argEnd - i - 2;
-			if (i < 0 || len < 0 || module[i] != '"' || module[argEnd - 1] != '"')
-				return "";
-			if (len == 3 && module[i + 1] == '<' && module[i + 2] == '?' && module[i + 3] == '>')
-				return "";
-			return Encoding.UTF8.GetString(module, i + 1, len);
-		}
-
-		static bool HasStringAt(byte[] module, int moduleIndex, string s)
-		{
-			foreach (int c in s)
-				if (c != module[moduleIndex++])
-					return false;
-			return true;
-		}
-
-		static int ParseDec(byte[] module, int i, int argEnd, int minVal, int maxVal)
-		{
-			if (i < 0)
-				throw new ASAPFormatException("Missing number");
-			int r = 0;
-			while (i < argEnd) {
-				int c = module[i++];
-				if (c < '0' || c > '9')
-					throw new ASAPFormatException("Invalid number");
-				r = r * 10 + c - '0';
-				if (r > maxVal)
-					throw new ASAPFormatException("Number too big");
-			}
-			if (r < minVal)
-				throw new ASAPFormatException("Number too small");
-			return r;
-		}
-
-		static int ParseHex(byte[] module, int i, int argEnd)
-		{
-			if (i < 0)
-				throw new ASAPFormatException("Missing number");
-			int r = 0;
-			while (i < argEnd) {
-				int c = module[i++];
-				if (r > 4095)
-					throw new ASAPFormatException("Number too big");
-				r <<= 4;
-				if (c >= '0' && c <= '9')
-					r += c - '0';
-				else if (c >= 'A' && c <= 'F')
-					r += c - 'A' + 10;
-				else if (c >= 'a' && c <= 'f')
-					r += c - 'a' + 10;
-				else
-					throw new ASAPFormatException("Invalid number");
-			}
-			return r;
-		}
-
-		/// <summary>Returns the number of milliseconds represented by the given string.</summary>
-		/// <param name="s">Time in the <c>"mm:ss.xxx"</c> format.</param>
-		public static int ParseDuration(string s)
-		{
-			DurationParser parser = new DurationParser();
-			return parser.Parse(s);
-		}
-
-		static bool ValidateSap(byte[] module, int moduleLen) => moduleLen >= 30 && HasStringAt(module, 0, "SAP\r\n");
-
-		internal const int RmtInit = 3200;
-
-		internal int GetRmtSapOffset(byte[] module, int moduleLen)
-		{
-			if (this.Player != 13315)
-				return -1;
-			int offset = this.HeaderLen + GetWord(module, this.HeaderLen + 4) - GetWord(module, this.HeaderLen + 2) + 7;
-			if (offset + 6 >= moduleLen || module[offset + 4] != 'R' || module[offset + 5] != 'M' || module[offset + 6] != 'T')
-				return -1;
-			return offset;
-		}
-
-		void ParseSap(byte[] module, int moduleLen)
-		{
-			if (!ValidateSap(module, moduleLen))
-				throw new ASAPFormatException("Invalid SAP file");
-			this.Fastplay = -1;
-			int type = 0;
-			int moduleIndex = 5;
-			int durationIndex = 0;
-			while (module[moduleIndex] != 255) {
-				int lineStart = moduleIndex;
-				while (module[moduleIndex] > ' ') {
-					if (++moduleIndex >= moduleLen)
-						throw new ASAPFormatException("Invalid SAP file");
-				}
-				int tagLen = moduleIndex - lineStart;
-				int argStart = -1;
-				int argEnd = -1;
-				for (;;) {
-					int c = module[moduleIndex];
-					if (c > ' ') {
-						if (!IsValidChar(c))
-							throw new ASAPFormatException("Invalid character");
-						if (argStart < 0)
-							argStart = moduleIndex;
-						argEnd = -1;
-					}
-					else {
-						if (argEnd < 0)
-							argEnd = moduleIndex;
-						if (c == '\n')
-							break;
-					}
-					if (++moduleIndex >= moduleLen)
-						throw new ASAPFormatException("Invalid SAP file");
-				}
-				if (++moduleIndex + 6 >= moduleLen)
-					throw new ASAPFormatException("Invalid SAP file");
-				switch (Encoding.UTF8.GetString(module, lineStart, tagLen)) {
-				case "AUTHOR":
-					this.Author = ParseText(module, argStart, argEnd);
-					break;
-				case "NAME":
-					this.Title = ParseText(module, argStart, argEnd);
-					break;
-				case "DATE":
-					this.Date = ParseText(module, argStart, argEnd);
-					break;
-				case "TIME":
-					if (durationIndex >= 32)
-						throw new ASAPFormatException("Too many TIME tags");
-					if (argStart < 0)
-						throw new ASAPFormatException("Missing TIME argument");
-					if (argEnd - argStart > 5 && HasStringAt(module, argEnd - 5, " LOOP")) {
-						this.Loops[durationIndex] = true;
-						argEnd -= 5;
-					}
-					{
-						string arg = Encoding.UTF8.GetString(module, argStart, argEnd - argStart);
-						this.Durations[durationIndex++] = ParseDuration(arg);
-					}
-					break;
-				case "SONGS":
-					this.Songs = ParseDec(module, argStart, argEnd, 1, 32);
-					break;
-				case "DEFSONG":
-					this.DefaultSong = ParseDec(module, argStart, argEnd, 0, 31);
-					break;
-				case "TYPE":
-					if (argStart < 0)
-						throw new ASAPFormatException("Missing TYPE argument");
-					type = module[argStart];
-					break;
-				case "FASTPLAY":
-					this.Fastplay = ParseDec(module, argStart, argEnd, 1, 32767);
-					break;
-				case "MUSIC":
-					this.Music = ParseHex(module, argStart, argEnd);
-					break;
-				case "INIT":
-					this.Init = ParseHex(module, argStart, argEnd);
-					break;
-				case "PLAYER":
-					this.Player = ParseHex(module, argStart, argEnd);
-					break;
-				case "COVOX":
-					this.CovoxAddr = ParseHex(module, argStart, argEnd);
-					if (this.CovoxAddr != 54784)
-						throw new ASAPFormatException("COVOX should be D600");
-					this.Channels = 2;
-					break;
-				case "STEREO":
-					this.Channels = 2;
-					break;
-				case "NTSC":
-					this.Ntsc = true;
-					break;
-				default:
-					break;
-				}
-			}
-			if (this.DefaultSong >= this.Songs)
-				throw new ASAPFormatException("DEFSONG too big");
-			this.HeaderLen = moduleIndex;
-			switch (type) {
-			case 'B':
-				if (this.Player < 0)
-					throw new ASAPFormatException("Missing PLAYER tag");
-				if (this.Init < 0)
-					throw new ASAPFormatException("Missing INIT tag");
-				this.OriginalType = this.Type = ASAPModuleType.SapB;
-				if ((this.Init == 1019 || this.Init == 1017) && this.Player == 1283)
-					this.OriginalType = ASAPModuleType.Dlt;
-				else if (((this.Init == 1267 || this.Init == 1263) && this.Player == 1283) || (this.Init == 62707 && this.Player == 62723))
-					this.OriginalType = ASAPModuleType.Mpt;
-				else if (this.Init == 3200 || GetRmtSapOffset(module, moduleLen) > 0)
-					this.OriginalType = ASAPModuleType.Rmt;
-				else if (this.Init == 1269 || this.Init == 62709 || this.Init == 1266 || ((this.Init == 1255 || this.Init == 62695 || this.Init == 1252) && this.Fastplay == 156) || ((this.Init == 1253 || this.Init == 62693 || this.Init == 1250) && (this.Fastplay == 104 || this.Fastplay == 78)))
-					this.OriginalType = ASAPModuleType.Tmc;
-				else if ((this.Init == 4224 && this.Player == 1283) || (this.Init == 4992 && this.Player == 2051))
-					this.OriginalType = ASAPModuleType.Tm2;
-				else if (this.Init == 1024 && this.Player == 1027)
-					this.OriginalType = ASAPModuleType.Fc;
-				break;
-			case 'C':
-				if (this.Player < 0)
-					throw new ASAPFormatException("Missing PLAYER tag");
-				if (this.Music < 0)
-					throw new ASAPFormatException("Missing MUSIC tag");
-				this.OriginalType = this.Type = ASAPModuleType.SapC;
-				if ((this.Player == 1280 || this.Player == 62720) && moduleLen >= 1024) {
-					if (this.Channels > 1)
-						this.OriginalType = ASAPModuleType.Cms;
-					else if (module[moduleLen - 170] == 30)
-						this.OriginalType = ASAPModuleType.Cmr;
-					else if (module[moduleLen - 909] == 48)
-						this.OriginalType = ASAPModuleType.Cm3;
-					else
-						this.OriginalType = ASAPModuleType.Cmc;
-				}
-				break;
-			case 'D':
-				if (this.Init < 0)
-					throw new ASAPFormatException("Missing INIT tag");
-				this.OriginalType = this.Type = ASAPModuleType.SapD;
-				if (this.Player == 1283 || this.Player == 62723) {
-					if (this.Init == this.Player - 32 && moduleLen > 2231 && module[moduleLen - 2231] == 162)
-						this.OriginalType = ASAPModuleType.Md1;
-					else if (this.Init == this.Player - 30)
-						this.OriginalType = ASAPModuleType.Md2;
-				}
-				break;
-			case 'S':
-				if (this.Init < 0)
-					throw new ASAPFormatException("Missing INIT tag");
-				this.OriginalType = this.Type = ASAPModuleType.SapS;
-				if (this.Fastplay < 0)
-					this.Fastplay = 78;
-				break;
-			default:
-				throw new ASAPFormatException("Unsupported TYPE");
-			}
-			if (this.Fastplay < 0)
-				this.Fastplay = this.Ntsc ? 262 : 312;
-			if (module[moduleIndex + 1] != 255)
-				throw new ASAPFormatException("Invalid binary header");
-		}
-
-		internal static int PackExt(string ext) => ext.Length == 2 && ext[0] <= 'z' && ext[1] <= 'z' ? ext[0] | ext[1] << 8 | 2105376 : ext.Length == 3 && ext[0] <= 'z' && ext[1] <= 'z' && ext[2] <= 'z' ? ext[0] | ext[1] << 8 | ext[2] << 16 | 2105376 : 0;
-
-		internal static int GetPackedExt(string filename)
-		{
-			int ext = 0;
-			for (int i = filename.Length; --i > 0;) {
-				int c = filename[i];
-				if (c <= ' ' || c > 'z')
-					return 0;
-				if (c == '.')
-					return ext | 2105376;
-				ext = (ext << 8) + c;
-			}
-			return 0;
-		}
-
-		static bool IsOurPackedExt(int ext)
-		{
-			switch (ext) {
-			case 7364979:
-			case 6516067:
-			case 3370339:
-			case 7499107:
-			case 7564643:
-			case 6516068:
-			case 7629924:
-			case 7630957:
-			case 6582381:
-			case 3236973:
-			case 3302509:
-			case 7630194:
-			case 6516084:
-			case 3698036:
-			case 3304820:
-			case 2122598:
-			case 3486052:
-			case 2111588:
-				return true;
-			default:
-				return false;
-			}
-		}
-
-		/// <summary>Checks whether the filename represents a module type supported by ASAP.</summary>
-		/// <remarks>Returns <see langword="true" /> if the filename is supported by ASAP.</remarks>
-		/// <param name="filename">Filename to check the extension of.</param>
-		public static bool IsOurFile(string filename) => IsOurPackedExt(GetPackedExt(filename));
-
-		/// <summary>Checks whether the filename extension represents a module type supported by ASAP.</summary>
-		/// <remarks>Returns <see langword="true" /> if the filename extension is supported by ASAP.</remarks>
-		/// <param name="ext">Filename extension without the leading dot.</param>
-		public static bool IsOurExt(string ext) => IsOurPackedExt(PackExt(ext));
-
-		static int GuessPackedExt(byte[] module, int moduleLen)
-		{
-			if (ValidateSap(module, moduleLen))
-				return 7364979;
-			if (ValidateFc(module, moduleLen))
-				return 2122598;
-			if (ValidateRmt(module, moduleLen))
-				return 7630194;
-			throw new ASAPFormatException("Unknown format");
-		}
-
-		/// <summary>Loads file information.</summary>
-		/// <param name="filename">Filename, used to determine the format.</param>
-		/// <param name="module">Contents of the file.</param>
-		/// <param name="moduleLen">Length of the file.</param>
-		public void Load(string filename, byte[] module, int moduleLen)
-		{
-			int ext;
-			if (filename != null) {
-				int basename = 0;
-				int extPos = -1;
-				for (int i = filename.Length; --i >= 0;) {
-					int c = filename[i];
-					if (c == '/' || c == '\\') {
-						basename = i + 1;
-						break;
-					}
-					if (c == '.')
-						extPos = i;
-				}
-				if (extPos < 0)
-					throw new ASAPFormatException("Filename has no extension");
-				extPos = Math.Min(extPos - basename, 127);
-				this.Filename = filename.Substring(basename, extPos);
-				ext = GetPackedExt(filename);
-			}
-			else {
-				this.Filename = "";
-				ext = GuessPackedExt(module, moduleLen);
-			}
-			this.Author = "";
-			this.Title = "";
-			this.Date = "";
-			this.Channels = 1;
-			this.Songs = 1;
-			this.DefaultSong = 0;
-			for (int i = 0; i < 32; i++) {
-				this.Durations[i] = -1;
-				this.Loops[i] = false;
-			}
-			this.Ntsc = false;
-			this.Fastplay = 312;
-			this.Music = -1;
-			this.Init = -1;
-			this.Player = -1;
-			this.CovoxAddr = -1;
-			this.HeaderLen = 0;
-			switch (ext) {
-			case 7364979:
-				ParseSap(module, moduleLen);
-				return;
-			case 6516067:
-				ParseCmc(module, moduleLen, ASAPModuleType.Cmc);
-				return;
-			case 3370339:
-				ParseCmc(module, moduleLen, ASAPModuleType.Cm3);
-				return;
-			case 7499107:
-				ParseCmc(module, moduleLen, ASAPModuleType.Cmr);
-				return;
-			case 7564643:
-				this.Channels = 2;
-				ParseCmc(module, moduleLen, ASAPModuleType.Cms);
-				return;
-			case 6516068:
-				this.Fastplay = 156;
-				ParseCmc(module, moduleLen, ASAPModuleType.Cmc);
-				return;
-			case 7629924:
-				ParseDlt(module, moduleLen);
-				return;
-			case 7630957:
-				ParseMpt(module, moduleLen, ASAPModuleType.Mpt);
-				return;
-			case 6582381:
-				this.Fastplay = 156;
-				ParseMpt(module, moduleLen, ASAPModuleType.Mpt);
-				return;
-			case 3236973:
-				ParseMpt(module, moduleLen, ASAPModuleType.Md1);
-				return;
-			case 3302509:
-				ParseMpt(module, moduleLen, ASAPModuleType.Md2);
-				return;
-			case 7630194:
-				ParseRmt(module, moduleLen);
-				return;
-			case 6516084:
-			case 3698036:
-				ParseTmc(module, moduleLen);
-				return;
-			case 3304820:
-				ParseTm2(module, moduleLen);
-				return;
-			case 2122598:
-				ParseFc(module, moduleLen);
-				return;
-			case 3486052:
-				this.Fastplay = 1;
-				ParseMptSamples(module, moduleLen);
-				return;
-			case 2111588:
-				this.Fastplay = 2;
-				ParseMptSamples(module, moduleLen);
-				return;
-			default:
-				throw new ASAPFormatException("Unknown filename extension");
-			}
-		}
-
-		static void CheckValidText(string s)
-		{
-			if (s.Length > 127)
-				throw new ASAPArgumentException("Text too long");
-			foreach (int c in s)
-				if (!IsValidChar(c))
-					throw new ASAPArgumentException("Invalid character");
-		}
-
-		/// <summary>Returns author's name.</summary>
-		/// <remarks>A nickname may be included in parentheses after the real name.
-		/// Multiple authors are separated with <c>" &amp; "</c>.
-		/// An empty string means the author is unknown.</remarks>
-		public string GetAuthor() => this.Author;
-
-		/// <summary>Sets author's name.</summary>
-		/// <remarks>A nickname may be included in parentheses after the real name.
-		/// Multiple authors are separated with <c>" &amp; "</c>.
-		/// An empty string means the author is unknown.</remarks>
-		/// <param name="value">New author's name for the current music.</param>
-		public void SetAuthor(string value)
-		{
-			CheckValidText(value);
-			this.Author = value;
-		}
-
-		/// <summary>Returns music title.</summary>
-		/// <remarks>An empty string means the title is unknown.</remarks>
-		public string GetTitle() => this.Title;
-
-		/// <summary>Sets music title.</summary>
-		/// <remarks>An empty string means the title is unknown.</remarks>
-		/// <param name="value">New title for the current music.</param>
-		public void SetTitle(string value)
-		{
-			CheckValidText(value);
-			this.Title = value;
-		}
-
-		/// <summary>Returns music title or filename.</summary>
-		/// <remarks>If title is unknown returns filename without the path or extension.</remarks>
-		public string GetTitleOrFilename() => this.Title.Length > 0 ? this.Title : this.Filename;
-
-		/// <summary>Returns music creation date.</summary>
-		/// <remarks>
-		/// <para>Some of the possible formats are:</para>
-		/// <list type="bullet">
-		/// <item>YYYY</item>
-		/// <item>MM/YYYY</item>
-		/// <item>DD/MM/YYYY</item>
-		/// <item>YYYY-YYYY</item>
-		/// </list>
-		/// <para>An empty string means the date is unknown.</para></remarks>
-		public string GetDate() => this.Date;
-
-		/// <summary>Sets music creation date.</summary>
-		/// <remarks>
-		/// <para>Some of the possible formats are:</para>
-		/// <list type="bullet">
-		/// <item>YYYY</item>
-		/// <item>MM/YYYY</item>
-		/// <item>DD/MM/YYYY</item>
-		/// <item>YYYY-YYYY</item>
-		/// </list>
-		/// <para>An empty string means the date is unknown.</para></remarks>
-		/// <param name="value">New music creation date.</param>
-		public void SetDate(string value)
-		{
-			CheckValidText(value);
-			this.Date = value;
-		}
-
-		int CheckDate()
-		{
-			int n = this.Date.Length;
-			switch (n) {
-			case 4:
-			case 7:
-			case 10:
-				break;
-			default:
-				return -1;
-			}
-			for (int i = 0; i < n; i++) {
-				int c = this.Date[i];
-				if (i == n - 5 || i == n - 8) {
-					if (c != '/')
-						return -1;
-				}
-				else if (c < '0' || c > '9')
-					return -1;
-			}
-			return n;
-		}
-
-		int GetTwoDateDigits(int i) => (this.Date[i] - '0') * 10 + this.Date[i + 1] - '0';
-
-		/// <summary>Returns music creation year.</summary>
-		/// <remarks>-1 means the year is unknown.</remarks>
-		public int GetYear()
-		{
-			int n = CheckDate();
-			if (n < 0)
-				return -1;
-			return GetTwoDateDigits(n - 4) * 100 + GetTwoDateDigits(n - 2);
-		}
-
-		/// <summary>Returns music creation month (1-12).</summary>
-		/// <remarks>-1 means the month is unknown.</remarks>
-		public int GetMonth()
-		{
-			int n = CheckDate();
-			if (n < 7)
-				return -1;
-			return GetTwoDateDigits(n - 7);
-		}
-
-		/// <summary>Returns day of month of the music creation date.</summary>
-		/// <remarks>-1 means the day is unknown.</remarks>
-		public int GetDayOfMonth()
-		{
-			int n = CheckDate();
-			if (n != 10)
-				return -1;
-			return GetTwoDateDigits(0);
-		}
-
-		/// <summary>Returns 1 for mono or 2 for stereo.</summary>
-		public int GetChannels() => this.Channels;
-
-		/// <summary>Returns number of songs in the file.</summary>
-		public int GetSongs() => this.Songs;
-
-		/// <summary>Returns 0-based index of the "main" song.</summary>
-		/// <remarks>The specified song should be played by default.</remarks>
-		public int GetDefaultSong() => this.DefaultSong;
-
-		/// <summary>Sets the 0-based index of the "main" song.</summary>
-		/// <param name="song">New default song.</param>
-		public void SetDefaultSong(int song)
-		{
-			if (song < 0 || song >= this.Songs)
-				throw new ASAPArgumentException("Song out of range");
-			this.DefaultSong = song;
-		}
-
-		/// <summary>Returns length of the specified song.</summary>
-		/// <remarks>The length is specified in milliseconds. -1 means the length is indeterminate.</remarks>
-		/// <param name="song">Song to get length of, 0-based.</param>
-		public int GetDuration(int song) => this.Durations[song];
-
-		/// <summary>Sets length of the specified song.</summary>
-		/// <remarks>The length is specified in milliseconds. -1 means the length is indeterminate.</remarks>
-		/// <param name="song">Song to set length of, 0-based.</param>
-		/// <param name="duration">New length in milliseconds.</param>
-		public void SetDuration(int song, int duration)
-		{
-			if (song < 0 || song >= this.Songs)
-				throw new ASAPArgumentException("Song out of range");
-			this.Durations[song] = duration;
-		}
-
-		/// <summary>Returns information whether the specified song loops.</summary>
-		/// <remarks>
-		/// <para>Returns:</para>
-		/// <list type="bullet">
-		/// <item><see langword="true" /> if the song loops</item>
-		/// <item><see langword="false" /> if the song stops</item>
-		/// </list></remarks>
-		/// <param name="song">Song to check for looping, 0-based.</param>
-		public bool GetLoop(int song) => this.Loops[song];
-
-		/// <summary>Sets information whether the specified song loops.</summary>
-		/// <remarks>
-		/// <para>Use:</para>
-		/// <list type="bullet">
-		/// <item><see langword="true" /> if the song loops</item>
-		/// <item><see langword="false" /> if the song stops</item>
-		/// </list></remarks>
-		/// <param name="song">Song to set as looping, 0-based.</param>
-		/// <param name="loop"><see langword="true" /> if the song loops.</param>
-		public void SetLoop(int song, bool loop)
-		{
-			if (song < 0 || song >= this.Songs)
-				throw new ASAPArgumentException("Song out of range");
-			this.Loops[song] = loop;
-		}
-
-		/// <summary>Returns <see langword="true" /> for an NTSC song and <see langword="false" /> for a PAL song.</summary>
-		public bool IsNtsc() => this.Ntsc;
-
-		/// <summary>Returns <see langword="true" /> if NTSC can be set or removed.</summary>
-		public bool CanSetNtsc() => this.Type == ASAPModuleType.SapB && this.Fastplay == (this.Ntsc ? 262 : 312);
-
-		/// <summary>Marks a SAP file as NTSC or PAL.</summary>
-		/// <param name="ntsc"><see langword="true" /> for NTSC, <see langword="false" /> for PAL.</param>
-		public void SetNtsc(bool ntsc)
-		{
-			this.Ntsc = ntsc;
-			this.Fastplay = ntsc ? 262 : 312;
-			for (int song = 0; song < this.Songs; song++) {
-				long duration = this.Durations[song];
-				if (duration > 0) {
-					this.Durations[song] = (int) (ntsc ? duration * 5956963 / 7159090 : duration * 7159090 / 5956963);
-				}
-			}
-		}
-
-		/// <summary>Returns the letter argument for the TYPE SAP tag.</summary>
-		/// <remarks>Returns zero for non-SAP files.</remarks>
-		public int GetTypeLetter()
-		{
-			switch (this.Type) {
-			case ASAPModuleType.SapB:
-				return 'B';
-			case ASAPModuleType.SapC:
-				return 'C';
-			case ASAPModuleType.SapD:
-				return 'D';
-			case ASAPModuleType.SapS:
-				return 'S';
-			default:
-				return 0;
-			}
-		}
-
-		/// <summary>Returns player routine rate in Atari scanlines.</summary>
-		public int GetPlayerRateScanlines() => this.Fastplay;
-
-		/// <summary>Returns approximate player routine rate in Hz.</summary>
-		public int GetPlayerRateHz()
-		{
-			int scanlineClock = this.Ntsc ? 15699 : 15556;
-			return (scanlineClock + (this.Fastplay >> 1)) / this.Fastplay;
-		}
-
-		/// <summary>Returns the address of the module.</summary>
-		/// <remarks>Returns -1 if unknown.</remarks>
-		public int GetMusicAddress() => this.Music;
-
-		/// <summary>Causes music to be relocated.</summary>
-		/// <remarks>Use only with <c>ASAPWriter.Write</c>.</remarks>
-		/// <param name="address">New music address.</param>
-		public void SetMusicAddress(int address)
-		{
-			if (address < 0 || address >= 65535)
-				throw new ASAPArgumentException("Invalid music address");
-			this.Music = address;
-		}
-
-		/// <summary>Returns the address of the player initialization routine.</summary>
-		/// <remarks>Returns -1 if no initialization routine.</remarks>
-		public int GetInitAddress() => this.Init;
-
-		/// <summary>Returns the address of the player routine.</summary>
-		public int GetPlayerAddress() => this.Player;
-
-		/// <summary>Returns the address of the COVOX chip.</summary>
-		/// <remarks>Returns -1 if no COVOX enabled.</remarks>
-		public int GetCovoxAddress() => this.CovoxAddr;
-
-		/// <summary>Returns the length of the SAP header in bytes.</summary>
-		public int GetSapHeaderLength() => this.HeaderLen;
-
-		/// <summary>Returns the offset of instrument names for RMT module.</summary>
-		/// <remarks>Returns -1 if not an RMT module or RMT module without instrument names.</remarks>
-		/// <param name="module">Content of the RMT file.</param>
-		/// <param name="moduleLen">Length of the RMT file.</param>
-		public int GetInstrumentNamesOffset(byte[] module, int moduleLen)
-		{
-			if (this.Type != ASAPModuleType.Rmt)
-				return -1;
-			for (int offset = GetWord(module, 4) - GetWord(module, 2) + 12; offset < moduleLen; offset++) {
-				if (module[offset - 1] == 0)
-					return offset;
-			}
-			return -1;
-		}
-
-		/// <summary>Returns human-readable description of the filename extension.</summary>
-		/// <param name="ext">Filename extension without the leading dot.</param>
-		public static string GetExtDescription(string ext)
-		{
-			switch (PackExt(ext)) {
-			case 7364979:
-				return "Slight Atari Player";
-			case 6516067:
-				return "Chaos Music Composer";
-			case 3370339:
-				return "CMC \"3/4\"";
-			case 7499107:
-				return "CMC \"Rzog\"";
-			case 7564643:
-				return "Stereo Double CMC";
-			case 6516068:
-				return "CMC DoublePlay";
-			case 7629924:
-				return "Delta Music Composer";
-			case 7630957:
-				return "Music ProTracker";
-			case 3236973:
-				return "Music ProTracker (1-channel samples)";
-			case 3302509:
-				return "Music ProTracker (2-channel samples)";
-			case 6582381:
-				return "MPT DoublePlay";
-			case 7630194:
-				return "Raster Music Tracker";
-			case 6516084:
-			case 3698036:
-				return "Theta Music Composer 1.x";
-			case 3304820:
-				return "Theta Music Composer 2.x";
-			case 2122598:
-				return "Future Composer";
-			case 3486052:
-				return "Music ProTracker 15 kHz samples";
-			case 2111588:
-				return "Music ProTracker 8 kHz samples";
-			case 7890296:
-				return "Atari 8-bit executable";
-			default:
-				throw new ASAPFormatException("Unknown extension");
-			}
-		}
-
-		/// <summary>Returns the extension of the original module format.</summary>
-		/// <remarks>For native modules it simply returns their extension.
-		/// For the SAP format it attempts to detect the original module format.</remarks>
-		public string GetOriginalModuleExt()
-		{
-			switch (this.OriginalType) {
-			case ASAPModuleType.Cmc:
-				return this.Fastplay == 156 ? "dmc" : "cmc";
-			case ASAPModuleType.Cm3:
-				return "cm3";
-			case ASAPModuleType.Cmr:
-				return "cmr";
-			case ASAPModuleType.Cms:
-				return "cms";
-			case ASAPModuleType.Dlt:
-				return "dlt";
-			case ASAPModuleType.Mpt:
-				return this.Fastplay == 156 ? "mpd" : "mpt";
-			case ASAPModuleType.Md1:
-				return "md1";
-			case ASAPModuleType.Md2:
-				return "md2";
-			case ASAPModuleType.Rmt:
-				return "rmt";
-			case ASAPModuleType.Tmc:
-				return "tmc";
-			case ASAPModuleType.Tm2:
-				return "tm2";
-			case ASAPModuleType.Fc:
-				return "fc";
-			case ASAPModuleType.D15:
-				return this.Fastplay == 1 ? "d15" : "d8";
-			default:
-				return null;
-			}
-		}
-
-		static readonly byte[] GetRmtInstrumentFrames_rmtVolumeSilent = { 16, 8, 4, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1 };
-	}
-
-	class Cpu6502
-	{
-
-		internal ASAP Asap;
-
-		internal readonly byte[] Memory = new byte[65536];
-
-		internal int Cycle;
-
-		internal int Pc;
-
-		internal int A;
-
-		internal int X;
-
-		internal int Y;
-
-		internal int S;
-
-		int Nz;
-
-		int C;
-
-		int Vdi;
-
-		const int VFlag = 64;
-
-		const int DFlag = 8;
-
-		const int IFlag = 4;
-
-		const int ZFlag = 2;
-
-		internal void Reset()
-		{
-			this.Cycle = 0;
-			this.Nz = 0;
-			this.C = 0;
-			this.Vdi = 0;
-		}
-
-		int Peek(int addr)
-		{
-			if ((addr & 63744) == 53248)
-				return this.Asap.PeekHardware(addr);
-			else
-				return this.Memory[addr];
-		}
-
-		void Poke(int addr, int data)
-		{
-			if ((addr & 63744) == 53248)
-				this.Asap.PokeHardware(addr, data);
-			else
-				this.Memory[addr] = (byte) data;
-		}
-
-		int PeekReadModifyWrite(int addr)
-		{
-			if (addr >> 8 == 210) {
-				this.Cycle--;
-				int data = this.Asap.PeekHardware(addr);
-				this.Asap.PokeHardware(addr, data);
-				this.Cycle++;
-				return data;
-			}
-			return this.Memory[addr];
-		}
-
-		int Pull()
-		{
-			int s = (this.S + 1) & 255;
-			this.S = s;
-			return this.Memory[256 + s];
-		}
-
-		void PullFlags()
-		{
-			int data = Pull();
-			this.Nz = ((data & 128) << 1) + (~data & 2);
-			this.C = data & 1;
-			this.Vdi = data & 76;
-		}
-
-		void Push(int data)
-		{
-			int s = this.S;
-			this.Memory[256 + s] = (byte) data;
-			this.S = (s - 1) & 255;
-		}
-
-		internal void PushPc()
-		{
-			Push(this.Pc >> 8);
-			Push(this.Pc & 255);
-		}
-
-		void PushFlags(int b)
-		{
-			int nz = this.Nz;
-			b += ((nz | nz >> 1) & 128) + this.Vdi + this.C;
-			if ((nz & 255) == 0)
-				b += 2;
-			Push(b);
-		}
-
-		void AddWithCarry(int data)
-		{
-			int a = this.A;
-			int vdi = this.Vdi;
-			int tmp = a + data + this.C;
-			this.Nz = tmp & 255;
-			if ((vdi & 8) == 0) {
-				this.Vdi = (vdi & 12) + ((~(data ^ a) & (a ^ tmp)) >> 1 & 64);
-				this.C = tmp >> 8;
-				this.A = this.Nz;
-			}
-			else {
-				int al = (a & 15) + (data & 15) + this.C;
-				if (al >= 10) {
-					tmp += al < 26 ? 6 : -10;
-					if (this.Nz != 0)
-						this.Nz = (tmp & 128) + 1;
-				}
-				this.Vdi = (vdi & 12) + ((~(data ^ a) & (a ^ tmp)) >> 1 & 64);
-				if (tmp >= 160) {
-					this.C = 1;
-					this.A = (tmp - 160) & 255;
-				}
-				else {
-					this.C = 0;
-					this.A = tmp;
-				}
-			}
-		}
-
-		void SubtractWithCarry(int data)
-		{
-			int a = this.A;
-			int vdi = this.Vdi;
-			int borrow = this.C - 1;
-			int tmp = a - data + borrow;
-			int al = (a & 15) - (data & 15) + borrow;
-			this.Vdi = (vdi & 12) + (((data ^ a) & (a ^ tmp)) >> 1 & 64);
-			this.C = tmp >= 0 ? 1 : 0;
-			this.Nz = this.A = tmp & 255;
-			if ((vdi & 8) != 0) {
-				if (al < 0)
-					this.A += al < -10 ? 10 : -6;
-				if (this.C == 0)
-					this.A = (this.A - 96) & 255;
-			}
-		}
-
-		int ArithmeticShiftLeft(int addr)
-		{
-			int data = PeekReadModifyWrite(addr);
-			this.C = data >> 7;
-			data = data << 1 & 255;
-			Poke(addr, data);
-			return data;
-		}
-
-		int RotateLeft(int addr)
-		{
-			int data = (PeekReadModifyWrite(addr) << 1) + this.C;
-			this.C = data >> 8;
-			data &= 255;
-			Poke(addr, data);
-			return data;
-		}
-
-		int LogicalShiftRight(int addr)
-		{
-			int data = PeekReadModifyWrite(addr);
-			this.C = data & 1;
-			data >>= 1;
-			Poke(addr, data);
-			return data;
-		}
-
-		int RotateRight(int addr)
-		{
-			int data = (this.C << 8) + PeekReadModifyWrite(addr);
-			this.C = data & 1;
-			data >>= 1;
-			Poke(addr, data);
-			return data;
-		}
-
-		int Decrement(int addr)
-		{
-			int data = (PeekReadModifyWrite(addr) - 1) & 255;
-			Poke(addr, data);
-			return data;
-		}
-
-		int Increment(int addr)
-		{
-			int data = (PeekReadModifyWrite(addr) + 1) & 255;
-			Poke(addr, data);
-			return data;
-		}
-
-		void ExecuteIrq(int b)
-		{
-			PushPc();
-			PushFlags(b);
-			this.Vdi |= 4;
-			this.Pc = this.Memory[65534] + (this.Memory[65535] << 8);
-		}
-
-		void CheckIrq()
-		{
-			if ((this.Vdi & 4) == 0 && this.Asap.IsIrq()) {
-				this.Cycle += 7;
-				ExecuteIrq(32);
-			}
-		}
-
-		void Shx(int addr, int data)
-		{
-			addr += this.Memory[this.Pc++];
-			int hi = this.Memory[this.Pc++];
-			data &= hi + 1;
-			if (addr >= 256)
-				hi = data - 1;
-			addr += hi << 8;
-			Poke(addr, data);
-		}
-
-		/// <summary>Runs 6502 emulation for the specified number of Atari scanlines.</summary>
-		/// <remarks>Each scanline is 114 cycles of which 9 is taken by ANTIC for memory refresh.</remarks>
-		internal void DoFrame(int cycleLimit)
-		{
-			while (this.Cycle < cycleLimit) {
-				if (this.Cycle >= this.Asap.NextEventCycle) {
-					this.Asap.HandleEvent();
-					CheckIrq();
-				}
-				int data = this.Memory[this.Pc++];
-				this.Cycle += DoFrame_opcodeCycles[data];
-				int addr = 0;
-				switch (data) {
-				case 0:
-					this.Pc++;
-					ExecuteIrq(48);
-					continue;
-				case 1:
-				case 3:
-				case 33:
-				case 35:
-				case 65:
-				case 67:
-				case 97:
-				case 99:
-				case 129:
-				case 131:
-				case 161:
-				case 163:
-				case 193:
-				case 195:
-				case 225:
-				case 227:
-					addr = (this.Memory[this.Pc++] + this.X) & 255;
-					addr = this.Memory[addr] + (this.Memory[(addr + 1) & 255] << 8);
-					break;
-				case 2:
-				case 18:
-				case 34:
-				case 50:
-				case 66:
-				case 82:
-				case 98:
-				case 114:
-				case 146:
-				case 178:
-				case 210:
-				case 242:
-					this.Pc--;
-					this.Cycle = this.Asap.NextEventCycle;
-					continue;
-				case 4:
-				case 68:
-				case 100:
-				case 20:
-				case 52:
-				case 84:
-				case 116:
-				case 212:
-				case 244:
-				case 128:
-				case 130:
-				case 137:
-				case 194:
-				case 226:
-					this.Pc++;
-					continue;
-				case 5:
-				case 6:
-				case 7:
-				case 36:
-				case 37:
-				case 38:
-				case 39:
-				case 69:
-				case 70:
-				case 71:
-				case 101:
-				case 102:
-				case 103:
-				case 132:
-				case 133:
-				case 134:
-				case 135:
-				case 164:
-				case 165:
-				case 166:
-				case 167:
-				case 196:
-				case 197:
-				case 198:
-				case 199:
-				case 228:
-				case 229:
-				case 230:
-				case 231:
-					addr = this.Memory[this.Pc++];
-					break;
-				case 8:
-					PushFlags(48);
-					continue;
-				case 9:
-				case 41:
-				case 73:
-				case 105:
-				case 160:
-				case 162:
-				case 169:
-				case 192:
-				case 201:
-				case 224:
-				case 233:
-				case 235:
-					addr = this.Pc++;
-					break;
-				case 10:
-					this.C = this.A >> 7;
-					this.Nz = this.A = this.A << 1 & 255;
-					continue;
-				case 11:
-				case 43:
-					this.Nz = this.A &= this.Memory[this.Pc++];
-					this.C = this.Nz >> 7;
-					continue;
-				case 12:
-					this.Pc += 2;
-					continue;
-				case 13:
-				case 14:
-				case 15:
-				case 44:
-				case 45:
-				case 46:
-				case 47:
-				case 77:
-				case 78:
-				case 79:
-				case 108:
-				case 109:
-				case 110:
-				case 111:
-				case 140:
-				case 141:
-				case 142:
-				case 143:
-				case 172:
-				case 173:
-				case 174:
-				case 175:
-				case 204:
-				case 205:
-				case 206:
-				case 207:
-				case 236:
-				case 237:
-				case 238:
-				case 239:
-					addr = this.Memory[this.Pc++];
-					addr += this.Memory[this.Pc++] << 8;
-					break;
-				case 16:
-					if (this.Nz < 128)
-						break;
-					this.Pc++;
-					continue;
-				case 17:
-				case 49:
-				case 81:
-				case 113:
-				case 177:
-				case 179:
-				case 209:
-				case 241:
-					int zp = this.Memory[this.Pc++];
-					addr = this.Memory[zp] + this.Y;
-					if (addr >= 256)
-						this.Cycle++;
-					addr = (addr + (this.Memory[(zp + 1) & 255] << 8)) & 65535;
-					break;
-				case 19:
-				case 51:
-				case 83:
-				case 115:
-				case 145:
-				case 211:
-				case 243:
-					addr = this.Memory[this.Pc++];
-					addr = (this.Memory[addr] + (this.Memory[(addr + 1) & 255] << 8) + this.Y) & 65535;
-					break;
-				case 21:
-				case 22:
-				case 23:
-				case 53:
-				case 54:
-				case 55:
-				case 85:
-				case 86:
-				case 87:
-				case 117:
-				case 118:
-				case 119:
-				case 148:
-				case 149:
-				case 180:
-				case 181:
-				case 213:
-				case 214:
-				case 215:
-				case 245:
-				case 246:
-				case 247:
-					addr = (this.Memory[this.Pc++] + this.X) & 255;
-					break;
-				case 24:
-					this.C = 0;
-					continue;
-				case 25:
-				case 57:
-				case 89:
-				case 121:
-				case 185:
-				case 187:
-				case 190:
-				case 191:
-				case 217:
-				case 249:
-					addr = this.Memory[this.Pc++] + this.Y;
-					if (addr >= 256)
-						this.Cycle++;
-					addr = (addr + (this.Memory[this.Pc++] << 8)) & 65535;
-					break;
-				case 27:
-				case 59:
-				case 91:
-				case 123:
-				case 153:
-				case 219:
-				case 251:
-					addr = this.Memory[this.Pc++] + this.Y;
-					addr = (addr + (this.Memory[this.Pc++] << 8)) & 65535;
-					break;
-				case 28:
-				case 60:
-				case 92:
-				case 124:
-				case 220:
-				case 252:
-					if (this.Memory[this.Pc] + this.X >= 256)
-						this.Cycle++;
-					this.Pc += 2;
-					continue;
-				case 29:
-				case 61:
-				case 93:
-				case 125:
-				case 188:
-				case 189:
-				case 221:
-				case 253:
-					addr = this.Memory[this.Pc++] + this.X;
-					if (addr >= 256)
-						this.Cycle++;
-					addr = (addr + (this.Memory[this.Pc++] << 8)) & 65535;
-					break;
-				case 30:
-				case 31:
-				case 62:
-				case 63:
-				case 94:
-				case 95:
-				case 126:
-				case 127:
-				case 157:
-				case 222:
-				case 223:
-				case 254:
-				case 255:
-					addr = this.Memory[this.Pc++] + this.X;
-					addr = (addr + (this.Memory[this.Pc++] << 8)) & 65535;
-					break;
-				case 32:
-					addr = this.Memory[this.Pc++];
-					PushPc();
-					this.Pc = addr + (this.Memory[this.Pc] << 8);
-					continue;
-				case 40:
-					PullFlags();
-					CheckIrq();
-					continue;
-				case 42:
-					this.A = (this.A << 1) + this.C;
-					this.C = this.A >> 8;
-					this.Nz = this.A &= 255;
-					continue;
-				case 48:
-					if (this.Nz >= 128)
-						break;
-					this.Pc++;
-					continue;
-				case 56:
-					this.C = 1;
-					continue;
-				case 64:
-					PullFlags();
-					this.Pc = Pull();
-					this.Pc += Pull() << 8;
-					CheckIrq();
-					continue;
-				case 72:
-					Push(this.A);
-					continue;
-				case 74:
-					this.C = this.A & 1;
-					this.Nz = this.A >>= 1;
-					continue;
-				case 75:
-					this.A &= this.Memory[this.Pc++];
-					this.C = this.A & 1;
-					this.Nz = this.A >>= 1;
-					continue;
-				case 76:
-					addr = this.Memory[this.Pc++];
-					this.Pc = addr + (this.Memory[this.Pc] << 8);
-					continue;
-				case 80:
-					if ((this.Vdi & 64) == 0)
-						break;
-					this.Pc++;
-					continue;
-				case 88:
-					this.Vdi &= 72;
-					CheckIrq();
-					continue;
-				case 96:
-					this.Pc = Pull();
-					this.Pc += (Pull() << 8) + 1;
-					continue;
-				case 104:
-					this.Nz = this.A = Pull();
-					continue;
-				case 106:
-					this.Nz = (this.C << 7) + (this.A >> 1);
-					this.C = this.A & 1;
-					this.A = this.Nz;
-					continue;
-				case 107:
-					data = this.A & this.Memory[this.Pc++];
-					this.Nz = this.A = (data >> 1) + (this.C << 7);
-					this.Vdi = (this.Vdi & 12) + ((this.A ^ data) & 64);
-					if ((this.Vdi & 8) == 0)
-						this.C = data >> 7;
-					else {
-						if ((data & 15) >= 5)
-							this.A = (this.A & 240) + ((this.A + 6) & 15);
-						if (data >= 80) {
-							this.A = (this.A + 96) & 255;
-							this.C = 1;
-						}
-						else
-							this.C = 0;
-					}
-					continue;
-				case 112:
-					if ((this.Vdi & 64) != 0)
-						break;
-					this.Pc++;
-					continue;
-				case 120:
-					this.Vdi |= 4;
-					continue;
-				case 136:
-					this.Nz = this.Y = (this.Y - 1) & 255;
-					continue;
-				case 138:
-					this.Nz = this.A = this.X;
-					continue;
-				case 139:
-					data = this.Memory[this.Pc++];
-					this.A &= (data | 239) & this.X;
-					this.Nz = this.A & data;
-					continue;
-				case 144:
-					if (this.C == 0)
-						break;
-					this.Pc++;
-					continue;
-				case 147:
-					{
-						addr = this.Memory[this.Pc++];
-						int hi = this.Memory[(addr + 1) & 255];
-						addr = this.Memory[addr];
-						data = (hi + 1) & this.A & this.X;
-						addr += this.Y;
-						if (addr >= 256)
-							hi = data - 1;
-						addr += hi << 8;
-						Poke(addr, data);
-					}
-					continue;
-				case 150:
-				case 151:
-				case 182:
-				case 183:
-					addr = (this.Memory[this.Pc++] + this.Y) & 255;
-					break;
-				case 152:
-					this.Nz = this.A = this.Y;
-					continue;
-				case 154:
-					this.S = this.X;
-					continue;
-				case 155:
-					this.S = this.A & this.X;
-					Shx(this.Y, this.S);
-					continue;
-				case 156:
-					Shx(this.X, this.Y);
-					continue;
-				case 158:
-					Shx(this.Y, this.X);
-					continue;
-				case 159:
-					Shx(this.Y, this.A & this.X);
-					continue;
-				case 168:
-					this.Nz = this.Y = this.A;
-					continue;
-				case 170:
-					this.Nz = this.X = this.A;
-					continue;
-				case 171:
-					this.Nz = this.X = this.A &= this.Memory[this.Pc++];
-					continue;
-				case 176:
-					if (this.C != 0)
-						break;
-					this.Pc++;
-					continue;
-				case 184:
-					this.Vdi &= 12;
-					continue;
-				case 186:
-					this.Nz = this.X = this.S;
-					continue;
-				case 200:
-					this.Nz = this.Y = (this.Y + 1) & 255;
-					continue;
-				case 202:
-					this.Nz = this.X = (this.X - 1) & 255;
-					continue;
-				case 203:
-					this.Nz = this.Memory[this.Pc++];
-					this.X &= this.A;
-					this.C = this.X >= this.Nz ? 1 : 0;
-					this.Nz = this.X = (this.X - this.Nz) & 255;
-					continue;
-				case 208:
-					if ((this.Nz & 255) != 0)
-						break;
-					this.Pc++;
-					continue;
-				case 216:
-					this.Vdi &= 68;
-					continue;
-				case 232:
-					this.Nz = this.X = (this.X + 1) & 255;
-					continue;
-				case 234:
-				case 26:
-				case 58:
-				case 90:
-				case 122:
-				case 218:
-				case 250:
-					continue;
-				case 240:
-					if ((this.Nz & 255) == 0)
-						break;
-					this.Pc++;
-					continue;
-				case 248:
-					this.Vdi |= 8;
-					continue;
-				default:
-					throw new NotImplementedException();
-				}
-				switch (data) {
-				case 1:
-				case 5:
-				case 9:
-				case 13:
-				case 17:
-				case 21:
-				case 25:
-				case 29:
-					this.Nz = this.A |= Peek(addr);
-					break;
-				case 3:
-				case 7:
-				case 15:
-				case 19:
-				case 23:
-				case 27:
-				case 31:
-					this.Nz = this.A |= ArithmeticShiftLeft(addr);
-					break;
-				case 6:
-				case 14:
-				case 22:
-				case 30:
-					this.Nz = ArithmeticShiftLeft(addr);
-					break;
-				case 16:
-				case 48:
-				case 80:
-				case 112:
-				case 144:
-				case 176:
-				case 208:
-				case 240:
-					addr = (this.Memory[this.Pc] ^ 128) - 128;
-					this.Pc++;
-					addr += this.Pc;
-					this.Cycle += (addr ^ this.Pc) >> 8 != 0 ? 2 : 1;
-					this.Pc = addr;
-					break;
-				case 33:
-				case 37:
-				case 41:
-				case 45:
-				case 49:
-				case 53:
-				case 57:
-				case 61:
-					this.Nz = this.A &= Peek(addr);
-					break;
-				case 35:
-				case 39:
-				case 47:
-				case 51:
-				case 55:
-				case 59:
-				case 63:
-					this.Nz = this.A &= RotateLeft(addr);
-					break;
-				case 36:
-				case 44:
-					this.Nz = Peek(addr);
-					this.Vdi = (this.Vdi & 12) + (this.Nz & 64);
-					this.Nz = ((this.Nz & 128) << 1) + (this.Nz & this.A);
-					break;
-				case 38:
-				case 46:
-				case 54:
-				case 62:
-					this.Nz = RotateLeft(addr);
-					break;
-				case 65:
-				case 69:
-				case 73:
-				case 77:
-				case 81:
-				case 85:
-				case 89:
-				case 93:
-					this.Nz = this.A ^= Peek(addr);
-					break;
-				case 67:
-				case 71:
-				case 79:
-				case 83:
-				case 87:
-				case 91:
-				case 95:
-					this.Nz = this.A ^= LogicalShiftRight(addr);
-					break;
-				case 70:
-				case 78:
-				case 86:
-				case 94:
-					this.Nz = LogicalShiftRight(addr);
-					break;
-				case 97:
-				case 101:
-				case 105:
-				case 109:
-				case 113:
-				case 117:
-				case 121:
-				case 125:
-					AddWithCarry(Peek(addr));
-					break;
-				case 99:
-				case 103:
-				case 111:
-				case 115:
-				case 119:
-				case 123:
-				case 127:
-					AddWithCarry(RotateRight(addr));
-					break;
-				case 102:
-				case 110:
-				case 118:
-				case 126:
-					this.Nz = RotateRight(addr);
-					break;
-				case 108:
-					this.Pc = this.Memory[addr];
-					if ((++addr & 255) == 0)
-						addr -= 255;
-					this.Pc += this.Memory[addr] << 8;
-					break;
-				case 129:
-				case 133:
-				case 141:
-				case 145:
-				case 149:
-				case 153:
-				case 157:
-					Poke(addr, this.A);
-					break;
-				case 131:
-				case 135:
-				case 143:
-				case 151:
-					Poke(addr, this.A & this.X);
-					break;
-				case 132:
-				case 140:
-				case 148:
-					Poke(addr, this.Y);
-					break;
-				case 134:
-				case 142:
-				case 150:
-					Poke(addr, this.X);
-					break;
-				case 160:
-				case 164:
-				case 172:
-				case 180:
-				case 188:
-					this.Nz = this.Y = Peek(addr);
-					break;
-				case 161:
-				case 165:
-				case 169:
-				case 173:
-				case 177:
-				case 181:
-				case 185:
-				case 189:
-					this.Nz = this.A = Peek(addr);
-					break;
-				case 162:
-				case 166:
-				case 174:
-				case 182:
-				case 190:
-					this.Nz = this.X = Peek(addr);
-					break;
-				case 163:
-				case 167:
-				case 175:
-				case 179:
-				case 183:
-				case 191:
-					this.Nz = this.X = this.A = Peek(addr);
-					break;
-				case 187:
-					this.Nz = this.X = this.A = this.S &= Peek(addr);
-					break;
-				case 192:
-				case 196:
-				case 204:
-					this.Nz = Peek(addr);
-					this.C = this.Y >= this.Nz ? 1 : 0;
-					this.Nz = (this.Y - this.Nz) & 255;
-					break;
-				case 193:
-				case 197:
-				case 201:
-				case 205:
-				case 209:
-				case 213:
-				case 217:
-				case 221:
-					this.Nz = Peek(addr);
-					this.C = this.A >= this.Nz ? 1 : 0;
-					this.Nz = (this.A - this.Nz) & 255;
-					break;
-				case 195:
-				case 199:
-				case 207:
-				case 211:
-				case 215:
-				case 219:
-				case 223:
-					data = Decrement(addr);
-					this.C = this.A >= data ? 1 : 0;
-					this.Nz = (this.A - data) & 255;
-					break;
-				case 198:
-				case 206:
-				case 214:
-				case 222:
-					this.Nz = Decrement(addr);
-					break;
-				case 224:
-				case 228:
-				case 236:
-					this.Nz = Peek(addr);
-					this.C = this.X >= this.Nz ? 1 : 0;
-					this.Nz = (this.X - this.Nz) & 255;
-					break;
-				case 225:
-				case 229:
-				case 233:
-				case 235:
-				case 237:
-				case 241:
-				case 245:
-				case 249:
-				case 253:
-					SubtractWithCarry(Peek(addr));
-					break;
-				case 227:
-				case 231:
-				case 239:
-				case 243:
-				case 247:
-				case 251:
-				case 255:
-					SubtractWithCarry(Increment(addr));
-					break;
-				case 230:
-				case 238:
-				case 246:
-				case 254:
-					this.Nz = Increment(addr);
-					break;
-				default:
-					throw new NotImplementedException();
-				}
-			}
-		}
-
-		static readonly byte[] DoFrame_opcodeCycles = { 7, 6, 2, 8, 3, 3, 5, 5, 3, 2, 2, 2, 4, 4, 6, 6,
-			2, 5, 2, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7,
-			6, 6, 2, 8, 3, 3, 5, 5, 4, 2, 2, 2, 4, 4, 6, 6,
-			2, 5, 2, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7,
-			6, 6, 2, 8, 3, 3, 5, 5, 3, 2, 2, 2, 3, 4, 6, 6,
-			2, 5, 2, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7,
-			6, 6, 2, 8, 3, 3, 5, 5, 4, 2, 2, 2, 5, 4, 6, 6,
-			2, 5, 2, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7,
-			2, 6, 2, 6, 3, 3, 3, 3, 2, 2, 2, 2, 4, 4, 4, 4,
-			2, 6, 2, 6, 4, 4, 4, 4, 2, 5, 2, 5, 5, 5, 5, 5,
-			2, 6, 2, 6, 3, 3, 3, 3, 2, 2, 2, 2, 4, 4, 4, 4,
-			2, 5, 2, 5, 4, 4, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4,
-			2, 6, 2, 8, 3, 3, 5, 5, 2, 2, 2, 2, 4, 4, 6, 6,
-			2, 5, 2, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7,
-			2, 6, 2, 8, 3, 3, 5, 5, 2, 2, 2, 2, 4, 4, 6, 6,
-			2, 5, 2, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7 };
-	}
-
-	/// <summary>Format of output samples.</summary>
-	public enum ASAPSampleFormat
-	{
-		/// <summary>Unsigned 8-bit.</summary>
-		U8,
-		/// <summary>Signed 16-bit little-endian.</summary>
-		S16LE,
-		/// <summary>Signed 16-bit big-endian.</summary>
-		S16BE
-	}
-
-	class PokeyChannel
-	{
-
-		internal int Audf;
-
-		internal int Audc;
-
-		internal int PeriodCycles;
-
-		internal int TickCycle;
-
-		internal int TimerCycle;
-
-		internal const int MuteInit = 1;
-
-		internal const int MuteUser = 2;
-
-		internal const int MuteSerialInput = 4;
-
-		internal const int MuteSongInit = 8;
-
-		internal int Mute;
-
-		int Out;
-
-		internal int Delta;
-
-		internal void Initialize()
-		{
-			this.Audf = 0;
-			this.Audc = 0;
-			this.PeriodCycles = 28;
-			this.TickCycle = 8388608;
-			this.TimerCycle = 8388608;
-			this.Mute = 8;
-			this.Out = 0;
-			this.Delta = 0;
-		}
-
-		void AddDelta(Pokey pokey, PokeyPair pokeys, int cycle, int delta)
-		{
-			pokey.AddPokeyDelta(pokeys, cycle, delta, (this.Mute & 10) != 0);
-		}
-
-		void Slope(Pokey pokey, PokeyPair pokeys, int cycle)
-		{
-			this.Delta = -this.Delta;
-			AddDelta(pokey, pokeys, cycle, this.Delta);
-		}
-
-		internal void DoTick(Pokey pokey, PokeyPair pokeys, int cycle, int ch)
-		{
-			this.TickCycle += this.PeriodCycles;
-			int audc = this.Audc;
-			if ((audc & 176) == 160)
-				this.Out ^= 1;
-			else if ((audc & 16) != 0 || pokey.Init)
-				return;
-			else {
-				int poly = cycle + pokey.PolyIndex - ch;
-				if (audc < 128 && (1706902752 & 1 << poly % 31) == 0)
-					return;
-				if ((audc & 32) != 0)
-					this.Out ^= 1;
-				else {
-					int newOut;
-					if ((audc & 64) != 0)
-						newOut = 21360 >> poly % 15;
-					else if (pokey.Audctl < 128) {
-						poly %= 131071;
-						newOut = pokeys.Poly17Lookup[poly >> 3] >> (poly & 7);
-					}
-					else
-						newOut = pokeys.Poly9Lookup[poly % 511];
-					newOut &= 1;
-					if (this.Out == newOut)
-						return;
-					this.Out = newOut;
-				}
-			}
-			Slope(pokey, pokeys, cycle);
-		}
-
-		internal void SlopeDown(Pokey pokey, PokeyPair pokeys, int cycle)
-		{
-			if (this.Delta > 0 && this.Mute == 0)
-				Slope(pokey, pokeys, cycle);
-		}
-
-		internal void DoStimer(Pokey pokey, PokeyPair pokeys, int cycle, int reload)
-		{
-			if (this.TickCycle != 8388608)
-				this.TickCycle = cycle + reload;
-			if (this.Out != 0) {
-				this.Out = 0;
-				Slope(pokey, pokeys, cycle);
-			}
-		}
-
-		internal void SetMute(bool enable, int mask, int cycle)
-		{
-			if (enable) {
-				this.Mute |= mask;
-				this.TickCycle = 8388608;
-			}
-			else {
-				this.Mute &= ~mask;
-				if (this.Mute == 0 && this.TickCycle == 8388608)
-					this.TickCycle = cycle;
-			}
-		}
-
-		internal void SetAudc(Pokey pokey, PokeyPair pokeys, int data, int cycle)
-		{
-			if (this.Audc == data)
-				return;
-			pokey.GenerateUntilCycle(pokeys, cycle);
-			this.Audc = data;
-			if ((data & 16) != 0) {
-				data &= 15;
-				AddDelta(pokey, pokeys, cycle, this.Delta > 0 ? data - this.Delta : data);
-				this.Delta = data;
-			}
-			else {
-				data &= 15;
-				if (this.Delta > 0) {
-					AddDelta(pokey, pokeys, cycle, data - this.Delta);
-					this.Delta = data;
-				}
-				else
-					this.Delta = -data;
-			}
-		}
-
-		internal void EndFrame(int cycle)
-		{
-			if (this.TimerCycle != 8388608)
-				this.TimerCycle -= cycle;
-		}
-	}
-
-	class Pokey
-	{
-		internal Pokey()
-		{
-			for (int _i0 = 0; _i0 < 4; _i0++) {
-				this.Channels[_i0] = new PokeyChannel();
-			}
-		}
-
-		internal readonly PokeyChannel[] Channels = new PokeyChannel[4];
-
-		internal int Audctl;
-
-		int Skctl;
-
-		internal int Irqst;
-
-		internal bool Init;
-
-		int DivCycles;
-
-		int ReloadCycles1;
-
-		int ReloadCycles3;
-
-		internal int PolyIndex;
-
-		internal const int NeverCycle = 8388608;
-
-		int DeltaBufferLength;
-
-		int[] DeltaBuffer;
-
-		int SumDACInputs;
-
-		int SumDACOutputs;
-
-		static readonly short[] CompressedSums = { 0, 35, 73, 111, 149, 189, 228, 266, 304, 342, 379, 415, 450, 484, 516, 546,
-			575, 602, 628, 652, 674, 695, 715, 733, 750, 766, 782, 796, 809, 822, 834, 846,
-			856, 867, 876, 886, 894, 903, 911, 918, 926, 933, 939, 946, 952, 958, 963, 969,
-			974, 979, 984, 988, 993, 997, 1001, 1005, 1009, 1013, 1016, 1019, 1023 };
-
-		internal const int InterpolationShift = 10;
-
-		internal const int UnitDeltaLength = 32;
-
-		internal const int DeltaResolution = 14;
-
-		int IirRate;
-
-		int IirAcc;
-
-		int Trailing;
-
-		internal void StartFrame()
-		{
-			Array.Copy(this.DeltaBuffer, this.Trailing, this.DeltaBuffer, 0, this.DeltaBufferLength - this.Trailing);
-			Array.Clear(this.DeltaBuffer, this.DeltaBufferLength - this.Trailing, this.Trailing);
-		}
-
-		internal void Initialize(int sampleRate = 44100)
-		{
-			long sr = sampleRate;
-			this.DeltaBufferLength = (int) (sr * 312 * 114 / 1773447 + 32 + 2);
-			this.DeltaBuffer = new int[this.DeltaBufferLength];
-			this.Trailing = this.DeltaBufferLength;
-			foreach (PokeyChannel c in this.Channels)
-				c.Initialize();
-			this.Audctl = 0;
-			this.Skctl = 3;
-			this.Irqst = 255;
-			this.Init = false;
-			this.DivCycles = 28;
-			this.ReloadCycles1 = 28;
-			this.ReloadCycles3 = 28;
-			this.PolyIndex = 60948015;
-			this.IirAcc = 0;
-			this.IirRate = 264600 / sampleRate;
-			this.SumDACInputs = 0;
-			this.SumDACOutputs = 0;
-			StartFrame();
-		}
-
-		void AddDelta(PokeyPair pokeys, int cycle, int delta)
-		{
-			if (delta == 0)
-				return;
-			int i = cycle * pokeys.SampleFactor + pokeys.SampleOffset;
-			int fraction = i >> 8 & 1023;
-			i >>= 18;
-			delta >>= 14;
-			for (int j = 0; j < 32; j++)
-				this.DeltaBuffer[i + j] += delta * pokeys.SincLookup[fraction][j];
-		}
-
-		internal void AddPokeyDelta(PokeyPair pokeys, int cycle, int delta, bool muted)
-		{
-			this.SumDACInputs += delta;
-			if (muted)
-				return;
-			int newOutput = CompressedSums[this.SumDACInputs] << 16;
-			AddDelta(pokeys, cycle, newOutput - this.SumDACOutputs);
-			this.SumDACOutputs = newOutput;
-		}
-
-		internal void AddExternalDelta(PokeyPair pokeys, int cycle, int delta)
-		{
-			if ((this.Channels[0].Mute & 8) == 0)
-				AddDelta(pokeys, cycle, delta);
-		}
-
-		/// <summary>Fills <c>DeltaBuffer</c> up to <c>cycleLimit</c> basing on current Audf/Audc/Audctl values.</summary>
-		internal void GenerateUntilCycle(PokeyPair pokeys, int cycleLimit)
-		{
-			for (;;) {
-				int cycle = cycleLimit;
-				foreach (PokeyChannel c in this.Channels) {
-					int tickCycle = c.TickCycle;
-					if (cycle > tickCycle)
-						cycle = tickCycle;
-				}
-				if (cycle == cycleLimit)
-					break;
-				if (cycle == this.Channels[2].TickCycle) {
-					if ((this.Audctl & 4) != 0)
-						this.Channels[0].SlopeDown(this, pokeys, cycle);
-					this.Channels[2].DoTick(this, pokeys, cycle, 2);
-				}
-				if (cycle == this.Channels[3].TickCycle) {
-					if ((this.Audctl & 8) != 0)
-						this.Channels[2].TickCycle = cycle + this.ReloadCycles3;
-					if ((this.Audctl & 2) != 0)
-						this.Channels[1].SlopeDown(this, pokeys, cycle);
-					this.Channels[3].DoTick(this, pokeys, cycle, 3);
-				}
-				if (cycle == this.Channels[0].TickCycle) {
-					if ((this.Skctl & 136) == 8)
-						this.Channels[1].TickCycle = cycle + this.Channels[1].PeriodCycles;
-					this.Channels[0].DoTick(this, pokeys, cycle, 0);
-				}
-				if (cycle == this.Channels[1].TickCycle) {
-					if ((this.Audctl & 16) != 0)
-						this.Channels[0].TickCycle = cycle + this.ReloadCycles1;
-					else if ((this.Skctl & 8) != 0)
-						this.Channels[0].TickCycle = cycle + this.Channels[0].PeriodCycles;
-					this.Channels[1].DoTick(this, pokeys, cycle, 1);
-				}
-			}
-		}
-
-		internal void EndFrame(PokeyPair pokeys, int cycle)
-		{
-			GenerateUntilCycle(pokeys, cycle);
-			this.PolyIndex += cycle;
-			int m = (this.Audctl & 128) != 0 ? 237615 : 60948015;
-			if (this.PolyIndex >= 2 * m)
-				this.PolyIndex -= m;
-			foreach (PokeyChannel c in this.Channels) {
-				int tickCycle = c.TickCycle;
-				if (tickCycle != 8388608)
-					c.TickCycle = tickCycle - cycle;
-			}
-		}
-
-		internal bool IsSilent()
-		{
-			foreach (PokeyChannel c in this.Channels)
-				if ((c.Audc & 15) != 0)
-					return false;
-			return true;
-		}
-
-		internal void Mute(int mask)
-		{
-			for (int i = 0; i < 4; i++)
-				this.Channels[i].SetMute((mask & 1 << i) != 0, 2, 0);
-		}
-
-		internal void EndSongInit()
-		{
-			foreach (PokeyChannel channel in this.Channels)
-				channel.SetMute(false, 8, 0);
-		}
-
-		void InitMute(int cycle)
-		{
-			bool init = this.Init;
-			int audctl = this.Audctl;
-			this.Channels[0].SetMute(init && (audctl & 64) == 0, 1, cycle);
-			this.Channels[1].SetMute(init && (audctl & 80) != 80, 1, cycle);
-			this.Channels[2].SetMute(init && (audctl & 32) == 0, 1, cycle);
-			this.Channels[3].SetMute(init && (audctl & 40) != 40, 1, cycle);
-		}
-
-		internal int Poke(PokeyPair pokeys, int addr, int data, int cycle)
-		{
-			int nextEventCycle = 8388608;
-			switch (addr & 15) {
-			case 0:
-				if (data == this.Channels[0].Audf)
-					break;
-				GenerateUntilCycle(pokeys, cycle);
-				this.Channels[0].Audf = data;
-				switch (this.Audctl & 80) {
-				case 0:
-					this.Channels[0].PeriodCycles = this.DivCycles * (data + 1);
-					break;
-				case 16:
-					this.Channels[1].PeriodCycles = this.DivCycles * (data + (this.Channels[1].Audf << 8) + 1);
-					this.ReloadCycles1 = this.DivCycles * (data + 1);
-					break;
-				case 64:
-					this.Channels[0].PeriodCycles = data + 4;
-					break;
-				case 80:
-					this.Channels[1].PeriodCycles = data + (this.Channels[1].Audf << 8) + 7;
-					this.ReloadCycles1 = data + 4;
-					break;
-				default:
-					throw new NotImplementedException();
-				}
-				break;
-			case 1:
-				this.Channels[0].SetAudc(this, pokeys, data, cycle);
-				break;
-			case 2:
-				if (data == this.Channels[1].Audf)
-					break;
-				GenerateUntilCycle(pokeys, cycle);
-				this.Channels[1].Audf = data;
-				switch (this.Audctl & 80) {
-				case 0:
-				case 64:
-					this.Channels[1].PeriodCycles = this.DivCycles * (data + 1);
-					break;
-				case 16:
-					this.Channels[1].PeriodCycles = this.DivCycles * (this.Channels[0].Audf + (data << 8) + 1);
-					break;
-				case 80:
-					this.Channels[1].PeriodCycles = this.Channels[0].Audf + (data << 8) + 7;
-					break;
-				default:
-					throw new NotImplementedException();
-				}
-				break;
-			case 3:
-				this.Channels[1].SetAudc(this, pokeys, data, cycle);
-				break;
-			case 4:
-				if (data == this.Channels[2].Audf)
-					break;
-				GenerateUntilCycle(pokeys, cycle);
-				this.Channels[2].Audf = data;
-				switch (this.Audctl & 40) {
-				case 0:
-					this.Channels[2].PeriodCycles = this.DivCycles * (data + 1);
-					break;
-				case 8:
-					this.Channels[3].PeriodCycles = this.DivCycles * (data + (this.Channels[3].Audf << 8) + 1);
-					this.ReloadCycles3 = this.DivCycles * (data + 1);
-					break;
-				case 32:
-					this.Channels[2].PeriodCycles = data + 4;
-					break;
-				case 40:
-					this.Channels[3].PeriodCycles = data + (this.Channels[3].Audf << 8) + 7;
-					this.ReloadCycles3 = data + 4;
-					break;
-				default:
-					throw new NotImplementedException();
-				}
-				break;
-			case 5:
-				this.Channels[2].SetAudc(this, pokeys, data, cycle);
-				break;
-			case 6:
-				if (data == this.Channels[3].Audf)
-					break;
-				GenerateUntilCycle(pokeys, cycle);
-				this.Channels[3].Audf = data;
-				switch (this.Audctl & 40) {
-				case 0:
-				case 32:
-					this.Channels[3].PeriodCycles = this.DivCycles * (data + 1);
-					break;
-				case 8:
-					this.Channels[3].PeriodCycles = this.DivCycles * (this.Channels[2].Audf + (data << 8) + 1);
-					break;
-				case 40:
-					this.Channels[3].PeriodCycles = this.Channels[2].Audf + (data << 8) + 7;
-					break;
-				default:
-					throw new NotImplementedException();
-				}
-				break;
-			case 7:
-				this.Channels[3].SetAudc(this, pokeys, data, cycle);
-				break;
-			case 8:
-				if (data == this.Audctl)
-					break;
-				GenerateUntilCycle(pokeys, cycle);
-				this.Audctl = data;
-				this.DivCycles = (data & 1) != 0 ? 114 : 28;
-				switch (data & 80) {
-				case 0:
-					this.Channels[0].PeriodCycles = this.DivCycles * (this.Channels[0].Audf + 1);
-					this.Channels[1].PeriodCycles = this.DivCycles * (this.Channels[1].Audf + 1);
-					break;
-				case 16:
-					this.Channels[0].PeriodCycles = this.DivCycles << 8;
-					this.Channels[1].PeriodCycles = this.DivCycles * (this.Channels[0].Audf + (this.Channels[1].Audf << 8) + 1);
-					this.ReloadCycles1 = this.DivCycles * (this.Channels[0].Audf + 1);
-					break;
-				case 64:
-					this.Channels[0].PeriodCycles = this.Channels[0].Audf + 4;
-					this.Channels[1].PeriodCycles = this.DivCycles * (this.Channels[1].Audf + 1);
-					break;
-				case 80:
-					this.Channels[0].PeriodCycles = 256;
-					this.Channels[1].PeriodCycles = this.Channels[0].Audf + (this.Channels[1].Audf << 8) + 7;
-					this.ReloadCycles1 = this.Channels[0].Audf + 4;
-					break;
-				default:
-					throw new NotImplementedException();
-				}
-				switch (data & 40) {
-				case 0:
-					this.Channels[2].PeriodCycles = this.DivCycles * (this.Channels[2].Audf + 1);
-					this.Channels[3].PeriodCycles = this.DivCycles * (this.Channels[3].Audf + 1);
-					break;
-				case 8:
-					this.Channels[2].PeriodCycles = this.DivCycles << 8;
-					this.Channels[3].PeriodCycles = this.DivCycles * (this.Channels[2].Audf + (this.Channels[3].Audf << 8) + 1);
-					this.ReloadCycles3 = this.DivCycles * (this.Channels[2].Audf + 1);
-					break;
-				case 32:
-					this.Channels[2].PeriodCycles = this.Channels[2].Audf + 4;
-					this.Channels[3].PeriodCycles = this.DivCycles * (this.Channels[3].Audf + 1);
-					break;
-				case 40:
-					this.Channels[2].PeriodCycles = 256;
-					this.Channels[3].PeriodCycles = this.Channels[2].Audf + (this.Channels[3].Audf << 8) + 7;
-					this.ReloadCycles3 = this.Channels[2].Audf + 4;
-					break;
-				default:
-					throw new NotImplementedException();
-				}
-				InitMute(cycle);
-				break;
-			case 9:
-				GenerateUntilCycle(pokeys, cycle);
-				this.Channels[0].DoStimer(this, pokeys, cycle, (this.Audctl & 16) == 0 ? this.Channels[0].PeriodCycles : this.ReloadCycles1);
-				this.Channels[1].DoStimer(this, pokeys, cycle, this.Channels[1].PeriodCycles);
-				this.Channels[2].DoStimer(this, pokeys, cycle, (this.Audctl & 8) == 0 ? this.Channels[2].PeriodCycles : this.ReloadCycles3);
-				this.Channels[3].DoStimer(this, pokeys, cycle, this.Channels[3].PeriodCycles);
-				break;
-			case 14:
-				this.Irqst |= data ^ 255;
-				for (int i = 3;; i >>= 1) {
-					if ((data & this.Irqst & (i + 1)) != 0) {
-						if (this.Channels[i].TimerCycle == 8388608) {
-							int t = this.Channels[i].TickCycle;
-							while (t < cycle)
-								t += this.Channels[i].PeriodCycles;
-							this.Channels[i].TimerCycle = t;
-							if (nextEventCycle > t)
-								nextEventCycle = t;
-						}
-					}
-					else
-						this.Channels[i].TimerCycle = 8388608;
-					if (i == 0)
-						break;
-				}
-				break;
-			case 15:
-				if (data == this.Skctl)
-					break;
-				GenerateUntilCycle(pokeys, cycle);
-				this.Skctl = data;
-				bool init = (data & 3) == 0;
-				if (this.Init && !init)
-					this.PolyIndex = ((this.Audctl & 128) != 0 ? 237614 : 60948014) - cycle;
-				this.Init = init;
-				InitMute(cycle);
-				this.Channels[2].SetMute((data & 16) != 0, 4, cycle);
-				this.Channels[3].SetMute((data & 16) != 0, 4, cycle);
-				break;
-			default:
-				break;
-			}
-			return nextEventCycle;
-		}
-
-		internal int CheckIrq(int cycle, int nextEventCycle)
-		{
-			for (int i = 3;; i >>= 1) {
-				int timerCycle = this.Channels[i].TimerCycle;
-				if (cycle >= timerCycle) {
-					this.Irqst &= ~(i + 1);
-					this.Channels[i].TimerCycle = 8388608;
-				}
-				else if (nextEventCycle > timerCycle)
-					nextEventCycle = timerCycle;
-				if (i == 0)
-					break;
-			}
-			return nextEventCycle;
-		}
-
-		internal int StoreSample(byte[] buffer, int bufferOffset, int i, ASAPSampleFormat format)
-		{
-			this.IirAcc += this.DeltaBuffer[i] - (this.IirRate * this.IirAcc >> 11);
-			int sample = this.IirAcc >> 11;
-			if (sample < -32767)
-				sample = -32767;
-			else if (sample > 32767)
-				sample = 32767;
-			switch (format) {
-			case ASAPSampleFormat.U8:
-				buffer[bufferOffset++] = (byte) ((sample >> 8) + 128);
-				break;
-			case ASAPSampleFormat.S16LE:
-				buffer[bufferOffset++] = (byte) sample;
-				buffer[bufferOffset++] = (byte) (sample >> 8);
-				break;
-			case ASAPSampleFormat.S16BE:
-				buffer[bufferOffset++] = (byte) (sample >> 8);
-				buffer[bufferOffset++] = (byte) sample;
-				break;
-			}
-			return bufferOffset;
-		}
-
-		internal void AccumulateTrailing(int i)
-		{
-			this.Trailing = i;
-		}
-	}
-
-	class PokeyPair
-	{
-		internal PokeyPair()
-		{
-			for (int _i0 = 0; _i0 < 1024; _i0++) {
-				this.SincLookup[_i0] = new short[32];
-			}
-			int reg = 511;
-			for (int i = 0; i < 511; i++) {
-				reg = (((reg >> 5 ^ reg) & 1) << 8) + (reg >> 1);
-				this.Poly9Lookup[i] = (byte) reg;
-			}
-			reg = 131071;
-			for (int i = 0; i < 16385; i++) {
-				reg = (((reg >> 5 ^ reg) & 255) << 9) + (reg >> 8);
-				this.Poly17Lookup[i] = (byte) (reg >> 1);
-			}
-			for (int i = 0; i < 1024; i++) {
-				double sincSum = 0;
-				double leftSum = 0;
-				double norm = 0;
-				double[] sinc = new double[31];
-				for (int j = -32; j < 32; j++) {
-					if (j == -16)
-						leftSum = sincSum;
-					else if (j == 15)
-						norm = sincSum;
-					double x = 3.141592653589793 / 1024 * ((j << 10) - i);
-					double s = x == 0 ? 1 : Math.Sin(x) / x;
-					if (j >= -16 && j < 15)
-						sinc[16 + j] = s;
-					sincSum += s;
-				}
-				norm = 16384 / (norm + (1 - sincSum) * 0.5);
-				this.SincLookup[i][0] = (short) Math.Round((leftSum + (1 - sincSum) * 0.5) * norm);
-				for (int j = 1; j < 32; j++)
-					this.SincLookup[i][j] = (short) Math.Round(sinc[j - 1] * norm);
-			}
-		}
-
-		internal readonly byte[] Poly9Lookup = new byte[511];
-
-		internal readonly byte[] Poly17Lookup = new byte[16385];
-
-		int ExtraPokeyMask;
-
-		internal readonly Pokey BasePokey = new Pokey();
-
-		internal readonly Pokey ExtraPokey = new Pokey();
-
-		internal int SampleRate;
-
-		internal readonly short[][] SincLookup = new short[1024][];
-
-		internal const int SampleFactorShift = 18;
-
-		internal int SampleFactor;
-
-		internal int SampleOffset;
-
-		internal int ReadySamplesStart;
-
-		internal int ReadySamplesEnd;
-
-		int GetSampleFactor(int clock) => ((this.SampleRate << 13) + (clock >> 6)) / (clock >> 5);
-
-		internal void Initialize(bool ntsc, bool stereo, int sampleRate = 44100)
-		{
-			this.ExtraPokeyMask = stereo ? 16 : 0;
-			this.SampleRate = sampleRate;
-			this.BasePokey.Initialize(sampleRate);
-			this.ExtraPokey.Initialize(sampleRate);
-			this.SampleFactor = ntsc ? GetSampleFactor(1789772) : GetSampleFactor(1773447);
-			this.SampleOffset = 0;
-			this.ReadySamplesStart = 0;
-			this.ReadySamplesEnd = 0;
-		}
-
-		internal int Poke(int addr, int data, int cycle)
-		{
-			Pokey pokey = (addr & this.ExtraPokeyMask) != 0 ? this.ExtraPokey : this.BasePokey;
-			return pokey.Poke(this, addr, data, cycle);
-		}
-
-		internal int Peek(int addr, int cycle)
-		{
-			Pokey pokey = (addr & this.ExtraPokeyMask) != 0 ? this.ExtraPokey : this.BasePokey;
-			switch (addr & 15) {
-			case 10:
-				if (pokey.Init)
-					return 255;
-				int i = cycle + pokey.PolyIndex;
-				if ((pokey.Audctl & 128) != 0)
-					return this.Poly9Lookup[i % 511];
-				i %= 131071;
-				int j = i >> 3;
-				i &= 7;
-				return ((this.Poly17Lookup[j] >> i) + (this.Poly17Lookup[j + 1] << (8 - i))) & 255;
-			case 14:
-				return pokey.Irqst;
-			default:
-				return 255;
-			}
-		}
-
-		internal void StartFrame()
-		{
-			this.BasePokey.StartFrame();
-			if (this.ExtraPokeyMask != 0)
-				this.ExtraPokey.StartFrame();
-		}
-
-		internal int EndFrame(int cycle)
-		{
-			this.BasePokey.EndFrame(this, cycle);
-			if (this.ExtraPokeyMask != 0)
-				this.ExtraPokey.EndFrame(this, cycle);
-			this.SampleOffset += cycle * this.SampleFactor;
-			this.ReadySamplesStart = 0;
-			this.ReadySamplesEnd = this.SampleOffset >> 18;
-			this.SampleOffset &= 262143;
-			return this.ReadySamplesEnd;
-		}
-
-		/// <summary>Fills buffer with samples from <c>DeltaBuffer</c>.</summary>
-		internal int Generate(byte[] buffer, int bufferOffset, int blocks, ASAPSampleFormat format)
-		{
-			int i = this.ReadySamplesStart;
-			int samplesEnd = this.ReadySamplesEnd;
-			if (blocks < samplesEnd - i)
-				samplesEnd = i + blocks;
-			else
-				blocks = samplesEnd - i;
-			if (blocks > 0) {
-				for (; i < samplesEnd; i++) {
-					bufferOffset = this.BasePokey.StoreSample(buffer, bufferOffset, i, format);
-					if (this.ExtraPokeyMask != 0)
-						bufferOffset = this.ExtraPokey.StoreSample(buffer, bufferOffset, i, format);
-				}
-				if (i == this.ReadySamplesEnd) {
-					this.BasePokey.AccumulateTrailing(i);
-					this.ExtraPokey.AccumulateTrailing(i);
-				}
-				this.ReadySamplesStart = i;
-			}
-			return blocks;
-		}
-
-		internal bool IsSilent() => this.BasePokey.IsSilent() && this.ExtraPokey.IsSilent();
-	}
-
-	internal static class FuResource
-	{
-		internal static readonly byte[] cm3_obx = {
-			255, 255, 0, 5, 223, 12, 76, 18, 11, 76, 120, 5, 76, 203, 7, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 160, 227, 237, 227, 160, 240, 236, 225,
-			249, 229, 242, 160, 246, 160, 178, 174, 177, 160, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255,
-			255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 128, 128, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 141, 110,
-			5, 142, 111, 5, 140, 112, 5, 41, 112, 74, 74, 74, 170, 189, 148, 11,
-			141, 169, 5, 189, 149, 11, 141, 170, 5, 169, 3, 141, 15, 210, 216, 165,
-			254, 72, 165, 255, 72, 172, 112, 5, 174, 111, 5, 173, 110, 5, 32, 178,
-			5, 104, 133, 255, 104, 133, 254, 96, 173, 118, 5, 133, 254, 173, 119, 5,
-			133, 255, 160, 0, 138, 240, 28, 177, 254, 201, 143, 240, 4, 201, 239, 208,
-			12, 202, 208, 9, 200, 192, 84, 176, 9, 152, 170, 16, 6, 200, 192, 84,
-			144, 229, 96, 142, 104, 5, 32, 123, 6, 169, 0, 162, 9, 157, 69, 5,
-			202, 16, 250, 141, 103, 5, 169, 1, 141, 113, 5, 169, 255, 141, 106, 5,
-			173, 114, 5, 133, 254, 173, 115, 5, 133, 255, 160, 19, 177, 254, 170, 173,
-			118, 5, 133, 254, 173, 119, 5, 133, 255, 172, 104, 5, 177, 254, 201, 207,
-			208, 13, 152, 24, 105, 85, 168, 177, 254, 48, 15, 170, 76, 52, 6, 201,
-			143, 240, 7, 201, 239, 240, 3, 136, 16, 226, 142, 108, 5, 142, 109, 5,
-			96, 41, 15, 240, 245, 142, 221, 10, 142, 243, 10, 142, 2, 11, 140, 222,
-			10, 140, 244, 10, 140, 3, 11, 96, 142, 114, 5, 134, 254, 140, 115, 5,
-			132, 255, 24, 138, 105, 20, 141, 116, 5, 152, 105, 0, 141, 117, 5, 142,
-			118, 5, 200, 200, 140, 119, 5, 160, 19, 177, 254, 141, 108, 5, 141, 109,
-			5, 162, 8, 169, 0, 141, 113, 5, 157, 0, 210, 224, 3, 176, 8, 157,
-			9, 5, 169, 255, 157, 57, 5, 202, 16, 233, 169, 128, 162, 3, 157, 75,
-			5, 202, 16, 250, 96, 169, 1, 141, 113, 5, 169, 0, 240, 238, 41, 3,
-			201, 3, 240, 240, 224, 64, 176, 236, 192, 26, 176, 232, 170, 169, 128, 157,
-			75, 5, 169, 0, 157, 57, 5, 157, 60, 5, 157, 63, 5, 173, 111, 5,
-			157, 12, 5, 173, 112, 5, 10, 10, 10, 133, 254, 24, 173, 114, 5, 105,
-			48, 72, 173, 115, 5, 105, 1, 168, 104, 24, 101, 254, 157, 97, 5, 152,
-			105, 0, 157, 100, 5, 24, 173, 114, 5, 105, 148, 133, 254, 173, 115, 5,
-			105, 0, 133, 255, 173, 112, 5, 10, 109, 112, 5, 10, 168, 177, 254, 157,
-			79, 5, 200, 177, 254, 157, 82, 5, 41, 7, 141, 110, 5, 200, 177, 254,
-			157, 85, 5, 200, 177, 254, 157, 88, 5, 200, 177, 254, 157, 91, 5, 200,
-			177, 254, 157, 94, 5, 160, 0, 173, 110, 5, 201, 3, 208, 2, 160, 2,
-			201, 7, 208, 2, 160, 4, 185, 178, 11, 133, 254, 185, 179, 11, 133, 255,
-			189, 85, 5, 74, 74, 74, 74, 24, 109, 111, 5, 141, 111, 5, 141, 194,
-			7, 168, 173, 110, 5, 201, 7, 208, 15, 152, 10, 168, 177, 254, 157, 45,
-			5, 200, 140, 111, 5, 76, 131, 7, 177, 254, 157, 45, 5, 189, 85, 5,
-			41, 15, 24, 109, 111, 5, 141, 111, 5, 172, 111, 5, 173, 110, 5, 201,
-			5, 8, 177, 254, 40, 240, 8, 221, 45, 5, 208, 3, 56, 233, 1, 157,
-			48, 5, 189, 79, 5, 72, 41, 3, 168, 185, 184, 11, 157, 54, 5, 104,
-			74, 74, 74, 74, 160, 62, 201, 15, 240, 16, 160, 55, 201, 14, 240, 10,
-			160, 48, 201, 13, 240, 4, 24, 105, 0, 168, 185, 188, 11, 157, 51, 5,
-			96, 216, 165, 252, 72, 165, 253, 72, 165, 254, 72, 165, 255, 72, 173, 113,
-			5, 208, 3, 76, 5, 11, 173, 78, 5, 240, 3, 76, 110, 9, 173, 108,
-			5, 205, 109, 5, 240, 3, 76, 91, 9, 173, 103, 5, 240, 3, 76, 220,
-			8, 162, 2, 188, 75, 5, 48, 3, 157, 75, 5, 157, 69, 5, 202, 16,
-			242, 173, 118, 5, 133, 252, 173, 119, 5, 133, 253, 172, 104, 5, 132, 254,
-			204, 106, 5, 208, 25, 173, 107, 5, 240, 20, 173, 104, 5, 172, 105, 5,
-			140, 104, 5, 206, 107, 5, 208, 232, 141, 104, 5, 168, 16, 226, 162, 0,
-			177, 252, 201, 254, 208, 14, 172, 104, 5, 200, 196, 254, 240, 67, 140, 104,
-			5, 76, 26, 8, 157, 66, 5, 24, 152, 105, 85, 168, 232, 224, 3, 144,
-			223, 172, 104, 5, 177, 252, 16, 122, 201, 255, 240, 118, 74, 74, 74, 41,
-			14, 170, 189, 164, 11, 141, 126, 8, 189, 165, 11, 141, 127, 8, 173, 67,
-			5, 133, 255, 32, 147, 8, 140, 104, 5, 192, 85, 176, 4, 196, 254, 208,
-			143, 164, 254, 140, 104, 5, 76, 5, 11, 32, 148, 6, 160, 255, 96, 48,
-			251, 168, 96, 48, 247, 56, 152, 229, 255, 168, 96, 48, 239, 24, 152, 101,
-			255, 168, 96, 48, 231, 141, 108, 5, 141, 109, 5, 200, 96, 48, 221, 173,
-			68, 5, 48, 216, 141, 107, 5, 200, 140, 105, 5, 24, 152, 101, 255, 141,
-			106, 5, 96, 136, 48, 10, 177, 252, 201, 143, 240, 4, 201, 239, 208, 243,
-			200, 96, 162, 2, 189, 72, 5, 240, 5, 222, 72, 5, 16, 99, 189, 75,
-			5, 208, 94, 188, 66, 5, 192, 64, 176, 87, 173, 116, 5, 133, 252, 173,
-			117, 5, 133, 253, 177, 252, 133, 254, 24, 152, 105, 64, 168, 177, 252, 133,
-			255, 37, 254, 201, 255, 240, 58, 188, 69, 5, 177, 254, 41, 192, 208, 12,
-			177, 254, 41, 63, 157, 15, 5, 254, 69, 5, 16, 235, 201, 64, 208, 19,
-			177, 254, 41, 63, 141, 111, 5, 189, 15, 5, 141, 112, 5, 32, 188, 6,
-			76, 72, 9, 201, 128, 208, 10, 177, 254, 41, 63, 157, 72, 5, 254, 69,
-			5, 202, 16, 144, 174, 103, 5, 232, 224, 48, 144, 2, 162, 0, 142, 103,
-			5, 206, 109, 5, 208, 14, 173, 108, 5, 141, 109, 5, 173, 103, 5, 208,
-			3, 238, 104, 5, 172, 48, 5, 173, 82, 5, 41, 7, 201, 5, 240, 4,
-			201, 6, 208, 1, 136, 140, 39, 5, 160, 0, 201, 5, 240, 4, 201, 6,
-			208, 2, 160, 2, 201, 7, 208, 2, 160, 40, 140, 44, 5, 162, 2, 189,
-			82, 5, 41, 224, 157, 40, 5, 189, 97, 5, 133, 252, 189, 100, 5, 133,
-			253, 189, 57, 5, 201, 255, 240, 54, 201, 15, 208, 32, 189, 63, 5, 240,
-			45, 222, 63, 5, 189, 63, 5, 208, 37, 188, 9, 5, 240, 1, 136, 152,
-			157, 9, 5, 189, 88, 5, 157, 63, 5, 76, 232, 9, 189, 57, 5, 74,
-			168, 177, 252, 144, 4, 74, 74, 74, 74, 41, 15, 157, 9, 5, 188, 45,
-			5, 189, 82, 5, 41, 7, 201, 1, 208, 31, 136, 152, 200, 221, 48, 5,
-			8, 169, 1, 40, 208, 2, 10, 10, 61, 60, 5, 240, 12, 188, 48, 5,
-			192, 255, 208, 5, 169, 0, 157, 9, 5, 152, 157, 36, 5, 169, 1, 141,
-			110, 5, 189, 57, 5, 201, 15, 240, 56, 41, 7, 168, 185, 208, 12, 133,
-			254, 189, 57, 5, 41, 8, 8, 138, 40, 24, 240, 2, 105, 3, 168, 185,
-			91, 5, 37, 254, 240, 27, 189, 51, 5, 157, 36, 5, 142, 110, 5, 202,
-			16, 8, 141, 39, 5, 169, 0, 141, 44, 5, 232, 189, 54, 5, 157, 40,
-			5, 189, 57, 5, 41, 15, 201, 15, 240, 16, 254, 57, 5, 189, 57, 5,
-			201, 15, 208, 6, 189, 88, 5, 157, 63, 5, 189, 75, 5, 16, 10, 189,
-			9, 5, 208, 5, 169, 64, 157, 75, 5, 254, 60, 5, 160, 0, 189, 82,
-			5, 74, 74, 74, 74, 144, 1, 136, 74, 144, 1, 200, 24, 152, 125, 45,
-			5, 157, 45, 5, 189, 48, 5, 201, 255, 208, 2, 160, 0, 24, 152, 125,
-			48, 5, 157, 48, 5, 202, 48, 3, 76, 153, 9, 173, 40, 5, 141, 43,
-			5, 173, 82, 5, 41, 7, 170, 160, 3, 173, 110, 5, 240, 3, 188, 216,
-			12, 152, 72, 185, 188, 12, 8, 41, 127, 170, 152, 41, 3, 10, 168, 189,
-			36, 5, 153, 0, 210, 200, 189, 9, 5, 224, 3, 208, 3, 173, 9, 5,
-			29, 40, 5, 40, 16, 2, 169, 0, 153, 0, 210, 104, 168, 136, 41, 3,
-			208, 207, 160, 8, 173, 44, 5, 153, 0, 210, 24, 104, 133, 255, 104, 133,
-			254, 104, 133, 253, 104, 133, 252, 96, 104, 170, 240, 78, 201, 2, 240, 6,
-			104, 104, 202, 208, 251, 96, 165, 20, 197, 20, 240, 252, 173, 36, 2, 201,
-			137, 208, 7, 173, 37, 2, 201, 11, 240, 230, 173, 36, 2, 141, 146, 11,
-			173, 37, 2, 141, 147, 11, 169, 137, 141, 36, 2, 169, 11, 141, 37, 2,
-			104, 104, 240, 3, 56, 233, 1, 141, 96, 11, 104, 168, 104, 170, 169, 112,
-			32, 120, 5, 169, 0, 162, 0, 76, 120, 5, 165, 20, 197, 20, 240, 252,
-			173, 36, 2, 201, 137, 208, 174, 173, 37, 2, 201, 11, 208, 167, 173, 146,
-			11, 141, 36, 2, 173, 147, 11, 141, 37, 2, 169, 64, 76, 120, 5, 32,
-			203, 7, 144, 3, 32, 120, 11, 76, 255, 255, 178, 5, 221, 5, 168, 6,
-			59, 6, 123, 6, 148, 6, 159, 6, 82, 6, 147, 8, 153, 8, 157, 8,
-			165, 8, 173, 8, 183, 8, 205, 8, 188, 11, 253, 11, 62, 12, 128, 160,
-			32, 64, 255, 241, 228, 215, 203, 192, 181, 170, 161, 152, 143, 135, 127, 120,
-			114, 107, 101, 95, 90, 85, 80, 75, 71, 67, 63, 60, 56, 53, 50, 47,
-			44, 42, 39, 37, 35, 33, 31, 29, 28, 26, 24, 23, 22, 20, 19, 18,
-			17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2,
-			1, 0, 0, 0, 0, 0, 0, 242, 233, 218, 206, 191, 182, 170, 161, 152,
-			143, 137, 128, 122, 113, 107, 101, 95, 0, 86, 80, 103, 96, 90, 85, 81,
-			76, 72, 67, 63, 61, 57, 52, 51, 57, 45, 42, 40, 37, 36, 33, 31,
-			30, 0, 0, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3,
-			2, 1, 0, 0, 56, 11, 140, 10, 0, 10, 106, 9, 232, 8, 106, 8,
-			239, 7, 128, 7, 8, 7, 174, 6, 70, 6, 230, 5, 149, 5, 65, 5,
-			246, 4, 176, 4, 110, 4, 48, 4, 246, 3, 187, 3, 132, 3, 82, 3,
-			34, 3, 244, 2, 200, 2, 160, 2, 122, 2, 85, 2, 52, 2, 20, 2,
-			245, 1, 216, 1, 189, 1, 164, 1, 141, 1, 119, 1, 96, 1, 78, 1,
-			56, 1, 39, 1, 21, 1, 6, 1, 247, 0, 232, 0, 219, 0, 207, 0,
-			195, 0, 184, 0, 172, 0, 162, 0, 154, 0, 144, 0, 136, 0, 127, 0,
-			120, 0, 112, 0, 106, 0, 100, 0, 94, 0, 87, 0, 82, 0, 50, 0,
-			10, 0, 0, 1, 2, 131, 0, 1, 2, 3, 1, 0, 2, 131, 1, 0,
-			2, 3, 1, 2, 128, 3, 128, 64, 32, 16, 8, 4, 2, 1, 3, 3,
-			3, 3, 7, 11, 15, 19 };
-		internal static readonly byte[] cmc_obx = {
-			255, 255, 0, 5, 220, 12, 76, 15, 11, 76, 120, 5, 76, 203, 7, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 160, 227, 237, 227, 160, 240, 236, 225,
-			249, 229, 242, 160, 246, 160, 178, 174, 177, 160, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255,
-			255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 128, 128, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 141, 110,
-			5, 142, 111, 5, 140, 112, 5, 41, 112, 74, 74, 74, 170, 189, 145, 11,
-			141, 169, 5, 189, 146, 11, 141, 170, 5, 169, 3, 141, 15, 210, 216, 165,
-			254, 72, 165, 255, 72, 172, 112, 5, 174, 111, 5, 173, 110, 5, 32, 178,
-			5, 104, 133, 255, 104, 133, 254, 96, 173, 118, 5, 133, 254, 173, 119, 5,
-			133, 255, 160, 0, 138, 240, 28, 177, 254, 201, 143, 240, 4, 201, 239, 208,
-			12, 202, 208, 9, 200, 192, 84, 176, 9, 152, 170, 16, 6, 200, 192, 84,
-			144, 229, 96, 142, 104, 5, 32, 123, 6, 169, 0, 162, 9, 157, 69, 5,
-			202, 16, 250, 141, 103, 5, 169, 1, 141, 113, 5, 169, 255, 141, 106, 5,
-			173, 114, 5, 133, 254, 173, 115, 5, 133, 255, 160, 19, 177, 254, 170, 173,
-			118, 5, 133, 254, 173, 119, 5, 133, 255, 172, 104, 5, 177, 254, 201, 207,
-			208, 13, 152, 24, 105, 85, 168, 177, 254, 48, 15, 170, 76, 52, 6, 201,
-			143, 240, 7, 201, 239, 240, 3, 136, 16, 226, 142, 108, 5, 142, 109, 5,
-			96, 41, 15, 240, 245, 142, 218, 10, 142, 240, 10, 142, 255, 10, 140, 219,
-			10, 140, 241, 10, 140, 0, 11, 96, 142, 114, 5, 134, 254, 140, 115, 5,
-			132, 255, 24, 138, 105, 20, 141, 116, 5, 152, 105, 0, 141, 117, 5, 142,
-			118, 5, 200, 200, 140, 119, 5, 160, 19, 177, 254, 141, 108, 5, 141, 109,
-			5, 162, 8, 169, 0, 141, 113, 5, 157, 0, 210, 224, 3, 176, 8, 157,
-			9, 5, 169, 255, 157, 57, 5, 202, 16, 233, 169, 128, 162, 3, 157, 75,
-			5, 202, 16, 250, 96, 169, 1, 141, 113, 5, 169, 0, 240, 238, 41, 3,
-			201, 3, 240, 240, 224, 64, 176, 236, 192, 26, 176, 232, 170, 169, 128, 157,
-			75, 5, 169, 0, 157, 57, 5, 157, 60, 5, 157, 63, 5, 173, 111, 5,
-			157, 12, 5, 173, 112, 5, 10, 10, 10, 133, 254, 24, 173, 114, 5, 105,
-			48, 72, 173, 115, 5, 105, 1, 168, 104, 24, 101, 254, 157, 97, 5, 152,
-			105, 0, 157, 100, 5, 24, 173, 114, 5, 105, 148, 133, 254, 173, 115, 5,
-			105, 0, 133, 255, 173, 112, 5, 10, 109, 112, 5, 10, 168, 177, 254, 157,
-			79, 5, 200, 177, 254, 157, 82, 5, 41, 7, 141, 110, 5, 200, 177, 254,
-			157, 85, 5, 200, 177, 254, 157, 88, 5, 200, 177, 254, 157, 91, 5, 200,
-			177, 254, 157, 94, 5, 160, 0, 173, 110, 5, 201, 3, 208, 2, 160, 2,
-			201, 7, 208, 2, 160, 4, 185, 175, 11, 133, 254, 185, 176, 11, 133, 255,
-			189, 85, 5, 74, 74, 74, 74, 24, 109, 111, 5, 141, 111, 5, 141, 194,
-			7, 168, 173, 110, 5, 201, 7, 208, 15, 152, 10, 168, 177, 254, 157, 45,
-			5, 200, 140, 111, 5, 76, 131, 7, 177, 254, 157, 45, 5, 189, 85, 5,
-			41, 15, 24, 109, 111, 5, 141, 111, 5, 172, 111, 5, 173, 110, 5, 201,
-			5, 8, 177, 254, 40, 240, 8, 221, 45, 5, 208, 3, 56, 233, 1, 157,
-			48, 5, 189, 79, 5, 72, 41, 3, 168, 185, 181, 11, 157, 54, 5, 104,
-			74, 74, 74, 74, 160, 62, 201, 15, 240, 16, 160, 55, 201, 14, 240, 10,
-			160, 48, 201, 13, 240, 4, 24, 105, 0, 168, 185, 185, 11, 157, 51, 5,
-			96, 216, 165, 252, 72, 165, 253, 72, 165, 254, 72, 165, 255, 72, 173, 113,
-			5, 208, 3, 76, 2, 11, 173, 78, 5, 240, 3, 76, 107, 9, 173, 108,
-			5, 205, 109, 5, 240, 3, 76, 88, 9, 173, 103, 5, 240, 3, 76, 220,
-			8, 162, 2, 188, 75, 5, 48, 3, 157, 75, 5, 157, 69, 5, 202, 16,
-			242, 173, 118, 5, 133, 252, 173, 119, 5, 133, 253, 172, 104, 5, 132, 254,
-			204, 106, 5, 208, 25, 173, 107, 5, 240, 20, 173, 104, 5, 172, 105, 5,
-			140, 104, 5, 206, 107, 5, 208, 232, 141, 104, 5, 168, 16, 226, 162, 0,
-			177, 252, 201, 254, 208, 14, 172, 104, 5, 200, 196, 254, 240, 67, 140, 104,
-			5, 76, 26, 8, 157, 66, 5, 24, 152, 105, 85, 168, 232, 224, 3, 144,
-			223, 172, 104, 5, 177, 252, 16, 122, 201, 255, 240, 118, 74, 74, 74, 41,
-			14, 170, 189, 161, 11, 141, 126, 8, 189, 162, 11, 141, 127, 8, 173, 67,
-			5, 133, 255, 32, 147, 8, 140, 104, 5, 192, 85, 176, 4, 196, 254, 208,
-			143, 164, 254, 140, 104, 5, 76, 2, 11, 32, 148, 6, 160, 255, 96, 48,
-			251, 168, 96, 48, 247, 56, 152, 229, 255, 168, 96, 48, 239, 24, 152, 101,
-			255, 168, 96, 48, 231, 141, 108, 5, 141, 109, 5, 200, 96, 48, 221, 173,
-			68, 5, 48, 216, 141, 107, 5, 200, 140, 105, 5, 24, 152, 101, 255, 141,
-			106, 5, 96, 136, 48, 10, 177, 252, 201, 143, 240, 4, 201, 239, 208, 243,
-			200, 96, 162, 2, 189, 72, 5, 240, 5, 222, 72, 5, 16, 99, 189, 75,
-			5, 208, 94, 188, 66, 5, 192, 64, 176, 87, 173, 116, 5, 133, 252, 173,
-			117, 5, 133, 253, 177, 252, 133, 254, 24, 152, 105, 64, 168, 177, 252, 133,
-			255, 37, 254, 201, 255, 240, 58, 188, 69, 5, 177, 254, 41, 192, 208, 12,
-			177, 254, 41, 63, 157, 15, 5, 254, 69, 5, 16, 235, 201, 64, 208, 19,
-			177, 254, 41, 63, 141, 111, 5, 189, 15, 5, 141, 112, 5, 32, 188, 6,
-			76, 72, 9, 201, 128, 208, 10, 177, 254, 41, 63, 157, 72, 5, 254, 69,
-			5, 202, 16, 144, 174, 103, 5, 232, 138, 41, 63, 141, 103, 5, 206, 109,
-			5, 208, 14, 173, 108, 5, 141, 109, 5, 173, 103, 5, 208, 3, 238, 104,
-			5, 172, 48, 5, 173, 82, 5, 41, 7, 201, 5, 240, 4, 201, 6, 208,
-			1, 136, 140, 39, 5, 160, 0, 201, 5, 240, 4, 201, 6, 208, 2, 160,
-			2, 201, 7, 208, 2, 160, 40, 140, 44, 5, 162, 2, 189, 82, 5, 41,
-			224, 157, 40, 5, 189, 97, 5, 133, 252, 189, 100, 5, 133, 253, 189, 57,
-			5, 201, 255, 240, 54, 201, 15, 208, 32, 189, 63, 5, 240, 45, 222, 63,
-			5, 189, 63, 5, 208, 37, 188, 9, 5, 240, 1, 136, 152, 157, 9, 5,
-			189, 88, 5, 157, 63, 5, 76, 229, 9, 189, 57, 5, 74, 168, 177, 252,
-			144, 4, 74, 74, 74, 74, 41, 15, 157, 9, 5, 188, 45, 5, 189, 82,
-			5, 41, 7, 201, 1, 208, 31, 136, 152, 200, 221, 48, 5, 8, 169, 1,
-			40, 208, 2, 10, 10, 61, 60, 5, 240, 12, 188, 48, 5, 192, 255, 208,
-			5, 169, 0, 157, 9, 5, 152, 157, 36, 5, 169, 1, 141, 110, 5, 189,
-			57, 5, 201, 15, 240, 56, 41, 7, 168, 185, 205, 12, 133, 254, 189, 57,
-			5, 41, 8, 8, 138, 40, 24, 240, 2, 105, 3, 168, 185, 91, 5, 37,
-			254, 240, 27, 189, 51, 5, 157, 36, 5, 142, 110, 5, 202, 16, 8, 141,
-			39, 5, 169, 0, 141, 44, 5, 232, 189, 54, 5, 157, 40, 5, 189, 57,
-			5, 41, 15, 201, 15, 240, 16, 254, 57, 5, 189, 57, 5, 201, 15, 208,
-			6, 189, 88, 5, 157, 63, 5, 189, 75, 5, 16, 10, 189, 9, 5, 208,
-			5, 169, 64, 157, 75, 5, 254, 60, 5, 160, 0, 189, 82, 5, 74, 74,
-			74, 74, 144, 1, 136, 74, 144, 1, 200, 24, 152, 125, 45, 5, 157, 45,
-			5, 189, 48, 5, 201, 255, 208, 2, 160, 0, 24, 152, 125, 48, 5, 157,
-			48, 5, 202, 48, 3, 76, 150, 9, 173, 40, 5, 141, 43, 5, 173, 82,
-			5, 41, 7, 170, 160, 3, 173, 110, 5, 240, 3, 188, 213, 12, 152, 72,
-			185, 185, 12, 8, 41, 127, 170, 152, 41, 3, 10, 168, 189, 36, 5, 153,
-			0, 210, 200, 189, 9, 5, 224, 3, 208, 3, 173, 9, 5, 29, 40, 5,
-			40, 16, 2, 169, 0, 153, 0, 210, 104, 168, 136, 41, 3, 208, 207, 160,
-			8, 173, 44, 5, 153, 0, 210, 24, 104, 133, 255, 104, 133, 254, 104, 133,
-			253, 104, 133, 252, 96, 104, 170, 240, 78, 201, 2, 240, 6, 104, 104, 202,
-			208, 251, 96, 165, 20, 197, 20, 240, 252, 173, 36, 2, 201, 134, 208, 7,
-			173, 37, 2, 201, 11, 240, 230, 173, 36, 2, 141, 143, 11, 173, 37, 2,
-			141, 144, 11, 169, 134, 141, 36, 2, 169, 11, 141, 37, 2, 104, 104, 240,
-			3, 56, 233, 1, 141, 93, 11, 104, 168, 104, 170, 169, 112, 32, 120, 5,
-			169, 0, 162, 0, 76, 120, 5, 165, 20, 197, 20, 240, 252, 173, 36, 2,
-			201, 134, 208, 174, 173, 37, 2, 201, 11, 208, 167, 173, 143, 11, 141, 36,
-			2, 173, 144, 11, 141, 37, 2, 169, 64, 76, 120, 5, 32, 203, 7, 144,
-			3, 32, 117, 11, 76, 255, 255, 178, 5, 221, 5, 168, 6, 59, 6, 123,
-			6, 148, 6, 159, 6, 82, 6, 147, 8, 153, 8, 157, 8, 165, 8, 173,
-			8, 183, 8, 205, 8, 185, 11, 250, 11, 59, 12, 128, 160, 32, 64, 255,
-			241, 228, 215, 203, 192, 181, 170, 161, 152, 143, 135, 127, 120, 114, 107, 101,
-			95, 90, 85, 80, 75, 71, 67, 63, 60, 56, 53, 50, 47, 44, 42, 39,
-			37, 35, 33, 31, 29, 28, 26, 24, 23, 22, 20, 19, 18, 17, 16, 15,
-			14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0,
-			0, 0, 0, 0, 242, 233, 218, 206, 191, 182, 170, 161, 152, 143, 137, 128,
-			122, 113, 107, 101, 95, 0, 86, 80, 103, 96, 90, 85, 81, 76, 72, 67,
-			63, 61, 57, 52, 51, 57, 45, 42, 40, 37, 36, 33, 31, 30, 0, 0,
-			15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0,
-			0, 56, 11, 140, 10, 0, 10, 106, 9, 232, 8, 106, 8, 239, 7, 128,
-			7, 8, 7, 174, 6, 70, 6, 230, 5, 149, 5, 65, 5, 246, 4, 176,
-			4, 110, 4, 48, 4, 246, 3, 187, 3, 132, 3, 82, 3, 34, 3, 244,
-			2, 200, 2, 160, 2, 122, 2, 85, 2, 52, 2, 20, 2, 245, 1, 216,
-			1, 189, 1, 164, 1, 141, 1, 119, 1, 96, 1, 78, 1, 56, 1, 39,
-			1, 21, 1, 6, 1, 247, 0, 232, 0, 219, 0, 207, 0, 195, 0, 184,
-			0, 172, 0, 162, 0, 154, 0, 144, 0, 136, 0, 127, 0, 120, 0, 112,
-			0, 106, 0, 100, 0, 94, 0, 87, 0, 82, 0, 50, 0, 10, 0, 0,
-			1, 2, 131, 0, 1, 2, 3, 1, 0, 2, 131, 1, 0, 2, 3, 1,
-			2, 128, 3, 128, 64, 32, 16, 8, 4, 2, 1, 3, 3, 3, 3, 7,
-			11, 15, 19 };
-		internal static readonly byte[] cmr_obx = {
-			255, 255, 0, 5, 220, 12, 76, 15, 11, 76, 120, 5, 76, 203, 7, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 160, 227, 237, 227, 160, 240, 236, 225,
-			249, 229, 242, 160, 246, 160, 178, 174, 177, 160, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255,
-			255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 128, 128, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 141, 110,
-			5, 142, 111, 5, 140, 112, 5, 41, 112, 74, 74, 74, 170, 189, 145, 11,
-			141, 169, 5, 189, 146, 11, 141, 170, 5, 169, 3, 141, 15, 210, 216, 165,
-			254, 72, 165, 255, 72, 172, 112, 5, 174, 111, 5, 173, 110, 5, 32, 178,
-			5, 104, 133, 255, 104, 133, 254, 96, 173, 118, 5, 133, 254, 173, 119, 5,
-			133, 255, 160, 0, 138, 240, 28, 177, 254, 201, 143, 240, 4, 201, 239, 208,
-			12, 202, 208, 9, 200, 192, 84, 176, 9, 152, 170, 16, 6, 200, 192, 84,
-			144, 229, 96, 142, 104, 5, 32, 123, 6, 169, 0, 162, 9, 157, 69, 5,
-			202, 16, 250, 141, 103, 5, 169, 1, 141, 113, 5, 169, 255, 141, 106, 5,
-			173, 114, 5, 133, 254, 173, 115, 5, 133, 255, 160, 19, 177, 254, 170, 173,
-			118, 5, 133, 254, 173, 119, 5, 133, 255, 172, 104, 5, 177, 254, 201, 207,
-			208, 13, 152, 24, 105, 85, 168, 177, 254, 48, 15, 170, 76, 52, 6, 201,
-			143, 240, 7, 201, 239, 240, 3, 136, 16, 226, 142, 108, 5, 142, 109, 5,
-			96, 41, 15, 240, 245, 142, 218, 10, 142, 240, 10, 142, 255, 10, 140, 219,
-			10, 140, 241, 10, 140, 0, 11, 96, 142, 114, 5, 134, 254, 140, 115, 5,
-			132, 255, 24, 138, 105, 20, 141, 116, 5, 152, 105, 0, 141, 117, 5, 142,
-			118, 5, 200, 200, 140, 119, 5, 160, 19, 177, 254, 141, 108, 5, 141, 109,
-			5, 162, 8, 169, 0, 141, 113, 5, 157, 0, 210, 224, 3, 176, 8, 157,
-			9, 5, 169, 255, 157, 57, 5, 202, 16, 233, 169, 128, 162, 3, 157, 75,
-			5, 202, 16, 250, 96, 169, 1, 141, 113, 5, 169, 0, 240, 238, 41, 3,
-			201, 3, 240, 240, 224, 64, 176, 236, 192, 26, 176, 232, 170, 169, 128, 157,
-			75, 5, 169, 0, 157, 57, 5, 157, 60, 5, 157, 63, 5, 173, 111, 5,
-			157, 12, 5, 173, 112, 5, 10, 10, 10, 133, 254, 24, 173, 114, 5, 105,
-			48, 72, 173, 115, 5, 105, 1, 168, 104, 24, 101, 254, 157, 97, 5, 152,
-			105, 0, 157, 100, 5, 24, 173, 114, 5, 105, 148, 133, 254, 173, 115, 5,
-			105, 0, 133, 255, 173, 112, 5, 10, 109, 112, 5, 10, 168, 177, 254, 157,
-			79, 5, 200, 177, 254, 157, 82, 5, 41, 7, 141, 110, 5, 200, 177, 254,
-			157, 85, 5, 200, 177, 254, 157, 88, 5, 200, 177, 254, 157, 91, 5, 200,
-			177, 254, 157, 94, 5, 160, 0, 173, 110, 5, 201, 3, 208, 2, 160, 2,
-			201, 7, 208, 2, 160, 4, 185, 175, 11, 133, 254, 185, 176, 11, 133, 255,
-			189, 85, 5, 74, 74, 74, 74, 24, 109, 111, 5, 141, 111, 5, 141, 194,
-			7, 168, 173, 110, 5, 201, 7, 208, 15, 152, 10, 168, 177, 254, 157, 45,
-			5, 200, 140, 111, 5, 76, 131, 7, 177, 254, 157, 45, 5, 189, 85, 5,
-			41, 15, 24, 109, 111, 5, 141, 111, 5, 172, 111, 5, 173, 110, 5, 201,
-			5, 8, 177, 254, 40, 240, 8, 221, 45, 5, 208, 3, 56, 233, 1, 157,
-			48, 5, 189, 79, 5, 72, 41, 3, 168, 185, 181, 11, 157, 54, 5, 104,
-			74, 74, 74, 74, 160, 62, 201, 15, 240, 16, 160, 55, 201, 14, 240, 10,
-			160, 48, 201, 13, 240, 4, 24, 105, 0, 168, 185, 185, 11, 157, 51, 5,
-			96, 216, 165, 252, 72, 165, 253, 72, 165, 254, 72, 165, 255, 72, 173, 113,
-			5, 208, 3, 76, 2, 11, 173, 78, 5, 240, 3, 76, 107, 9, 173, 108,
-			5, 205, 109, 5, 240, 3, 76, 88, 9, 173, 103, 5, 240, 3, 76, 220,
-			8, 162, 2, 188, 75, 5, 48, 3, 157, 75, 5, 157, 69, 5, 202, 16,
-			242, 173, 118, 5, 133, 252, 173, 119, 5, 133, 253, 172, 104, 5, 132, 254,
-			204, 106, 5, 208, 25, 173, 107, 5, 240, 20, 173, 104, 5, 172, 105, 5,
-			140, 104, 5, 206, 107, 5, 208, 232, 141, 104, 5, 168, 16, 226, 162, 0,
-			177, 252, 201, 254, 208, 14, 172, 104, 5, 200, 196, 254, 240, 67, 140, 104,
-			5, 76, 26, 8, 157, 66, 5, 24, 152, 105, 85, 168, 232, 224, 3, 144,
-			223, 172, 104, 5, 177, 252, 16, 122, 201, 255, 240, 118, 74, 74, 74, 41,
-			14, 170, 189, 161, 11, 141, 126, 8, 189, 162, 11, 141, 127, 8, 173, 67,
-			5, 133, 255, 32, 147, 8, 140, 104, 5, 192, 85, 176, 4, 196, 254, 208,
-			143, 164, 254, 140, 104, 5, 76, 2, 11, 32, 148, 6, 160, 255, 96, 48,
-			251, 168, 96, 48, 247, 56, 152, 229, 255, 168, 96, 48, 239, 24, 152, 101,
-			255, 168, 96, 48, 231, 141, 108, 5, 141, 109, 5, 200, 96, 48, 221, 173,
-			68, 5, 48, 216, 141, 107, 5, 200, 140, 105, 5, 24, 152, 101, 255, 141,
-			106, 5, 96, 136, 48, 10, 177, 252, 201, 143, 240, 4, 201, 239, 208, 243,
-			200, 96, 162, 2, 189, 72, 5, 240, 5, 222, 72, 5, 16, 99, 189, 75,
-			5, 208, 94, 188, 66, 5, 192, 64, 176, 87, 173, 116, 5, 133, 252, 173,
-			117, 5, 133, 253, 177, 252, 133, 254, 24, 152, 105, 64, 168, 177, 252, 133,
-			255, 37, 254, 201, 255, 240, 58, 188, 69, 5, 177, 254, 41, 192, 208, 12,
-			177, 254, 41, 63, 157, 15, 5, 254, 69, 5, 16, 235, 201, 64, 208, 19,
-			177, 254, 41, 63, 141, 111, 5, 189, 15, 5, 141, 112, 5, 32, 188, 6,
-			76, 72, 9, 201, 128, 208, 10, 177, 254, 41, 63, 157, 72, 5, 254, 69,
-			5, 202, 16, 144, 174, 103, 5, 232, 138, 41, 63, 141, 103, 5, 206, 109,
-			5, 208, 14, 173, 108, 5, 141, 109, 5, 173, 103, 5, 208, 3, 238, 104,
-			5, 172, 48, 5, 173, 82, 5, 41, 7, 201, 5, 240, 4, 201, 6, 208,
-			1, 136, 140, 39, 5, 160, 0, 201, 5, 240, 4, 201, 6, 208, 2, 160,
-			2, 201, 7, 208, 2, 160, 40, 140, 44, 5, 162, 2, 189, 82, 5, 41,
-			224, 157, 40, 5, 189, 97, 5, 133, 252, 189, 100, 5, 133, 253, 189, 57,
-			5, 201, 255, 240, 54, 201, 15, 208, 32, 189, 63, 5, 240, 45, 222, 63,
-			5, 189, 63, 5, 208, 37, 188, 9, 5, 240, 1, 136, 152, 157, 9, 5,
-			189, 88, 5, 157, 63, 5, 76, 229, 9, 189, 57, 5, 74, 168, 177, 252,
-			144, 4, 74, 74, 74, 74, 41, 15, 157, 9, 5, 188, 45, 5, 189, 82,
-			5, 41, 7, 201, 1, 208, 31, 136, 152, 200, 221, 48, 5, 8, 169, 1,
-			40, 208, 2, 10, 10, 61, 60, 5, 240, 12, 188, 48, 5, 192, 255, 208,
-			5, 169, 0, 157, 9, 5, 152, 157, 36, 5, 169, 1, 141, 110, 5, 189,
-			57, 5, 201, 15, 240, 56, 41, 7, 168, 185, 205, 12, 133, 254, 189, 57,
-			5, 41, 8, 8, 138, 40, 24, 240, 2, 105, 3, 168, 185, 91, 5, 37,
-			254, 240, 27, 189, 51, 5, 157, 36, 5, 142, 110, 5, 202, 16, 8, 141,
-			39, 5, 169, 0, 141, 44, 5, 232, 189, 54, 5, 157, 40, 5, 189, 57,
-			5, 41, 15, 201, 15, 240, 16, 254, 57, 5, 189, 57, 5, 201, 15, 208,
-			6, 189, 88, 5, 157, 63, 5, 189, 75, 5, 16, 10, 189, 9, 5, 208,
-			5, 169, 64, 157, 75, 5, 254, 60, 5, 160, 0, 189, 82, 5, 74, 74,
-			74, 74, 144, 1, 136, 74, 144, 1, 200, 24, 152, 125, 45, 5, 157, 45,
-			5, 189, 48, 5, 201, 255, 208, 2, 160, 0, 24, 152, 125, 48, 5, 157,
-			48, 5, 202, 48, 3, 76, 150, 9, 173, 40, 5, 141, 43, 5, 173, 82,
-			5, 41, 7, 170, 160, 3, 173, 110, 5, 240, 3, 188, 213, 12, 152, 72,
-			185, 185, 12, 8, 41, 127, 170, 152, 41, 3, 10, 168, 189, 36, 5, 153,
-			0, 210, 200, 189, 9, 5, 224, 3, 208, 3, 173, 9, 5, 29, 40, 5,
-			40, 16, 2, 169, 0, 153, 0, 210, 104, 168, 136, 41, 3, 208, 207, 160,
-			8, 173, 44, 5, 153, 0, 210, 24, 104, 133, 255, 104, 133, 254, 104, 133,
-			253, 104, 133, 252, 96, 104, 170, 240, 78, 201, 2, 240, 6, 104, 104, 202,
-			208, 251, 96, 165, 20, 197, 20, 240, 252, 173, 36, 2, 201, 134, 208, 7,
-			173, 37, 2, 201, 11, 240, 230, 173, 36, 2, 141, 143, 11, 173, 37, 2,
-			141, 144, 11, 169, 134, 141, 36, 2, 169, 11, 141, 37, 2, 104, 104, 240,
-			3, 56, 233, 1, 141, 93, 11, 104, 168, 104, 170, 169, 112, 32, 120, 5,
-			169, 0, 162, 0, 76, 120, 5, 165, 20, 197, 20, 240, 252, 173, 36, 2,
-			201, 134, 208, 174, 173, 37, 2, 201, 11, 208, 167, 173, 143, 11, 141, 36,
-			2, 173, 144, 11, 141, 37, 2, 169, 64, 76, 120, 5, 32, 203, 7, 144,
-			3, 32, 117, 11, 76, 255, 255, 178, 5, 221, 5, 168, 6, 59, 6, 123,
-			6, 148, 6, 159, 6, 82, 6, 147, 8, 153, 8, 157, 8, 165, 8, 173,
-			8, 183, 8, 205, 8, 185, 11, 250, 11, 59, 12, 128, 160, 32, 64, 255,
-			241, 228, 215, 203, 192, 181, 170, 161, 152, 143, 135, 127, 120, 114, 107, 101,
-			95, 90, 85, 80, 75, 71, 67, 63, 60, 56, 53, 50, 47, 44, 42, 39,
-			37, 35, 33, 31, 29, 28, 26, 24, 23, 22, 20, 19, 18, 17, 16, 15,
-			14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0,
-			0, 0, 0, 0, 242, 233, 218, 206, 191, 182, 170, 161, 152, 143, 137, 128,
-			122, 113, 107, 101, 95, 92, 86, 80, 77, 71, 68, 65, 62, 56, 53, 136,
-			127, 121, 115, 108, 103, 96, 90, 85, 81, 76, 72, 67, 63, 61, 57, 52,
-			51, 48, 45, 42, 40, 37, 36, 33, 31, 30, 5, 4, 3, 2, 1, 0,
-			0, 56, 11, 140, 10, 0, 10, 106, 9, 232, 8, 106, 8, 239, 7, 128,
-			7, 8, 7, 174, 6, 70, 6, 230, 5, 149, 5, 65, 5, 246, 4, 176,
-			4, 110, 4, 48, 4, 246, 3, 187, 3, 132, 3, 82, 3, 34, 3, 244,
-			2, 200, 2, 160, 2, 122, 2, 85, 2, 52, 2, 20, 2, 245, 1, 216,
-			1, 189, 1, 164, 1, 141, 1, 119, 1, 96, 1, 78, 1, 56, 1, 39,
-			1, 21, 1, 6, 1, 247, 0, 232, 0, 219, 0, 207, 0, 195, 0, 184,
-			0, 172, 0, 162, 0, 154, 0, 144, 0, 136, 0, 127, 0, 120, 0, 112,
-			0, 106, 0, 100, 0, 94, 0, 87, 0, 82, 0, 50, 0, 10, 0, 0,
-			1, 2, 131, 0, 1, 2, 3, 1, 0, 2, 131, 1, 0, 2, 3, 1,
-			2, 128, 3, 128, 64, 32, 16, 8, 4, 2, 1, 3, 3, 3, 3, 7,
-			11, 15, 19 };
-		internal static readonly byte[] cms_obx = {
-			255, 255, 0, 5, 190, 15, 234, 234, 234, 76, 21, 8, 76, 96, 15, 35,
-			5, 169, 5, 173, 5, 184, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 128, 128, 128, 128, 128, 128, 0, 0, 0, 0, 0, 0, 255,
-			255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 130, 0, 0, 6, 6, 0,
-			128, 20, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15,
-			15, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0,
-			1, 2, 131, 0, 1, 2, 3, 1, 0, 2, 131, 1, 0, 2, 3, 1,
-			2, 128, 3, 128, 64, 32, 16, 8, 4, 2, 1, 75, 8, 118, 8, 133,
-			9, 19, 9, 80, 9, 110, 9, 124, 9, 26, 9, 128, 160, 32, 64, 255,
-			241, 228, 215, 203, 192, 181, 170, 161, 152, 143, 135, 127, 120, 114, 107, 101,
-			95, 90, 85, 80, 75, 71, 67, 63, 60, 56, 53, 50, 47, 44, 42, 39,
-			37, 35, 33, 31, 29, 28, 26, 24, 23, 22, 20, 19, 18, 17, 16, 15,
-			14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0,
-			0, 0, 0, 0, 242, 233, 218, 206, 191, 182, 170, 161, 152, 143, 137, 128,
-			122, 113, 107, 101, 95, 0, 86, 80, 103, 96, 90, 85, 81, 76, 72, 67,
-			63, 61, 57, 52, 51, 57, 45, 42, 40, 37, 36, 33, 31, 30, 0, 0,
-			15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0,
-			0, 56, 11, 140, 10, 0, 10, 106, 9, 232, 8, 106, 8, 239, 7, 128,
-			7, 8, 7, 174, 6, 70, 6, 230, 5, 149, 5, 65, 5, 246, 4, 176,
-			4, 110, 4, 48, 4, 246, 3, 187, 3, 132, 3, 82, 3, 34, 3, 244,
-			2, 200, 2, 160, 2, 122, 2, 85, 2, 52, 2, 20, 2, 245, 1, 216,
-			1, 189, 1, 164, 1, 141, 1, 119, 1, 96, 1, 78, 1, 56, 1, 39,
-			1, 21, 1, 6, 1, 247, 0, 232, 0, 219, 0, 207, 0, 195, 0, 184,
-			0, 172, 0, 162, 0, 154, 0, 144, 0, 136, 0, 127, 0, 120, 0, 112,
-			0, 106, 0, 100, 0, 94, 0, 87, 0, 82, 0, 50, 0, 10, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0,
-			0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 0,
-			0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 0,
-			0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 0,
-			0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 0,
-			0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 6, 0,
-			0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 0,
-			1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 0,
-			1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 7, 7, 8, 8, 9, 0,
-			1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 9, 9, 10, 0,
-			1, 1, 2, 3, 4, 4, 5, 6, 7, 7, 8, 9, 10, 10, 11, 0,
-			1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 11, 11, 12, 0,
-			1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 10, 11, 12, 13, 0,
-			1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 10, 11, 12, 13, 14, 0,
-			1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 6,
-			12, 12, 12, 18, 12, 28, 12, 38, 12, 50, 12, 79, 12, 233, 5, 42,
-			6, 107, 6, 161, 11, 196, 11, 185, 11, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 3, 3, 3, 3, 7, 11, 15, 19, 141, 143, 5, 142, 144,
-			5, 140, 145, 5, 41, 112, 74, 74, 74, 170, 169, 3, 141, 15, 210, 189,
-			213, 5, 141, 73, 8, 189, 214, 5, 141, 74, 8, 169, 3, 141, 31, 210,
-			169, 1, 141, 146, 5, 172, 145, 5, 174, 144, 5, 173, 143, 5, 76, 72,
-			8, 173, 147, 5, 133, 252, 173, 148, 5, 133, 253, 160, 0, 138, 240, 28,
-			177, 252, 201, 143, 240, 4, 201, 239, 208, 12, 202, 208, 9, 200, 192, 84,
-			176, 9, 152, 170, 16, 6, 200, 192, 84, 144, 229, 96, 142, 149, 5, 169,
-			0, 162, 5, 157, 17, 5, 157, 23, 5, 157, 29, 5, 202, 16, 244, 141,
-			150, 5, 141, 157, 5, 160, 255, 140, 159, 5, 173, 153, 5, 133, 252, 173,
-			154, 5, 133, 253, 160, 19, 177, 252, 170, 173, 147, 5, 133, 252, 173, 148,
-			5, 133, 253, 172, 149, 5, 152, 72, 169, 15, 141, 169, 5, 141, 170, 5,
-			177, 252, 201, 135, 208, 35, 152, 72, 24, 105, 85, 168, 177, 252, 16, 2,
-			169, 15, 41, 15, 141, 169, 5, 152, 24, 105, 85, 168, 177, 252, 16, 3,
-			173, 169, 5, 41, 15, 141, 170, 5, 104, 76, 243, 8, 177, 252, 201, 143,
-			240, 7, 201, 239, 240, 3, 136, 16, 199, 104, 168, 177, 252, 201, 207, 208,
-			13, 152, 24, 105, 85, 168, 177, 252, 48, 15, 170, 76, 19, 9, 201, 143,
-			240, 7, 201, 239, 240, 3, 136, 16, 226, 142, 151, 5, 142, 152, 5, 96,
-			142, 153, 5, 134, 252, 140, 154, 5, 132, 253, 24, 138, 105, 20, 141, 155,
-			5, 152, 105, 0, 141, 156, 5, 24, 138, 105, 0, 141, 147, 5, 152, 105,
-			2, 141, 148, 5, 160, 19, 177, 252, 141, 151, 5, 141, 152, 5, 162, 3,
-			142, 31, 210, 142, 15, 210, 169, 0, 141, 146, 5, 160, 8, 169, 0, 153,
-			0, 210, 153, 16, 210, 192, 6, 176, 8, 153, 35, 5, 169, 255, 153, 41,
-			5, 136, 16, 233, 169, 128, 162, 5, 157, 29, 5, 202, 16, 250, 141, 157,
-			5, 96, 169, 0, 240, 240, 141, 157, 5, 240, 11, 173, 143, 5, 41, 7,
-			170, 169, 128, 157, 29, 5, 172, 145, 5, 173, 144, 5, 141, 143, 5, 140,
-			145, 5, 169, 0, 157, 83, 5, 157, 41, 5, 157, 77, 5, 152, 10, 10,
-			10, 133, 254, 24, 173, 153, 5, 105, 48, 72, 173, 154, 5, 105, 1, 168,
-			104, 24, 101, 254, 157, 101, 5, 152, 105, 0, 157, 71, 5, 24, 173, 153,
-			5, 105, 148, 133, 252, 173, 154, 5, 105, 0, 133, 253, 173, 145, 5, 10,
-			109, 145, 5, 10, 168, 140, 145, 5, 200, 200, 200, 200, 200, 177, 252, 157,
-			113, 5, 136, 177, 252, 157, 107, 5, 136, 177, 252, 157, 119, 5, 136, 136,
-			177, 252, 157, 59, 5, 160, 0, 41, 7, 201, 3, 208, 2, 160, 2, 201,
-			7, 208, 2, 160, 4, 185, 247, 7, 133, 254, 185, 248, 7, 133, 255, 172,
-			145, 5, 200, 200, 177, 252, 74, 74, 74, 74, 24, 109, 143, 5, 141, 143,
-			5, 141, 159, 10, 168, 189, 59, 5, 41, 7, 201, 7, 208, 15, 152, 10,
-			168, 177, 254, 157, 125, 5, 200, 140, 143, 5, 76, 92, 10, 177, 254, 157,
-			125, 5, 172, 145, 5, 200, 200, 177, 252, 41, 15, 24, 109, 143, 5, 141,
-			143, 5, 172, 143, 5, 189, 59, 5, 41, 7, 201, 5, 8, 177, 254, 40,
-			240, 8, 221, 125, 5, 208, 3, 56, 233, 1, 157, 89, 5, 172, 145, 5,
-			177, 252, 72, 41, 3, 168, 185, 229, 5, 157, 131, 5, 104, 74, 74, 74,
-			74, 160, 62, 201, 15, 240, 16, 160, 55, 201, 14, 240, 10, 160, 48, 201,
-			13, 240, 4, 24, 105, 50, 168, 185, 233, 5, 157, 137, 5, 96, 216, 165,
-			252, 72, 165, 253, 72, 165, 254, 72, 165, 255, 72, 173, 146, 5, 208, 3,
-			76, 51, 15, 173, 157, 5, 240, 3, 76, 229, 12, 173, 152, 5, 205, 151,
-			5, 176, 3, 76, 210, 12, 173, 150, 5, 240, 3, 76, 158, 11, 162, 5,
-			169, 0, 188, 29, 5, 48, 3, 157, 29, 5, 157, 17, 5, 202, 16, 242,
-			173, 147, 5, 133, 252, 173, 148, 5, 133, 253, 172, 149, 5, 140, 161, 5,
-			204, 159, 5, 208, 25, 173, 160, 5, 240, 20, 173, 149, 5, 172, 158, 5,
-			140, 149, 5, 206, 160, 5, 208, 232, 141, 149, 5, 168, 16, 226, 162, 0,
-			177, 252, 201, 254, 240, 28, 157, 53, 5, 230, 253, 177, 252, 198, 253, 201,
-			254, 240, 15, 157, 56, 5, 24, 152, 105, 85, 168, 232, 224, 3, 144, 224,
-			176, 34, 172, 149, 5, 200, 204, 161, 5, 240, 80, 140, 149, 5, 76, 250,
-			10, 104, 41, 14, 170, 189, 253, 7, 141, 135, 11, 189, 254, 7, 141, 136,
-			11, 76, 129, 11, 172, 149, 5, 177, 252, 16, 57, 201, 255, 240, 53, 74,
-			74, 74, 72, 41, 1, 240, 218, 104, 41, 14, 170, 189, 233, 7, 141, 135,
-			11, 189, 234, 7, 141, 136, 11, 173, 54, 5, 133, 254, 32, 134, 11, 140,
-			149, 5, 192, 85, 176, 5, 204, 161, 5, 208, 179, 172, 161, 5, 140, 149,
-			5, 76, 51, 15, 76, 94, 12, 165, 254, 48, 18, 41, 15, 141, 169, 5,
-			173, 55, 5, 16, 3, 173, 169, 5, 41, 15, 141, 170, 5, 200, 96, 165,
-			254, 48, 250, 41, 1, 141, 184, 5, 200, 96, 173, 179, 5, 48, 20, 206,
-			180, 5, 208, 51, 169, 50, 141, 180, 5, 206, 179, 5, 208, 41, 206, 179,
-			5, 200, 96, 165, 254, 48, 214, 141, 180, 5, 238, 180, 5, 165, 254, 48,
-			204, 141, 180, 5, 238, 180, 5, 173, 55, 5, 141, 179, 5, 16, 5, 169,
-			0, 141, 179, 5, 238, 179, 5, 104, 104, 76, 229, 12, 32, 110, 9, 160,
-			255, 96, 165, 254, 48, 249, 168, 96, 165, 254, 48, 243, 56, 152, 229, 254,
-			168, 96, 165, 254, 48, 233, 24, 152, 101, 254, 168, 96, 165, 254, 48, 223,
-			141, 151, 5, 141, 152, 5, 200, 96, 165, 254, 48, 211, 173, 55, 5, 48,
-			206, 200, 140, 158, 5, 24, 152, 101, 254, 141, 159, 5, 173, 55, 5, 141,
-			160, 5, 192, 84, 96, 136, 48, 10, 177, 252, 201, 143, 240, 4, 201, 239,
-			208, 243, 200, 96, 162, 5, 189, 23, 5, 240, 5, 222, 23, 5, 16, 91,
-			189, 29, 5, 208, 86, 188, 53, 5, 192, 64, 176, 79, 173, 155, 5, 133,
-			252, 173, 156, 5, 133, 253, 177, 252, 133, 254, 24, 152, 105, 64, 168, 177,
-			252, 133, 255, 201, 255, 176, 52, 188, 17, 5, 177, 254, 41, 192, 208, 12,
-			177, 254, 41, 63, 157, 47, 5, 254, 17, 5, 16, 235, 201, 64, 208, 13,
-			177, 254, 41, 63, 188, 47, 5, 32, 150, 9, 76, 194, 12, 201, 128, 208,
-			10, 177, 254, 41, 63, 157, 23, 5, 254, 17, 5, 202, 16, 152, 174, 150,
-			5, 232, 138, 41, 63, 141, 150, 5, 206, 152, 5, 208, 14, 173, 151, 5,
-			141, 152, 5, 173, 150, 5, 208, 3, 238, 149, 5, 172, 89, 5, 173, 59,
-			5, 41, 7, 201, 5, 240, 4, 201, 6, 208, 1, 136, 140, 162, 5, 160,
-			0, 201, 5, 240, 4, 201, 6, 208, 2, 160, 2, 201, 7, 208, 2, 160,
-			40, 140, 164, 5, 172, 92, 5, 173, 62, 5, 41, 7, 201, 5, 240, 4,
-			201, 6, 208, 1, 136, 140, 163, 5, 160, 0, 201, 5, 240, 4, 201, 6,
-			208, 2, 160, 2, 201, 7, 208, 2, 160, 40, 140, 165, 5, 162, 5, 189,
-			59, 5, 41, 224, 157, 65, 5, 189, 101, 5, 133, 252, 189, 71, 5, 133,
-			253, 189, 41, 5, 201, 255, 240, 55, 201, 15, 208, 33, 189, 77, 5, 240,
-			46, 222, 77, 5, 189, 77, 5, 208, 38, 188, 35, 5, 240, 1, 136, 152,
-			157, 35, 5, 189, 119, 5, 157, 77, 5, 136, 76, 137, 13, 189, 41, 5,
-			74, 168, 177, 252, 144, 4, 74, 74, 74, 74, 41, 15, 157, 35, 5, 188,
-			125, 5, 189, 59, 5, 41, 7, 201, 1, 208, 31, 136, 152, 200, 221, 89,
-			5, 8, 169, 1, 40, 208, 2, 10, 10, 61, 83, 5, 240, 12, 188, 89,
-			5, 192, 255, 208, 5, 169, 0, 157, 35, 5, 152, 157, 95, 5, 169, 1,
-			141, 168, 5, 189, 41, 5, 201, 15, 240, 76, 41, 7, 168, 185, 205, 5,
-			133, 254, 189, 41, 5, 41, 8, 8, 138, 40, 24, 240, 2, 105, 6, 168,
-			185, 107, 5, 37, 254, 240, 47, 189, 137, 5, 157, 95, 5, 142, 168, 5,
-			202, 224, 2, 240, 15, 224, 255, 208, 22, 141, 162, 5, 169, 0, 141, 164,
-			5, 76, 9, 14, 173, 140, 5, 141, 163, 5, 169, 0, 141, 165, 5, 232,
-			189, 131, 5, 157, 65, 5, 189, 41, 5, 41, 15, 201, 15, 240, 18, 254,
-			41, 5, 189, 41, 5, 41, 15, 201, 15, 208, 6, 189, 119, 5, 157, 77,
-			5, 189, 29, 5, 16, 10, 189, 35, 5, 208, 5, 169, 64, 157, 29, 5,
-			254, 83, 5, 160, 0, 189, 59, 5, 74, 74, 74, 74, 144, 1, 136, 74,
-			144, 1, 200, 24, 152, 125, 125, 5, 157, 125, 5, 189, 89, 5, 201, 255,
-			208, 2, 160, 0, 24, 152, 125, 89, 5, 157, 89, 5, 202, 48, 3, 76,
-			57, 13, 32, 127, 15, 173, 65, 5, 141, 166, 5, 173, 68, 5, 141, 167,
-			5, 173, 59, 5, 41, 7, 32, 185, 15, 152, 72, 185, 185, 5, 8, 41,
-			127, 170, 152, 41, 3, 10, 168, 224, 3, 208, 3, 76, 200, 14, 189, 173,
-			5, 208, 39, 189, 95, 5, 153, 0, 210, 189, 35, 5, 29, 65, 5, 40,
-			16, 2, 169, 0, 153, 1, 210, 104, 168, 136, 41, 3, 240, 3, 76, 131,
-			14, 173, 164, 5, 141, 8, 210, 76, 232, 14, 40, 76, 177, 14, 173, 173,
-			5, 208, 23, 173, 162, 5, 153, 0, 210, 173, 35, 5, 13, 166, 5, 40,
-			16, 2, 169, 0, 153, 1, 210, 76, 177, 14, 40, 76, 177, 14, 173, 62,
-			5, 41, 7, 32, 185, 15, 152, 72, 185, 185, 5, 8, 41, 127, 170, 152,
-			41, 3, 10, 168, 224, 3, 208, 3, 76, 64, 15, 189, 176, 5, 208, 30,
-			189, 98, 5, 153, 16, 210, 189, 38, 5, 29, 68, 5, 40, 16, 2, 169,
-			0, 153, 17, 210, 104, 168, 136, 41, 3, 240, 7, 76, 240, 14, 40, 76,
-			30, 15, 173, 165, 5, 141, 24, 210, 24, 104, 133, 255, 104, 133, 254, 104,
-			133, 253, 104, 133, 252, 96, 173, 176, 5, 208, 23, 173, 163, 5, 153, 16,
-			210, 173, 38, 5, 13, 167, 5, 40, 16, 2, 169, 0, 153, 17, 210, 76,
-			30, 15, 40, 76, 30, 15, 32, 168, 10, 176, 25, 173, 184, 5, 240, 20,
-			173, 157, 5, 141, 183, 5, 169, 1, 141, 157, 5, 32, 168, 10, 173, 183,
-			5, 141, 157, 5, 96, 173, 169, 5, 10, 10, 10, 10, 141, 171, 5, 173,
-			170, 5, 10, 10, 10, 10, 141, 172, 5, 162, 2, 134, 200, 173, 171, 5,
-			29, 35, 5, 170, 189, 233, 6, 166, 200, 157, 35, 5, 173, 172, 5, 29,
-			38, 5, 170, 189, 233, 6, 166, 200, 157, 38, 5, 202, 16, 221, 96, 168,
-			185, 13, 8, 168, 96 };
-		internal static readonly byte[] dlt_obx = {
-			255, 255, 0, 4, 70, 12, 255, 241, 228, 215, 203, 192, 181, 170, 161, 152,
-			143, 135, 127, 121, 114, 107, 101, 95, 90, 85, 80, 75, 71, 67, 63, 60,
-			56, 53, 50, 47, 44, 42, 39, 37, 35, 33, 31, 29, 28, 26, 24, 23,
-			22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6,
-			5, 4, 255, 241, 228, 215, 242, 233, 218, 206, 191, 182, 170, 161, 152, 143,
-			137, 128, 122, 113, 107, 101, 95, 92, 86, 80, 103, 96, 90, 85, 81, 76,
-			72, 67, 63, 61, 57, 52, 51, 48, 45, 42, 40, 37, 36, 33, 31, 30,
-			28, 27, 25, 0, 22, 21, 0, 10, 9, 8, 7, 6, 5, 4, 3, 2,
-			1, 0, 242, 233, 218, 206, 242, 233, 218, 206, 191, 182, 170, 161, 152, 143,
-			137, 128, 122, 113, 107, 101, 95, 92, 86, 80, 103, 96, 90, 85, 81, 76,
-			72, 67, 63, 61, 57, 52, 51, 48, 45, 42, 40, 37, 36, 33, 31, 30,
-			28, 27, 25, 0, 22, 21, 0, 10, 9, 8, 7, 6, 5, 4, 3, 2,
-			1, 0, 242, 233, 218, 206, 255, 241, 228, 216, 202, 192, 181, 171, 162, 153,
-			142, 135, 127, 120, 115, 108, 102, 97, 90, 85, 81, 75, 72, 67, 63, 60,
-			57, 52, 51, 48, 45, 42, 40, 37, 36, 33, 31, 30, 28, 27, 25, 23,
-			22, 21, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6,
-			5, 4, 3, 2, 1, 255, 76, 9, 5, 76, 200, 5, 76, 183, 5, 136,
-			140, 54, 3, 169, 126, 141, 53, 3, 162, 6, 142, 51, 3, 162, 1, 142,
-			52, 3, 32, 51, 5, 32, 95, 5, 32, 163, 5, 32, 139, 5, 169, 1,
-			141, 50, 3, 169, 3, 141, 15, 210, 96, 162, 0, 160, 32, 142, 48, 3,
-			140, 49, 3, 160, 0, 173, 48, 3, 153, 0, 2, 173, 49, 3, 153, 64,
-			2, 173, 48, 3, 24, 105, 128, 141, 48, 3, 144, 3, 238, 49, 3, 200,
-			192, 64, 208, 225, 96, 162, 0, 160, 68, 142, 48, 3, 140, 49, 3, 160,
-			0, 173, 48, 3, 153, 128, 2, 173, 49, 3, 153, 160, 2, 173, 48, 3,
-			24, 105, 64, 141, 48, 3, 144, 3, 238, 49, 3, 200, 192, 32, 208, 225,
-			96, 173, 0, 76, 41, 1, 74, 106, 106, 168, 162, 0, 185, 128, 4, 157,
-			64, 4, 200, 232, 224, 64, 208, 244, 96, 160, 3, 169, 0, 153, 40, 3,
-			153, 32, 3, 153, 36, 3, 153, 44, 3, 136, 16, 241, 96, 169, 0, 141,
-			50, 3, 160, 7, 169, 0, 153, 0, 210, 136, 16, 250, 96, 96, 173, 50,
-			3, 240, 250, 173, 40, 3, 13, 41, 3, 13, 42, 3, 13, 43, 3, 141,
-			8, 210, 174, 36, 3, 172, 32, 3, 142, 0, 210, 140, 1, 210, 174, 37,
-			3, 172, 33, 3, 142, 2, 210, 140, 3, 210, 174, 38, 3, 172, 34, 3,
-			142, 4, 210, 140, 5, 210, 174, 39, 3, 172, 35, 3, 142, 6, 210, 140,
-			7, 210, 206, 52, 3, 208, 74, 173, 51, 3, 141, 52, 3, 238, 53, 3,
-			238, 53, 3, 16, 28, 238, 54, 3, 169, 0, 141, 53, 3, 32, 199, 6,
-			173, 4, 3, 13, 5, 3, 13, 6, 3, 13, 7, 3, 208, 3, 76, 183,
-			5, 173, 4, 3, 240, 3, 32, 97, 7, 173, 5, 3, 240, 3, 32, 192,
-			7, 173, 6, 3, 240, 3, 32, 31, 8, 173, 7, 3, 240, 3, 32, 126,
-			8, 173, 4, 3, 240, 8, 173, 44, 3, 240, 3, 32, 221, 8, 173, 5,
-			3, 240, 8, 173, 45, 3, 240, 3, 32, 206, 9, 173, 6, 3, 240, 8,
-			173, 46, 3, 240, 3, 32, 191, 10, 173, 7, 3, 240, 8, 173, 47, 3,
-			240, 3, 32, 131, 11, 96, 192, 67, 144, 14, 169, 0, 141, 4, 3, 141,
-			32, 3, 141, 40, 3, 76, 230, 6, 192, 66, 208, 15, 189, 128, 64, 141,
-			51, 3, 141, 52, 3, 238, 54, 3, 76, 199, 6, 192, 65, 208, 9, 189,
-			128, 64, 141, 54, 3, 76, 199, 6, 104, 104, 76, 183, 5, 174, 54, 3,
-			188, 0, 64, 192, 64, 176, 191, 189, 128, 64, 141, 24, 3, 185, 0, 2,
-			133, 224, 185, 64, 2, 133, 225, 169, 1, 141, 4, 3, 188, 0, 65, 192,
-			64, 176, 78, 189, 128, 65, 141, 25, 3, 185, 0, 2, 133, 226, 185, 64,
-			2, 133, 227, 169, 1, 141, 5, 3, 188, 0, 66, 192, 64, 176, 63, 189,
-			128, 66, 141, 26, 3, 185, 0, 2, 133, 228, 185, 64, 2, 133, 229, 169,
-			1, 141, 6, 3, 188, 0, 67, 192, 64, 176, 48, 189, 128, 67, 141, 27,
-			3, 185, 0, 2, 133, 230, 185, 64, 2, 133, 231, 169, 1, 141, 7, 3,
-			96, 169, 0, 141, 5, 3, 141, 33, 3, 141, 41, 3, 240, 186, 169, 0,
-			141, 6, 3, 141, 34, 3, 141, 42, 3, 240, 201, 169, 0, 141, 7, 3,
-			141, 35, 3, 141, 43, 3, 96, 172, 53, 3, 177, 224, 48, 11, 200, 177,
-			224, 48, 1, 96, 104, 104, 76, 31, 6, 24, 109, 24, 3, 41, 127, 141,
-			8, 3, 169, 15, 141, 0, 3, 141, 44, 3, 200, 177, 224, 170, 189, 160,
-			2, 133, 233, 133, 241, 133, 249, 189, 128, 2, 133, 232, 73, 16, 133, 240,
-			73, 48, 133, 248, 160, 49, 177, 232, 141, 12, 3, 160, 51, 177, 232, 41,
-			127, 141, 16, 3, 169, 0, 141, 20, 3, 141, 28, 3, 160, 48, 177, 232,
-			41, 213, 141, 40, 3, 96, 172, 53, 3, 177, 226, 48, 11, 200, 177, 226,
-			48, 1, 96, 104, 104, 76, 31, 6, 24, 109, 25, 3, 41, 127, 141, 9,
-			3, 169, 15, 141, 1, 3, 141, 45, 3, 200, 177, 226, 170, 189, 160, 2,
-			133, 235, 133, 243, 133, 251, 189, 128, 2, 133, 234, 73, 16, 133, 242, 73,
-			48, 133, 250, 160, 49, 177, 234, 141, 13, 3, 160, 51, 177, 234, 41, 127,
-			141, 17, 3, 169, 0, 141, 21, 3, 141, 29, 3, 160, 48, 177, 234, 41,
-			131, 141, 41, 3, 96, 172, 53, 3, 177, 228, 48, 11, 200, 177, 228, 48,
-			1, 96, 104, 104, 76, 31, 6, 24, 109, 26, 3, 41, 127, 141, 10, 3,
-			169, 15, 141, 2, 3, 141, 46, 3, 200, 177, 228, 170, 189, 160, 2, 133,
-			237, 133, 245, 133, 253, 189, 128, 2, 133, 236, 73, 16, 133, 244, 73, 48,
-			133, 252, 160, 49, 177, 236, 141, 14, 3, 160, 51, 177, 236, 41, 127, 141,
-			18, 3, 169, 0, 141, 22, 3, 141, 30, 3, 160, 48, 177, 236, 41, 169,
-			141, 42, 3, 96, 172, 53, 3, 177, 230, 48, 11, 200, 177, 230, 48, 1,
-			96, 104, 104, 76, 31, 6, 24, 109, 27, 3, 41, 127, 141, 11, 3, 169,
-			15, 141, 3, 3, 141, 47, 3, 200, 177, 230, 170, 189, 160, 2, 133, 239,
-			133, 247, 133, 255, 189, 128, 2, 133, 238, 73, 16, 133, 246, 73, 48, 133,
-			254, 160, 49, 177, 238, 141, 15, 3, 160, 51, 177, 238, 41, 127, 141, 19,
-			3, 169, 0, 141, 23, 3, 141, 31, 3, 160, 48, 177, 238, 41, 129, 141,
-			43, 3, 96, 172, 0, 3, 48, 70, 177, 232, 141, 32, 3, 177, 240, 208,
-			9, 32, 108, 9, 206, 0, 3, 76, 79, 9, 201, 1, 240, 39, 201, 3,
-			208, 16, 173, 8, 3, 24, 113, 248, 170, 173, 28, 3, 141, 55, 3, 76,
-			24, 9, 173, 28, 3, 24, 113, 248, 141, 55, 3, 174, 8, 3, 32, 150,
-			9, 206, 0, 3, 96, 177, 248, 141, 36, 3, 206, 0, 3, 96, 32, 108,
-			9, 160, 49, 177, 232, 240, 30, 206, 12, 3, 240, 3, 76, 79, 9, 173,
-			32, 3, 41, 15, 240, 11, 206, 32, 3, 177, 232, 141, 12, 3, 76, 79,
-			9, 141, 44, 3, 96, 173, 28, 3, 24, 160, 50, 113, 232, 141, 28, 3,
-			206, 16, 3, 208, 12, 238, 20, 3, 160, 51, 177, 232, 41, 127, 141, 16,
-			3, 96, 173, 20, 3, 41, 3, 24, 105, 52, 168, 177, 232, 170, 160, 51,
-			177, 232, 48, 14, 138, 109, 8, 3, 170, 173, 28, 3, 141, 55, 3, 76,
-			150, 9, 138, 109, 28, 3, 141, 55, 3, 174, 8, 3, 189, 0, 4, 24,
-			109, 55, 3, 141, 36, 3, 173, 40, 3, 41, 4, 208, 1, 96, 172, 0,
-			3, 177, 240, 208, 21, 138, 24, 160, 0, 113, 248, 170, 189, 0, 4, 24,
-			109, 55, 3, 24, 105, 255, 141, 38, 3, 96, 173, 36, 3, 24, 105, 255,
-			141, 38, 3, 96, 172, 1, 3, 48, 70, 177, 234, 141, 33, 3, 177, 242,
-			208, 9, 32, 93, 10, 206, 1, 3, 76, 64, 10, 201, 1, 240, 39, 201,
-			3, 208, 16, 173, 9, 3, 24, 113, 250, 170, 173, 29, 3, 141, 55, 3,
-			76, 9, 10, 173, 29, 3, 24, 113, 250, 141, 55, 3, 174, 9, 3, 32,
-			135, 10, 206, 1, 3, 96, 177, 250, 141, 37, 3, 206, 1, 3, 96, 32,
-			93, 10, 160, 49, 177, 234, 240, 30, 206, 13, 3, 240, 3, 76, 64, 10,
-			173, 33, 3, 41, 15, 240, 11, 206, 33, 3, 177, 234, 141, 13, 3, 76,
-			64, 10, 141, 45, 3, 96, 173, 29, 3, 24, 160, 50, 113, 234, 141, 29,
-			3, 206, 17, 3, 208, 12, 238, 21, 3, 160, 51, 177, 234, 41, 127, 141,
-			17, 3, 96, 173, 21, 3, 41, 3, 24, 105, 52, 168, 177, 234, 170, 160,
-			51, 177, 234, 48, 14, 138, 109, 9, 3, 170, 173, 29, 3, 141, 55, 3,
-			76, 135, 10, 138, 109, 29, 3, 141, 55, 3, 174, 9, 3, 189, 0, 4,
-			24, 109, 55, 3, 141, 37, 3, 173, 41, 3, 41, 2, 208, 1, 96, 172,
-			1, 3, 177, 242, 208, 21, 138, 24, 160, 0, 113, 250, 170, 189, 0, 4,
-			24, 109, 55, 3, 24, 105, 255, 141, 39, 3, 96, 173, 37, 3, 24, 105,
-			255, 141, 39, 3, 96, 172, 2, 3, 48, 70, 177, 236, 141, 34, 3, 177,
-			244, 208, 9, 32, 78, 11, 206, 2, 3, 76, 49, 11, 201, 1, 240, 39,
-			201, 3, 208, 16, 173, 10, 3, 24, 113, 252, 170, 173, 30, 3, 141, 55,
-			3, 76, 250, 10, 173, 30, 3, 24, 113, 252, 141, 55, 3, 174, 10, 3,
-			32, 120, 11, 206, 2, 3, 96, 177, 252, 141, 38, 3, 206, 2, 3, 96,
-			32, 78, 11, 160, 49, 177, 236, 240, 30, 206, 14, 3, 240, 3, 76, 49,
-			11, 173, 34, 3, 41, 15, 240, 11, 206, 34, 3, 177, 236, 141, 14, 3,
-			76, 49, 11, 141, 46, 3, 96, 173, 30, 3, 24, 160, 50, 113, 236, 141,
-			30, 3, 206, 18, 3, 208, 12, 238, 22, 3, 160, 51, 177, 236, 41, 127,
-			141, 18, 3, 96, 173, 22, 3, 41, 3, 24, 105, 52, 168, 177, 236, 170,
-			160, 51, 177, 236, 48, 14, 138, 109, 10, 3, 170, 173, 30, 3, 141, 55,
-			3, 76, 120, 11, 138, 109, 30, 3, 141, 55, 3, 174, 10, 3, 189, 0,
-			4, 24, 109, 55, 3, 141, 38, 3, 96, 172, 3, 3, 48, 70, 177, 238,
-			141, 35, 3, 177, 246, 208, 9, 32, 18, 12, 206, 3, 3, 76, 245, 11,
-			201, 1, 240, 39, 201, 3, 208, 16, 173, 11, 3, 24, 113, 254, 170, 173,
-			31, 3, 141, 55, 3, 76, 190, 11, 173, 31, 3, 24, 113, 254, 141, 55,
-			3, 174, 11, 3, 32, 60, 12, 206, 3, 3, 96, 177, 254, 141, 39, 3,
-			206, 3, 3, 96, 32, 18, 12, 160, 49, 177, 238, 240, 30, 206, 15, 3,
-			240, 3, 76, 245, 11, 173, 35, 3, 41, 15, 240, 11, 206, 35, 3, 177,
-			238, 141, 15, 3, 76, 245, 11, 141, 47, 3, 96, 173, 31, 3, 24, 160,
-			50, 113, 238, 141, 31, 3, 206, 19, 3, 208, 12, 238, 23, 3, 160, 51,
-			177, 238, 41, 127, 141, 19, 3, 96, 173, 23, 3, 41, 3, 24, 105, 52,
-			168, 177, 238, 170, 160, 51, 177, 238, 48, 14, 138, 109, 11, 3, 170, 173,
-			31, 3, 141, 55, 3, 76, 60, 12, 138, 109, 31, 3, 141, 55, 3, 174,
-			11, 3, 189, 0, 4, 24, 109, 55, 3, 141, 39, 3, 96 };
-		internal static readonly byte[] fc_obx = {
-			255, 255, 0, 4, 189, 8, 76, 9, 4, 32, 16, 4, 76, 173, 5, 162,
-			0, 160, 10, 32, 25, 5, 162, 8, 189, 172, 8, 157, 0, 210, 157, 16,
-			210, 202, 16, 244, 96, 133, 244, 162, 0, 134, 230, 134, 232, 134, 234, 169,
-			0, 133, 231, 133, 233, 133, 235, 133, 236, 133, 238, 133, 240, 133, 237, 133,
-			239, 133, 241, 138, 160, 2, 162, 4, 32, 9, 5, 136, 202, 202, 16, 248,
-			162, 4, 32, 160, 4, 202, 202, 16, 249, 169, 255, 197, 230, 240, 34, 197,
-			232, 240, 30, 197, 234, 240, 26, 169, 254, 160, 0, 209, 224, 240, 18, 209,
-			226, 240, 14, 209, 228, 240, 10, 177, 224, 49, 226, 49, 228, 201, 255, 208,
-			207, 162, 4, 32, 153, 4, 202, 202, 16, 249, 166, 230, 228, 232, 176, 2,
-			166, 232, 228, 234, 176, 2, 166, 234, 232, 198, 244, 208, 140, 138, 96, 181,
-			231, 240, 2, 246, 230, 96, 161, 224, 201, 254, 176, 29, 181, 230, 201, 255,
-			240, 23, 181, 237, 208, 17, 161, 224, 201, 64, 144, 28, 208, 3, 32, 196,
-			4, 32, 196, 4, 76, 160, 4, 214, 237, 96, 246, 224, 208, 2, 246, 225,
-			180, 230, 200, 240, 2, 246, 230, 96, 168, 185, 191, 8, 133, 242, 185, 31,
-			9, 133, 243, 180, 231, 246, 231, 177, 242, 201, 64, 144, 22, 201, 96, 144,
-			23, 201, 255, 144, 238, 169, 0, 149, 237, 149, 236, 149, 231, 32, 196, 4,
-			76, 160, 4, 181, 236, 149, 237, 96, 41, 31, 149, 236, 76, 221, 4, 72,
-			24, 121, 159, 9, 149, 224, 169, 0, 121, 162, 9, 149, 225, 104, 96, 134,
-			252, 132, 253, 72, 160, 2, 177, 252, 162, 0, 157, 127, 9, 24, 113, 252,
-			232, 224, 32, 144, 245, 165, 252, 166, 253, 24, 105, 3, 144, 1, 232, 141,
-			159, 9, 142, 162, 9, 232, 141, 160, 9, 142, 163, 9, 232, 141, 161, 9,
-			142, 164, 9, 232, 133, 254, 134, 255, 24, 105, 128, 144, 1, 232, 133, 252,
-			134, 253, 162, 0, 160, 0, 165, 252, 153, 191, 8, 165, 253, 153, 31, 9,
-			161, 252, 230, 252, 208, 2, 230, 253, 201, 255, 208, 244, 200, 192, 64, 144,
-			229, 162, 0, 165, 252, 157, 255, 8, 165, 253, 157, 95, 9, 160, 0, 177,
-			252, 200, 201, 255, 208, 249, 152, 24, 101, 252, 133, 252, 144, 2, 230, 253,
-			232, 224, 32, 144, 222, 104, 240, 3, 32, 31, 4, 141, 190, 8, 169, 64,
-			141, 170, 8, 44, 170, 8, 48, 39, 80, 53, 169, 0, 162, 11, 157, 125,
-			8, 202, 16, 250, 141, 170, 8, 162, 2, 169, 8, 157, 167, 8, 173, 190,
-			8, 157, 122, 8, 202, 16, 242, 169, 80, 141, 180, 8, 76, 233, 5, 169,
-			0, 162, 7, 157, 172, 8, 202, 16, 250, 169, 128, 141, 170, 8, 96, 238,
-			171, 8, 162, 2, 134, 30, 232, 138, 10, 168, 132, 31, 202, 189, 159, 9,
-			133, 28, 189, 162, 9, 133, 29, 189, 128, 8, 240, 3, 76, 240, 6, 188,
-			122, 8, 177, 28, 201, 64, 240, 14, 201, 255, 240, 24, 201, 254, 208, 45,
-			141, 170, 8, 76, 203, 7, 200, 177, 28, 141, 180, 8, 200, 152, 157, 122,
-			8, 76, 9, 6, 173, 190, 8, 157, 122, 8, 169, 80, 141, 180, 8, 169,
-			0, 157, 128, 8, 157, 131, 8, 157, 125, 8, 76, 9, 6, 72, 41, 128,
-			240, 11, 254, 122, 8, 104, 41, 15, 157, 167, 8, 16, 178, 104, 168, 185,
-			191, 8, 133, 28, 185, 31, 9, 133, 29, 189, 131, 8, 157, 128, 8, 169,
-			0, 157, 158, 8, 188, 125, 8, 177, 28, 48, 7, 10, 48, 36, 74, 76,
-			177, 6, 10, 10, 168, 177, 254, 157, 137, 8, 200, 177, 254, 157, 143, 8,
-			200, 177, 254, 157, 146, 8, 200, 177, 254, 157, 149, 8, 254, 125, 8, 76,
-			110, 6, 74, 41, 31, 170, 189, 127, 9, 166, 30, 157, 128, 8, 157, 131,
-			8, 254, 125, 8, 76, 110, 6, 157, 155, 8, 24, 125, 167, 8, 168, 224,
-			0, 208, 15, 185, 242, 7, 141, 172, 8, 185, 50, 8, 141, 174, 8, 76,
-			215, 6, 185, 196, 7, 157, 134, 8, 164, 31, 153, 172, 8, 169, 0, 157,
-			140, 8, 254, 125, 8, 188, 125, 8, 177, 28, 201, 255, 208, 8, 169, 0,
-			157, 125, 8, 254, 122, 8, 189, 137, 8, 168, 185, 255, 8, 141, 6, 7,
-			185, 95, 9, 141, 7, 7, 166, 30, 188, 140, 8, 185, 255, 255, 201, 255,
-			240, 39, 16, 16, 164, 31, 153, 173, 8, 169, 0, 153, 172, 8, 254, 140,
-			8, 76, 148, 7, 164, 31, 254, 140, 8, 29, 143, 8, 153, 173, 8, 224,
-			0, 240, 6, 189, 134, 8, 153, 172, 8, 189, 146, 8, 240, 35, 173, 171,
-			8, 41, 1, 208, 5, 189, 146, 8, 208, 2, 169, 0, 141, 78, 7, 24,
-			189, 155, 8, 105, 2, 125, 167, 8, 168, 185, 196, 7, 164, 31, 153, 172,
-			8, 189, 149, 8, 240, 52, 48, 32, 188, 152, 8, 254, 152, 8, 185, 181,
-			8, 201, 31, 208, 7, 169, 0, 157, 152, 8, 240, 236, 24, 125, 134, 8,
-			164, 31, 153, 172, 8, 76, 148, 7, 189, 134, 8, 201, 255, 240, 11, 254,
-			134, 8, 254, 134, 8, 164, 31, 153, 172, 8, 189, 158, 8, 240, 41, 189,
-			161, 8, 240, 6, 222, 161, 8, 76, 194, 7, 189, 158, 8, 16, 10, 24,
-			189, 134, 8, 125, 164, 8, 76, 186, 7, 56, 189, 134, 8, 253, 164, 8,
-			157, 134, 8, 164, 31, 153, 172, 8, 222, 128, 8, 202, 48, 3, 76, 238,
-			5, 96, 255, 241, 228, 215, 203, 192, 181, 170, 161, 152, 143, 135, 127, 120,
-			114, 107, 101, 95, 90, 85, 80, 75, 71, 67, 63, 60, 56, 53, 50, 47,
-			44, 42, 39, 37, 35, 33, 31, 29, 28, 26, 23, 22, 19, 15, 7, 0,
-			56, 140, 0, 106, 232, 106, 239, 128, 8, 174, 70, 230, 149, 65, 246, 176,
-			110, 48, 246, 187, 132, 82, 34, 244, 200, 160, 122, 85, 52, 20, 245, 216,
-			189, 164, 141, 119, 96, 78, 56, 39, 21, 6, 247, 232, 219, 207, 195, 184,
-			172, 162, 154, 144, 136, 127, 120, 112, 106, 100, 94, 87, 82, 50, 10, 0,
-			11, 10, 10, 9, 8, 8, 7, 7, 7, 6, 6, 5, 5, 5, 4, 4,
-			4, 4, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1,
-			1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 1, 1, 0,
-			0, 255, 255, 31 };
-		internal static readonly byte[] mpt_obx = {
-			255, 255, 0, 5, 178, 13, 76, 205, 11, 173, 46, 7, 208, 1, 96, 169,
-			0, 141, 28, 14, 238, 29, 14, 173, 23, 14, 205, 187, 13, 144, 80, 206,
-			21, 14, 240, 3, 76, 197, 5, 162, 0, 142, 23, 14, 169, 0, 157, 237,
-			13, 157, 245, 13, 189, 179, 13, 133, 236, 189, 183, 13, 133, 237, 172, 22,
-			14, 177, 236, 200, 201, 255, 240, 7, 201, 254, 208, 15, 76, 42, 12, 177,
-			236, 48, 249, 10, 168, 140, 22, 14, 76, 59, 5, 157, 233, 13, 177, 236,
-			157, 213, 13, 232, 224, 4, 208, 196, 200, 140, 22, 14, 76, 197, 5, 206,
-			21, 14, 16, 87, 173, 188, 13, 141, 21, 14, 162, 3, 222, 245, 13, 16,
-			68, 189, 233, 13, 10, 168, 185, 255, 255, 133, 236, 200, 185, 255, 255, 133,
-			237, 5, 236, 240, 48, 189, 237, 13, 141, 31, 14, 32, 62, 7, 172, 31,
-			14, 200, 152, 157, 237, 13, 189, 241, 13, 157, 245, 13, 224, 2, 208, 21,
-			189, 197, 13, 73, 15, 10, 10, 10, 10, 105, 69, 141, 161, 13, 169, 10,
-			105, 0, 141, 162, 13, 202, 16, 180, 238, 23, 14, 162, 1, 173, 27, 14,
-			201, 2, 240, 2, 162, 3, 173, 27, 14, 201, 2, 208, 5, 236, 25, 14,
-			240, 3, 76, 118, 6, 181, 240, 61, 114, 6, 240, 18, 160, 40, 177, 236,
-			24, 125, 225, 13, 32, 117, 9, 56, 125, 1, 14, 157, 203, 13, 202, 16,
-			213, 169, 3, 141, 15, 210, 165, 241, 41, 16, 240, 15, 172, 226, 13, 185,
-			198, 9, 141, 201, 13, 185, 5, 10, 141, 202, 13, 173, 201, 13, 141, 0,
-			210, 173, 202, 13, 141, 2, 210, 173, 203, 13, 141, 4, 210, 173, 204, 13,
-			141, 6, 210, 173, 193, 13, 162, 255, 172, 27, 14, 192, 1, 208, 5, 174,
-			25, 14, 240, 3, 141, 1, 210, 173, 194, 13, 224, 1, 240, 3, 141, 3,
-			210, 192, 2, 240, 20, 173, 195, 13, 224, 2, 240, 3, 141, 5, 210, 173,
-			196, 13, 224, 3, 240, 3, 141, 7, 210, 165, 240, 5, 241, 5, 242, 5,
-			243, 13, 28, 14, 141, 8, 210, 96, 4, 2, 0, 0, 189, 217, 13, 133,
-			236, 189, 221, 13, 133, 237, 5, 236, 208, 8, 157, 193, 13, 149, 240, 76,
-			248, 5, 180, 244, 192, 32, 240, 66, 177, 236, 56, 253, 197, 13, 44, 58,
-			7, 240, 2, 41, 240, 157, 193, 13, 200, 177, 236, 141, 30, 14, 200, 148,
-			244, 41, 7, 240, 60, 168, 185, 126, 9, 141, 203, 6, 185, 133, 9, 141,
-			204, 6, 173, 30, 14, 74, 74, 74, 74, 74, 9, 40, 168, 177, 236, 24,
-			32, 255, 255, 169, 0, 149, 240, 76, 248, 5, 189, 9, 14, 240, 18, 222,
-			13, 14, 208, 13, 157, 13, 14, 189, 193, 13, 41, 15, 240, 3, 222, 193,
-			13, 160, 35, 177, 236, 149, 240, 189, 17, 14, 24, 105, 37, 168, 41, 3,
-			157, 17, 14, 136, 177, 236, 125, 209, 13, 157, 225, 13, 32, 119, 9, 157,
-			201, 13, 189, 5, 14, 240, 6, 222, 5, 14, 76, 223, 5, 189, 189, 13,
-			141, 30, 7, 16, 254, 76, 194, 8, 0, 76, 229, 8, 0, 76, 251, 8,
-			0, 76, 21, 9, 0, 76, 37, 9, 0, 76, 56, 9, 0, 76, 66, 9,
-			16, 76, 72, 9, 169, 0, 157, 197, 13, 172, 31, 14, 136, 200, 177, 236,
-			201, 254, 208, 4, 140, 31, 14, 96, 201, 224, 144, 8, 173, 187, 13, 141,
-			23, 14, 208, 233, 201, 208, 144, 10, 41, 15, 141, 188, 13, 141, 21, 14,
-			16, 219, 201, 192, 144, 9, 41, 15, 73, 15, 157, 197, 13, 16, 206, 201,
-			128, 144, 7, 41, 63, 157, 241, 13, 16, 195, 201, 64, 144, 27, 200, 140,
-			31, 14, 41, 31, 157, 229, 13, 10, 168, 185, 255, 255, 157, 217, 13, 200,
-			185, 255, 255, 157, 221, 13, 76, 62, 7, 140, 31, 14, 141, 30, 14, 24,
-			125, 213, 13, 157, 209, 13, 173, 27, 14, 240, 66, 201, 2, 240, 58, 189,
-			229, 13, 201, 31, 208, 55, 173, 30, 14, 56, 233, 1, 41, 15, 168, 177,
-			254, 133, 253, 152, 9, 16, 168, 177, 254, 133, 248, 160, 1, 5, 253, 208,
-			2, 160, 0, 140, 26, 14, 169, 0, 133, 252, 157, 217, 13, 157, 221, 13,
-			138, 10, 141, 24, 14, 142, 25, 14, 96, 224, 2, 176, 99, 189, 217, 13,
-			133, 238, 189, 221, 13, 133, 239, 5, 238, 240, 74, 160, 32, 177, 238, 41,
-			15, 157, 249, 13, 177, 238, 41, 112, 74, 74, 157, 189, 13, 200, 177, 238,
-			10, 10, 72, 41, 63, 157, 5, 14, 104, 41, 192, 157, 205, 13, 200, 177,
-			238, 157, 9, 14, 157, 13, 14, 169, 0, 149, 244, 157, 17, 14, 157, 253,
-			13, 157, 1, 14, 189, 209, 13, 157, 225, 13, 32, 117, 9, 157, 201, 13,
-			236, 25, 14, 240, 1, 96, 160, 255, 140, 25, 14, 200, 140, 26, 14, 96,
-			224, 2, 208, 51, 172, 211, 13, 185, 69, 11, 141, 121, 13, 185, 129, 11,
-			141, 127, 13, 169, 0, 133, 249, 133, 250, 173, 231, 13, 41, 15, 168, 177,
-			254, 133, 251, 152, 9, 16, 168, 177, 254, 141, 137, 13, 5, 251, 208, 6,
-			141, 121, 13, 141, 127, 13, 96, 173, 232, 13, 41, 15, 168, 177, 254, 133,
-			253, 152, 9, 16, 168, 177, 254, 5, 253, 240, 15, 177, 254, 56, 229, 253,
-			133, 248, 169, 0, 133, 252, 169, 141, 208, 2, 169, 173, 141, 97, 13, 141,
-			56, 13, 169, 24, 141, 7, 210, 96, 173, 29, 14, 41, 7, 74, 74, 144,
-			18, 208, 24, 189, 249, 13, 24, 157, 1, 14, 125, 201, 13, 157, 201, 13,
-			76, 223, 5, 169, 0, 157, 1, 14, 76, 223, 5, 189, 201, 13, 56, 253,
-			249, 13, 157, 201, 13, 56, 169, 0, 253, 249, 13, 157, 1, 14, 76, 223,
-			5, 189, 253, 13, 24, 157, 1, 14, 125, 201, 13, 157, 201, 13, 24, 189,
-			253, 13, 125, 249, 13, 157, 253, 13, 76, 223, 5, 189, 225, 13, 56, 253,
-			253, 13, 157, 225, 13, 32, 117, 9, 76, 5, 9, 169, 0, 56, 253, 253,
-			13, 157, 1, 14, 189, 201, 13, 56, 253, 253, 13, 76, 5, 9, 189, 225,
-			13, 24, 125, 253, 13, 76, 28, 9, 32, 85, 9, 76, 208, 8, 32, 85,
-			9, 24, 125, 225, 13, 32, 155, 9, 76, 223, 5, 188, 253, 13, 189, 249,
-			13, 48, 2, 200, 200, 136, 152, 157, 253, 13, 221, 249, 13, 208, 8, 189,
-			249, 13, 73, 255, 157, 249, 13, 189, 253, 13, 96, 41, 63, 29, 205, 13,
-			168, 185, 255, 255, 96, 148, 145, 152, 165, 173, 180, 192, 9, 9, 9, 9,
-			9, 9, 9, 64, 0, 32, 0, 125, 201, 13, 157, 201, 13, 96, 125, 209,
-			13, 157, 225, 13, 32, 117, 9, 157, 201, 13, 96, 157, 201, 13, 189, 141,
-			9, 16, 12, 157, 201, 13, 169, 128, 208, 5, 157, 201, 13, 169, 1, 13,
-			28, 14, 141, 28, 14, 96, 45, 10, 210, 157, 201, 13, 96, 242, 51, 150,
-			226, 56, 140, 0, 106, 232, 106, 239, 128, 8, 174, 70, 230, 149, 65, 246,
-			176, 110, 48, 246, 187, 132, 82, 34, 244, 200, 160, 122, 85, 52, 20, 245,
-			216, 189, 164, 141, 119, 96, 78, 56, 39, 21, 6, 247, 232, 219, 207, 195,
-			184, 172, 162, 154, 144, 136, 127, 120, 112, 106, 100, 94, 13, 13, 12, 11,
-			11, 10, 10, 9, 8, 8, 7, 7, 7, 6, 6, 5, 5, 5, 4, 4,
-			4, 4, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1,
-			1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 24, 24, 24, 24,
-			24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 22, 22, 23, 23, 23,
-			23, 24, 24, 24, 24, 24, 25, 25, 25, 25, 26, 21, 21, 22, 22, 22,
-			23, 23, 24, 24, 24, 25, 25, 26, 26, 26, 27, 20, 21, 21, 22, 22,
-			23, 23, 24, 24, 24, 25, 25, 26, 26, 27, 27, 20, 20, 21, 21, 22,
-			22, 23, 23, 24, 25, 25, 26, 26, 27, 27, 28, 19, 20, 20, 21, 22,
-			22, 23, 23, 24, 25, 25, 26, 26, 27, 28, 28, 19, 19, 20, 21, 21,
-			22, 23, 23, 24, 25, 25, 26, 27, 27, 28, 29, 18, 19, 20, 20, 21,
-			22, 23, 23, 24, 25, 25, 26, 27, 28, 28, 29, 18, 19, 19, 20, 21,
-			22, 22, 23, 24, 25, 26, 26, 27, 28, 29, 29, 18, 18, 19, 20, 21,
-			22, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 17, 18, 19, 20, 21,
-			22, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 17, 18, 19, 20, 21,
-			21, 22, 23, 24, 25, 26, 27, 27, 28, 29, 30, 17, 18, 19, 20, 20,
-			21, 22, 23, 24, 25, 26, 27, 28, 28, 29, 30, 17, 18, 19, 19, 20,
-			21, 22, 23, 24, 25, 26, 27, 28, 29, 29, 30, 17, 18, 18, 19, 20,
-			21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 30, 16, 17, 18, 19, 20,
-			21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 36, 38, 41,
-			43, 46, 48, 51, 55, 58, 61, 65, 69, 73, 77, 82, 87, 92, 97, 103,
-			110, 116, 123, 130, 138, 146, 155, 164, 174, 184, 195, 207, 220, 233, 246, 5,
-			21, 37, 55, 73, 93, 113, 135, 159, 184, 210, 237, 11, 42, 75, 110, 147,
-			186, 227, 15, 62, 112, 164, 219, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1,
-			1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3,
-			3, 3, 3, 229, 42, 64, 89, 100, 238, 8, 166, 11, 12, 12, 12, 12,
-			12, 13, 13, 142, 50, 7, 140, 54, 7, 41, 7, 168, 185, 189, 11, 141,
-			227, 11, 185, 197, 11, 141, 228, 11, 76, 255, 255, 173, 54, 7, 174, 50,
-			7, 141, 148, 7, 141, 155, 7, 142, 149, 7, 142, 156, 7, 24, 105, 64,
-			141, 129, 5, 141, 135, 5, 144, 1, 232, 142, 130, 5, 142, 136, 5, 24,
-			105, 128, 141, 124, 9, 144, 1, 232, 142, 125, 9, 232, 141, 31, 12, 142,
-			32, 12, 162, 9, 189, 255, 255, 157, 179, 13, 202, 16, 247, 206, 188, 13,
-			169, 0, 141, 46, 7, 162, 98, 157, 189, 13, 202, 16, 250, 162, 8, 157,
-			0, 210, 202, 16, 250, 96, 32, 42, 12, 173, 50, 7, 10, 141, 22, 14,
-			173, 187, 13, 141, 23, 14, 169, 1, 141, 21, 14, 141, 46, 7, 96, 173,
-			54, 7, 133, 254, 173, 50, 7, 133, 255, 96, 173, 54, 7, 41, 3, 170,
-			173, 50, 7, 32, 198, 7, 173, 26, 14, 240, 238, 14, 54, 7, 32, 190,
-			12, 169, 1, 141, 27, 14, 173, 26, 14, 240, 222, 201, 1, 208, 5, 160,
-			0, 238, 26, 14, 177, 252, 174, 24, 14, 74, 74, 74, 74, 9, 16, 141,
-			10, 212, 141, 10, 212, 157, 1, 210, 177, 252, 9, 16, 141, 10, 212, 141,
-			10, 212, 157, 1, 210, 200, 208, 206, 230, 253, 165, 253, 197, 248, 208, 198,
-			140, 26, 14, 96, 144, 21, 169, 234, 141, 153, 12, 141, 154, 12, 141, 155,
-			12, 141, 166, 12, 141, 167, 12, 141, 168, 12, 96, 169, 141, 141, 153, 12,
-			141, 166, 12, 169, 10, 141, 154, 12, 141, 167, 12, 169, 212, 141, 155, 12,
-			141, 168, 12, 96, 169, 0, 141, 26, 14, 173, 50, 7, 74, 32, 190, 12,
-			169, 1, 141, 27, 14, 32, 128, 12, 173, 27, 14, 208, 248, 96, 169, 2,
-			141, 27, 14, 141, 25, 14, 169, 24, 141, 7, 210, 169, 17, 133, 250, 169,
-			13, 133, 251, 169, 173, 141, 97, 13, 141, 56, 13, 160, 0, 140, 121, 13,
-			140, 127, 13, 174, 11, 212, 177, 252, 74, 74, 74, 74, 9, 16, 141, 7,
-			210, 32, 117, 13, 236, 11, 212, 240, 251, 141, 5, 210, 174, 11, 212, 177,
-			252, 230, 252, 208, 16, 230, 253, 198, 248, 208, 10, 169, 173, 141, 97, 13,
-			141, 56, 13, 169, 8, 9, 16, 141, 7, 210, 32, 117, 13, 236, 11, 212,
-			240, 251, 141, 5, 210, 173, 27, 14, 208, 185, 96, 24, 165, 249, 105, 0,
-			133, 249, 165, 250, 105, 0, 133, 250, 144, 15, 230, 251, 165, 251, 201, 0,
-			208, 7, 140, 121, 13, 140, 127, 13, 96, 177, 250, 36, 249, 48, 4, 74,
-			74, 74, 74, 41, 15, 168, 185, 69, 10, 160, 0, 96, 160, 0, 140, 27,
-			14, 140, 26, 14, 136, 140, 25, 14, 96 };
-		internal static readonly byte[] rmt4_obx = {
-			255, 255, 144, 3, 96, 11, 128, 0, 128, 32, 128, 64, 0, 192, 128, 128,
-			128, 160, 0, 192, 64, 192, 0, 1, 5, 11, 21, 0, 1, 255, 255, 1,
-			1, 0, 255, 255, 0, 1, 1, 1, 0, 255, 255, 255, 255, 0, 1, 1,
-			0, 0, 0, 0, 0, 0, 242, 51, 150, 226, 56, 140, 0, 106, 232, 106,
-			239, 128, 8, 174, 70, 230, 149, 65, 246, 176, 110, 48, 246, 187, 132, 82,
-			34, 244, 200, 160, 122, 85, 52, 20, 245, 216, 189, 164, 141, 119, 96, 78,
-			56, 39, 21, 6, 247, 232, 219, 207, 195, 184, 172, 162, 154, 144, 136, 127,
-			120, 112, 106, 100, 94, 0, 191, 182, 170, 161, 152, 143, 137, 128, 242, 230,
-			218, 206, 191, 182, 170, 161, 152, 143, 137, 128, 122, 113, 107, 101, 95, 92,
-			86, 80, 77, 71, 68, 62, 60, 56, 53, 50, 47, 45, 42, 40, 37, 35,
-			33, 31, 29, 28, 26, 24, 23, 22, 20, 19, 18, 17, 16, 15, 14, 13,
-			12, 11, 10, 9, 8, 7, 255, 241, 228, 216, 202, 192, 181, 171, 162, 153,
-			142, 135, 127, 121, 115, 112, 102, 97, 90, 85, 82, 75, 72, 67, 63, 60,
-			57, 55, 51, 48, 45, 42, 40, 37, 36, 33, 31, 30, 28, 27, 25, 23,
-			22, 21, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6,
-			5, 4, 3, 2, 1, 0, 243, 230, 217, 204, 193, 181, 173, 162, 153, 144,
-			136, 128, 121, 114, 108, 102, 96, 91, 85, 81, 76, 72, 68, 64, 60, 57,
-			53, 50, 47, 45, 42, 40, 37, 35, 33, 31, 29, 28, 26, 24, 23, 22,
-			20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5,
-			4, 3, 2, 1, 0, 0, 13, 13, 12, 11, 11, 10, 10, 9, 8, 8,
-			7, 7, 7, 6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3,
-			3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1,
-			1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1,
-			1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1,
-			1, 1, 2, 2, 2, 2, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2,
-			2, 2, 2, 3, 3, 3, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
-			3, 3, 3, 3, 4, 4, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3,
-			3, 4, 4, 4, 5, 5, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4,
-			4, 4, 5, 5, 6, 6, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4,
-			5, 5, 6, 6, 7, 7, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5,
-			5, 6, 6, 7, 7, 8, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5,
-			6, 7, 7, 8, 8, 9, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6,
-			7, 7, 8, 9, 9, 10, 0, 1, 1, 2, 3, 4, 4, 5, 6, 7,
-			7, 8, 9, 10, 10, 11, 0, 1, 2, 2, 3, 4, 5, 6, 6, 7,
-			8, 9, 10, 10, 11, 12, 0, 1, 2, 3, 3, 4, 5, 6, 7, 8,
-			9, 10, 10, 11, 12, 13, 0, 1, 2, 3, 4, 5, 6, 7, 7, 8,
-			9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
-			10, 11, 12, 13, 14, 15, 76, 15, 6, 76, 252, 7, 76, 33, 8, 76,
-			88, 6, 76, 43, 11, 134, 211, 132, 212, 72, 160, 168, 169, 0, 153, 127,
-			2, 136, 208, 250, 160, 4, 177, 211, 141, 21, 8, 200, 177, 211, 141, 36,
-			3, 200, 177, 211, 141, 5, 8, 141, 38, 3, 160, 8, 177, 211, 153, 195,
-			0, 200, 192, 16, 208, 246, 104, 72, 10, 10, 24, 101, 209, 133, 209, 104,
-			8, 41, 192, 10, 42, 42, 40, 101, 210, 133, 210, 32, 110, 6, 169, 0,
-			141, 8, 210, 160, 3, 140, 15, 210, 160, 8, 153, 0, 210, 136, 16, 250,
-			173, 5, 8, 96, 162, 0, 142, 39, 3, 138, 168, 177, 209, 201, 254, 176,
-			45, 168, 177, 205, 157, 128, 2, 177, 207, 157, 132, 2, 169, 0, 157, 136,
-			2, 169, 1, 157, 140, 2, 169, 128, 157, 180, 2, 232, 224, 4, 208, 217,
-			165, 209, 24, 105, 4, 133, 209, 144, 27, 230, 210, 76, 190, 6, 240, 4,
-			169, 0, 240, 223, 160, 2, 177, 209, 170, 200, 177, 209, 133, 210, 134, 209,
-			162, 0, 240, 181, 173, 36, 3, 141, 22, 7, 162, 255, 232, 222, 140, 2,
-			208, 69, 189, 128, 2, 133, 211, 189, 132, 2, 133, 212, 188, 136, 2, 254,
-			136, 2, 177, 211, 133, 217, 41, 63, 201, 61, 240, 17, 176, 56, 157, 144,
-			2, 157, 16, 3, 200, 177, 211, 74, 41, 126, 157, 180, 2, 169, 1, 157,
-			140, 2, 188, 136, 2, 254, 136, 2, 177, 211, 74, 102, 217, 74, 102, 217,
-			165, 217, 41, 240, 157, 148, 2, 224, 3, 208, 177, 169, 255, 141, 36, 3,
-			141, 37, 3, 76, 101, 7, 201, 63, 240, 27, 165, 217, 41, 192, 240, 9,
-			10, 42, 42, 157, 140, 2, 76, 17, 7, 200, 177, 211, 157, 140, 2, 254,
-			136, 2, 76, 17, 7, 165, 217, 48, 12, 200, 177, 211, 141, 22, 7, 254,
-			136, 2, 76, 214, 6, 201, 255, 240, 9, 200, 177, 211, 157, 136, 2, 76,
-			214, 6, 76, 110, 6, 76, 33, 8, 202, 48, 250, 188, 180, 2, 48, 248,
-			177, 203, 157, 184, 2, 133, 215, 200, 177, 203, 157, 188, 2, 133, 216, 169,
-			1, 157, 20, 3, 168, 177, 215, 157, 4, 3, 200, 177, 215, 157, 196, 2,
-			200, 177, 215, 157, 200, 2, 200, 177, 215, 157, 240, 2, 41, 63, 157, 8,
-			3, 177, 215, 41, 64, 157, 244, 2, 200, 177, 215, 157, 32, 3, 200, 177,
-			215, 157, 208, 2, 200, 177, 215, 157, 216, 2, 200, 177, 215, 157, 220, 2,
-			200, 177, 215, 168, 185, 160, 3, 157, 224, 2, 157, 228, 2, 185, 161, 3,
-			157, 232, 2, 160, 10, 177, 215, 157, 236, 2, 169, 128, 157, 212, 2, 157,
-			180, 2, 10, 157, 204, 2, 157, 156, 2, 168, 177, 215, 157, 0, 3, 105,
-			0, 157, 192, 2, 169, 12, 157, 252, 2, 168, 177, 215, 157, 248, 2, 76,
-			98, 7, 32, 43, 11, 206, 38, 3, 208, 29, 169, 255, 141, 38, 3, 206,
-			37, 3, 208, 19, 238, 39, 3, 173, 39, 3, 201, 255, 240, 3, 76, 190,
-			6, 76, 110, 6, 76, 95, 10, 169, 4, 133, 214, 162, 3, 189, 188, 2,
-			240, 242, 133, 212, 189, 184, 2, 133, 211, 188, 192, 2, 177, 211, 133, 217,
-			200, 177, 211, 133, 218, 200, 177, 211, 133, 219, 200, 152, 221, 196, 2, 144,
-			10, 240, 8, 169, 128, 157, 204, 2, 189, 200, 2, 157, 192, 2, 165, 217,
-			41, 15, 29, 148, 2, 168, 185, 0, 5, 133, 220, 165, 218, 41, 14, 168,
-			185, 144, 3, 133, 213, 165, 220, 25, 145, 3, 157, 28, 3, 189, 220, 2,
-			240, 40, 201, 1, 208, 33, 189, 156, 2, 24, 125, 236, 2, 24, 188, 224,
-			2, 121, 165, 3, 157, 156, 2, 200, 152, 221, 232, 2, 208, 3, 189, 228,
-			2, 157, 224, 2, 76, 164, 8, 222, 220, 2, 188, 0, 3, 192, 13, 144,
-			60, 189, 8, 3, 16, 49, 152, 221, 252, 2, 208, 8, 189, 4, 3, 157,
-			252, 2, 208, 3, 254, 252, 2, 189, 184, 2, 133, 215, 189, 188, 2, 133,
-			216, 188, 252, 2, 177, 215, 188, 244, 2, 240, 4, 24, 125, 248, 2, 157,
-			248, 2, 189, 240, 2, 41, 63, 56, 233, 1, 157, 8, 3, 189, 204, 2,
-			16, 31, 189, 148, 2, 240, 26, 221, 216, 2, 240, 21, 144, 19, 168, 189,
-			212, 2, 24, 125, 208, 2, 157, 212, 2, 144, 6, 152, 233, 16, 157, 148,
-			2, 169, 0, 133, 221, 165, 218, 157, 12, 3, 41, 112, 74, 74, 141, 28,
-			9, 144, 254, 76, 210, 9, 234, 76, 60, 9, 234, 76, 65, 9, 234, 76,
-			75, 9, 234, 76, 87, 9, 234, 76, 102, 9, 234, 76, 169, 9, 234, 76,
-			184, 9, 165, 219, 76, 21, 10, 165, 219, 133, 221, 189, 144, 2, 76, 216,
-			9, 189, 144, 2, 24, 101, 219, 157, 144, 2, 76, 216, 9, 189, 156, 2,
-			24, 101, 219, 157, 156, 2, 189, 144, 2, 76, 216, 9, 189, 240, 2, 16,
-			12, 188, 144, 2, 177, 213, 24, 125, 248, 2, 76, 135, 9, 189, 144, 2,
-			24, 125, 248, 2, 201, 61, 144, 2, 169, 63, 168, 177, 213, 157, 160, 2,
-			164, 219, 208, 3, 157, 164, 2, 152, 74, 74, 74, 74, 157, 168, 2, 157,
-			172, 2, 165, 219, 41, 15, 157, 176, 2, 189, 144, 2, 76, 216, 9, 165,
-			219, 24, 125, 20, 3, 157, 20, 3, 189, 144, 2, 76, 216, 9, 165, 219,
-			201, 128, 240, 6, 157, 144, 2, 76, 216, 9, 189, 28, 3, 9, 240, 157,
-			28, 3, 189, 144, 2, 76, 216, 9, 189, 144, 2, 24, 101, 219, 188, 240,
-			2, 48, 31, 24, 125, 248, 2, 201, 61, 144, 7, 169, 0, 157, 28, 3,
-			169, 63, 157, 16, 3, 168, 177, 213, 24, 125, 156, 2, 24, 101, 221, 76,
-			21, 10, 201, 61, 144, 7, 169, 0, 157, 28, 3, 169, 63, 168, 189, 156,
-			2, 24, 125, 248, 2, 24, 113, 213, 24, 101, 221, 157, 24, 3, 189, 172,
-			2, 240, 50, 222, 172, 2, 208, 45, 189, 168, 2, 157, 172, 2, 189, 164,
-			2, 221, 160, 2, 240, 31, 176, 13, 125, 176, 2, 176, 18, 221, 160, 2,
-			176, 13, 76, 76, 10, 253, 176, 2, 144, 5, 221, 160, 2, 176, 3, 189,
-			160, 2, 157, 164, 2, 165, 218, 41, 1, 240, 10, 189, 164, 2, 24, 125,
-			156, 2, 157, 24, 3, 202, 48, 3, 76, 39, 8, 173, 32, 3, 13, 33,
-			3, 13, 34, 3, 13, 35, 3, 170, 142, 44, 11, 173, 12, 3, 16, 33,
-			173, 28, 3, 41, 15, 240, 26, 173, 24, 3, 24, 109, 20, 3, 141, 26,
-			3, 173, 30, 3, 41, 16, 208, 5, 169, 0, 141, 30, 3, 138, 9, 4,
-			170, 173, 13, 3, 16, 33, 173, 29, 3, 41, 15, 240, 26, 173, 25, 3,
-			24, 109, 21, 3, 141, 27, 3, 173, 31, 3, 41, 16, 208, 5, 169, 0,
-			141, 31, 3, 138, 9, 2, 170, 236, 44, 11, 208, 94, 173, 13, 3, 41,
-			14, 201, 6, 208, 38, 173, 29, 3, 41, 15, 240, 31, 172, 17, 3, 185,
-			192, 3, 141, 24, 3, 185, 192, 4, 141, 25, 3, 173, 28, 3, 41, 16,
-			208, 5, 169, 0, 141, 28, 3, 138, 9, 80, 170, 173, 15, 3, 41, 14,
-			201, 6, 208, 38, 173, 31, 3, 41, 15, 240, 31, 172, 19, 3, 185, 192,
-			3, 141, 26, 3, 185, 192, 4, 141, 27, 3, 173, 30, 3, 41, 16, 208,
-			5, 169, 0, 141, 30, 3, 138, 9, 40, 170, 142, 44, 11, 173, 38, 3,
-			96, 160, 255, 173, 24, 3, 174, 28, 3, 141, 0, 210, 142, 1, 210, 173,
-			25, 3, 174, 29, 3, 141, 2, 210, 142, 3, 210, 173, 26, 3, 174, 30,
-			3, 141, 4, 210, 142, 5, 210, 173, 27, 3, 174, 31, 3, 141, 6, 210,
-			142, 7, 210, 140, 8, 210, 96 };
-		internal static readonly byte[] rmt8_obx = {
-			255, 255, 144, 3, 108, 12, 128, 0, 128, 32, 128, 64, 0, 192, 128, 128,
-			128, 160, 0, 192, 64, 192, 0, 1, 5, 11, 21, 0, 1, 255, 255, 1,
-			1, 0, 255, 255, 0, 1, 1, 1, 0, 255, 255, 255, 255, 0, 1, 1,
-			0, 0, 0, 0, 0, 0, 242, 51, 150, 226, 56, 140, 0, 106, 232, 106,
-			239, 128, 8, 174, 70, 230, 149, 65, 246, 176, 110, 48, 246, 187, 132, 82,
-			34, 244, 200, 160, 122, 85, 52, 20, 245, 216, 189, 164, 141, 119, 96, 78,
-			56, 39, 21, 6, 247, 232, 219, 207, 195, 184, 172, 162, 154, 144, 136, 127,
-			120, 112, 106, 100, 94, 0, 191, 182, 170, 161, 152, 143, 137, 128, 242, 230,
-			218, 206, 191, 182, 170, 161, 152, 143, 137, 128, 122, 113, 107, 101, 95, 92,
-			86, 80, 77, 71, 68, 62, 60, 56, 53, 50, 47, 45, 42, 40, 37, 35,
-			33, 31, 29, 28, 26, 24, 23, 22, 20, 19, 18, 17, 16, 15, 14, 13,
-			12, 11, 10, 9, 8, 7, 255, 241, 228, 216, 202, 192, 181, 171, 162, 153,
-			142, 135, 127, 121, 115, 112, 102, 97, 90, 85, 82, 75, 72, 67, 63, 60,
-			57, 55, 51, 48, 45, 42, 40, 37, 36, 33, 31, 30, 28, 27, 25, 23,
-			22, 21, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6,
-			5, 4, 3, 2, 1, 0, 243, 230, 217, 204, 193, 181, 173, 162, 153, 144,
-			136, 128, 121, 114, 108, 102, 96, 91, 85, 81, 76, 72, 68, 64, 60, 57,
-			53, 50, 47, 45, 42, 40, 37, 35, 33, 31, 29, 28, 26, 24, 23, 22,
-			20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5,
-			4, 3, 2, 1, 0, 0, 13, 13, 12, 11, 11, 10, 10, 9, 8, 8,
-			7, 7, 7, 6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3,
-			3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1,
-			1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1,
-			1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1,
-			1, 1, 2, 2, 2, 2, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2,
-			2, 2, 2, 3, 3, 3, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
-			3, 3, 3, 3, 4, 4, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3,
-			3, 4, 4, 4, 5, 5, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4,
-			4, 4, 5, 5, 6, 6, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4,
-			5, 5, 6, 6, 7, 7, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5,
-			5, 6, 6, 7, 7, 8, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5,
-			6, 7, 7, 8, 8, 9, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6,
-			7, 7, 8, 9, 9, 10, 0, 1, 1, 2, 3, 4, 4, 5, 6, 7,
-			7, 8, 9, 10, 10, 11, 0, 1, 2, 2, 3, 4, 5, 6, 6, 7,
-			8, 9, 10, 10, 11, 12, 0, 1, 2, 3, 3, 4, 5, 6, 7, 8,
-			9, 10, 10, 11, 12, 13, 0, 1, 2, 3, 4, 5, 6, 7, 7, 8,
-			9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
-			10, 11, 12, 13, 14, 15, 76, 15, 6, 76, 9, 8, 76, 46, 8, 76,
-			92, 6, 76, 2, 12, 134, 211, 132, 212, 72, 160, 0, 152, 153, 0, 2,
-			153, 76, 2, 200, 208, 247, 160, 4, 177, 211, 141, 34, 8, 200, 177, 211,
-			141, 72, 3, 200, 177, 211, 141, 18, 8, 141, 74, 3, 160, 8, 177, 211,
-			153, 195, 0, 200, 192, 16, 208, 246, 104, 72, 10, 10, 10, 24, 101, 209,
-			133, 209, 104, 8, 41, 224, 10, 42, 42, 42, 40, 101, 210, 133, 210, 32,
-			123, 6, 169, 0, 141, 8, 210, 141, 24, 210, 160, 3, 140, 15, 210, 140,
-			31, 210, 160, 8, 153, 0, 210, 153, 16, 210, 136, 16, 247, 173, 18, 8,
-			96, 162, 0, 142, 75, 3, 138, 168, 177, 209, 201, 254, 176, 45, 168, 177,
-			205, 157, 0, 2, 177, 207, 157, 8, 2, 169, 0, 157, 16, 2, 169, 1,
-			157, 24, 2, 169, 128, 157, 104, 2, 232, 224, 8, 208, 217, 165, 209, 24,
-			105, 8, 133, 209, 144, 27, 230, 210, 76, 203, 6, 240, 4, 169, 0, 240,
-			223, 160, 2, 177, 209, 170, 200, 177, 209, 133, 210, 134, 209, 162, 0, 240,
-			181, 173, 72, 3, 141, 35, 7, 162, 255, 232, 222, 24, 2, 208, 69, 189,
-			0, 2, 133, 211, 189, 8, 2, 133, 212, 188, 16, 2, 254, 16, 2, 177,
-			211, 133, 217, 41, 63, 201, 61, 240, 17, 176, 56, 157, 32, 2, 157, 32,
-			3, 200, 177, 211, 74, 41, 126, 157, 104, 2, 169, 1, 157, 24, 2, 188,
-			16, 2, 254, 16, 2, 177, 211, 74, 102, 217, 74, 102, 217, 165, 217, 41,
-			240, 157, 40, 2, 224, 7, 208, 177, 169, 255, 141, 72, 3, 141, 73, 3,
-			76, 114, 7, 201, 63, 240, 27, 165, 217, 41, 192, 240, 9, 10, 42, 42,
-			157, 24, 2, 76, 30, 7, 200, 177, 211, 157, 24, 2, 254, 16, 2, 76,
-			30, 7, 165, 217, 48, 12, 200, 177, 211, 141, 35, 7, 254, 16, 2, 76,
-			227, 6, 201, 255, 240, 9, 200, 177, 211, 157, 16, 2, 76, 227, 6, 76,
-			123, 6, 76, 46, 8, 202, 48, 250, 188, 104, 2, 48, 248, 177, 203, 157,
-			112, 2, 133, 215, 200, 177, 203, 157, 120, 2, 133, 216, 169, 1, 157, 40,
-			3, 168, 177, 215, 157, 8, 3, 200, 177, 215, 157, 136, 2, 200, 177, 215,
-			157, 144, 2, 200, 177, 215, 157, 224, 2, 41, 63, 157, 16, 3, 177, 215,
-			41, 64, 157, 232, 2, 200, 177, 215, 157, 64, 3, 200, 177, 215, 157, 160,
-			2, 200, 177, 215, 157, 176, 2, 200, 177, 215, 157, 184, 2, 200, 177, 215,
-			168, 185, 160, 3, 157, 192, 2, 157, 200, 2, 185, 161, 3, 157, 208, 2,
-			160, 10, 177, 215, 157, 216, 2, 169, 128, 157, 168, 2, 157, 104, 2, 10,
-			157, 152, 2, 157, 56, 2, 168, 177, 215, 157, 0, 3, 105, 0, 157, 128,
-			2, 169, 12, 157, 248, 2, 168, 177, 215, 157, 240, 2, 76, 111, 7, 32,
-			2, 12, 206, 74, 3, 208, 29, 169, 255, 141, 74, 3, 206, 73, 3, 208,
-			19, 238, 75, 3, 173, 75, 3, 201, 255, 240, 3, 76, 203, 6, 76, 123,
-			6, 76, 116, 10, 169, 4, 133, 214, 162, 7, 189, 120, 2, 240, 242, 133,
-			212, 189, 112, 2, 133, 211, 188, 128, 2, 177, 211, 133, 217, 200, 177, 211,
-			133, 218, 200, 177, 211, 133, 219, 200, 152, 221, 136, 2, 144, 10, 240, 8,
-			169, 128, 157, 152, 2, 189, 144, 2, 157, 128, 2, 165, 217, 224, 4, 144,
-			4, 74, 74, 74, 74, 41, 15, 29, 40, 2, 168, 185, 0, 5, 133, 220,
-			165, 218, 41, 14, 168, 185, 144, 3, 133, 213, 165, 220, 25, 145, 3, 157,
-			56, 3, 189, 184, 2, 240, 40, 201, 1, 208, 33, 189, 56, 2, 24, 125,
-			216, 2, 24, 188, 192, 2, 121, 165, 3, 157, 56, 2, 200, 152, 221, 208,
-			2, 208, 3, 189, 200, 2, 157, 192, 2, 76, 185, 8, 222, 184, 2, 188,
-			0, 3, 192, 13, 144, 60, 189, 16, 3, 16, 49, 152, 221, 248, 2, 208,
-			8, 189, 8, 3, 157, 248, 2, 208, 3, 254, 248, 2, 189, 112, 2, 133,
-			215, 189, 120, 2, 133, 216, 188, 248, 2, 177, 215, 188, 232, 2, 240, 4,
-			24, 125, 240, 2, 157, 240, 2, 189, 224, 2, 41, 63, 56, 233, 1, 157,
-			16, 3, 189, 152, 2, 16, 31, 189, 40, 2, 240, 26, 221, 176, 2, 240,
-			21, 144, 19, 168, 189, 168, 2, 24, 125, 160, 2, 157, 168, 2, 144, 6,
-			152, 233, 16, 157, 40, 2, 169, 0, 133, 221, 165, 218, 157, 24, 3, 41,
-			112, 74, 74, 141, 49, 9, 144, 254, 76, 231, 9, 234, 76, 81, 9, 234,
-			76, 86, 9, 234, 76, 96, 9, 234, 76, 108, 9, 234, 76, 123, 9, 234,
-			76, 190, 9, 234, 76, 205, 9, 165, 219, 76, 42, 10, 165, 219, 133, 221,
-			189, 32, 2, 76, 237, 9, 189, 32, 2, 24, 101, 219, 157, 32, 2, 76,
-			237, 9, 189, 56, 2, 24, 101, 219, 157, 56, 2, 189, 32, 2, 76, 237,
-			9, 189, 224, 2, 16, 12, 188, 32, 2, 177, 213, 24, 125, 240, 2, 76,
-			156, 9, 189, 32, 2, 24, 125, 240, 2, 201, 61, 144, 2, 169, 63, 168,
-			177, 213, 157, 64, 2, 164, 219, 208, 3, 157, 72, 2, 152, 74, 74, 74,
-			74, 157, 80, 2, 157, 88, 2, 165, 219, 41, 15, 157, 96, 2, 189, 32,
-			2, 76, 237, 9, 165, 219, 24, 125, 40, 3, 157, 40, 3, 189, 32, 2,
-			76, 237, 9, 165, 219, 201, 128, 240, 6, 157, 32, 2, 76, 237, 9, 189,
-			56, 3, 9, 240, 157, 56, 3, 189, 32, 2, 76, 237, 9, 189, 32, 2,
-			24, 101, 219, 188, 224, 2, 48, 31, 24, 125, 240, 2, 201, 61, 144, 7,
-			169, 0, 157, 56, 3, 169, 63, 157, 32, 3, 168, 177, 213, 24, 125, 56,
-			2, 24, 101, 221, 76, 42, 10, 201, 61, 144, 7, 169, 0, 157, 56, 3,
-			169, 63, 168, 189, 56, 2, 24, 125, 240, 2, 24, 113, 213, 24, 101, 221,
-			157, 48, 3, 189, 88, 2, 240, 50, 222, 88, 2, 208, 45, 189, 80, 2,
-			157, 88, 2, 189, 72, 2, 221, 64, 2, 240, 31, 176, 13, 125, 96, 2,
-			176, 18, 221, 64, 2, 176, 13, 76, 97, 10, 253, 96, 2, 144, 5, 221,
-			64, 2, 176, 3, 189, 64, 2, 157, 72, 2, 165, 218, 41, 1, 240, 10,
-			189, 72, 2, 24, 125, 56, 2, 157, 48, 3, 202, 48, 3, 76, 52, 8,
-			173, 64, 3, 13, 65, 3, 13, 66, 3, 13, 67, 3, 170, 142, 101, 12,
-			173, 24, 3, 16, 33, 173, 56, 3, 41, 15, 240, 26, 173, 48, 3, 24,
-			109, 40, 3, 141, 50, 3, 173, 58, 3, 41, 16, 208, 5, 169, 0, 141,
-			58, 3, 138, 9, 4, 170, 173, 25, 3, 16, 33, 173, 57, 3, 41, 15,
-			240, 26, 173, 49, 3, 24, 109, 41, 3, 141, 51, 3, 173, 59, 3, 41,
-			16, 208, 5, 169, 0, 141, 59, 3, 138, 9, 2, 170, 236, 101, 12, 208,
-			94, 173, 25, 3, 41, 14, 201, 6, 208, 38, 173, 57, 3, 41, 15, 240,
-			31, 172, 33, 3, 185, 192, 3, 141, 48, 3, 185, 192, 4, 141, 49, 3,
-			173, 56, 3, 41, 16, 208, 5, 169, 0, 141, 56, 3, 138, 9, 80, 170,
-			173, 27, 3, 41, 14, 201, 6, 208, 38, 173, 59, 3, 41, 15, 240, 31,
-			172, 35, 3, 185, 192, 3, 141, 50, 3, 185, 192, 4, 141, 51, 3, 173,
-			58, 3, 41, 16, 208, 5, 169, 0, 141, 58, 3, 138, 9, 40, 170, 142,
-			101, 12, 173, 68, 3, 13, 69, 3, 13, 70, 3, 13, 71, 3, 170, 142,
-			3, 12, 173, 28, 3, 16, 33, 173, 60, 3, 41, 15, 240, 26, 173, 52,
-			3, 24, 109, 44, 3, 141, 54, 3, 173, 62, 3, 41, 16, 208, 5, 169,
-			0, 141, 62, 3, 138, 9, 4, 170, 173, 29, 3, 16, 33, 173, 61, 3,
-			41, 15, 240, 26, 173, 53, 3, 24, 109, 45, 3, 141, 55, 3, 173, 63,
-			3, 41, 16, 208, 5, 169, 0, 141, 63, 3, 138, 9, 2, 170, 236, 3,
-			12, 208, 94, 173, 29, 3, 41, 14, 201, 6, 208, 38, 173, 61, 3, 41,
-			15, 240, 31, 172, 37, 3, 185, 192, 3, 141, 52, 3, 185, 192, 4, 141,
-			53, 3, 173, 60, 3, 41, 16, 208, 5, 169, 0, 141, 60, 3, 138, 9,
-			80, 170, 173, 31, 3, 41, 14, 201, 6, 208, 38, 173, 63, 3, 41, 15,
-			240, 31, 172, 39, 3, 185, 192, 3, 141, 54, 3, 185, 192, 4, 141, 55,
-			3, 173, 62, 3, 41, 16, 208, 5, 169, 0, 141, 62, 3, 138, 9, 40,
-			170, 142, 3, 12, 173, 74, 3, 96, 160, 255, 173, 52, 3, 174, 48, 3,
-			141, 16, 210, 142, 0, 210, 173, 60, 3, 174, 56, 3, 141, 17, 210, 142,
-			1, 210, 173, 53, 3, 174, 49, 3, 141, 18, 210, 142, 2, 210, 173, 61,
-			3, 174, 57, 3, 141, 19, 210, 142, 3, 210, 173, 54, 3, 174, 50, 3,
-			141, 20, 210, 142, 4, 210, 173, 62, 3, 174, 58, 3, 141, 21, 210, 142,
-			5, 210, 173, 55, 3, 174, 51, 3, 141, 22, 210, 142, 6, 210, 173, 63,
-			3, 174, 59, 3, 141, 23, 210, 142, 7, 210, 169, 255, 140, 24, 210, 141,
-			8, 210, 96 };
-		internal static readonly byte[] tm2_obx = {
-			255, 255, 0, 5, 107, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1,
-			1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1,
-			1, 1, 2, 2, 2, 2, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2,
-			2, 2, 2, 3, 3, 3, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
-			3, 3, 3, 3, 4, 4, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3,
-			3, 4, 4, 4, 5, 5, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4,
-			4, 4, 5, 5, 6, 6, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4,
-			5, 5, 6, 6, 7, 7, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5,
-			5, 6, 6, 7, 7, 8, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5,
-			6, 7, 7, 8, 8, 9, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6,
-			7, 7, 8, 9, 9, 10, 0, 1, 1, 2, 3, 4, 4, 5, 6, 7,
-			7, 8, 9, 10, 10, 11, 0, 1, 2, 2, 3, 4, 5, 6, 6, 7,
-			8, 9, 10, 10, 11, 12, 0, 1, 2, 3, 3, 4, 5, 6, 7, 8,
-			9, 10, 10, 11, 12, 13, 0, 1, 2, 3, 4, 5, 6, 7, 7, 8,
-			9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
-			10, 11, 12, 13, 14, 15, 0, 241, 228, 215, 203, 192, 181, 170, 161, 152,
-			143, 135, 127, 120, 114, 107, 101, 95, 90, 85, 80, 75, 71, 67, 63, 60,
-			56, 53, 50, 47, 44, 42, 39, 37, 35, 33, 31, 29, 28, 26, 24, 23,
-			22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6,
-			5, 4, 3, 2, 1, 0, 0, 242, 233, 218, 206, 191, 182, 170, 161, 152,
-			143, 137, 128, 122, 113, 107, 101, 95, 92, 86, 80, 77, 71, 68, 62, 60,
-			56, 53, 50, 47, 45, 42, 40, 37, 35, 33, 31, 29, 28, 26, 24, 23,
-			22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6,
-			5, 4, 3, 2, 1, 0, 0, 255, 241, 228, 216, 202, 192, 181, 171, 162,
-			153, 142, 135, 127, 121, 115, 112, 102, 97, 90, 85, 82, 75, 72, 67, 63,
-			60, 57, 55, 51, 48, 45, 42, 40, 37, 36, 33, 31, 30, 28, 27, 25,
-			23, 22, 21, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7,
-			6, 5, 4, 3, 2, 1, 0, 243, 230, 217, 204, 193, 181, 173, 162, 153,
-			144, 136, 128, 121, 114, 108, 102, 96, 91, 85, 81, 76, 72, 68, 64, 60,
-			57, 53, 50, 47, 45, 42, 40, 37, 35, 33, 31, 29, 28, 26, 24, 23,
-			22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6,
-			5, 4, 3, 2, 1, 0, 226, 56, 140, 0, 106, 232, 106, 239, 128, 8,
-			174, 70, 230, 149, 65, 246, 176, 110, 48, 246, 187, 132, 82, 34, 244, 200,
-			160, 122, 85, 52, 20, 245, 216, 189, 164, 141, 119, 96, 78, 56, 39, 21,
-			6, 247, 232, 219, 207, 195, 184, 172, 162, 154, 144, 136, 127, 120, 112, 106,
-			100, 94, 87, 82, 50, 10, 0, 242, 51, 150, 226, 56, 140, 0, 106, 232,
-			106, 239, 128, 8, 174, 70, 230, 149, 65, 246, 176, 110, 48, 246, 187, 132,
-			82, 34, 244, 200, 160, 122, 85, 52, 20, 245, 216, 189, 164, 141, 119, 96,
-			78, 56, 39, 21, 6, 247, 232, 219, 207, 195, 184, 172, 162, 154, 144, 136,
-			127, 120, 112, 106, 100, 94, 11, 11, 10, 10, 9, 8, 8, 7, 7, 7,
-			6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 3, 2, 2,
-			2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-			1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 13, 13, 12, 11, 11, 10, 10, 9, 8,
-			8, 7, 7, 7, 6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3,
-			3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1,
-			1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 76, 228, 16, 76, 227, 9, 76, 159, 11, 1,
-			16, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5,
-			6, 7, 0, 1, 2, 3, 4, 2, 0, 0, 4, 2, 0, 0, 0, 16,
-			0, 8, 0, 16, 0, 8, 133, 211, 129, 169, 133, 211, 129, 169, 136, 177,
-			250, 141, 23, 8, 162, 0, 134, 252, 10, 38, 252, 10, 38, 252, 10, 38,
-			252, 10, 38, 252, 109, 23, 8, 144, 2, 230, 252, 24, 105, 0, 133, 250,
-			165, 252, 105, 0, 133, 251, 76, 7, 10, 32, 181, 12, 173, 22, 8, 240,
-			5, 206, 28, 8, 48, 3, 76, 162, 11, 206, 29, 8, 208, 82, 162, 0,
-			238, 23, 8, 173, 25, 8, 133, 250, 173, 26, 8, 133, 251, 160, 16, 177,
-			250, 48, 171, 208, 3, 76, 44, 18, 141, 29, 8, 136, 177, 250, 136, 132,
-			252, 168, 185, 255, 255, 157, 80, 8, 185, 255, 255, 157, 88, 8, 169, 0,
-			157, 112, 8, 157, 96, 8, 164, 252, 177, 250, 157, 104, 8, 232, 136, 16,
-			219, 169, 17, 24, 101, 250, 141, 25, 8, 169, 0, 101, 251, 141, 26, 8,
-			173, 27, 8, 141, 28, 8, 162, 7, 222, 112, 8, 48, 6, 202, 16, 248,
-			76, 162, 11, 189, 80, 8, 133, 250, 189, 88, 8, 133, 251, 188, 96, 8,
-			177, 250, 208, 28, 200, 177, 250, 157, 208, 8, 41, 240, 157, 216, 8, 177,
-			250, 10, 10, 10, 10, 157, 224, 8, 200, 152, 157, 96, 8, 76, 87, 10,
-			201, 64, 176, 79, 125, 104, 8, 157, 152, 8, 200, 177, 250, 16, 37, 41,
-			127, 133, 252, 200, 177, 250, 157, 208, 8, 41, 240, 157, 216, 8, 177, 250,
-			10, 10, 10, 10, 157, 224, 8, 200, 152, 157, 96, 8, 164, 252, 32, 156,
-			18, 76, 87, 10, 168, 254, 96, 8, 254, 96, 8, 189, 208, 8, 41, 240,
-			157, 216, 8, 189, 208, 8, 10, 10, 10, 10, 157, 224, 8, 32, 156, 18,
-			76, 87, 10, 201, 128, 176, 37, 41, 63, 24, 125, 104, 8, 157, 152, 8,
-			200, 177, 250, 157, 208, 8, 41, 240, 157, 216, 8, 177, 250, 10, 10, 10,
-			10, 157, 224, 8, 200, 152, 157, 96, 8, 76, 87, 10, 208, 14, 200, 177,
-			250, 157, 112, 8, 200, 152, 157, 96, 8, 76, 87, 10, 201, 192, 176, 15,
-			41, 63, 24, 125, 104, 8, 157, 152, 8, 254, 96, 8, 76, 87, 10, 201,
-			208, 176, 15, 200, 254, 96, 8, 41, 15, 141, 27, 8, 141, 28, 8, 76,
-			106, 10, 201, 224, 176, 22, 177, 250, 133, 252, 200, 177, 250, 133, 253, 200,
-			152, 157, 96, 8, 165, 252, 32, 14, 17, 76, 87, 10, 201, 240, 176, 46,
-			177, 250, 133, 252, 200, 177, 250, 133, 253, 165, 252, 32, 14, 17, 188, 96,
-			8, 200, 200, 177, 250, 157, 208, 8, 41, 240, 157, 216, 8, 177, 250, 10,
-			10, 10, 10, 157, 224, 8, 200, 152, 157, 96, 8, 76, 87, 10, 201, 255,
-			176, 11, 233, 239, 157, 112, 8, 254, 96, 8, 76, 87, 10, 169, 64, 157,
-			112, 8, 76, 87, 10, 32, 181, 12, 162, 7, 189, 120, 8, 240, 115, 76,
-			217, 13, 189, 14, 8, 240, 14, 169, 0, 157, 32, 8, 157, 40, 8, 202,
-			16, 232, 76, 31, 12, 164, 253, 185, 0, 6, 24, 101, 252, 157, 56, 8,
-			152, 157, 160, 8, 189, 176, 8, 61, 168, 9, 240, 40, 165, 253, 41, 127,
-			168, 185, 0, 7, 24, 101, 252, 157, 55, 8, 185, 128, 7, 105, 0, 157,
-			56, 8, 169, 0, 157, 31, 8, 188, 152, 9, 153, 39, 8, 202, 202, 16,
-			169, 76, 31, 12, 189, 176, 8, 61, 160, 9, 240, 22, 189, 104, 9, 24,
-			101, 253, 157, 162, 8, 168, 185, 0, 6, 24, 101, 252, 56, 101, 254, 157,
-			58, 8, 202, 16, 133, 232, 134, 252, 162, 3, 173, 9, 8, 240, 6, 41,
-			64, 208, 60, 162, 7, 138, 168, 185, 32, 8, 208, 12, 188, 152, 9, 185,
-			40, 8, 208, 4, 138, 168, 169, 0, 25, 168, 8, 157, 48, 8, 185, 56,
-			8, 157, 72, 8, 185, 160, 8, 157, 64, 8, 185, 176, 8, 5, 252, 133,
-			252, 224, 4, 208, 3, 141, 31, 8, 202, 16, 202, 141, 30, 8, 96, 189,
-			32, 8, 29, 168, 8, 157, 48, 8, 189, 44, 8, 29, 172, 8, 157, 52,
-			8, 189, 56, 8, 157, 72, 8, 189, 60, 8, 157, 76, 8, 189, 160, 8,
-			157, 64, 8, 189, 164, 8, 157, 68, 8, 202, 16, 211, 173, 176, 8, 13,
-			177, 8, 13, 178, 8, 13, 179, 8, 141, 30, 8, 173, 180, 8, 13, 181,
-			8, 13, 182, 8, 13, 183, 8, 141, 31, 8, 96, 173, 9, 8, 208, 3,
-			76, 144, 13, 48, 3, 76, 72, 13, 173, 13, 8, 170, 74, 74, 41, 1,
-			168, 185, 30, 8, 141, 56, 210, 138, 41, 4, 168, 185, 56, 8, 141, 48,
-			210, 189, 32, 8, 141, 49, 210, 185, 57, 8, 141, 50, 210, 189, 33, 8,
-			141, 51, 210, 185, 58, 8, 141, 52, 210, 189, 34, 8, 141, 53, 210, 185,
-			59, 8, 141, 54, 210, 189, 35, 8, 141, 55, 210, 173, 12, 8, 170, 74,
-			74, 41, 1, 168, 185, 30, 8, 141, 40, 210, 138, 41, 4, 168, 185, 56,
-			8, 141, 32, 210, 189, 32, 8, 141, 33, 210, 185, 57, 8, 141, 34, 210,
-			189, 33, 8, 141, 35, 210, 185, 58, 8, 141, 36, 210, 189, 34, 8, 141,
-			37, 210, 185, 59, 8, 141, 38, 210, 189, 35, 8, 141, 39, 210, 173, 11,
-			8, 170, 74, 74, 41, 1, 168, 185, 30, 8, 141, 24, 210, 138, 172, 9,
-			8, 16, 2, 41, 4, 168, 185, 56, 8, 141, 16, 210, 189, 32, 8, 141,
-			17, 210, 185, 57, 8, 141, 18, 210, 189, 33, 8, 141, 19, 210, 185, 58,
-			8, 141, 20, 210, 189, 34, 8, 141, 21, 210, 185, 59, 8, 141, 22, 210,
-			189, 35, 8, 141, 23, 210, 173, 10, 8, 170, 74, 74, 41, 1, 168, 185,
-			30, 8, 141, 8, 210, 138, 172, 9, 8, 16, 2, 41, 4, 168, 185, 56,
-			8, 141, 0, 210, 189, 32, 8, 141, 1, 210, 185, 57, 8, 141, 2, 210,
-			189, 33, 8, 141, 3, 210, 185, 58, 8, 141, 4, 210, 189, 34, 8, 141,
-			5, 210, 185, 59, 8, 141, 6, 210, 189, 35, 8, 141, 7, 210, 96, 189,
-			128, 8, 133, 250, 189, 136, 8, 133, 251, 189, 128, 9, 133, 252, 189, 136,
-			9, 133, 253, 189, 144, 9, 133, 254, 189, 184, 8, 221, 192, 8, 144, 12,
-			157, 8, 9, 189, 200, 8, 157, 184, 8, 76, 11, 14, 189, 8, 9, 240,
-			48, 189, 232, 8, 240, 19, 222, 248, 8, 208, 14, 157, 248, 8, 189, 216,
-			8, 240, 6, 56, 233, 16, 157, 216, 8, 189, 240, 8, 240, 19, 222, 0,
-			9, 208, 14, 157, 0, 9, 189, 224, 8, 240, 6, 56, 233, 16, 157, 224,
-			8, 188, 72, 9, 177, 250, 24, 125, 152, 8, 24, 101, 253, 133, 253, 222,
-			88, 9, 16, 57, 189, 80, 9, 157, 88, 9, 189, 96, 9, 240, 30, 24,
-			125, 72, 9, 157, 72, 9, 240, 13, 221, 64, 9, 144, 32, 169, 255, 157,
-			96, 9, 76, 135, 14, 169, 1, 157, 96, 9, 76, 135, 14, 254, 72, 9,
-			189, 64, 9, 221, 72, 9, 176, 5, 169, 0, 157, 72, 9, 169, 19, 24,
-			101, 250, 133, 250, 144, 2, 230, 251, 188, 184, 8, 177, 250, 41, 240, 157,
-			168, 8, 177, 250, 41, 15, 29, 216, 8, 168, 185, 0, 5, 5, 255, 168,
-			185, 0, 5, 157, 32, 8, 188, 184, 8, 200, 177, 250, 41, 15, 29, 224,
-			8, 168, 185, 0, 5, 5, 255, 168, 185, 0, 5, 157, 40, 8, 189, 40,
-			9, 208, 39, 189, 16, 9, 141, 212, 14, 16, 254, 76, 209, 15, 234, 76,
-			108, 15, 234, 76, 167, 15, 234, 76, 212, 15, 234, 76, 1, 16, 234, 76,
-			33, 16, 234, 76, 65, 16, 234, 76, 73, 16, 222, 40, 9, 188, 184, 8,
-			200, 177, 250, 41, 112, 74, 74, 74, 141, 34, 15, 177, 250, 48, 6, 189,
-			112, 9, 76, 18, 15, 189, 120, 9, 61, 176, 9, 157, 176, 8, 200, 200,
-			152, 157, 184, 8, 136, 177, 250, 144, 254, 144, 22, 144, 12, 144, 34, 144,
-			24, 144, 46, 144, 36, 144, 50, 144, 52, 125, 128, 9, 157, 128, 9, 177,
-			250, 24, 101, 252, 133, 252, 76, 172, 11, 125, 136, 9, 157, 136, 9, 177,
-			250, 24, 101, 253, 133, 253, 76, 172, 11, 125, 144, 9, 157, 144, 9, 177,
-			250, 24, 101, 254, 133, 254, 76, 172, 11, 133, 252, 169, 0, 133, 253, 76,
-			172, 11, 189, 32, 9, 41, 3, 74, 144, 10, 208, 25, 189, 24, 9, 24,
-			101, 252, 133, 252, 222, 56, 9, 16, 78, 254, 32, 9, 189, 48, 9, 157,
-			56, 9, 76, 247, 14, 165, 252, 253, 24, 9, 133, 252, 222, 56, 9, 16,
-			54, 254, 32, 9, 189, 48, 9, 157, 56, 9, 76, 247, 14, 188, 32, 9,
-			189, 24, 9, 48, 2, 200, 200, 136, 152, 24, 101, 252, 133, 252, 222, 56,
-			9, 16, 20, 152, 157, 32, 9, 221, 24, 9, 208, 5, 73, 255, 157, 24,
-			9, 189, 48, 9, 157, 56, 9, 76, 247, 14, 188, 32, 9, 189, 24, 9,
-			48, 2, 200, 200, 136, 152, 24, 101, 253, 133, 253, 222, 56, 9, 16, 231,
-			152, 157, 32, 9, 221, 24, 9, 208, 216, 73, 255, 157, 24, 9, 189, 48,
-			9, 157, 56, 9, 76, 247, 14, 189, 32, 9, 24, 101, 252, 133, 252, 222,
-			56, 9, 16, 195, 189, 24, 9, 24, 125, 32, 9, 157, 32, 9, 189, 48,
-			9, 157, 56, 9, 76, 247, 14, 165, 253, 56, 253, 32, 9, 133, 253, 222,
-			56, 9, 16, 163, 189, 24, 9, 24, 125, 32, 9, 157, 32, 9, 189, 48,
-			9, 157, 56, 9, 76, 247, 14, 189, 24, 9, 24, 101, 252, 133, 252, 76,
-			247, 14, 160, 16, 169, 0, 133, 250, 169, 0, 133, 251, 169, 0, 141, 23,
-			8, 138, 240, 63, 177, 250, 240, 2, 16, 1, 202, 169, 17, 24, 101, 250,
-			133, 250, 144, 2, 230, 251, 238, 23, 8, 208, 230, 162, 0, 169, 0, 133,
-			252, 138, 141, 23, 8, 10, 38, 252, 10, 38, 252, 10, 38, 252, 10, 38,
-			252, 109, 23, 8, 144, 2, 230, 252, 24, 105, 0, 133, 250, 165, 252, 105,
-			0, 133, 251, 32, 44, 18, 165, 250, 141, 25, 8, 165, 251, 141, 26, 8,
-			162, 7, 169, 255, 157, 208, 8, 169, 240, 157, 216, 8, 157, 224, 8, 202,
-			16, 240, 169, 3, 141, 15, 210, 141, 31, 210, 141, 47, 210, 141, 63, 210,
-			206, 23, 8, 232, 142, 28, 8, 232, 142, 29, 8, 142, 22, 8, 96, 138,
-			41, 15, 141, 27, 8, 96, 142, 22, 8, 96, 201, 16, 176, 3, 76, 76,
-			16, 201, 32, 144, 136, 201, 48, 176, 3, 76, 133, 18, 201, 64, 144, 223,
-			201, 80, 176, 3, 76, 44, 18, 201, 96, 144, 219, 201, 112, 144, 3, 76,
-			180, 17, 132, 253, 41, 15, 10, 141, 23, 17, 165, 253, 144, 254, 144, 30,
-			144, 56, 144, 89, 144, 96, 144, 26, 144, 28, 144, 30, 144, 32, 144, 34,
-			144, 36, 144, 13, 144, 11, 144, 9, 144, 7, 144, 5, 144, 3, 141, 24,
-			8, 96, 157, 104, 9, 96, 157, 112, 9, 96, 157, 120, 9, 96, 157, 144,
-			9, 96, 157, 128, 9, 96, 157, 136, 9, 96, 41, 112, 74, 74, 157, 16,
-			9, 41, 48, 208, 3, 157, 32, 9, 165, 253, 48, 6, 41, 15, 157, 24,
-			9, 96, 41, 15, 73, 255, 24, 105, 1, 157, 24, 9, 96, 41, 63, 157,
-			48, 9, 157, 56, 9, 96, 41, 128, 10, 42, 157, 96, 9, 165, 253, 41,
-			112, 74, 74, 74, 74, 157, 64, 9, 208, 3, 157, 96, 9, 165, 253, 41,
-			15, 157, 80, 9, 157, 88, 9, 189, 72, 9, 221, 64, 9, 144, 143, 189,
-			64, 9, 240, 2, 233, 1, 157, 72, 9, 96, 132, 250, 134, 251, 160, 25,
-			177, 250, 200, 141, 9, 8, 177, 250, 200, 141, 10, 8, 177, 250, 200, 141,
-			11, 8, 177, 250, 200, 141, 12, 8, 177, 250, 200, 141, 13, 8, 177, 250,
-			141, 27, 8, 165, 250, 73, 128, 48, 1, 232, 141, 172, 18, 142, 173, 18,
-			73, 128, 48, 1, 232, 141, 29, 10, 142, 30, 10, 232, 141, 35, 10, 142,
-			36, 10, 232, 141, 162, 18, 142, 163, 18, 73, 128, 48, 1, 232, 141, 25,
-			8, 141, 215, 9, 141, 79, 16, 141, 148, 16, 142, 26, 8, 142, 221, 9,
-			142, 83, 16, 142, 154, 16, 169, 240, 133, 255, 169, 0, 141, 22, 8, 141,
-			24, 8, 162, 7, 169, 0, 141, 22, 8, 157, 120, 8, 157, 176, 8, 157,
-			32, 8, 157, 40, 8, 157, 48, 8, 157, 48, 210, 157, 32, 210, 157, 16,
-			210, 157, 0, 210, 202, 16, 226, 141, 24, 210, 141, 8, 210, 141, 56, 210,
-			141, 40, 210, 141, 30, 8, 141, 31, 8, 96, 157, 32, 8, 157, 40, 8,
-			157, 48, 8, 157, 176, 8, 96, 152, 157, 208, 8, 41, 240, 157, 216, 8,
-			189, 208, 8, 10, 10, 10, 10, 157, 224, 8, 96, 41, 7, 133, 250, 138,
-			166, 250, 41, 63, 240, 225, 157, 152, 8, 152, 48, 238, 189, 208, 8, 32,
-			117, 18, 169, 0, 157, 120, 8, 185, 255, 255, 240, 190, 157, 136, 8, 133,
-			251, 185, 255, 255, 157, 128, 8, 133, 250, 152, 157, 144, 8, 160, 8, 177,
-			250, 200, 157, 192, 8, 177, 250, 200, 157, 200, 8, 177, 250, 200, 157, 104,
-			9, 177, 250, 200, 157, 112, 9, 177, 250, 200, 157, 120, 9, 177, 250, 200,
-			157, 232, 8, 157, 248, 8, 177, 250, 200, 157, 240, 8, 157, 0, 9, 177,
-			250, 41, 112, 74, 74, 157, 16, 9, 177, 250, 200, 48, 8, 41, 15, 157,
-			24, 9, 76, 9, 19, 41, 15, 73, 255, 24, 105, 1, 157, 24, 9, 177,
-			250, 200, 157, 40, 9, 177, 250, 200, 41, 63, 157, 48, 9, 157, 56, 9,
-			177, 250, 41, 128, 10, 42, 157, 96, 9, 177, 250, 41, 112, 74, 74, 74,
-			74, 157, 64, 9, 208, 3, 157, 96, 9, 177, 250, 136, 41, 15, 157, 80,
-			9, 157, 88, 9, 177, 250, 41, 192, 29, 152, 8, 157, 152, 8, 168, 185,
-			0, 6, 157, 56, 8, 169, 0, 157, 184, 8, 157, 32, 9, 157, 8, 9,
-			157, 72, 9, 157, 128, 9, 157, 136, 9, 157, 144, 9, 169, 1, 157, 120,
-			8, 96 };
-		internal static readonly byte[] tmc_obx = {
-			255, 255, 0, 5, 104, 15, 76, 206, 13, 76, 208, 8, 76, 239, 9, 15,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1,
-			1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2,
-			2, 2, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3,
-			3, 3, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3,
-			4, 4, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4,
-			5, 5, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5,
-			6, 6, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
-			7, 7, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7,
-			7, 8, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 7, 7, 8,
-			8, 9, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 9,
-			9, 10, 0, 1, 1, 2, 3, 4, 4, 5, 6, 7, 7, 8, 9, 10,
-			10, 11, 0, 1, 2, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 10,
-			11, 12, 0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11,
-			12, 13, 0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 10, 11, 12,
-			13, 14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
-			14, 15, 0, 241, 228, 215, 203, 192, 181, 170, 161, 152, 143, 135, 127, 120,
-			114, 107, 101, 95, 90, 85, 80, 75, 71, 67, 63, 60, 56, 53, 50, 47,
-			44, 42, 39, 37, 35, 33, 31, 29, 28, 26, 24, 23, 22, 20, 19, 18,
-			17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2,
-			1, 0, 0, 242, 230, 218, 206, 191, 182, 170, 161, 152, 143, 137, 128, 122,
-			113, 107, 101, 95, 92, 86, 80, 77, 71, 68, 62, 60, 56, 53, 50, 47,
-			45, 42, 40, 37, 35, 33, 31, 29, 28, 26, 24, 23, 22, 20, 19, 18,
-			17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2,
-			1, 0, 0, 255, 241, 228, 216, 202, 192, 181, 171, 162, 153, 142, 135, 127,
-			121, 115, 112, 102, 97, 90, 85, 82, 75, 72, 67, 63, 60, 57, 55, 51,
-			48, 45, 42, 40, 37, 36, 33, 31, 30, 28, 27, 25, 23, 22, 21, 19,
-			18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3,
-			2, 1, 0, 243, 230, 217, 204, 193, 181, 173, 162, 153, 144, 136, 128, 121,
-			114, 108, 102, 96, 91, 85, 81, 76, 72, 68, 64, 60, 57, 53, 50, 47,
-			45, 42, 40, 37, 35, 33, 31, 29, 28, 26, 24, 23, 22, 20, 19, 18,
-			17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2,
-			1, 0, 0, 242, 51, 150, 226, 56, 140, 0, 106, 232, 106, 239, 128, 8,
-			174, 70, 230, 149, 65, 246, 176, 110, 48, 246, 187, 132, 82, 34, 244, 200,
-			160, 122, 85, 52, 20, 245, 216, 189, 164, 141, 119, 96, 78, 56, 39, 21,
-			6, 247, 232, 219, 207, 195, 184, 172, 162, 154, 144, 136, 127, 120, 112, 106,
-			100, 94, 0, 13, 13, 12, 11, 11, 10, 10, 9, 8, 8, 7, 7, 7,
-			6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 3, 2, 2,
-			2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-			1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5,
-			6, 7, 0, 1, 2, 3, 4, 2, 0, 0, 4, 2, 0, 0, 0, 16,
-			0, 8, 0, 16, 0, 8, 173, 183, 8, 240, 94, 173, 182, 8, 201, 64,
-			144, 90, 206, 181, 8, 240, 3, 76, 239, 9, 162, 7, 169, 0, 157, 196,
-			7, 157, 204, 7, 202, 16, 247, 141, 182, 8, 170, 160, 15, 177, 254, 16,
-			32, 136, 177, 254, 16, 3, 76, 95, 14, 134, 252, 10, 10, 38, 252, 10,
-			38, 252, 10, 38, 252, 105, 0, 133, 254, 165, 252, 105, 0, 133, 255, 144,
-			218, 157, 212, 7, 136, 177, 254, 157, 220, 7, 232, 136, 16, 207, 24, 165,
-			254, 105, 16, 133, 254, 144, 2, 230, 255, 76, 239, 9, 206, 181, 8, 16,
-			248, 238, 182, 8, 173, 180, 8, 141, 181, 8, 162, 7, 222, 204, 7, 48,
-			3, 76, 233, 9, 188, 212, 7, 185, 255, 255, 133, 252, 185, 255, 255, 133,
-			253, 188, 196, 7, 177, 252, 208, 6, 32, 109, 13, 76, 230, 9, 201, 64,
-			176, 18, 125, 220, 7, 157, 228, 7, 32, 109, 13, 188, 42, 5, 32, 188,
-			14, 76, 230, 9, 208, 34, 200, 254, 196, 7, 177, 252, 16, 7, 133, 251,
-			32, 109, 13, 165, 251, 41, 127, 208, 7, 169, 64, 141, 182, 8, 208, 76,
-			141, 180, 8, 141, 181, 8, 208, 68, 201, 128, 176, 43, 41, 63, 125, 220,
-			7, 157, 228, 7, 200, 254, 196, 7, 177, 252, 41, 127, 208, 7, 169, 64,
-			141, 182, 8, 208, 6, 141, 180, 8, 141, 181, 8, 32, 109, 13, 188, 42,
-			5, 32, 188, 14, 76, 230, 9, 201, 192, 176, 12, 41, 63, 157, 42, 5,
-			200, 254, 196, 7, 76, 94, 9, 41, 63, 157, 204, 7, 254, 196, 7, 202,
-			48, 3, 76, 70, 9, 162, 7, 189, 188, 7, 240, 33, 32, 46, 11, 189,
-			50, 5, 61, 192, 8, 240, 22, 160, 71, 177, 252, 24, 125, 34, 5, 157,
-			36, 5, 168, 185, 60, 6, 56, 125, 100, 8, 157, 246, 7, 202, 16, 215,
-			14, 9, 5, 14, 9, 5, 14, 9, 5, 14, 9, 5, 232, 134, 252, 134,
-			253, 162, 7, 138, 168, 185, 252, 7, 208, 12, 188, 184, 8, 185, 4, 8,
-			208, 4, 138, 168, 169, 0, 133, 250, 152, 157, 26, 5, 185, 244, 7, 157,
-			18, 5, 185, 50, 5, 133, 251, 5, 253, 133, 253, 165, 251, 61, 192, 8,
-			240, 6, 185, 246, 7, 157, 20, 5, 165, 251, 61, 200, 8, 240, 18, 185,
-			34, 5, 41, 63, 168, 200, 132, 252, 185, 123, 7, 157, 18, 5, 76, 137,
-			10, 164, 252, 240, 10, 185, 59, 7, 157, 18, 5, 169, 0, 133, 252, 165,
-			250, 13, 9, 5, 168, 185, 60, 5, 188, 26, 5, 25, 236, 7, 157, 10,
-			5, 224, 4, 208, 9, 165, 253, 141, 59, 5, 169, 0, 133, 253, 202, 16,
-			130, 78, 9, 5, 78, 9, 5, 78, 9, 5, 78, 9, 5, 165, 253, 162,
-			3, 142, 31, 210, 142, 15, 210, 174, 22, 5, 172, 18, 5, 142, 16, 210,
-			140, 0, 210, 174, 14, 5, 172, 10, 5, 142, 17, 210, 140, 1, 210, 174,
-			23, 5, 172, 19, 5, 142, 18, 210, 140, 2, 210, 174, 15, 5, 172, 11,
-			5, 142, 19, 210, 140, 3, 210, 174, 24, 5, 172, 20, 5, 142, 20, 210,
-			140, 4, 210, 174, 16, 5, 172, 12, 5, 142, 21, 210, 140, 5, 210, 174,
-			25, 5, 172, 21, 5, 142, 22, 210, 140, 6, 210, 174, 17, 5, 172, 13,
-			5, 142, 23, 210, 140, 7, 210, 141, 58, 5, 174, 59, 5, 142, 24, 210,
-			141, 8, 210, 96, 189, 28, 8, 133, 252, 189, 36, 8, 133, 253, 188, 44,
-			8, 192, 63, 240, 123, 254, 44, 8, 254, 44, 8, 254, 44, 8, 177, 252,
-			41, 240, 157, 236, 7, 177, 252, 41, 15, 56, 253, 12, 8, 16, 2, 169,
-			0, 157, 252, 7, 200, 177, 252, 41, 15, 56, 253, 20, 8, 16, 2, 169,
-			0, 157, 4, 8, 177, 252, 41, 240, 240, 116, 16, 11, 160, 73, 177, 252,
-			188, 44, 8, 136, 136, 16, 2, 169, 0, 157, 50, 5, 177, 252, 41, 112,
-			240, 99, 74, 74, 141, 154, 11, 169, 0, 157, 100, 8, 200, 177, 252, 144,
-			254, 234, 234, 234, 234, 76, 56, 13, 234, 76, 53, 13, 234, 76, 60, 13,
-			234, 76, 74, 13, 234, 76, 84, 13, 234, 76, 95, 13, 234, 76, 81, 13,
-			189, 52, 8, 240, 18, 222, 68, 8, 208, 13, 157, 68, 8, 189, 252, 7,
-			41, 15, 240, 3, 222, 252, 7, 189, 60, 8, 240, 18, 222, 76, 8, 208,
-			13, 157, 76, 8, 189, 4, 8, 41, 15, 240, 3, 222, 4, 8, 160, 72,
-			177, 252, 157, 50, 5, 189, 148, 8, 24, 105, 63, 168, 177, 252, 125, 228,
-			7, 157, 34, 5, 168, 185, 60, 6, 157, 244, 7, 222, 164, 8, 16, 51,
-			189, 156, 8, 157, 164, 8, 189, 172, 8, 240, 24, 24, 125, 148, 8, 157,
-			148, 8, 240, 7, 221, 140, 8, 208, 26, 169, 254, 24, 105, 1, 157, 172,
-			8, 208, 16, 254, 148, 8, 189, 140, 8, 221, 148, 8, 176, 5, 169, 0,
-			157, 148, 8, 189, 116, 8, 240, 4, 222, 116, 8, 96, 189, 108, 8, 133,
-			250, 189, 92, 8, 133, 251, 32, 105, 12, 222, 132, 8, 16, 16, 165, 250,
-			157, 108, 8, 165, 251, 157, 92, 8, 189, 124, 8, 157, 132, 8, 96, 189,
-			84, 8, 141, 112, 12, 16, 254, 76, 167, 12, 234, 76, 144, 12, 234, 76,
-			174, 12, 234, 76, 180, 12, 234, 76, 190, 12, 234, 76, 210, 12, 234, 76,
-			226, 12, 234, 76, 244, 12, 165, 250, 230, 250, 41, 3, 74, 144, 15, 208,
-			71, 165, 251, 157, 100, 8, 24, 125, 244, 7, 157, 244, 7, 96, 169, 0,
-			157, 100, 8, 96, 32, 29, 13, 76, 157, 12, 32, 29, 13, 24, 125, 34,
-			5, 76, 84, 13, 165, 250, 157, 100, 8, 24, 125, 244, 7, 157, 244, 7,
-			165, 250, 24, 101, 251, 133, 250, 96, 189, 34, 5, 56, 229, 250, 157, 34,
-			5, 168, 185, 60, 6, 76, 199, 12, 189, 244, 7, 56, 229, 251, 157, 244,
-			7, 56, 169, 0, 229, 251, 157, 100, 8, 96, 189, 132, 8, 208, 174, 165,
-			251, 16, 16, 189, 4, 8, 240, 165, 189, 252, 7, 201, 15, 240, 158, 254,
-			252, 7, 96, 189, 252, 7, 240, 149, 189, 4, 8, 201, 15, 240, 142, 254,
-			4, 8, 96, 164, 250, 165, 251, 48, 2, 200, 200, 136, 152, 133, 250, 197,
-			251, 208, 6, 165, 251, 73, 255, 133, 251, 152, 96, 125, 244, 7, 157, 244,
-			7, 96, 188, 228, 7, 121, 60, 6, 157, 244, 7, 152, 157, 34, 5, 96,
-			45, 10, 210, 157, 244, 7, 96, 125, 228, 7, 157, 34, 5, 168, 185, 60,
-			6, 157, 244, 7, 96, 157, 34, 5, 168, 189, 244, 7, 121, 60, 6, 157,
-			244, 7, 96, 200, 254, 196, 7, 177, 252, 74, 74, 74, 74, 157, 12, 8,
-			177, 252, 41, 15, 157, 20, 8, 96, 32, 95, 14, 160, 15, 169, 0, 133,
-			254, 169, 0, 133, 255, 138, 240, 46, 177, 254, 16, 1, 202, 24, 165, 254,
-			105, 16, 133, 254, 144, 239, 230, 255, 176, 235, 32, 95, 14, 169, 0, 133,
-			252, 138, 10, 10, 38, 252, 10, 38, 252, 10, 38, 252, 105, 0, 133, 254,
-			165, 252, 105, 0, 133, 255, 169, 64, 141, 182, 8, 169, 1, 141, 181, 8,
-			141, 183, 8, 96, 201, 16, 144, 176, 201, 32, 144, 206, 201, 48, 176, 3,
-			76, 174, 14, 201, 64, 176, 9, 138, 41, 15, 240, 3, 141, 180, 8, 96,
-			201, 80, 144, 113, 201, 96, 176, 6, 169, 0, 141, 183, 8, 96, 201, 112,
-			144, 248, 169, 1, 141, 181, 8, 169, 64, 141, 182, 8, 132, 252, 134, 253,
-			160, 30, 177, 252, 141, 180, 8, 165, 252, 24, 105, 32, 141, 194, 14, 144,
-			1, 232, 142, 195, 14, 24, 105, 64, 141, 202, 14, 144, 1, 232, 142, 203,
-			14, 24, 105, 64, 141, 82, 9, 144, 1, 232, 142, 83, 9, 24, 105, 128,
-			141, 87, 9, 144, 1, 232, 142, 88, 9, 24, 105, 128, 133, 254, 141, 16,
-			9, 141, 136, 13, 141, 183, 13, 144, 1, 232, 134, 255, 142, 22, 9, 142,
-			140, 13, 142, 189, 13, 160, 7, 169, 0, 141, 183, 8, 153, 0, 210, 153,
-			16, 210, 153, 10, 5, 153, 252, 7, 153, 4, 8, 153, 50, 5, 153, 188,
-			7, 136, 16, 232, 141, 8, 210, 141, 24, 210, 141, 58, 5, 141, 59, 5,
-			96, 157, 252, 7, 157, 4, 8, 157, 50, 5, 189, 228, 7, 157, 34, 5,
-			96, 152, 73, 240, 74, 74, 74, 74, 157, 12, 8, 152, 41, 15, 73, 15,
-			157, 20, 8, 96, 41, 7, 133, 252, 138, 166, 252, 41, 63, 240, 226, 157,
-			228, 7, 169, 0, 157, 188, 7, 185, 255, 255, 157, 28, 8, 133, 252, 185,
-			255, 255, 157, 36, 8, 133, 253, 5, 252, 240, 182, 160, 74, 177, 252, 157,
-			52, 8, 157, 68, 8, 200, 177, 252, 157, 60, 8, 157, 76, 8, 200, 177,
-			252, 41, 112, 74, 74, 157, 84, 8, 177, 252, 41, 15, 157, 92, 8, 177,
-			252, 16, 11, 189, 92, 8, 73, 255, 24, 105, 1, 157, 92, 8, 200, 177,
-			252, 157, 116, 8, 200, 177, 252, 41, 63, 157, 124, 8, 157, 132, 8, 200,
-			177, 252, 41, 128, 240, 2, 169, 1, 157, 172, 8, 177, 252, 41, 112, 74,
-			74, 74, 74, 157, 140, 8, 208, 3, 157, 172, 8, 177, 252, 41, 15, 157,
-			156, 8, 157, 164, 8, 136, 177, 252, 41, 192, 24, 125, 228, 7, 157, 228,
-			7, 157, 34, 5, 168, 185, 60, 6, 157, 244, 7, 169, 0, 157, 44, 8,
-			157, 100, 8, 157, 108, 8, 157, 148, 8, 169, 1, 157, 188, 7, 96 };
-	}
+    public abstract int Load(string filename, byte[] buffer, int length);
+}
+
+internal class ASAPMptSamples
+{
+
+    private const int MinLength = 288;
+
+    private const int MaxLength = 12320;
+
+    internal readonly byte[] Content = new byte[12320];
+
+    internal int ContentLength;
+
+    internal bool Is15kHz;
+
+    private bool DoLoad(ASAPFileLoader loader, string moduleFilename, int moduleFilenameLength, int extNumber)
+    {
+        var extInitial = moduleFilename[moduleFilenameLength - 3] == 'M' ? "D" : "d";
+        var filename = $"{moduleFilename.Substring(0, moduleFilenameLength - 3)}{extInitial}{extNumber}";
+        ContentLength = loader.Load(filename, Content, 12320);
+        if (ContentLength < 288)
+            return false;
+        var end = -1;
+        for (var i = 0; i < 16; i++)
+        {
+            int start = Content[i];
+            if (start == 0)
+            {
+                for (; i < 16; i++)
+                {
+                    if (Content[i] != 0 || Content[16 + i] != 0)
+                        return false;
+                }
+                break;
+            }
+            if (i > 0 && start != end)
+                return false;
+            end = Content[16 + i];
+            if (end <= start)
+                return false;
+        }
+        return ContentLength >= (end - Content[0] << 8) + 32;
+    }
+
+    public bool Load(ASAPFileLoader loader, string moduleFilename)
+    {
+        var moduleFilenameLength = moduleFilename.Length;
+        if (moduleFilename[moduleFilenameLength - 1] == '1' && DoLoad(loader, moduleFilename, moduleFilenameLength, 15))
+        {
+            Is15kHz = true;
+            return true;
+        }
+        if (DoLoad(loader, moduleFilename, moduleFilenameLength, 8))
+        {
+            Is15kHz = false;
+            return true;
+        }
+        return false;
+    }
+
+    public void Relocate(int music, int musicLast)
+    {
+        var start = (Content[0] << 8) - 32;
+        if ((musicLast < start || music >= start + ContentLength) && start >= 3840)
+            return;
+        var h = 4064 + ContentLength <= music ? 16 : 53280 - ContentLength >> 8;
+        h -= Content[0];
+        for (var i = 0; i < 32; i++)
+        {
+            if (Content[i] != 0)
+                Content[i] += (byte)h;
+        }
+    }
+}
+
+internal enum NmiStatus
+{
+    Reset,
+    OnVBlank,
+    WasVBlank
+}
+
+/// <summary>Atari 8-bit chip music emulator.</summary>
+/// <remarks>This class performs no I/O operations - all music data must be passed in byte arrays.</remarks>
+public class ASAP
+{
+
+    /// <summary>Default output sample rate.</summary>
+    public const int SampleRate = 44100;
+
+    private readonly byte[] Covox = new byte[4];
+
+    private readonly Cpu6502 Cpu = new();
+
+    private readonly ASAPInfo ModuleInfo = new();
+
+    private readonly PokeyPair Pokeys = new();
+
+    private int BlocksPlayed;
+
+    private int Consol;
+
+    private int CurrentDuration;
+
+    private int CurrentSampleRate = 44100;
+
+    private int CurrentSong;
+
+    private bool GtiaOrCovoxPlayedThisFrame;
+
+    private bool MptSamples15kHz;
+
+    private int MptSamplesCurrentAddress;
+
+    private int MptSamplesPage;
+
+    private bool MptSamplesSecondNibble;
+
+    internal int NextEventCycle;
+
+    private int NextPlayerCycle;
+
+    private int NextScanlineCycle;
+
+    private NmiStatus Nmist;
+
+    private int SilenceCycles;
+
+    private int SilenceCyclesCounter;
+
+    private int TmcPerFrameCounter;
+    public ASAP()
+    {
+        SilenceCycles = 0;
+        Cpu.Asap = this;
+    }
+
+    /// <summary>Returns the output sample rate.</summary>
+    public int GetSampleRate() => CurrentSampleRate;
+
+    /// <summary>Sets the output sample rate.</summary>
+    public void SetSampleRate(int sampleRate)
+    {
+        CurrentSampleRate = sampleRate;
+    }
+
+    /// <summary>Enables silence detection.</summary>
+    /// <remarks>Causes playback to stop after the specified period of silence.</remarks>
+    /// <param name="seconds">Length of silence which ends playback. Zero disables silence detection.</param>
+    public void DetectSilence(int seconds)
+    {
+        SilenceCyclesCounter = SilenceCycles = seconds * 1773447;
+    }
+
+    internal int PeekHardware(int addr)
+    {
+        switch (addr & 65311)
+        {
+            case 53268:
+                return ModuleInfo.IsNtsc() ? 15 : 1;
+            case 53279:
+                return ~Consol & 15;
+            case 53770:
+            case 53786:
+            case 53774:
+            case 53790:
+                return Pokeys.Peek(addr, Cpu.Cycle);
+            case 53772:
+            case 53788:
+            case 53775:
+            case 53791:
+                return 255;
+            case 54283:
+            case 54299:
+                var cycle = Cpu.Cycle;
+                if (cycle > (ModuleInfo.IsNtsc() ? 29868 : 35568))
+                    return 0;
+                return cycle / 228;
+            case 54287:
+            case 54303:
+                switch (Nmist)
+                {
+                    case NmiStatus.Reset:
+                        return 31;
+                    case NmiStatus.WasVBlank:
+                        return 95;
+                    default:
+                        return Cpu.Cycle < 28291 ? 31 : 95;
+                }
+            default:
+                return Cpu.Memory[addr];
+        }
+    }
+
+    internal void PokeHardware(int addr, int data)
+    {
+        if (addr >> 8 == 210)
+        {
+            var t = Pokeys.Poke(addr, data, Cpu.Cycle);
+            if (NextEventCycle > t)
+                NextEventCycle = t;
+        }
+        else if ((addr & 65295) == 54282)
+        {
+            var x = Cpu.Cycle % 114;
+            Cpu.Cycle += (x <= 106 ? 106 : 220) - x;
+        }
+        else if ((addr & 65295) == 54287)
+        {
+            Nmist = Cpu.Cycle < 28292 ? NmiStatus.OnVBlank : NmiStatus.Reset;
+        }
+        else if ((addr & 65280) == ModuleInfo.GetCovoxAddress())
+        {
+            addr &= 3;
+            var pokey = addr == 0 || addr == 3 ? Pokeys.BasePokey : Pokeys.ExtraPokey;
+            var delta = data - Covox[addr];
+            if (delta != 0)
+            {
+                pokey.AddExternalDelta(Pokeys, Cpu.Cycle, delta << 17);
+                Covox[addr] = (byte)data;
+                GtiaOrCovoxPlayedThisFrame = true;
+            }
+        }
+        else if ((addr & 65311) == 53279)
+        {
+            var delta = (Consol & 8) - (data & 8) << 20;
+            if (delta != 0)
+            {
+                var cycle = Cpu.Cycle;
+                Pokeys.BasePokey.AddExternalDelta(Pokeys, cycle, delta);
+                Pokeys.ExtraPokey.AddExternalDelta(Pokeys, cycle, delta);
+                GtiaOrCovoxPlayedThisFrame = true;
+            }
+            Consol = data;
+        }
+        else
+            Cpu.Memory[addr] = (byte)data;
+    }
+
+    private void StoreJsr(int addr, int target)
+    {
+        Cpu.Memory[addr] = 32;
+        Cpu.Memory[addr + 1] = (byte)target;
+        Cpu.Memory[addr + 2] = (byte)(target >> 8);
+    }
+
+    private void Call6502(int target)
+    {
+        StoreJsr(53760, target);
+        Cpu.Memory[53763] = 210;
+        Cpu.Pc = 53760;
+    }
+
+    private void Call6502PreservingRegisters(int target)
+    {
+        Cpu.PushPc();
+        Cpu.Memory[53760] = 8;
+        Cpu.Memory[53761] = 72;
+        Cpu.Memory[53762] = 138;
+        Cpu.Memory[53763] = 72;
+        Cpu.Memory[53764] = 152;
+        Cpu.Memory[53765] = 72;
+        StoreJsr(53766, target);
+        Cpu.Memory[53769] = 104;
+        Cpu.Memory[53770] = 168;
+        Cpu.Memory[53771] = 104;
+        Cpu.Memory[53772] = 170;
+        Cpu.Memory[53773] = 104;
+        Cpu.Memory[53774] = 64;
+        Cpu.Pc = 53760;
+    }
+
+    private void Call6502Player()
+    {
+        var player = ModuleInfo.Player;
+        switch (ModuleInfo.Type)
+        {
+            case ASAPModuleType.SapB:
+                Call6502(player);
+                break;
+            case ASAPModuleType.SapC:
+            case ASAPModuleType.Cmc:
+            case ASAPModuleType.Cm3:
+            case ASAPModuleType.Cmr:
+            case ASAPModuleType.Cms:
+                Call6502(player + 6);
+                break;
+            case ASAPModuleType.SapD:
+                if (player >= 0)
+                    Call6502PreservingRegisters(player);
+                break;
+            case ASAPModuleType.SapS:
+                var i = Cpu.Memory[69] - 1;
+                Cpu.Memory[69] = (byte)i;
+                if (i == 0)
+                    Cpu.Memory[45179] = (byte)(Cpu.Memory[45179] + 1);
+                break;
+            case ASAPModuleType.Dlt:
+                Call6502(player + 259);
+                break;
+            case ASAPModuleType.Mpt:
+            case ASAPModuleType.Rmt:
+            case ASAPModuleType.Tm2:
+            case ASAPModuleType.Fc:
+                Call6502(player + 3);
+                break;
+            case ASAPModuleType.Md1:
+            case ASAPModuleType.Md2:
+                Call6502PreservingRegisters(player + 3);
+                break;
+            case ASAPModuleType.Tmc:
+                if (--TmcPerFrameCounter <= 0)
+                {
+                    TmcPerFrameCounter = Cpu.Memory[ModuleInfo.GetMusicAddress() + 31];
+                    Call6502(player + 3);
+                }
+                else
+                    Call6502(player + 6);
+                break;
+            case ASAPModuleType.D15:
+                if (Cpu.Cycle < 1254 || MptSamplesCurrentAddress >> 8 >= Cpu.Memory[ModuleInfo.GetMusicAddress() + 16 + CurrentSong])
+                    break;
+                int b = Cpu.Memory[MptSamplesCurrentAddress];
+                if (MptSamplesSecondNibble)
+                {
+                    MptSamplesCurrentAddress++;
+                    MptSamplesSecondNibble = false;
+                }
+                else
+                {
+                    b >>= 4;
+                    MptSamplesSecondNibble = true;
+                }
+                Pokeys.Poke(53761, b | 240, Cpu.Cycle);
+                break;
+        }
+    }
+
+    internal bool IsIrq() => Pokeys.BasePokey.Irqst != 255;
+
+    internal void HandleEvent()
+    {
+        var cycle = Cpu.Cycle;
+        if (cycle >= NextScanlineCycle)
+        {
+            if (cycle - NextScanlineCycle < 50)
+                Cpu.Cycle = cycle += 9;
+            NextScanlineCycle += 114;
+            if (cycle >= NextPlayerCycle)
+            {
+                Call6502Player();
+                NextPlayerCycle += 114 * ModuleInfo.GetPlayerRateScanlines();
+            }
+        }
+        var nextEventCycle = NextScanlineCycle;
+        nextEventCycle = Pokeys.BasePokey.CheckIrq(cycle, nextEventCycle);
+        nextEventCycle = Pokeys.ExtraPokey.CheckIrq(cycle, nextEventCycle);
+        NextEventCycle = nextEventCycle;
+    }
+
+    private int Do6502Frame()
+    {
+        NextEventCycle = 0;
+        NextScanlineCycle = 0;
+        Nmist = Nmist == NmiStatus.Reset ? NmiStatus.OnVBlank : NmiStatus.WasVBlank;
+        var cycles = ModuleInfo.IsNtsc() ? 29868 : 35568;
+        Cpu.DoFrame(cycles);
+        Cpu.Cycle -= cycles;
+        if (NextPlayerCycle != 8388608)
+            NextPlayerCycle -= cycles;
+        for (var i = 3;; i >>= 1)
+        {
+            Pokeys.BasePokey.Channels[i].EndFrame(cycles);
+            Pokeys.ExtraPokey.Channels[i].EndFrame(cycles);
+            if (i == 0)
+                break;
+        }
+        return cycles;
+    }
+
+    private int DoFrame()
+    {
+        GtiaOrCovoxPlayedThisFrame = false;
+        Pokeys.StartFrame();
+        var cycles = Do6502Frame();
+        Pokeys.EndFrame(cycles);
+        return cycles;
+    }
+
+    /// <summary>Loads music data ("module").</summary>
+    /// <param name="filename">Filename, used to determine the format.</param>
+    /// <param name="module">Contents of the file.</param>
+    /// <param name="moduleLen">Length of the file.</param>
+    public void Load(string filename, byte[] module, int moduleLen)
+    {
+        LoadWithExtraFiles(filename, module, moduleLen, null);
+    }
+
+    /// <summary>Loads music data, possibly from several files.</summary>
+    /// <param name="filename">Filename of the main file ("module").</param>
+    /// <param name="loader">File loader.</param>
+    public void LoadFiles(string filename, ASAPFileLoader loader)
+    {
+        var module = new byte[65000];
+        var moduleLen = loader.Load(filename, module, 65000);
+        if (moduleLen < 0)
+            throw new ASAPFormatException("File not found");
+        LoadWithExtraFiles(filename, module, moduleLen, loader);
+    }
+
+    /// <summary>Loads music data, possibly with extra files.</summary>
+    /// <param name="filename">Filename, used to determine the format.</param>
+    /// <param name="module">Contents of the main file.</param>
+    /// <param name="moduleLen">Length of the main file.</param>
+    /// <param name="loader">Loader for extra files, should they be needed.</param>
+    public void LoadWithExtraFiles(string filename, byte[] module, int moduleLen, ASAPFileLoader loader)
+    {
+        ModuleInfo.Load(filename, module, moduleLen);
+        var playerRoutine = ASAP6502.GetPlayerRoutine(ModuleInfo);
+        if (playerRoutine != null)
+        {
+            var player = ASAPInfo.GetWord(playerRoutine, 2);
+            var playerLastByte = ASAPInfo.GetWord(playerRoutine, 4);
+            var music = ModuleInfo.GetMusicAddress();
+            if (music <= playerLastByte)
+                throw new ASAPFormatException("Module address conflicts with the player routine");
+            if (ModuleInfo.Type == ASAPModuleType.Md1 || ModuleInfo.Type == ASAPModuleType.Md2)
+            {
+                if (loader == null)
+                    throw new ASAPFormatException("MD1/MD2 not supported in this ASAP port");
+                var samples = new ASAPMptSamples();
+                if (!samples.Load(loader, filename))
+                    throw new ASAPFormatException("Missing D15/D8 file");
+                samples.Relocate(music, music + moduleLen - 5);
+                MptSamplesPage = samples.Content[0];
+                MptSamples15kHz = samples.Is15kHz;
+                Array.Copy(samples.Content, 0, Cpu.Memory, (MptSamplesPage << 8) - 32, samples.ContentLength);
+            }
+            Cpu.Memory[19456] = 0;
+            if (ModuleInfo.Type == ASAPModuleType.Fc)
+                Array.Copy(module, 0, Cpu.Memory, music, moduleLen);
+            else
+                Array.Copy(module, 6, Cpu.Memory, music, moduleLen - 6);
+            Array.Copy(playerRoutine, 6, Cpu.Memory, player, playerLastByte + 1 - player);
+            if (ModuleInfo.Player < 0)
+                ModuleInfo.Player = player;
+            return;
+        }
+        if (ModuleInfo.Type == ASAPModuleType.D15)
+        {
+            Array.Copy(module, 0, Cpu.Memory, ModuleInfo.GetMusicAddress(), moduleLen);
+            return;
+        }
+        Array.Clear(Cpu.Memory, 0, 65536);
+        var moduleIndex = ModuleInfo.HeaderLen + 2;
+        while (moduleIndex + 5 <= moduleLen)
+        {
+            var startAddr = ASAPInfo.GetWord(module, moduleIndex);
+            var blockLen = ASAPInfo.GetWord(module, moduleIndex + 2) + 1 - startAddr;
+            if (blockLen <= 0 || moduleIndex + blockLen > moduleLen)
+                throw new ASAPFormatException("Invalid binary block");
+            moduleIndex += 4;
+            Array.Copy(module, moduleIndex, Cpu.Memory, startAddr, blockLen);
+            moduleIndex += blockLen;
+            if (moduleIndex == moduleLen)
+                return;
+            if (moduleIndex + 7 <= moduleLen && module[moduleIndex] == 255 && module[moduleIndex + 1] == 255)
+                moduleIndex += 2;
+        }
+        throw new ASAPFormatException("Invalid binary block");
+    }
+
+    /// <summary>Returns information about the loaded module.</summary>
+    public ASAPInfo GetInfo() => ModuleInfo;
+
+    private void Do6502Init(int pc, int a, int x, int y)
+    {
+        Cpu.Pc = pc;
+        Cpu.A = a & 255;
+        Cpu.X = x & 255;
+        Cpu.Y = y & 255;
+        Cpu.Memory[53760] = 210;
+        Cpu.Memory[510] = 255;
+        Cpu.Memory[511] = 209;
+        Cpu.S = 253;
+        for (var frame = 0; frame < 50; frame++)
+        {
+            Do6502Frame();
+            if (Cpu.Pc == 53760)
+                return;
+        }
+        throw new ASAPFormatException("INIT routine didn't return");
+    }
+
+    private void RestartSong()
+    {
+        NextPlayerCycle = 8388608;
+        BlocksPlayed = 0;
+        SilenceCyclesCounter = SilenceCycles;
+        Cpu.Reset();
+        Nmist = NmiStatus.OnVBlank;
+        Consol = 8;
+        Covox[0] = 128;
+        Covox[1] = 128;
+        Covox[2] = 128;
+        Covox[3] = 128;
+        Pokeys.Initialize(ModuleInfo.IsNtsc(), ModuleInfo.GetChannels() > 1, CurrentSampleRate);
+        var player = ModuleInfo.Player;
+        var music = ModuleInfo.GetMusicAddress();
+        switch (ModuleInfo.Type)
+        {
+            case ASAPModuleType.SapB:
+                Do6502Init(ModuleInfo.GetInitAddress(), CurrentSong, 0, 0);
+                break;
+            case ASAPModuleType.SapC:
+            case ASAPModuleType.Cmc:
+            case ASAPModuleType.Cm3:
+            case ASAPModuleType.Cmr:
+            case ASAPModuleType.Cms:
+                Do6502Init(player + 3, 112, music, music >> 8);
+                Do6502Init(player + 3, 0, CurrentSong, 0);
+                break;
+            case ASAPModuleType.SapD:
+            case ASAPModuleType.SapS:
+                Cpu.Pc = ModuleInfo.GetInitAddress();
+                Cpu.A = CurrentSong;
+                Cpu.X = 0;
+                Cpu.Y = 0;
+                Cpu.S = 255;
+                break;
+            case ASAPModuleType.Dlt:
+                Do6502Init(player + 256, 0, 0, ModuleInfo.SongPos[CurrentSong]);
+                break;
+            case ASAPModuleType.Mpt:
+            case ASAPModuleType.Md1:
+            case ASAPModuleType.Md2:
+                Do6502Init(player, 0, music >> 8, music);
+                if (ModuleInfo.Type != ASAPModuleType.Mpt)
+                    Do6502Init(player, 3, MptSamplesPage - 1, 224);
+                Do6502Init(player, 2, ModuleInfo.SongPos[CurrentSong], 0);
+                if (ModuleInfo.Type == ASAPModuleType.Mpt)
+                    break;
+                Cpu.Pc = player;
+                Cpu.A = ModuleInfo.Type == ASAPModuleType.Md1 ? 5 : 6;
+                Cpu.X = MptSamples15kHz ? 1 : 0;
+                Cpu.S = 255;
+                break;
+            case ASAPModuleType.Rmt:
+                Do6502Init(player, ModuleInfo.SongPos[CurrentSong], music, music >> 8);
+                break;
+            case ASAPModuleType.Tmc:
+            case ASAPModuleType.Tm2:
+                Do6502Init(player, 112, music >> 8, music);
+                Do6502Init(player, 0, CurrentSong, 0);
+                TmcPerFrameCounter = 1;
+                break;
+            case ASAPModuleType.Fc:
+                Do6502Init(player, CurrentSong, 0, 0);
+                break;
+            case ASAPModuleType.D15:
+                MptSamplesCurrentAddress = Cpu.Memory[ModuleInfo.GetMusicAddress() + CurrentSong] << 8;
+                MptSamplesSecondNibble = false;
+                Cpu.Memory[53760] = 210;
+                Cpu.Pc = 53760;
+                break;
+        }
+        Pokeys.BasePokey.EndSongInit();
+        Pokeys.ExtraPokey.EndSongInit();
+        NextPlayerCycle = 0;
+    }
+
+    /// <summary>Prepares playback of the specified song of the loaded module.</summary>
+    /// <param name="song">Zero-based song index.</param>
+    /// <param name="duration">Playback time in milliseconds, -1 means infinity.</param>
+    public void PlaySong(int song, int duration)
+    {
+        if (song < 0 || song >= ModuleInfo.GetSongs())
+            throw new ASAPArgumentException("Song number out of range");
+        CurrentSong = song;
+        CurrentDuration = duration;
+        RestartSong();
+    }
+
+    /// <summary>Mutes the selected POKEY channels.</summary>
+    /// <param name="mask">An 8-bit mask which selects POKEY channels to be muted.</param>
+    public void MutePokeyChannels(int mask)
+    {
+        Pokeys.BasePokey.Mute(mask);
+        Pokeys.ExtraPokey.Mute(mask >> 4);
+    }
+
+    /// <summary>Returns current playback position in blocks.</summary>
+    /// <remarks>A block is one sample or a pair of samples for stereo.</remarks>
+    public int GetBlocksPlayed() => BlocksPlayed;
+
+    /// <summary>Returns current playback position in milliseconds.</summary>
+    public int GetPosition() => BlocksPlayed * 10 / (CurrentSampleRate / 100);
+
+    private int MillisecondsToBlocks(int milliseconds)
+    {
+        long ms = milliseconds;
+        return (int)(ms * CurrentSampleRate / 1000);
+    }
+
+    /// <summary>Changes the playback position.</summary>
+    /// <param name="block">The requested absolute position in samples (always 44100 per second, even in stereo).</param>
+    public void SeekSample(int block)
+    {
+        if (block < BlocksPlayed)
+            RestartSong();
+        while (BlocksPlayed + Pokeys.ReadySamplesEnd < block)
+        {
+            BlocksPlayed += Pokeys.ReadySamplesEnd;
+            DoFrame();
+        }
+        Pokeys.ReadySamplesStart = block - BlocksPlayed;
+        BlocksPlayed = block;
+    }
+
+    /// <summary>Changes the playback position.</summary>
+    /// <param name="position">The requested absolute position in milliseconds.</param>
+    public void Seek(int position)
+    {
+        SeekSample(MillisecondsToBlocks(position));
+    }
+
+    private static void PutLittleEndian(byte[] buffer, int offset, int value)
+    {
+        buffer[offset] = (byte)value;
+        buffer[offset + 1] = (byte)(value >> 8);
+        buffer[offset + 2] = (byte)(value >> 16);
+        buffer[offset + 3] = (byte)(value >> 24);
+    }
+
+    private static int FourCC(string s) => (s[0] | s[1] << 8 | s[2] << 16 | s[3] << 24) & 2147483647;
+
+    private static void PutLittleEndians(byte[] buffer, int offset, int value1, int value2)
+    {
+        PutLittleEndian(buffer, offset, value1);
+        PutLittleEndian(buffer, offset + 4, value2);
+    }
+
+    private static int PutWavMetadata(byte[] buffer, int offset, int fourCC, string value)
+    {
+        var len = value.Length;
+        if (len > 0)
+        {
+            PutLittleEndians(buffer, offset, fourCC, (len | 1) + 1);
+            offset += 8;
+            for (var i = 0; i < len; i++)
+                buffer[offset++] = (byte)value[i];
+            buffer[offset++] = 0;
+            if ((len & 1) == 0)
+                buffer[offset++] = 0;
+        }
+        return offset;
+    }
+
+    /// <summary>Fills leading bytes of the specified buffer with WAV file header.</summary>
+    /// <remarks>Returns the number of changed bytes.</remarks>
+    /// <param name="buffer">The destination buffer.</param>
+    /// <param name="format">Format of samples.</param>
+    /// <param name="metadata">Include metadata (title, author, date).</param>
+    public int GetWavHeader(byte[] buffer, ASAPSampleFormat format, bool metadata)
+    {
+        var use16bit = format != ASAPSampleFormat.U8 ? 1 : 0;
+        var blockSize = ModuleInfo.GetChannels() << use16bit;
+        var bytesPerSecond = CurrentSampleRate * blockSize;
+        var totalBlocks = MillisecondsToBlocks(CurrentDuration);
+        var nBytes = (totalBlocks - BlocksPlayed) * blockSize;
+        PutLittleEndian(buffer, 8, 1163280727);
+        PutLittleEndians(buffer, 12, 544501094, 16);
+        buffer[20] = 1;
+        buffer[21] = 0;
+        buffer[22] = (byte)ModuleInfo.GetChannels();
+        buffer[23] = 0;
+        PutLittleEndians(buffer, 24, CurrentSampleRate, bytesPerSecond);
+        buffer[32] = (byte)blockSize;
+        buffer[33] = 0;
+        buffer[34] = (byte)(8 << use16bit);
+        buffer[35] = 0;
+        var i = 36;
+        if (metadata)
+        {
+            var year = ModuleInfo.GetYear();
+            if (ModuleInfo.GetTitle().Length > 0 || ModuleInfo.GetAuthor().Length > 0 || year > 0)
+            {
+                PutLittleEndian(buffer, 44, 1330007625);
+                i = PutWavMetadata(buffer, 48, 1296125513, ModuleInfo.GetTitle());
+                i = PutWavMetadata(buffer, i, 1414676809, ModuleInfo.GetAuthor());
+                if (year > 0)
+                {
+                    PutLittleEndians(buffer, i, 1146241865, 6);
+                    for (var j = 3; j >= 0; j--)
+                    {
+                        buffer[i + 8 + j] = (byte)('0' + year % 10);
+                        year /= 10;
+                    }
+                    buffer[i + 12] = 0;
+                    buffer[i + 13] = 0;
+                    i += 14;
+                }
+                PutLittleEndians(buffer, 36, 1414744396, i - 44);
+            }
+        }
+        PutLittleEndians(buffer, 0, 1179011410, i + nBytes);
+        PutLittleEndians(buffer, i, 1635017060, nBytes);
+        return i + 8;
+    }
+
+    private int GenerateAt(byte[] buffer, int bufferOffset, int bufferLen, ASAPSampleFormat format)
+    {
+        if (SilenceCycles > 0 && SilenceCyclesCounter <= 0)
+            return 0;
+        var blockShift = ModuleInfo.GetChannels() - (format == ASAPSampleFormat.U8 ? 1 : 0);
+        var bufferBlocks = bufferLen >> blockShift;
+        if (CurrentDuration > 0)
+        {
+            var remainingBlocks = MillisecondsToBlocks(CurrentDuration) - BlocksPlayed;
+            if (bufferBlocks > remainingBlocks)
+                bufferBlocks = remainingBlocks;
+        }
+        var block = 0;
+        for (;;)
+        {
+            var blocks = Pokeys.Generate(buffer, bufferOffset + (block << blockShift), bufferBlocks - block, format);
+            BlocksPlayed += blocks;
+            block += blocks;
+            if (block >= bufferBlocks)
+                break;
+            var cycles = DoFrame();
+            if (SilenceCycles > 0)
+            {
+                if (Pokeys.IsSilent() && !GtiaOrCovoxPlayedThisFrame)
+                {
+                    SilenceCyclesCounter -= cycles;
+                    if (SilenceCyclesCounter <= 0)
+                        break;
+                }
+                else
+                    SilenceCyclesCounter = SilenceCycles;
+            }
+        }
+        return block << blockShift;
+    }
+
+    /// <summary>Fills the specified buffer with generated samples.</summary>
+    /// <param name="buffer">The destination buffer.</param>
+    /// <param name="bufferLen">Number of bytes to fill.</param>
+    /// <param name="format">Format of samples.</param>
+    public int Generate(byte[] buffer, int bufferLen, ASAPSampleFormat format) => GenerateAt(buffer, 0, bufferLen, format);
+
+    /// <summary>Returns POKEY channel volume - an integer between 0 and 15.</summary>
+    /// <param name="channel">POKEY channel number (from 0 to 7).</param>
+    public int GetPokeyChannelVolume(int channel)
+    {
+        var pokey = (channel & 4) == 0 ? Pokeys.BasePokey : Pokeys.ExtraPokey;
+        return pokey.Channels[channel & 3].Audc & 15;
+    }
+}
+
+internal static class ASAP6502
+{
+
+    internal static byte[] GetPlayerRoutine(ASAPInfo info)
+    {
+        switch (info.Type)
+        {
+            case ASAPModuleType.Cmc:
+                return FuResource.cmc_obx;
+            case ASAPModuleType.Cm3:
+                return FuResource.cm3_obx;
+            case ASAPModuleType.Cmr:
+                return FuResource.cmr_obx;
+            case ASAPModuleType.Cms:
+                return FuResource.cms_obx;
+            case ASAPModuleType.Dlt:
+                return FuResource.dlt_obx;
+            case ASAPModuleType.Mpt:
+            case ASAPModuleType.Md1:
+            case ASAPModuleType.Md2:
+                return FuResource.mpt_obx;
+            case ASAPModuleType.Rmt:
+                return info.GetChannels() == 1 ? FuResource.rmt4_obx : FuResource.rmt8_obx;
+            case ASAPModuleType.Tmc:
+                return FuResource.tmc_obx;
+            case ASAPModuleType.Tm2:
+                return FuResource.tm2_obx;
+            case ASAPModuleType.Fc:
+                return FuResource.fc_obx;
+            default:
+                return null;
+        }
+    }
+}
+
+internal enum ASAPModuleType
+{
+    SapB,
+    SapC,
+    SapD,
+    SapS,
+    Cmc,
+    Cm3,
+    Cmr,
+    Cms,
+    Dlt,
+    Mpt,
+    Md1,
+    Md2,
+    Rmt,
+    Tmc,
+    Tm2,
+    Fc,
+    D15
+}
+
+/// <summary>Exception thrown when the input file is invalid.</summary>
+public class ASAPFormatException : Exception
+{
+    public ASAPFormatException() { }
+    public ASAPFormatException(string message) : base(message) { }
+    public ASAPFormatException(string message, Exception innerException) : base(message, innerException) { }
+}
+
+/// <summary>Exception thrown when an invalid argument is passed.</summary>
+public class ASAPArgumentException : Exception
+{
+    public ASAPArgumentException() { }
+    public ASAPArgumentException(string message) : base(message) { }
+    public ASAPArgumentException(string message, Exception innerException) : base(message, innerException) { }
+}
+
+internal class DurationParser
+{
+
+    private int Length;
+
+    private int Position;
+
+    private string Source;
+
+    private int ParseDigit(int max)
+    {
+        if (Position >= Length)
+            throw new ASAPFormatException("Invalid duration");
+        var digit = Source[Position++] - '0';
+        if (digit < 0 || digit > max)
+            throw new ASAPFormatException("Invalid duration");
+        return digit;
+    }
+
+    internal int Parse(string s)
+    {
+        Source = s;
+        Position = 0;
+        Length = s.Length;
+        var result = ParseDigit(9);
+        int digit;
+        if (Position < Length)
+        {
+            digit = s[Position] - '0';
+            if (digit >= 0 && digit <= 9)
+            {
+                Position++;
+                result = result * 10 + digit;
+            }
+            if (Position < Length && s[Position] == ':')
+            {
+                Position++;
+                digit = ParseDigit(5);
+                result = result * 60 + digit * 10;
+                digit = ParseDigit(9);
+                result += digit;
+            }
+        }
+        result *= 1000;
+        if (Position >= Length)
+            return result;
+        if (s[Position++] != '.')
+            throw new ASAPFormatException("Invalid duration");
+        digit = ParseDigit(9);
+        result += digit * 100;
+        if (Position >= Length)
+            return result;
+        digit = ParseDigit(9);
+        result += digit * 10;
+        if (Position >= Length)
+            return result;
+        digit = ParseDigit(9);
+        result += digit;
+        return result;
+    }
+}
+
+/// <summary>Information about a music file.</summary>
+public class ASAPInfo
+{
+
+    /// <summary>ASAP version - major part.</summary>
+    public const int VersionMajor = 8;
+
+    /// <summary>ASAP version - minor part.</summary>
+    public const int VersionMinor = 0;
+
+    /// <summary>ASAP version - micro part.</summary>
+    public const int VersionMicro = 0;
+
+    /// <summary>ASAP version as a string.</summary>
+    public const string Version = "8.0.0";
+
+    /// <summary>Years ASAP was created in.</summary>
+    public const string Years = "2005-2026";
+
+    /// <summary>Short credits for ASAP.</summary>
+    public const string Credits = "Another Slight Atari Player (C) 2005-2026 Piotr Fusik\nCMC, MPT, TMC, TM2 players (C) 1994-2005 Marcin Lewandowski\nRMT player (C) 2002-2005 Radek Sterba\nDLT player (C) 2009 Marek Konopka\nCMS player (C) 1999 David Spilka\nFC player (C) 2011 Jerzy Kut\n";
+
+    /// <summary>Short license notice.</summary>
+    /// <remarks>Display after the credits.</remarks>
+    public const string Copyright = "This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.";
+
+    /// <summary>Maximum length of a supported input file.</summary>
+    /// <remarks>You may assume that files longer than this are not supported by ASAP.</remarks>
+    public const int MaxModuleLength = 65000;
+
+    /// <summary>Maximum length of text metadata.</summary>
+    public const int MaxTextLength = 127;
+
+    /// <summary>Maximum number of songs in a file.</summary>
+    public const int MaxSongs = 32;
+
+    private const int SeenThisCall = 1;
+
+    private const int SeenBefore = 2;
+
+    private const int SeenRepeat = 3;
+
+    private const int CmrBassTableOffset = 1807;
+
+    internal const int MptSamplesVblkPauseScanlines = 11;
+
+    internal const int RmtInit = 3200;
+
+    private static readonly byte[] GetRmtInstrumentFrames_rmtVolumeSilent =
+    {
+        16,
+        8,
+        4,
+        3,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+    };
+
+    private readonly int[] Durations = new int[32];
+
+    private readonly bool[] Loops = new bool[32];
+
+    internal readonly byte[] SongPos = new byte[32];
+
+    private string Author;
+
+    private int Channels;
+
+    private int CovoxAddr;
+
+    private string Date;
+
+    private int DefaultSong;
+
+    private int Fastplay;
+
+    private string Filename;
+
+    internal int HeaderLen;
+
+    private int Init;
+
+    private int Music;
+
+    private bool Ntsc;
+
+    internal ASAPModuleType OriginalType;
+
+    internal int Player;
+
+    private int Songs;
+
+    private string Title;
+
+    internal ASAPModuleType Type;
+
+    private static bool IsValidChar(int c) => c >= ' ' && c <= '|' && c != '`' && c != '{';
+
+    internal static int GetWord(byte[] array, int i) => array[i] + (array[i + 1] << 8);
+
+    private void ParseModule(byte[] module, int moduleLen)
+    {
+        if ((module[0] != 255 || module[1] != 255) && (module[0] != 0 || module[1] != 0))
+            throw new ASAPFormatException("Invalid two leading bytes of the module");
+        Music = GetWord(module, 2);
+        var musicLastByte = GetWord(module, 4);
+        if (Music <= 55295 && musicLastByte >= 53248)
+            throw new ASAPFormatException("Module address conflicts with hardware registers");
+        var blockLen = musicLastByte + 1 - Music;
+        if (6 + blockLen != moduleLen)
+        {
+            if (Type != ASAPModuleType.Rmt || 11 + blockLen > moduleLen)
+                throw new ASAPFormatException("Module length doesn't match headers");
+            var infoAddr = GetWord(module, 6 + blockLen);
+            if (infoAddr != Music + blockLen)
+                throw new ASAPFormatException("Invalid address of RMT info");
+            var infoLen = GetWord(module, 8 + blockLen) + 1 - infoAddr;
+            if (10 + blockLen + infoLen != moduleLen)
+                throw new ASAPFormatException("Invalid RMT info block");
+        }
+    }
+
+    private void AddSong(int playerCalls)
+    {
+        long scanlines = playerCalls * Fastplay;
+        Durations[Songs++] = (int)(scanlines * 38000 / 591149);
+    }
+
+    private void ParseCmcSong(byte[] module, int pos)
+    {
+        int tempo = module[25];
+        var playerCalls = 0;
+        var repStartPos = 0;
+        var repEndPos = 0;
+        var repTimes = 0;
+        var seen = new byte[85];
+        while (pos >= 0 && pos < 85)
+        {
+            if (pos == repEndPos && repTimes > 0)
+            {
+                for (var i = 0; i < 85; i++)
+                    if (seen[i] == 1 || seen[i] == 3)
+                        seen[i] = 0;
+                repTimes--;
+                pos = repStartPos;
+            }
+            if (seen[pos] != 0)
+            {
+                if (seen[pos] != 1)
+                    Loops[Songs] = true;
+                break;
+            }
+            seen[pos] = 1;
+            int p1 = module[518 + pos];
+            int p2 = module[603 + pos];
+            int p3 = module[688 + pos];
+            if (p1 == 254 || p2 == 254 || p3 == 254)
+            {
+                pos++;
+                continue;
+            }
+            p1 |= Type == ASAPModuleType.Cms ? 7 : 15;
+            switch (p1)
+            {
+                case 135:
+                case 167:
+                    pos++;
+                    break;
+                case 143:
+                    pos = -1;
+                    break;
+                case 151:
+                    if (p2 < 128)
+                    {
+                        playerCalls += p2;
+                        if (p3 < 128)
+                            playerCalls += p3 * 50;
+                    }
+                    pos++;
+                    break;
+                case 159:
+                    pos = p2;
+                    break;
+                case 175:
+                    pos -= p2;
+                    break;
+                case 191:
+                    pos += p2;
+                    break;
+                case 207:
+                    if (p2 < 128)
+                    {
+                        tempo = p2;
+                        pos++;
+                    }
+                    else
+                        pos = -1;
+                    break;
+                case 223:
+                    pos++;
+                    repStartPos = pos;
+                    repEndPos = pos + p2;
+                    repTimes = p3 - 1;
+                    break;
+                case 239:
+                    Loops[Songs] = true;
+                    pos = -1;
+                    break;
+                default:
+                    p2 = repTimes > 0 ? 3 : 2;
+                    for (p1 = 0; p1 < 85; p1++)
+                        if (seen[p1] == 1)
+                            seen[p1] = (byte)p2;
+                    playerCalls += tempo * (Type == ASAPModuleType.Cm3 ? 48 : 64);
+                    pos++;
+                    break;
+            }
+        }
+        AddSong(playerCalls);
+    }
+
+    private void ParseCmc(byte[] module, int moduleLen, ASAPModuleType type)
+    {
+        if (moduleLen < 774)
+            throw new ASAPFormatException("Module too short");
+        OriginalType = Type = type;
+        ParseModule(module, moduleLen);
+        var lastPos = 84;
+        while (--lastPos >= 0)
+        {
+            if (module[518 + lastPos] < 176 || module[603 + lastPos] < 64 || module[688 + lastPos] < 64)
+                break;
+            if (Channels == 2)
+            {
+                if (module[774 + lastPos] < 176 || module[859 + lastPos] < 64 || module[944 + lastPos] < 64)
+                    break;
+            }
+        }
+        Songs = 0;
+        ParseCmcSong(module, 0);
+        for (var pos = 0; pos < lastPos && Songs < 32; pos++)
+            if (module[518 + pos] == 143 || module[518 + pos] == 239)
+                ParseCmcSong(module, pos + 1);
+    }
+
+    private static bool IsDltTrackEmpty(byte[] module, int pos)
+        => module[8198 + pos] >= 67 && module[8454 + pos] >= 64 && module[8710 + pos] >= 64 && module[8966 + pos] >= 64;
+
+    private static bool IsDltPatternEnd(byte[] module, int pos, int i)
+    {
+        for (var ch = 0; ch < 4; ch++)
+        {
+            int pattern = module[8198 + (ch << 8) + pos];
+            if (pattern < 64)
+            {
+                var offset = 6 + (pattern << 7) + (i << 1);
+                if ((module[offset] & 128) == 0 && (module[offset + 1] & 128) != 0)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private void ParseDltSong(byte[] module, bool[] seen, int pos)
+    {
+        while (pos < 128 && !seen[pos] && IsDltTrackEmpty(module, pos))
+        {
+            seen[pos++] = true;
+        }
+        SongPos[Songs] = (byte)pos;
+        var playerCalls = 0;
+        var loop = false;
+        var tempo = 6;
+        while (pos < 128)
+        {
+            if (seen[pos])
+            {
+                loop = true;
+                break;
+            }
+            seen[pos] = true;
+            int p1 = module[8198 + pos];
+            if (p1 == 64 || IsDltTrackEmpty(module, pos))
+                break;
+            if (p1 == 65)
+                pos = module[8326 + pos];
+            else if (p1 == 66)
+                tempo = module[8326 + pos++];
+            else
+            {
+                for (var i = 0; i < 64 && !IsDltPatternEnd(module, pos, i); i++)
+                    playerCalls += tempo;
+                pos++;
+            }
+        }
+        if (playerCalls > 0)
+        {
+            Loops[Songs] = loop;
+            AddSong(playerCalls);
+        }
+    }
+
+    private void ParseDlt(byte[] module, int moduleLen)
+    {
+        if (moduleLen != 11270 && moduleLen != 11271)
+            throw new ASAPFormatException("Invalid module length");
+        OriginalType = Type = ASAPModuleType.Dlt;
+        ParseModule(module, moduleLen);
+        if (Music != 8192)
+            throw new ASAPFormatException("Unsupported module address");
+        var seen = new bool[128];
+        Songs = 0;
+        for (var pos = 0; pos < 128 && Songs < 32; pos++)
+        {
+            if (!seen[pos])
+                ParseDltSong(module, seen, pos);
+        }
+        if (Songs == 0)
+            throw new ASAPFormatException("No songs found");
+    }
+
+    private void ParseMptSong(byte[] module, bool[] globalSeen, int songLen, int pos)
+    {
+        var addrToOffset = GetWord(module, 2) - 6;
+        int tempo = module[463];
+        var playerCalls = 0;
+        var seen = new byte[256];
+        var patternOffset = new int[4];
+        var blankRows = new int[4];
+        var blankRowsCounter = new int[4];
+        while (pos < songLen)
+        {
+            if (seen[pos] != 0)
+            {
+                if (seen[pos] != 1)
+                    Loops[Songs] = true;
+                break;
+            }
+            seen[pos] = 1;
+            globalSeen[pos] = true;
+            int i = module[464 + pos * 2];
+            if (i == 255)
+            {
+                pos = module[465 + pos * 2];
+                continue;
+            }
+            int ch;
+            for (ch = 3; ch >= 0; ch--)
+            {
+                i = module[454 + ch] + (module[458 + ch] << 8) - addrToOffset;
+                i = module[i + pos * 2];
+                if (i >= 64)
+                    break;
+                i <<= 1;
+                i = GetWord(module, 70 + i);
+                patternOffset[ch] = i == 0 ? 0 : i - addrToOffset;
+                blankRowsCounter[ch] = 0;
+            }
+            if (ch >= 0)
+                break;
+            for (i = 0; i < songLen; i++)
+                if (seen[i] == 1)
+                    seen[i] = 2;
+            for (int patternRows = module[462]; --patternRows >= 0;)
+            {
+                for (ch = 3; ch >= 0; ch--)
+                {
+                    if (patternOffset[ch] == 0)
+                        continue;
+                    if (--blankRowsCounter[ch] >= 0)
+                        continue;
+                    for (;;)
+                    {
+                        i = module[patternOffset[ch]++];
+                        if (i < 64 || i == 254)
+                            break;
+                        if (i < 128)
+                            continue;
+                        if (i < 192)
+                        {
+                            blankRows[ch] = i - 128;
+                            continue;
+                        }
+                        if (i < 208)
+                            continue;
+                        if (i < 224)
+                        {
+                            tempo = i - 207;
+                            continue;
+                        }
+                        patternRows = 0;
+                    }
+                    blankRowsCounter[ch] = blankRows[ch];
+                }
+                playerCalls += tempo;
+            }
+            pos++;
+        }
+        if (playerCalls > 0)
+            AddSong(playerCalls);
+    }
+
+    private void ParseMpt(byte[] module, int moduleLen, ASAPModuleType type)
+    {
+        if (moduleLen < 464)
+            throw new ASAPFormatException("Module too short");
+        OriginalType = Type = type;
+        ParseModule(module, moduleLen);
+        var track0Addr = GetWord(module, 2) + 458;
+        if (module[454] + (module[458] << 8) != track0Addr)
+            throw new ASAPFormatException("Invalid address of the first track");
+        var songLen = module[455] + (module[459] << 8) - track0Addr >> 1;
+        if (songLen > 254)
+            throw new ASAPFormatException("Song too long");
+        var globalSeen = new bool[256];
+        Songs = 0;
+        for (var pos = 0; pos < songLen && Songs < 32; pos++)
+        {
+            if (!globalSeen[pos])
+            {
+                SongPos[Songs] = (byte)pos;
+                ParseMptSong(module, globalSeen, songLen, pos);
+            }
+        }
+        if (Songs == 0)
+            throw new ASAPFormatException("No songs found");
+    }
+
+    private static int GetRmtInstrumentFrames(byte[] module, int instrument, int volume, int volumeFrame, bool onExtraPokey)
+    {
+        var addrToOffset = GetWord(module, 2) - 6;
+        instrument = GetWord(module, 14) - addrToOffset + (instrument << 1);
+        if (module[instrument + 1] == 0)
+            return 0;
+        instrument = GetWord(module, instrument) - addrToOffset;
+        int perFrame = module[12];
+        var playerCall = volumeFrame * perFrame;
+        var playerCalls = playerCall;
+        var index = module[instrument] + 1 + playerCall * 3;
+        var indexEnd = module[instrument + 2] + 3;
+        int indexLoop = module[instrument + 3];
+        if (indexLoop >= indexEnd)
+            return 0;
+        int volumeSlideDepth = module[instrument + 6];
+        int volumeMin = module[instrument + 7];
+        if (index >= indexEnd)
+            index = (index - indexEnd) % (indexEnd - indexLoop) + indexLoop;
+        else
+        {
+            do
+            {
+                int vol = module[instrument + index];
+                if (onExtraPokey)
+                    vol >>= 4;
+                if ((vol & 15) >= GetRmtInstrumentFrames_rmtVolumeSilent[volume])
+                    playerCalls = playerCall + 1;
+                playerCall++;
+                index += 3;
+            } while (index < indexEnd);
+        }
+        if (volumeSlideDepth == 0)
+            return playerCalls / perFrame;
+        var volumeSlide = 128;
+        var silentLoop = false;
+        for (;;)
+        {
+            if (index >= indexEnd)
+            {
+                if (silentLoop)
+                    break;
+                silentLoop = true;
+                index = indexLoop;
+            }
+            int vol = module[instrument + index];
+            if (onExtraPokey)
+                vol >>= 4;
+            if ((vol & 15) >= GetRmtInstrumentFrames_rmtVolumeSilent[volume])
+            {
+                playerCalls = playerCall + 1;
+                silentLoop = false;
+            }
+            playerCall++;
+            index += 3;
+            volumeSlide -= volumeSlideDepth;
+            if (volumeSlide < 0)
+            {
+                volumeSlide += 256;
+                if (--volume <= volumeMin)
+                    break;
+            }
+        }
+        return playerCalls / perFrame;
+    }
+
+    private void ParseRmtSong(byte[] module, bool[] globalSeen, int songLen, int posShift, int pos)
+    {
+        var addrToOffset = GetWord(module, 2) - 6;
+        int tempo = module[11];
+        var frames = 0;
+        var songOffset = GetWord(module, 20) - addrToOffset;
+        var patternLoOffset = GetWord(module, 16) - addrToOffset;
+        var patternHiOffset = GetWord(module, 18) - addrToOffset;
+        var seen = new byte[256];
+        var patternBegin = new int[8];
+        var patternOffset = new int[8];
+        var blankRows = new int[8];
+        var instrumentNo = new int[8];
+        var instrumentFrame = new int[8];
+        var volumeValue = new int[8];
+        var volumeFrame = new int[8];
+        while (pos < songLen)
+        {
+            if (seen[pos] != 0)
+            {
+                if (seen[pos] != 1)
+                    Loops[Songs] = true;
+                break;
+            }
+            seen[pos] = 1;
+            globalSeen[pos] = true;
+            if (module[songOffset + (pos << posShift)] == 254)
+            {
+                pos = module[songOffset + (pos << posShift) + 1];
+                continue;
+            }
+            for (var ch = 0; ch < 1 << posShift; ch++)
+            {
+                int p = module[songOffset + (pos << posShift) + ch];
+                if (p == 255)
+                    blankRows[ch] = 256;
+                else
+                {
+                    patternOffset[ch] = patternBegin[ch] = module[patternLoOffset + p] + (module[patternHiOffset + p] << 8) - addrToOffset;
+                    if (patternOffset[ch] < 0)
+                        return;
+                    blankRows[ch] = 0;
+                }
+            }
+            for (var i = 0; i < songLen; i++)
+                if (seen[i] == 1)
+                    seen[i] = 2;
+            for (int patternRows = module[10]; --patternRows >= 0;)
+            {
+                for (var ch = 0; ch < 1 << posShift; ch++)
+                {
+                    if (--blankRows[ch] > 0)
+                        continue;
+                    for (;;)
+                    {
+                        int i = module[patternOffset[ch]++];
+                        if ((i & 63) < 62)
+                        {
+                            i += module[patternOffset[ch]++] << 8;
+                            if ((i & 63) != 61)
+                            {
+                                instrumentNo[ch] = i >> 10;
+                                instrumentFrame[ch] = frames;
+                            }
+                            volumeValue[ch] = i >> 6 & 15;
+                            volumeFrame[ch] = frames;
+                            break;
+                        }
+                        if (i == 62)
+                        {
+                            blankRows[ch] = module[patternOffset[ch]++];
+                            break;
+                        }
+                        if ((i & 63) == 62)
+                        {
+                            blankRows[ch] = i >> 6;
+                            break;
+                        }
+                        if ((i & 191) == 63)
+                        {
+                            tempo = module[patternOffset[ch]++];
+                            continue;
+                        }
+                        if (i == 191)
+                        {
+                            patternOffset[ch] = patternBegin[ch] + module[patternOffset[ch]];
+                            continue;
+                        }
+                        patternRows = -1;
+                        break;
+                    }
+                    if (patternRows < 0)
+                        break;
+                }
+                if (patternRows >= 0)
+                    frames += tempo;
+            }
+            pos++;
+        }
+        var instrumentFrames = 0;
+        for (var ch = 0; ch < 1 << posShift; ch++)
+        {
+            var frame = instrumentFrame[ch];
+            frame += GetRmtInstrumentFrames(module, instrumentNo[ch], volumeValue[ch], volumeFrame[ch] - frame, ch >= 4);
+            if (instrumentFrames < frame)
+                instrumentFrames = frame;
+        }
+        if (frames > instrumentFrames)
+        {
+            if (frames - instrumentFrames > 100)
+                Loops[Songs] = false;
+            frames = instrumentFrames;
+        }
+        if (frames > 0)
+            AddSong(frames);
+    }
+
+    private static bool ValidateRmt(byte[] module, int moduleLen)
+    {
+        if (moduleLen < 48)
+            return false;
+        if (module[6] != 'R' || module[7] != 'M' || module[8] != 'T' || module[13] != 1)
+            return false;
+        return true;
+    }
+
+    private void ParseRmt(byte[] module, int moduleLen)
+    {
+        if (!ValidateRmt(module, moduleLen))
+            throw new ASAPFormatException("Invalid RMT file");
+        int posShift;
+        switch (module[9])
+        {
+            case (byte)'4':
+                posShift = 2;
+                break;
+            case (byte)'8':
+                Channels = 2;
+                posShift = 3;
+                break;
+            default:
+                throw new ASAPFormatException("Unsupported number of channels");
+        }
+        int perFrame = module[12];
+        if (perFrame < 1 || perFrame > 4)
+            throw new ASAPFormatException("Unsupported player call rate");
+        OriginalType = Type = ASAPModuleType.Rmt;
+        ParseModule(module, moduleLen);
+        var blockLen = GetWord(module, 4) + 1 - Music;
+        var songLen = GetWord(module, 4) + 1 - GetWord(module, 20);
+        if (posShift == 3 && (songLen & 4) != 0 && module[6 + blockLen - 4] == 254)
+            songLen += 4;
+        songLen >>= posShift;
+        if (songLen >= 256)
+            throw new ASAPFormatException("Song too long");
+        var globalSeen = new bool[256];
+        Songs = 0;
+        for (var pos = 0; pos < songLen && Songs < 32; pos++)
+        {
+            if (!globalSeen[pos])
+            {
+                SongPos[Songs] = (byte)pos;
+                ParseRmtSong(module, globalSeen, songLen, posShift, pos);
+            }
+        }
+        Fastplay = 312 / perFrame;
+        Player = 1536;
+        if (Songs == 0)
+            throw new ASAPFormatException("No songs found");
+        var title = new byte[127];
+        int titleLen;
+        for (titleLen = 0; titleLen < 127 && 10 + blockLen + titleLen < moduleLen; titleLen++)
+        {
+            int c = module[10 + blockLen + titleLen];
+            if (c == 0)
+                break;
+            title[titleLen] = (byte)(IsValidChar(c) ? c : ' ');
+        }
+        Title = Encoding.UTF8.GetString(title, 0, titleLen);
+    }
+
+    private void ParseTmcSong(byte[] module, int pos)
+    {
+        var addrToOffset = GetWord(module, 2) - 6;
+        var tempo = module[36] + 1;
+        var frames = 0;
+        var patternOffset = new int[8];
+        var blankRows = new int[8];
+        while (module[437 + pos] < 128)
+        {
+            for (var ch = 7; ch >= 0; ch--)
+            {
+                int pat = module[437 + pos - 2 * ch];
+                patternOffset[ch] = module[166 + pat] + (module[294 + pat] << 8) - addrToOffset;
+                blankRows[ch] = 0;
+            }
+            for (var patternRows = 64; --patternRows >= 0;)
+            {
+                for (var ch = 7; ch >= 0; ch--)
+                {
+                    if (--blankRows[ch] >= 0)
+                        continue;
+                    for (;;)
+                    {
+                        int i = module[patternOffset[ch]++];
+                        if (i < 64)
+                        {
+                            patternOffset[ch]++;
+                            break;
+                        }
+                        if (i == 64)
+                        {
+                            i = module[patternOffset[ch]++];
+                            if ((i & 127) == 0)
+                                patternRows = 0;
+                            else
+                                tempo = (i & 127) + 1;
+                            if (i >= 128)
+                                patternOffset[ch]++;
+                            break;
+                        }
+                        if (i < 128)
+                        {
+                            i = module[patternOffset[ch]++] & 127;
+                            if (i == 0)
+                                patternRows = 0;
+                            else
+                                tempo = i + 1;
+                            patternOffset[ch]++;
+                            break;
+                        }
+                        if (i < 192)
+                            continue;
+                        blankRows[ch] = i - 191;
+                        break;
+                    }
+                }
+                frames += tempo;
+            }
+            pos += 16;
+        }
+        if (module[436 + pos] < 128)
+            Loops[Songs] = true;
+        AddSong(frames);
+    }
+
+    private static int ParseTmcTitle(byte[] title, int titleLen, byte[] module, int moduleOffset)
+    {
+        var lastOffset = moduleOffset + 29;
+        while (module[lastOffset] == ' ')
+        {
+            if (--lastOffset < moduleOffset)
+                return titleLen;
+        }
+        if (titleLen > 0)
+        {
+            title[titleLen++] = (byte)' ';
+            title[titleLen++] = (byte)'|';
+            title[titleLen++] = (byte)' ';
+        }
+        while (moduleOffset <= lastOffset)
+        {
+            var c = module[moduleOffset++] & 127;
+            switch (c)
+            {
+                case 20:
+                    c = '*';
+                    break;
+                case 1:
+                case 3:
+                case 5:
+                case 12:
+                case 14:
+                case 15:
+                case 19:
+                    c += 96;
+                    break;
+                case 24:
+                case 26:
+                    c = 'z';
+                    break;
+                default:
+                    if (!IsValidChar(c))
+                        c = ' ';
+                    break;
+            }
+            title[titleLen++] = (byte)c;
+        }
+        return titleLen;
+    }
+
+    private void ParseTmc(byte[] module, int moduleLen)
+    {
+        if (moduleLen < 464)
+            throw new ASAPFormatException("Module too short");
+        OriginalType = Type = ASAPModuleType.Tmc;
+        ParseModule(module, moduleLen);
+        Channels = 2;
+        var i = 0;
+        while (module[102 + i] == 0)
+        {
+            if (++i >= 64)
+                throw new ASAPFormatException("No instruments");
+        }
+        var lastPos = (module[102 + i] << 8) + module[38 + i] - GetWord(module, 2) - 432;
+        if (437 + lastPos >= moduleLen)
+            throw new ASAPFormatException("Module too short");
+        do
+        {
+            if (lastPos <= 0)
+                throw new ASAPFormatException("No songs found");
+            lastPos -= 16;
+        } while (module[437 + lastPos] >= 128);
+        Songs = 0;
+        ParseTmcSong(module, 0);
+        for (i = 0; i < lastPos && Songs < 32; i += 16)
+            if (module[437 + i] >= 128)
+                ParseTmcSong(module, i + 16);
+        i = module[37];
+        if (i < 1 || i > 4)
+            throw new ASAPFormatException("Unsupported player call rate");
+        Fastplay = 312 / i;
+        var title = new byte[127];
+        var titleLen = ParseTmcTitle(title, 0, module, 6);
+        Title = Encoding.UTF8.GetString(title, 0, titleLen);
+    }
+
+    private void ParseTm2Song(byte[] module, int pos)
+    {
+        var addrToOffset = GetWord(module, 2) - 6;
+        var tempo = module[36] + 1;
+        var playerCalls = 0;
+        var patternOffset = new int[8];
+        var blankRows = new int[8];
+        for (;;)
+        {
+            int patternRows = module[918 + pos];
+            if (patternRows == 0)
+                break;
+            if (patternRows >= 128)
+            {
+                Loops[Songs] = true;
+                break;
+            }
+            for (var ch = 7; ch >= 0; ch--)
+            {
+                int pat = module[917 + pos - 2 * ch];
+                patternOffset[ch] = module[262 + pat] + (module[518 + pat] << 8) - addrToOffset;
+                blankRows[ch] = 0;
+            }
+            while (--patternRows >= 0)
+            {
+                for (var ch = 7; ch >= 0; ch--)
+                {
+                    if (--blankRows[ch] >= 0)
+                        continue;
+                    for (;;)
+                    {
+                        int i = module[patternOffset[ch]++];
+                        if (i == 0)
+                        {
+                            patternOffset[ch]++;
+                            break;
+                        }
+                        if (i < 64)
+                        {
+                            if (module[patternOffset[ch]++] >= 128)
+                                patternOffset[ch]++;
+                            break;
+                        }
+                        if (i < 128)
+                        {
+                            patternOffset[ch]++;
+                            break;
+                        }
+                        if (i == 128)
+                        {
+                            blankRows[ch] = module[patternOffset[ch]++];
+                            break;
+                        }
+                        if (i < 192)
+                            break;
+                        if (i < 208)
+                        {
+                            tempo = i - 191;
+                            continue;
+                        }
+                        if (i < 224)
+                        {
+                            patternOffset[ch]++;
+                            break;
+                        }
+                        if (i < 240)
+                        {
+                            patternOffset[ch] += 2;
+                            break;
+                        }
+                        if (i < 255)
+                        {
+                            blankRows[ch] = i - 240;
+                            break;
+                        }
+                        blankRows[ch] = 64;
+                        break;
+                    }
+                }
+                playerCalls += tempo;
+            }
+            pos += 17;
+        }
+        AddSong(playerCalls);
+    }
+
+    private void ParseTm2(byte[] module, int moduleLen)
+    {
+        if (moduleLen < 932)
+            throw new ASAPFormatException("Module too short");
+        OriginalType = Type = ASAPModuleType.Tm2;
+        ParseModule(module, moduleLen);
+        int i = module[37];
+        if (i < 1 || i > 4)
+            throw new ASAPFormatException("Unsupported player call rate");
+        Fastplay = 312 / i;
+        Player = 2048;
+        if (module[31] != 0)
+            Channels = 2;
+        var lastPos = 65535;
+        for (i = 0; i < 128; i++)
+        {
+            var instrAddr = module[134 + i] + (module[774 + i] << 8);
+            if (instrAddr != 0 && instrAddr < lastPos)
+                lastPos = instrAddr;
+        }
+        for (i = 0; i < 256; i++)
+        {
+            var patternAddr = module[262 + i] + (module[518 + i] << 8);
+            if (patternAddr != 0 && patternAddr < lastPos)
+                lastPos = patternAddr;
+        }
+        lastPos -= GetWord(module, 2) + 896;
+        if (902 + lastPos >= moduleLen)
+            throw new ASAPFormatException("Module too short");
+        int c;
+        do
+        {
+            if (lastPos <= 0)
+                throw new ASAPFormatException("No songs found");
+            lastPos -= 17;
+            c = module[918 + lastPos];
+        } while (c == 0 || c >= 128);
+        Songs = 0;
+        ParseTm2Song(module, 0);
+        for (i = 0; i < lastPos && Songs < 32; i += 17)
+        {
+            c = module[918 + i];
+            if (c == 0 || c >= 128)
+                ParseTm2Song(module, i + 17);
+        }
+        var title = new byte[127];
+        var titleLen = ParseTmcTitle(title, 0, module, 39);
+        titleLen = ParseTmcTitle(title, titleLen, module, 71);
+        titleLen = ParseTmcTitle(title, titleLen, module, 103);
+        Title = Encoding.UTF8.GetString(title, 0, titleLen);
+    }
+
+    private static int AfterFF(byte[] module, int moduleLen, int currentOffset)
+    {
+        while (currentOffset < moduleLen)
+        {
+            if (module[currentOffset++] == 255)
+                return currentOffset;
+        }
+        throw new ASAPFormatException("Module too short");
+    }
+
+    private static int GetFcTrackCommand(byte[] module, int[] trackPos, int n) => module[3 + (n << 8) + trackPos[n]];
+
+    private static bool IsFcSongEnd(byte[] module, int[] trackPos)
+    {
+        var allLoop = true;
+        for (var n = 0; n < 3; n++)
+        {
+            if (trackPos[n] >= 256)
+                return true;
+            switch (GetFcTrackCommand(module, trackPos, n))
+            {
+                case 254:
+                    return true;
+                case 255:
+                    break;
+                default:
+                    allLoop = false;
+                    break;
+            }
+        }
+        return allLoop;
+    }
+
+    private static bool ValidateFc(byte[] module, int moduleLen)
+    {
+        if (moduleLen < 899)
+            return false;
+        if (module[0] != 38 || module[1] != 35)
+            return false;
+        return true;
+    }
+
+    private void ParseFc(byte[] module, int moduleLen)
+    {
+        if (!ValidateFc(module, moduleLen))
+            throw new ASAPFormatException("Invalid FC file");
+        OriginalType = Type = ASAPModuleType.Fc;
+        Player = 1024;
+        Music = 2560;
+        Songs = 0;
+        HeaderLen = -1;
+        var patternOffsets = new int[64];
+        var currentOffset = 899;
+        for (var i = 0; i < 64; i++)
+        {
+            patternOffsets[i] = currentOffset;
+            currentOffset = AfterFF(module, moduleLen, currentOffset);
+        }
+        for (var i = 0; i < 32; i++)
+            currentOffset = AfterFF(module, moduleLen, currentOffset);
+        for (var pos = 0; pos < 256 && Songs < 32;)
+        {
+            var trackPos = new int[3];
+            for (var n = 0; n < 3; n++)
+                trackPos[n] = pos;
+            var patternDelay = new int[3];
+            var noteDuration = new int[3];
+            var patternPos = new int[3];
+            var playerCalls = 0;
+            Loops[Songs] = true;
+            while (!IsFcSongEnd(module, trackPos))
+            {
+                for (var n = 0; n < 3; n++)
+                {
+                    if (GetFcTrackCommand(module, trackPos, n) == 255)
+                        continue;
+                    if (patternDelay[n]-- > 0)
+                        continue;
+                    while (trackPos[n] < 256)
+                    {
+                        var trackCmd = GetFcTrackCommand(module, trackPos, n);
+                        if (trackCmd < 64)
+                        {
+                            int patternCmd = module[patternOffsets[trackCmd] + patternPos[n]++];
+                            if (patternCmd < 64)
+                            {
+                                patternDelay[n] = noteDuration[n];
+                                break;
+                            }
+                            if (patternCmd < 96)
+                                noteDuration[n] = patternCmd - 64;
+                            else if (patternCmd == 255)
+                            {
+                                patternDelay[n] = 0;
+                                noteDuration[n] = 0;
+                                patternPos[n] = 0;
+                                trackPos[n]++;
+                            }
+                        }
+                        else if (trackCmd == 64)
+                            trackPos[n] += 2;
+                        else if (trackCmd == 254)
+                        {
+                            Loops[Songs] = false;
+                            break;
+                        }
+                        else if (trackCmd == 255)
+                            break;
+                        else
+                            trackPos[n]++;
+                    }
+                }
+                if (IsFcSongEnd(module, trackPos))
+                    break;
+                playerCalls += module[2];
+            }
+            pos = -1;
+            for (var n = 0; n < 3; n++)
+            {
+                var nxtrkpos = trackPos[n];
+                if (patternPos[n] > 0)
+                    nxtrkpos++;
+                if (pos < nxtrkpos)
+                    pos = nxtrkpos;
+            }
+            pos++;
+            if (pos <= 256)
+                AddSong(playerCalls);
+        }
+    }
+
+    private void ParseMptSamples(byte[] content, int contentLen)
+    {
+        if (contentLen < 288)
+            throw new ASAPFormatException("File too short");
+        OriginalType = Type = ASAPModuleType.D15;
+        Songs = 0;
+        HeaderLen = -1;
+        var end = -1;
+        for (var i = 0; i < 16; i++)
+        {
+            int start = content[i];
+            if (start == 0)
+            {
+                for (; i < 16; i++)
+                {
+                    if (content[i] != 0 || content[16 + i] != 0)
+                        throw new ASAPFormatException("Invalid header");
+                }
+                break;
+            }
+            if (i > 0 && start != end)
+                throw new ASAPFormatException("Invalid header");
+            end = content[16 + i];
+            if (end <= start)
+                throw new ASAPFormatException("Invalid header");
+            var samples = end - start << 9;
+            AddSong(samples + samples / 301 * 11);
+        }
+        if (contentLen < (end - content[0] << 8) + 32)
+            throw new ASAPFormatException("File too short");
+        Music = (content[0] << 8) - 32;
+    }
+
+    private static string ParseText(byte[] module, int i, int argEnd)
+    {
+        var len = argEnd - i - 2;
+        if (i < 0 || len < 0 || module[i] != '"' || module[argEnd - 1] != '"')
+            return "";
+        if (len == 3 && module[i + 1] == '<' && module[i + 2] == '?' && module[i + 3] == '>')
+            return "";
+        return Encoding.UTF8.GetString(module, i + 1, len);
+    }
+
+    private static bool HasStringAt(byte[] module, int moduleIndex, string s)
+    {
+        foreach (int c in s)
+        {
+            if (c != module[moduleIndex++])
+                return false;
+        }
+        return true;
+    }
+
+    private static int ParseDec(byte[] module, int i, int argEnd, int minVal, int maxVal)
+    {
+        if (i < 0)
+            throw new ASAPFormatException("Missing number");
+        var r = 0;
+        while (i < argEnd)
+        {
+            int c = module[i++];
+            if (c < '0' || c > '9')
+                throw new ASAPFormatException("Invalid number");
+            r = r * 10 + c - '0';
+            if (r > maxVal)
+                throw new ASAPFormatException("Number too big");
+        }
+        if (r < minVal)
+            throw new ASAPFormatException("Number too small");
+        return r;
+    }
+
+    private static int ParseHex(byte[] module, int i, int argEnd)
+    {
+        if (i < 0)
+            throw new ASAPFormatException("Missing number");
+        var r = 0;
+        while (i < argEnd)
+        {
+            int c = module[i++];
+            if (r > 4095)
+                throw new ASAPFormatException("Number too big");
+            r <<= 4;
+            if (c >= '0' && c <= '9')
+                r += c - '0';
+            else if (c >= 'A' && c <= 'F')
+                r += c - 'A' + 10;
+            else if (c >= 'a' && c <= 'f')
+                r += c - 'a' + 10;
+            else
+                throw new ASAPFormatException("Invalid number");
+        }
+        return r;
+    }
+
+    /// <summary>Returns the number of milliseconds represented by the given string.</summary>
+    /// <param name="s">Time in the <c>"mm:ss.xxx"</c> format.</param>
+    public static int ParseDuration(string s)
+    {
+        var parser = new DurationParser();
+        return parser.Parse(s);
+    }
+
+    private static bool ValidateSap(byte[] module, int moduleLen) => moduleLen >= 30 && HasStringAt(module, 0, "SAP\r\n");
+
+    internal int GetRmtSapOffset(byte[] module, int moduleLen)
+    {
+        if (Player != 13315)
+            return -1;
+        var offset = HeaderLen + GetWord(module, HeaderLen + 4) - GetWord(module, HeaderLen + 2) + 7;
+        if (offset + 6 >= moduleLen || module[offset + 4] != 'R' || module[offset + 5] != 'M' || module[offset + 6] != 'T')
+            return -1;
+        return offset;
+    }
+
+    private void ParseSap(byte[] module, int moduleLen)
+    {
+        if (!ValidateSap(module, moduleLen))
+            throw new ASAPFormatException("Invalid SAP file");
+        Fastplay = -1;
+        var type = 0;
+        var moduleIndex = 5;
+        var durationIndex = 0;
+        while (module[moduleIndex] != 255)
+        {
+            var lineStart = moduleIndex;
+            while (module[moduleIndex] > ' ')
+            {
+                if (++moduleIndex >= moduleLen)
+                    throw new ASAPFormatException("Invalid SAP file");
+            }
+            var tagLen = moduleIndex - lineStart;
+            var argStart = -1;
+            var argEnd = -1;
+            for (;;)
+            {
+                int c = module[moduleIndex];
+                if (c > ' ')
+                {
+                    if (!IsValidChar(c))
+                        throw new ASAPFormatException("Invalid character");
+                    if (argStart < 0)
+                        argStart = moduleIndex;
+                    argEnd = -1;
+                }
+                else
+                {
+                    if (argEnd < 0)
+                        argEnd = moduleIndex;
+                    if (c == '\n')
+                        break;
+                }
+                if (++moduleIndex >= moduleLen)
+                    throw new ASAPFormatException("Invalid SAP file");
+            }
+            if (++moduleIndex + 6 >= moduleLen)
+                throw new ASAPFormatException("Invalid SAP file");
+            switch (Encoding.UTF8.GetString(module, lineStart, tagLen))
+            {
+                case "AUTHOR":
+                    Author = ParseText(module, argStart, argEnd);
+                    break;
+                case "NAME":
+                    Title = ParseText(module, argStart, argEnd);
+                    break;
+                case "DATE":
+                    Date = ParseText(module, argStart, argEnd);
+                    break;
+                case "TIME":
+                    if (durationIndex >= 32)
+                        throw new ASAPFormatException("Too many TIME tags");
+                    if (argStart < 0)
+                        throw new ASAPFormatException("Missing TIME argument");
+                    if (argEnd - argStart > 5 && HasStringAt(module, argEnd - 5, " LOOP"))
+                    {
+                        Loops[durationIndex] = true;
+                        argEnd -= 5;
+                    }
+                {
+                    var arg = Encoding.UTF8.GetString(module, argStart, argEnd - argStart);
+                    Durations[durationIndex++] = ParseDuration(arg);
+                }
+                    break;
+                case "SONGS":
+                    Songs = ParseDec(module, argStart, argEnd, 1, 32);
+                    break;
+                case "DEFSONG":
+                    DefaultSong = ParseDec(module, argStart, argEnd, 0, 31);
+                    break;
+                case "TYPE":
+                    if (argStart < 0)
+                        throw new ASAPFormatException("Missing TYPE argument");
+                    type = module[argStart];
+                    break;
+                case "FASTPLAY":
+                    Fastplay = ParseDec(module, argStart, argEnd, 1, 32767);
+                    break;
+                case "MUSIC":
+                    Music = ParseHex(module, argStart, argEnd);
+                    break;
+                case "INIT":
+                    Init = ParseHex(module, argStart, argEnd);
+                    break;
+                case "PLAYER":
+                    Player = ParseHex(module, argStart, argEnd);
+                    break;
+                case "COVOX":
+                    CovoxAddr = ParseHex(module, argStart, argEnd);
+                    if (CovoxAddr != 54784)
+                        throw new ASAPFormatException("COVOX should be D600");
+                    Channels = 2;
+                    break;
+                case "STEREO":
+                    Channels = 2;
+                    break;
+                case "NTSC":
+                    Ntsc = true;
+                    break;
+            }
+        }
+        if (DefaultSong >= Songs)
+            throw new ASAPFormatException("DEFSONG too big");
+        HeaderLen = moduleIndex;
+        switch (type)
+        {
+            case 'B':
+                if (Player < 0)
+                    throw new ASAPFormatException("Missing PLAYER tag");
+                if (Init < 0)
+                    throw new ASAPFormatException("Missing INIT tag");
+                OriginalType = Type = ASAPModuleType.SapB;
+                if ((Init == 1019 || Init == 1017) && Player == 1283)
+                    OriginalType = ASAPModuleType.Dlt;
+                else if ((Init == 1267 || Init == 1263) && Player == 1283 || Init == 62707 && Player == 62723)
+                    OriginalType = ASAPModuleType.Mpt;
+                else if (Init == 3200 || GetRmtSapOffset(module, moduleLen) > 0)
+                    OriginalType = ASAPModuleType.Rmt;
+                else if (Init == 1269 || Init == 62709 || Init == 1266 || (Init == 1255 || Init == 62695 || Init == 1252) && Fastplay == 156 || (Init == 1253 || Init == 62693 || Init == 1250) && (Fastplay == 104 || Fastplay == 78))
+                    OriginalType = ASAPModuleType.Tmc;
+                else if (Init == 4224 && Player == 1283 || Init == 4992 && Player == 2051)
+                    OriginalType = ASAPModuleType.Tm2;
+                else if (Init == 1024 && Player == 1027)
+                    OriginalType = ASAPModuleType.Fc;
+                break;
+            case 'C':
+                if (Player < 0)
+                    throw new ASAPFormatException("Missing PLAYER tag");
+                if (Music < 0)
+                    throw new ASAPFormatException("Missing MUSIC tag");
+                OriginalType = Type = ASAPModuleType.SapC;
+                if ((Player == 1280 || Player == 62720) && moduleLen >= 1024)
+                {
+                    if (Channels > 1)
+                        OriginalType = ASAPModuleType.Cms;
+                    else if (module[moduleLen - 170] == 30)
+                        OriginalType = ASAPModuleType.Cmr;
+                    else if (module[moduleLen - 909] == 48)
+                        OriginalType = ASAPModuleType.Cm3;
+                    else
+                        OriginalType = ASAPModuleType.Cmc;
+                }
+                break;
+            case 'D':
+                if (Init < 0)
+                    throw new ASAPFormatException("Missing INIT tag");
+                OriginalType = Type = ASAPModuleType.SapD;
+                if (Player == 1283 || Player == 62723)
+                {
+                    if (Init == Player - 32 && moduleLen > 2231 && module[moduleLen - 2231] == 162)
+                        OriginalType = ASAPModuleType.Md1;
+                    else if (Init == Player - 30)
+                        OriginalType = ASAPModuleType.Md2;
+                }
+                break;
+            case 'S':
+                if (Init < 0)
+                    throw new ASAPFormatException("Missing INIT tag");
+                OriginalType = Type = ASAPModuleType.SapS;
+                if (Fastplay < 0)
+                    Fastplay = 78;
+                break;
+            default:
+                throw new ASAPFormatException("Unsupported TYPE");
+        }
+        if (Fastplay < 0)
+            Fastplay = Ntsc ? 262 : 312;
+        if (module[moduleIndex + 1] != 255)
+            throw new ASAPFormatException("Invalid binary header");
+    }
+
+    internal static int PackExt(string ext) => ext.Length == 2 && ext[0] <= 'z' && ext[1] <= 'z' ? ext[0] | ext[1] << 8 | 2105376 : ext.Length == 3 && ext[0] <= 'z' && ext[1] <= 'z' && ext[2] <= 'z' ? ext[0] | ext[1] << 8 | ext[2] << 16 | 2105376 : 0;
+
+    internal static int GetPackedExt(string filename)
+    {
+        var ext = 0;
+        for (var i = filename.Length; --i > 0;)
+        {
+            int c = filename[i];
+            if (c <= ' ' || c > 'z')
+                return 0;
+            if (c == '.')
+                return ext | 2105376;
+            ext = (ext << 8) + c;
+        }
+        return 0;
+    }
+
+    private static bool IsOurPackedExt(int ext)
+    {
+        switch (ext)
+        {
+            case 7364979:
+            case 6516067:
+            case 3370339:
+            case 7499107:
+            case 7564643:
+            case 6516068:
+            case 7629924:
+            case 7630957:
+            case 6582381:
+            case 3236973:
+            case 3302509:
+            case 7630194:
+            case 6516084:
+            case 3698036:
+            case 3304820:
+            case 2122598:
+            case 3486052:
+            case 2111588:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Checks whether the filename represents a module type supported by ASAP.</summary>
+    /// <remarks>Returns <see langword="true" /> if the filename is supported by ASAP.</remarks>
+    /// <param name="filename">Filename to check the extension of.</param>
+    public static bool IsOurFile(string filename) => IsOurPackedExt(GetPackedExt(filename));
+
+    /// <summary>Checks whether the filename extension represents a module type supported by ASAP.</summary>
+    /// <remarks>Returns <see langword="true" /> if the filename extension is supported by ASAP.</remarks>
+    /// <param name="ext">Filename extension without the leading dot.</param>
+    public static bool IsOurExt(string ext) => IsOurPackedExt(PackExt(ext));
+
+    private static int GuessPackedExt(byte[] module, int moduleLen)
+    {
+        if (ValidateSap(module, moduleLen))
+            return 7364979;
+        if (ValidateFc(module, moduleLen))
+            return 2122598;
+        if (ValidateRmt(module, moduleLen))
+            return 7630194;
+        throw new ASAPFormatException("Unknown format");
+    }
+
+    /// <summary>Loads file information.</summary>
+    /// <param name="filename">Filename, used to determine the format.</param>
+    /// <param name="module">Contents of the file.</param>
+    /// <param name="moduleLen">Length of the file.</param>
+    public void Load(string filename, byte[] module, int moduleLen)
+    {
+        int ext;
+        if (filename != null)
+        {
+            var basename = 0;
+            var extPos = -1;
+            for (var i = filename.Length; --i >= 0;)
+            {
+                int c = filename[i];
+                if (c == '/' || c == '\\')
+                {
+                    basename = i + 1;
+                    break;
+                }
+                if (c == '.')
+                    extPos = i;
+            }
+            if (extPos < 0)
+                throw new ASAPFormatException("Filename has no extension");
+            extPos = Math.Min(extPos - basename, 127);
+            Filename = filename.Substring(basename, extPos);
+            ext = GetPackedExt(filename);
+        }
+        else
+        {
+            Filename = "";
+            ext = GuessPackedExt(module, moduleLen);
+        }
+        Author = "";
+        Title = "";
+        Date = "";
+        Channels = 1;
+        Songs = 1;
+        DefaultSong = 0;
+        for (var i = 0; i < 32; i++)
+        {
+            Durations[i] = -1;
+            Loops[i] = false;
+        }
+        Ntsc = false;
+        Fastplay = 312;
+        Music = -1;
+        Init = -1;
+        Player = -1;
+        CovoxAddr = -1;
+        HeaderLen = 0;
+        switch (ext)
+        {
+            case 7364979:
+                ParseSap(module, moduleLen);
+                return;
+            case 6516067:
+                ParseCmc(module, moduleLen, ASAPModuleType.Cmc);
+                return;
+            case 3370339:
+                ParseCmc(module, moduleLen, ASAPModuleType.Cm3);
+                return;
+            case 7499107:
+                ParseCmc(module, moduleLen, ASAPModuleType.Cmr);
+                return;
+            case 7564643:
+                Channels = 2;
+                ParseCmc(module, moduleLen, ASAPModuleType.Cms);
+                return;
+            case 6516068:
+                Fastplay = 156;
+                ParseCmc(module, moduleLen, ASAPModuleType.Cmc);
+                return;
+            case 7629924:
+                ParseDlt(module, moduleLen);
+                return;
+            case 7630957:
+                ParseMpt(module, moduleLen, ASAPModuleType.Mpt);
+                return;
+            case 6582381:
+                Fastplay = 156;
+                ParseMpt(module, moduleLen, ASAPModuleType.Mpt);
+                return;
+            case 3236973:
+                ParseMpt(module, moduleLen, ASAPModuleType.Md1);
+                return;
+            case 3302509:
+                ParseMpt(module, moduleLen, ASAPModuleType.Md2);
+                return;
+            case 7630194:
+                ParseRmt(module, moduleLen);
+                return;
+            case 6516084:
+            case 3698036:
+                ParseTmc(module, moduleLen);
+                return;
+            case 3304820:
+                ParseTm2(module, moduleLen);
+                return;
+            case 2122598:
+                ParseFc(module, moduleLen);
+                return;
+            case 3486052:
+                Fastplay = 1;
+                ParseMptSamples(module, moduleLen);
+                return;
+            case 2111588:
+                Fastplay = 2;
+                ParseMptSamples(module, moduleLen);
+                return;
+            default:
+                throw new ASAPFormatException("Unknown filename extension");
+        }
+    }
+
+    private static void CheckValidText(string s)
+    {
+        if (s.Length > 127)
+            throw new ASAPArgumentException("Text too long");
+        foreach (int c in s)
+        {
+            if (!IsValidChar(c))
+                throw new ASAPArgumentException("Invalid character");
+        }
+    }
+
+    /// <summary>Returns author's name.</summary>
+    /// <remarks>
+    ///     A nickname may be included in parentheses after the real name.
+    ///     Multiple authors are separated with <c>" &amp; "</c>.
+    ///     An empty string means the author is unknown.
+    /// </remarks>
+    public string GetAuthor() => Author;
+
+    /// <summary>Sets author's name.</summary>
+    /// <remarks>
+    ///     A nickname may be included in parentheses after the real name.
+    ///     Multiple authors are separated with <c>" &amp; "</c>.
+    ///     An empty string means the author is unknown.
+    /// </remarks>
+    /// <param name="value">New author's name for the current music.</param>
+    public void SetAuthor(string value)
+    {
+        CheckValidText(value);
+        Author = value;
+    }
+
+    /// <summary>Returns music title.</summary>
+    /// <remarks>An empty string means the title is unknown.</remarks>
+    public string GetTitle() => Title;
+
+    /// <summary>Sets music title.</summary>
+    /// <remarks>An empty string means the title is unknown.</remarks>
+    /// <param name="value">New title for the current music.</param>
+    public void SetTitle(string value)
+    {
+        CheckValidText(value);
+        Title = value;
+    }
+
+    /// <summary>Returns music title or filename.</summary>
+    /// <remarks>If title is unknown returns filename without the path or extension.</remarks>
+    public string GetTitleOrFilename() => Title.Length > 0 ? Title : Filename;
+
+    /// <summary>Returns music creation date.</summary>
+    /// <remarks>
+    ///     <para>Some of the possible formats are:</para>
+    ///     <list type="bullet">
+    ///         <item>YYYY</item>
+    ///         <item>MM/YYYY</item>
+    ///         <item>DD/MM/YYYY</item>
+    ///         <item>YYYY-YYYY</item>
+    ///     </list>
+    ///     <para>An empty string means the date is unknown.</para>
+    /// </remarks>
+    public string GetDate() => Date;
+
+    /// <summary>Sets music creation date.</summary>
+    /// <remarks>
+    ///     <para>Some of the possible formats are:</para>
+    ///     <list type="bullet">
+    ///         <item>YYYY</item>
+    ///         <item>MM/YYYY</item>
+    ///         <item>DD/MM/YYYY</item>
+    ///         <item>YYYY-YYYY</item>
+    ///     </list>
+    ///     <para>An empty string means the date is unknown.</para>
+    /// </remarks>
+    /// <param name="value">New music creation date.</param>
+    public void SetDate(string value)
+    {
+        CheckValidText(value);
+        Date = value;
+    }
+
+    private int CheckDate()
+    {
+        var n = Date.Length;
+        switch (n)
+        {
+            case 4:
+            case 7:
+            case 10:
+                break;
+            default:
+                return -1;
+        }
+        for (var i = 0; i < n; i++)
+        {
+            int c = Date[i];
+            if (i == n - 5 || i == n - 8)
+            {
+                if (c != '/')
+                    return -1;
+            }
+            else if (c < '0' || c > '9')
+                return -1;
+        }
+        return n;
+    }
+
+    private int GetTwoDateDigits(int i) => (Date[i] - '0') * 10 + Date[i + 1] - '0';
+
+    /// <summary>Returns music creation year.</summary>
+    /// <remarks>-1 means the year is unknown.</remarks>
+    public int GetYear()
+    {
+        var n = CheckDate();
+        if (n < 0)
+            return -1;
+        return GetTwoDateDigits(n - 4) * 100 + GetTwoDateDigits(n - 2);
+    }
+
+    /// <summary>Returns music creation month (1-12).</summary>
+    /// <remarks>-1 means the month is unknown.</remarks>
+    public int GetMonth()
+    {
+        var n = CheckDate();
+        if (n < 7)
+            return -1;
+        return GetTwoDateDigits(n - 7);
+    }
+
+    /// <summary>Returns day of month of the music creation date.</summary>
+    /// <remarks>-1 means the day is unknown.</remarks>
+    public int GetDayOfMonth()
+    {
+        var n = CheckDate();
+        if (n != 10)
+            return -1;
+        return GetTwoDateDigits(0);
+    }
+
+    /// <summary>Returns 1 for mono or 2 for stereo.</summary>
+    public int GetChannels() => Channels;
+
+    /// <summary>Returns number of songs in the file.</summary>
+    public int GetSongs() => Songs;
+
+    /// <summary>Returns 0-based index of the "main" song.</summary>
+    /// <remarks>The specified song should be played by default.</remarks>
+    public int GetDefaultSong() => DefaultSong;
+
+    /// <summary>Sets the 0-based index of the "main" song.</summary>
+    /// <param name="song">New default song.</param>
+    public void SetDefaultSong(int song)
+    {
+        if (song < 0 || song >= Songs)
+            throw new ASAPArgumentException("Song out of range");
+        DefaultSong = song;
+    }
+
+    /// <summary>Returns length of the specified song.</summary>
+    /// <remarks>The length is specified in milliseconds. -1 means the length is indeterminate.</remarks>
+    /// <param name="song">Song to get length of, 0-based.</param>
+    public int GetDuration(int song) => Durations[song];
+
+    /// <summary>Sets length of the specified song.</summary>
+    /// <remarks>The length is specified in milliseconds. -1 means the length is indeterminate.</remarks>
+    /// <param name="song">Song to set length of, 0-based.</param>
+    /// <param name="duration">New length in milliseconds.</param>
+    public void SetDuration(int song, int duration)
+    {
+        if (song < 0 || song >= Songs)
+            throw new ASAPArgumentException("Song out of range");
+        Durations[song] = duration;
+    }
+
+    /// <summary>Returns information whether the specified song loops.</summary>
+    /// <remarks>
+    ///     <para>Returns:</para>
+    ///     <list type="bullet">
+    ///         <item><see langword="true" /> if the song loops</item>
+    ///         <item><see langword="false" /> if the song stops</item>
+    ///     </list>
+    /// </remarks>
+    /// <param name="song">Song to check for looping, 0-based.</param>
+    public bool GetLoop(int song) => Loops[song];
+
+    /// <summary>Sets information whether the specified song loops.</summary>
+    /// <remarks>
+    ///     <para>Use:</para>
+    ///     <list type="bullet">
+    ///         <item><see langword="true" /> if the song loops</item>
+    ///         <item><see langword="false" /> if the song stops</item>
+    ///     </list>
+    /// </remarks>
+    /// <param name="song">Song to set as looping, 0-based.</param>
+    /// <param name="loop"><see langword="true" /> if the song loops.</param>
+    public void SetLoop(int song, bool loop)
+    {
+        if (song < 0 || song >= Songs)
+            throw new ASAPArgumentException("Song out of range");
+        Loops[song] = loop;
+    }
+
+    /// <summary>Returns <see langword="true" /> for an NTSC song and <see langword="false" /> for a PAL song.</summary>
+    public bool IsNtsc() => Ntsc;
+
+    /// <summary>Returns <see langword="true" /> if NTSC can be set or removed.</summary>
+    public bool CanSetNtsc() => Type == ASAPModuleType.SapB && Fastplay == (Ntsc ? 262 : 312);
+
+    /// <summary>Marks a SAP file as NTSC or PAL.</summary>
+    /// <param name="ntsc"><see langword="true" /> for NTSC, <see langword="false" /> for PAL.</param>
+    public void SetNtsc(bool ntsc)
+    {
+        Ntsc = ntsc;
+        Fastplay = ntsc ? 262 : 312;
+        for (var song = 0; song < Songs; song++)
+        {
+            long duration = Durations[song];
+            if (duration > 0)
+            {
+                Durations[song] = (int)(ntsc ? duration * 5956963 / 7159090 : duration * 7159090 / 5956963);
+            }
+        }
+    }
+
+    /// <summary>Returns the letter argument for the TYPE SAP tag.</summary>
+    /// <remarks>Returns zero for non-SAP files.</remarks>
+    public int GetTypeLetter()
+    {
+        switch (Type)
+        {
+            case ASAPModuleType.SapB:
+                return 'B';
+            case ASAPModuleType.SapC:
+                return 'C';
+            case ASAPModuleType.SapD:
+                return 'D';
+            case ASAPModuleType.SapS:
+                return 'S';
+            default:
+                return 0;
+        }
+    }
+
+    /// <summary>Returns player routine rate in Atari scanlines.</summary>
+    public int GetPlayerRateScanlines() => Fastplay;
+
+    /// <summary>Returns approximate player routine rate in Hz.</summary>
+    public int GetPlayerRateHz()
+    {
+        var scanlineClock = Ntsc ? 15699 : 15556;
+        return (scanlineClock + (Fastplay >> 1)) / Fastplay;
+    }
+
+    /// <summary>Returns the address of the module.</summary>
+    /// <remarks>Returns -1 if unknown.</remarks>
+    public int GetMusicAddress() => Music;
+
+    /// <summary>Causes music to be relocated.</summary>
+    /// <remarks>Use only with <c>ASAPWriter.Write</c>.</remarks>
+    /// <param name="address">New music address.</param>
+    public void SetMusicAddress(int address)
+    {
+        if (address < 0 || address >= 65535)
+            throw new ASAPArgumentException("Invalid music address");
+        Music = address;
+    }
+
+    /// <summary>Returns the address of the player initialization routine.</summary>
+    /// <remarks>Returns -1 if no initialization routine.</remarks>
+    public int GetInitAddress() => Init;
+
+    /// <summary>Returns the address of the player routine.</summary>
+    public int GetPlayerAddress() => Player;
+
+    /// <summary>Returns the address of the COVOX chip.</summary>
+    /// <remarks>Returns -1 if no COVOX enabled.</remarks>
+    public int GetCovoxAddress() => CovoxAddr;
+
+    /// <summary>Returns the length of the SAP header in bytes.</summary>
+    public int GetSapHeaderLength() => HeaderLen;
+
+    /// <summary>Returns the offset of instrument names for RMT module.</summary>
+    /// <remarks>Returns -1 if not an RMT module or RMT module without instrument names.</remarks>
+    /// <param name="module">Content of the RMT file.</param>
+    /// <param name="moduleLen">Length of the RMT file.</param>
+    public int GetInstrumentNamesOffset(byte[] module, int moduleLen)
+    {
+        if (Type != ASAPModuleType.Rmt)
+            return -1;
+        for (var offset = GetWord(module, 4) - GetWord(module, 2) + 12; offset < moduleLen; offset++)
+        {
+            if (module[offset - 1] == 0)
+                return offset;
+        }
+        return -1;
+    }
+
+    /// <summary>Returns human-readable description of the filename extension.</summary>
+    /// <param name="ext">Filename extension without the leading dot.</param>
+    public static string GetExtDescription(string ext)
+    {
+        switch (PackExt(ext))
+        {
+            case 7364979:
+                return "Slight Atari Player";
+            case 6516067:
+                return "Chaos Music Composer";
+            case 3370339:
+                return "CMC \"3/4\"";
+            case 7499107:
+                return "CMC \"Rzog\"";
+            case 7564643:
+                return "Stereo Double CMC";
+            case 6516068:
+                return "CMC DoublePlay";
+            case 7629924:
+                return "Delta Music Composer";
+            case 7630957:
+                return "Music ProTracker";
+            case 3236973:
+                return "Music ProTracker (1-channel samples)";
+            case 3302509:
+                return "Music ProTracker (2-channel samples)";
+            case 6582381:
+                return "MPT DoublePlay";
+            case 7630194:
+                return "Raster Music Tracker";
+            case 6516084:
+            case 3698036:
+                return "Theta Music Composer 1.x";
+            case 3304820:
+                return "Theta Music Composer 2.x";
+            case 2122598:
+                return "Future Composer";
+            case 3486052:
+                return "Music ProTracker 15 kHz samples";
+            case 2111588:
+                return "Music ProTracker 8 kHz samples";
+            case 7890296:
+                return "Atari 8-bit executable";
+            default:
+                throw new ASAPFormatException("Unknown extension");
+        }
+    }
+
+    /// <summary>Returns the extension of the original module format.</summary>
+    /// <remarks>
+    ///     For native modules it simply returns their extension.
+    ///     For the SAP format it attempts to detect the original module format.
+    /// </remarks>
+    public string GetOriginalModuleExt()
+    {
+        switch (OriginalType)
+        {
+            case ASAPModuleType.Cmc:
+                return Fastplay == 156 ? "dmc" : "cmc";
+            case ASAPModuleType.Cm3:
+                return "cm3";
+            case ASAPModuleType.Cmr:
+                return "cmr";
+            case ASAPModuleType.Cms:
+                return "cms";
+            case ASAPModuleType.Dlt:
+                return "dlt";
+            case ASAPModuleType.Mpt:
+                return Fastplay == 156 ? "mpd" : "mpt";
+            case ASAPModuleType.Md1:
+                return "md1";
+            case ASAPModuleType.Md2:
+                return "md2";
+            case ASAPModuleType.Rmt:
+                return "rmt";
+            case ASAPModuleType.Tmc:
+                return "tmc";
+            case ASAPModuleType.Tm2:
+                return "tm2";
+            case ASAPModuleType.Fc:
+                return "fc";
+            case ASAPModuleType.D15:
+                return Fastplay == 1 ? "d15" : "d8";
+            default:
+                return null;
+        }
+    }
+}
+
+internal class Cpu6502
+{
+
+    private const int VFlag = 64;
+
+    private const int DFlag = 8;
+
+    private const int IFlag = 4;
+
+    private const int ZFlag = 2;
+
+    private static readonly byte[] DoFrame_opcodeCycles =
+    {
+        7,
+        6,
+        2,
+        8,
+        3,
+        3,
+        5,
+        5,
+        3,
+        2,
+        2,
+        2,
+        4,
+        4,
+        6,
+        6,
+        2,
+        5,
+        2,
+        8,
+        4,
+        4,
+        6,
+        6,
+        2,
+        4,
+        2,
+        7,
+        4,
+        4,
+        7,
+        7,
+        6,
+        6,
+        2,
+        8,
+        3,
+        3,
+        5,
+        5,
+        4,
+        2,
+        2,
+        2,
+        4,
+        4,
+        6,
+        6,
+        2,
+        5,
+        2,
+        8,
+        4,
+        4,
+        6,
+        6,
+        2,
+        4,
+        2,
+        7,
+        4,
+        4,
+        7,
+        7,
+        6,
+        6,
+        2,
+        8,
+        3,
+        3,
+        5,
+        5,
+        3,
+        2,
+        2,
+        2,
+        3,
+        4,
+        6,
+        6,
+        2,
+        5,
+        2,
+        8,
+        4,
+        4,
+        6,
+        6,
+        2,
+        4,
+        2,
+        7,
+        4,
+        4,
+        7,
+        7,
+        6,
+        6,
+        2,
+        8,
+        3,
+        3,
+        5,
+        5,
+        4,
+        2,
+        2,
+        2,
+        5,
+        4,
+        6,
+        6,
+        2,
+        5,
+        2,
+        8,
+        4,
+        4,
+        6,
+        6,
+        2,
+        4,
+        2,
+        7,
+        4,
+        4,
+        7,
+        7,
+        2,
+        6,
+        2,
+        6,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        4,
+        4,
+        4,
+        4,
+        2,
+        6,
+        2,
+        6,
+        4,
+        4,
+        4,
+        4,
+        2,
+        5,
+        2,
+        5,
+        5,
+        5,
+        5,
+        5,
+        2,
+        6,
+        2,
+        6,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        4,
+        4,
+        4,
+        4,
+        2,
+        5,
+        2,
+        5,
+        4,
+        4,
+        4,
+        4,
+        2,
+        4,
+        2,
+        4,
+        4,
+        4,
+        4,
+        4,
+        2,
+        6,
+        2,
+        8,
+        3,
+        3,
+        5,
+        5,
+        2,
+        2,
+        2,
+        2,
+        4,
+        4,
+        6,
+        6,
+        2,
+        5,
+        2,
+        8,
+        4,
+        4,
+        6,
+        6,
+        2,
+        4,
+        2,
+        7,
+        4,
+        4,
+        7,
+        7,
+        2,
+        6,
+        2,
+        8,
+        3,
+        3,
+        5,
+        5,
+        2,
+        2,
+        2,
+        2,
+        4,
+        4,
+        6,
+        6,
+        2,
+        5,
+        2,
+        8,
+        4,
+        4,
+        6,
+        6,
+        2,
+        4,
+        2,
+        7,
+        4,
+        4,
+        7,
+        7
+    };
+
+    internal readonly byte[] Memory = new byte[65536];
+
+    internal int A;
+
+    internal ASAP Asap;
+
+    private int C;
+
+    internal int Cycle;
+
+    private int Nz;
+
+    internal int Pc;
+
+    internal int S;
+
+    private int Vdi;
+
+    internal int X;
+
+    internal int Y;
+
+    internal void Reset()
+    {
+        Cycle = 0;
+        Nz = 0;
+        C = 0;
+        Vdi = 0;
+    }
+
+    private int Peek(int addr)
+    {
+        if ((addr & 63744) == 53248)
+            return Asap.PeekHardware(addr);
+        return Memory[addr];
+    }
+
+    private void Poke(int addr, int data)
+    {
+        if ((addr & 63744) == 53248)
+            Asap.PokeHardware(addr, data);
+        else
+            Memory[addr] = (byte)data;
+    }
+
+    private int PeekReadModifyWrite(int addr)
+    {
+        if (addr >> 8 == 210)
+        {
+            Cycle--;
+            var data = Asap.PeekHardware(addr);
+            Asap.PokeHardware(addr, data);
+            Cycle++;
+            return data;
+        }
+        return Memory[addr];
+    }
+
+    private int Pull()
+    {
+        var s = S + 1 & 255;
+        S = s;
+        return Memory[256 + s];
+    }
+
+    private void PullFlags()
+    {
+        var data = Pull();
+        Nz = ((data & 128) << 1) + (~data & 2);
+        C = data & 1;
+        Vdi = data & 76;
+    }
+
+    private void Push(int data)
+    {
+        var s = S;
+        Memory[256 + s] = (byte)data;
+        S = s - 1 & 255;
+    }
+
+    internal void PushPc()
+    {
+        Push(Pc >> 8);
+        Push(Pc & 255);
+    }
+
+    private void PushFlags(int b)
+    {
+        var nz = Nz;
+        b += ((nz | nz >> 1) & 128) + Vdi + C;
+        if ((nz & 255) == 0)
+            b += 2;
+        Push(b);
+    }
+
+    private void AddWithCarry(int data)
+    {
+        var a = A;
+        var vdi = Vdi;
+        var tmp = a + data + C;
+        Nz = tmp & 255;
+        if ((vdi & 8) == 0)
+        {
+            Vdi = (vdi & 12) + ((~(data ^ a) & (a ^ tmp)) >> 1 & 64);
+            C = tmp >> 8;
+            A = Nz;
+        }
+        else
+        {
+            var al = (a & 15) + (data & 15) + C;
+            if (al >= 10)
+            {
+                tmp += al < 26 ? 6 : -10;
+                if (Nz != 0)
+                    Nz = (tmp & 128) + 1;
+            }
+            Vdi = (vdi & 12) + ((~(data ^ a) & (a ^ tmp)) >> 1 & 64);
+            if (tmp >= 160)
+            {
+                C = 1;
+                A = tmp - 160 & 255;
+            }
+            else
+            {
+                C = 0;
+                A = tmp;
+            }
+        }
+    }
+
+    private void SubtractWithCarry(int data)
+    {
+        var a = A;
+        var vdi = Vdi;
+        var borrow = C - 1;
+        var tmp = a - data + borrow;
+        var al = (a & 15) - (data & 15) + borrow;
+        Vdi = (vdi & 12) + (((data ^ a) & (a ^ tmp)) >> 1 & 64);
+        C = tmp >= 0 ? 1 : 0;
+        Nz = A = tmp & 255;
+        if ((vdi & 8) != 0)
+        {
+            if (al < 0)
+                A += al < -10 ? 10 : -6;
+            if (C == 0)
+                A = A - 96 & 255;
+        }
+    }
+
+    private int ArithmeticShiftLeft(int addr)
+    {
+        var data = PeekReadModifyWrite(addr);
+        C = data >> 7;
+        data = data << 1 & 255;
+        Poke(addr, data);
+        return data;
+    }
+
+    private int RotateLeft(int addr)
+    {
+        var data = (PeekReadModifyWrite(addr) << 1) + C;
+        C = data >> 8;
+        data &= 255;
+        Poke(addr, data);
+        return data;
+    }
+
+    private int LogicalShiftRight(int addr)
+    {
+        var data = PeekReadModifyWrite(addr);
+        C = data & 1;
+        data >>= 1;
+        Poke(addr, data);
+        return data;
+    }
+
+    private int RotateRight(int addr)
+    {
+        var data = (C << 8) + PeekReadModifyWrite(addr);
+        C = data & 1;
+        data >>= 1;
+        Poke(addr, data);
+        return data;
+    }
+
+    private int Decrement(int addr)
+    {
+        var data = PeekReadModifyWrite(addr) - 1 & 255;
+        Poke(addr, data);
+        return data;
+    }
+
+    private int Increment(int addr)
+    {
+        var data = PeekReadModifyWrite(addr) + 1 & 255;
+        Poke(addr, data);
+        return data;
+    }
+
+    private void ExecuteIrq(int b)
+    {
+        PushPc();
+        PushFlags(b);
+        Vdi |= 4;
+        Pc = Memory[65534] + (Memory[65535] << 8);
+    }
+
+    private void CheckIrq()
+    {
+        if ((Vdi & 4) == 0 && Asap.IsIrq())
+        {
+            Cycle += 7;
+            ExecuteIrq(32);
+        }
+    }
+
+    private void Shx(int addr, int data)
+    {
+        addr += Memory[Pc++];
+        int hi = Memory[Pc++];
+        data &= hi + 1;
+        if (addr >= 256)
+            hi = data - 1;
+        addr += hi << 8;
+        Poke(addr, data);
+    }
+
+    /// <summary>Runs 6502 emulation for the specified number of Atari scanlines.</summary>
+    /// <remarks>Each scanline is 114 cycles of which 9 is taken by ANTIC for memory refresh.</remarks>
+    internal void DoFrame(int cycleLimit)
+    {
+        while (Cycle < cycleLimit)
+        {
+            if (Cycle >= Asap.NextEventCycle)
+            {
+                Asap.HandleEvent();
+                CheckIrq();
+            }
+            int data = Memory[Pc++];
+            Cycle += DoFrame_opcodeCycles[data];
+            var addr = 0;
+            switch (data)
+            {
+                case 0:
+                    Pc++;
+                    ExecuteIrq(48);
+                    continue;
+                case 1:
+                case 3:
+                case 33:
+                case 35:
+                case 65:
+                case 67:
+                case 97:
+                case 99:
+                case 129:
+                case 131:
+                case 161:
+                case 163:
+                case 193:
+                case 195:
+                case 225:
+                case 227:
+                    addr = Memory[Pc++] + X & 255;
+                    addr = Memory[addr] + (Memory[addr + 1 & 255] << 8);
+                    break;
+                case 2:
+                case 18:
+                case 34:
+                case 50:
+                case 66:
+                case 82:
+                case 98:
+                case 114:
+                case 146:
+                case 178:
+                case 210:
+                case 242:
+                    Pc--;
+                    Cycle = Asap.NextEventCycle;
+                    continue;
+                case 4:
+                case 68:
+                case 100:
+                case 20:
+                case 52:
+                case 84:
+                case 116:
+                case 212:
+                case 244:
+                case 128:
+                case 130:
+                case 137:
+                case 194:
+                case 226:
+                    Pc++;
+                    continue;
+                case 5:
+                case 6:
+                case 7:
+                case 36:
+                case 37:
+                case 38:
+                case 39:
+                case 69:
+                case 70:
+                case 71:
+                case 101:
+                case 102:
+                case 103:
+                case 132:
+                case 133:
+                case 134:
+                case 135:
+                case 164:
+                case 165:
+                case 166:
+                case 167:
+                case 196:
+                case 197:
+                case 198:
+                case 199:
+                case 228:
+                case 229:
+                case 230:
+                case 231:
+                    addr = Memory[Pc++];
+                    break;
+                case 8:
+                    PushFlags(48);
+                    continue;
+                case 9:
+                case 41:
+                case 73:
+                case 105:
+                case 160:
+                case 162:
+                case 169:
+                case 192:
+                case 201:
+                case 224:
+                case 233:
+                case 235:
+                    addr = Pc++;
+                    break;
+                case 10:
+                    C = A >> 7;
+                    Nz = A = A << 1 & 255;
+                    continue;
+                case 11:
+                case 43:
+                    Nz = A &= Memory[Pc++];
+                    C = Nz >> 7;
+                    continue;
+                case 12:
+                    Pc += 2;
+                    continue;
+                case 13:
+                case 14:
+                case 15:
+                case 44:
+                case 45:
+                case 46:
+                case 47:
+                case 77:
+                case 78:
+                case 79:
+                case 108:
+                case 109:
+                case 110:
+                case 111:
+                case 140:
+                case 141:
+                case 142:
+                case 143:
+                case 172:
+                case 173:
+                case 174:
+                case 175:
+                case 204:
+                case 205:
+                case 206:
+                case 207:
+                case 236:
+                case 237:
+                case 238:
+                case 239:
+                    addr = Memory[Pc++];
+                    addr += Memory[Pc++] << 8;
+                    break;
+                case 16:
+                    if (Nz < 128)
+                        break;
+                    Pc++;
+                    continue;
+                case 17:
+                case 49:
+                case 81:
+                case 113:
+                case 177:
+                case 179:
+                case 209:
+                case 241:
+                    int zp = Memory[Pc++];
+                    addr = Memory[zp] + Y;
+                    if (addr >= 256)
+                        Cycle++;
+                    addr = addr + (Memory[zp + 1 & 255] << 8) & 65535;
+                    break;
+                case 19:
+                case 51:
+                case 83:
+                case 115:
+                case 145:
+                case 211:
+                case 243:
+                    addr = Memory[Pc++];
+                    addr = Memory[addr] + (Memory[addr + 1 & 255] << 8) + Y & 65535;
+                    break;
+                case 21:
+                case 22:
+                case 23:
+                case 53:
+                case 54:
+                case 55:
+                case 85:
+                case 86:
+                case 87:
+                case 117:
+                case 118:
+                case 119:
+                case 148:
+                case 149:
+                case 180:
+                case 181:
+                case 213:
+                case 214:
+                case 215:
+                case 245:
+                case 246:
+                case 247:
+                    addr = Memory[Pc++] + X & 255;
+                    break;
+                case 24:
+                    C = 0;
+                    continue;
+                case 25:
+                case 57:
+                case 89:
+                case 121:
+                case 185:
+                case 187:
+                case 190:
+                case 191:
+                case 217:
+                case 249:
+                    addr = Memory[Pc++] + Y;
+                    if (addr >= 256)
+                        Cycle++;
+                    addr = addr + (Memory[Pc++] << 8) & 65535;
+                    break;
+                case 27:
+                case 59:
+                case 91:
+                case 123:
+                case 153:
+                case 219:
+                case 251:
+                    addr = Memory[Pc++] + Y;
+                    addr = addr + (Memory[Pc++] << 8) & 65535;
+                    break;
+                case 28:
+                case 60:
+                case 92:
+                case 124:
+                case 220:
+                case 252:
+                    if (Memory[Pc] + X >= 256)
+                        Cycle++;
+                    Pc += 2;
+                    continue;
+                case 29:
+                case 61:
+                case 93:
+                case 125:
+                case 188:
+                case 189:
+                case 221:
+                case 253:
+                    addr = Memory[Pc++] + X;
+                    if (addr >= 256)
+                        Cycle++;
+                    addr = addr + (Memory[Pc++] << 8) & 65535;
+                    break;
+                case 30:
+                case 31:
+                case 62:
+                case 63:
+                case 94:
+                case 95:
+                case 126:
+                case 127:
+                case 157:
+                case 222:
+                case 223:
+                case 254:
+                case 255:
+                    addr = Memory[Pc++] + X;
+                    addr = addr + (Memory[Pc++] << 8) & 65535;
+                    break;
+                case 32:
+                    addr = Memory[Pc++];
+                    PushPc();
+                    Pc = addr + (Memory[Pc] << 8);
+                    continue;
+                case 40:
+                    PullFlags();
+                    CheckIrq();
+                    continue;
+                case 42:
+                    A = (A << 1) + C;
+                    C = A >> 8;
+                    Nz = A &= 255;
+                    continue;
+                case 48:
+                    if (Nz >= 128)
+                        break;
+                    Pc++;
+                    continue;
+                case 56:
+                    C = 1;
+                    continue;
+                case 64:
+                    PullFlags();
+                    Pc = Pull();
+                    Pc += Pull() << 8;
+                    CheckIrq();
+                    continue;
+                case 72:
+                    Push(A);
+                    continue;
+                case 74:
+                    C = A & 1;
+                    Nz = A >>= 1;
+                    continue;
+                case 75:
+                    A &= Memory[Pc++];
+                    C = A & 1;
+                    Nz = A >>= 1;
+                    continue;
+                case 76:
+                    addr = Memory[Pc++];
+                    Pc = addr + (Memory[Pc] << 8);
+                    continue;
+                case 80:
+                    if ((Vdi & 64) == 0)
+                        break;
+                    Pc++;
+                    continue;
+                case 88:
+                    Vdi &= 72;
+                    CheckIrq();
+                    continue;
+                case 96:
+                    Pc = Pull();
+                    Pc += (Pull() << 8) + 1;
+                    continue;
+                case 104:
+                    Nz = A = Pull();
+                    continue;
+                case 106:
+                    Nz = (C << 7) + (A >> 1);
+                    C = A & 1;
+                    A = Nz;
+                    continue;
+                case 107:
+                    data = A & Memory[Pc++];
+                    Nz = A = (data >> 1) + (C << 7);
+                    Vdi = (Vdi & 12) + ((A ^ data) & 64);
+                    if ((Vdi & 8) == 0)
+                        C = data >> 7;
+                    else
+                    {
+                        if ((data & 15) >= 5)
+                            A = (A & 240) + (A + 6 & 15);
+                        if (data >= 80)
+                        {
+                            A = A + 96 & 255;
+                            C = 1;
+                        }
+                        else
+                            C = 0;
+                    }
+                    continue;
+                case 112:
+                    if ((Vdi & 64) != 0)
+                        break;
+                    Pc++;
+                    continue;
+                case 120:
+                    Vdi |= 4;
+                    continue;
+                case 136:
+                    Nz = Y = Y - 1 & 255;
+                    continue;
+                case 138:
+                    Nz = A = X;
+                    continue;
+                case 139:
+                    data = Memory[Pc++];
+                    A &= (data | 239) & X;
+                    Nz = A & data;
+                    continue;
+                case 144:
+                    if (C == 0)
+                        break;
+                    Pc++;
+                    continue;
+                case 147:
+                {
+                    addr = Memory[Pc++];
+                    int hi = Memory[addr + 1 & 255];
+                    addr = Memory[addr];
+                    data = hi + 1 & A & X;
+                    addr += Y;
+                    if (addr >= 256)
+                        hi = data - 1;
+                    addr += hi << 8;
+                    Poke(addr, data);
+                }
+                    continue;
+                case 150:
+                case 151:
+                case 182:
+                case 183:
+                    addr = Memory[Pc++] + Y & 255;
+                    break;
+                case 152:
+                    Nz = A = Y;
+                    continue;
+                case 154:
+                    S = X;
+                    continue;
+                case 155:
+                    S = A & X;
+                    Shx(Y, S);
+                    continue;
+                case 156:
+                    Shx(X, Y);
+                    continue;
+                case 158:
+                    Shx(Y, X);
+                    continue;
+                case 159:
+                    Shx(Y, A & X);
+                    continue;
+                case 168:
+                    Nz = Y = A;
+                    continue;
+                case 170:
+                    Nz = X = A;
+                    continue;
+                case 171:
+                    Nz = X = A &= Memory[Pc++];
+                    continue;
+                case 176:
+                    if (C != 0)
+                        break;
+                    Pc++;
+                    continue;
+                case 184:
+                    Vdi &= 12;
+                    continue;
+                case 186:
+                    Nz = X = S;
+                    continue;
+                case 200:
+                    Nz = Y = Y + 1 & 255;
+                    continue;
+                case 202:
+                    Nz = X = X - 1 & 255;
+                    continue;
+                case 203:
+                    Nz = Memory[Pc++];
+                    X &= A;
+                    C = X >= Nz ? 1 : 0;
+                    Nz = X = X - Nz & 255;
+                    continue;
+                case 208:
+                    if ((Nz & 255) != 0)
+                        break;
+                    Pc++;
+                    continue;
+                case 216:
+                    Vdi &= 68;
+                    continue;
+                case 232:
+                    Nz = X = X + 1 & 255;
+                    continue;
+                case 234:
+                case 26:
+                case 58:
+                case 90:
+                case 122:
+                case 218:
+                case 250:
+                    continue;
+                case 240:
+                    if ((Nz & 255) == 0)
+                        break;
+                    Pc++;
+                    continue;
+                case 248:
+                    Vdi |= 8;
+                    continue;
+                default:
+                    throw new NotImplementedException();
+            }
+            switch (data)
+            {
+                case 1:
+                case 5:
+                case 9:
+                case 13:
+                case 17:
+                case 21:
+                case 25:
+                case 29:
+                    Nz = A |= Peek(addr);
+                    break;
+                case 3:
+                case 7:
+                case 15:
+                case 19:
+                case 23:
+                case 27:
+                case 31:
+                    Nz = A |= ArithmeticShiftLeft(addr);
+                    break;
+                case 6:
+                case 14:
+                case 22:
+                case 30:
+                    Nz = ArithmeticShiftLeft(addr);
+                    break;
+                case 16:
+                case 48:
+                case 80:
+                case 112:
+                case 144:
+                case 176:
+                case 208:
+                case 240:
+                    addr = (Memory[Pc] ^ 128) - 128;
+                    Pc++;
+                    addr += Pc;
+                    Cycle += (addr ^ Pc) >> 8 != 0 ? 2 : 1;
+                    Pc = addr;
+                    break;
+                case 33:
+                case 37:
+                case 41:
+                case 45:
+                case 49:
+                case 53:
+                case 57:
+                case 61:
+                    Nz = A &= Peek(addr);
+                    break;
+                case 35:
+                case 39:
+                case 47:
+                case 51:
+                case 55:
+                case 59:
+                case 63:
+                    Nz = A &= RotateLeft(addr);
+                    break;
+                case 36:
+                case 44:
+                    Nz = Peek(addr);
+                    Vdi = (Vdi & 12) + (Nz & 64);
+                    Nz = ((Nz & 128) << 1) + (Nz & A);
+                    break;
+                case 38:
+                case 46:
+                case 54:
+                case 62:
+                    Nz = RotateLeft(addr);
+                    break;
+                case 65:
+                case 69:
+                case 73:
+                case 77:
+                case 81:
+                case 85:
+                case 89:
+                case 93:
+                    Nz = A ^= Peek(addr);
+                    break;
+                case 67:
+                case 71:
+                case 79:
+                case 83:
+                case 87:
+                case 91:
+                case 95:
+                    Nz = A ^= LogicalShiftRight(addr);
+                    break;
+                case 70:
+                case 78:
+                case 86:
+                case 94:
+                    Nz = LogicalShiftRight(addr);
+                    break;
+                case 97:
+                case 101:
+                case 105:
+                case 109:
+                case 113:
+                case 117:
+                case 121:
+                case 125:
+                    AddWithCarry(Peek(addr));
+                    break;
+                case 99:
+                case 103:
+                case 111:
+                case 115:
+                case 119:
+                case 123:
+                case 127:
+                    AddWithCarry(RotateRight(addr));
+                    break;
+                case 102:
+                case 110:
+                case 118:
+                case 126:
+                    Nz = RotateRight(addr);
+                    break;
+                case 108:
+                    Pc = Memory[addr];
+                    if ((++addr & 255) == 0)
+                        addr -= 255;
+                    Pc += Memory[addr] << 8;
+                    break;
+                case 129:
+                case 133:
+                case 141:
+                case 145:
+                case 149:
+                case 153:
+                case 157:
+                    Poke(addr, A);
+                    break;
+                case 131:
+                case 135:
+                case 143:
+                case 151:
+                    Poke(addr, A & X);
+                    break;
+                case 132:
+                case 140:
+                case 148:
+                    Poke(addr, Y);
+                    break;
+                case 134:
+                case 142:
+                case 150:
+                    Poke(addr, X);
+                    break;
+                case 160:
+                case 164:
+                case 172:
+                case 180:
+                case 188:
+                    Nz = Y = Peek(addr);
+                    break;
+                case 161:
+                case 165:
+                case 169:
+                case 173:
+                case 177:
+                case 181:
+                case 185:
+                case 189:
+                    Nz = A = Peek(addr);
+                    break;
+                case 162:
+                case 166:
+                case 174:
+                case 182:
+                case 190:
+                    Nz = X = Peek(addr);
+                    break;
+                case 163:
+                case 167:
+                case 175:
+                case 179:
+                case 183:
+                case 191:
+                    Nz = X = A = Peek(addr);
+                    break;
+                case 187:
+                    Nz = X = A = S &= Peek(addr);
+                    break;
+                case 192:
+                case 196:
+                case 204:
+                    Nz = Peek(addr);
+                    C = Y >= Nz ? 1 : 0;
+                    Nz = Y - Nz & 255;
+                    break;
+                case 193:
+                case 197:
+                case 201:
+                case 205:
+                case 209:
+                case 213:
+                case 217:
+                case 221:
+                    Nz = Peek(addr);
+                    C = A >= Nz ? 1 : 0;
+                    Nz = A - Nz & 255;
+                    break;
+                case 195:
+                case 199:
+                case 207:
+                case 211:
+                case 215:
+                case 219:
+                case 223:
+                    data = Decrement(addr);
+                    C = A >= data ? 1 : 0;
+                    Nz = A - data & 255;
+                    break;
+                case 198:
+                case 206:
+                case 214:
+                case 222:
+                    Nz = Decrement(addr);
+                    break;
+                case 224:
+                case 228:
+                case 236:
+                    Nz = Peek(addr);
+                    C = X >= Nz ? 1 : 0;
+                    Nz = X - Nz & 255;
+                    break;
+                case 225:
+                case 229:
+                case 233:
+                case 235:
+                case 237:
+                case 241:
+                case 245:
+                case 249:
+                case 253:
+                    SubtractWithCarry(Peek(addr));
+                    break;
+                case 227:
+                case 231:
+                case 239:
+                case 243:
+                case 247:
+                case 251:
+                case 255:
+                    SubtractWithCarry(Increment(addr));
+                    break;
+                case 230:
+                case 238:
+                case 246:
+                case 254:
+                    Nz = Increment(addr);
+                    break;
+                default:
+                    throw new NotImplementedException();
+            }
+        }
+    }
+}
+
+/// <summary>Format of output samples.</summary>
+public enum ASAPSampleFormat
+{
+    /// <summary>Unsigned 8-bit.</summary>
+    U8,
+    /// <summary>Signed 16-bit little-endian.</summary>
+    S16LE,
+    /// <summary>Signed 16-bit big-endian.</summary>
+    S16BE
+}
+
+internal class PokeyChannel
+{
+
+    internal const int MuteInit = 1;
+
+    internal const int MuteUser = 2;
+
+    internal const int MuteSerialInput = 4;
+
+    internal const int MuteSongInit = 8;
+
+    internal int Audc;
+
+    internal int Audf;
+
+    internal int Delta;
+
+    internal int Mute;
+
+    private int Out;
+
+    internal int PeriodCycles;
+
+    internal int TickCycle;
+
+    internal int TimerCycle;
+
+    internal void Initialize()
+    {
+        Audf = 0;
+        Audc = 0;
+        PeriodCycles = 28;
+        TickCycle = 8388608;
+        TimerCycle = 8388608;
+        Mute = 8;
+        Out = 0;
+        Delta = 0;
+    }
+
+    private void AddDelta(Pokey pokey, PokeyPair pokeys, int cycle, int delta)
+    {
+        pokey.AddPokeyDelta(pokeys, cycle, delta, (Mute & 10) != 0);
+    }
+
+    private void Slope(Pokey pokey, PokeyPair pokeys, int cycle)
+    {
+        Delta = -Delta;
+        AddDelta(pokey, pokeys, cycle, Delta);
+    }
+
+    internal void DoTick(Pokey pokey, PokeyPair pokeys, int cycle, int ch)
+    {
+        TickCycle += PeriodCycles;
+        var audc = Audc;
+        if ((audc & 176) == 160)
+            Out ^= 1;
+        else if ((audc & 16) != 0 || pokey.Init)
+            return;
+        else
+        {
+            var poly = cycle + pokey.PolyIndex - ch;
+            if (audc < 128 && (1706902752 & 1 << poly % 31) == 0)
+                return;
+            if ((audc & 32) != 0)
+                Out ^= 1;
+            else
+            {
+                int newOut;
+                if ((audc & 64) != 0)
+                    newOut = 21360 >> poly % 15;
+                else if (pokey.Audctl < 128)
+                {
+                    poly %= 131071;
+                    newOut = pokeys.Poly17Lookup[poly >> 3] >> (poly & 7);
+                }
+                else
+                    newOut = pokeys.Poly9Lookup[poly % 511];
+                newOut &= 1;
+                if (Out == newOut)
+                    return;
+                Out = newOut;
+            }
+        }
+        Slope(pokey, pokeys, cycle);
+    }
+
+    internal void SlopeDown(Pokey pokey, PokeyPair pokeys, int cycle)
+    {
+        if (Delta > 0 && Mute == 0)
+            Slope(pokey, pokeys, cycle);
+    }
+
+    internal void DoStimer(Pokey pokey, PokeyPair pokeys, int cycle, int reload)
+    {
+        if (TickCycle != 8388608)
+            TickCycle = cycle + reload;
+        if (Out != 0)
+        {
+            Out = 0;
+            Slope(pokey, pokeys, cycle);
+        }
+    }
+
+    internal void SetMute(bool enable, int mask, int cycle)
+    {
+        if (enable)
+        {
+            Mute |= mask;
+            TickCycle = 8388608;
+        }
+        else
+        {
+            Mute &= ~mask;
+            if (Mute == 0 && TickCycle == 8388608)
+                TickCycle = cycle;
+        }
+    }
+
+    internal void SetAudc(Pokey pokey, PokeyPair pokeys, int data, int cycle)
+    {
+        if (Audc == data)
+            return;
+        pokey.GenerateUntilCycle(pokeys, cycle);
+        Audc = data;
+        if ((data & 16) != 0)
+        {
+            data &= 15;
+            AddDelta(pokey, pokeys, cycle, Delta > 0 ? data - Delta : data);
+            Delta = data;
+        }
+        else
+        {
+            data &= 15;
+            if (Delta > 0)
+            {
+                AddDelta(pokey, pokeys, cycle, data - Delta);
+                Delta = data;
+            }
+            else
+                Delta = -data;
+        }
+    }
+
+    internal void EndFrame(int cycle)
+    {
+        if (TimerCycle != 8388608)
+            TimerCycle -= cycle;
+    }
+}
+
+internal class Pokey
+{
+
+    internal const int NeverCycle = 8388608;
+
+    internal const int InterpolationShift = 10;
+
+    internal const int UnitDeltaLength = 32;
+
+    internal const int DeltaResolution = 14;
+
+    private static readonly short[] CompressedSums =
+    {
+        0,
+        35,
+        73,
+        111,
+        149,
+        189,
+        228,
+        266,
+        304,
+        342,
+        379,
+        415,
+        450,
+        484,
+        516,
+        546,
+        575,
+        602,
+        628,
+        652,
+        674,
+        695,
+        715,
+        733,
+        750,
+        766,
+        782,
+        796,
+        809,
+        822,
+        834,
+        846,
+        856,
+        867,
+        876,
+        886,
+        894,
+        903,
+        911,
+        918,
+        926,
+        933,
+        939,
+        946,
+        952,
+        958,
+        963,
+        969,
+        974,
+        979,
+        984,
+        988,
+        993,
+        997,
+        1001,
+        1005,
+        1009,
+        1013,
+        1016,
+        1019,
+        1023
+    };
+
+    internal readonly PokeyChannel[] Channels = new PokeyChannel[4];
+
+    internal int Audctl;
+
+    private int[] DeltaBuffer;
+
+    private int DeltaBufferLength;
+
+    private int DivCycles;
+
+    private int IirAcc;
+
+    private int IirRate;
+
+    internal bool Init;
+
+    internal int Irqst;
+
+    internal int PolyIndex;
+
+    private int ReloadCycles1;
+
+    private int ReloadCycles3;
+
+    private int Skctl;
+
+    private int SumDACInputs;
+
+    private int SumDACOutputs;
+
+    private int Trailing;
+    internal Pokey()
+    {
+        for (var _i0 = 0; _i0 < 4; _i0++)
+        {
+            Channels[_i0] = new PokeyChannel();
+        }
+    }
+
+    internal void StartFrame()
+    {
+        Array.Copy(DeltaBuffer, Trailing, DeltaBuffer, 0, DeltaBufferLength - Trailing);
+        Array.Clear(DeltaBuffer, DeltaBufferLength - Trailing, Trailing);
+    }
+
+    internal void Initialize(int sampleRate = 44100)
+    {
+        long sr = sampleRate;
+        DeltaBufferLength = (int)(sr * 312 * 114 / 1773447 + 32 + 2);
+        DeltaBuffer = new int[DeltaBufferLength];
+        Trailing = DeltaBufferLength;
+        foreach (var c in Channels)
+        {
+            c.Initialize();
+        }
+        Audctl = 0;
+        Skctl = 3;
+        Irqst = 255;
+        Init = false;
+        DivCycles = 28;
+        ReloadCycles1 = 28;
+        ReloadCycles3 = 28;
+        PolyIndex = 60948015;
+        IirAcc = 0;
+        IirRate = 264600 / sampleRate;
+        SumDACInputs = 0;
+        SumDACOutputs = 0;
+        StartFrame();
+    }
+
+    private void AddDelta(PokeyPair pokeys, int cycle, int delta)
+    {
+        if (delta == 0)
+            return;
+        var i = cycle * pokeys.SampleFactor + pokeys.SampleOffset;
+        var fraction = i >> 8 & 1023;
+        i >>= 18;
+        delta >>= 14;
+        for (var j = 0; j < 32; j++)
+            DeltaBuffer[i + j] += delta * pokeys.SincLookup[fraction][j];
+    }
+
+    internal void AddPokeyDelta(PokeyPair pokeys, int cycle, int delta, bool muted)
+    {
+        SumDACInputs += delta;
+        if (muted)
+            return;
+        var newOutput = CompressedSums[SumDACInputs] << 16;
+        AddDelta(pokeys, cycle, newOutput - SumDACOutputs);
+        SumDACOutputs = newOutput;
+    }
+
+    internal void AddExternalDelta(PokeyPair pokeys, int cycle, int delta)
+    {
+        if ((Channels[0].Mute & 8) == 0)
+            AddDelta(pokeys, cycle, delta);
+    }
+
+    /// <summary>Fills <c>DeltaBuffer</c> up to <c>cycleLimit</c> basing on current Audf/Audc/Audctl values.</summary>
+    internal void GenerateUntilCycle(PokeyPair pokeys, int cycleLimit)
+    {
+        for (;;)
+        {
+            var cycle = cycleLimit;
+            foreach (var c in Channels)
+            {
+                var tickCycle = c.TickCycle;
+                if (cycle > tickCycle)
+                    cycle = tickCycle;
+            }
+            if (cycle == cycleLimit)
+                break;
+            if (cycle == Channels[2].TickCycle)
+            {
+                if ((Audctl & 4) != 0)
+                    Channels[0].SlopeDown(this, pokeys, cycle);
+                Channels[2].DoTick(this, pokeys, cycle, 2);
+            }
+            if (cycle == Channels[3].TickCycle)
+            {
+                if ((Audctl & 8) != 0)
+                    Channels[2].TickCycle = cycle + ReloadCycles3;
+                if ((Audctl & 2) != 0)
+                    Channels[1].SlopeDown(this, pokeys, cycle);
+                Channels[3].DoTick(this, pokeys, cycle, 3);
+            }
+            if (cycle == Channels[0].TickCycle)
+            {
+                if ((Skctl & 136) == 8)
+                    Channels[1].TickCycle = cycle + Channels[1].PeriodCycles;
+                Channels[0].DoTick(this, pokeys, cycle, 0);
+            }
+            if (cycle == Channels[1].TickCycle)
+            {
+                if ((Audctl & 16) != 0)
+                    Channels[0].TickCycle = cycle + ReloadCycles1;
+                else if ((Skctl & 8) != 0)
+                    Channels[0].TickCycle = cycle + Channels[0].PeriodCycles;
+                Channels[1].DoTick(this, pokeys, cycle, 1);
+            }
+        }
+    }
+
+    internal void EndFrame(PokeyPair pokeys, int cycle)
+    {
+        GenerateUntilCycle(pokeys, cycle);
+        PolyIndex += cycle;
+        var m = (Audctl & 128) != 0 ? 237615 : 60948015;
+        if (PolyIndex >= 2 * m)
+            PolyIndex -= m;
+        foreach (var c in Channels)
+        {
+            var tickCycle = c.TickCycle;
+            if (tickCycle != 8388608)
+                c.TickCycle = tickCycle - cycle;
+        }
+    }
+
+    internal bool IsSilent()
+    {
+        foreach (var c in Channels)
+        {
+            if ((c.Audc & 15) != 0)
+                return false;
+        }
+        return true;
+    }
+
+    internal void Mute(int mask)
+    {
+        for (var i = 0; i < 4; i++)
+            Channels[i].SetMute((mask & 1 << i) != 0, 2, 0);
+    }
+
+    internal void EndSongInit()
+    {
+        foreach (var channel in Channels)
+        {
+            channel.SetMute(false, 8, 0);
+        }
+    }
+
+    private void InitMute(int cycle)
+    {
+        var init = Init;
+        var audctl = Audctl;
+        Channels[0].SetMute(init && (audctl & 64) == 0, 1, cycle);
+        Channels[1].SetMute(init && (audctl & 80) != 80, 1, cycle);
+        Channels[2].SetMute(init && (audctl & 32) == 0, 1, cycle);
+        Channels[3].SetMute(init && (audctl & 40) != 40, 1, cycle);
+    }
+
+    internal int Poke(PokeyPair pokeys, int addr, int data, int cycle)
+    {
+        var nextEventCycle = 8388608;
+        switch (addr & 15)
+        {
+            case 0:
+                if (data == Channels[0].Audf)
+                    break;
+                GenerateUntilCycle(pokeys, cycle);
+                Channels[0].Audf = data;
+                switch (Audctl & 80)
+                {
+                    case 0:
+                        Channels[0].PeriodCycles = DivCycles * (data + 1);
+                        break;
+                    case 16:
+                        Channels[1].PeriodCycles = DivCycles * (data + (Channels[1].Audf << 8) + 1);
+                        ReloadCycles1 = DivCycles * (data + 1);
+                        break;
+                    case 64:
+                        Channels[0].PeriodCycles = data + 4;
+                        break;
+                    case 80:
+                        Channels[1].PeriodCycles = data + (Channels[1].Audf << 8) + 7;
+                        ReloadCycles1 = data + 4;
+                        break;
+                    default:
+                        throw new NotImplementedException();
+                }
+                break;
+            case 1:
+                Channels[0].SetAudc(this, pokeys, data, cycle);
+                break;
+            case 2:
+                if (data == Channels[1].Audf)
+                    break;
+                GenerateUntilCycle(pokeys, cycle);
+                Channels[1].Audf = data;
+                switch (Audctl & 80)
+                {
+                    case 0:
+                    case 64:
+                        Channels[1].PeriodCycles = DivCycles * (data + 1);
+                        break;
+                    case 16:
+                        Channels[1].PeriodCycles = DivCycles * (Channels[0].Audf + (data << 8) + 1);
+                        break;
+                    case 80:
+                        Channels[1].PeriodCycles = Channels[0].Audf + (data << 8) + 7;
+                        break;
+                    default:
+                        throw new NotImplementedException();
+                }
+                break;
+            case 3:
+                Channels[1].SetAudc(this, pokeys, data, cycle);
+                break;
+            case 4:
+                if (data == Channels[2].Audf)
+                    break;
+                GenerateUntilCycle(pokeys, cycle);
+                Channels[2].Audf = data;
+                switch (Audctl & 40)
+                {
+                    case 0:
+                        Channels[2].PeriodCycles = DivCycles * (data + 1);
+                        break;
+                    case 8:
+                        Channels[3].PeriodCycles = DivCycles * (data + (Channels[3].Audf << 8) + 1);
+                        ReloadCycles3 = DivCycles * (data + 1);
+                        break;
+                    case 32:
+                        Channels[2].PeriodCycles = data + 4;
+                        break;
+                    case 40:
+                        Channels[3].PeriodCycles = data + (Channels[3].Audf << 8) + 7;
+                        ReloadCycles3 = data + 4;
+                        break;
+                    default:
+                        throw new NotImplementedException();
+                }
+                break;
+            case 5:
+                Channels[2].SetAudc(this, pokeys, data, cycle);
+                break;
+            case 6:
+                if (data == Channels[3].Audf)
+                    break;
+                GenerateUntilCycle(pokeys, cycle);
+                Channels[3].Audf = data;
+                switch (Audctl & 40)
+                {
+                    case 0:
+                    case 32:
+                        Channels[3].PeriodCycles = DivCycles * (data + 1);
+                        break;
+                    case 8:
+                        Channels[3].PeriodCycles = DivCycles * (Channels[2].Audf + (data << 8) + 1);
+                        break;
+                    case 40:
+                        Channels[3].PeriodCycles = Channels[2].Audf + (data << 8) + 7;
+                        break;
+                    default:
+                        throw new NotImplementedException();
+                }
+                break;
+            case 7:
+                Channels[3].SetAudc(this, pokeys, data, cycle);
+                break;
+            case 8:
+                if (data == Audctl)
+                    break;
+                GenerateUntilCycle(pokeys, cycle);
+                Audctl = data;
+                DivCycles = (data & 1) != 0 ? 114 : 28;
+                switch (data & 80)
+                {
+                    case 0:
+                        Channels[0].PeriodCycles = DivCycles * (Channels[0].Audf + 1);
+                        Channels[1].PeriodCycles = DivCycles * (Channels[1].Audf + 1);
+                        break;
+                    case 16:
+                        Channels[0].PeriodCycles = DivCycles << 8;
+                        Channels[1].PeriodCycles = DivCycles * (Channels[0].Audf + (Channels[1].Audf << 8) + 1);
+                        ReloadCycles1 = DivCycles * (Channels[0].Audf + 1);
+                        break;
+                    case 64:
+                        Channels[0].PeriodCycles = Channels[0].Audf + 4;
+                        Channels[1].PeriodCycles = DivCycles * (Channels[1].Audf + 1);
+                        break;
+                    case 80:
+                        Channels[0].PeriodCycles = 256;
+                        Channels[1].PeriodCycles = Channels[0].Audf + (Channels[1].Audf << 8) + 7;
+                        ReloadCycles1 = Channels[0].Audf + 4;
+                        break;
+                    default:
+                        throw new NotImplementedException();
+                }
+                switch (data & 40)
+                {
+                    case 0:
+                        Channels[2].PeriodCycles = DivCycles * (Channels[2].Audf + 1);
+                        Channels[3].PeriodCycles = DivCycles * (Channels[3].Audf + 1);
+                        break;
+                    case 8:
+                        Channels[2].PeriodCycles = DivCycles << 8;
+                        Channels[3].PeriodCycles = DivCycles * (Channels[2].Audf + (Channels[3].Audf << 8) + 1);
+                        ReloadCycles3 = DivCycles * (Channels[2].Audf + 1);
+                        break;
+                    case 32:
+                        Channels[2].PeriodCycles = Channels[2].Audf + 4;
+                        Channels[3].PeriodCycles = DivCycles * (Channels[3].Audf + 1);
+                        break;
+                    case 40:
+                        Channels[2].PeriodCycles = 256;
+                        Channels[3].PeriodCycles = Channels[2].Audf + (Channels[3].Audf << 8) + 7;
+                        ReloadCycles3 = Channels[2].Audf + 4;
+                        break;
+                    default:
+                        throw new NotImplementedException();
+                }
+                InitMute(cycle);
+                break;
+            case 9:
+                GenerateUntilCycle(pokeys, cycle);
+                Channels[0].DoStimer(this, pokeys, cycle, (Audctl & 16) == 0 ? Channels[0].PeriodCycles : ReloadCycles1);
+                Channels[1].DoStimer(this, pokeys, cycle, Channels[1].PeriodCycles);
+                Channels[2].DoStimer(this, pokeys, cycle, (Audctl & 8) == 0 ? Channels[2].PeriodCycles : ReloadCycles3);
+                Channels[3].DoStimer(this, pokeys, cycle, Channels[3].PeriodCycles);
+                break;
+            case 14:
+                Irqst |= data ^ 255;
+                for (var i = 3;; i >>= 1)
+                {
+                    if ((data & Irqst & i + 1) != 0)
+                    {
+                        if (Channels[i].TimerCycle == 8388608)
+                        {
+                            var t = Channels[i].TickCycle;
+                            while (t < cycle)
+                            {
+                                t += Channels[i].PeriodCycles;
+                            }
+                            Channels[i].TimerCycle = t;
+                            if (nextEventCycle > t)
+                                nextEventCycle = t;
+                        }
+                    }
+                    else
+                        Channels[i].TimerCycle = 8388608;
+                    if (i == 0)
+                        break;
+                }
+                break;
+            case 15:
+                if (data == Skctl)
+                    break;
+                GenerateUntilCycle(pokeys, cycle);
+                Skctl = data;
+                var init = (data & 3) == 0;
+                if (Init && !init)
+                    PolyIndex = ((Audctl & 128) != 0 ? 237614 : 60948014) - cycle;
+                Init = init;
+                InitMute(cycle);
+                Channels[2].SetMute((data & 16) != 0, 4, cycle);
+                Channels[3].SetMute((data & 16) != 0, 4, cycle);
+                break;
+        }
+        return nextEventCycle;
+    }
+
+    internal int CheckIrq(int cycle, int nextEventCycle)
+    {
+        for (var i = 3;; i >>= 1)
+        {
+            var timerCycle = Channels[i].TimerCycle;
+            if (cycle >= timerCycle)
+            {
+                Irqst &= ~(i + 1);
+                Channels[i].TimerCycle = 8388608;
+            }
+            else if (nextEventCycle > timerCycle)
+                nextEventCycle = timerCycle;
+            if (i == 0)
+                break;
+        }
+        return nextEventCycle;
+    }
+
+    internal int StoreSample(byte[] buffer, int bufferOffset, int i, ASAPSampleFormat format)
+    {
+        IirAcc += DeltaBuffer[i] - (IirRate * IirAcc >> 11);
+        var sample = IirAcc >> 11;
+        if (sample < -32767)
+            sample = -32767;
+        else if (sample > 32767)
+            sample = 32767;
+        switch (format)
+        {
+            case ASAPSampleFormat.U8:
+                buffer[bufferOffset++] = (byte)((sample >> 8) + 128);
+                break;
+            case ASAPSampleFormat.S16LE:
+                buffer[bufferOffset++] = (byte)sample;
+                buffer[bufferOffset++] = (byte)(sample >> 8);
+                break;
+            case ASAPSampleFormat.S16BE:
+                buffer[bufferOffset++] = (byte)(sample >> 8);
+                buffer[bufferOffset++] = (byte)sample;
+                break;
+        }
+        return bufferOffset;
+    }
+
+    internal void AccumulateTrailing(int i)
+    {
+        Trailing = i;
+    }
+}
+
+internal class PokeyPair
+{
+
+    internal const int SampleFactorShift = 18;
+
+    internal readonly Pokey BasePokey = new();
+
+    internal readonly Pokey ExtraPokey = new();
+
+    internal readonly byte[] Poly17Lookup = new byte[16385];
+
+    internal readonly byte[] Poly9Lookup = new byte[511];
+
+    internal readonly short[][] SincLookup = new short[1024][];
+
+    private int ExtraPokeyMask;
+
+    internal int ReadySamplesEnd;
+
+    internal int ReadySamplesStart;
+
+    internal int SampleFactor;
+
+    internal int SampleOffset;
+
+    internal int SampleRate;
+    internal PokeyPair()
+    {
+        for (var _i0 = 0; _i0 < 1024; _i0++)
+        {
+            SincLookup[_i0] = new short[32];
+        }
+        var reg = 511;
+        for (var i = 0; i < 511; i++)
+        {
+            reg = (((reg >> 5 ^ reg) & 1) << 8) + (reg >> 1);
+            Poly9Lookup[i] = (byte)reg;
+        }
+        reg = 131071;
+        for (var i = 0; i < 16385; i++)
+        {
+            reg = (((reg >> 5 ^ reg) & 255) << 9) + (reg >> 8);
+            Poly17Lookup[i] = (byte)(reg >> 1);
+        }
+        for (var i = 0; i < 1024; i++)
+        {
+            double sincSum = 0;
+            double leftSum = 0;
+            double norm = 0;
+            var sinc = new double[31];
+            for (var j = -32; j < 32; j++)
+            {
+                if (j == -16)
+                    leftSum = sincSum;
+                else if (j == 15)
+                    norm = sincSum;
+                var x = 3.141592653589793 / 1024 * ((j << 10) - i);
+                var s = x == 0 ? 1 : Math.Sin(x) / x;
+                if (j >= -16 && j < 15)
+                    sinc[16 + j] = s;
+                sincSum += s;
+            }
+            norm = 16384 / (norm + (1 - sincSum) * 0.5);
+            SincLookup[i][0] = (short)Math.Round((leftSum + (1 - sincSum) * 0.5) * norm);
+            for (var j = 1; j < 32; j++)
+                SincLookup[i][j] = (short)Math.Round(sinc[j - 1] * norm);
+        }
+    }
+
+    private int GetSampleFactor(int clock) => ((SampleRate << 13) + (clock >> 6)) / (clock >> 5);
+
+    internal void Initialize(bool ntsc, bool stereo, int sampleRate = 44100)
+    {
+        ExtraPokeyMask = stereo ? 16 : 0;
+        SampleRate = sampleRate;
+        BasePokey.Initialize(sampleRate);
+        ExtraPokey.Initialize(sampleRate);
+        SampleFactor = ntsc ? GetSampleFactor(1789772) : GetSampleFactor(1773447);
+        SampleOffset = 0;
+        ReadySamplesStart = 0;
+        ReadySamplesEnd = 0;
+    }
+
+    internal int Poke(int addr, int data, int cycle)
+    {
+        var pokey = (addr & ExtraPokeyMask) != 0 ? ExtraPokey : BasePokey;
+        return pokey.Poke(this, addr, data, cycle);
+    }
+
+    internal int Peek(int addr, int cycle)
+    {
+        var pokey = (addr & ExtraPokeyMask) != 0 ? ExtraPokey : BasePokey;
+        switch (addr & 15)
+        {
+            case 10:
+                if (pokey.Init)
+                    return 255;
+                var i = cycle + pokey.PolyIndex;
+                if ((pokey.Audctl & 128) != 0)
+                    return Poly9Lookup[i % 511];
+                i %= 131071;
+                var j = i >> 3;
+                i &= 7;
+                return (Poly17Lookup[j] >> i) + (Poly17Lookup[j + 1] << 8 - i) & 255;
+            case 14:
+                return pokey.Irqst;
+            default:
+                return 255;
+        }
+    }
+
+    internal void StartFrame()
+    {
+        BasePokey.StartFrame();
+        if (ExtraPokeyMask != 0)
+            ExtraPokey.StartFrame();
+    }
+
+    internal int EndFrame(int cycle)
+    {
+        BasePokey.EndFrame(this, cycle);
+        if (ExtraPokeyMask != 0)
+            ExtraPokey.EndFrame(this, cycle);
+        SampleOffset += cycle * SampleFactor;
+        ReadySamplesStart = 0;
+        ReadySamplesEnd = SampleOffset >> 18;
+        SampleOffset &= 262143;
+        return ReadySamplesEnd;
+    }
+
+    /// <summary>Fills buffer with samples from <c>DeltaBuffer</c>.</summary>
+    internal int Generate(byte[] buffer, int bufferOffset, int blocks, ASAPSampleFormat format)
+    {
+        var i = ReadySamplesStart;
+        var samplesEnd = ReadySamplesEnd;
+        if (blocks < samplesEnd - i)
+            samplesEnd = i + blocks;
+        else
+            blocks = samplesEnd - i;
+        if (blocks > 0)
+        {
+            for (; i < samplesEnd; i++)
+            {
+                bufferOffset = BasePokey.StoreSample(buffer, bufferOffset, i, format);
+                if (ExtraPokeyMask != 0)
+                    bufferOffset = ExtraPokey.StoreSample(buffer, bufferOffset, i, format);
+            }
+            if (i == ReadySamplesEnd)
+            {
+                BasePokey.AccumulateTrailing(i);
+                ExtraPokey.AccumulateTrailing(i);
+            }
+            ReadySamplesStart = i;
+        }
+        return blocks;
+    }
+
+    internal bool IsSilent() => BasePokey.IsSilent() && ExtraPokey.IsSilent();
+}
+
+internal static class FuResource
+{
+    internal static readonly byte[] cm3_obx =
+    {
+        255,
+        255,
+        0,
+        5,
+        223,
+        12,
+        76,
+        18,
+        11,
+        76,
+        120,
+        5,
+        76,
+        203,
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        160,
+        227,
+        237,
+        227,
+        160,
+        240,
+        236,
+        225,
+        249,
+        229,
+        242,
+        160,
+        246,
+        160,
+        178,
+        174,
+        177,
+        160,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        128,
+        128,
+        128,
+        128,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        141,
+        110,
+        5,
+        142,
+        111,
+        5,
+        140,
+        112,
+        5,
+        41,
+        112,
+        74,
+        74,
+        74,
+        170,
+        189,
+        148,
+        11,
+        141,
+        169,
+        5,
+        189,
+        149,
+        11,
+        141,
+        170,
+        5,
+        169,
+        3,
+        141,
+        15,
+        210,
+        216,
+        165,
+        254,
+        72,
+        165,
+        255,
+        72,
+        172,
+        112,
+        5,
+        174,
+        111,
+        5,
+        173,
+        110,
+        5,
+        32,
+        178,
+        5,
+        104,
+        133,
+        255,
+        104,
+        133,
+        254,
+        96,
+        173,
+        118,
+        5,
+        133,
+        254,
+        173,
+        119,
+        5,
+        133,
+        255,
+        160,
+        0,
+        138,
+        240,
+        28,
+        177,
+        254,
+        201,
+        143,
+        240,
+        4,
+        201,
+        239,
+        208,
+        12,
+        202,
+        208,
+        9,
+        200,
+        192,
+        84,
+        176,
+        9,
+        152,
+        170,
+        16,
+        6,
+        200,
+        192,
+        84,
+        144,
+        229,
+        96,
+        142,
+        104,
+        5,
+        32,
+        123,
+        6,
+        169,
+        0,
+        162,
+        9,
+        157,
+        69,
+        5,
+        202,
+        16,
+        250,
+        141,
+        103,
+        5,
+        169,
+        1,
+        141,
+        113,
+        5,
+        169,
+        255,
+        141,
+        106,
+        5,
+        173,
+        114,
+        5,
+        133,
+        254,
+        173,
+        115,
+        5,
+        133,
+        255,
+        160,
+        19,
+        177,
+        254,
+        170,
+        173,
+        118,
+        5,
+        133,
+        254,
+        173,
+        119,
+        5,
+        133,
+        255,
+        172,
+        104,
+        5,
+        177,
+        254,
+        201,
+        207,
+        208,
+        13,
+        152,
+        24,
+        105,
+        85,
+        168,
+        177,
+        254,
+        48,
+        15,
+        170,
+        76,
+        52,
+        6,
+        201,
+        143,
+        240,
+        7,
+        201,
+        239,
+        240,
+        3,
+        136,
+        16,
+        226,
+        142,
+        108,
+        5,
+        142,
+        109,
+        5,
+        96,
+        41,
+        15,
+        240,
+        245,
+        142,
+        221,
+        10,
+        142,
+        243,
+        10,
+        142,
+        2,
+        11,
+        140,
+        222,
+        10,
+        140,
+        244,
+        10,
+        140,
+        3,
+        11,
+        96,
+        142,
+        114,
+        5,
+        134,
+        254,
+        140,
+        115,
+        5,
+        132,
+        255,
+        24,
+        138,
+        105,
+        20,
+        141,
+        116,
+        5,
+        152,
+        105,
+        0,
+        141,
+        117,
+        5,
+        142,
+        118,
+        5,
+        200,
+        200,
+        140,
+        119,
+        5,
+        160,
+        19,
+        177,
+        254,
+        141,
+        108,
+        5,
+        141,
+        109,
+        5,
+        162,
+        8,
+        169,
+        0,
+        141,
+        113,
+        5,
+        157,
+        0,
+        210,
+        224,
+        3,
+        176,
+        8,
+        157,
+        9,
+        5,
+        169,
+        255,
+        157,
+        57,
+        5,
+        202,
+        16,
+        233,
+        169,
+        128,
+        162,
+        3,
+        157,
+        75,
+        5,
+        202,
+        16,
+        250,
+        96,
+        169,
+        1,
+        141,
+        113,
+        5,
+        169,
+        0,
+        240,
+        238,
+        41,
+        3,
+        201,
+        3,
+        240,
+        240,
+        224,
+        64,
+        176,
+        236,
+        192,
+        26,
+        176,
+        232,
+        170,
+        169,
+        128,
+        157,
+        75,
+        5,
+        169,
+        0,
+        157,
+        57,
+        5,
+        157,
+        60,
+        5,
+        157,
+        63,
+        5,
+        173,
+        111,
+        5,
+        157,
+        12,
+        5,
+        173,
+        112,
+        5,
+        10,
+        10,
+        10,
+        133,
+        254,
+        24,
+        173,
+        114,
+        5,
+        105,
+        48,
+        72,
+        173,
+        115,
+        5,
+        105,
+        1,
+        168,
+        104,
+        24,
+        101,
+        254,
+        157,
+        97,
+        5,
+        152,
+        105,
+        0,
+        157,
+        100,
+        5,
+        24,
+        173,
+        114,
+        5,
+        105,
+        148,
+        133,
+        254,
+        173,
+        115,
+        5,
+        105,
+        0,
+        133,
+        255,
+        173,
+        112,
+        5,
+        10,
+        109,
+        112,
+        5,
+        10,
+        168,
+        177,
+        254,
+        157,
+        79,
+        5,
+        200,
+        177,
+        254,
+        157,
+        82,
+        5,
+        41,
+        7,
+        141,
+        110,
+        5,
+        200,
+        177,
+        254,
+        157,
+        85,
+        5,
+        200,
+        177,
+        254,
+        157,
+        88,
+        5,
+        200,
+        177,
+        254,
+        157,
+        91,
+        5,
+        200,
+        177,
+        254,
+        157,
+        94,
+        5,
+        160,
+        0,
+        173,
+        110,
+        5,
+        201,
+        3,
+        208,
+        2,
+        160,
+        2,
+        201,
+        7,
+        208,
+        2,
+        160,
+        4,
+        185,
+        178,
+        11,
+        133,
+        254,
+        185,
+        179,
+        11,
+        133,
+        255,
+        189,
+        85,
+        5,
+        74,
+        74,
+        74,
+        74,
+        24,
+        109,
+        111,
+        5,
+        141,
+        111,
+        5,
+        141,
+        194,
+        7,
+        168,
+        173,
+        110,
+        5,
+        201,
+        7,
+        208,
+        15,
+        152,
+        10,
+        168,
+        177,
+        254,
+        157,
+        45,
+        5,
+        200,
+        140,
+        111,
+        5,
+        76,
+        131,
+        7,
+        177,
+        254,
+        157,
+        45,
+        5,
+        189,
+        85,
+        5,
+        41,
+        15,
+        24,
+        109,
+        111,
+        5,
+        141,
+        111,
+        5,
+        172,
+        111,
+        5,
+        173,
+        110,
+        5,
+        201,
+        5,
+        8,
+        177,
+        254,
+        40,
+        240,
+        8,
+        221,
+        45,
+        5,
+        208,
+        3,
+        56,
+        233,
+        1,
+        157,
+        48,
+        5,
+        189,
+        79,
+        5,
+        72,
+        41,
+        3,
+        168,
+        185,
+        184,
+        11,
+        157,
+        54,
+        5,
+        104,
+        74,
+        74,
+        74,
+        74,
+        160,
+        62,
+        201,
+        15,
+        240,
+        16,
+        160,
+        55,
+        201,
+        14,
+        240,
+        10,
+        160,
+        48,
+        201,
+        13,
+        240,
+        4,
+        24,
+        105,
+        0,
+        168,
+        185,
+        188,
+        11,
+        157,
+        51,
+        5,
+        96,
+        216,
+        165,
+        252,
+        72,
+        165,
+        253,
+        72,
+        165,
+        254,
+        72,
+        165,
+        255,
+        72,
+        173,
+        113,
+        5,
+        208,
+        3,
+        76,
+        5,
+        11,
+        173,
+        78,
+        5,
+        240,
+        3,
+        76,
+        110,
+        9,
+        173,
+        108,
+        5,
+        205,
+        109,
+        5,
+        240,
+        3,
+        76,
+        91,
+        9,
+        173,
+        103,
+        5,
+        240,
+        3,
+        76,
+        220,
+        8,
+        162,
+        2,
+        188,
+        75,
+        5,
+        48,
+        3,
+        157,
+        75,
+        5,
+        157,
+        69,
+        5,
+        202,
+        16,
+        242,
+        173,
+        118,
+        5,
+        133,
+        252,
+        173,
+        119,
+        5,
+        133,
+        253,
+        172,
+        104,
+        5,
+        132,
+        254,
+        204,
+        106,
+        5,
+        208,
+        25,
+        173,
+        107,
+        5,
+        240,
+        20,
+        173,
+        104,
+        5,
+        172,
+        105,
+        5,
+        140,
+        104,
+        5,
+        206,
+        107,
+        5,
+        208,
+        232,
+        141,
+        104,
+        5,
+        168,
+        16,
+        226,
+        162,
+        0,
+        177,
+        252,
+        201,
+        254,
+        208,
+        14,
+        172,
+        104,
+        5,
+        200,
+        196,
+        254,
+        240,
+        67,
+        140,
+        104,
+        5,
+        76,
+        26,
+        8,
+        157,
+        66,
+        5,
+        24,
+        152,
+        105,
+        85,
+        168,
+        232,
+        224,
+        3,
+        144,
+        223,
+        172,
+        104,
+        5,
+        177,
+        252,
+        16,
+        122,
+        201,
+        255,
+        240,
+        118,
+        74,
+        74,
+        74,
+        41,
+        14,
+        170,
+        189,
+        164,
+        11,
+        141,
+        126,
+        8,
+        189,
+        165,
+        11,
+        141,
+        127,
+        8,
+        173,
+        67,
+        5,
+        133,
+        255,
+        32,
+        147,
+        8,
+        140,
+        104,
+        5,
+        192,
+        85,
+        176,
+        4,
+        196,
+        254,
+        208,
+        143,
+        164,
+        254,
+        140,
+        104,
+        5,
+        76,
+        5,
+        11,
+        32,
+        148,
+        6,
+        160,
+        255,
+        96,
+        48,
+        251,
+        168,
+        96,
+        48,
+        247,
+        56,
+        152,
+        229,
+        255,
+        168,
+        96,
+        48,
+        239,
+        24,
+        152,
+        101,
+        255,
+        168,
+        96,
+        48,
+        231,
+        141,
+        108,
+        5,
+        141,
+        109,
+        5,
+        200,
+        96,
+        48,
+        221,
+        173,
+        68,
+        5,
+        48,
+        216,
+        141,
+        107,
+        5,
+        200,
+        140,
+        105,
+        5,
+        24,
+        152,
+        101,
+        255,
+        141,
+        106,
+        5,
+        96,
+        136,
+        48,
+        10,
+        177,
+        252,
+        201,
+        143,
+        240,
+        4,
+        201,
+        239,
+        208,
+        243,
+        200,
+        96,
+        162,
+        2,
+        189,
+        72,
+        5,
+        240,
+        5,
+        222,
+        72,
+        5,
+        16,
+        99,
+        189,
+        75,
+        5,
+        208,
+        94,
+        188,
+        66,
+        5,
+        192,
+        64,
+        176,
+        87,
+        173,
+        116,
+        5,
+        133,
+        252,
+        173,
+        117,
+        5,
+        133,
+        253,
+        177,
+        252,
+        133,
+        254,
+        24,
+        152,
+        105,
+        64,
+        168,
+        177,
+        252,
+        133,
+        255,
+        37,
+        254,
+        201,
+        255,
+        240,
+        58,
+        188,
+        69,
+        5,
+        177,
+        254,
+        41,
+        192,
+        208,
+        12,
+        177,
+        254,
+        41,
+        63,
+        157,
+        15,
+        5,
+        254,
+        69,
+        5,
+        16,
+        235,
+        201,
+        64,
+        208,
+        19,
+        177,
+        254,
+        41,
+        63,
+        141,
+        111,
+        5,
+        189,
+        15,
+        5,
+        141,
+        112,
+        5,
+        32,
+        188,
+        6,
+        76,
+        72,
+        9,
+        201,
+        128,
+        208,
+        10,
+        177,
+        254,
+        41,
+        63,
+        157,
+        72,
+        5,
+        254,
+        69,
+        5,
+        202,
+        16,
+        144,
+        174,
+        103,
+        5,
+        232,
+        224,
+        48,
+        144,
+        2,
+        162,
+        0,
+        142,
+        103,
+        5,
+        206,
+        109,
+        5,
+        208,
+        14,
+        173,
+        108,
+        5,
+        141,
+        109,
+        5,
+        173,
+        103,
+        5,
+        208,
+        3,
+        238,
+        104,
+        5,
+        172,
+        48,
+        5,
+        173,
+        82,
+        5,
+        41,
+        7,
+        201,
+        5,
+        240,
+        4,
+        201,
+        6,
+        208,
+        1,
+        136,
+        140,
+        39,
+        5,
+        160,
+        0,
+        201,
+        5,
+        240,
+        4,
+        201,
+        6,
+        208,
+        2,
+        160,
+        2,
+        201,
+        7,
+        208,
+        2,
+        160,
+        40,
+        140,
+        44,
+        5,
+        162,
+        2,
+        189,
+        82,
+        5,
+        41,
+        224,
+        157,
+        40,
+        5,
+        189,
+        97,
+        5,
+        133,
+        252,
+        189,
+        100,
+        5,
+        133,
+        253,
+        189,
+        57,
+        5,
+        201,
+        255,
+        240,
+        54,
+        201,
+        15,
+        208,
+        32,
+        189,
+        63,
+        5,
+        240,
+        45,
+        222,
+        63,
+        5,
+        189,
+        63,
+        5,
+        208,
+        37,
+        188,
+        9,
+        5,
+        240,
+        1,
+        136,
+        152,
+        157,
+        9,
+        5,
+        189,
+        88,
+        5,
+        157,
+        63,
+        5,
+        76,
+        232,
+        9,
+        189,
+        57,
+        5,
+        74,
+        168,
+        177,
+        252,
+        144,
+        4,
+        74,
+        74,
+        74,
+        74,
+        41,
+        15,
+        157,
+        9,
+        5,
+        188,
+        45,
+        5,
+        189,
+        82,
+        5,
+        41,
+        7,
+        201,
+        1,
+        208,
+        31,
+        136,
+        152,
+        200,
+        221,
+        48,
+        5,
+        8,
+        169,
+        1,
+        40,
+        208,
+        2,
+        10,
+        10,
+        61,
+        60,
+        5,
+        240,
+        12,
+        188,
+        48,
+        5,
+        192,
+        255,
+        208,
+        5,
+        169,
+        0,
+        157,
+        9,
+        5,
+        152,
+        157,
+        36,
+        5,
+        169,
+        1,
+        141,
+        110,
+        5,
+        189,
+        57,
+        5,
+        201,
+        15,
+        240,
+        56,
+        41,
+        7,
+        168,
+        185,
+        208,
+        12,
+        133,
+        254,
+        189,
+        57,
+        5,
+        41,
+        8,
+        8,
+        138,
+        40,
+        24,
+        240,
+        2,
+        105,
+        3,
+        168,
+        185,
+        91,
+        5,
+        37,
+        254,
+        240,
+        27,
+        189,
+        51,
+        5,
+        157,
+        36,
+        5,
+        142,
+        110,
+        5,
+        202,
+        16,
+        8,
+        141,
+        39,
+        5,
+        169,
+        0,
+        141,
+        44,
+        5,
+        232,
+        189,
+        54,
+        5,
+        157,
+        40,
+        5,
+        189,
+        57,
+        5,
+        41,
+        15,
+        201,
+        15,
+        240,
+        16,
+        254,
+        57,
+        5,
+        189,
+        57,
+        5,
+        201,
+        15,
+        208,
+        6,
+        189,
+        88,
+        5,
+        157,
+        63,
+        5,
+        189,
+        75,
+        5,
+        16,
+        10,
+        189,
+        9,
+        5,
+        208,
+        5,
+        169,
+        64,
+        157,
+        75,
+        5,
+        254,
+        60,
+        5,
+        160,
+        0,
+        189,
+        82,
+        5,
+        74,
+        74,
+        74,
+        74,
+        144,
+        1,
+        136,
+        74,
+        144,
+        1,
+        200,
+        24,
+        152,
+        125,
+        45,
+        5,
+        157,
+        45,
+        5,
+        189,
+        48,
+        5,
+        201,
+        255,
+        208,
+        2,
+        160,
+        0,
+        24,
+        152,
+        125,
+        48,
+        5,
+        157,
+        48,
+        5,
+        202,
+        48,
+        3,
+        76,
+        153,
+        9,
+        173,
+        40,
+        5,
+        141,
+        43,
+        5,
+        173,
+        82,
+        5,
+        41,
+        7,
+        170,
+        160,
+        3,
+        173,
+        110,
+        5,
+        240,
+        3,
+        188,
+        216,
+        12,
+        152,
+        72,
+        185,
+        188,
+        12,
+        8,
+        41,
+        127,
+        170,
+        152,
+        41,
+        3,
+        10,
+        168,
+        189,
+        36,
+        5,
+        153,
+        0,
+        210,
+        200,
+        189,
+        9,
+        5,
+        224,
+        3,
+        208,
+        3,
+        173,
+        9,
+        5,
+        29,
+        40,
+        5,
+        40,
+        16,
+        2,
+        169,
+        0,
+        153,
+        0,
+        210,
+        104,
+        168,
+        136,
+        41,
+        3,
+        208,
+        207,
+        160,
+        8,
+        173,
+        44,
+        5,
+        153,
+        0,
+        210,
+        24,
+        104,
+        133,
+        255,
+        104,
+        133,
+        254,
+        104,
+        133,
+        253,
+        104,
+        133,
+        252,
+        96,
+        104,
+        170,
+        240,
+        78,
+        201,
+        2,
+        240,
+        6,
+        104,
+        104,
+        202,
+        208,
+        251,
+        96,
+        165,
+        20,
+        197,
+        20,
+        240,
+        252,
+        173,
+        36,
+        2,
+        201,
+        137,
+        208,
+        7,
+        173,
+        37,
+        2,
+        201,
+        11,
+        240,
+        230,
+        173,
+        36,
+        2,
+        141,
+        146,
+        11,
+        173,
+        37,
+        2,
+        141,
+        147,
+        11,
+        169,
+        137,
+        141,
+        36,
+        2,
+        169,
+        11,
+        141,
+        37,
+        2,
+        104,
+        104,
+        240,
+        3,
+        56,
+        233,
+        1,
+        141,
+        96,
+        11,
+        104,
+        168,
+        104,
+        170,
+        169,
+        112,
+        32,
+        120,
+        5,
+        169,
+        0,
+        162,
+        0,
+        76,
+        120,
+        5,
+        165,
+        20,
+        197,
+        20,
+        240,
+        252,
+        173,
+        36,
+        2,
+        201,
+        137,
+        208,
+        174,
+        173,
+        37,
+        2,
+        201,
+        11,
+        208,
+        167,
+        173,
+        146,
+        11,
+        141,
+        36,
+        2,
+        173,
+        147,
+        11,
+        141,
+        37,
+        2,
+        169,
+        64,
+        76,
+        120,
+        5,
+        32,
+        203,
+        7,
+        144,
+        3,
+        32,
+        120,
+        11,
+        76,
+        255,
+        255,
+        178,
+        5,
+        221,
+        5,
+        168,
+        6,
+        59,
+        6,
+        123,
+        6,
+        148,
+        6,
+        159,
+        6,
+        82,
+        6,
+        147,
+        8,
+        153,
+        8,
+        157,
+        8,
+        165,
+        8,
+        173,
+        8,
+        183,
+        8,
+        205,
+        8,
+        188,
+        11,
+        253,
+        11,
+        62,
+        12,
+        128,
+        160,
+        32,
+        64,
+        255,
+        241,
+        228,
+        215,
+        203,
+        192,
+        181,
+        170,
+        161,
+        152,
+        143,
+        135,
+        127,
+        120,
+        114,
+        107,
+        101,
+        95,
+        90,
+        85,
+        80,
+        75,
+        71,
+        67,
+        63,
+        60,
+        56,
+        53,
+        50,
+        47,
+        44,
+        42,
+        39,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        242,
+        233,
+        218,
+        206,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        122,
+        113,
+        107,
+        101,
+        95,
+        0,
+        86,
+        80,
+        103,
+        96,
+        90,
+        85,
+        81,
+        76,
+        72,
+        67,
+        63,
+        61,
+        57,
+        52,
+        51,
+        57,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        0,
+        0,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        56,
+        11,
+        140,
+        10,
+        0,
+        10,
+        106,
+        9,
+        232,
+        8,
+        106,
+        8,
+        239,
+        7,
+        128,
+        7,
+        8,
+        7,
+        174,
+        6,
+        70,
+        6,
+        230,
+        5,
+        149,
+        5,
+        65,
+        5,
+        246,
+        4,
+        176,
+        4,
+        110,
+        4,
+        48,
+        4,
+        246,
+        3,
+        187,
+        3,
+        132,
+        3,
+        82,
+        3,
+        34,
+        3,
+        244,
+        2,
+        200,
+        2,
+        160,
+        2,
+        122,
+        2,
+        85,
+        2,
+        52,
+        2,
+        20,
+        2,
+        245,
+        1,
+        216,
+        1,
+        189,
+        1,
+        164,
+        1,
+        141,
+        1,
+        119,
+        1,
+        96,
+        1,
+        78,
+        1,
+        56,
+        1,
+        39,
+        1,
+        21,
+        1,
+        6,
+        1,
+        247,
+        0,
+        232,
+        0,
+        219,
+        0,
+        207,
+        0,
+        195,
+        0,
+        184,
+        0,
+        172,
+        0,
+        162,
+        0,
+        154,
+        0,
+        144,
+        0,
+        136,
+        0,
+        127,
+        0,
+        120,
+        0,
+        112,
+        0,
+        106,
+        0,
+        100,
+        0,
+        94,
+        0,
+        87,
+        0,
+        82,
+        0,
+        50,
+        0,
+        10,
+        0,
+        0,
+        1,
+        2,
+        131,
+        0,
+        1,
+        2,
+        3,
+        1,
+        0,
+        2,
+        131,
+        1,
+        0,
+        2,
+        3,
+        1,
+        2,
+        128,
+        3,
+        128,
+        64,
+        32,
+        16,
+        8,
+        4,
+        2,
+        1,
+        3,
+        3,
+        3,
+        3,
+        7,
+        11,
+        15,
+        19
+    };
+    internal static readonly byte[] cmc_obx =
+    {
+        255,
+        255,
+        0,
+        5,
+        220,
+        12,
+        76,
+        15,
+        11,
+        76,
+        120,
+        5,
+        76,
+        203,
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        160,
+        227,
+        237,
+        227,
+        160,
+        240,
+        236,
+        225,
+        249,
+        229,
+        242,
+        160,
+        246,
+        160,
+        178,
+        174,
+        177,
+        160,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        128,
+        128,
+        128,
+        128,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        141,
+        110,
+        5,
+        142,
+        111,
+        5,
+        140,
+        112,
+        5,
+        41,
+        112,
+        74,
+        74,
+        74,
+        170,
+        189,
+        145,
+        11,
+        141,
+        169,
+        5,
+        189,
+        146,
+        11,
+        141,
+        170,
+        5,
+        169,
+        3,
+        141,
+        15,
+        210,
+        216,
+        165,
+        254,
+        72,
+        165,
+        255,
+        72,
+        172,
+        112,
+        5,
+        174,
+        111,
+        5,
+        173,
+        110,
+        5,
+        32,
+        178,
+        5,
+        104,
+        133,
+        255,
+        104,
+        133,
+        254,
+        96,
+        173,
+        118,
+        5,
+        133,
+        254,
+        173,
+        119,
+        5,
+        133,
+        255,
+        160,
+        0,
+        138,
+        240,
+        28,
+        177,
+        254,
+        201,
+        143,
+        240,
+        4,
+        201,
+        239,
+        208,
+        12,
+        202,
+        208,
+        9,
+        200,
+        192,
+        84,
+        176,
+        9,
+        152,
+        170,
+        16,
+        6,
+        200,
+        192,
+        84,
+        144,
+        229,
+        96,
+        142,
+        104,
+        5,
+        32,
+        123,
+        6,
+        169,
+        0,
+        162,
+        9,
+        157,
+        69,
+        5,
+        202,
+        16,
+        250,
+        141,
+        103,
+        5,
+        169,
+        1,
+        141,
+        113,
+        5,
+        169,
+        255,
+        141,
+        106,
+        5,
+        173,
+        114,
+        5,
+        133,
+        254,
+        173,
+        115,
+        5,
+        133,
+        255,
+        160,
+        19,
+        177,
+        254,
+        170,
+        173,
+        118,
+        5,
+        133,
+        254,
+        173,
+        119,
+        5,
+        133,
+        255,
+        172,
+        104,
+        5,
+        177,
+        254,
+        201,
+        207,
+        208,
+        13,
+        152,
+        24,
+        105,
+        85,
+        168,
+        177,
+        254,
+        48,
+        15,
+        170,
+        76,
+        52,
+        6,
+        201,
+        143,
+        240,
+        7,
+        201,
+        239,
+        240,
+        3,
+        136,
+        16,
+        226,
+        142,
+        108,
+        5,
+        142,
+        109,
+        5,
+        96,
+        41,
+        15,
+        240,
+        245,
+        142,
+        218,
+        10,
+        142,
+        240,
+        10,
+        142,
+        255,
+        10,
+        140,
+        219,
+        10,
+        140,
+        241,
+        10,
+        140,
+        0,
+        11,
+        96,
+        142,
+        114,
+        5,
+        134,
+        254,
+        140,
+        115,
+        5,
+        132,
+        255,
+        24,
+        138,
+        105,
+        20,
+        141,
+        116,
+        5,
+        152,
+        105,
+        0,
+        141,
+        117,
+        5,
+        142,
+        118,
+        5,
+        200,
+        200,
+        140,
+        119,
+        5,
+        160,
+        19,
+        177,
+        254,
+        141,
+        108,
+        5,
+        141,
+        109,
+        5,
+        162,
+        8,
+        169,
+        0,
+        141,
+        113,
+        5,
+        157,
+        0,
+        210,
+        224,
+        3,
+        176,
+        8,
+        157,
+        9,
+        5,
+        169,
+        255,
+        157,
+        57,
+        5,
+        202,
+        16,
+        233,
+        169,
+        128,
+        162,
+        3,
+        157,
+        75,
+        5,
+        202,
+        16,
+        250,
+        96,
+        169,
+        1,
+        141,
+        113,
+        5,
+        169,
+        0,
+        240,
+        238,
+        41,
+        3,
+        201,
+        3,
+        240,
+        240,
+        224,
+        64,
+        176,
+        236,
+        192,
+        26,
+        176,
+        232,
+        170,
+        169,
+        128,
+        157,
+        75,
+        5,
+        169,
+        0,
+        157,
+        57,
+        5,
+        157,
+        60,
+        5,
+        157,
+        63,
+        5,
+        173,
+        111,
+        5,
+        157,
+        12,
+        5,
+        173,
+        112,
+        5,
+        10,
+        10,
+        10,
+        133,
+        254,
+        24,
+        173,
+        114,
+        5,
+        105,
+        48,
+        72,
+        173,
+        115,
+        5,
+        105,
+        1,
+        168,
+        104,
+        24,
+        101,
+        254,
+        157,
+        97,
+        5,
+        152,
+        105,
+        0,
+        157,
+        100,
+        5,
+        24,
+        173,
+        114,
+        5,
+        105,
+        148,
+        133,
+        254,
+        173,
+        115,
+        5,
+        105,
+        0,
+        133,
+        255,
+        173,
+        112,
+        5,
+        10,
+        109,
+        112,
+        5,
+        10,
+        168,
+        177,
+        254,
+        157,
+        79,
+        5,
+        200,
+        177,
+        254,
+        157,
+        82,
+        5,
+        41,
+        7,
+        141,
+        110,
+        5,
+        200,
+        177,
+        254,
+        157,
+        85,
+        5,
+        200,
+        177,
+        254,
+        157,
+        88,
+        5,
+        200,
+        177,
+        254,
+        157,
+        91,
+        5,
+        200,
+        177,
+        254,
+        157,
+        94,
+        5,
+        160,
+        0,
+        173,
+        110,
+        5,
+        201,
+        3,
+        208,
+        2,
+        160,
+        2,
+        201,
+        7,
+        208,
+        2,
+        160,
+        4,
+        185,
+        175,
+        11,
+        133,
+        254,
+        185,
+        176,
+        11,
+        133,
+        255,
+        189,
+        85,
+        5,
+        74,
+        74,
+        74,
+        74,
+        24,
+        109,
+        111,
+        5,
+        141,
+        111,
+        5,
+        141,
+        194,
+        7,
+        168,
+        173,
+        110,
+        5,
+        201,
+        7,
+        208,
+        15,
+        152,
+        10,
+        168,
+        177,
+        254,
+        157,
+        45,
+        5,
+        200,
+        140,
+        111,
+        5,
+        76,
+        131,
+        7,
+        177,
+        254,
+        157,
+        45,
+        5,
+        189,
+        85,
+        5,
+        41,
+        15,
+        24,
+        109,
+        111,
+        5,
+        141,
+        111,
+        5,
+        172,
+        111,
+        5,
+        173,
+        110,
+        5,
+        201,
+        5,
+        8,
+        177,
+        254,
+        40,
+        240,
+        8,
+        221,
+        45,
+        5,
+        208,
+        3,
+        56,
+        233,
+        1,
+        157,
+        48,
+        5,
+        189,
+        79,
+        5,
+        72,
+        41,
+        3,
+        168,
+        185,
+        181,
+        11,
+        157,
+        54,
+        5,
+        104,
+        74,
+        74,
+        74,
+        74,
+        160,
+        62,
+        201,
+        15,
+        240,
+        16,
+        160,
+        55,
+        201,
+        14,
+        240,
+        10,
+        160,
+        48,
+        201,
+        13,
+        240,
+        4,
+        24,
+        105,
+        0,
+        168,
+        185,
+        185,
+        11,
+        157,
+        51,
+        5,
+        96,
+        216,
+        165,
+        252,
+        72,
+        165,
+        253,
+        72,
+        165,
+        254,
+        72,
+        165,
+        255,
+        72,
+        173,
+        113,
+        5,
+        208,
+        3,
+        76,
+        2,
+        11,
+        173,
+        78,
+        5,
+        240,
+        3,
+        76,
+        107,
+        9,
+        173,
+        108,
+        5,
+        205,
+        109,
+        5,
+        240,
+        3,
+        76,
+        88,
+        9,
+        173,
+        103,
+        5,
+        240,
+        3,
+        76,
+        220,
+        8,
+        162,
+        2,
+        188,
+        75,
+        5,
+        48,
+        3,
+        157,
+        75,
+        5,
+        157,
+        69,
+        5,
+        202,
+        16,
+        242,
+        173,
+        118,
+        5,
+        133,
+        252,
+        173,
+        119,
+        5,
+        133,
+        253,
+        172,
+        104,
+        5,
+        132,
+        254,
+        204,
+        106,
+        5,
+        208,
+        25,
+        173,
+        107,
+        5,
+        240,
+        20,
+        173,
+        104,
+        5,
+        172,
+        105,
+        5,
+        140,
+        104,
+        5,
+        206,
+        107,
+        5,
+        208,
+        232,
+        141,
+        104,
+        5,
+        168,
+        16,
+        226,
+        162,
+        0,
+        177,
+        252,
+        201,
+        254,
+        208,
+        14,
+        172,
+        104,
+        5,
+        200,
+        196,
+        254,
+        240,
+        67,
+        140,
+        104,
+        5,
+        76,
+        26,
+        8,
+        157,
+        66,
+        5,
+        24,
+        152,
+        105,
+        85,
+        168,
+        232,
+        224,
+        3,
+        144,
+        223,
+        172,
+        104,
+        5,
+        177,
+        252,
+        16,
+        122,
+        201,
+        255,
+        240,
+        118,
+        74,
+        74,
+        74,
+        41,
+        14,
+        170,
+        189,
+        161,
+        11,
+        141,
+        126,
+        8,
+        189,
+        162,
+        11,
+        141,
+        127,
+        8,
+        173,
+        67,
+        5,
+        133,
+        255,
+        32,
+        147,
+        8,
+        140,
+        104,
+        5,
+        192,
+        85,
+        176,
+        4,
+        196,
+        254,
+        208,
+        143,
+        164,
+        254,
+        140,
+        104,
+        5,
+        76,
+        2,
+        11,
+        32,
+        148,
+        6,
+        160,
+        255,
+        96,
+        48,
+        251,
+        168,
+        96,
+        48,
+        247,
+        56,
+        152,
+        229,
+        255,
+        168,
+        96,
+        48,
+        239,
+        24,
+        152,
+        101,
+        255,
+        168,
+        96,
+        48,
+        231,
+        141,
+        108,
+        5,
+        141,
+        109,
+        5,
+        200,
+        96,
+        48,
+        221,
+        173,
+        68,
+        5,
+        48,
+        216,
+        141,
+        107,
+        5,
+        200,
+        140,
+        105,
+        5,
+        24,
+        152,
+        101,
+        255,
+        141,
+        106,
+        5,
+        96,
+        136,
+        48,
+        10,
+        177,
+        252,
+        201,
+        143,
+        240,
+        4,
+        201,
+        239,
+        208,
+        243,
+        200,
+        96,
+        162,
+        2,
+        189,
+        72,
+        5,
+        240,
+        5,
+        222,
+        72,
+        5,
+        16,
+        99,
+        189,
+        75,
+        5,
+        208,
+        94,
+        188,
+        66,
+        5,
+        192,
+        64,
+        176,
+        87,
+        173,
+        116,
+        5,
+        133,
+        252,
+        173,
+        117,
+        5,
+        133,
+        253,
+        177,
+        252,
+        133,
+        254,
+        24,
+        152,
+        105,
+        64,
+        168,
+        177,
+        252,
+        133,
+        255,
+        37,
+        254,
+        201,
+        255,
+        240,
+        58,
+        188,
+        69,
+        5,
+        177,
+        254,
+        41,
+        192,
+        208,
+        12,
+        177,
+        254,
+        41,
+        63,
+        157,
+        15,
+        5,
+        254,
+        69,
+        5,
+        16,
+        235,
+        201,
+        64,
+        208,
+        19,
+        177,
+        254,
+        41,
+        63,
+        141,
+        111,
+        5,
+        189,
+        15,
+        5,
+        141,
+        112,
+        5,
+        32,
+        188,
+        6,
+        76,
+        72,
+        9,
+        201,
+        128,
+        208,
+        10,
+        177,
+        254,
+        41,
+        63,
+        157,
+        72,
+        5,
+        254,
+        69,
+        5,
+        202,
+        16,
+        144,
+        174,
+        103,
+        5,
+        232,
+        138,
+        41,
+        63,
+        141,
+        103,
+        5,
+        206,
+        109,
+        5,
+        208,
+        14,
+        173,
+        108,
+        5,
+        141,
+        109,
+        5,
+        173,
+        103,
+        5,
+        208,
+        3,
+        238,
+        104,
+        5,
+        172,
+        48,
+        5,
+        173,
+        82,
+        5,
+        41,
+        7,
+        201,
+        5,
+        240,
+        4,
+        201,
+        6,
+        208,
+        1,
+        136,
+        140,
+        39,
+        5,
+        160,
+        0,
+        201,
+        5,
+        240,
+        4,
+        201,
+        6,
+        208,
+        2,
+        160,
+        2,
+        201,
+        7,
+        208,
+        2,
+        160,
+        40,
+        140,
+        44,
+        5,
+        162,
+        2,
+        189,
+        82,
+        5,
+        41,
+        224,
+        157,
+        40,
+        5,
+        189,
+        97,
+        5,
+        133,
+        252,
+        189,
+        100,
+        5,
+        133,
+        253,
+        189,
+        57,
+        5,
+        201,
+        255,
+        240,
+        54,
+        201,
+        15,
+        208,
+        32,
+        189,
+        63,
+        5,
+        240,
+        45,
+        222,
+        63,
+        5,
+        189,
+        63,
+        5,
+        208,
+        37,
+        188,
+        9,
+        5,
+        240,
+        1,
+        136,
+        152,
+        157,
+        9,
+        5,
+        189,
+        88,
+        5,
+        157,
+        63,
+        5,
+        76,
+        229,
+        9,
+        189,
+        57,
+        5,
+        74,
+        168,
+        177,
+        252,
+        144,
+        4,
+        74,
+        74,
+        74,
+        74,
+        41,
+        15,
+        157,
+        9,
+        5,
+        188,
+        45,
+        5,
+        189,
+        82,
+        5,
+        41,
+        7,
+        201,
+        1,
+        208,
+        31,
+        136,
+        152,
+        200,
+        221,
+        48,
+        5,
+        8,
+        169,
+        1,
+        40,
+        208,
+        2,
+        10,
+        10,
+        61,
+        60,
+        5,
+        240,
+        12,
+        188,
+        48,
+        5,
+        192,
+        255,
+        208,
+        5,
+        169,
+        0,
+        157,
+        9,
+        5,
+        152,
+        157,
+        36,
+        5,
+        169,
+        1,
+        141,
+        110,
+        5,
+        189,
+        57,
+        5,
+        201,
+        15,
+        240,
+        56,
+        41,
+        7,
+        168,
+        185,
+        205,
+        12,
+        133,
+        254,
+        189,
+        57,
+        5,
+        41,
+        8,
+        8,
+        138,
+        40,
+        24,
+        240,
+        2,
+        105,
+        3,
+        168,
+        185,
+        91,
+        5,
+        37,
+        254,
+        240,
+        27,
+        189,
+        51,
+        5,
+        157,
+        36,
+        5,
+        142,
+        110,
+        5,
+        202,
+        16,
+        8,
+        141,
+        39,
+        5,
+        169,
+        0,
+        141,
+        44,
+        5,
+        232,
+        189,
+        54,
+        5,
+        157,
+        40,
+        5,
+        189,
+        57,
+        5,
+        41,
+        15,
+        201,
+        15,
+        240,
+        16,
+        254,
+        57,
+        5,
+        189,
+        57,
+        5,
+        201,
+        15,
+        208,
+        6,
+        189,
+        88,
+        5,
+        157,
+        63,
+        5,
+        189,
+        75,
+        5,
+        16,
+        10,
+        189,
+        9,
+        5,
+        208,
+        5,
+        169,
+        64,
+        157,
+        75,
+        5,
+        254,
+        60,
+        5,
+        160,
+        0,
+        189,
+        82,
+        5,
+        74,
+        74,
+        74,
+        74,
+        144,
+        1,
+        136,
+        74,
+        144,
+        1,
+        200,
+        24,
+        152,
+        125,
+        45,
+        5,
+        157,
+        45,
+        5,
+        189,
+        48,
+        5,
+        201,
+        255,
+        208,
+        2,
+        160,
+        0,
+        24,
+        152,
+        125,
+        48,
+        5,
+        157,
+        48,
+        5,
+        202,
+        48,
+        3,
+        76,
+        150,
+        9,
+        173,
+        40,
+        5,
+        141,
+        43,
+        5,
+        173,
+        82,
+        5,
+        41,
+        7,
+        170,
+        160,
+        3,
+        173,
+        110,
+        5,
+        240,
+        3,
+        188,
+        213,
+        12,
+        152,
+        72,
+        185,
+        185,
+        12,
+        8,
+        41,
+        127,
+        170,
+        152,
+        41,
+        3,
+        10,
+        168,
+        189,
+        36,
+        5,
+        153,
+        0,
+        210,
+        200,
+        189,
+        9,
+        5,
+        224,
+        3,
+        208,
+        3,
+        173,
+        9,
+        5,
+        29,
+        40,
+        5,
+        40,
+        16,
+        2,
+        169,
+        0,
+        153,
+        0,
+        210,
+        104,
+        168,
+        136,
+        41,
+        3,
+        208,
+        207,
+        160,
+        8,
+        173,
+        44,
+        5,
+        153,
+        0,
+        210,
+        24,
+        104,
+        133,
+        255,
+        104,
+        133,
+        254,
+        104,
+        133,
+        253,
+        104,
+        133,
+        252,
+        96,
+        104,
+        170,
+        240,
+        78,
+        201,
+        2,
+        240,
+        6,
+        104,
+        104,
+        202,
+        208,
+        251,
+        96,
+        165,
+        20,
+        197,
+        20,
+        240,
+        252,
+        173,
+        36,
+        2,
+        201,
+        134,
+        208,
+        7,
+        173,
+        37,
+        2,
+        201,
+        11,
+        240,
+        230,
+        173,
+        36,
+        2,
+        141,
+        143,
+        11,
+        173,
+        37,
+        2,
+        141,
+        144,
+        11,
+        169,
+        134,
+        141,
+        36,
+        2,
+        169,
+        11,
+        141,
+        37,
+        2,
+        104,
+        104,
+        240,
+        3,
+        56,
+        233,
+        1,
+        141,
+        93,
+        11,
+        104,
+        168,
+        104,
+        170,
+        169,
+        112,
+        32,
+        120,
+        5,
+        169,
+        0,
+        162,
+        0,
+        76,
+        120,
+        5,
+        165,
+        20,
+        197,
+        20,
+        240,
+        252,
+        173,
+        36,
+        2,
+        201,
+        134,
+        208,
+        174,
+        173,
+        37,
+        2,
+        201,
+        11,
+        208,
+        167,
+        173,
+        143,
+        11,
+        141,
+        36,
+        2,
+        173,
+        144,
+        11,
+        141,
+        37,
+        2,
+        169,
+        64,
+        76,
+        120,
+        5,
+        32,
+        203,
+        7,
+        144,
+        3,
+        32,
+        117,
+        11,
+        76,
+        255,
+        255,
+        178,
+        5,
+        221,
+        5,
+        168,
+        6,
+        59,
+        6,
+        123,
+        6,
+        148,
+        6,
+        159,
+        6,
+        82,
+        6,
+        147,
+        8,
+        153,
+        8,
+        157,
+        8,
+        165,
+        8,
+        173,
+        8,
+        183,
+        8,
+        205,
+        8,
+        185,
+        11,
+        250,
+        11,
+        59,
+        12,
+        128,
+        160,
+        32,
+        64,
+        255,
+        241,
+        228,
+        215,
+        203,
+        192,
+        181,
+        170,
+        161,
+        152,
+        143,
+        135,
+        127,
+        120,
+        114,
+        107,
+        101,
+        95,
+        90,
+        85,
+        80,
+        75,
+        71,
+        67,
+        63,
+        60,
+        56,
+        53,
+        50,
+        47,
+        44,
+        42,
+        39,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        242,
+        233,
+        218,
+        206,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        122,
+        113,
+        107,
+        101,
+        95,
+        0,
+        86,
+        80,
+        103,
+        96,
+        90,
+        85,
+        81,
+        76,
+        72,
+        67,
+        63,
+        61,
+        57,
+        52,
+        51,
+        57,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        0,
+        0,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        56,
+        11,
+        140,
+        10,
+        0,
+        10,
+        106,
+        9,
+        232,
+        8,
+        106,
+        8,
+        239,
+        7,
+        128,
+        7,
+        8,
+        7,
+        174,
+        6,
+        70,
+        6,
+        230,
+        5,
+        149,
+        5,
+        65,
+        5,
+        246,
+        4,
+        176,
+        4,
+        110,
+        4,
+        48,
+        4,
+        246,
+        3,
+        187,
+        3,
+        132,
+        3,
+        82,
+        3,
+        34,
+        3,
+        244,
+        2,
+        200,
+        2,
+        160,
+        2,
+        122,
+        2,
+        85,
+        2,
+        52,
+        2,
+        20,
+        2,
+        245,
+        1,
+        216,
+        1,
+        189,
+        1,
+        164,
+        1,
+        141,
+        1,
+        119,
+        1,
+        96,
+        1,
+        78,
+        1,
+        56,
+        1,
+        39,
+        1,
+        21,
+        1,
+        6,
+        1,
+        247,
+        0,
+        232,
+        0,
+        219,
+        0,
+        207,
+        0,
+        195,
+        0,
+        184,
+        0,
+        172,
+        0,
+        162,
+        0,
+        154,
+        0,
+        144,
+        0,
+        136,
+        0,
+        127,
+        0,
+        120,
+        0,
+        112,
+        0,
+        106,
+        0,
+        100,
+        0,
+        94,
+        0,
+        87,
+        0,
+        82,
+        0,
+        50,
+        0,
+        10,
+        0,
+        0,
+        1,
+        2,
+        131,
+        0,
+        1,
+        2,
+        3,
+        1,
+        0,
+        2,
+        131,
+        1,
+        0,
+        2,
+        3,
+        1,
+        2,
+        128,
+        3,
+        128,
+        64,
+        32,
+        16,
+        8,
+        4,
+        2,
+        1,
+        3,
+        3,
+        3,
+        3,
+        7,
+        11,
+        15,
+        19
+    };
+    internal static readonly byte[] cmr_obx =
+    {
+        255,
+        255,
+        0,
+        5,
+        220,
+        12,
+        76,
+        15,
+        11,
+        76,
+        120,
+        5,
+        76,
+        203,
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        160,
+        227,
+        237,
+        227,
+        160,
+        240,
+        236,
+        225,
+        249,
+        229,
+        242,
+        160,
+        246,
+        160,
+        178,
+        174,
+        177,
+        160,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        128,
+        128,
+        128,
+        128,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        141,
+        110,
+        5,
+        142,
+        111,
+        5,
+        140,
+        112,
+        5,
+        41,
+        112,
+        74,
+        74,
+        74,
+        170,
+        189,
+        145,
+        11,
+        141,
+        169,
+        5,
+        189,
+        146,
+        11,
+        141,
+        170,
+        5,
+        169,
+        3,
+        141,
+        15,
+        210,
+        216,
+        165,
+        254,
+        72,
+        165,
+        255,
+        72,
+        172,
+        112,
+        5,
+        174,
+        111,
+        5,
+        173,
+        110,
+        5,
+        32,
+        178,
+        5,
+        104,
+        133,
+        255,
+        104,
+        133,
+        254,
+        96,
+        173,
+        118,
+        5,
+        133,
+        254,
+        173,
+        119,
+        5,
+        133,
+        255,
+        160,
+        0,
+        138,
+        240,
+        28,
+        177,
+        254,
+        201,
+        143,
+        240,
+        4,
+        201,
+        239,
+        208,
+        12,
+        202,
+        208,
+        9,
+        200,
+        192,
+        84,
+        176,
+        9,
+        152,
+        170,
+        16,
+        6,
+        200,
+        192,
+        84,
+        144,
+        229,
+        96,
+        142,
+        104,
+        5,
+        32,
+        123,
+        6,
+        169,
+        0,
+        162,
+        9,
+        157,
+        69,
+        5,
+        202,
+        16,
+        250,
+        141,
+        103,
+        5,
+        169,
+        1,
+        141,
+        113,
+        5,
+        169,
+        255,
+        141,
+        106,
+        5,
+        173,
+        114,
+        5,
+        133,
+        254,
+        173,
+        115,
+        5,
+        133,
+        255,
+        160,
+        19,
+        177,
+        254,
+        170,
+        173,
+        118,
+        5,
+        133,
+        254,
+        173,
+        119,
+        5,
+        133,
+        255,
+        172,
+        104,
+        5,
+        177,
+        254,
+        201,
+        207,
+        208,
+        13,
+        152,
+        24,
+        105,
+        85,
+        168,
+        177,
+        254,
+        48,
+        15,
+        170,
+        76,
+        52,
+        6,
+        201,
+        143,
+        240,
+        7,
+        201,
+        239,
+        240,
+        3,
+        136,
+        16,
+        226,
+        142,
+        108,
+        5,
+        142,
+        109,
+        5,
+        96,
+        41,
+        15,
+        240,
+        245,
+        142,
+        218,
+        10,
+        142,
+        240,
+        10,
+        142,
+        255,
+        10,
+        140,
+        219,
+        10,
+        140,
+        241,
+        10,
+        140,
+        0,
+        11,
+        96,
+        142,
+        114,
+        5,
+        134,
+        254,
+        140,
+        115,
+        5,
+        132,
+        255,
+        24,
+        138,
+        105,
+        20,
+        141,
+        116,
+        5,
+        152,
+        105,
+        0,
+        141,
+        117,
+        5,
+        142,
+        118,
+        5,
+        200,
+        200,
+        140,
+        119,
+        5,
+        160,
+        19,
+        177,
+        254,
+        141,
+        108,
+        5,
+        141,
+        109,
+        5,
+        162,
+        8,
+        169,
+        0,
+        141,
+        113,
+        5,
+        157,
+        0,
+        210,
+        224,
+        3,
+        176,
+        8,
+        157,
+        9,
+        5,
+        169,
+        255,
+        157,
+        57,
+        5,
+        202,
+        16,
+        233,
+        169,
+        128,
+        162,
+        3,
+        157,
+        75,
+        5,
+        202,
+        16,
+        250,
+        96,
+        169,
+        1,
+        141,
+        113,
+        5,
+        169,
+        0,
+        240,
+        238,
+        41,
+        3,
+        201,
+        3,
+        240,
+        240,
+        224,
+        64,
+        176,
+        236,
+        192,
+        26,
+        176,
+        232,
+        170,
+        169,
+        128,
+        157,
+        75,
+        5,
+        169,
+        0,
+        157,
+        57,
+        5,
+        157,
+        60,
+        5,
+        157,
+        63,
+        5,
+        173,
+        111,
+        5,
+        157,
+        12,
+        5,
+        173,
+        112,
+        5,
+        10,
+        10,
+        10,
+        133,
+        254,
+        24,
+        173,
+        114,
+        5,
+        105,
+        48,
+        72,
+        173,
+        115,
+        5,
+        105,
+        1,
+        168,
+        104,
+        24,
+        101,
+        254,
+        157,
+        97,
+        5,
+        152,
+        105,
+        0,
+        157,
+        100,
+        5,
+        24,
+        173,
+        114,
+        5,
+        105,
+        148,
+        133,
+        254,
+        173,
+        115,
+        5,
+        105,
+        0,
+        133,
+        255,
+        173,
+        112,
+        5,
+        10,
+        109,
+        112,
+        5,
+        10,
+        168,
+        177,
+        254,
+        157,
+        79,
+        5,
+        200,
+        177,
+        254,
+        157,
+        82,
+        5,
+        41,
+        7,
+        141,
+        110,
+        5,
+        200,
+        177,
+        254,
+        157,
+        85,
+        5,
+        200,
+        177,
+        254,
+        157,
+        88,
+        5,
+        200,
+        177,
+        254,
+        157,
+        91,
+        5,
+        200,
+        177,
+        254,
+        157,
+        94,
+        5,
+        160,
+        0,
+        173,
+        110,
+        5,
+        201,
+        3,
+        208,
+        2,
+        160,
+        2,
+        201,
+        7,
+        208,
+        2,
+        160,
+        4,
+        185,
+        175,
+        11,
+        133,
+        254,
+        185,
+        176,
+        11,
+        133,
+        255,
+        189,
+        85,
+        5,
+        74,
+        74,
+        74,
+        74,
+        24,
+        109,
+        111,
+        5,
+        141,
+        111,
+        5,
+        141,
+        194,
+        7,
+        168,
+        173,
+        110,
+        5,
+        201,
+        7,
+        208,
+        15,
+        152,
+        10,
+        168,
+        177,
+        254,
+        157,
+        45,
+        5,
+        200,
+        140,
+        111,
+        5,
+        76,
+        131,
+        7,
+        177,
+        254,
+        157,
+        45,
+        5,
+        189,
+        85,
+        5,
+        41,
+        15,
+        24,
+        109,
+        111,
+        5,
+        141,
+        111,
+        5,
+        172,
+        111,
+        5,
+        173,
+        110,
+        5,
+        201,
+        5,
+        8,
+        177,
+        254,
+        40,
+        240,
+        8,
+        221,
+        45,
+        5,
+        208,
+        3,
+        56,
+        233,
+        1,
+        157,
+        48,
+        5,
+        189,
+        79,
+        5,
+        72,
+        41,
+        3,
+        168,
+        185,
+        181,
+        11,
+        157,
+        54,
+        5,
+        104,
+        74,
+        74,
+        74,
+        74,
+        160,
+        62,
+        201,
+        15,
+        240,
+        16,
+        160,
+        55,
+        201,
+        14,
+        240,
+        10,
+        160,
+        48,
+        201,
+        13,
+        240,
+        4,
+        24,
+        105,
+        0,
+        168,
+        185,
+        185,
+        11,
+        157,
+        51,
+        5,
+        96,
+        216,
+        165,
+        252,
+        72,
+        165,
+        253,
+        72,
+        165,
+        254,
+        72,
+        165,
+        255,
+        72,
+        173,
+        113,
+        5,
+        208,
+        3,
+        76,
+        2,
+        11,
+        173,
+        78,
+        5,
+        240,
+        3,
+        76,
+        107,
+        9,
+        173,
+        108,
+        5,
+        205,
+        109,
+        5,
+        240,
+        3,
+        76,
+        88,
+        9,
+        173,
+        103,
+        5,
+        240,
+        3,
+        76,
+        220,
+        8,
+        162,
+        2,
+        188,
+        75,
+        5,
+        48,
+        3,
+        157,
+        75,
+        5,
+        157,
+        69,
+        5,
+        202,
+        16,
+        242,
+        173,
+        118,
+        5,
+        133,
+        252,
+        173,
+        119,
+        5,
+        133,
+        253,
+        172,
+        104,
+        5,
+        132,
+        254,
+        204,
+        106,
+        5,
+        208,
+        25,
+        173,
+        107,
+        5,
+        240,
+        20,
+        173,
+        104,
+        5,
+        172,
+        105,
+        5,
+        140,
+        104,
+        5,
+        206,
+        107,
+        5,
+        208,
+        232,
+        141,
+        104,
+        5,
+        168,
+        16,
+        226,
+        162,
+        0,
+        177,
+        252,
+        201,
+        254,
+        208,
+        14,
+        172,
+        104,
+        5,
+        200,
+        196,
+        254,
+        240,
+        67,
+        140,
+        104,
+        5,
+        76,
+        26,
+        8,
+        157,
+        66,
+        5,
+        24,
+        152,
+        105,
+        85,
+        168,
+        232,
+        224,
+        3,
+        144,
+        223,
+        172,
+        104,
+        5,
+        177,
+        252,
+        16,
+        122,
+        201,
+        255,
+        240,
+        118,
+        74,
+        74,
+        74,
+        41,
+        14,
+        170,
+        189,
+        161,
+        11,
+        141,
+        126,
+        8,
+        189,
+        162,
+        11,
+        141,
+        127,
+        8,
+        173,
+        67,
+        5,
+        133,
+        255,
+        32,
+        147,
+        8,
+        140,
+        104,
+        5,
+        192,
+        85,
+        176,
+        4,
+        196,
+        254,
+        208,
+        143,
+        164,
+        254,
+        140,
+        104,
+        5,
+        76,
+        2,
+        11,
+        32,
+        148,
+        6,
+        160,
+        255,
+        96,
+        48,
+        251,
+        168,
+        96,
+        48,
+        247,
+        56,
+        152,
+        229,
+        255,
+        168,
+        96,
+        48,
+        239,
+        24,
+        152,
+        101,
+        255,
+        168,
+        96,
+        48,
+        231,
+        141,
+        108,
+        5,
+        141,
+        109,
+        5,
+        200,
+        96,
+        48,
+        221,
+        173,
+        68,
+        5,
+        48,
+        216,
+        141,
+        107,
+        5,
+        200,
+        140,
+        105,
+        5,
+        24,
+        152,
+        101,
+        255,
+        141,
+        106,
+        5,
+        96,
+        136,
+        48,
+        10,
+        177,
+        252,
+        201,
+        143,
+        240,
+        4,
+        201,
+        239,
+        208,
+        243,
+        200,
+        96,
+        162,
+        2,
+        189,
+        72,
+        5,
+        240,
+        5,
+        222,
+        72,
+        5,
+        16,
+        99,
+        189,
+        75,
+        5,
+        208,
+        94,
+        188,
+        66,
+        5,
+        192,
+        64,
+        176,
+        87,
+        173,
+        116,
+        5,
+        133,
+        252,
+        173,
+        117,
+        5,
+        133,
+        253,
+        177,
+        252,
+        133,
+        254,
+        24,
+        152,
+        105,
+        64,
+        168,
+        177,
+        252,
+        133,
+        255,
+        37,
+        254,
+        201,
+        255,
+        240,
+        58,
+        188,
+        69,
+        5,
+        177,
+        254,
+        41,
+        192,
+        208,
+        12,
+        177,
+        254,
+        41,
+        63,
+        157,
+        15,
+        5,
+        254,
+        69,
+        5,
+        16,
+        235,
+        201,
+        64,
+        208,
+        19,
+        177,
+        254,
+        41,
+        63,
+        141,
+        111,
+        5,
+        189,
+        15,
+        5,
+        141,
+        112,
+        5,
+        32,
+        188,
+        6,
+        76,
+        72,
+        9,
+        201,
+        128,
+        208,
+        10,
+        177,
+        254,
+        41,
+        63,
+        157,
+        72,
+        5,
+        254,
+        69,
+        5,
+        202,
+        16,
+        144,
+        174,
+        103,
+        5,
+        232,
+        138,
+        41,
+        63,
+        141,
+        103,
+        5,
+        206,
+        109,
+        5,
+        208,
+        14,
+        173,
+        108,
+        5,
+        141,
+        109,
+        5,
+        173,
+        103,
+        5,
+        208,
+        3,
+        238,
+        104,
+        5,
+        172,
+        48,
+        5,
+        173,
+        82,
+        5,
+        41,
+        7,
+        201,
+        5,
+        240,
+        4,
+        201,
+        6,
+        208,
+        1,
+        136,
+        140,
+        39,
+        5,
+        160,
+        0,
+        201,
+        5,
+        240,
+        4,
+        201,
+        6,
+        208,
+        2,
+        160,
+        2,
+        201,
+        7,
+        208,
+        2,
+        160,
+        40,
+        140,
+        44,
+        5,
+        162,
+        2,
+        189,
+        82,
+        5,
+        41,
+        224,
+        157,
+        40,
+        5,
+        189,
+        97,
+        5,
+        133,
+        252,
+        189,
+        100,
+        5,
+        133,
+        253,
+        189,
+        57,
+        5,
+        201,
+        255,
+        240,
+        54,
+        201,
+        15,
+        208,
+        32,
+        189,
+        63,
+        5,
+        240,
+        45,
+        222,
+        63,
+        5,
+        189,
+        63,
+        5,
+        208,
+        37,
+        188,
+        9,
+        5,
+        240,
+        1,
+        136,
+        152,
+        157,
+        9,
+        5,
+        189,
+        88,
+        5,
+        157,
+        63,
+        5,
+        76,
+        229,
+        9,
+        189,
+        57,
+        5,
+        74,
+        168,
+        177,
+        252,
+        144,
+        4,
+        74,
+        74,
+        74,
+        74,
+        41,
+        15,
+        157,
+        9,
+        5,
+        188,
+        45,
+        5,
+        189,
+        82,
+        5,
+        41,
+        7,
+        201,
+        1,
+        208,
+        31,
+        136,
+        152,
+        200,
+        221,
+        48,
+        5,
+        8,
+        169,
+        1,
+        40,
+        208,
+        2,
+        10,
+        10,
+        61,
+        60,
+        5,
+        240,
+        12,
+        188,
+        48,
+        5,
+        192,
+        255,
+        208,
+        5,
+        169,
+        0,
+        157,
+        9,
+        5,
+        152,
+        157,
+        36,
+        5,
+        169,
+        1,
+        141,
+        110,
+        5,
+        189,
+        57,
+        5,
+        201,
+        15,
+        240,
+        56,
+        41,
+        7,
+        168,
+        185,
+        205,
+        12,
+        133,
+        254,
+        189,
+        57,
+        5,
+        41,
+        8,
+        8,
+        138,
+        40,
+        24,
+        240,
+        2,
+        105,
+        3,
+        168,
+        185,
+        91,
+        5,
+        37,
+        254,
+        240,
+        27,
+        189,
+        51,
+        5,
+        157,
+        36,
+        5,
+        142,
+        110,
+        5,
+        202,
+        16,
+        8,
+        141,
+        39,
+        5,
+        169,
+        0,
+        141,
+        44,
+        5,
+        232,
+        189,
+        54,
+        5,
+        157,
+        40,
+        5,
+        189,
+        57,
+        5,
+        41,
+        15,
+        201,
+        15,
+        240,
+        16,
+        254,
+        57,
+        5,
+        189,
+        57,
+        5,
+        201,
+        15,
+        208,
+        6,
+        189,
+        88,
+        5,
+        157,
+        63,
+        5,
+        189,
+        75,
+        5,
+        16,
+        10,
+        189,
+        9,
+        5,
+        208,
+        5,
+        169,
+        64,
+        157,
+        75,
+        5,
+        254,
+        60,
+        5,
+        160,
+        0,
+        189,
+        82,
+        5,
+        74,
+        74,
+        74,
+        74,
+        144,
+        1,
+        136,
+        74,
+        144,
+        1,
+        200,
+        24,
+        152,
+        125,
+        45,
+        5,
+        157,
+        45,
+        5,
+        189,
+        48,
+        5,
+        201,
+        255,
+        208,
+        2,
+        160,
+        0,
+        24,
+        152,
+        125,
+        48,
+        5,
+        157,
+        48,
+        5,
+        202,
+        48,
+        3,
+        76,
+        150,
+        9,
+        173,
+        40,
+        5,
+        141,
+        43,
+        5,
+        173,
+        82,
+        5,
+        41,
+        7,
+        170,
+        160,
+        3,
+        173,
+        110,
+        5,
+        240,
+        3,
+        188,
+        213,
+        12,
+        152,
+        72,
+        185,
+        185,
+        12,
+        8,
+        41,
+        127,
+        170,
+        152,
+        41,
+        3,
+        10,
+        168,
+        189,
+        36,
+        5,
+        153,
+        0,
+        210,
+        200,
+        189,
+        9,
+        5,
+        224,
+        3,
+        208,
+        3,
+        173,
+        9,
+        5,
+        29,
+        40,
+        5,
+        40,
+        16,
+        2,
+        169,
+        0,
+        153,
+        0,
+        210,
+        104,
+        168,
+        136,
+        41,
+        3,
+        208,
+        207,
+        160,
+        8,
+        173,
+        44,
+        5,
+        153,
+        0,
+        210,
+        24,
+        104,
+        133,
+        255,
+        104,
+        133,
+        254,
+        104,
+        133,
+        253,
+        104,
+        133,
+        252,
+        96,
+        104,
+        170,
+        240,
+        78,
+        201,
+        2,
+        240,
+        6,
+        104,
+        104,
+        202,
+        208,
+        251,
+        96,
+        165,
+        20,
+        197,
+        20,
+        240,
+        252,
+        173,
+        36,
+        2,
+        201,
+        134,
+        208,
+        7,
+        173,
+        37,
+        2,
+        201,
+        11,
+        240,
+        230,
+        173,
+        36,
+        2,
+        141,
+        143,
+        11,
+        173,
+        37,
+        2,
+        141,
+        144,
+        11,
+        169,
+        134,
+        141,
+        36,
+        2,
+        169,
+        11,
+        141,
+        37,
+        2,
+        104,
+        104,
+        240,
+        3,
+        56,
+        233,
+        1,
+        141,
+        93,
+        11,
+        104,
+        168,
+        104,
+        170,
+        169,
+        112,
+        32,
+        120,
+        5,
+        169,
+        0,
+        162,
+        0,
+        76,
+        120,
+        5,
+        165,
+        20,
+        197,
+        20,
+        240,
+        252,
+        173,
+        36,
+        2,
+        201,
+        134,
+        208,
+        174,
+        173,
+        37,
+        2,
+        201,
+        11,
+        208,
+        167,
+        173,
+        143,
+        11,
+        141,
+        36,
+        2,
+        173,
+        144,
+        11,
+        141,
+        37,
+        2,
+        169,
+        64,
+        76,
+        120,
+        5,
+        32,
+        203,
+        7,
+        144,
+        3,
+        32,
+        117,
+        11,
+        76,
+        255,
+        255,
+        178,
+        5,
+        221,
+        5,
+        168,
+        6,
+        59,
+        6,
+        123,
+        6,
+        148,
+        6,
+        159,
+        6,
+        82,
+        6,
+        147,
+        8,
+        153,
+        8,
+        157,
+        8,
+        165,
+        8,
+        173,
+        8,
+        183,
+        8,
+        205,
+        8,
+        185,
+        11,
+        250,
+        11,
+        59,
+        12,
+        128,
+        160,
+        32,
+        64,
+        255,
+        241,
+        228,
+        215,
+        203,
+        192,
+        181,
+        170,
+        161,
+        152,
+        143,
+        135,
+        127,
+        120,
+        114,
+        107,
+        101,
+        95,
+        90,
+        85,
+        80,
+        75,
+        71,
+        67,
+        63,
+        60,
+        56,
+        53,
+        50,
+        47,
+        44,
+        42,
+        39,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        242,
+        233,
+        218,
+        206,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        122,
+        113,
+        107,
+        101,
+        95,
+        92,
+        86,
+        80,
+        77,
+        71,
+        68,
+        65,
+        62,
+        56,
+        53,
+        136,
+        127,
+        121,
+        115,
+        108,
+        103,
+        96,
+        90,
+        85,
+        81,
+        76,
+        72,
+        67,
+        63,
+        61,
+        57,
+        52,
+        51,
+        48,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        56,
+        11,
+        140,
+        10,
+        0,
+        10,
+        106,
+        9,
+        232,
+        8,
+        106,
+        8,
+        239,
+        7,
+        128,
+        7,
+        8,
+        7,
+        174,
+        6,
+        70,
+        6,
+        230,
+        5,
+        149,
+        5,
+        65,
+        5,
+        246,
+        4,
+        176,
+        4,
+        110,
+        4,
+        48,
+        4,
+        246,
+        3,
+        187,
+        3,
+        132,
+        3,
+        82,
+        3,
+        34,
+        3,
+        244,
+        2,
+        200,
+        2,
+        160,
+        2,
+        122,
+        2,
+        85,
+        2,
+        52,
+        2,
+        20,
+        2,
+        245,
+        1,
+        216,
+        1,
+        189,
+        1,
+        164,
+        1,
+        141,
+        1,
+        119,
+        1,
+        96,
+        1,
+        78,
+        1,
+        56,
+        1,
+        39,
+        1,
+        21,
+        1,
+        6,
+        1,
+        247,
+        0,
+        232,
+        0,
+        219,
+        0,
+        207,
+        0,
+        195,
+        0,
+        184,
+        0,
+        172,
+        0,
+        162,
+        0,
+        154,
+        0,
+        144,
+        0,
+        136,
+        0,
+        127,
+        0,
+        120,
+        0,
+        112,
+        0,
+        106,
+        0,
+        100,
+        0,
+        94,
+        0,
+        87,
+        0,
+        82,
+        0,
+        50,
+        0,
+        10,
+        0,
+        0,
+        1,
+        2,
+        131,
+        0,
+        1,
+        2,
+        3,
+        1,
+        0,
+        2,
+        131,
+        1,
+        0,
+        2,
+        3,
+        1,
+        2,
+        128,
+        3,
+        128,
+        64,
+        32,
+        16,
+        8,
+        4,
+        2,
+        1,
+        3,
+        3,
+        3,
+        3,
+        7,
+        11,
+        15,
+        19
+    };
+    internal static readonly byte[] cms_obx =
+    {
+        255,
+        255,
+        0,
+        5,
+        190,
+        15,
+        234,
+        234,
+        234,
+        76,
+        21,
+        8,
+        76,
+        96,
+        15,
+        35,
+        5,
+        169,
+        5,
+        173,
+        5,
+        184,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        130,
+        0,
+        0,
+        6,
+        6,
+        0,
+        128,
+        20,
+        128,
+        128,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        15,
+        15,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        131,
+        0,
+        1,
+        2,
+        3,
+        1,
+        0,
+        2,
+        131,
+        1,
+        0,
+        2,
+        3,
+        1,
+        2,
+        128,
+        3,
+        128,
+        64,
+        32,
+        16,
+        8,
+        4,
+        2,
+        1,
+        75,
+        8,
+        118,
+        8,
+        133,
+        9,
+        19,
+        9,
+        80,
+        9,
+        110,
+        9,
+        124,
+        9,
+        26,
+        9,
+        128,
+        160,
+        32,
+        64,
+        255,
+        241,
+        228,
+        215,
+        203,
+        192,
+        181,
+        170,
+        161,
+        152,
+        143,
+        135,
+        127,
+        120,
+        114,
+        107,
+        101,
+        95,
+        90,
+        85,
+        80,
+        75,
+        71,
+        67,
+        63,
+        60,
+        56,
+        53,
+        50,
+        47,
+        44,
+        42,
+        39,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        242,
+        233,
+        218,
+        206,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        122,
+        113,
+        107,
+        101,
+        95,
+        0,
+        86,
+        80,
+        103,
+        96,
+        90,
+        85,
+        81,
+        76,
+        72,
+        67,
+        63,
+        61,
+        57,
+        52,
+        51,
+        57,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        0,
+        0,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        56,
+        11,
+        140,
+        10,
+        0,
+        10,
+        106,
+        9,
+        232,
+        8,
+        106,
+        8,
+        239,
+        7,
+        128,
+        7,
+        8,
+        7,
+        174,
+        6,
+        70,
+        6,
+        230,
+        5,
+        149,
+        5,
+        65,
+        5,
+        246,
+        4,
+        176,
+        4,
+        110,
+        4,
+        48,
+        4,
+        246,
+        3,
+        187,
+        3,
+        132,
+        3,
+        82,
+        3,
+        34,
+        3,
+        244,
+        2,
+        200,
+        2,
+        160,
+        2,
+        122,
+        2,
+        85,
+        2,
+        52,
+        2,
+        20,
+        2,
+        245,
+        1,
+        216,
+        1,
+        189,
+        1,
+        164,
+        1,
+        141,
+        1,
+        119,
+        1,
+        96,
+        1,
+        78,
+        1,
+        56,
+        1,
+        39,
+        1,
+        21,
+        1,
+        6,
+        1,
+        247,
+        0,
+        232,
+        0,
+        219,
+        0,
+        207,
+        0,
+        195,
+        0,
+        184,
+        0,
+        172,
+        0,
+        162,
+        0,
+        154,
+        0,
+        144,
+        0,
+        136,
+        0,
+        127,
+        0,
+        120,
+        0,
+        112,
+        0,
+        106,
+        0,
+        100,
+        0,
+        94,
+        0,
+        87,
+        0,
+        82,
+        0,
+        50,
+        0,
+        10,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9,
+        0,
+        1,
+        1,
+        2,
+        3,
+        3,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        9,
+        10,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        0,
+        1,
+        2,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        9,
+        10,
+        11,
+        11,
+        12,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        12,
+        13,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        6,
+        12,
+        12,
+        12,
+        18,
+        12,
+        28,
+        12,
+        38,
+        12,
+        50,
+        12,
+        79,
+        12,
+        233,
+        5,
+        42,
+        6,
+        107,
+        6,
+        161,
+        11,
+        196,
+        11,
+        185,
+        11,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        3,
+        3,
+        3,
+        7,
+        11,
+        15,
+        19,
+        141,
+        143,
+        5,
+        142,
+        144,
+        5,
+        140,
+        145,
+        5,
+        41,
+        112,
+        74,
+        74,
+        74,
+        170,
+        169,
+        3,
+        141,
+        15,
+        210,
+        189,
+        213,
+        5,
+        141,
+        73,
+        8,
+        189,
+        214,
+        5,
+        141,
+        74,
+        8,
+        169,
+        3,
+        141,
+        31,
+        210,
+        169,
+        1,
+        141,
+        146,
+        5,
+        172,
+        145,
+        5,
+        174,
+        144,
+        5,
+        173,
+        143,
+        5,
+        76,
+        72,
+        8,
+        173,
+        147,
+        5,
+        133,
+        252,
+        173,
+        148,
+        5,
+        133,
+        253,
+        160,
+        0,
+        138,
+        240,
+        28,
+        177,
+        252,
+        201,
+        143,
+        240,
+        4,
+        201,
+        239,
+        208,
+        12,
+        202,
+        208,
+        9,
+        200,
+        192,
+        84,
+        176,
+        9,
+        152,
+        170,
+        16,
+        6,
+        200,
+        192,
+        84,
+        144,
+        229,
+        96,
+        142,
+        149,
+        5,
+        169,
+        0,
+        162,
+        5,
+        157,
+        17,
+        5,
+        157,
+        23,
+        5,
+        157,
+        29,
+        5,
+        202,
+        16,
+        244,
+        141,
+        150,
+        5,
+        141,
+        157,
+        5,
+        160,
+        255,
+        140,
+        159,
+        5,
+        173,
+        153,
+        5,
+        133,
+        252,
+        173,
+        154,
+        5,
+        133,
+        253,
+        160,
+        19,
+        177,
+        252,
+        170,
+        173,
+        147,
+        5,
+        133,
+        252,
+        173,
+        148,
+        5,
+        133,
+        253,
+        172,
+        149,
+        5,
+        152,
+        72,
+        169,
+        15,
+        141,
+        169,
+        5,
+        141,
+        170,
+        5,
+        177,
+        252,
+        201,
+        135,
+        208,
+        35,
+        152,
+        72,
+        24,
+        105,
+        85,
+        168,
+        177,
+        252,
+        16,
+        2,
+        169,
+        15,
+        41,
+        15,
+        141,
+        169,
+        5,
+        152,
+        24,
+        105,
+        85,
+        168,
+        177,
+        252,
+        16,
+        3,
+        173,
+        169,
+        5,
+        41,
+        15,
+        141,
+        170,
+        5,
+        104,
+        76,
+        243,
+        8,
+        177,
+        252,
+        201,
+        143,
+        240,
+        7,
+        201,
+        239,
+        240,
+        3,
+        136,
+        16,
+        199,
+        104,
+        168,
+        177,
+        252,
+        201,
+        207,
+        208,
+        13,
+        152,
+        24,
+        105,
+        85,
+        168,
+        177,
+        252,
+        48,
+        15,
+        170,
+        76,
+        19,
+        9,
+        201,
+        143,
+        240,
+        7,
+        201,
+        239,
+        240,
+        3,
+        136,
+        16,
+        226,
+        142,
+        151,
+        5,
+        142,
+        152,
+        5,
+        96,
+        142,
+        153,
+        5,
+        134,
+        252,
+        140,
+        154,
+        5,
+        132,
+        253,
+        24,
+        138,
+        105,
+        20,
+        141,
+        155,
+        5,
+        152,
+        105,
+        0,
+        141,
+        156,
+        5,
+        24,
+        138,
+        105,
+        0,
+        141,
+        147,
+        5,
+        152,
+        105,
+        2,
+        141,
+        148,
+        5,
+        160,
+        19,
+        177,
+        252,
+        141,
+        151,
+        5,
+        141,
+        152,
+        5,
+        162,
+        3,
+        142,
+        31,
+        210,
+        142,
+        15,
+        210,
+        169,
+        0,
+        141,
+        146,
+        5,
+        160,
+        8,
+        169,
+        0,
+        153,
+        0,
+        210,
+        153,
+        16,
+        210,
+        192,
+        6,
+        176,
+        8,
+        153,
+        35,
+        5,
+        169,
+        255,
+        153,
+        41,
+        5,
+        136,
+        16,
+        233,
+        169,
+        128,
+        162,
+        5,
+        157,
+        29,
+        5,
+        202,
+        16,
+        250,
+        141,
+        157,
+        5,
+        96,
+        169,
+        0,
+        240,
+        240,
+        141,
+        157,
+        5,
+        240,
+        11,
+        173,
+        143,
+        5,
+        41,
+        7,
+        170,
+        169,
+        128,
+        157,
+        29,
+        5,
+        172,
+        145,
+        5,
+        173,
+        144,
+        5,
+        141,
+        143,
+        5,
+        140,
+        145,
+        5,
+        169,
+        0,
+        157,
+        83,
+        5,
+        157,
+        41,
+        5,
+        157,
+        77,
+        5,
+        152,
+        10,
+        10,
+        10,
+        133,
+        254,
+        24,
+        173,
+        153,
+        5,
+        105,
+        48,
+        72,
+        173,
+        154,
+        5,
+        105,
+        1,
+        168,
+        104,
+        24,
+        101,
+        254,
+        157,
+        101,
+        5,
+        152,
+        105,
+        0,
+        157,
+        71,
+        5,
+        24,
+        173,
+        153,
+        5,
+        105,
+        148,
+        133,
+        252,
+        173,
+        154,
+        5,
+        105,
+        0,
+        133,
+        253,
+        173,
+        145,
+        5,
+        10,
+        109,
+        145,
+        5,
+        10,
+        168,
+        140,
+        145,
+        5,
+        200,
+        200,
+        200,
+        200,
+        200,
+        177,
+        252,
+        157,
+        113,
+        5,
+        136,
+        177,
+        252,
+        157,
+        107,
+        5,
+        136,
+        177,
+        252,
+        157,
+        119,
+        5,
+        136,
+        136,
+        177,
+        252,
+        157,
+        59,
+        5,
+        160,
+        0,
+        41,
+        7,
+        201,
+        3,
+        208,
+        2,
+        160,
+        2,
+        201,
+        7,
+        208,
+        2,
+        160,
+        4,
+        185,
+        247,
+        7,
+        133,
+        254,
+        185,
+        248,
+        7,
+        133,
+        255,
+        172,
+        145,
+        5,
+        200,
+        200,
+        177,
+        252,
+        74,
+        74,
+        74,
+        74,
+        24,
+        109,
+        143,
+        5,
+        141,
+        143,
+        5,
+        141,
+        159,
+        10,
+        168,
+        189,
+        59,
+        5,
+        41,
+        7,
+        201,
+        7,
+        208,
+        15,
+        152,
+        10,
+        168,
+        177,
+        254,
+        157,
+        125,
+        5,
+        200,
+        140,
+        143,
+        5,
+        76,
+        92,
+        10,
+        177,
+        254,
+        157,
+        125,
+        5,
+        172,
+        145,
+        5,
+        200,
+        200,
+        177,
+        252,
+        41,
+        15,
+        24,
+        109,
+        143,
+        5,
+        141,
+        143,
+        5,
+        172,
+        143,
+        5,
+        189,
+        59,
+        5,
+        41,
+        7,
+        201,
+        5,
+        8,
+        177,
+        254,
+        40,
+        240,
+        8,
+        221,
+        125,
+        5,
+        208,
+        3,
+        56,
+        233,
+        1,
+        157,
+        89,
+        5,
+        172,
+        145,
+        5,
+        177,
+        252,
+        72,
+        41,
+        3,
+        168,
+        185,
+        229,
+        5,
+        157,
+        131,
+        5,
+        104,
+        74,
+        74,
+        74,
+        74,
+        160,
+        62,
+        201,
+        15,
+        240,
+        16,
+        160,
+        55,
+        201,
+        14,
+        240,
+        10,
+        160,
+        48,
+        201,
+        13,
+        240,
+        4,
+        24,
+        105,
+        50,
+        168,
+        185,
+        233,
+        5,
+        157,
+        137,
+        5,
+        96,
+        216,
+        165,
+        252,
+        72,
+        165,
+        253,
+        72,
+        165,
+        254,
+        72,
+        165,
+        255,
+        72,
+        173,
+        146,
+        5,
+        208,
+        3,
+        76,
+        51,
+        15,
+        173,
+        157,
+        5,
+        240,
+        3,
+        76,
+        229,
+        12,
+        173,
+        152,
+        5,
+        205,
+        151,
+        5,
+        176,
+        3,
+        76,
+        210,
+        12,
+        173,
+        150,
+        5,
+        240,
+        3,
+        76,
+        158,
+        11,
+        162,
+        5,
+        169,
+        0,
+        188,
+        29,
+        5,
+        48,
+        3,
+        157,
+        29,
+        5,
+        157,
+        17,
+        5,
+        202,
+        16,
+        242,
+        173,
+        147,
+        5,
+        133,
+        252,
+        173,
+        148,
+        5,
+        133,
+        253,
+        172,
+        149,
+        5,
+        140,
+        161,
+        5,
+        204,
+        159,
+        5,
+        208,
+        25,
+        173,
+        160,
+        5,
+        240,
+        20,
+        173,
+        149,
+        5,
+        172,
+        158,
+        5,
+        140,
+        149,
+        5,
+        206,
+        160,
+        5,
+        208,
+        232,
+        141,
+        149,
+        5,
+        168,
+        16,
+        226,
+        162,
+        0,
+        177,
+        252,
+        201,
+        254,
+        240,
+        28,
+        157,
+        53,
+        5,
+        230,
+        253,
+        177,
+        252,
+        198,
+        253,
+        201,
+        254,
+        240,
+        15,
+        157,
+        56,
+        5,
+        24,
+        152,
+        105,
+        85,
+        168,
+        232,
+        224,
+        3,
+        144,
+        224,
+        176,
+        34,
+        172,
+        149,
+        5,
+        200,
+        204,
+        161,
+        5,
+        240,
+        80,
+        140,
+        149,
+        5,
+        76,
+        250,
+        10,
+        104,
+        41,
+        14,
+        170,
+        189,
+        253,
+        7,
+        141,
+        135,
+        11,
+        189,
+        254,
+        7,
+        141,
+        136,
+        11,
+        76,
+        129,
+        11,
+        172,
+        149,
+        5,
+        177,
+        252,
+        16,
+        57,
+        201,
+        255,
+        240,
+        53,
+        74,
+        74,
+        74,
+        72,
+        41,
+        1,
+        240,
+        218,
+        104,
+        41,
+        14,
+        170,
+        189,
+        233,
+        7,
+        141,
+        135,
+        11,
+        189,
+        234,
+        7,
+        141,
+        136,
+        11,
+        173,
+        54,
+        5,
+        133,
+        254,
+        32,
+        134,
+        11,
+        140,
+        149,
+        5,
+        192,
+        85,
+        176,
+        5,
+        204,
+        161,
+        5,
+        208,
+        179,
+        172,
+        161,
+        5,
+        140,
+        149,
+        5,
+        76,
+        51,
+        15,
+        76,
+        94,
+        12,
+        165,
+        254,
+        48,
+        18,
+        41,
+        15,
+        141,
+        169,
+        5,
+        173,
+        55,
+        5,
+        16,
+        3,
+        173,
+        169,
+        5,
+        41,
+        15,
+        141,
+        170,
+        5,
+        200,
+        96,
+        165,
+        254,
+        48,
+        250,
+        41,
+        1,
+        141,
+        184,
+        5,
+        200,
+        96,
+        173,
+        179,
+        5,
+        48,
+        20,
+        206,
+        180,
+        5,
+        208,
+        51,
+        169,
+        50,
+        141,
+        180,
+        5,
+        206,
+        179,
+        5,
+        208,
+        41,
+        206,
+        179,
+        5,
+        200,
+        96,
+        165,
+        254,
+        48,
+        214,
+        141,
+        180,
+        5,
+        238,
+        180,
+        5,
+        165,
+        254,
+        48,
+        204,
+        141,
+        180,
+        5,
+        238,
+        180,
+        5,
+        173,
+        55,
+        5,
+        141,
+        179,
+        5,
+        16,
+        5,
+        169,
+        0,
+        141,
+        179,
+        5,
+        238,
+        179,
+        5,
+        104,
+        104,
+        76,
+        229,
+        12,
+        32,
+        110,
+        9,
+        160,
+        255,
+        96,
+        165,
+        254,
+        48,
+        249,
+        168,
+        96,
+        165,
+        254,
+        48,
+        243,
+        56,
+        152,
+        229,
+        254,
+        168,
+        96,
+        165,
+        254,
+        48,
+        233,
+        24,
+        152,
+        101,
+        254,
+        168,
+        96,
+        165,
+        254,
+        48,
+        223,
+        141,
+        151,
+        5,
+        141,
+        152,
+        5,
+        200,
+        96,
+        165,
+        254,
+        48,
+        211,
+        173,
+        55,
+        5,
+        48,
+        206,
+        200,
+        140,
+        158,
+        5,
+        24,
+        152,
+        101,
+        254,
+        141,
+        159,
+        5,
+        173,
+        55,
+        5,
+        141,
+        160,
+        5,
+        192,
+        84,
+        96,
+        136,
+        48,
+        10,
+        177,
+        252,
+        201,
+        143,
+        240,
+        4,
+        201,
+        239,
+        208,
+        243,
+        200,
+        96,
+        162,
+        5,
+        189,
+        23,
+        5,
+        240,
+        5,
+        222,
+        23,
+        5,
+        16,
+        91,
+        189,
+        29,
+        5,
+        208,
+        86,
+        188,
+        53,
+        5,
+        192,
+        64,
+        176,
+        79,
+        173,
+        155,
+        5,
+        133,
+        252,
+        173,
+        156,
+        5,
+        133,
+        253,
+        177,
+        252,
+        133,
+        254,
+        24,
+        152,
+        105,
+        64,
+        168,
+        177,
+        252,
+        133,
+        255,
+        201,
+        255,
+        176,
+        52,
+        188,
+        17,
+        5,
+        177,
+        254,
+        41,
+        192,
+        208,
+        12,
+        177,
+        254,
+        41,
+        63,
+        157,
+        47,
+        5,
+        254,
+        17,
+        5,
+        16,
+        235,
+        201,
+        64,
+        208,
+        13,
+        177,
+        254,
+        41,
+        63,
+        188,
+        47,
+        5,
+        32,
+        150,
+        9,
+        76,
+        194,
+        12,
+        201,
+        128,
+        208,
+        10,
+        177,
+        254,
+        41,
+        63,
+        157,
+        23,
+        5,
+        254,
+        17,
+        5,
+        202,
+        16,
+        152,
+        174,
+        150,
+        5,
+        232,
+        138,
+        41,
+        63,
+        141,
+        150,
+        5,
+        206,
+        152,
+        5,
+        208,
+        14,
+        173,
+        151,
+        5,
+        141,
+        152,
+        5,
+        173,
+        150,
+        5,
+        208,
+        3,
+        238,
+        149,
+        5,
+        172,
+        89,
+        5,
+        173,
+        59,
+        5,
+        41,
+        7,
+        201,
+        5,
+        240,
+        4,
+        201,
+        6,
+        208,
+        1,
+        136,
+        140,
+        162,
+        5,
+        160,
+        0,
+        201,
+        5,
+        240,
+        4,
+        201,
+        6,
+        208,
+        2,
+        160,
+        2,
+        201,
+        7,
+        208,
+        2,
+        160,
+        40,
+        140,
+        164,
+        5,
+        172,
+        92,
+        5,
+        173,
+        62,
+        5,
+        41,
+        7,
+        201,
+        5,
+        240,
+        4,
+        201,
+        6,
+        208,
+        1,
+        136,
+        140,
+        163,
+        5,
+        160,
+        0,
+        201,
+        5,
+        240,
+        4,
+        201,
+        6,
+        208,
+        2,
+        160,
+        2,
+        201,
+        7,
+        208,
+        2,
+        160,
+        40,
+        140,
+        165,
+        5,
+        162,
+        5,
+        189,
+        59,
+        5,
+        41,
+        224,
+        157,
+        65,
+        5,
+        189,
+        101,
+        5,
+        133,
+        252,
+        189,
+        71,
+        5,
+        133,
+        253,
+        189,
+        41,
+        5,
+        201,
+        255,
+        240,
+        55,
+        201,
+        15,
+        208,
+        33,
+        189,
+        77,
+        5,
+        240,
+        46,
+        222,
+        77,
+        5,
+        189,
+        77,
+        5,
+        208,
+        38,
+        188,
+        35,
+        5,
+        240,
+        1,
+        136,
+        152,
+        157,
+        35,
+        5,
+        189,
+        119,
+        5,
+        157,
+        77,
+        5,
+        136,
+        76,
+        137,
+        13,
+        189,
+        41,
+        5,
+        74,
+        168,
+        177,
+        252,
+        144,
+        4,
+        74,
+        74,
+        74,
+        74,
+        41,
+        15,
+        157,
+        35,
+        5,
+        188,
+        125,
+        5,
+        189,
+        59,
+        5,
+        41,
+        7,
+        201,
+        1,
+        208,
+        31,
+        136,
+        152,
+        200,
+        221,
+        89,
+        5,
+        8,
+        169,
+        1,
+        40,
+        208,
+        2,
+        10,
+        10,
+        61,
+        83,
+        5,
+        240,
+        12,
+        188,
+        89,
+        5,
+        192,
+        255,
+        208,
+        5,
+        169,
+        0,
+        157,
+        35,
+        5,
+        152,
+        157,
+        95,
+        5,
+        169,
+        1,
+        141,
+        168,
+        5,
+        189,
+        41,
+        5,
+        201,
+        15,
+        240,
+        76,
+        41,
+        7,
+        168,
+        185,
+        205,
+        5,
+        133,
+        254,
+        189,
+        41,
+        5,
+        41,
+        8,
+        8,
+        138,
+        40,
+        24,
+        240,
+        2,
+        105,
+        6,
+        168,
+        185,
+        107,
+        5,
+        37,
+        254,
+        240,
+        47,
+        189,
+        137,
+        5,
+        157,
+        95,
+        5,
+        142,
+        168,
+        5,
+        202,
+        224,
+        2,
+        240,
+        15,
+        224,
+        255,
+        208,
+        22,
+        141,
+        162,
+        5,
+        169,
+        0,
+        141,
+        164,
+        5,
+        76,
+        9,
+        14,
+        173,
+        140,
+        5,
+        141,
+        163,
+        5,
+        169,
+        0,
+        141,
+        165,
+        5,
+        232,
+        189,
+        131,
+        5,
+        157,
+        65,
+        5,
+        189,
+        41,
+        5,
+        41,
+        15,
+        201,
+        15,
+        240,
+        18,
+        254,
+        41,
+        5,
+        189,
+        41,
+        5,
+        41,
+        15,
+        201,
+        15,
+        208,
+        6,
+        189,
+        119,
+        5,
+        157,
+        77,
+        5,
+        189,
+        29,
+        5,
+        16,
+        10,
+        189,
+        35,
+        5,
+        208,
+        5,
+        169,
+        64,
+        157,
+        29,
+        5,
+        254,
+        83,
+        5,
+        160,
+        0,
+        189,
+        59,
+        5,
+        74,
+        74,
+        74,
+        74,
+        144,
+        1,
+        136,
+        74,
+        144,
+        1,
+        200,
+        24,
+        152,
+        125,
+        125,
+        5,
+        157,
+        125,
+        5,
+        189,
+        89,
+        5,
+        201,
+        255,
+        208,
+        2,
+        160,
+        0,
+        24,
+        152,
+        125,
+        89,
+        5,
+        157,
+        89,
+        5,
+        202,
+        48,
+        3,
+        76,
+        57,
+        13,
+        32,
+        127,
+        15,
+        173,
+        65,
+        5,
+        141,
+        166,
+        5,
+        173,
+        68,
+        5,
+        141,
+        167,
+        5,
+        173,
+        59,
+        5,
+        41,
+        7,
+        32,
+        185,
+        15,
+        152,
+        72,
+        185,
+        185,
+        5,
+        8,
+        41,
+        127,
+        170,
+        152,
+        41,
+        3,
+        10,
+        168,
+        224,
+        3,
+        208,
+        3,
+        76,
+        200,
+        14,
+        189,
+        173,
+        5,
+        208,
+        39,
+        189,
+        95,
+        5,
+        153,
+        0,
+        210,
+        189,
+        35,
+        5,
+        29,
+        65,
+        5,
+        40,
+        16,
+        2,
+        169,
+        0,
+        153,
+        1,
+        210,
+        104,
+        168,
+        136,
+        41,
+        3,
+        240,
+        3,
+        76,
+        131,
+        14,
+        173,
+        164,
+        5,
+        141,
+        8,
+        210,
+        76,
+        232,
+        14,
+        40,
+        76,
+        177,
+        14,
+        173,
+        173,
+        5,
+        208,
+        23,
+        173,
+        162,
+        5,
+        153,
+        0,
+        210,
+        173,
+        35,
+        5,
+        13,
+        166,
+        5,
+        40,
+        16,
+        2,
+        169,
+        0,
+        153,
+        1,
+        210,
+        76,
+        177,
+        14,
+        40,
+        76,
+        177,
+        14,
+        173,
+        62,
+        5,
+        41,
+        7,
+        32,
+        185,
+        15,
+        152,
+        72,
+        185,
+        185,
+        5,
+        8,
+        41,
+        127,
+        170,
+        152,
+        41,
+        3,
+        10,
+        168,
+        224,
+        3,
+        208,
+        3,
+        76,
+        64,
+        15,
+        189,
+        176,
+        5,
+        208,
+        30,
+        189,
+        98,
+        5,
+        153,
+        16,
+        210,
+        189,
+        38,
+        5,
+        29,
+        68,
+        5,
+        40,
+        16,
+        2,
+        169,
+        0,
+        153,
+        17,
+        210,
+        104,
+        168,
+        136,
+        41,
+        3,
+        240,
+        7,
+        76,
+        240,
+        14,
+        40,
+        76,
+        30,
+        15,
+        173,
+        165,
+        5,
+        141,
+        24,
+        210,
+        24,
+        104,
+        133,
+        255,
+        104,
+        133,
+        254,
+        104,
+        133,
+        253,
+        104,
+        133,
+        252,
+        96,
+        173,
+        176,
+        5,
+        208,
+        23,
+        173,
+        163,
+        5,
+        153,
+        16,
+        210,
+        173,
+        38,
+        5,
+        13,
+        167,
+        5,
+        40,
+        16,
+        2,
+        169,
+        0,
+        153,
+        17,
+        210,
+        76,
+        30,
+        15,
+        40,
+        76,
+        30,
+        15,
+        32,
+        168,
+        10,
+        176,
+        25,
+        173,
+        184,
+        5,
+        240,
+        20,
+        173,
+        157,
+        5,
+        141,
+        183,
+        5,
+        169,
+        1,
+        141,
+        157,
+        5,
+        32,
+        168,
+        10,
+        173,
+        183,
+        5,
+        141,
+        157,
+        5,
+        96,
+        173,
+        169,
+        5,
+        10,
+        10,
+        10,
+        10,
+        141,
+        171,
+        5,
+        173,
+        170,
+        5,
+        10,
+        10,
+        10,
+        10,
+        141,
+        172,
+        5,
+        162,
+        2,
+        134,
+        200,
+        173,
+        171,
+        5,
+        29,
+        35,
+        5,
+        170,
+        189,
+        233,
+        6,
+        166,
+        200,
+        157,
+        35,
+        5,
+        173,
+        172,
+        5,
+        29,
+        38,
+        5,
+        170,
+        189,
+        233,
+        6,
+        166,
+        200,
+        157,
+        38,
+        5,
+        202,
+        16,
+        221,
+        96,
+        168,
+        185,
+        13,
+        8,
+        168,
+        96
+    };
+    internal static readonly byte[] dlt_obx =
+    {
+        255,
+        255,
+        0,
+        4,
+        70,
+        12,
+        255,
+        241,
+        228,
+        215,
+        203,
+        192,
+        181,
+        170,
+        161,
+        152,
+        143,
+        135,
+        127,
+        121,
+        114,
+        107,
+        101,
+        95,
+        90,
+        85,
+        80,
+        75,
+        71,
+        67,
+        63,
+        60,
+        56,
+        53,
+        50,
+        47,
+        44,
+        42,
+        39,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        255,
+        241,
+        228,
+        215,
+        242,
+        233,
+        218,
+        206,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        122,
+        113,
+        107,
+        101,
+        95,
+        92,
+        86,
+        80,
+        103,
+        96,
+        90,
+        85,
+        81,
+        76,
+        72,
+        67,
+        63,
+        61,
+        57,
+        52,
+        51,
+        48,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        28,
+        27,
+        25,
+        0,
+        22,
+        21,
+        0,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        242,
+        233,
+        218,
+        206,
+        242,
+        233,
+        218,
+        206,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        122,
+        113,
+        107,
+        101,
+        95,
+        92,
+        86,
+        80,
+        103,
+        96,
+        90,
+        85,
+        81,
+        76,
+        72,
+        67,
+        63,
+        61,
+        57,
+        52,
+        51,
+        48,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        28,
+        27,
+        25,
+        0,
+        22,
+        21,
+        0,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        242,
+        233,
+        218,
+        206,
+        255,
+        241,
+        228,
+        216,
+        202,
+        192,
+        181,
+        171,
+        162,
+        153,
+        142,
+        135,
+        127,
+        120,
+        115,
+        108,
+        102,
+        97,
+        90,
+        85,
+        81,
+        75,
+        72,
+        67,
+        63,
+        60,
+        57,
+        52,
+        51,
+        48,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        28,
+        27,
+        25,
+        23,
+        22,
+        21,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        255,
+        76,
+        9,
+        5,
+        76,
+        200,
+        5,
+        76,
+        183,
+        5,
+        136,
+        140,
+        54,
+        3,
+        169,
+        126,
+        141,
+        53,
+        3,
+        162,
+        6,
+        142,
+        51,
+        3,
+        162,
+        1,
+        142,
+        52,
+        3,
+        32,
+        51,
+        5,
+        32,
+        95,
+        5,
+        32,
+        163,
+        5,
+        32,
+        139,
+        5,
+        169,
+        1,
+        141,
+        50,
+        3,
+        169,
+        3,
+        141,
+        15,
+        210,
+        96,
+        162,
+        0,
+        160,
+        32,
+        142,
+        48,
+        3,
+        140,
+        49,
+        3,
+        160,
+        0,
+        173,
+        48,
+        3,
+        153,
+        0,
+        2,
+        173,
+        49,
+        3,
+        153,
+        64,
+        2,
+        173,
+        48,
+        3,
+        24,
+        105,
+        128,
+        141,
+        48,
+        3,
+        144,
+        3,
+        238,
+        49,
+        3,
+        200,
+        192,
+        64,
+        208,
+        225,
+        96,
+        162,
+        0,
+        160,
+        68,
+        142,
+        48,
+        3,
+        140,
+        49,
+        3,
+        160,
+        0,
+        173,
+        48,
+        3,
+        153,
+        128,
+        2,
+        173,
+        49,
+        3,
+        153,
+        160,
+        2,
+        173,
+        48,
+        3,
+        24,
+        105,
+        64,
+        141,
+        48,
+        3,
+        144,
+        3,
+        238,
+        49,
+        3,
+        200,
+        192,
+        32,
+        208,
+        225,
+        96,
+        173,
+        0,
+        76,
+        41,
+        1,
+        74,
+        106,
+        106,
+        168,
+        162,
+        0,
+        185,
+        128,
+        4,
+        157,
+        64,
+        4,
+        200,
+        232,
+        224,
+        64,
+        208,
+        244,
+        96,
+        160,
+        3,
+        169,
+        0,
+        153,
+        40,
+        3,
+        153,
+        32,
+        3,
+        153,
+        36,
+        3,
+        153,
+        44,
+        3,
+        136,
+        16,
+        241,
+        96,
+        169,
+        0,
+        141,
+        50,
+        3,
+        160,
+        7,
+        169,
+        0,
+        153,
+        0,
+        210,
+        136,
+        16,
+        250,
+        96,
+        96,
+        173,
+        50,
+        3,
+        240,
+        250,
+        173,
+        40,
+        3,
+        13,
+        41,
+        3,
+        13,
+        42,
+        3,
+        13,
+        43,
+        3,
+        141,
+        8,
+        210,
+        174,
+        36,
+        3,
+        172,
+        32,
+        3,
+        142,
+        0,
+        210,
+        140,
+        1,
+        210,
+        174,
+        37,
+        3,
+        172,
+        33,
+        3,
+        142,
+        2,
+        210,
+        140,
+        3,
+        210,
+        174,
+        38,
+        3,
+        172,
+        34,
+        3,
+        142,
+        4,
+        210,
+        140,
+        5,
+        210,
+        174,
+        39,
+        3,
+        172,
+        35,
+        3,
+        142,
+        6,
+        210,
+        140,
+        7,
+        210,
+        206,
+        52,
+        3,
+        208,
+        74,
+        173,
+        51,
+        3,
+        141,
+        52,
+        3,
+        238,
+        53,
+        3,
+        238,
+        53,
+        3,
+        16,
+        28,
+        238,
+        54,
+        3,
+        169,
+        0,
+        141,
+        53,
+        3,
+        32,
+        199,
+        6,
+        173,
+        4,
+        3,
+        13,
+        5,
+        3,
+        13,
+        6,
+        3,
+        13,
+        7,
+        3,
+        208,
+        3,
+        76,
+        183,
+        5,
+        173,
+        4,
+        3,
+        240,
+        3,
+        32,
+        97,
+        7,
+        173,
+        5,
+        3,
+        240,
+        3,
+        32,
+        192,
+        7,
+        173,
+        6,
+        3,
+        240,
+        3,
+        32,
+        31,
+        8,
+        173,
+        7,
+        3,
+        240,
+        3,
+        32,
+        126,
+        8,
+        173,
+        4,
+        3,
+        240,
+        8,
+        173,
+        44,
+        3,
+        240,
+        3,
+        32,
+        221,
+        8,
+        173,
+        5,
+        3,
+        240,
+        8,
+        173,
+        45,
+        3,
+        240,
+        3,
+        32,
+        206,
+        9,
+        173,
+        6,
+        3,
+        240,
+        8,
+        173,
+        46,
+        3,
+        240,
+        3,
+        32,
+        191,
+        10,
+        173,
+        7,
+        3,
+        240,
+        8,
+        173,
+        47,
+        3,
+        240,
+        3,
+        32,
+        131,
+        11,
+        96,
+        192,
+        67,
+        144,
+        14,
+        169,
+        0,
+        141,
+        4,
+        3,
+        141,
+        32,
+        3,
+        141,
+        40,
+        3,
+        76,
+        230,
+        6,
+        192,
+        66,
+        208,
+        15,
+        189,
+        128,
+        64,
+        141,
+        51,
+        3,
+        141,
+        52,
+        3,
+        238,
+        54,
+        3,
+        76,
+        199,
+        6,
+        192,
+        65,
+        208,
+        9,
+        189,
+        128,
+        64,
+        141,
+        54,
+        3,
+        76,
+        199,
+        6,
+        104,
+        104,
+        76,
+        183,
+        5,
+        174,
+        54,
+        3,
+        188,
+        0,
+        64,
+        192,
+        64,
+        176,
+        191,
+        189,
+        128,
+        64,
+        141,
+        24,
+        3,
+        185,
+        0,
+        2,
+        133,
+        224,
+        185,
+        64,
+        2,
+        133,
+        225,
+        169,
+        1,
+        141,
+        4,
+        3,
+        188,
+        0,
+        65,
+        192,
+        64,
+        176,
+        78,
+        189,
+        128,
+        65,
+        141,
+        25,
+        3,
+        185,
+        0,
+        2,
+        133,
+        226,
+        185,
+        64,
+        2,
+        133,
+        227,
+        169,
+        1,
+        141,
+        5,
+        3,
+        188,
+        0,
+        66,
+        192,
+        64,
+        176,
+        63,
+        189,
+        128,
+        66,
+        141,
+        26,
+        3,
+        185,
+        0,
+        2,
+        133,
+        228,
+        185,
+        64,
+        2,
+        133,
+        229,
+        169,
+        1,
+        141,
+        6,
+        3,
+        188,
+        0,
+        67,
+        192,
+        64,
+        176,
+        48,
+        189,
+        128,
+        67,
+        141,
+        27,
+        3,
+        185,
+        0,
+        2,
+        133,
+        230,
+        185,
+        64,
+        2,
+        133,
+        231,
+        169,
+        1,
+        141,
+        7,
+        3,
+        96,
+        169,
+        0,
+        141,
+        5,
+        3,
+        141,
+        33,
+        3,
+        141,
+        41,
+        3,
+        240,
+        186,
+        169,
+        0,
+        141,
+        6,
+        3,
+        141,
+        34,
+        3,
+        141,
+        42,
+        3,
+        240,
+        201,
+        169,
+        0,
+        141,
+        7,
+        3,
+        141,
+        35,
+        3,
+        141,
+        43,
+        3,
+        96,
+        172,
+        53,
+        3,
+        177,
+        224,
+        48,
+        11,
+        200,
+        177,
+        224,
+        48,
+        1,
+        96,
+        104,
+        104,
+        76,
+        31,
+        6,
+        24,
+        109,
+        24,
+        3,
+        41,
+        127,
+        141,
+        8,
+        3,
+        169,
+        15,
+        141,
+        0,
+        3,
+        141,
+        44,
+        3,
+        200,
+        177,
+        224,
+        170,
+        189,
+        160,
+        2,
+        133,
+        233,
+        133,
+        241,
+        133,
+        249,
+        189,
+        128,
+        2,
+        133,
+        232,
+        73,
+        16,
+        133,
+        240,
+        73,
+        48,
+        133,
+        248,
+        160,
+        49,
+        177,
+        232,
+        141,
+        12,
+        3,
+        160,
+        51,
+        177,
+        232,
+        41,
+        127,
+        141,
+        16,
+        3,
+        169,
+        0,
+        141,
+        20,
+        3,
+        141,
+        28,
+        3,
+        160,
+        48,
+        177,
+        232,
+        41,
+        213,
+        141,
+        40,
+        3,
+        96,
+        172,
+        53,
+        3,
+        177,
+        226,
+        48,
+        11,
+        200,
+        177,
+        226,
+        48,
+        1,
+        96,
+        104,
+        104,
+        76,
+        31,
+        6,
+        24,
+        109,
+        25,
+        3,
+        41,
+        127,
+        141,
+        9,
+        3,
+        169,
+        15,
+        141,
+        1,
+        3,
+        141,
+        45,
+        3,
+        200,
+        177,
+        226,
+        170,
+        189,
+        160,
+        2,
+        133,
+        235,
+        133,
+        243,
+        133,
+        251,
+        189,
+        128,
+        2,
+        133,
+        234,
+        73,
+        16,
+        133,
+        242,
+        73,
+        48,
+        133,
+        250,
+        160,
+        49,
+        177,
+        234,
+        141,
+        13,
+        3,
+        160,
+        51,
+        177,
+        234,
+        41,
+        127,
+        141,
+        17,
+        3,
+        169,
+        0,
+        141,
+        21,
+        3,
+        141,
+        29,
+        3,
+        160,
+        48,
+        177,
+        234,
+        41,
+        131,
+        141,
+        41,
+        3,
+        96,
+        172,
+        53,
+        3,
+        177,
+        228,
+        48,
+        11,
+        200,
+        177,
+        228,
+        48,
+        1,
+        96,
+        104,
+        104,
+        76,
+        31,
+        6,
+        24,
+        109,
+        26,
+        3,
+        41,
+        127,
+        141,
+        10,
+        3,
+        169,
+        15,
+        141,
+        2,
+        3,
+        141,
+        46,
+        3,
+        200,
+        177,
+        228,
+        170,
+        189,
+        160,
+        2,
+        133,
+        237,
+        133,
+        245,
+        133,
+        253,
+        189,
+        128,
+        2,
+        133,
+        236,
+        73,
+        16,
+        133,
+        244,
+        73,
+        48,
+        133,
+        252,
+        160,
+        49,
+        177,
+        236,
+        141,
+        14,
+        3,
+        160,
+        51,
+        177,
+        236,
+        41,
+        127,
+        141,
+        18,
+        3,
+        169,
+        0,
+        141,
+        22,
+        3,
+        141,
+        30,
+        3,
+        160,
+        48,
+        177,
+        236,
+        41,
+        169,
+        141,
+        42,
+        3,
+        96,
+        172,
+        53,
+        3,
+        177,
+        230,
+        48,
+        11,
+        200,
+        177,
+        230,
+        48,
+        1,
+        96,
+        104,
+        104,
+        76,
+        31,
+        6,
+        24,
+        109,
+        27,
+        3,
+        41,
+        127,
+        141,
+        11,
+        3,
+        169,
+        15,
+        141,
+        3,
+        3,
+        141,
+        47,
+        3,
+        200,
+        177,
+        230,
+        170,
+        189,
+        160,
+        2,
+        133,
+        239,
+        133,
+        247,
+        133,
+        255,
+        189,
+        128,
+        2,
+        133,
+        238,
+        73,
+        16,
+        133,
+        246,
+        73,
+        48,
+        133,
+        254,
+        160,
+        49,
+        177,
+        238,
+        141,
+        15,
+        3,
+        160,
+        51,
+        177,
+        238,
+        41,
+        127,
+        141,
+        19,
+        3,
+        169,
+        0,
+        141,
+        23,
+        3,
+        141,
+        31,
+        3,
+        160,
+        48,
+        177,
+        238,
+        41,
+        129,
+        141,
+        43,
+        3,
+        96,
+        172,
+        0,
+        3,
+        48,
+        70,
+        177,
+        232,
+        141,
+        32,
+        3,
+        177,
+        240,
+        208,
+        9,
+        32,
+        108,
+        9,
+        206,
+        0,
+        3,
+        76,
+        79,
+        9,
+        201,
+        1,
+        240,
+        39,
+        201,
+        3,
+        208,
+        16,
+        173,
+        8,
+        3,
+        24,
+        113,
+        248,
+        170,
+        173,
+        28,
+        3,
+        141,
+        55,
+        3,
+        76,
+        24,
+        9,
+        173,
+        28,
+        3,
+        24,
+        113,
+        248,
+        141,
+        55,
+        3,
+        174,
+        8,
+        3,
+        32,
+        150,
+        9,
+        206,
+        0,
+        3,
+        96,
+        177,
+        248,
+        141,
+        36,
+        3,
+        206,
+        0,
+        3,
+        96,
+        32,
+        108,
+        9,
+        160,
+        49,
+        177,
+        232,
+        240,
+        30,
+        206,
+        12,
+        3,
+        240,
+        3,
+        76,
+        79,
+        9,
+        173,
+        32,
+        3,
+        41,
+        15,
+        240,
+        11,
+        206,
+        32,
+        3,
+        177,
+        232,
+        141,
+        12,
+        3,
+        76,
+        79,
+        9,
+        141,
+        44,
+        3,
+        96,
+        173,
+        28,
+        3,
+        24,
+        160,
+        50,
+        113,
+        232,
+        141,
+        28,
+        3,
+        206,
+        16,
+        3,
+        208,
+        12,
+        238,
+        20,
+        3,
+        160,
+        51,
+        177,
+        232,
+        41,
+        127,
+        141,
+        16,
+        3,
+        96,
+        173,
+        20,
+        3,
+        41,
+        3,
+        24,
+        105,
+        52,
+        168,
+        177,
+        232,
+        170,
+        160,
+        51,
+        177,
+        232,
+        48,
+        14,
+        138,
+        109,
+        8,
+        3,
+        170,
+        173,
+        28,
+        3,
+        141,
+        55,
+        3,
+        76,
+        150,
+        9,
+        138,
+        109,
+        28,
+        3,
+        141,
+        55,
+        3,
+        174,
+        8,
+        3,
+        189,
+        0,
+        4,
+        24,
+        109,
+        55,
+        3,
+        141,
+        36,
+        3,
+        173,
+        40,
+        3,
+        41,
+        4,
+        208,
+        1,
+        96,
+        172,
+        0,
+        3,
+        177,
+        240,
+        208,
+        21,
+        138,
+        24,
+        160,
+        0,
+        113,
+        248,
+        170,
+        189,
+        0,
+        4,
+        24,
+        109,
+        55,
+        3,
+        24,
+        105,
+        255,
+        141,
+        38,
+        3,
+        96,
+        173,
+        36,
+        3,
+        24,
+        105,
+        255,
+        141,
+        38,
+        3,
+        96,
+        172,
+        1,
+        3,
+        48,
+        70,
+        177,
+        234,
+        141,
+        33,
+        3,
+        177,
+        242,
+        208,
+        9,
+        32,
+        93,
+        10,
+        206,
+        1,
+        3,
+        76,
+        64,
+        10,
+        201,
+        1,
+        240,
+        39,
+        201,
+        3,
+        208,
+        16,
+        173,
+        9,
+        3,
+        24,
+        113,
+        250,
+        170,
+        173,
+        29,
+        3,
+        141,
+        55,
+        3,
+        76,
+        9,
+        10,
+        173,
+        29,
+        3,
+        24,
+        113,
+        250,
+        141,
+        55,
+        3,
+        174,
+        9,
+        3,
+        32,
+        135,
+        10,
+        206,
+        1,
+        3,
+        96,
+        177,
+        250,
+        141,
+        37,
+        3,
+        206,
+        1,
+        3,
+        96,
+        32,
+        93,
+        10,
+        160,
+        49,
+        177,
+        234,
+        240,
+        30,
+        206,
+        13,
+        3,
+        240,
+        3,
+        76,
+        64,
+        10,
+        173,
+        33,
+        3,
+        41,
+        15,
+        240,
+        11,
+        206,
+        33,
+        3,
+        177,
+        234,
+        141,
+        13,
+        3,
+        76,
+        64,
+        10,
+        141,
+        45,
+        3,
+        96,
+        173,
+        29,
+        3,
+        24,
+        160,
+        50,
+        113,
+        234,
+        141,
+        29,
+        3,
+        206,
+        17,
+        3,
+        208,
+        12,
+        238,
+        21,
+        3,
+        160,
+        51,
+        177,
+        234,
+        41,
+        127,
+        141,
+        17,
+        3,
+        96,
+        173,
+        21,
+        3,
+        41,
+        3,
+        24,
+        105,
+        52,
+        168,
+        177,
+        234,
+        170,
+        160,
+        51,
+        177,
+        234,
+        48,
+        14,
+        138,
+        109,
+        9,
+        3,
+        170,
+        173,
+        29,
+        3,
+        141,
+        55,
+        3,
+        76,
+        135,
+        10,
+        138,
+        109,
+        29,
+        3,
+        141,
+        55,
+        3,
+        174,
+        9,
+        3,
+        189,
+        0,
+        4,
+        24,
+        109,
+        55,
+        3,
+        141,
+        37,
+        3,
+        173,
+        41,
+        3,
+        41,
+        2,
+        208,
+        1,
+        96,
+        172,
+        1,
+        3,
+        177,
+        242,
+        208,
+        21,
+        138,
+        24,
+        160,
+        0,
+        113,
+        250,
+        170,
+        189,
+        0,
+        4,
+        24,
+        109,
+        55,
+        3,
+        24,
+        105,
+        255,
+        141,
+        39,
+        3,
+        96,
+        173,
+        37,
+        3,
+        24,
+        105,
+        255,
+        141,
+        39,
+        3,
+        96,
+        172,
+        2,
+        3,
+        48,
+        70,
+        177,
+        236,
+        141,
+        34,
+        3,
+        177,
+        244,
+        208,
+        9,
+        32,
+        78,
+        11,
+        206,
+        2,
+        3,
+        76,
+        49,
+        11,
+        201,
+        1,
+        240,
+        39,
+        201,
+        3,
+        208,
+        16,
+        173,
+        10,
+        3,
+        24,
+        113,
+        252,
+        170,
+        173,
+        30,
+        3,
+        141,
+        55,
+        3,
+        76,
+        250,
+        10,
+        173,
+        30,
+        3,
+        24,
+        113,
+        252,
+        141,
+        55,
+        3,
+        174,
+        10,
+        3,
+        32,
+        120,
+        11,
+        206,
+        2,
+        3,
+        96,
+        177,
+        252,
+        141,
+        38,
+        3,
+        206,
+        2,
+        3,
+        96,
+        32,
+        78,
+        11,
+        160,
+        49,
+        177,
+        236,
+        240,
+        30,
+        206,
+        14,
+        3,
+        240,
+        3,
+        76,
+        49,
+        11,
+        173,
+        34,
+        3,
+        41,
+        15,
+        240,
+        11,
+        206,
+        34,
+        3,
+        177,
+        236,
+        141,
+        14,
+        3,
+        76,
+        49,
+        11,
+        141,
+        46,
+        3,
+        96,
+        173,
+        30,
+        3,
+        24,
+        160,
+        50,
+        113,
+        236,
+        141,
+        30,
+        3,
+        206,
+        18,
+        3,
+        208,
+        12,
+        238,
+        22,
+        3,
+        160,
+        51,
+        177,
+        236,
+        41,
+        127,
+        141,
+        18,
+        3,
+        96,
+        173,
+        22,
+        3,
+        41,
+        3,
+        24,
+        105,
+        52,
+        168,
+        177,
+        236,
+        170,
+        160,
+        51,
+        177,
+        236,
+        48,
+        14,
+        138,
+        109,
+        10,
+        3,
+        170,
+        173,
+        30,
+        3,
+        141,
+        55,
+        3,
+        76,
+        120,
+        11,
+        138,
+        109,
+        30,
+        3,
+        141,
+        55,
+        3,
+        174,
+        10,
+        3,
+        189,
+        0,
+        4,
+        24,
+        109,
+        55,
+        3,
+        141,
+        38,
+        3,
+        96,
+        172,
+        3,
+        3,
+        48,
+        70,
+        177,
+        238,
+        141,
+        35,
+        3,
+        177,
+        246,
+        208,
+        9,
+        32,
+        18,
+        12,
+        206,
+        3,
+        3,
+        76,
+        245,
+        11,
+        201,
+        1,
+        240,
+        39,
+        201,
+        3,
+        208,
+        16,
+        173,
+        11,
+        3,
+        24,
+        113,
+        254,
+        170,
+        173,
+        31,
+        3,
+        141,
+        55,
+        3,
+        76,
+        190,
+        11,
+        173,
+        31,
+        3,
+        24,
+        113,
+        254,
+        141,
+        55,
+        3,
+        174,
+        11,
+        3,
+        32,
+        60,
+        12,
+        206,
+        3,
+        3,
+        96,
+        177,
+        254,
+        141,
+        39,
+        3,
+        206,
+        3,
+        3,
+        96,
+        32,
+        18,
+        12,
+        160,
+        49,
+        177,
+        238,
+        240,
+        30,
+        206,
+        15,
+        3,
+        240,
+        3,
+        76,
+        245,
+        11,
+        173,
+        35,
+        3,
+        41,
+        15,
+        240,
+        11,
+        206,
+        35,
+        3,
+        177,
+        238,
+        141,
+        15,
+        3,
+        76,
+        245,
+        11,
+        141,
+        47,
+        3,
+        96,
+        173,
+        31,
+        3,
+        24,
+        160,
+        50,
+        113,
+        238,
+        141,
+        31,
+        3,
+        206,
+        19,
+        3,
+        208,
+        12,
+        238,
+        23,
+        3,
+        160,
+        51,
+        177,
+        238,
+        41,
+        127,
+        141,
+        19,
+        3,
+        96,
+        173,
+        23,
+        3,
+        41,
+        3,
+        24,
+        105,
+        52,
+        168,
+        177,
+        238,
+        170,
+        160,
+        51,
+        177,
+        238,
+        48,
+        14,
+        138,
+        109,
+        11,
+        3,
+        170,
+        173,
+        31,
+        3,
+        141,
+        55,
+        3,
+        76,
+        60,
+        12,
+        138,
+        109,
+        31,
+        3,
+        141,
+        55,
+        3,
+        174,
+        11,
+        3,
+        189,
+        0,
+        4,
+        24,
+        109,
+        55,
+        3,
+        141,
+        39,
+        3,
+        96
+    };
+    internal static readonly byte[] fc_obx =
+    {
+        255,
+        255,
+        0,
+        4,
+        189,
+        8,
+        76,
+        9,
+        4,
+        32,
+        16,
+        4,
+        76,
+        173,
+        5,
+        162,
+        0,
+        160,
+        10,
+        32,
+        25,
+        5,
+        162,
+        8,
+        189,
+        172,
+        8,
+        157,
+        0,
+        210,
+        157,
+        16,
+        210,
+        202,
+        16,
+        244,
+        96,
+        133,
+        244,
+        162,
+        0,
+        134,
+        230,
+        134,
+        232,
+        134,
+        234,
+        169,
+        0,
+        133,
+        231,
+        133,
+        233,
+        133,
+        235,
+        133,
+        236,
+        133,
+        238,
+        133,
+        240,
+        133,
+        237,
+        133,
+        239,
+        133,
+        241,
+        138,
+        160,
+        2,
+        162,
+        4,
+        32,
+        9,
+        5,
+        136,
+        202,
+        202,
+        16,
+        248,
+        162,
+        4,
+        32,
+        160,
+        4,
+        202,
+        202,
+        16,
+        249,
+        169,
+        255,
+        197,
+        230,
+        240,
+        34,
+        197,
+        232,
+        240,
+        30,
+        197,
+        234,
+        240,
+        26,
+        169,
+        254,
+        160,
+        0,
+        209,
+        224,
+        240,
+        18,
+        209,
+        226,
+        240,
+        14,
+        209,
+        228,
+        240,
+        10,
+        177,
+        224,
+        49,
+        226,
+        49,
+        228,
+        201,
+        255,
+        208,
+        207,
+        162,
+        4,
+        32,
+        153,
+        4,
+        202,
+        202,
+        16,
+        249,
+        166,
+        230,
+        228,
+        232,
+        176,
+        2,
+        166,
+        232,
+        228,
+        234,
+        176,
+        2,
+        166,
+        234,
+        232,
+        198,
+        244,
+        208,
+        140,
+        138,
+        96,
+        181,
+        231,
+        240,
+        2,
+        246,
+        230,
+        96,
+        161,
+        224,
+        201,
+        254,
+        176,
+        29,
+        181,
+        230,
+        201,
+        255,
+        240,
+        23,
+        181,
+        237,
+        208,
+        17,
+        161,
+        224,
+        201,
+        64,
+        144,
+        28,
+        208,
+        3,
+        32,
+        196,
+        4,
+        32,
+        196,
+        4,
+        76,
+        160,
+        4,
+        214,
+        237,
+        96,
+        246,
+        224,
+        208,
+        2,
+        246,
+        225,
+        180,
+        230,
+        200,
+        240,
+        2,
+        246,
+        230,
+        96,
+        168,
+        185,
+        191,
+        8,
+        133,
+        242,
+        185,
+        31,
+        9,
+        133,
+        243,
+        180,
+        231,
+        246,
+        231,
+        177,
+        242,
+        201,
+        64,
+        144,
+        22,
+        201,
+        96,
+        144,
+        23,
+        201,
+        255,
+        144,
+        238,
+        169,
+        0,
+        149,
+        237,
+        149,
+        236,
+        149,
+        231,
+        32,
+        196,
+        4,
+        76,
+        160,
+        4,
+        181,
+        236,
+        149,
+        237,
+        96,
+        41,
+        31,
+        149,
+        236,
+        76,
+        221,
+        4,
+        72,
+        24,
+        121,
+        159,
+        9,
+        149,
+        224,
+        169,
+        0,
+        121,
+        162,
+        9,
+        149,
+        225,
+        104,
+        96,
+        134,
+        252,
+        132,
+        253,
+        72,
+        160,
+        2,
+        177,
+        252,
+        162,
+        0,
+        157,
+        127,
+        9,
+        24,
+        113,
+        252,
+        232,
+        224,
+        32,
+        144,
+        245,
+        165,
+        252,
+        166,
+        253,
+        24,
+        105,
+        3,
+        144,
+        1,
+        232,
+        141,
+        159,
+        9,
+        142,
+        162,
+        9,
+        232,
+        141,
+        160,
+        9,
+        142,
+        163,
+        9,
+        232,
+        141,
+        161,
+        9,
+        142,
+        164,
+        9,
+        232,
+        133,
+        254,
+        134,
+        255,
+        24,
+        105,
+        128,
+        144,
+        1,
+        232,
+        133,
+        252,
+        134,
+        253,
+        162,
+        0,
+        160,
+        0,
+        165,
+        252,
+        153,
+        191,
+        8,
+        165,
+        253,
+        153,
+        31,
+        9,
+        161,
+        252,
+        230,
+        252,
+        208,
+        2,
+        230,
+        253,
+        201,
+        255,
+        208,
+        244,
+        200,
+        192,
+        64,
+        144,
+        229,
+        162,
+        0,
+        165,
+        252,
+        157,
+        255,
+        8,
+        165,
+        253,
+        157,
+        95,
+        9,
+        160,
+        0,
+        177,
+        252,
+        200,
+        201,
+        255,
+        208,
+        249,
+        152,
+        24,
+        101,
+        252,
+        133,
+        252,
+        144,
+        2,
+        230,
+        253,
+        232,
+        224,
+        32,
+        144,
+        222,
+        104,
+        240,
+        3,
+        32,
+        31,
+        4,
+        141,
+        190,
+        8,
+        169,
+        64,
+        141,
+        170,
+        8,
+        44,
+        170,
+        8,
+        48,
+        39,
+        80,
+        53,
+        169,
+        0,
+        162,
+        11,
+        157,
+        125,
+        8,
+        202,
+        16,
+        250,
+        141,
+        170,
+        8,
+        162,
+        2,
+        169,
+        8,
+        157,
+        167,
+        8,
+        173,
+        190,
+        8,
+        157,
+        122,
+        8,
+        202,
+        16,
+        242,
+        169,
+        80,
+        141,
+        180,
+        8,
+        76,
+        233,
+        5,
+        169,
+        0,
+        162,
+        7,
+        157,
+        172,
+        8,
+        202,
+        16,
+        250,
+        169,
+        128,
+        141,
+        170,
+        8,
+        96,
+        238,
+        171,
+        8,
+        162,
+        2,
+        134,
+        30,
+        232,
+        138,
+        10,
+        168,
+        132,
+        31,
+        202,
+        189,
+        159,
+        9,
+        133,
+        28,
+        189,
+        162,
+        9,
+        133,
+        29,
+        189,
+        128,
+        8,
+        240,
+        3,
+        76,
+        240,
+        6,
+        188,
+        122,
+        8,
+        177,
+        28,
+        201,
+        64,
+        240,
+        14,
+        201,
+        255,
+        240,
+        24,
+        201,
+        254,
+        208,
+        45,
+        141,
+        170,
+        8,
+        76,
+        203,
+        7,
+        200,
+        177,
+        28,
+        141,
+        180,
+        8,
+        200,
+        152,
+        157,
+        122,
+        8,
+        76,
+        9,
+        6,
+        173,
+        190,
+        8,
+        157,
+        122,
+        8,
+        169,
+        80,
+        141,
+        180,
+        8,
+        169,
+        0,
+        157,
+        128,
+        8,
+        157,
+        131,
+        8,
+        157,
+        125,
+        8,
+        76,
+        9,
+        6,
+        72,
+        41,
+        128,
+        240,
+        11,
+        254,
+        122,
+        8,
+        104,
+        41,
+        15,
+        157,
+        167,
+        8,
+        16,
+        178,
+        104,
+        168,
+        185,
+        191,
+        8,
+        133,
+        28,
+        185,
+        31,
+        9,
+        133,
+        29,
+        189,
+        131,
+        8,
+        157,
+        128,
+        8,
+        169,
+        0,
+        157,
+        158,
+        8,
+        188,
+        125,
+        8,
+        177,
+        28,
+        48,
+        7,
+        10,
+        48,
+        36,
+        74,
+        76,
+        177,
+        6,
+        10,
+        10,
+        168,
+        177,
+        254,
+        157,
+        137,
+        8,
+        200,
+        177,
+        254,
+        157,
+        143,
+        8,
+        200,
+        177,
+        254,
+        157,
+        146,
+        8,
+        200,
+        177,
+        254,
+        157,
+        149,
+        8,
+        254,
+        125,
+        8,
+        76,
+        110,
+        6,
+        74,
+        41,
+        31,
+        170,
+        189,
+        127,
+        9,
+        166,
+        30,
+        157,
+        128,
+        8,
+        157,
+        131,
+        8,
+        254,
+        125,
+        8,
+        76,
+        110,
+        6,
+        157,
+        155,
+        8,
+        24,
+        125,
+        167,
+        8,
+        168,
+        224,
+        0,
+        208,
+        15,
+        185,
+        242,
+        7,
+        141,
+        172,
+        8,
+        185,
+        50,
+        8,
+        141,
+        174,
+        8,
+        76,
+        215,
+        6,
+        185,
+        196,
+        7,
+        157,
+        134,
+        8,
+        164,
+        31,
+        153,
+        172,
+        8,
+        169,
+        0,
+        157,
+        140,
+        8,
+        254,
+        125,
+        8,
+        188,
+        125,
+        8,
+        177,
+        28,
+        201,
+        255,
+        208,
+        8,
+        169,
+        0,
+        157,
+        125,
+        8,
+        254,
+        122,
+        8,
+        189,
+        137,
+        8,
+        168,
+        185,
+        255,
+        8,
+        141,
+        6,
+        7,
+        185,
+        95,
+        9,
+        141,
+        7,
+        7,
+        166,
+        30,
+        188,
+        140,
+        8,
+        185,
+        255,
+        255,
+        201,
+        255,
+        240,
+        39,
+        16,
+        16,
+        164,
+        31,
+        153,
+        173,
+        8,
+        169,
+        0,
+        153,
+        172,
+        8,
+        254,
+        140,
+        8,
+        76,
+        148,
+        7,
+        164,
+        31,
+        254,
+        140,
+        8,
+        29,
+        143,
+        8,
+        153,
+        173,
+        8,
+        224,
+        0,
+        240,
+        6,
+        189,
+        134,
+        8,
+        153,
+        172,
+        8,
+        189,
+        146,
+        8,
+        240,
+        35,
+        173,
+        171,
+        8,
+        41,
+        1,
+        208,
+        5,
+        189,
+        146,
+        8,
+        208,
+        2,
+        169,
+        0,
+        141,
+        78,
+        7,
+        24,
+        189,
+        155,
+        8,
+        105,
+        2,
+        125,
+        167,
+        8,
+        168,
+        185,
+        196,
+        7,
+        164,
+        31,
+        153,
+        172,
+        8,
+        189,
+        149,
+        8,
+        240,
+        52,
+        48,
+        32,
+        188,
+        152,
+        8,
+        254,
+        152,
+        8,
+        185,
+        181,
+        8,
+        201,
+        31,
+        208,
+        7,
+        169,
+        0,
+        157,
+        152,
+        8,
+        240,
+        236,
+        24,
+        125,
+        134,
+        8,
+        164,
+        31,
+        153,
+        172,
+        8,
+        76,
+        148,
+        7,
+        189,
+        134,
+        8,
+        201,
+        255,
+        240,
+        11,
+        254,
+        134,
+        8,
+        254,
+        134,
+        8,
+        164,
+        31,
+        153,
+        172,
+        8,
+        189,
+        158,
+        8,
+        240,
+        41,
+        189,
+        161,
+        8,
+        240,
+        6,
+        222,
+        161,
+        8,
+        76,
+        194,
+        7,
+        189,
+        158,
+        8,
+        16,
+        10,
+        24,
+        189,
+        134,
+        8,
+        125,
+        164,
+        8,
+        76,
+        186,
+        7,
+        56,
+        189,
+        134,
+        8,
+        253,
+        164,
+        8,
+        157,
+        134,
+        8,
+        164,
+        31,
+        153,
+        172,
+        8,
+        222,
+        128,
+        8,
+        202,
+        48,
+        3,
+        76,
+        238,
+        5,
+        96,
+        255,
+        241,
+        228,
+        215,
+        203,
+        192,
+        181,
+        170,
+        161,
+        152,
+        143,
+        135,
+        127,
+        120,
+        114,
+        107,
+        101,
+        95,
+        90,
+        85,
+        80,
+        75,
+        71,
+        67,
+        63,
+        60,
+        56,
+        53,
+        50,
+        47,
+        44,
+        42,
+        39,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        23,
+        22,
+        19,
+        15,
+        7,
+        0,
+        56,
+        140,
+        0,
+        106,
+        232,
+        106,
+        239,
+        128,
+        8,
+        174,
+        70,
+        230,
+        149,
+        65,
+        246,
+        176,
+        110,
+        48,
+        246,
+        187,
+        132,
+        82,
+        34,
+        244,
+        200,
+        160,
+        122,
+        85,
+        52,
+        20,
+        245,
+        216,
+        189,
+        164,
+        141,
+        119,
+        96,
+        78,
+        56,
+        39,
+        21,
+        6,
+        247,
+        232,
+        219,
+        207,
+        195,
+        184,
+        172,
+        162,
+        154,
+        144,
+        136,
+        127,
+        120,
+        112,
+        106,
+        100,
+        94,
+        87,
+        82,
+        50,
+        10,
+        0,
+        11,
+        10,
+        10,
+        9,
+        8,
+        8,
+        7,
+        7,
+        7,
+        6,
+        6,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        80,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        255,
+        255,
+        31
+    };
+    internal static readonly byte[] mpt_obx =
+    {
+        255,
+        255,
+        0,
+        5,
+        178,
+        13,
+        76,
+        205,
+        11,
+        173,
+        46,
+        7,
+        208,
+        1,
+        96,
+        169,
+        0,
+        141,
+        28,
+        14,
+        238,
+        29,
+        14,
+        173,
+        23,
+        14,
+        205,
+        187,
+        13,
+        144,
+        80,
+        206,
+        21,
+        14,
+        240,
+        3,
+        76,
+        197,
+        5,
+        162,
+        0,
+        142,
+        23,
+        14,
+        169,
+        0,
+        157,
+        237,
+        13,
+        157,
+        245,
+        13,
+        189,
+        179,
+        13,
+        133,
+        236,
+        189,
+        183,
+        13,
+        133,
+        237,
+        172,
+        22,
+        14,
+        177,
+        236,
+        200,
+        201,
+        255,
+        240,
+        7,
+        201,
+        254,
+        208,
+        15,
+        76,
+        42,
+        12,
+        177,
+        236,
+        48,
+        249,
+        10,
+        168,
+        140,
+        22,
+        14,
+        76,
+        59,
+        5,
+        157,
+        233,
+        13,
+        177,
+        236,
+        157,
+        213,
+        13,
+        232,
+        224,
+        4,
+        208,
+        196,
+        200,
+        140,
+        22,
+        14,
+        76,
+        197,
+        5,
+        206,
+        21,
+        14,
+        16,
+        87,
+        173,
+        188,
+        13,
+        141,
+        21,
+        14,
+        162,
+        3,
+        222,
+        245,
+        13,
+        16,
+        68,
+        189,
+        233,
+        13,
+        10,
+        168,
+        185,
+        255,
+        255,
+        133,
+        236,
+        200,
+        185,
+        255,
+        255,
+        133,
+        237,
+        5,
+        236,
+        240,
+        48,
+        189,
+        237,
+        13,
+        141,
+        31,
+        14,
+        32,
+        62,
+        7,
+        172,
+        31,
+        14,
+        200,
+        152,
+        157,
+        237,
+        13,
+        189,
+        241,
+        13,
+        157,
+        245,
+        13,
+        224,
+        2,
+        208,
+        21,
+        189,
+        197,
+        13,
+        73,
+        15,
+        10,
+        10,
+        10,
+        10,
+        105,
+        69,
+        141,
+        161,
+        13,
+        169,
+        10,
+        105,
+        0,
+        141,
+        162,
+        13,
+        202,
+        16,
+        180,
+        238,
+        23,
+        14,
+        162,
+        1,
+        173,
+        27,
+        14,
+        201,
+        2,
+        240,
+        2,
+        162,
+        3,
+        173,
+        27,
+        14,
+        201,
+        2,
+        208,
+        5,
+        236,
+        25,
+        14,
+        240,
+        3,
+        76,
+        118,
+        6,
+        181,
+        240,
+        61,
+        114,
+        6,
+        240,
+        18,
+        160,
+        40,
+        177,
+        236,
+        24,
+        125,
+        225,
+        13,
+        32,
+        117,
+        9,
+        56,
+        125,
+        1,
+        14,
+        157,
+        203,
+        13,
+        202,
+        16,
+        213,
+        169,
+        3,
+        141,
+        15,
+        210,
+        165,
+        241,
+        41,
+        16,
+        240,
+        15,
+        172,
+        226,
+        13,
+        185,
+        198,
+        9,
+        141,
+        201,
+        13,
+        185,
+        5,
+        10,
+        141,
+        202,
+        13,
+        173,
+        201,
+        13,
+        141,
+        0,
+        210,
+        173,
+        202,
+        13,
+        141,
+        2,
+        210,
+        173,
+        203,
+        13,
+        141,
+        4,
+        210,
+        173,
+        204,
+        13,
+        141,
+        6,
+        210,
+        173,
+        193,
+        13,
+        162,
+        255,
+        172,
+        27,
+        14,
+        192,
+        1,
+        208,
+        5,
+        174,
+        25,
+        14,
+        240,
+        3,
+        141,
+        1,
+        210,
+        173,
+        194,
+        13,
+        224,
+        1,
+        240,
+        3,
+        141,
+        3,
+        210,
+        192,
+        2,
+        240,
+        20,
+        173,
+        195,
+        13,
+        224,
+        2,
+        240,
+        3,
+        141,
+        5,
+        210,
+        173,
+        196,
+        13,
+        224,
+        3,
+        240,
+        3,
+        141,
+        7,
+        210,
+        165,
+        240,
+        5,
+        241,
+        5,
+        242,
+        5,
+        243,
+        13,
+        28,
+        14,
+        141,
+        8,
+        210,
+        96,
+        4,
+        2,
+        0,
+        0,
+        189,
+        217,
+        13,
+        133,
+        236,
+        189,
+        221,
+        13,
+        133,
+        237,
+        5,
+        236,
+        208,
+        8,
+        157,
+        193,
+        13,
+        149,
+        240,
+        76,
+        248,
+        5,
+        180,
+        244,
+        192,
+        32,
+        240,
+        66,
+        177,
+        236,
+        56,
+        253,
+        197,
+        13,
+        44,
+        58,
+        7,
+        240,
+        2,
+        41,
+        240,
+        157,
+        193,
+        13,
+        200,
+        177,
+        236,
+        141,
+        30,
+        14,
+        200,
+        148,
+        244,
+        41,
+        7,
+        240,
+        60,
+        168,
+        185,
+        126,
+        9,
+        141,
+        203,
+        6,
+        185,
+        133,
+        9,
+        141,
+        204,
+        6,
+        173,
+        30,
+        14,
+        74,
+        74,
+        74,
+        74,
+        74,
+        9,
+        40,
+        168,
+        177,
+        236,
+        24,
+        32,
+        255,
+        255,
+        169,
+        0,
+        149,
+        240,
+        76,
+        248,
+        5,
+        189,
+        9,
+        14,
+        240,
+        18,
+        222,
+        13,
+        14,
+        208,
+        13,
+        157,
+        13,
+        14,
+        189,
+        193,
+        13,
+        41,
+        15,
+        240,
+        3,
+        222,
+        193,
+        13,
+        160,
+        35,
+        177,
+        236,
+        149,
+        240,
+        189,
+        17,
+        14,
+        24,
+        105,
+        37,
+        168,
+        41,
+        3,
+        157,
+        17,
+        14,
+        136,
+        177,
+        236,
+        125,
+        209,
+        13,
+        157,
+        225,
+        13,
+        32,
+        119,
+        9,
+        157,
+        201,
+        13,
+        189,
+        5,
+        14,
+        240,
+        6,
+        222,
+        5,
+        14,
+        76,
+        223,
+        5,
+        189,
+        189,
+        13,
+        141,
+        30,
+        7,
+        16,
+        254,
+        76,
+        194,
+        8,
+        0,
+        76,
+        229,
+        8,
+        0,
+        76,
+        251,
+        8,
+        0,
+        76,
+        21,
+        9,
+        0,
+        76,
+        37,
+        9,
+        0,
+        76,
+        56,
+        9,
+        0,
+        76,
+        66,
+        9,
+        16,
+        76,
+        72,
+        9,
+        169,
+        0,
+        157,
+        197,
+        13,
+        172,
+        31,
+        14,
+        136,
+        200,
+        177,
+        236,
+        201,
+        254,
+        208,
+        4,
+        140,
+        31,
+        14,
+        96,
+        201,
+        224,
+        144,
+        8,
+        173,
+        187,
+        13,
+        141,
+        23,
+        14,
+        208,
+        233,
+        201,
+        208,
+        144,
+        10,
+        41,
+        15,
+        141,
+        188,
+        13,
+        141,
+        21,
+        14,
+        16,
+        219,
+        201,
+        192,
+        144,
+        9,
+        41,
+        15,
+        73,
+        15,
+        157,
+        197,
+        13,
+        16,
+        206,
+        201,
+        128,
+        144,
+        7,
+        41,
+        63,
+        157,
+        241,
+        13,
+        16,
+        195,
+        201,
+        64,
+        144,
+        27,
+        200,
+        140,
+        31,
+        14,
+        41,
+        31,
+        157,
+        229,
+        13,
+        10,
+        168,
+        185,
+        255,
+        255,
+        157,
+        217,
+        13,
+        200,
+        185,
+        255,
+        255,
+        157,
+        221,
+        13,
+        76,
+        62,
+        7,
+        140,
+        31,
+        14,
+        141,
+        30,
+        14,
+        24,
+        125,
+        213,
+        13,
+        157,
+        209,
+        13,
+        173,
+        27,
+        14,
+        240,
+        66,
+        201,
+        2,
+        240,
+        58,
+        189,
+        229,
+        13,
+        201,
+        31,
+        208,
+        55,
+        173,
+        30,
+        14,
+        56,
+        233,
+        1,
+        41,
+        15,
+        168,
+        177,
+        254,
+        133,
+        253,
+        152,
+        9,
+        16,
+        168,
+        177,
+        254,
+        133,
+        248,
+        160,
+        1,
+        5,
+        253,
+        208,
+        2,
+        160,
+        0,
+        140,
+        26,
+        14,
+        169,
+        0,
+        133,
+        252,
+        157,
+        217,
+        13,
+        157,
+        221,
+        13,
+        138,
+        10,
+        141,
+        24,
+        14,
+        142,
+        25,
+        14,
+        96,
+        224,
+        2,
+        176,
+        99,
+        189,
+        217,
+        13,
+        133,
+        238,
+        189,
+        221,
+        13,
+        133,
+        239,
+        5,
+        238,
+        240,
+        74,
+        160,
+        32,
+        177,
+        238,
+        41,
+        15,
+        157,
+        249,
+        13,
+        177,
+        238,
+        41,
+        112,
+        74,
+        74,
+        157,
+        189,
+        13,
+        200,
+        177,
+        238,
+        10,
+        10,
+        72,
+        41,
+        63,
+        157,
+        5,
+        14,
+        104,
+        41,
+        192,
+        157,
+        205,
+        13,
+        200,
+        177,
+        238,
+        157,
+        9,
+        14,
+        157,
+        13,
+        14,
+        169,
+        0,
+        149,
+        244,
+        157,
+        17,
+        14,
+        157,
+        253,
+        13,
+        157,
+        1,
+        14,
+        189,
+        209,
+        13,
+        157,
+        225,
+        13,
+        32,
+        117,
+        9,
+        157,
+        201,
+        13,
+        236,
+        25,
+        14,
+        240,
+        1,
+        96,
+        160,
+        255,
+        140,
+        25,
+        14,
+        200,
+        140,
+        26,
+        14,
+        96,
+        224,
+        2,
+        208,
+        51,
+        172,
+        211,
+        13,
+        185,
+        69,
+        11,
+        141,
+        121,
+        13,
+        185,
+        129,
+        11,
+        141,
+        127,
+        13,
+        169,
+        0,
+        133,
+        249,
+        133,
+        250,
+        173,
+        231,
+        13,
+        41,
+        15,
+        168,
+        177,
+        254,
+        133,
+        251,
+        152,
+        9,
+        16,
+        168,
+        177,
+        254,
+        141,
+        137,
+        13,
+        5,
+        251,
+        208,
+        6,
+        141,
+        121,
+        13,
+        141,
+        127,
+        13,
+        96,
+        173,
+        232,
+        13,
+        41,
+        15,
+        168,
+        177,
+        254,
+        133,
+        253,
+        152,
+        9,
+        16,
+        168,
+        177,
+        254,
+        5,
+        253,
+        240,
+        15,
+        177,
+        254,
+        56,
+        229,
+        253,
+        133,
+        248,
+        169,
+        0,
+        133,
+        252,
+        169,
+        141,
+        208,
+        2,
+        169,
+        173,
+        141,
+        97,
+        13,
+        141,
+        56,
+        13,
+        169,
+        24,
+        141,
+        7,
+        210,
+        96,
+        173,
+        29,
+        14,
+        41,
+        7,
+        74,
+        74,
+        144,
+        18,
+        208,
+        24,
+        189,
+        249,
+        13,
+        24,
+        157,
+        1,
+        14,
+        125,
+        201,
+        13,
+        157,
+        201,
+        13,
+        76,
+        223,
+        5,
+        169,
+        0,
+        157,
+        1,
+        14,
+        76,
+        223,
+        5,
+        189,
+        201,
+        13,
+        56,
+        253,
+        249,
+        13,
+        157,
+        201,
+        13,
+        56,
+        169,
+        0,
+        253,
+        249,
+        13,
+        157,
+        1,
+        14,
+        76,
+        223,
+        5,
+        189,
+        253,
+        13,
+        24,
+        157,
+        1,
+        14,
+        125,
+        201,
+        13,
+        157,
+        201,
+        13,
+        24,
+        189,
+        253,
+        13,
+        125,
+        249,
+        13,
+        157,
+        253,
+        13,
+        76,
+        223,
+        5,
+        189,
+        225,
+        13,
+        56,
+        253,
+        253,
+        13,
+        157,
+        225,
+        13,
+        32,
+        117,
+        9,
+        76,
+        5,
+        9,
+        169,
+        0,
+        56,
+        253,
+        253,
+        13,
+        157,
+        1,
+        14,
+        189,
+        201,
+        13,
+        56,
+        253,
+        253,
+        13,
+        76,
+        5,
+        9,
+        189,
+        225,
+        13,
+        24,
+        125,
+        253,
+        13,
+        76,
+        28,
+        9,
+        32,
+        85,
+        9,
+        76,
+        208,
+        8,
+        32,
+        85,
+        9,
+        24,
+        125,
+        225,
+        13,
+        32,
+        155,
+        9,
+        76,
+        223,
+        5,
+        188,
+        253,
+        13,
+        189,
+        249,
+        13,
+        48,
+        2,
+        200,
+        200,
+        136,
+        152,
+        157,
+        253,
+        13,
+        221,
+        249,
+        13,
+        208,
+        8,
+        189,
+        249,
+        13,
+        73,
+        255,
+        157,
+        249,
+        13,
+        189,
+        253,
+        13,
+        96,
+        41,
+        63,
+        29,
+        205,
+        13,
+        168,
+        185,
+        255,
+        255,
+        96,
+        148,
+        145,
+        152,
+        165,
+        173,
+        180,
+        192,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        64,
+        0,
+        32,
+        0,
+        125,
+        201,
+        13,
+        157,
+        201,
+        13,
+        96,
+        125,
+        209,
+        13,
+        157,
+        225,
+        13,
+        32,
+        117,
+        9,
+        157,
+        201,
+        13,
+        96,
+        157,
+        201,
+        13,
+        189,
+        141,
+        9,
+        16,
+        12,
+        157,
+        201,
+        13,
+        169,
+        128,
+        208,
+        5,
+        157,
+        201,
+        13,
+        169,
+        1,
+        13,
+        28,
+        14,
+        141,
+        28,
+        14,
+        96,
+        45,
+        10,
+        210,
+        157,
+        201,
+        13,
+        96,
+        242,
+        51,
+        150,
+        226,
+        56,
+        140,
+        0,
+        106,
+        232,
+        106,
+        239,
+        128,
+        8,
+        174,
+        70,
+        230,
+        149,
+        65,
+        246,
+        176,
+        110,
+        48,
+        246,
+        187,
+        132,
+        82,
+        34,
+        244,
+        200,
+        160,
+        122,
+        85,
+        52,
+        20,
+        245,
+        216,
+        189,
+        164,
+        141,
+        119,
+        96,
+        78,
+        56,
+        39,
+        21,
+        6,
+        247,
+        232,
+        219,
+        207,
+        195,
+        184,
+        172,
+        162,
+        154,
+        144,
+        136,
+        127,
+        120,
+        112,
+        106,
+        100,
+        94,
+        13,
+        13,
+        12,
+        11,
+        11,
+        10,
+        10,
+        9,
+        8,
+        8,
+        7,
+        7,
+        7,
+        6,
+        6,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        22,
+        22,
+        23,
+        23,
+        23,
+        23,
+        24,
+        24,
+        24,
+        24,
+        24,
+        25,
+        25,
+        25,
+        25,
+        26,
+        21,
+        21,
+        22,
+        22,
+        22,
+        23,
+        23,
+        24,
+        24,
+        24,
+        25,
+        25,
+        26,
+        26,
+        26,
+        27,
+        20,
+        21,
+        21,
+        22,
+        22,
+        23,
+        23,
+        24,
+        24,
+        24,
+        25,
+        25,
+        26,
+        26,
+        27,
+        27,
+        20,
+        20,
+        21,
+        21,
+        22,
+        22,
+        23,
+        23,
+        24,
+        25,
+        25,
+        26,
+        26,
+        27,
+        27,
+        28,
+        19,
+        20,
+        20,
+        21,
+        22,
+        22,
+        23,
+        23,
+        24,
+        25,
+        25,
+        26,
+        26,
+        27,
+        28,
+        28,
+        19,
+        19,
+        20,
+        21,
+        21,
+        22,
+        23,
+        23,
+        24,
+        25,
+        25,
+        26,
+        27,
+        27,
+        28,
+        29,
+        18,
+        19,
+        20,
+        20,
+        21,
+        22,
+        23,
+        23,
+        24,
+        25,
+        25,
+        26,
+        27,
+        28,
+        28,
+        29,
+        18,
+        19,
+        19,
+        20,
+        21,
+        22,
+        22,
+        23,
+        24,
+        25,
+        26,
+        26,
+        27,
+        28,
+        29,
+        29,
+        18,
+        18,
+        19,
+        20,
+        21,
+        22,
+        22,
+        23,
+        24,
+        25,
+        26,
+        26,
+        27,
+        28,
+        29,
+        30,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        22,
+        23,
+        24,
+        25,
+        26,
+        26,
+        27,
+        28,
+        29,
+        30,
+        17,
+        18,
+        19,
+        20,
+        21,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        27,
+        28,
+        29,
+        30,
+        17,
+        18,
+        19,
+        20,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        28,
+        29,
+        30,
+        17,
+        18,
+        19,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        29,
+        30,
+        17,
+        18,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        30,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        34,
+        36,
+        38,
+        41,
+        43,
+        46,
+        48,
+        51,
+        55,
+        58,
+        61,
+        65,
+        69,
+        73,
+        77,
+        82,
+        87,
+        92,
+        97,
+        103,
+        110,
+        116,
+        123,
+        130,
+        138,
+        146,
+        155,
+        164,
+        174,
+        184,
+        195,
+        207,
+        220,
+        233,
+        246,
+        5,
+        21,
+        37,
+        55,
+        73,
+        93,
+        113,
+        135,
+        159,
+        184,
+        210,
+        237,
+        11,
+        42,
+        75,
+        110,
+        147,
+        186,
+        227,
+        15,
+        62,
+        112,
+        164,
+        219,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        229,
+        42,
+        64,
+        89,
+        100,
+        238,
+        8,
+        166,
+        11,
+        12,
+        12,
+        12,
+        12,
+        12,
+        13,
+        13,
+        142,
+        50,
+        7,
+        140,
+        54,
+        7,
+        41,
+        7,
+        168,
+        185,
+        189,
+        11,
+        141,
+        227,
+        11,
+        185,
+        197,
+        11,
+        141,
+        228,
+        11,
+        76,
+        255,
+        255,
+        173,
+        54,
+        7,
+        174,
+        50,
+        7,
+        141,
+        148,
+        7,
+        141,
+        155,
+        7,
+        142,
+        149,
+        7,
+        142,
+        156,
+        7,
+        24,
+        105,
+        64,
+        141,
+        129,
+        5,
+        141,
+        135,
+        5,
+        144,
+        1,
+        232,
+        142,
+        130,
+        5,
+        142,
+        136,
+        5,
+        24,
+        105,
+        128,
+        141,
+        124,
+        9,
+        144,
+        1,
+        232,
+        142,
+        125,
+        9,
+        232,
+        141,
+        31,
+        12,
+        142,
+        32,
+        12,
+        162,
+        9,
+        189,
+        255,
+        255,
+        157,
+        179,
+        13,
+        202,
+        16,
+        247,
+        206,
+        188,
+        13,
+        169,
+        0,
+        141,
+        46,
+        7,
+        162,
+        98,
+        157,
+        189,
+        13,
+        202,
+        16,
+        250,
+        162,
+        8,
+        157,
+        0,
+        210,
+        202,
+        16,
+        250,
+        96,
+        32,
+        42,
+        12,
+        173,
+        50,
+        7,
+        10,
+        141,
+        22,
+        14,
+        173,
+        187,
+        13,
+        141,
+        23,
+        14,
+        169,
+        1,
+        141,
+        21,
+        14,
+        141,
+        46,
+        7,
+        96,
+        173,
+        54,
+        7,
+        133,
+        254,
+        173,
+        50,
+        7,
+        133,
+        255,
+        96,
+        173,
+        54,
+        7,
+        41,
+        3,
+        170,
+        173,
+        50,
+        7,
+        32,
+        198,
+        7,
+        173,
+        26,
+        14,
+        240,
+        238,
+        14,
+        54,
+        7,
+        32,
+        190,
+        12,
+        169,
+        1,
+        141,
+        27,
+        14,
+        173,
+        26,
+        14,
+        240,
+        222,
+        201,
+        1,
+        208,
+        5,
+        160,
+        0,
+        238,
+        26,
+        14,
+        177,
+        252,
+        174,
+        24,
+        14,
+        74,
+        74,
+        74,
+        74,
+        9,
+        16,
+        141,
+        10,
+        212,
+        141,
+        10,
+        212,
+        157,
+        1,
+        210,
+        177,
+        252,
+        9,
+        16,
+        141,
+        10,
+        212,
+        141,
+        10,
+        212,
+        157,
+        1,
+        210,
+        200,
+        208,
+        206,
+        230,
+        253,
+        165,
+        253,
+        197,
+        248,
+        208,
+        198,
+        140,
+        26,
+        14,
+        96,
+        144,
+        21,
+        169,
+        234,
+        141,
+        153,
+        12,
+        141,
+        154,
+        12,
+        141,
+        155,
+        12,
+        141,
+        166,
+        12,
+        141,
+        167,
+        12,
+        141,
+        168,
+        12,
+        96,
+        169,
+        141,
+        141,
+        153,
+        12,
+        141,
+        166,
+        12,
+        169,
+        10,
+        141,
+        154,
+        12,
+        141,
+        167,
+        12,
+        169,
+        212,
+        141,
+        155,
+        12,
+        141,
+        168,
+        12,
+        96,
+        169,
+        0,
+        141,
+        26,
+        14,
+        173,
+        50,
+        7,
+        74,
+        32,
+        190,
+        12,
+        169,
+        1,
+        141,
+        27,
+        14,
+        32,
+        128,
+        12,
+        173,
+        27,
+        14,
+        208,
+        248,
+        96,
+        169,
+        2,
+        141,
+        27,
+        14,
+        141,
+        25,
+        14,
+        169,
+        24,
+        141,
+        7,
+        210,
+        169,
+        17,
+        133,
+        250,
+        169,
+        13,
+        133,
+        251,
+        169,
+        173,
+        141,
+        97,
+        13,
+        141,
+        56,
+        13,
+        160,
+        0,
+        140,
+        121,
+        13,
+        140,
+        127,
+        13,
+        174,
+        11,
+        212,
+        177,
+        252,
+        74,
+        74,
+        74,
+        74,
+        9,
+        16,
+        141,
+        7,
+        210,
+        32,
+        117,
+        13,
+        236,
+        11,
+        212,
+        240,
+        251,
+        141,
+        5,
+        210,
+        174,
+        11,
+        212,
+        177,
+        252,
+        230,
+        252,
+        208,
+        16,
+        230,
+        253,
+        198,
+        248,
+        208,
+        10,
+        169,
+        173,
+        141,
+        97,
+        13,
+        141,
+        56,
+        13,
+        169,
+        8,
+        9,
+        16,
+        141,
+        7,
+        210,
+        32,
+        117,
+        13,
+        236,
+        11,
+        212,
+        240,
+        251,
+        141,
+        5,
+        210,
+        173,
+        27,
+        14,
+        208,
+        185,
+        96,
+        24,
+        165,
+        249,
+        105,
+        0,
+        133,
+        249,
+        165,
+        250,
+        105,
+        0,
+        133,
+        250,
+        144,
+        15,
+        230,
+        251,
+        165,
+        251,
+        201,
+        0,
+        208,
+        7,
+        140,
+        121,
+        13,
+        140,
+        127,
+        13,
+        96,
+        177,
+        250,
+        36,
+        249,
+        48,
+        4,
+        74,
+        74,
+        74,
+        74,
+        41,
+        15,
+        168,
+        185,
+        69,
+        10,
+        160,
+        0,
+        96,
+        160,
+        0,
+        140,
+        27,
+        14,
+        140,
+        26,
+        14,
+        136,
+        140,
+        25,
+        14,
+        96
+    };
+    internal static readonly byte[] rmt4_obx =
+    {
+        255,
+        255,
+        144,
+        3,
+        96,
+        11,
+        128,
+        0,
+        128,
+        32,
+        128,
+        64,
+        0,
+        192,
+        128,
+        128,
+        128,
+        160,
+        0,
+        192,
+        64,
+        192,
+        0,
+        1,
+        5,
+        11,
+        21,
+        0,
+        1,
+        255,
+        255,
+        1,
+        1,
+        0,
+        255,
+        255,
+        0,
+        1,
+        1,
+        1,
+        0,
+        255,
+        255,
+        255,
+        255,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        242,
+        51,
+        150,
+        226,
+        56,
+        140,
+        0,
+        106,
+        232,
+        106,
+        239,
+        128,
+        8,
+        174,
+        70,
+        230,
+        149,
+        65,
+        246,
+        176,
+        110,
+        48,
+        246,
+        187,
+        132,
+        82,
+        34,
+        244,
+        200,
+        160,
+        122,
+        85,
+        52,
+        20,
+        245,
+        216,
+        189,
+        164,
+        141,
+        119,
+        96,
+        78,
+        56,
+        39,
+        21,
+        6,
+        247,
+        232,
+        219,
+        207,
+        195,
+        184,
+        172,
+        162,
+        154,
+        144,
+        136,
+        127,
+        120,
+        112,
+        106,
+        100,
+        94,
+        0,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        242,
+        230,
+        218,
+        206,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        122,
+        113,
+        107,
+        101,
+        95,
+        92,
+        86,
+        80,
+        77,
+        71,
+        68,
+        62,
+        60,
+        56,
+        53,
+        50,
+        47,
+        45,
+        42,
+        40,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        255,
+        241,
+        228,
+        216,
+        202,
+        192,
+        181,
+        171,
+        162,
+        153,
+        142,
+        135,
+        127,
+        121,
+        115,
+        112,
+        102,
+        97,
+        90,
+        85,
+        82,
+        75,
+        72,
+        67,
+        63,
+        60,
+        57,
+        55,
+        51,
+        48,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        28,
+        27,
+        25,
+        23,
+        22,
+        21,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        243,
+        230,
+        217,
+        204,
+        193,
+        181,
+        173,
+        162,
+        153,
+        144,
+        136,
+        128,
+        121,
+        114,
+        108,
+        102,
+        96,
+        91,
+        85,
+        81,
+        76,
+        72,
+        68,
+        64,
+        60,
+        57,
+        53,
+        50,
+        47,
+        45,
+        42,
+        40,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        13,
+        13,
+        12,
+        11,
+        11,
+        10,
+        10,
+        9,
+        8,
+        8,
+        7,
+        7,
+        7,
+        6,
+        6,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9,
+        0,
+        1,
+        1,
+        2,
+        3,
+        3,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        9,
+        10,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        0,
+        1,
+        2,
+        2,
+        3,
+        4,
+        5,
+        6,
+        6,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        12,
+        0,
+        1,
+        2,
+        3,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        12,
+        13,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        76,
+        15,
+        6,
+        76,
+        252,
+        7,
+        76,
+        33,
+        8,
+        76,
+        88,
+        6,
+        76,
+        43,
+        11,
+        134,
+        211,
+        132,
+        212,
+        72,
+        160,
+        168,
+        169,
+        0,
+        153,
+        127,
+        2,
+        136,
+        208,
+        250,
+        160,
+        4,
+        177,
+        211,
+        141,
+        21,
+        8,
+        200,
+        177,
+        211,
+        141,
+        36,
+        3,
+        200,
+        177,
+        211,
+        141,
+        5,
+        8,
+        141,
+        38,
+        3,
+        160,
+        8,
+        177,
+        211,
+        153,
+        195,
+        0,
+        200,
+        192,
+        16,
+        208,
+        246,
+        104,
+        72,
+        10,
+        10,
+        24,
+        101,
+        209,
+        133,
+        209,
+        104,
+        8,
+        41,
+        192,
+        10,
+        42,
+        42,
+        40,
+        101,
+        210,
+        133,
+        210,
+        32,
+        110,
+        6,
+        169,
+        0,
+        141,
+        8,
+        210,
+        160,
+        3,
+        140,
+        15,
+        210,
+        160,
+        8,
+        153,
+        0,
+        210,
+        136,
+        16,
+        250,
+        173,
+        5,
+        8,
+        96,
+        162,
+        0,
+        142,
+        39,
+        3,
+        138,
+        168,
+        177,
+        209,
+        201,
+        254,
+        176,
+        45,
+        168,
+        177,
+        205,
+        157,
+        128,
+        2,
+        177,
+        207,
+        157,
+        132,
+        2,
+        169,
+        0,
+        157,
+        136,
+        2,
+        169,
+        1,
+        157,
+        140,
+        2,
+        169,
+        128,
+        157,
+        180,
+        2,
+        232,
+        224,
+        4,
+        208,
+        217,
+        165,
+        209,
+        24,
+        105,
+        4,
+        133,
+        209,
+        144,
+        27,
+        230,
+        210,
+        76,
+        190,
+        6,
+        240,
+        4,
+        169,
+        0,
+        240,
+        223,
+        160,
+        2,
+        177,
+        209,
+        170,
+        200,
+        177,
+        209,
+        133,
+        210,
+        134,
+        209,
+        162,
+        0,
+        240,
+        181,
+        173,
+        36,
+        3,
+        141,
+        22,
+        7,
+        162,
+        255,
+        232,
+        222,
+        140,
+        2,
+        208,
+        69,
+        189,
+        128,
+        2,
+        133,
+        211,
+        189,
+        132,
+        2,
+        133,
+        212,
+        188,
+        136,
+        2,
+        254,
+        136,
+        2,
+        177,
+        211,
+        133,
+        217,
+        41,
+        63,
+        201,
+        61,
+        240,
+        17,
+        176,
+        56,
+        157,
+        144,
+        2,
+        157,
+        16,
+        3,
+        200,
+        177,
+        211,
+        74,
+        41,
+        126,
+        157,
+        180,
+        2,
+        169,
+        1,
+        157,
+        140,
+        2,
+        188,
+        136,
+        2,
+        254,
+        136,
+        2,
+        177,
+        211,
+        74,
+        102,
+        217,
+        74,
+        102,
+        217,
+        165,
+        217,
+        41,
+        240,
+        157,
+        148,
+        2,
+        224,
+        3,
+        208,
+        177,
+        169,
+        255,
+        141,
+        36,
+        3,
+        141,
+        37,
+        3,
+        76,
+        101,
+        7,
+        201,
+        63,
+        240,
+        27,
+        165,
+        217,
+        41,
+        192,
+        240,
+        9,
+        10,
+        42,
+        42,
+        157,
+        140,
+        2,
+        76,
+        17,
+        7,
+        200,
+        177,
+        211,
+        157,
+        140,
+        2,
+        254,
+        136,
+        2,
+        76,
+        17,
+        7,
+        165,
+        217,
+        48,
+        12,
+        200,
+        177,
+        211,
+        141,
+        22,
+        7,
+        254,
+        136,
+        2,
+        76,
+        214,
+        6,
+        201,
+        255,
+        240,
+        9,
+        200,
+        177,
+        211,
+        157,
+        136,
+        2,
+        76,
+        214,
+        6,
+        76,
+        110,
+        6,
+        76,
+        33,
+        8,
+        202,
+        48,
+        250,
+        188,
+        180,
+        2,
+        48,
+        248,
+        177,
+        203,
+        157,
+        184,
+        2,
+        133,
+        215,
+        200,
+        177,
+        203,
+        157,
+        188,
+        2,
+        133,
+        216,
+        169,
+        1,
+        157,
+        20,
+        3,
+        168,
+        177,
+        215,
+        157,
+        4,
+        3,
+        200,
+        177,
+        215,
+        157,
+        196,
+        2,
+        200,
+        177,
+        215,
+        157,
+        200,
+        2,
+        200,
+        177,
+        215,
+        157,
+        240,
+        2,
+        41,
+        63,
+        157,
+        8,
+        3,
+        177,
+        215,
+        41,
+        64,
+        157,
+        244,
+        2,
+        200,
+        177,
+        215,
+        157,
+        32,
+        3,
+        200,
+        177,
+        215,
+        157,
+        208,
+        2,
+        200,
+        177,
+        215,
+        157,
+        216,
+        2,
+        200,
+        177,
+        215,
+        157,
+        220,
+        2,
+        200,
+        177,
+        215,
+        168,
+        185,
+        160,
+        3,
+        157,
+        224,
+        2,
+        157,
+        228,
+        2,
+        185,
+        161,
+        3,
+        157,
+        232,
+        2,
+        160,
+        10,
+        177,
+        215,
+        157,
+        236,
+        2,
+        169,
+        128,
+        157,
+        212,
+        2,
+        157,
+        180,
+        2,
+        10,
+        157,
+        204,
+        2,
+        157,
+        156,
+        2,
+        168,
+        177,
+        215,
+        157,
+        0,
+        3,
+        105,
+        0,
+        157,
+        192,
+        2,
+        169,
+        12,
+        157,
+        252,
+        2,
+        168,
+        177,
+        215,
+        157,
+        248,
+        2,
+        76,
+        98,
+        7,
+        32,
+        43,
+        11,
+        206,
+        38,
+        3,
+        208,
+        29,
+        169,
+        255,
+        141,
+        38,
+        3,
+        206,
+        37,
+        3,
+        208,
+        19,
+        238,
+        39,
+        3,
+        173,
+        39,
+        3,
+        201,
+        255,
+        240,
+        3,
+        76,
+        190,
+        6,
+        76,
+        110,
+        6,
+        76,
+        95,
+        10,
+        169,
+        4,
+        133,
+        214,
+        162,
+        3,
+        189,
+        188,
+        2,
+        240,
+        242,
+        133,
+        212,
+        189,
+        184,
+        2,
+        133,
+        211,
+        188,
+        192,
+        2,
+        177,
+        211,
+        133,
+        217,
+        200,
+        177,
+        211,
+        133,
+        218,
+        200,
+        177,
+        211,
+        133,
+        219,
+        200,
+        152,
+        221,
+        196,
+        2,
+        144,
+        10,
+        240,
+        8,
+        169,
+        128,
+        157,
+        204,
+        2,
+        189,
+        200,
+        2,
+        157,
+        192,
+        2,
+        165,
+        217,
+        41,
+        15,
+        29,
+        148,
+        2,
+        168,
+        185,
+        0,
+        5,
+        133,
+        220,
+        165,
+        218,
+        41,
+        14,
+        168,
+        185,
+        144,
+        3,
+        133,
+        213,
+        165,
+        220,
+        25,
+        145,
+        3,
+        157,
+        28,
+        3,
+        189,
+        220,
+        2,
+        240,
+        40,
+        201,
+        1,
+        208,
+        33,
+        189,
+        156,
+        2,
+        24,
+        125,
+        236,
+        2,
+        24,
+        188,
+        224,
+        2,
+        121,
+        165,
+        3,
+        157,
+        156,
+        2,
+        200,
+        152,
+        221,
+        232,
+        2,
+        208,
+        3,
+        189,
+        228,
+        2,
+        157,
+        224,
+        2,
+        76,
+        164,
+        8,
+        222,
+        220,
+        2,
+        188,
+        0,
+        3,
+        192,
+        13,
+        144,
+        60,
+        189,
+        8,
+        3,
+        16,
+        49,
+        152,
+        221,
+        252,
+        2,
+        208,
+        8,
+        189,
+        4,
+        3,
+        157,
+        252,
+        2,
+        208,
+        3,
+        254,
+        252,
+        2,
+        189,
+        184,
+        2,
+        133,
+        215,
+        189,
+        188,
+        2,
+        133,
+        216,
+        188,
+        252,
+        2,
+        177,
+        215,
+        188,
+        244,
+        2,
+        240,
+        4,
+        24,
+        125,
+        248,
+        2,
+        157,
+        248,
+        2,
+        189,
+        240,
+        2,
+        41,
+        63,
+        56,
+        233,
+        1,
+        157,
+        8,
+        3,
+        189,
+        204,
+        2,
+        16,
+        31,
+        189,
+        148,
+        2,
+        240,
+        26,
+        221,
+        216,
+        2,
+        240,
+        21,
+        144,
+        19,
+        168,
+        189,
+        212,
+        2,
+        24,
+        125,
+        208,
+        2,
+        157,
+        212,
+        2,
+        144,
+        6,
+        152,
+        233,
+        16,
+        157,
+        148,
+        2,
+        169,
+        0,
+        133,
+        221,
+        165,
+        218,
+        157,
+        12,
+        3,
+        41,
+        112,
+        74,
+        74,
+        141,
+        28,
+        9,
+        144,
+        254,
+        76,
+        210,
+        9,
+        234,
+        76,
+        60,
+        9,
+        234,
+        76,
+        65,
+        9,
+        234,
+        76,
+        75,
+        9,
+        234,
+        76,
+        87,
+        9,
+        234,
+        76,
+        102,
+        9,
+        234,
+        76,
+        169,
+        9,
+        234,
+        76,
+        184,
+        9,
+        165,
+        219,
+        76,
+        21,
+        10,
+        165,
+        219,
+        133,
+        221,
+        189,
+        144,
+        2,
+        76,
+        216,
+        9,
+        189,
+        144,
+        2,
+        24,
+        101,
+        219,
+        157,
+        144,
+        2,
+        76,
+        216,
+        9,
+        189,
+        156,
+        2,
+        24,
+        101,
+        219,
+        157,
+        156,
+        2,
+        189,
+        144,
+        2,
+        76,
+        216,
+        9,
+        189,
+        240,
+        2,
+        16,
+        12,
+        188,
+        144,
+        2,
+        177,
+        213,
+        24,
+        125,
+        248,
+        2,
+        76,
+        135,
+        9,
+        189,
+        144,
+        2,
+        24,
+        125,
+        248,
+        2,
+        201,
+        61,
+        144,
+        2,
+        169,
+        63,
+        168,
+        177,
+        213,
+        157,
+        160,
+        2,
+        164,
+        219,
+        208,
+        3,
+        157,
+        164,
+        2,
+        152,
+        74,
+        74,
+        74,
+        74,
+        157,
+        168,
+        2,
+        157,
+        172,
+        2,
+        165,
+        219,
+        41,
+        15,
+        157,
+        176,
+        2,
+        189,
+        144,
+        2,
+        76,
+        216,
+        9,
+        165,
+        219,
+        24,
+        125,
+        20,
+        3,
+        157,
+        20,
+        3,
+        189,
+        144,
+        2,
+        76,
+        216,
+        9,
+        165,
+        219,
+        201,
+        128,
+        240,
+        6,
+        157,
+        144,
+        2,
+        76,
+        216,
+        9,
+        189,
+        28,
+        3,
+        9,
+        240,
+        157,
+        28,
+        3,
+        189,
+        144,
+        2,
+        76,
+        216,
+        9,
+        189,
+        144,
+        2,
+        24,
+        101,
+        219,
+        188,
+        240,
+        2,
+        48,
+        31,
+        24,
+        125,
+        248,
+        2,
+        201,
+        61,
+        144,
+        7,
+        169,
+        0,
+        157,
+        28,
+        3,
+        169,
+        63,
+        157,
+        16,
+        3,
+        168,
+        177,
+        213,
+        24,
+        125,
+        156,
+        2,
+        24,
+        101,
+        221,
+        76,
+        21,
+        10,
+        201,
+        61,
+        144,
+        7,
+        169,
+        0,
+        157,
+        28,
+        3,
+        169,
+        63,
+        168,
+        189,
+        156,
+        2,
+        24,
+        125,
+        248,
+        2,
+        24,
+        113,
+        213,
+        24,
+        101,
+        221,
+        157,
+        24,
+        3,
+        189,
+        172,
+        2,
+        240,
+        50,
+        222,
+        172,
+        2,
+        208,
+        45,
+        189,
+        168,
+        2,
+        157,
+        172,
+        2,
+        189,
+        164,
+        2,
+        221,
+        160,
+        2,
+        240,
+        31,
+        176,
+        13,
+        125,
+        176,
+        2,
+        176,
+        18,
+        221,
+        160,
+        2,
+        176,
+        13,
+        76,
+        76,
+        10,
+        253,
+        176,
+        2,
+        144,
+        5,
+        221,
+        160,
+        2,
+        176,
+        3,
+        189,
+        160,
+        2,
+        157,
+        164,
+        2,
+        165,
+        218,
+        41,
+        1,
+        240,
+        10,
+        189,
+        164,
+        2,
+        24,
+        125,
+        156,
+        2,
+        157,
+        24,
+        3,
+        202,
+        48,
+        3,
+        76,
+        39,
+        8,
+        173,
+        32,
+        3,
+        13,
+        33,
+        3,
+        13,
+        34,
+        3,
+        13,
+        35,
+        3,
+        170,
+        142,
+        44,
+        11,
+        173,
+        12,
+        3,
+        16,
+        33,
+        173,
+        28,
+        3,
+        41,
+        15,
+        240,
+        26,
+        173,
+        24,
+        3,
+        24,
+        109,
+        20,
+        3,
+        141,
+        26,
+        3,
+        173,
+        30,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        30,
+        3,
+        138,
+        9,
+        4,
+        170,
+        173,
+        13,
+        3,
+        16,
+        33,
+        173,
+        29,
+        3,
+        41,
+        15,
+        240,
+        26,
+        173,
+        25,
+        3,
+        24,
+        109,
+        21,
+        3,
+        141,
+        27,
+        3,
+        173,
+        31,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        31,
+        3,
+        138,
+        9,
+        2,
+        170,
+        236,
+        44,
+        11,
+        208,
+        94,
+        173,
+        13,
+        3,
+        41,
+        14,
+        201,
+        6,
+        208,
+        38,
+        173,
+        29,
+        3,
+        41,
+        15,
+        240,
+        31,
+        172,
+        17,
+        3,
+        185,
+        192,
+        3,
+        141,
+        24,
+        3,
+        185,
+        192,
+        4,
+        141,
+        25,
+        3,
+        173,
+        28,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        28,
+        3,
+        138,
+        9,
+        80,
+        170,
+        173,
+        15,
+        3,
+        41,
+        14,
+        201,
+        6,
+        208,
+        38,
+        173,
+        31,
+        3,
+        41,
+        15,
+        240,
+        31,
+        172,
+        19,
+        3,
+        185,
+        192,
+        3,
+        141,
+        26,
+        3,
+        185,
+        192,
+        4,
+        141,
+        27,
+        3,
+        173,
+        30,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        30,
+        3,
+        138,
+        9,
+        40,
+        170,
+        142,
+        44,
+        11,
+        173,
+        38,
+        3,
+        96,
+        160,
+        255,
+        173,
+        24,
+        3,
+        174,
+        28,
+        3,
+        141,
+        0,
+        210,
+        142,
+        1,
+        210,
+        173,
+        25,
+        3,
+        174,
+        29,
+        3,
+        141,
+        2,
+        210,
+        142,
+        3,
+        210,
+        173,
+        26,
+        3,
+        174,
+        30,
+        3,
+        141,
+        4,
+        210,
+        142,
+        5,
+        210,
+        173,
+        27,
+        3,
+        174,
+        31,
+        3,
+        141,
+        6,
+        210,
+        142,
+        7,
+        210,
+        140,
+        8,
+        210,
+        96
+    };
+    internal static readonly byte[] rmt8_obx =
+    {
+        255,
+        255,
+        144,
+        3,
+        108,
+        12,
+        128,
+        0,
+        128,
+        32,
+        128,
+        64,
+        0,
+        192,
+        128,
+        128,
+        128,
+        160,
+        0,
+        192,
+        64,
+        192,
+        0,
+        1,
+        5,
+        11,
+        21,
+        0,
+        1,
+        255,
+        255,
+        1,
+        1,
+        0,
+        255,
+        255,
+        0,
+        1,
+        1,
+        1,
+        0,
+        255,
+        255,
+        255,
+        255,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        242,
+        51,
+        150,
+        226,
+        56,
+        140,
+        0,
+        106,
+        232,
+        106,
+        239,
+        128,
+        8,
+        174,
+        70,
+        230,
+        149,
+        65,
+        246,
+        176,
+        110,
+        48,
+        246,
+        187,
+        132,
+        82,
+        34,
+        244,
+        200,
+        160,
+        122,
+        85,
+        52,
+        20,
+        245,
+        216,
+        189,
+        164,
+        141,
+        119,
+        96,
+        78,
+        56,
+        39,
+        21,
+        6,
+        247,
+        232,
+        219,
+        207,
+        195,
+        184,
+        172,
+        162,
+        154,
+        144,
+        136,
+        127,
+        120,
+        112,
+        106,
+        100,
+        94,
+        0,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        242,
+        230,
+        218,
+        206,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        122,
+        113,
+        107,
+        101,
+        95,
+        92,
+        86,
+        80,
+        77,
+        71,
+        68,
+        62,
+        60,
+        56,
+        53,
+        50,
+        47,
+        45,
+        42,
+        40,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        255,
+        241,
+        228,
+        216,
+        202,
+        192,
+        181,
+        171,
+        162,
+        153,
+        142,
+        135,
+        127,
+        121,
+        115,
+        112,
+        102,
+        97,
+        90,
+        85,
+        82,
+        75,
+        72,
+        67,
+        63,
+        60,
+        57,
+        55,
+        51,
+        48,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        28,
+        27,
+        25,
+        23,
+        22,
+        21,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        243,
+        230,
+        217,
+        204,
+        193,
+        181,
+        173,
+        162,
+        153,
+        144,
+        136,
+        128,
+        121,
+        114,
+        108,
+        102,
+        96,
+        91,
+        85,
+        81,
+        76,
+        72,
+        68,
+        64,
+        60,
+        57,
+        53,
+        50,
+        47,
+        45,
+        42,
+        40,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        13,
+        13,
+        12,
+        11,
+        11,
+        10,
+        10,
+        9,
+        8,
+        8,
+        7,
+        7,
+        7,
+        6,
+        6,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9,
+        0,
+        1,
+        1,
+        2,
+        3,
+        3,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        9,
+        10,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        0,
+        1,
+        2,
+        2,
+        3,
+        4,
+        5,
+        6,
+        6,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        12,
+        0,
+        1,
+        2,
+        3,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        12,
+        13,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        76,
+        15,
+        6,
+        76,
+        9,
+        8,
+        76,
+        46,
+        8,
+        76,
+        92,
+        6,
+        76,
+        2,
+        12,
+        134,
+        211,
+        132,
+        212,
+        72,
+        160,
+        0,
+        152,
+        153,
+        0,
+        2,
+        153,
+        76,
+        2,
+        200,
+        208,
+        247,
+        160,
+        4,
+        177,
+        211,
+        141,
+        34,
+        8,
+        200,
+        177,
+        211,
+        141,
+        72,
+        3,
+        200,
+        177,
+        211,
+        141,
+        18,
+        8,
+        141,
+        74,
+        3,
+        160,
+        8,
+        177,
+        211,
+        153,
+        195,
+        0,
+        200,
+        192,
+        16,
+        208,
+        246,
+        104,
+        72,
+        10,
+        10,
+        10,
+        24,
+        101,
+        209,
+        133,
+        209,
+        104,
+        8,
+        41,
+        224,
+        10,
+        42,
+        42,
+        42,
+        40,
+        101,
+        210,
+        133,
+        210,
+        32,
+        123,
+        6,
+        169,
+        0,
+        141,
+        8,
+        210,
+        141,
+        24,
+        210,
+        160,
+        3,
+        140,
+        15,
+        210,
+        140,
+        31,
+        210,
+        160,
+        8,
+        153,
+        0,
+        210,
+        153,
+        16,
+        210,
+        136,
+        16,
+        247,
+        173,
+        18,
+        8,
+        96,
+        162,
+        0,
+        142,
+        75,
+        3,
+        138,
+        168,
+        177,
+        209,
+        201,
+        254,
+        176,
+        45,
+        168,
+        177,
+        205,
+        157,
+        0,
+        2,
+        177,
+        207,
+        157,
+        8,
+        2,
+        169,
+        0,
+        157,
+        16,
+        2,
+        169,
+        1,
+        157,
+        24,
+        2,
+        169,
+        128,
+        157,
+        104,
+        2,
+        232,
+        224,
+        8,
+        208,
+        217,
+        165,
+        209,
+        24,
+        105,
+        8,
+        133,
+        209,
+        144,
+        27,
+        230,
+        210,
+        76,
+        203,
+        6,
+        240,
+        4,
+        169,
+        0,
+        240,
+        223,
+        160,
+        2,
+        177,
+        209,
+        170,
+        200,
+        177,
+        209,
+        133,
+        210,
+        134,
+        209,
+        162,
+        0,
+        240,
+        181,
+        173,
+        72,
+        3,
+        141,
+        35,
+        7,
+        162,
+        255,
+        232,
+        222,
+        24,
+        2,
+        208,
+        69,
+        189,
+        0,
+        2,
+        133,
+        211,
+        189,
+        8,
+        2,
+        133,
+        212,
+        188,
+        16,
+        2,
+        254,
+        16,
+        2,
+        177,
+        211,
+        133,
+        217,
+        41,
+        63,
+        201,
+        61,
+        240,
+        17,
+        176,
+        56,
+        157,
+        32,
+        2,
+        157,
+        32,
+        3,
+        200,
+        177,
+        211,
+        74,
+        41,
+        126,
+        157,
+        104,
+        2,
+        169,
+        1,
+        157,
+        24,
+        2,
+        188,
+        16,
+        2,
+        254,
+        16,
+        2,
+        177,
+        211,
+        74,
+        102,
+        217,
+        74,
+        102,
+        217,
+        165,
+        217,
+        41,
+        240,
+        157,
+        40,
+        2,
+        224,
+        7,
+        208,
+        177,
+        169,
+        255,
+        141,
+        72,
+        3,
+        141,
+        73,
+        3,
+        76,
+        114,
+        7,
+        201,
+        63,
+        240,
+        27,
+        165,
+        217,
+        41,
+        192,
+        240,
+        9,
+        10,
+        42,
+        42,
+        157,
+        24,
+        2,
+        76,
+        30,
+        7,
+        200,
+        177,
+        211,
+        157,
+        24,
+        2,
+        254,
+        16,
+        2,
+        76,
+        30,
+        7,
+        165,
+        217,
+        48,
+        12,
+        200,
+        177,
+        211,
+        141,
+        35,
+        7,
+        254,
+        16,
+        2,
+        76,
+        227,
+        6,
+        201,
+        255,
+        240,
+        9,
+        200,
+        177,
+        211,
+        157,
+        16,
+        2,
+        76,
+        227,
+        6,
+        76,
+        123,
+        6,
+        76,
+        46,
+        8,
+        202,
+        48,
+        250,
+        188,
+        104,
+        2,
+        48,
+        248,
+        177,
+        203,
+        157,
+        112,
+        2,
+        133,
+        215,
+        200,
+        177,
+        203,
+        157,
+        120,
+        2,
+        133,
+        216,
+        169,
+        1,
+        157,
+        40,
+        3,
+        168,
+        177,
+        215,
+        157,
+        8,
+        3,
+        200,
+        177,
+        215,
+        157,
+        136,
+        2,
+        200,
+        177,
+        215,
+        157,
+        144,
+        2,
+        200,
+        177,
+        215,
+        157,
+        224,
+        2,
+        41,
+        63,
+        157,
+        16,
+        3,
+        177,
+        215,
+        41,
+        64,
+        157,
+        232,
+        2,
+        200,
+        177,
+        215,
+        157,
+        64,
+        3,
+        200,
+        177,
+        215,
+        157,
+        160,
+        2,
+        200,
+        177,
+        215,
+        157,
+        176,
+        2,
+        200,
+        177,
+        215,
+        157,
+        184,
+        2,
+        200,
+        177,
+        215,
+        168,
+        185,
+        160,
+        3,
+        157,
+        192,
+        2,
+        157,
+        200,
+        2,
+        185,
+        161,
+        3,
+        157,
+        208,
+        2,
+        160,
+        10,
+        177,
+        215,
+        157,
+        216,
+        2,
+        169,
+        128,
+        157,
+        168,
+        2,
+        157,
+        104,
+        2,
+        10,
+        157,
+        152,
+        2,
+        157,
+        56,
+        2,
+        168,
+        177,
+        215,
+        157,
+        0,
+        3,
+        105,
+        0,
+        157,
+        128,
+        2,
+        169,
+        12,
+        157,
+        248,
+        2,
+        168,
+        177,
+        215,
+        157,
+        240,
+        2,
+        76,
+        111,
+        7,
+        32,
+        2,
+        12,
+        206,
+        74,
+        3,
+        208,
+        29,
+        169,
+        255,
+        141,
+        74,
+        3,
+        206,
+        73,
+        3,
+        208,
+        19,
+        238,
+        75,
+        3,
+        173,
+        75,
+        3,
+        201,
+        255,
+        240,
+        3,
+        76,
+        203,
+        6,
+        76,
+        123,
+        6,
+        76,
+        116,
+        10,
+        169,
+        4,
+        133,
+        214,
+        162,
+        7,
+        189,
+        120,
+        2,
+        240,
+        242,
+        133,
+        212,
+        189,
+        112,
+        2,
+        133,
+        211,
+        188,
+        128,
+        2,
+        177,
+        211,
+        133,
+        217,
+        200,
+        177,
+        211,
+        133,
+        218,
+        200,
+        177,
+        211,
+        133,
+        219,
+        200,
+        152,
+        221,
+        136,
+        2,
+        144,
+        10,
+        240,
+        8,
+        169,
+        128,
+        157,
+        152,
+        2,
+        189,
+        144,
+        2,
+        157,
+        128,
+        2,
+        165,
+        217,
+        224,
+        4,
+        144,
+        4,
+        74,
+        74,
+        74,
+        74,
+        41,
+        15,
+        29,
+        40,
+        2,
+        168,
+        185,
+        0,
+        5,
+        133,
+        220,
+        165,
+        218,
+        41,
+        14,
+        168,
+        185,
+        144,
+        3,
+        133,
+        213,
+        165,
+        220,
+        25,
+        145,
+        3,
+        157,
+        56,
+        3,
+        189,
+        184,
+        2,
+        240,
+        40,
+        201,
+        1,
+        208,
+        33,
+        189,
+        56,
+        2,
+        24,
+        125,
+        216,
+        2,
+        24,
+        188,
+        192,
+        2,
+        121,
+        165,
+        3,
+        157,
+        56,
+        2,
+        200,
+        152,
+        221,
+        208,
+        2,
+        208,
+        3,
+        189,
+        200,
+        2,
+        157,
+        192,
+        2,
+        76,
+        185,
+        8,
+        222,
+        184,
+        2,
+        188,
+        0,
+        3,
+        192,
+        13,
+        144,
+        60,
+        189,
+        16,
+        3,
+        16,
+        49,
+        152,
+        221,
+        248,
+        2,
+        208,
+        8,
+        189,
+        8,
+        3,
+        157,
+        248,
+        2,
+        208,
+        3,
+        254,
+        248,
+        2,
+        189,
+        112,
+        2,
+        133,
+        215,
+        189,
+        120,
+        2,
+        133,
+        216,
+        188,
+        248,
+        2,
+        177,
+        215,
+        188,
+        232,
+        2,
+        240,
+        4,
+        24,
+        125,
+        240,
+        2,
+        157,
+        240,
+        2,
+        189,
+        224,
+        2,
+        41,
+        63,
+        56,
+        233,
+        1,
+        157,
+        16,
+        3,
+        189,
+        152,
+        2,
+        16,
+        31,
+        189,
+        40,
+        2,
+        240,
+        26,
+        221,
+        176,
+        2,
+        240,
+        21,
+        144,
+        19,
+        168,
+        189,
+        168,
+        2,
+        24,
+        125,
+        160,
+        2,
+        157,
+        168,
+        2,
+        144,
+        6,
+        152,
+        233,
+        16,
+        157,
+        40,
+        2,
+        169,
+        0,
+        133,
+        221,
+        165,
+        218,
+        157,
+        24,
+        3,
+        41,
+        112,
+        74,
+        74,
+        141,
+        49,
+        9,
+        144,
+        254,
+        76,
+        231,
+        9,
+        234,
+        76,
+        81,
+        9,
+        234,
+        76,
+        86,
+        9,
+        234,
+        76,
+        96,
+        9,
+        234,
+        76,
+        108,
+        9,
+        234,
+        76,
+        123,
+        9,
+        234,
+        76,
+        190,
+        9,
+        234,
+        76,
+        205,
+        9,
+        165,
+        219,
+        76,
+        42,
+        10,
+        165,
+        219,
+        133,
+        221,
+        189,
+        32,
+        2,
+        76,
+        237,
+        9,
+        189,
+        32,
+        2,
+        24,
+        101,
+        219,
+        157,
+        32,
+        2,
+        76,
+        237,
+        9,
+        189,
+        56,
+        2,
+        24,
+        101,
+        219,
+        157,
+        56,
+        2,
+        189,
+        32,
+        2,
+        76,
+        237,
+        9,
+        189,
+        224,
+        2,
+        16,
+        12,
+        188,
+        32,
+        2,
+        177,
+        213,
+        24,
+        125,
+        240,
+        2,
+        76,
+        156,
+        9,
+        189,
+        32,
+        2,
+        24,
+        125,
+        240,
+        2,
+        201,
+        61,
+        144,
+        2,
+        169,
+        63,
+        168,
+        177,
+        213,
+        157,
+        64,
+        2,
+        164,
+        219,
+        208,
+        3,
+        157,
+        72,
+        2,
+        152,
+        74,
+        74,
+        74,
+        74,
+        157,
+        80,
+        2,
+        157,
+        88,
+        2,
+        165,
+        219,
+        41,
+        15,
+        157,
+        96,
+        2,
+        189,
+        32,
+        2,
+        76,
+        237,
+        9,
+        165,
+        219,
+        24,
+        125,
+        40,
+        3,
+        157,
+        40,
+        3,
+        189,
+        32,
+        2,
+        76,
+        237,
+        9,
+        165,
+        219,
+        201,
+        128,
+        240,
+        6,
+        157,
+        32,
+        2,
+        76,
+        237,
+        9,
+        189,
+        56,
+        3,
+        9,
+        240,
+        157,
+        56,
+        3,
+        189,
+        32,
+        2,
+        76,
+        237,
+        9,
+        189,
+        32,
+        2,
+        24,
+        101,
+        219,
+        188,
+        224,
+        2,
+        48,
+        31,
+        24,
+        125,
+        240,
+        2,
+        201,
+        61,
+        144,
+        7,
+        169,
+        0,
+        157,
+        56,
+        3,
+        169,
+        63,
+        157,
+        32,
+        3,
+        168,
+        177,
+        213,
+        24,
+        125,
+        56,
+        2,
+        24,
+        101,
+        221,
+        76,
+        42,
+        10,
+        201,
+        61,
+        144,
+        7,
+        169,
+        0,
+        157,
+        56,
+        3,
+        169,
+        63,
+        168,
+        189,
+        56,
+        2,
+        24,
+        125,
+        240,
+        2,
+        24,
+        113,
+        213,
+        24,
+        101,
+        221,
+        157,
+        48,
+        3,
+        189,
+        88,
+        2,
+        240,
+        50,
+        222,
+        88,
+        2,
+        208,
+        45,
+        189,
+        80,
+        2,
+        157,
+        88,
+        2,
+        189,
+        72,
+        2,
+        221,
+        64,
+        2,
+        240,
+        31,
+        176,
+        13,
+        125,
+        96,
+        2,
+        176,
+        18,
+        221,
+        64,
+        2,
+        176,
+        13,
+        76,
+        97,
+        10,
+        253,
+        96,
+        2,
+        144,
+        5,
+        221,
+        64,
+        2,
+        176,
+        3,
+        189,
+        64,
+        2,
+        157,
+        72,
+        2,
+        165,
+        218,
+        41,
+        1,
+        240,
+        10,
+        189,
+        72,
+        2,
+        24,
+        125,
+        56,
+        2,
+        157,
+        48,
+        3,
+        202,
+        48,
+        3,
+        76,
+        52,
+        8,
+        173,
+        64,
+        3,
+        13,
+        65,
+        3,
+        13,
+        66,
+        3,
+        13,
+        67,
+        3,
+        170,
+        142,
+        101,
+        12,
+        173,
+        24,
+        3,
+        16,
+        33,
+        173,
+        56,
+        3,
+        41,
+        15,
+        240,
+        26,
+        173,
+        48,
+        3,
+        24,
+        109,
+        40,
+        3,
+        141,
+        50,
+        3,
+        173,
+        58,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        58,
+        3,
+        138,
+        9,
+        4,
+        170,
+        173,
+        25,
+        3,
+        16,
+        33,
+        173,
+        57,
+        3,
+        41,
+        15,
+        240,
+        26,
+        173,
+        49,
+        3,
+        24,
+        109,
+        41,
+        3,
+        141,
+        51,
+        3,
+        173,
+        59,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        59,
+        3,
+        138,
+        9,
+        2,
+        170,
+        236,
+        101,
+        12,
+        208,
+        94,
+        173,
+        25,
+        3,
+        41,
+        14,
+        201,
+        6,
+        208,
+        38,
+        173,
+        57,
+        3,
+        41,
+        15,
+        240,
+        31,
+        172,
+        33,
+        3,
+        185,
+        192,
+        3,
+        141,
+        48,
+        3,
+        185,
+        192,
+        4,
+        141,
+        49,
+        3,
+        173,
+        56,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        56,
+        3,
+        138,
+        9,
+        80,
+        170,
+        173,
+        27,
+        3,
+        41,
+        14,
+        201,
+        6,
+        208,
+        38,
+        173,
+        59,
+        3,
+        41,
+        15,
+        240,
+        31,
+        172,
+        35,
+        3,
+        185,
+        192,
+        3,
+        141,
+        50,
+        3,
+        185,
+        192,
+        4,
+        141,
+        51,
+        3,
+        173,
+        58,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        58,
+        3,
+        138,
+        9,
+        40,
+        170,
+        142,
+        101,
+        12,
+        173,
+        68,
+        3,
+        13,
+        69,
+        3,
+        13,
+        70,
+        3,
+        13,
+        71,
+        3,
+        170,
+        142,
+        3,
+        12,
+        173,
+        28,
+        3,
+        16,
+        33,
+        173,
+        60,
+        3,
+        41,
+        15,
+        240,
+        26,
+        173,
+        52,
+        3,
+        24,
+        109,
+        44,
+        3,
+        141,
+        54,
+        3,
+        173,
+        62,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        62,
+        3,
+        138,
+        9,
+        4,
+        170,
+        173,
+        29,
+        3,
+        16,
+        33,
+        173,
+        61,
+        3,
+        41,
+        15,
+        240,
+        26,
+        173,
+        53,
+        3,
+        24,
+        109,
+        45,
+        3,
+        141,
+        55,
+        3,
+        173,
+        63,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        63,
+        3,
+        138,
+        9,
+        2,
+        170,
+        236,
+        3,
+        12,
+        208,
+        94,
+        173,
+        29,
+        3,
+        41,
+        14,
+        201,
+        6,
+        208,
+        38,
+        173,
+        61,
+        3,
+        41,
+        15,
+        240,
+        31,
+        172,
+        37,
+        3,
+        185,
+        192,
+        3,
+        141,
+        52,
+        3,
+        185,
+        192,
+        4,
+        141,
+        53,
+        3,
+        173,
+        60,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        60,
+        3,
+        138,
+        9,
+        80,
+        170,
+        173,
+        31,
+        3,
+        41,
+        14,
+        201,
+        6,
+        208,
+        38,
+        173,
+        63,
+        3,
+        41,
+        15,
+        240,
+        31,
+        172,
+        39,
+        3,
+        185,
+        192,
+        3,
+        141,
+        54,
+        3,
+        185,
+        192,
+        4,
+        141,
+        55,
+        3,
+        173,
+        62,
+        3,
+        41,
+        16,
+        208,
+        5,
+        169,
+        0,
+        141,
+        62,
+        3,
+        138,
+        9,
+        40,
+        170,
+        142,
+        3,
+        12,
+        173,
+        74,
+        3,
+        96,
+        160,
+        255,
+        173,
+        52,
+        3,
+        174,
+        48,
+        3,
+        141,
+        16,
+        210,
+        142,
+        0,
+        210,
+        173,
+        60,
+        3,
+        174,
+        56,
+        3,
+        141,
+        17,
+        210,
+        142,
+        1,
+        210,
+        173,
+        53,
+        3,
+        174,
+        49,
+        3,
+        141,
+        18,
+        210,
+        142,
+        2,
+        210,
+        173,
+        61,
+        3,
+        174,
+        57,
+        3,
+        141,
+        19,
+        210,
+        142,
+        3,
+        210,
+        173,
+        54,
+        3,
+        174,
+        50,
+        3,
+        141,
+        20,
+        210,
+        142,
+        4,
+        210,
+        173,
+        62,
+        3,
+        174,
+        58,
+        3,
+        141,
+        21,
+        210,
+        142,
+        5,
+        210,
+        173,
+        55,
+        3,
+        174,
+        51,
+        3,
+        141,
+        22,
+        210,
+        142,
+        6,
+        210,
+        173,
+        63,
+        3,
+        174,
+        59,
+        3,
+        141,
+        23,
+        210,
+        142,
+        7,
+        210,
+        169,
+        255,
+        140,
+        24,
+        210,
+        141,
+        8,
+        210,
+        96
+    };
+    internal static readonly byte[] tm2_obx =
+    {
+        255,
+        255,
+        0,
+        5,
+        107,
+        19,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9,
+        0,
+        1,
+        1,
+        2,
+        3,
+        3,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        9,
+        10,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        0,
+        1,
+        2,
+        2,
+        3,
+        4,
+        5,
+        6,
+        6,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        12,
+        0,
+        1,
+        2,
+        3,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        12,
+        13,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        0,
+        241,
+        228,
+        215,
+        203,
+        192,
+        181,
+        170,
+        161,
+        152,
+        143,
+        135,
+        127,
+        120,
+        114,
+        107,
+        101,
+        95,
+        90,
+        85,
+        80,
+        75,
+        71,
+        67,
+        63,
+        60,
+        56,
+        53,
+        50,
+        47,
+        44,
+        42,
+        39,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        242,
+        233,
+        218,
+        206,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        122,
+        113,
+        107,
+        101,
+        95,
+        92,
+        86,
+        80,
+        77,
+        71,
+        68,
+        62,
+        60,
+        56,
+        53,
+        50,
+        47,
+        45,
+        42,
+        40,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        255,
+        241,
+        228,
+        216,
+        202,
+        192,
+        181,
+        171,
+        162,
+        153,
+        142,
+        135,
+        127,
+        121,
+        115,
+        112,
+        102,
+        97,
+        90,
+        85,
+        82,
+        75,
+        72,
+        67,
+        63,
+        60,
+        57,
+        55,
+        51,
+        48,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        28,
+        27,
+        25,
+        23,
+        22,
+        21,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        243,
+        230,
+        217,
+        204,
+        193,
+        181,
+        173,
+        162,
+        153,
+        144,
+        136,
+        128,
+        121,
+        114,
+        108,
+        102,
+        96,
+        91,
+        85,
+        81,
+        76,
+        72,
+        68,
+        64,
+        60,
+        57,
+        53,
+        50,
+        47,
+        45,
+        42,
+        40,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        226,
+        56,
+        140,
+        0,
+        106,
+        232,
+        106,
+        239,
+        128,
+        8,
+        174,
+        70,
+        230,
+        149,
+        65,
+        246,
+        176,
+        110,
+        48,
+        246,
+        187,
+        132,
+        82,
+        34,
+        244,
+        200,
+        160,
+        122,
+        85,
+        52,
+        20,
+        245,
+        216,
+        189,
+        164,
+        141,
+        119,
+        96,
+        78,
+        56,
+        39,
+        21,
+        6,
+        247,
+        232,
+        219,
+        207,
+        195,
+        184,
+        172,
+        162,
+        154,
+        144,
+        136,
+        127,
+        120,
+        112,
+        106,
+        100,
+        94,
+        87,
+        82,
+        50,
+        10,
+        0,
+        242,
+        51,
+        150,
+        226,
+        56,
+        140,
+        0,
+        106,
+        232,
+        106,
+        239,
+        128,
+        8,
+        174,
+        70,
+        230,
+        149,
+        65,
+        246,
+        176,
+        110,
+        48,
+        246,
+        187,
+        132,
+        82,
+        34,
+        244,
+        200,
+        160,
+        122,
+        85,
+        52,
+        20,
+        245,
+        216,
+        189,
+        164,
+        141,
+        119,
+        96,
+        78,
+        56,
+        39,
+        21,
+        6,
+        247,
+        232,
+        219,
+        207,
+        195,
+        184,
+        172,
+        162,
+        154,
+        144,
+        136,
+        127,
+        120,
+        112,
+        106,
+        100,
+        94,
+        11,
+        11,
+        10,
+        10,
+        9,
+        8,
+        8,
+        7,
+        7,
+        7,
+        6,
+        6,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        13,
+        13,
+        12,
+        11,
+        11,
+        10,
+        10,
+        9,
+        8,
+        8,
+        7,
+        7,
+        7,
+        6,
+        6,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        76,
+        228,
+        16,
+        76,
+        227,
+        9,
+        76,
+        159,
+        11,
+        1,
+        16,
+        20,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        5,
+        6,
+        7,
+        0,
+        1,
+        2,
+        3,
+        4,
+        2,
+        0,
+        0,
+        4,
+        2,
+        0,
+        0,
+        0,
+        16,
+        0,
+        8,
+        0,
+        16,
+        0,
+        8,
+        133,
+        211,
+        129,
+        169,
+        133,
+        211,
+        129,
+        169,
+        136,
+        177,
+        250,
+        141,
+        23,
+        8,
+        162,
+        0,
+        134,
+        252,
+        10,
+        38,
+        252,
+        10,
+        38,
+        252,
+        10,
+        38,
+        252,
+        10,
+        38,
+        252,
+        109,
+        23,
+        8,
+        144,
+        2,
+        230,
+        252,
+        24,
+        105,
+        0,
+        133,
+        250,
+        165,
+        252,
+        105,
+        0,
+        133,
+        251,
+        76,
+        7,
+        10,
+        32,
+        181,
+        12,
+        173,
+        22,
+        8,
+        240,
+        5,
+        206,
+        28,
+        8,
+        48,
+        3,
+        76,
+        162,
+        11,
+        206,
+        29,
+        8,
+        208,
+        82,
+        162,
+        0,
+        238,
+        23,
+        8,
+        173,
+        25,
+        8,
+        133,
+        250,
+        173,
+        26,
+        8,
+        133,
+        251,
+        160,
+        16,
+        177,
+        250,
+        48,
+        171,
+        208,
+        3,
+        76,
+        44,
+        18,
+        141,
+        29,
+        8,
+        136,
+        177,
+        250,
+        136,
+        132,
+        252,
+        168,
+        185,
+        255,
+        255,
+        157,
+        80,
+        8,
+        185,
+        255,
+        255,
+        157,
+        88,
+        8,
+        169,
+        0,
+        157,
+        112,
+        8,
+        157,
+        96,
+        8,
+        164,
+        252,
+        177,
+        250,
+        157,
+        104,
+        8,
+        232,
+        136,
+        16,
+        219,
+        169,
+        17,
+        24,
+        101,
+        250,
+        141,
+        25,
+        8,
+        169,
+        0,
+        101,
+        251,
+        141,
+        26,
+        8,
+        173,
+        27,
+        8,
+        141,
+        28,
+        8,
+        162,
+        7,
+        222,
+        112,
+        8,
+        48,
+        6,
+        202,
+        16,
+        248,
+        76,
+        162,
+        11,
+        189,
+        80,
+        8,
+        133,
+        250,
+        189,
+        88,
+        8,
+        133,
+        251,
+        188,
+        96,
+        8,
+        177,
+        250,
+        208,
+        28,
+        200,
+        177,
+        250,
+        157,
+        208,
+        8,
+        41,
+        240,
+        157,
+        216,
+        8,
+        177,
+        250,
+        10,
+        10,
+        10,
+        10,
+        157,
+        224,
+        8,
+        200,
+        152,
+        157,
+        96,
+        8,
+        76,
+        87,
+        10,
+        201,
+        64,
+        176,
+        79,
+        125,
+        104,
+        8,
+        157,
+        152,
+        8,
+        200,
+        177,
+        250,
+        16,
+        37,
+        41,
+        127,
+        133,
+        252,
+        200,
+        177,
+        250,
+        157,
+        208,
+        8,
+        41,
+        240,
+        157,
+        216,
+        8,
+        177,
+        250,
+        10,
+        10,
+        10,
+        10,
+        157,
+        224,
+        8,
+        200,
+        152,
+        157,
+        96,
+        8,
+        164,
+        252,
+        32,
+        156,
+        18,
+        76,
+        87,
+        10,
+        168,
+        254,
+        96,
+        8,
+        254,
+        96,
+        8,
+        189,
+        208,
+        8,
+        41,
+        240,
+        157,
+        216,
+        8,
+        189,
+        208,
+        8,
+        10,
+        10,
+        10,
+        10,
+        157,
+        224,
+        8,
+        32,
+        156,
+        18,
+        76,
+        87,
+        10,
+        201,
+        128,
+        176,
+        37,
+        41,
+        63,
+        24,
+        125,
+        104,
+        8,
+        157,
+        152,
+        8,
+        200,
+        177,
+        250,
+        157,
+        208,
+        8,
+        41,
+        240,
+        157,
+        216,
+        8,
+        177,
+        250,
+        10,
+        10,
+        10,
+        10,
+        157,
+        224,
+        8,
+        200,
+        152,
+        157,
+        96,
+        8,
+        76,
+        87,
+        10,
+        208,
+        14,
+        200,
+        177,
+        250,
+        157,
+        112,
+        8,
+        200,
+        152,
+        157,
+        96,
+        8,
+        76,
+        87,
+        10,
+        201,
+        192,
+        176,
+        15,
+        41,
+        63,
+        24,
+        125,
+        104,
+        8,
+        157,
+        152,
+        8,
+        254,
+        96,
+        8,
+        76,
+        87,
+        10,
+        201,
+        208,
+        176,
+        15,
+        200,
+        254,
+        96,
+        8,
+        41,
+        15,
+        141,
+        27,
+        8,
+        141,
+        28,
+        8,
+        76,
+        106,
+        10,
+        201,
+        224,
+        176,
+        22,
+        177,
+        250,
+        133,
+        252,
+        200,
+        177,
+        250,
+        133,
+        253,
+        200,
+        152,
+        157,
+        96,
+        8,
+        165,
+        252,
+        32,
+        14,
+        17,
+        76,
+        87,
+        10,
+        201,
+        240,
+        176,
+        46,
+        177,
+        250,
+        133,
+        252,
+        200,
+        177,
+        250,
+        133,
+        253,
+        165,
+        252,
+        32,
+        14,
+        17,
+        188,
+        96,
+        8,
+        200,
+        200,
+        177,
+        250,
+        157,
+        208,
+        8,
+        41,
+        240,
+        157,
+        216,
+        8,
+        177,
+        250,
+        10,
+        10,
+        10,
+        10,
+        157,
+        224,
+        8,
+        200,
+        152,
+        157,
+        96,
+        8,
+        76,
+        87,
+        10,
+        201,
+        255,
+        176,
+        11,
+        233,
+        239,
+        157,
+        112,
+        8,
+        254,
+        96,
+        8,
+        76,
+        87,
+        10,
+        169,
+        64,
+        157,
+        112,
+        8,
+        76,
+        87,
+        10,
+        32,
+        181,
+        12,
+        162,
+        7,
+        189,
+        120,
+        8,
+        240,
+        115,
+        76,
+        217,
+        13,
+        189,
+        14,
+        8,
+        240,
+        14,
+        169,
+        0,
+        157,
+        32,
+        8,
+        157,
+        40,
+        8,
+        202,
+        16,
+        232,
+        76,
+        31,
+        12,
+        164,
+        253,
+        185,
+        0,
+        6,
+        24,
+        101,
+        252,
+        157,
+        56,
+        8,
+        152,
+        157,
+        160,
+        8,
+        189,
+        176,
+        8,
+        61,
+        168,
+        9,
+        240,
+        40,
+        165,
+        253,
+        41,
+        127,
+        168,
+        185,
+        0,
+        7,
+        24,
+        101,
+        252,
+        157,
+        55,
+        8,
+        185,
+        128,
+        7,
+        105,
+        0,
+        157,
+        56,
+        8,
+        169,
+        0,
+        157,
+        31,
+        8,
+        188,
+        152,
+        9,
+        153,
+        39,
+        8,
+        202,
+        202,
+        16,
+        169,
+        76,
+        31,
+        12,
+        189,
+        176,
+        8,
+        61,
+        160,
+        9,
+        240,
+        22,
+        189,
+        104,
+        9,
+        24,
+        101,
+        253,
+        157,
+        162,
+        8,
+        168,
+        185,
+        0,
+        6,
+        24,
+        101,
+        252,
+        56,
+        101,
+        254,
+        157,
+        58,
+        8,
+        202,
+        16,
+        133,
+        232,
+        134,
+        252,
+        162,
+        3,
+        173,
+        9,
+        8,
+        240,
+        6,
+        41,
+        64,
+        208,
+        60,
+        162,
+        7,
+        138,
+        168,
+        185,
+        32,
+        8,
+        208,
+        12,
+        188,
+        152,
+        9,
+        185,
+        40,
+        8,
+        208,
+        4,
+        138,
+        168,
+        169,
+        0,
+        25,
+        168,
+        8,
+        157,
+        48,
+        8,
+        185,
+        56,
+        8,
+        157,
+        72,
+        8,
+        185,
+        160,
+        8,
+        157,
+        64,
+        8,
+        185,
+        176,
+        8,
+        5,
+        252,
+        133,
+        252,
+        224,
+        4,
+        208,
+        3,
+        141,
+        31,
+        8,
+        202,
+        16,
+        202,
+        141,
+        30,
+        8,
+        96,
+        189,
+        32,
+        8,
+        29,
+        168,
+        8,
+        157,
+        48,
+        8,
+        189,
+        44,
+        8,
+        29,
+        172,
+        8,
+        157,
+        52,
+        8,
+        189,
+        56,
+        8,
+        157,
+        72,
+        8,
+        189,
+        60,
+        8,
+        157,
+        76,
+        8,
+        189,
+        160,
+        8,
+        157,
+        64,
+        8,
+        189,
+        164,
+        8,
+        157,
+        68,
+        8,
+        202,
+        16,
+        211,
+        173,
+        176,
+        8,
+        13,
+        177,
+        8,
+        13,
+        178,
+        8,
+        13,
+        179,
+        8,
+        141,
+        30,
+        8,
+        173,
+        180,
+        8,
+        13,
+        181,
+        8,
+        13,
+        182,
+        8,
+        13,
+        183,
+        8,
+        141,
+        31,
+        8,
+        96,
+        173,
+        9,
+        8,
+        208,
+        3,
+        76,
+        144,
+        13,
+        48,
+        3,
+        76,
+        72,
+        13,
+        173,
+        13,
+        8,
+        170,
+        74,
+        74,
+        41,
+        1,
+        168,
+        185,
+        30,
+        8,
+        141,
+        56,
+        210,
+        138,
+        41,
+        4,
+        168,
+        185,
+        56,
+        8,
+        141,
+        48,
+        210,
+        189,
+        32,
+        8,
+        141,
+        49,
+        210,
+        185,
+        57,
+        8,
+        141,
+        50,
+        210,
+        189,
+        33,
+        8,
+        141,
+        51,
+        210,
+        185,
+        58,
+        8,
+        141,
+        52,
+        210,
+        189,
+        34,
+        8,
+        141,
+        53,
+        210,
+        185,
+        59,
+        8,
+        141,
+        54,
+        210,
+        189,
+        35,
+        8,
+        141,
+        55,
+        210,
+        173,
+        12,
+        8,
+        170,
+        74,
+        74,
+        41,
+        1,
+        168,
+        185,
+        30,
+        8,
+        141,
+        40,
+        210,
+        138,
+        41,
+        4,
+        168,
+        185,
+        56,
+        8,
+        141,
+        32,
+        210,
+        189,
+        32,
+        8,
+        141,
+        33,
+        210,
+        185,
+        57,
+        8,
+        141,
+        34,
+        210,
+        189,
+        33,
+        8,
+        141,
+        35,
+        210,
+        185,
+        58,
+        8,
+        141,
+        36,
+        210,
+        189,
+        34,
+        8,
+        141,
+        37,
+        210,
+        185,
+        59,
+        8,
+        141,
+        38,
+        210,
+        189,
+        35,
+        8,
+        141,
+        39,
+        210,
+        173,
+        11,
+        8,
+        170,
+        74,
+        74,
+        41,
+        1,
+        168,
+        185,
+        30,
+        8,
+        141,
+        24,
+        210,
+        138,
+        172,
+        9,
+        8,
+        16,
+        2,
+        41,
+        4,
+        168,
+        185,
+        56,
+        8,
+        141,
+        16,
+        210,
+        189,
+        32,
+        8,
+        141,
+        17,
+        210,
+        185,
+        57,
+        8,
+        141,
+        18,
+        210,
+        189,
+        33,
+        8,
+        141,
+        19,
+        210,
+        185,
+        58,
+        8,
+        141,
+        20,
+        210,
+        189,
+        34,
+        8,
+        141,
+        21,
+        210,
+        185,
+        59,
+        8,
+        141,
+        22,
+        210,
+        189,
+        35,
+        8,
+        141,
+        23,
+        210,
+        173,
+        10,
+        8,
+        170,
+        74,
+        74,
+        41,
+        1,
+        168,
+        185,
+        30,
+        8,
+        141,
+        8,
+        210,
+        138,
+        172,
+        9,
+        8,
+        16,
+        2,
+        41,
+        4,
+        168,
+        185,
+        56,
+        8,
+        141,
+        0,
+        210,
+        189,
+        32,
+        8,
+        141,
+        1,
+        210,
+        185,
+        57,
+        8,
+        141,
+        2,
+        210,
+        189,
+        33,
+        8,
+        141,
+        3,
+        210,
+        185,
+        58,
+        8,
+        141,
+        4,
+        210,
+        189,
+        34,
+        8,
+        141,
+        5,
+        210,
+        185,
+        59,
+        8,
+        141,
+        6,
+        210,
+        189,
+        35,
+        8,
+        141,
+        7,
+        210,
+        96,
+        189,
+        128,
+        8,
+        133,
+        250,
+        189,
+        136,
+        8,
+        133,
+        251,
+        189,
+        128,
+        9,
+        133,
+        252,
+        189,
+        136,
+        9,
+        133,
+        253,
+        189,
+        144,
+        9,
+        133,
+        254,
+        189,
+        184,
+        8,
+        221,
+        192,
+        8,
+        144,
+        12,
+        157,
+        8,
+        9,
+        189,
+        200,
+        8,
+        157,
+        184,
+        8,
+        76,
+        11,
+        14,
+        189,
+        8,
+        9,
+        240,
+        48,
+        189,
+        232,
+        8,
+        240,
+        19,
+        222,
+        248,
+        8,
+        208,
+        14,
+        157,
+        248,
+        8,
+        189,
+        216,
+        8,
+        240,
+        6,
+        56,
+        233,
+        16,
+        157,
+        216,
+        8,
+        189,
+        240,
+        8,
+        240,
+        19,
+        222,
+        0,
+        9,
+        208,
+        14,
+        157,
+        0,
+        9,
+        189,
+        224,
+        8,
+        240,
+        6,
+        56,
+        233,
+        16,
+        157,
+        224,
+        8,
+        188,
+        72,
+        9,
+        177,
+        250,
+        24,
+        125,
+        152,
+        8,
+        24,
+        101,
+        253,
+        133,
+        253,
+        222,
+        88,
+        9,
+        16,
+        57,
+        189,
+        80,
+        9,
+        157,
+        88,
+        9,
+        189,
+        96,
+        9,
+        240,
+        30,
+        24,
+        125,
+        72,
+        9,
+        157,
+        72,
+        9,
+        240,
+        13,
+        221,
+        64,
+        9,
+        144,
+        32,
+        169,
+        255,
+        157,
+        96,
+        9,
+        76,
+        135,
+        14,
+        169,
+        1,
+        157,
+        96,
+        9,
+        76,
+        135,
+        14,
+        254,
+        72,
+        9,
+        189,
+        64,
+        9,
+        221,
+        72,
+        9,
+        176,
+        5,
+        169,
+        0,
+        157,
+        72,
+        9,
+        169,
+        19,
+        24,
+        101,
+        250,
+        133,
+        250,
+        144,
+        2,
+        230,
+        251,
+        188,
+        184,
+        8,
+        177,
+        250,
+        41,
+        240,
+        157,
+        168,
+        8,
+        177,
+        250,
+        41,
+        15,
+        29,
+        216,
+        8,
+        168,
+        185,
+        0,
+        5,
+        5,
+        255,
+        168,
+        185,
+        0,
+        5,
+        157,
+        32,
+        8,
+        188,
+        184,
+        8,
+        200,
+        177,
+        250,
+        41,
+        15,
+        29,
+        224,
+        8,
+        168,
+        185,
+        0,
+        5,
+        5,
+        255,
+        168,
+        185,
+        0,
+        5,
+        157,
+        40,
+        8,
+        189,
+        40,
+        9,
+        208,
+        39,
+        189,
+        16,
+        9,
+        141,
+        212,
+        14,
+        16,
+        254,
+        76,
+        209,
+        15,
+        234,
+        76,
+        108,
+        15,
+        234,
+        76,
+        167,
+        15,
+        234,
+        76,
+        212,
+        15,
+        234,
+        76,
+        1,
+        16,
+        234,
+        76,
+        33,
+        16,
+        234,
+        76,
+        65,
+        16,
+        234,
+        76,
+        73,
+        16,
+        222,
+        40,
+        9,
+        188,
+        184,
+        8,
+        200,
+        177,
+        250,
+        41,
+        112,
+        74,
+        74,
+        74,
+        141,
+        34,
+        15,
+        177,
+        250,
+        48,
+        6,
+        189,
+        112,
+        9,
+        76,
+        18,
+        15,
+        189,
+        120,
+        9,
+        61,
+        176,
+        9,
+        157,
+        176,
+        8,
+        200,
+        200,
+        152,
+        157,
+        184,
+        8,
+        136,
+        177,
+        250,
+        144,
+        254,
+        144,
+        22,
+        144,
+        12,
+        144,
+        34,
+        144,
+        24,
+        144,
+        46,
+        144,
+        36,
+        144,
+        50,
+        144,
+        52,
+        125,
+        128,
+        9,
+        157,
+        128,
+        9,
+        177,
+        250,
+        24,
+        101,
+        252,
+        133,
+        252,
+        76,
+        172,
+        11,
+        125,
+        136,
+        9,
+        157,
+        136,
+        9,
+        177,
+        250,
+        24,
+        101,
+        253,
+        133,
+        253,
+        76,
+        172,
+        11,
+        125,
+        144,
+        9,
+        157,
+        144,
+        9,
+        177,
+        250,
+        24,
+        101,
+        254,
+        133,
+        254,
+        76,
+        172,
+        11,
+        133,
+        252,
+        169,
+        0,
+        133,
+        253,
+        76,
+        172,
+        11,
+        189,
+        32,
+        9,
+        41,
+        3,
+        74,
+        144,
+        10,
+        208,
+        25,
+        189,
+        24,
+        9,
+        24,
+        101,
+        252,
+        133,
+        252,
+        222,
+        56,
+        9,
+        16,
+        78,
+        254,
+        32,
+        9,
+        189,
+        48,
+        9,
+        157,
+        56,
+        9,
+        76,
+        247,
+        14,
+        165,
+        252,
+        253,
+        24,
+        9,
+        133,
+        252,
+        222,
+        56,
+        9,
+        16,
+        54,
+        254,
+        32,
+        9,
+        189,
+        48,
+        9,
+        157,
+        56,
+        9,
+        76,
+        247,
+        14,
+        188,
+        32,
+        9,
+        189,
+        24,
+        9,
+        48,
+        2,
+        200,
+        200,
+        136,
+        152,
+        24,
+        101,
+        252,
+        133,
+        252,
+        222,
+        56,
+        9,
+        16,
+        20,
+        152,
+        157,
+        32,
+        9,
+        221,
+        24,
+        9,
+        208,
+        5,
+        73,
+        255,
+        157,
+        24,
+        9,
+        189,
+        48,
+        9,
+        157,
+        56,
+        9,
+        76,
+        247,
+        14,
+        188,
+        32,
+        9,
+        189,
+        24,
+        9,
+        48,
+        2,
+        200,
+        200,
+        136,
+        152,
+        24,
+        101,
+        253,
+        133,
+        253,
+        222,
+        56,
+        9,
+        16,
+        231,
+        152,
+        157,
+        32,
+        9,
+        221,
+        24,
+        9,
+        208,
+        216,
+        73,
+        255,
+        157,
+        24,
+        9,
+        189,
+        48,
+        9,
+        157,
+        56,
+        9,
+        76,
+        247,
+        14,
+        189,
+        32,
+        9,
+        24,
+        101,
+        252,
+        133,
+        252,
+        222,
+        56,
+        9,
+        16,
+        195,
+        189,
+        24,
+        9,
+        24,
+        125,
+        32,
+        9,
+        157,
+        32,
+        9,
+        189,
+        48,
+        9,
+        157,
+        56,
+        9,
+        76,
+        247,
+        14,
+        165,
+        253,
+        56,
+        253,
+        32,
+        9,
+        133,
+        253,
+        222,
+        56,
+        9,
+        16,
+        163,
+        189,
+        24,
+        9,
+        24,
+        125,
+        32,
+        9,
+        157,
+        32,
+        9,
+        189,
+        48,
+        9,
+        157,
+        56,
+        9,
+        76,
+        247,
+        14,
+        189,
+        24,
+        9,
+        24,
+        101,
+        252,
+        133,
+        252,
+        76,
+        247,
+        14,
+        160,
+        16,
+        169,
+        0,
+        133,
+        250,
+        169,
+        0,
+        133,
+        251,
+        169,
+        0,
+        141,
+        23,
+        8,
+        138,
+        240,
+        63,
+        177,
+        250,
+        240,
+        2,
+        16,
+        1,
+        202,
+        169,
+        17,
+        24,
+        101,
+        250,
+        133,
+        250,
+        144,
+        2,
+        230,
+        251,
+        238,
+        23,
+        8,
+        208,
+        230,
+        162,
+        0,
+        169,
+        0,
+        133,
+        252,
+        138,
+        141,
+        23,
+        8,
+        10,
+        38,
+        252,
+        10,
+        38,
+        252,
+        10,
+        38,
+        252,
+        10,
+        38,
+        252,
+        109,
+        23,
+        8,
+        144,
+        2,
+        230,
+        252,
+        24,
+        105,
+        0,
+        133,
+        250,
+        165,
+        252,
+        105,
+        0,
+        133,
+        251,
+        32,
+        44,
+        18,
+        165,
+        250,
+        141,
+        25,
+        8,
+        165,
+        251,
+        141,
+        26,
+        8,
+        162,
+        7,
+        169,
+        255,
+        157,
+        208,
+        8,
+        169,
+        240,
+        157,
+        216,
+        8,
+        157,
+        224,
+        8,
+        202,
+        16,
+        240,
+        169,
+        3,
+        141,
+        15,
+        210,
+        141,
+        31,
+        210,
+        141,
+        47,
+        210,
+        141,
+        63,
+        210,
+        206,
+        23,
+        8,
+        232,
+        142,
+        28,
+        8,
+        232,
+        142,
+        29,
+        8,
+        142,
+        22,
+        8,
+        96,
+        138,
+        41,
+        15,
+        141,
+        27,
+        8,
+        96,
+        142,
+        22,
+        8,
+        96,
+        201,
+        16,
+        176,
+        3,
+        76,
+        76,
+        16,
+        201,
+        32,
+        144,
+        136,
+        201,
+        48,
+        176,
+        3,
+        76,
+        133,
+        18,
+        201,
+        64,
+        144,
+        223,
+        201,
+        80,
+        176,
+        3,
+        76,
+        44,
+        18,
+        201,
+        96,
+        144,
+        219,
+        201,
+        112,
+        144,
+        3,
+        76,
+        180,
+        17,
+        132,
+        253,
+        41,
+        15,
+        10,
+        141,
+        23,
+        17,
+        165,
+        253,
+        144,
+        254,
+        144,
+        30,
+        144,
+        56,
+        144,
+        89,
+        144,
+        96,
+        144,
+        26,
+        144,
+        28,
+        144,
+        30,
+        144,
+        32,
+        144,
+        34,
+        144,
+        36,
+        144,
+        13,
+        144,
+        11,
+        144,
+        9,
+        144,
+        7,
+        144,
+        5,
+        144,
+        3,
+        141,
+        24,
+        8,
+        96,
+        157,
+        104,
+        9,
+        96,
+        157,
+        112,
+        9,
+        96,
+        157,
+        120,
+        9,
+        96,
+        157,
+        144,
+        9,
+        96,
+        157,
+        128,
+        9,
+        96,
+        157,
+        136,
+        9,
+        96,
+        41,
+        112,
+        74,
+        74,
+        157,
+        16,
+        9,
+        41,
+        48,
+        208,
+        3,
+        157,
+        32,
+        9,
+        165,
+        253,
+        48,
+        6,
+        41,
+        15,
+        157,
+        24,
+        9,
+        96,
+        41,
+        15,
+        73,
+        255,
+        24,
+        105,
+        1,
+        157,
+        24,
+        9,
+        96,
+        41,
+        63,
+        157,
+        48,
+        9,
+        157,
+        56,
+        9,
+        96,
+        41,
+        128,
+        10,
+        42,
+        157,
+        96,
+        9,
+        165,
+        253,
+        41,
+        112,
+        74,
+        74,
+        74,
+        74,
+        157,
+        64,
+        9,
+        208,
+        3,
+        157,
+        96,
+        9,
+        165,
+        253,
+        41,
+        15,
+        157,
+        80,
+        9,
+        157,
+        88,
+        9,
+        189,
+        72,
+        9,
+        221,
+        64,
+        9,
+        144,
+        143,
+        189,
+        64,
+        9,
+        240,
+        2,
+        233,
+        1,
+        157,
+        72,
+        9,
+        96,
+        132,
+        250,
+        134,
+        251,
+        160,
+        25,
+        177,
+        250,
+        200,
+        141,
+        9,
+        8,
+        177,
+        250,
+        200,
+        141,
+        10,
+        8,
+        177,
+        250,
+        200,
+        141,
+        11,
+        8,
+        177,
+        250,
+        200,
+        141,
+        12,
+        8,
+        177,
+        250,
+        200,
+        141,
+        13,
+        8,
+        177,
+        250,
+        141,
+        27,
+        8,
+        165,
+        250,
+        73,
+        128,
+        48,
+        1,
+        232,
+        141,
+        172,
+        18,
+        142,
+        173,
+        18,
+        73,
+        128,
+        48,
+        1,
+        232,
+        141,
+        29,
+        10,
+        142,
+        30,
+        10,
+        232,
+        141,
+        35,
+        10,
+        142,
+        36,
+        10,
+        232,
+        141,
+        162,
+        18,
+        142,
+        163,
+        18,
+        73,
+        128,
+        48,
+        1,
+        232,
+        141,
+        25,
+        8,
+        141,
+        215,
+        9,
+        141,
+        79,
+        16,
+        141,
+        148,
+        16,
+        142,
+        26,
+        8,
+        142,
+        221,
+        9,
+        142,
+        83,
+        16,
+        142,
+        154,
+        16,
+        169,
+        240,
+        133,
+        255,
+        169,
+        0,
+        141,
+        22,
+        8,
+        141,
+        24,
+        8,
+        162,
+        7,
+        169,
+        0,
+        141,
+        22,
+        8,
+        157,
+        120,
+        8,
+        157,
+        176,
+        8,
+        157,
+        32,
+        8,
+        157,
+        40,
+        8,
+        157,
+        48,
+        8,
+        157,
+        48,
+        210,
+        157,
+        32,
+        210,
+        157,
+        16,
+        210,
+        157,
+        0,
+        210,
+        202,
+        16,
+        226,
+        141,
+        24,
+        210,
+        141,
+        8,
+        210,
+        141,
+        56,
+        210,
+        141,
+        40,
+        210,
+        141,
+        30,
+        8,
+        141,
+        31,
+        8,
+        96,
+        157,
+        32,
+        8,
+        157,
+        40,
+        8,
+        157,
+        48,
+        8,
+        157,
+        176,
+        8,
+        96,
+        152,
+        157,
+        208,
+        8,
+        41,
+        240,
+        157,
+        216,
+        8,
+        189,
+        208,
+        8,
+        10,
+        10,
+        10,
+        10,
+        157,
+        224,
+        8,
+        96,
+        41,
+        7,
+        133,
+        250,
+        138,
+        166,
+        250,
+        41,
+        63,
+        240,
+        225,
+        157,
+        152,
+        8,
+        152,
+        48,
+        238,
+        189,
+        208,
+        8,
+        32,
+        117,
+        18,
+        169,
+        0,
+        157,
+        120,
+        8,
+        185,
+        255,
+        255,
+        240,
+        190,
+        157,
+        136,
+        8,
+        133,
+        251,
+        185,
+        255,
+        255,
+        157,
+        128,
+        8,
+        133,
+        250,
+        152,
+        157,
+        144,
+        8,
+        160,
+        8,
+        177,
+        250,
+        200,
+        157,
+        192,
+        8,
+        177,
+        250,
+        200,
+        157,
+        200,
+        8,
+        177,
+        250,
+        200,
+        157,
+        104,
+        9,
+        177,
+        250,
+        200,
+        157,
+        112,
+        9,
+        177,
+        250,
+        200,
+        157,
+        120,
+        9,
+        177,
+        250,
+        200,
+        157,
+        232,
+        8,
+        157,
+        248,
+        8,
+        177,
+        250,
+        200,
+        157,
+        240,
+        8,
+        157,
+        0,
+        9,
+        177,
+        250,
+        41,
+        112,
+        74,
+        74,
+        157,
+        16,
+        9,
+        177,
+        250,
+        200,
+        48,
+        8,
+        41,
+        15,
+        157,
+        24,
+        9,
+        76,
+        9,
+        19,
+        41,
+        15,
+        73,
+        255,
+        24,
+        105,
+        1,
+        157,
+        24,
+        9,
+        177,
+        250,
+        200,
+        157,
+        40,
+        9,
+        177,
+        250,
+        200,
+        41,
+        63,
+        157,
+        48,
+        9,
+        157,
+        56,
+        9,
+        177,
+        250,
+        41,
+        128,
+        10,
+        42,
+        157,
+        96,
+        9,
+        177,
+        250,
+        41,
+        112,
+        74,
+        74,
+        74,
+        74,
+        157,
+        64,
+        9,
+        208,
+        3,
+        157,
+        96,
+        9,
+        177,
+        250,
+        136,
+        41,
+        15,
+        157,
+        80,
+        9,
+        157,
+        88,
+        9,
+        177,
+        250,
+        41,
+        192,
+        29,
+        152,
+        8,
+        157,
+        152,
+        8,
+        168,
+        185,
+        0,
+        6,
+        157,
+        56,
+        8,
+        169,
+        0,
+        157,
+        184,
+        8,
+        157,
+        32,
+        9,
+        157,
+        8,
+        9,
+        157,
+        72,
+        9,
+        157,
+        128,
+        9,
+        157,
+        136,
+        9,
+        157,
+        144,
+        9,
+        169,
+        1,
+        157,
+        120,
+        8,
+        96
+    };
+    internal static readonly byte[] tmc_obx =
+    {
+        255,
+        255,
+        0,
+        5,
+        104,
+        15,
+        76,
+        206,
+        13,
+        76,
+        208,
+        8,
+        76,
+        239,
+        9,
+        15,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9,
+        0,
+        1,
+        1,
+        2,
+        3,
+        3,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        9,
+        10,
+        0,
+        1,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        0,
+        1,
+        2,
+        2,
+        3,
+        4,
+        5,
+        6,
+        6,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        12,
+        0,
+        1,
+        2,
+        3,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        10,
+        11,
+        12,
+        13,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        0,
+        241,
+        228,
+        215,
+        203,
+        192,
+        181,
+        170,
+        161,
+        152,
+        143,
+        135,
+        127,
+        120,
+        114,
+        107,
+        101,
+        95,
+        90,
+        85,
+        80,
+        75,
+        71,
+        67,
+        63,
+        60,
+        56,
+        53,
+        50,
+        47,
+        44,
+        42,
+        39,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        242,
+        230,
+        218,
+        206,
+        191,
+        182,
+        170,
+        161,
+        152,
+        143,
+        137,
+        128,
+        122,
+        113,
+        107,
+        101,
+        95,
+        92,
+        86,
+        80,
+        77,
+        71,
+        68,
+        62,
+        60,
+        56,
+        53,
+        50,
+        47,
+        45,
+        42,
+        40,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        255,
+        241,
+        228,
+        216,
+        202,
+        192,
+        181,
+        171,
+        162,
+        153,
+        142,
+        135,
+        127,
+        121,
+        115,
+        112,
+        102,
+        97,
+        90,
+        85,
+        82,
+        75,
+        72,
+        67,
+        63,
+        60,
+        57,
+        55,
+        51,
+        48,
+        45,
+        42,
+        40,
+        37,
+        36,
+        33,
+        31,
+        30,
+        28,
+        27,
+        25,
+        23,
+        22,
+        21,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        243,
+        230,
+        217,
+        204,
+        193,
+        181,
+        173,
+        162,
+        153,
+        144,
+        136,
+        128,
+        121,
+        114,
+        108,
+        102,
+        96,
+        91,
+        85,
+        81,
+        76,
+        72,
+        68,
+        64,
+        60,
+        57,
+        53,
+        50,
+        47,
+        45,
+        42,
+        40,
+        37,
+        35,
+        33,
+        31,
+        29,
+        28,
+        26,
+        24,
+        23,
+        22,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        242,
+        51,
+        150,
+        226,
+        56,
+        140,
+        0,
+        106,
+        232,
+        106,
+        239,
+        128,
+        8,
+        174,
+        70,
+        230,
+        149,
+        65,
+        246,
+        176,
+        110,
+        48,
+        246,
+        187,
+        132,
+        82,
+        34,
+        244,
+        200,
+        160,
+        122,
+        85,
+        52,
+        20,
+        245,
+        216,
+        189,
+        164,
+        141,
+        119,
+        96,
+        78,
+        56,
+        39,
+        21,
+        6,
+        247,
+        232,
+        219,
+        207,
+        195,
+        184,
+        172,
+        162,
+        154,
+        144,
+        136,
+        127,
+        120,
+        112,
+        106,
+        100,
+        94,
+        0,
+        13,
+        13,
+        12,
+        11,
+        11,
+        10,
+        10,
+        9,
+        8,
+        8,
+        7,
+        7,
+        7,
+        6,
+        6,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        5,
+        6,
+        7,
+        0,
+        1,
+        2,
+        3,
+        4,
+        2,
+        0,
+        0,
+        4,
+        2,
+        0,
+        0,
+        0,
+        16,
+        0,
+        8,
+        0,
+        16,
+        0,
+        8,
+        173,
+        183,
+        8,
+        240,
+        94,
+        173,
+        182,
+        8,
+        201,
+        64,
+        144,
+        90,
+        206,
+        181,
+        8,
+        240,
+        3,
+        76,
+        239,
+        9,
+        162,
+        7,
+        169,
+        0,
+        157,
+        196,
+        7,
+        157,
+        204,
+        7,
+        202,
+        16,
+        247,
+        141,
+        182,
+        8,
+        170,
+        160,
+        15,
+        177,
+        254,
+        16,
+        32,
+        136,
+        177,
+        254,
+        16,
+        3,
+        76,
+        95,
+        14,
+        134,
+        252,
+        10,
+        10,
+        38,
+        252,
+        10,
+        38,
+        252,
+        10,
+        38,
+        252,
+        105,
+        0,
+        133,
+        254,
+        165,
+        252,
+        105,
+        0,
+        133,
+        255,
+        144,
+        218,
+        157,
+        212,
+        7,
+        136,
+        177,
+        254,
+        157,
+        220,
+        7,
+        232,
+        136,
+        16,
+        207,
+        24,
+        165,
+        254,
+        105,
+        16,
+        133,
+        254,
+        144,
+        2,
+        230,
+        255,
+        76,
+        239,
+        9,
+        206,
+        181,
+        8,
+        16,
+        248,
+        238,
+        182,
+        8,
+        173,
+        180,
+        8,
+        141,
+        181,
+        8,
+        162,
+        7,
+        222,
+        204,
+        7,
+        48,
+        3,
+        76,
+        233,
+        9,
+        188,
+        212,
+        7,
+        185,
+        255,
+        255,
+        133,
+        252,
+        185,
+        255,
+        255,
+        133,
+        253,
+        188,
+        196,
+        7,
+        177,
+        252,
+        208,
+        6,
+        32,
+        109,
+        13,
+        76,
+        230,
+        9,
+        201,
+        64,
+        176,
+        18,
+        125,
+        220,
+        7,
+        157,
+        228,
+        7,
+        32,
+        109,
+        13,
+        188,
+        42,
+        5,
+        32,
+        188,
+        14,
+        76,
+        230,
+        9,
+        208,
+        34,
+        200,
+        254,
+        196,
+        7,
+        177,
+        252,
+        16,
+        7,
+        133,
+        251,
+        32,
+        109,
+        13,
+        165,
+        251,
+        41,
+        127,
+        208,
+        7,
+        169,
+        64,
+        141,
+        182,
+        8,
+        208,
+        76,
+        141,
+        180,
+        8,
+        141,
+        181,
+        8,
+        208,
+        68,
+        201,
+        128,
+        176,
+        43,
+        41,
+        63,
+        125,
+        220,
+        7,
+        157,
+        228,
+        7,
+        200,
+        254,
+        196,
+        7,
+        177,
+        252,
+        41,
+        127,
+        208,
+        7,
+        169,
+        64,
+        141,
+        182,
+        8,
+        208,
+        6,
+        141,
+        180,
+        8,
+        141,
+        181,
+        8,
+        32,
+        109,
+        13,
+        188,
+        42,
+        5,
+        32,
+        188,
+        14,
+        76,
+        230,
+        9,
+        201,
+        192,
+        176,
+        12,
+        41,
+        63,
+        157,
+        42,
+        5,
+        200,
+        254,
+        196,
+        7,
+        76,
+        94,
+        9,
+        41,
+        63,
+        157,
+        204,
+        7,
+        254,
+        196,
+        7,
+        202,
+        48,
+        3,
+        76,
+        70,
+        9,
+        162,
+        7,
+        189,
+        188,
+        7,
+        240,
+        33,
+        32,
+        46,
+        11,
+        189,
+        50,
+        5,
+        61,
+        192,
+        8,
+        240,
+        22,
+        160,
+        71,
+        177,
+        252,
+        24,
+        125,
+        34,
+        5,
+        157,
+        36,
+        5,
+        168,
+        185,
+        60,
+        6,
+        56,
+        125,
+        100,
+        8,
+        157,
+        246,
+        7,
+        202,
+        16,
+        215,
+        14,
+        9,
+        5,
+        14,
+        9,
+        5,
+        14,
+        9,
+        5,
+        14,
+        9,
+        5,
+        232,
+        134,
+        252,
+        134,
+        253,
+        162,
+        7,
+        138,
+        168,
+        185,
+        252,
+        7,
+        208,
+        12,
+        188,
+        184,
+        8,
+        185,
+        4,
+        8,
+        208,
+        4,
+        138,
+        168,
+        169,
+        0,
+        133,
+        250,
+        152,
+        157,
+        26,
+        5,
+        185,
+        244,
+        7,
+        157,
+        18,
+        5,
+        185,
+        50,
+        5,
+        133,
+        251,
+        5,
+        253,
+        133,
+        253,
+        165,
+        251,
+        61,
+        192,
+        8,
+        240,
+        6,
+        185,
+        246,
+        7,
+        157,
+        20,
+        5,
+        165,
+        251,
+        61,
+        200,
+        8,
+        240,
+        18,
+        185,
+        34,
+        5,
+        41,
+        63,
+        168,
+        200,
+        132,
+        252,
+        185,
+        123,
+        7,
+        157,
+        18,
+        5,
+        76,
+        137,
+        10,
+        164,
+        252,
+        240,
+        10,
+        185,
+        59,
+        7,
+        157,
+        18,
+        5,
+        169,
+        0,
+        133,
+        252,
+        165,
+        250,
+        13,
+        9,
+        5,
+        168,
+        185,
+        60,
+        5,
+        188,
+        26,
+        5,
+        25,
+        236,
+        7,
+        157,
+        10,
+        5,
+        224,
+        4,
+        208,
+        9,
+        165,
+        253,
+        141,
+        59,
+        5,
+        169,
+        0,
+        133,
+        253,
+        202,
+        16,
+        130,
+        78,
+        9,
+        5,
+        78,
+        9,
+        5,
+        78,
+        9,
+        5,
+        78,
+        9,
+        5,
+        165,
+        253,
+        162,
+        3,
+        142,
+        31,
+        210,
+        142,
+        15,
+        210,
+        174,
+        22,
+        5,
+        172,
+        18,
+        5,
+        142,
+        16,
+        210,
+        140,
+        0,
+        210,
+        174,
+        14,
+        5,
+        172,
+        10,
+        5,
+        142,
+        17,
+        210,
+        140,
+        1,
+        210,
+        174,
+        23,
+        5,
+        172,
+        19,
+        5,
+        142,
+        18,
+        210,
+        140,
+        2,
+        210,
+        174,
+        15,
+        5,
+        172,
+        11,
+        5,
+        142,
+        19,
+        210,
+        140,
+        3,
+        210,
+        174,
+        24,
+        5,
+        172,
+        20,
+        5,
+        142,
+        20,
+        210,
+        140,
+        4,
+        210,
+        174,
+        16,
+        5,
+        172,
+        12,
+        5,
+        142,
+        21,
+        210,
+        140,
+        5,
+        210,
+        174,
+        25,
+        5,
+        172,
+        21,
+        5,
+        142,
+        22,
+        210,
+        140,
+        6,
+        210,
+        174,
+        17,
+        5,
+        172,
+        13,
+        5,
+        142,
+        23,
+        210,
+        140,
+        7,
+        210,
+        141,
+        58,
+        5,
+        174,
+        59,
+        5,
+        142,
+        24,
+        210,
+        141,
+        8,
+        210,
+        96,
+        189,
+        28,
+        8,
+        133,
+        252,
+        189,
+        36,
+        8,
+        133,
+        253,
+        188,
+        44,
+        8,
+        192,
+        63,
+        240,
+        123,
+        254,
+        44,
+        8,
+        254,
+        44,
+        8,
+        254,
+        44,
+        8,
+        177,
+        252,
+        41,
+        240,
+        157,
+        236,
+        7,
+        177,
+        252,
+        41,
+        15,
+        56,
+        253,
+        12,
+        8,
+        16,
+        2,
+        169,
+        0,
+        157,
+        252,
+        7,
+        200,
+        177,
+        252,
+        41,
+        15,
+        56,
+        253,
+        20,
+        8,
+        16,
+        2,
+        169,
+        0,
+        157,
+        4,
+        8,
+        177,
+        252,
+        41,
+        240,
+        240,
+        116,
+        16,
+        11,
+        160,
+        73,
+        177,
+        252,
+        188,
+        44,
+        8,
+        136,
+        136,
+        16,
+        2,
+        169,
+        0,
+        157,
+        50,
+        5,
+        177,
+        252,
+        41,
+        112,
+        240,
+        99,
+        74,
+        74,
+        141,
+        154,
+        11,
+        169,
+        0,
+        157,
+        100,
+        8,
+        200,
+        177,
+        252,
+        144,
+        254,
+        234,
+        234,
+        234,
+        234,
+        76,
+        56,
+        13,
+        234,
+        76,
+        53,
+        13,
+        234,
+        76,
+        60,
+        13,
+        234,
+        76,
+        74,
+        13,
+        234,
+        76,
+        84,
+        13,
+        234,
+        76,
+        95,
+        13,
+        234,
+        76,
+        81,
+        13,
+        189,
+        52,
+        8,
+        240,
+        18,
+        222,
+        68,
+        8,
+        208,
+        13,
+        157,
+        68,
+        8,
+        189,
+        252,
+        7,
+        41,
+        15,
+        240,
+        3,
+        222,
+        252,
+        7,
+        189,
+        60,
+        8,
+        240,
+        18,
+        222,
+        76,
+        8,
+        208,
+        13,
+        157,
+        76,
+        8,
+        189,
+        4,
+        8,
+        41,
+        15,
+        240,
+        3,
+        222,
+        4,
+        8,
+        160,
+        72,
+        177,
+        252,
+        157,
+        50,
+        5,
+        189,
+        148,
+        8,
+        24,
+        105,
+        63,
+        168,
+        177,
+        252,
+        125,
+        228,
+        7,
+        157,
+        34,
+        5,
+        168,
+        185,
+        60,
+        6,
+        157,
+        244,
+        7,
+        222,
+        164,
+        8,
+        16,
+        51,
+        189,
+        156,
+        8,
+        157,
+        164,
+        8,
+        189,
+        172,
+        8,
+        240,
+        24,
+        24,
+        125,
+        148,
+        8,
+        157,
+        148,
+        8,
+        240,
+        7,
+        221,
+        140,
+        8,
+        208,
+        26,
+        169,
+        254,
+        24,
+        105,
+        1,
+        157,
+        172,
+        8,
+        208,
+        16,
+        254,
+        148,
+        8,
+        189,
+        140,
+        8,
+        221,
+        148,
+        8,
+        176,
+        5,
+        169,
+        0,
+        157,
+        148,
+        8,
+        189,
+        116,
+        8,
+        240,
+        4,
+        222,
+        116,
+        8,
+        96,
+        189,
+        108,
+        8,
+        133,
+        250,
+        189,
+        92,
+        8,
+        133,
+        251,
+        32,
+        105,
+        12,
+        222,
+        132,
+        8,
+        16,
+        16,
+        165,
+        250,
+        157,
+        108,
+        8,
+        165,
+        251,
+        157,
+        92,
+        8,
+        189,
+        124,
+        8,
+        157,
+        132,
+        8,
+        96,
+        189,
+        84,
+        8,
+        141,
+        112,
+        12,
+        16,
+        254,
+        76,
+        167,
+        12,
+        234,
+        76,
+        144,
+        12,
+        234,
+        76,
+        174,
+        12,
+        234,
+        76,
+        180,
+        12,
+        234,
+        76,
+        190,
+        12,
+        234,
+        76,
+        210,
+        12,
+        234,
+        76,
+        226,
+        12,
+        234,
+        76,
+        244,
+        12,
+        165,
+        250,
+        230,
+        250,
+        41,
+        3,
+        74,
+        144,
+        15,
+        208,
+        71,
+        165,
+        251,
+        157,
+        100,
+        8,
+        24,
+        125,
+        244,
+        7,
+        157,
+        244,
+        7,
+        96,
+        169,
+        0,
+        157,
+        100,
+        8,
+        96,
+        32,
+        29,
+        13,
+        76,
+        157,
+        12,
+        32,
+        29,
+        13,
+        24,
+        125,
+        34,
+        5,
+        76,
+        84,
+        13,
+        165,
+        250,
+        157,
+        100,
+        8,
+        24,
+        125,
+        244,
+        7,
+        157,
+        244,
+        7,
+        165,
+        250,
+        24,
+        101,
+        251,
+        133,
+        250,
+        96,
+        189,
+        34,
+        5,
+        56,
+        229,
+        250,
+        157,
+        34,
+        5,
+        168,
+        185,
+        60,
+        6,
+        76,
+        199,
+        12,
+        189,
+        244,
+        7,
+        56,
+        229,
+        251,
+        157,
+        244,
+        7,
+        56,
+        169,
+        0,
+        229,
+        251,
+        157,
+        100,
+        8,
+        96,
+        189,
+        132,
+        8,
+        208,
+        174,
+        165,
+        251,
+        16,
+        16,
+        189,
+        4,
+        8,
+        240,
+        165,
+        189,
+        252,
+        7,
+        201,
+        15,
+        240,
+        158,
+        254,
+        252,
+        7,
+        96,
+        189,
+        252,
+        7,
+        240,
+        149,
+        189,
+        4,
+        8,
+        201,
+        15,
+        240,
+        142,
+        254,
+        4,
+        8,
+        96,
+        164,
+        250,
+        165,
+        251,
+        48,
+        2,
+        200,
+        200,
+        136,
+        152,
+        133,
+        250,
+        197,
+        251,
+        208,
+        6,
+        165,
+        251,
+        73,
+        255,
+        133,
+        251,
+        152,
+        96,
+        125,
+        244,
+        7,
+        157,
+        244,
+        7,
+        96,
+        188,
+        228,
+        7,
+        121,
+        60,
+        6,
+        157,
+        244,
+        7,
+        152,
+        157,
+        34,
+        5,
+        96,
+        45,
+        10,
+        210,
+        157,
+        244,
+        7,
+        96,
+        125,
+        228,
+        7,
+        157,
+        34,
+        5,
+        168,
+        185,
+        60,
+        6,
+        157,
+        244,
+        7,
+        96,
+        157,
+        34,
+        5,
+        168,
+        189,
+        244,
+        7,
+        121,
+        60,
+        6,
+        157,
+        244,
+        7,
+        96,
+        200,
+        254,
+        196,
+        7,
+        177,
+        252,
+        74,
+        74,
+        74,
+        74,
+        157,
+        12,
+        8,
+        177,
+        252,
+        41,
+        15,
+        157,
+        20,
+        8,
+        96,
+        32,
+        95,
+        14,
+        160,
+        15,
+        169,
+        0,
+        133,
+        254,
+        169,
+        0,
+        133,
+        255,
+        138,
+        240,
+        46,
+        177,
+        254,
+        16,
+        1,
+        202,
+        24,
+        165,
+        254,
+        105,
+        16,
+        133,
+        254,
+        144,
+        239,
+        230,
+        255,
+        176,
+        235,
+        32,
+        95,
+        14,
+        169,
+        0,
+        133,
+        252,
+        138,
+        10,
+        10,
+        38,
+        252,
+        10,
+        38,
+        252,
+        10,
+        38,
+        252,
+        105,
+        0,
+        133,
+        254,
+        165,
+        252,
+        105,
+        0,
+        133,
+        255,
+        169,
+        64,
+        141,
+        182,
+        8,
+        169,
+        1,
+        141,
+        181,
+        8,
+        141,
+        183,
+        8,
+        96,
+        201,
+        16,
+        144,
+        176,
+        201,
+        32,
+        144,
+        206,
+        201,
+        48,
+        176,
+        3,
+        76,
+        174,
+        14,
+        201,
+        64,
+        176,
+        9,
+        138,
+        41,
+        15,
+        240,
+        3,
+        141,
+        180,
+        8,
+        96,
+        201,
+        80,
+        144,
+        113,
+        201,
+        96,
+        176,
+        6,
+        169,
+        0,
+        141,
+        183,
+        8,
+        96,
+        201,
+        112,
+        144,
+        248,
+        169,
+        1,
+        141,
+        181,
+        8,
+        169,
+        64,
+        141,
+        182,
+        8,
+        132,
+        252,
+        134,
+        253,
+        160,
+        30,
+        177,
+        252,
+        141,
+        180,
+        8,
+        165,
+        252,
+        24,
+        105,
+        32,
+        141,
+        194,
+        14,
+        144,
+        1,
+        232,
+        142,
+        195,
+        14,
+        24,
+        105,
+        64,
+        141,
+        202,
+        14,
+        144,
+        1,
+        232,
+        142,
+        203,
+        14,
+        24,
+        105,
+        64,
+        141,
+        82,
+        9,
+        144,
+        1,
+        232,
+        142,
+        83,
+        9,
+        24,
+        105,
+        128,
+        141,
+        87,
+        9,
+        144,
+        1,
+        232,
+        142,
+        88,
+        9,
+        24,
+        105,
+        128,
+        133,
+        254,
+        141,
+        16,
+        9,
+        141,
+        136,
+        13,
+        141,
+        183,
+        13,
+        144,
+        1,
+        232,
+        134,
+        255,
+        142,
+        22,
+        9,
+        142,
+        140,
+        13,
+        142,
+        189,
+        13,
+        160,
+        7,
+        169,
+        0,
+        141,
+        183,
+        8,
+        153,
+        0,
+        210,
+        153,
+        16,
+        210,
+        153,
+        10,
+        5,
+        153,
+        252,
+        7,
+        153,
+        4,
+        8,
+        153,
+        50,
+        5,
+        153,
+        188,
+        7,
+        136,
+        16,
+        232,
+        141,
+        8,
+        210,
+        141,
+        24,
+        210,
+        141,
+        58,
+        5,
+        141,
+        59,
+        5,
+        96,
+        157,
+        252,
+        7,
+        157,
+        4,
+        8,
+        157,
+        50,
+        5,
+        189,
+        228,
+        7,
+        157,
+        34,
+        5,
+        96,
+        152,
+        73,
+        240,
+        74,
+        74,
+        74,
+        74,
+        157,
+        12,
+        8,
+        152,
+        41,
+        15,
+        73,
+        15,
+        157,
+        20,
+        8,
+        96,
+        41,
+        7,
+        133,
+        252,
+        138,
+        166,
+        252,
+        41,
+        63,
+        240,
+        226,
+        157,
+        228,
+        7,
+        169,
+        0,
+        157,
+        188,
+        7,
+        185,
+        255,
+        255,
+        157,
+        28,
+        8,
+        133,
+        252,
+        185,
+        255,
+        255,
+        157,
+        36,
+        8,
+        133,
+        253,
+        5,
+        252,
+        240,
+        182,
+        160,
+        74,
+        177,
+        252,
+        157,
+        52,
+        8,
+        157,
+        68,
+        8,
+        200,
+        177,
+        252,
+        157,
+        60,
+        8,
+        157,
+        76,
+        8,
+        200,
+        177,
+        252,
+        41,
+        112,
+        74,
+        74,
+        157,
+        84,
+        8,
+        177,
+        252,
+        41,
+        15,
+        157,
+        92,
+        8,
+        177,
+        252,
+        16,
+        11,
+        189,
+        92,
+        8,
+        73,
+        255,
+        24,
+        105,
+        1,
+        157,
+        92,
+        8,
+        200,
+        177,
+        252,
+        157,
+        116,
+        8,
+        200,
+        177,
+        252,
+        41,
+        63,
+        157,
+        124,
+        8,
+        157,
+        132,
+        8,
+        200,
+        177,
+        252,
+        41,
+        128,
+        240,
+        2,
+        169,
+        1,
+        157,
+        172,
+        8,
+        177,
+        252,
+        41,
+        112,
+        74,
+        74,
+        74,
+        74,
+        157,
+        140,
+        8,
+        208,
+        3,
+        157,
+        172,
+        8,
+        177,
+        252,
+        41,
+        15,
+        157,
+        156,
+        8,
+        157,
+        164,
+        8,
+        136,
+        177,
+        252,
+        41,
+        192,
+        24,
+        125,
+        228,
+        7,
+        157,
+        228,
+        7,
+        157,
+        34,
+        5,
+        168,
+        185,
+        60,
+        6,
+        157,
+        244,
+        7,
+        169,
+        0,
+        157,
+        44,
+        8,
+        157,
+        100,
+        8,
+        157,
+        108,
+        8,
+        157,
+        148,
+        8,
+        169,
+        1,
+        157,
+        188,
+        7,
+        96
+    };
 }

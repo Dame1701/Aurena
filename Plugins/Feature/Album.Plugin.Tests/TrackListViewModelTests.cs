@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tests;
@@ -18,7 +18,7 @@ public sealed class TrackListViewModelTests
     {
         // Arrange
         using var harness = new TrackListViewModelHarness();
-        var album = await harness.SeedAndOpenAlbumAsync(3);
+        var album = await harness.SeedAndOpenAlbumAsync();
 
         // Act — the relocation workflow completes and publishes its new-paths snapshot.
         harness.Bus.Publish(TrackListViewModelHarness.RelocatedEvent(album, "New Artist", "New Album"));
@@ -35,7 +35,7 @@ public sealed class TrackListViewModelTests
     {
         // Arrange — the album is open and the editor sits at a clean just-saved baseline.
         using var harness = new TrackListViewModelHarness();
-        var album = await harness.SeedAndOpenAlbumAsync(3);
+        var album = await harness.SeedAndOpenAlbumAsync();
         harness.EnterEditModeAtSavedBaseline();
         Assert.False(harness.Vm.Editor.EditSession.HasUnsavedChanges);
 
@@ -52,7 +52,7 @@ public sealed class TrackListViewModelTests
     {
         // Arrange — a genuine pending rename typed after the save, before the relocation lands.
         using var harness = new TrackListViewModelHarness();
-        var album = await harness.SeedAndOpenAlbumAsync(3);
+        var album = await harness.SeedAndOpenAlbumAsync();
         harness.EnterEditModeAtSavedBaseline();
         harness.Vm.Editor.EditSession.EditCollectionName = "Renamed Again";
         Assert.True(harness.Vm.Editor.EditSession.HasUnsavedChanges);

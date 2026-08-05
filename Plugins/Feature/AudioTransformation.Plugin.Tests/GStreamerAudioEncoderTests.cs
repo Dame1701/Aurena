@@ -1,6 +1,9 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
-using Aurena.UI;
 using Gst;
 using Microsoft.Extensions.Logging.Abstractions;
 using Task = System.Threading.Tasks.Task;
@@ -16,7 +19,10 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"aurena-encoder-{Guid.NewGuid():N}");
 
-    public GStreamerAudioEncoderTests() => Directory.CreateDirectory(_root);
+    public GStreamerAudioEncoderTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
 
     public void Dispose()
     {
@@ -32,7 +38,7 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
         Application.Init(); // idempotent
 
         var source = Path.Combine(_root, "tone.wav");
-        WriteSineWav(source, seconds: 2);
+        WriteSineWav(source, 2);
         var destination = Path.Combine(_root, "tone.flac");
 
         var descriptor = new FlacFormatDescriptor();
@@ -67,7 +73,7 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
         Application.Init();
 
         var source = Path.Combine(_root, "long.wav");
-        WriteSineWav(source, seconds: 60);
+        WriteSineWav(source, 60);
         var destination = Path.Combine(_root, "long.flac");
 
         var descriptor = new FlacFormatDescriptor();
@@ -103,12 +109,12 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
         writer.Write(36 + dataBytes);
         writer.Write("WAVE"u8);
         writer.Write("fmt "u8);
-        writer.Write(16);                                             // PCM chunk size
-        writer.Write((short)1);                                       // PCM
+        writer.Write(16); // PCM chunk size
+        writer.Write((short)1); // PCM
         writer.Write(channels);
         writer.Write(sampleRate);
-        writer.Write(sampleRate * channels * (bitsPerSample / 8));    // byte rate
-        writer.Write((short)(channels * (bitsPerSample / 8)));        // block align
+        writer.Write(sampleRate * channels * (bitsPerSample / 8)); // byte rate
+        writer.Write((short)(channels * (bitsPerSample / 8))); // block align
         writer.Write(bitsPerSample);
         writer.Write("data"u8);
         writer.Write(dataBytes);

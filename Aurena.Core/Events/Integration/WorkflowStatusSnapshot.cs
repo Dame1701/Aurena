@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using Aurena.Core.TypedIds;
 
@@ -22,7 +22,10 @@ namespace Aurena.Core.Events;
 ///     including after a restart, where recovery re-emits a workflow the submitter no longer has an id for
 ///     (§18). Identity, not authority: it says "this is mine to display", never "this is safe to act on".
 /// </param>
-/// <param name="NodeNames">The ordered logical node names — the tab maps these to friendly stage labels and counts them for "step X of Y".</param>
+/// <param name="NodeNames">
+///     The ordered logical node names — the tab maps these to friendly stage labels and counts them
+///     for "step X of Y".
+/// </param>
 /// <param name="CurrentNodeIndex">Zero-based index of the node currently running (or reached).</param>
 /// <param name="CurrentNodeFraction">The current node's advisory completion in 0..1, for the overall bar.</param>
 /// <param name="CompletedItems">Items finished within the current node (files copied/tagged), for the "file 7 of 40" line.</param>

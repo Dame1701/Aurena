@@ -1,4 +1,8 @@
-﻿using System.Collections;
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using System.Collections;
 using System.Collections.Generic;
 
 namespace Avalonia.Layout;
@@ -32,12 +36,11 @@ public class VirtualLayoutContextAdapter : NonVirtualizingLayoutContext
         }
 
         public Layoutable this[int index] => _context.GetOrCreateElementAt(index);
+
         public int Count => _context.ItemCount;
 
         IEnumerator IEnumerable.GetEnumerator()
-        {
-            return GetEnumerator();
-        }
+            => GetEnumerator();
 
         public IEnumerator<Layoutable> GetEnumerator()
         {

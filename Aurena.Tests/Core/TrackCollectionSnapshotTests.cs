@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -171,18 +175,18 @@ public class TrackCollectionSnapshotTests
     // in place after a snapshot was taken and prove the frozen copy is independent.
     private sealed class MutableTrack : IFileTrack, IRatableTrack, IDescribedTrack
     {
-        public TrackId Id { get; init; } = TrackId.Generate();
-        public SourceId SourceId { get; init; } = SharedTestData.Source;
+        public string AlbumName { get; set; } = string.Empty;
+        public string ArtistName { get; set; } = string.Empty;
+        public TrackId Id { get; } = TrackId.Generate();
+        public SourceId SourceId { get; } = SharedTestData.Source;
         public string Name { get; set; } = "track";
         public int Index { get; set; }
         public int DiscNumber { get; set; }
         public TimeSpan Duration { get; set; }
-        public string FilePath { get; set; } = string.Empty;
+        public string FilePath { get; } = string.Empty;
         public int SubsongIndex { get; set; }
         public MediaPoolId MediaPoolId { get; set; }
         public int Rating { get; set; }
-        public string AlbumName { get; set; } = string.Empty;
-        public string ArtistName { get; set; } = string.Empty;
     }
 
     // Album-like: advertises every capability.

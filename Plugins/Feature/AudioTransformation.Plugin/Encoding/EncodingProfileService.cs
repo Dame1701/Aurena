@@ -1,11 +1,10 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Data.Repository;
 using Aurena.Infrastructure.Data;
-using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AudioTransformation.Plugin.Encoding;

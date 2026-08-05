@@ -1,6 +1,10 @@
-using AudioTransformation.Plugin.Encoding;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Data.Repository;
+using AudioTransformation.Plugin.Encoding;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 

@@ -1,7 +1,7 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
-// See the LICENSE file in the project root for more information.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System;
 using System.Collections.Specialized;
 
@@ -72,7 +72,7 @@ public class WrapLayout : VirtualizingLayout
     }
 
     /// <inheritdoc />
-    protected internal override void InitializeForContextCore(VirtualizingLayoutContext context)
+    internal protected override void InitializeForContextCore(VirtualizingLayoutContext context)
     {
         var state = new WrapLayoutState(context);
         context.LayoutState = state;
@@ -80,14 +80,14 @@ public class WrapLayout : VirtualizingLayout
     }
 
     /// <inheritdoc />
-    protected internal override void UninitializeForContextCore(VirtualizingLayoutContext context)
+    internal protected override void UninitializeForContextCore(VirtualizingLayoutContext context)
     {
         context.LayoutState = null;
         base.UninitializeForContextCore(context);
     }
 
     /// <inheritdoc />
-    protected internal override void OnItemsChangedCore(VirtualizingLayoutContext context, object? source,
+    internal protected override void OnItemsChangedCore(VirtualizingLayoutContext context, object? source,
         NotifyCollectionChangedEventArgs args)
     {
         var state = (WrapLayoutState)context.LayoutState!;
@@ -120,7 +120,7 @@ public class WrapLayout : VirtualizingLayout
     }
 
     /// <inheritdoc />
-    protected internal override Size MeasureOverride(VirtualizingLayoutContext context, Size availableSize)
+    internal protected override Size MeasureOverride(VirtualizingLayoutContext context, Size availableSize)
     {
         var totalMeasure = UvMeasure.Zero;
         var parentMeasure = new UvMeasure(Orientation, availableSize.Width, availableSize.Height);
@@ -259,7 +259,7 @@ public class WrapLayout : VirtualizingLayout
     }
 
     /// <inheritdoc />
-    protected internal override Size ArrangeOverride(VirtualizingLayoutContext context, Size finalSize)
+    internal protected override Size ArrangeOverride(VirtualizingLayoutContext context, Size finalSize)
     {
         if (context.ItemCount > 0)
         {

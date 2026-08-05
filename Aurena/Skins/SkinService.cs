@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.Skins;
@@ -44,6 +44,8 @@ internal sealed class SkinService : ISkinService, IDisposable
     // (unknown fields are ignored) with a warning, rather than rejected.
     private const int SupportedSchemaVersion = 1;
 
+    private const string GridArtworkOpacityKey = "AurenaGridArtworkOpacity";
+
     // Editors write a manifest in several bursts; coalesce a run of file events into a single reload.
     private static readonly TimeSpan ReloadDebounce = TimeSpan.FromMilliseconds(250);
 
@@ -71,8 +73,7 @@ internal sealed class SkinService : ISkinService, IDisposable
     // onto the UI thread (Apply mutates Application resources / the FontManager) via the injected dispatcher.
     private readonly IDispatcher _dispatcher;
     private readonly Dictionary<string, FontFamily> _fontDefaults = new(StringComparer.Ordinal);
-
-    private const string GridArtworkOpacityKey = "AurenaGridArtworkOpacity";
+    private readonly Dictionary<string, double> _fontSizeDefaults = new(StringComparer.Ordinal);
 
     private readonly ILogger<SkinService> _logger;
     private HashSet<string> _activeBorderKeys = new(StringComparer.Ordinal);
@@ -85,7 +86,6 @@ internal sealed class SkinService : ISkinService, IDisposable
     private SkinDefinition? _activeDefinition;
     private HashSet<string> _activeFontKeys = new(StringComparer.Ordinal);
     private HashSet<string> _activeFontSizeKeys = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, double> _fontSizeDefaults = new(StringComparer.Ordinal);
     private HashSet<string> _activeImageKeys = new(StringComparer.Ordinal);
     private string? _activeSkinFolder;
 
@@ -807,7 +807,7 @@ internal sealed class SkinService : ISkinService, IDisposable
             // into one opaque bitmap here, baking the image's fade in so the outer brush stays fully opaque.
             // A flat colour tiles/stretches losslessly, so compositing at the image's native pixel size is
             // correct for both the tiled and stretched paths below.
-            Bitmap source = bitmap;
+            var source = bitmap;
             var brushOpacity = opacity;
             if (background is { } colour)
             {
@@ -816,7 +816,11 @@ internal sealed class SkinService : ISkinService, IDisposable
                 using (var ctx = composite.CreateDrawingContext())
                 {
                     ctx.DrawRectangle(new SolidColorBrush(colour), null, cell);
-                    ctx.DrawRectangle(new ImageBrush(bitmap) { Stretch = Stretch.Fill, Opacity = opacity }, null, cell);
+                    ctx.DrawRectangle(new ImageBrush(bitmap)
+                    {
+                        Stretch = Stretch.Fill,
+                        Opacity = opacity
+                    }, null, cell);
                 }
 
                 source = composite;

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive;
 using Assistant.Plugin.Events;
@@ -22,8 +22,6 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
     private readonly IMemoryMessageBus _messageBus;
     private readonly OllamaModelCatalog _modelCatalog;
     private readonly AssistantSettings _settings;
-    private string _connectionStatus = string.Empty;
-    private bool _connectionStatusIsError;
     private bool _enabled;
     private string _endpoint;
     private int _historyTurns;
@@ -54,7 +52,7 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
             // Persist on toggle-off (the Apply button greys out with the section); probe the server when
             // switched on so the status line and model suggestions fill in without a manual Apply.
             OnFeatureToggled(value, ApplyCommand,
-                onEnabled: () => CheckConnectionCommand.Execute().Subscribe());
+                () => CheckConnectionCommand.Execute().Subscribe());
         }
     }
 
@@ -84,14 +82,14 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
 
     public string ConnectionStatus
     {
-        get => _connectionStatus;
-        private set => this.RaiseAndSetIfChanged(ref _connectionStatus, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public bool ConnectionStatusIsError
     {
-        get => _connectionStatusIsError;
-        private set => this.RaiseAndSetIfChanged(ref _connectionStatusIsError, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     // Populated by CheckConnectionAsync from the Ollama server's installed models, so the editor's model box

@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Avalonia.Layout;
 
 /// <summary>
@@ -24,7 +23,7 @@ public abstract class NonVirtualizingLayout : AttachedLayout
     ///     The context object that facilitates communication between the layout and its host
     ///     container.
     /// </param>
-    protected internal virtual void InitializeForContextCore(LayoutContext context)
+    internal protected virtual void InitializeForContextCore(LayoutContext context)
     {
     }
 
@@ -36,7 +35,7 @@ public abstract class NonVirtualizingLayout : AttachedLayout
     ///     The context object that facilitates communication between the layout and its host
     ///     container.
     /// </param>
-    protected internal virtual void UninitializeForContextCore(LayoutContext context)
+    internal protected virtual void UninitializeForContextCore(LayoutContext context)
     {
     }
 
@@ -58,7 +57,7 @@ public abstract class NonVirtualizingLayout : AttachedLayout
     ///     of the allocated sizes for child objects or based on other considerations such as a
     ///     fixed container size.
     /// </returns>
-    protected internal abstract Size MeasureOverride(
+    internal protected abstract Size MeasureOverride(
         NonVirtualizingLayoutContext context,
         Size availableSize);
 
@@ -75,10 +74,8 @@ public abstract class NonVirtualizingLayout : AttachedLayout
     ///     its children.
     /// </param>
     /// <returns>The actual size that is used after the element is arranged in layout.</returns>
-    protected internal virtual Size ArrangeOverride(
+    internal protected virtual Size ArrangeOverride(
         NonVirtualizingLayoutContext context,
         Size finalSize)
-    {
-        return finalSize;
-    }
+        => finalSize;
 }

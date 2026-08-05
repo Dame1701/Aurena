@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core.Abstractions;
@@ -53,8 +53,8 @@ public class PlaylistViewModel : ViewModelBase
             :
             [
                 .. (collectionActions ?? [])
-                    .Where(a => a.CanExecute(_snapshot))
-                    .Select(a => CollectionContextActionViewModel.For(a, HydrateForExportAsync))
+                .Where(a => a.CanExecute(_snapshot))
+                .Select(a => CollectionContextActionViewModel.For(a, HydrateForExportAsync))
             ];
 
         PlaylistSelectedCommand = ReactiveCommand.CreateFromTask(PlaylistSelectedAsync);

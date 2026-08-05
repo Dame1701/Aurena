@@ -1,8 +1,11 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Workflow;
 using Aurena.Core.TypedIds;
-using Aurena.UI;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -15,19 +18,27 @@ namespace AudioTransformation.Plugin.Tests;
 public sealed class EncodeNodeTests : IDisposable
 {
     private readonly IAudioEncoder _encoder = Substitute.For<IAudioEncoder>();
-    private readonly EncodingProfileItem _profile = new() { Id = Guid.NewGuid(), Name = "FLAC", Format = EncodingFormat.Flac };
-    private readonly IEncodingProfileService _profiles = Substitute.For<IEncodingProfileService>();
-    private readonly string _root = Path.Combine(Path.GetTempPath(), $"aurena-encode-{Guid.NewGuid():N}");
 
     // Deliberately NOT under Path.GetTempPath() — this stands in for a media pool, and the whole point of the
     // guard is that a path outside temp is never deleted whatever the parameters say.
     private readonly string _libraryRoot =
         Path.Combine(AppContext.BaseDirectory, $"aurena-library-{Guid.NewGuid():N}");
+    private readonly EncodingProfileItem _profile = new()
+    {
+        Id = Guid.NewGuid(),
+        Name = "FLAC",
+        Format = EncodingFormat.Flac
+    };
+    private readonly IEncodingProfileService _profiles = Substitute.For<IEncodingProfileService>();
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"aurena-encode-{Guid.NewGuid():N}");
 
     public EncodeNodeTests()
     {
         Directory.CreateDirectory(_root);
-        _profiles.GetAllAsync().Returns(new List<EncodingProfileItem> { _profile });
+        _profiles.GetAllAsync().Returns(new List<EncodingProfileItem>
+        {
+            _profile
+        });
         // The substituted encoder "produces" its output so the node's atomic rename succeeds.
         _encoder.When(e => e.EncodeAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<EncodingProfileItem>(),
                 Arg.Any<IProgress<double>?>(), Arg.Any<CancellationToken>()))
@@ -36,14 +47,18 @@ public sealed class EncodeNodeTests : IDisposable
 
     public void Dispose()
     {
-        foreach (var directory in new[] { _root, _libraryRoot }.Where(Directory.Exists))
+        foreach (var directory in new[]
+                 {
+                     _root,
+                     _libraryRoot
+                 }.Where(Directory.Exists))
         {
             Directory.Delete(directory, true);
         }
     }
 
     private EncodeNode CreateBoundNode(params WorkflowFileMapping[] files)
-        => CreateBoundNode(deleteSources: false, files);
+        => CreateBoundNode(false, files);
 
     private EncodeNode CreateBoundNode(bool deleteSources, params WorkflowFileMapping[] files)
     {
@@ -123,7 +138,7 @@ public sealed class EncodeNodeTests : IDisposable
         var one = Mapping("01.wav", "01.flac");
         var two = Mapping("02.wav", "02.flac");
 
-        await CreateBoundNode(deleteSources: true, one, two).StartAsync(new NoopContext(), CancellationToken.None);
+        await CreateBoundNode(true, one, two).StartAsync(new NoopContext(), CancellationToken.None);
 
         Assert.False(File.Exists(one.SourcePath), "01.wav survived its encode");
         Assert.False(File.Exists(two.SourcePath), "02.wav survived its encode");
@@ -137,7 +152,7 @@ public sealed class EncodeNodeTests : IDisposable
     {
         var one = Mapping("01.wav", "01.flac");
 
-        await CreateBoundNode(deleteSources: true, one).StartAsync(new NoopContext(), CancellationToken.None);
+        await CreateBoundNode(true, one).StartAsync(new NoopContext(), CancellationToken.None);
 
         Assert.False(Directory.Exists(Path.GetDirectoryName(one.SourcePath)!));
     }
@@ -149,7 +164,7 @@ public sealed class EncodeNodeTests : IDisposable
     {
         var library = LibraryMapping("Dogs.flac", "Dogs.mp3");
 
-        await CreateBoundNode(deleteSources: true, library).StartAsync(new NoopContext(), CancellationToken.None);
+        await CreateBoundNode(true, library).StartAsync(new NoopContext(), CancellationToken.None);
 
         Assert.True(File.Exists(library.SourcePath), "an export deleted the user's library file");
         Assert.True(File.Exists(library.DestinationPath));
@@ -174,7 +189,7 @@ public sealed class EncodeNodeTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(one.DestinationPath)!);
         File.WriteAllText(one.DestinationPath, "already encoded");
 
-        await CreateBoundNode(deleteSources: true, one).StartAsync(new NoopContext(), CancellationToken.None);
+        await CreateBoundNode(true, one).StartAsync(new NoopContext(), CancellationToken.None);
 
         Assert.False(File.Exists(one.SourcePath));
     }

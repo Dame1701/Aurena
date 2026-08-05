@@ -1,5 +1,8 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Search;
-using Xunit;
 
 namespace Aurena.Tests.Search;
 
@@ -100,14 +103,26 @@ public sealed class SearchMatchRankerTests
     public void Order_ranks_stronger_tiers_before_weaker_ones()
     {
         // Arrange
-        var candidates = new[] { TestData.Substring, TestData.WordPrefix, TestData.Exact, TestData.TitlePrefix };
+        var candidates = new[]
+        {
+            TestData.Substring,
+            TestData.WordPrefix,
+            TestData.Exact,
+            TestData.TitlePrefix
+        };
 
         // Act
         var ordered = SearchMatchRanker.Order(candidates, TestData.Query, c => [c], c => c);
 
         // Assert
         Assert.Equal(
-            new[] { TestData.Exact, TestData.TitlePrefix, TestData.WordPrefix, TestData.Substring },
+            new[]
+            {
+                TestData.Exact,
+                TestData.TitlePrefix,
+                TestData.WordPrefix,
+                TestData.Substring
+            },
             ordered);
     }
 
@@ -115,7 +130,11 @@ public sealed class SearchMatchRankerTests
     public void Order_excludes_non_matching_items()
     {
         // Arrange
-        var candidates = new[] { TestData.Exact, TestData.NoMatch };
+        var candidates = new[]
+        {
+            TestData.Exact,
+            TestData.NoMatch
+        };
 
         // Act
         var ordered = SearchMatchRanker.Order(candidates, TestData.Query, c => [c], c => c);
@@ -129,20 +148,34 @@ public sealed class SearchMatchRankerTests
     public void Order_breaks_ties_within_a_tier_alphabetically_ignoring_case()
     {
         // Arrange
-        var candidates = new[] { "ark Zephyr", "Ark Alpha", "ark beta" };
+        var candidates = new[]
+        {
+            "ark Zephyr",
+            "Ark Alpha",
+            "ark beta"
+        };
 
         // Act
         var ordered = SearchMatchRanker.Order(candidates, TestData.Query, c => [c], c => c);
 
         // Assert
-        Assert.Equal(new[] { "Ark Alpha", "ark beta", "ark Zephyr" }, ordered);
+        Assert.Equal(new[]
+        {
+            "Ark Alpha",
+            "ark beta",
+            "ark Zephyr"
+        }, ordered);
     }
 
     [Fact]
     public void Order_returns_empty_for_a_blank_query()
     {
         // Arrange
-        var candidates = new[] { TestData.Exact, TestData.TitlePrefix };
+        var candidates = new[]
+        {
+            TestData.Exact,
+            TestData.TitlePrefix
+        };
 
         // Act
         var ordered = SearchMatchRanker.Order(candidates, "  ", c => [c], c => c);

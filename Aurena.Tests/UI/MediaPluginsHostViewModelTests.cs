@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -141,7 +145,11 @@ public sealed class MediaPluginsHostViewModelTests
         // plugin declares ownership (OwnsCollection) can the host route there instead of the selected tab.
         var bus = new SyncBus();
         var collectionId = Guid.NewGuid();
-        var owned = new FakeCollection { CollectionId = collectionId, Name = "Owned" };
+        var owned = new FakeCollection
+        {
+            CollectionId = collectionId,
+            Name = "Owned"
+        };
         var selectedDetails = new CapturingDetails();
         var ownerDetails = new CapturingDetails();
         var selected = new FakePlugin("Albums", selectedDetails);

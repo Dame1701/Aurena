@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging;
 
@@ -92,7 +92,7 @@ internal sealed class FileCopyNode(
         if (sourceInfo.Length < threshold)
         {
             // Small file: a whole-file copy into the temp (overwriting any partial) — no resume needed.
-            File.Copy(source, partPath, overwrite: true);
+            File.Copy(source, partPath, true);
         }
         else
         {
@@ -100,7 +100,7 @@ internal sealed class FileCopyNode(
         }
 
         // Publish atomically: the rename replaces the destination in one step, within the same volume.
-        File.Move(partPath, destination, overwrite: true);
+        File.Move(partPath, destination, true);
     }
 
     // Stream source → part, resuming from the last byte of the part that still matches the source, reporting

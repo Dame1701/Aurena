@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Album.Plugin.Data.Repository;
 using Aurena.Core;
@@ -21,7 +21,8 @@ internal sealed record AlbumRelocatePayload(AlbumId AlbumId, string TargetDirRel
 ///     node consumes this through the neutral contract; the dependency runs Album → contract, never the reverse.
 /// </summary>
 internal sealed class AlbumRelocateDescriptorProvider(
-    IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService) : IFileCollectionDescriptorProvider
+    IServiceScopeFactory scopeFactory,
+    IMediaPoolService mediaPoolService) : IFileCollectionDescriptorProvider
 {
     public const string DescriptorKey = "album-relocate";
 

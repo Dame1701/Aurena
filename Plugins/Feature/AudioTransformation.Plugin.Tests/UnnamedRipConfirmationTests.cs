@@ -1,16 +1,17 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using AudioTransformation.Plugin.CdRipper;
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Encoding;
-using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using Aurena.Core;
-using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
-using Aurena.UI;
 using Aurena.Workflow.Abstractions;
 using NSubstitute;
 using ReactiveUI;
@@ -31,13 +32,20 @@ public sealed class UnnamedRipConfirmationTests : IDisposable
 
     public UnnamedRipConfirmationTests()
     {
-        var pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = "/music" };
+        var pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Test",
+            RootPath = "/music"
+        };
         var pools = Substitute.For<IMediaPoolService>();
         pools.GetAllAsync().Returns([pool]);
 
         var profile = new EncodingProfileItem
         {
-            Id = Guid.NewGuid(), Name = "FLAC", Format = EncodingFormat.Flac
+            Id = Guid.NewGuid(),
+            Name = "FLAC",
+            Format = EncodingFormat.Flac
         };
         var profiles = Substitute.For<IEncodingProfileService>();
         profiles.GetAllAsync().Returns([profile]);
@@ -49,7 +57,10 @@ public sealed class UnnamedRipConfirmationTests : IDisposable
 
         _vm = new RipperPluginViewModel(
             _discService, _submissions, Substitute.For<IWorkflowEngine>(), profiles, pools, new SyncBus(),
-            new CdRipperSettings { Device = Device }, new ImmediateDispatcher());
+            new CdRipperSettings
+            {
+                Device = Device
+            }, new ImmediateDispatcher());
     }
 
     public void Dispose() => _vm.Dispose();
@@ -120,7 +131,14 @@ public sealed class UnnamedRipConfirmationTests : IDisposable
         {
             Title = "Animals",
             Artist = "Pink Floyd",
-            Tracks = [new DiscTrack { Number = 1, Title = "Dogs" }]
+            Tracks =
+            [
+                new DiscTrack
+                {
+                    Number = 1,
+                    Title = "Dogs"
+                }
+            ]
         });
         _vm.ConfirmUnnamedRip = () => throw new InvalidOperationException("should not have asked");
 
@@ -146,8 +164,16 @@ public sealed class UnnamedRipConfirmationTests : IDisposable
     {
         Tracks =
         [
-            new DiscTrack { Number = 1, Title = "Track 01" },
-            new DiscTrack { Number = 2, Title = "Track 02" }
+            new DiscTrack
+            {
+                Number = 1,
+                Title = "Track 01"
+            },
+            new DiscTrack
+            {
+                Number = 2,
+                Title = "Track 02"
+            }
         ]
     };
 

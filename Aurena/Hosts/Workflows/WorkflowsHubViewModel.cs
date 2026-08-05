@@ -1,10 +1,9 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive;
-using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
@@ -153,9 +152,11 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
         });
     }
 
-    /// <summary>The view calls these as it attaches/detaches. The exit animation only exists while the view is
+    /// <summary>
+    ///     The view calls these as it attaches/detaches. The exit animation only exists while the view is
     ///     realised (the host swaps plugin views on tab change), so a finished row is archived on the animation's
-    ///     completion when the view is present, and immediately — no stranded rows — when it is not.</summary>
+    ///     completion when the view is present, and immediately — no stranded rows — when it is not.
+    /// </summary>
     public void NotifyViewAttached() => _viewAttached = true;
 
     public void NotifyViewDetached()

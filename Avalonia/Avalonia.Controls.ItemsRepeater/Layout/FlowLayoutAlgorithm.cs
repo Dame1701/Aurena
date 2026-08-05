@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System;
 using System.Collections.Specialized;
 using Avalonia.Logging;
@@ -532,13 +531,10 @@ internal class FlowLayoutAlgorithm
     }
 
     private bool IsReflowRequired()
-    {
         // If first element is realized and is not at the very beginning we need to reflow.
-        return
-            _elementManager.GetRealizedElementCount() > 0 &&
-            _elementManager.GetDataIndexFromRealizedRangeIndex(0) == 0 &&
-            _orientation.MinorStart(_elementManager.GetLayoutBoundsForRealizedIndex(0)) != 0;
-    }
+        => _elementManager.GetRealizedElementCount() > 0 &&
+           _elementManager.GetDataIndexFromRealizedRangeIndex(0) == 0 &&
+           _orientation.MinorStart(_elementManager.GetLayoutBoundsForRealizedIndex(0)) != 0;
 
     private bool ShouldContinueFillingUpSpace(
         int index,
@@ -567,10 +563,10 @@ internal class FlowLayoutAlgorithm
             // Ensure that both minor and major directions are taken into consideration so that if the scrolling direction
             // is the same as the flow direction we still stop at the end of the viewport rectangle.
             shouldContinue =
-                (direction == GenerateDirection.Forward && elementMajorStart < rectMajorEnd &&
-                 elementMinorStart < rectMinorEnd) ||
-                (direction == GenerateDirection.Backward && elementMajorEnd > rectMajorStart &&
-                 elementMinorEnd > rectMinorStart);
+                direction == GenerateDirection.Forward && elementMajorStart < rectMajorEnd &&
+                elementMinorStart < rectMinorEnd ||
+                direction == GenerateDirection.Backward && elementMajorEnd > rectMajorStart &&
+                elementMinorEnd > rectMinorStart;
         }
 
         return shouldContinue;

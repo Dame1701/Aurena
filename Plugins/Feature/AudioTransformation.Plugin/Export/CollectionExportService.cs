@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Text.Json;
 using AudioTransformation.Plugin.Encoding;
@@ -115,8 +115,8 @@ internal sealed class CollectionExportService(
             .ToList();
 
         return new ExportPolicy(
-            AllowsKeepOriginalFormat: producedByContributor.Count == 0,
-            BlockingReason: blocks.Count == 0 ? null : string.Join(" ", blocks));
+            producedByContributor.Count == 0,
+            blocks.Count == 0 ? null : string.Join(" ", blocks));
     }
 
     public async Task<WorkflowId> ExportAsync(
@@ -169,14 +169,14 @@ internal sealed class CollectionExportService(
                     JsonSerializer.Serialize(new ExplicitFileMappingPayload(files)),
                     // Always stream resumably: an export destination is commonly a USB disk or a network
                     // share, where the fast whole-file path has nothing to resume from.
-                    ResumableCopyThreshold: 0))
+                    0))
             // One node, not encode-then-copy: the encode node writes straight to the destination, publishes
             // atomically and skips finished outputs, so a failed export resumes by re-running it (§12.6).
             // Sources are reclaimed only when a producer made them — otherwise they ARE the user's library.
             : new WorkflowNodeDefinition(
                 EncodeNode.LogicalName,
                 new EncodeNodeParameters(
-                    files, profile.Id, DeleteSourcesAfterEncode: !contribution.ProducerNodes.IsEmpty));
+                    files, profile.Id, !contribution.ProducerNodes.IsEmpty));
 
         return await workflowEngine.SubmitAsync(new WorkflowDefinition(
             $"Export — {collection.Name}",

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
@@ -14,7 +14,11 @@ namespace Aurena.Extensibility;
 ///     encode step writes — so the claimed row already points at where the audio will land.
 /// </summary>
 public sealed record AlbumIngestionTrack(
-    int Number, int DiscNumber, string Title, string FileName, TimeSpan Duration);
+    int Number,
+    int DiscNumber,
+    string Title,
+    string FileName,
+    TimeSpan Duration);
 
 /// <summary>
 ///     "I am about to produce this album at this location — give me the nodes that record it." Expressed

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 
@@ -24,7 +24,6 @@ public abstract class PcmProviderEngineBase : IPcmProviderEngine, IDisposable
     private DateTime _lastSeekTime = DateTime.MinValue;
     private IPcmSampleProvider? _provider;
     private PlayerState _state = PlayerState.NoMedia;
-    private float _volume = 1f;
 
     protected PcmProviderEngineBase()
     {
@@ -177,17 +176,17 @@ public abstract class PcmProviderEngineBase : IPcmProviderEngine, IDisposable
         {
             lock (_stateLock)
             {
-                return _volume;
+                return field;
             }
         }
         set
         {
             lock (_stateLock)
             {
-                _volume = Math.Clamp(value, 0f, 1f);
+                field = Math.Clamp(value, 0f, 1f);
             }
         }
-    }
+    } = 1f;
 
     // Mute is applied as the master output gain on the shared bridge (see RoutingMediaPlayerEngine),
     // not per provider engine. This member only exists to satisfy IMediaPlayerEngine and is inert.

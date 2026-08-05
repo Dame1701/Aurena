@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using TagLibFile = TagLib.File;
 
 namespace Album.Plugin.Tests;

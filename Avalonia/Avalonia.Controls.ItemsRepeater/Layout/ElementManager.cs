@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
@@ -69,9 +68,7 @@ internal class ElementManager
     }
 
     public int GetRealizedElementCount()
-    {
-        return IsVirtualizingContext ? _realizedElements.Count : _context!.ItemCount;
-    }
+        => IsVirtualizingContext ? _realizedElements.Count : _context!.ItemCount;
 
     public Layoutable GetAt(int realizedIndex)
     {
@@ -189,9 +186,7 @@ internal class ElementManager
     }
 
     public Rect GetLayoutBoundsForRealizedIndex(int realizedIndex)
-    {
-        return _realizedElementLayoutBounds[realizedIndex];
-    }
+        => _realizedElementLayoutBounds[realizedIndex];
 
     public void SetLayoutBoundsForRealizedIndex(int realizedIndex, in Rect bounds)
     {
@@ -214,18 +209,14 @@ internal class ElementManager
     }
 
     public bool IsIndexValidInData(int currentIndex)
-    {
-        return (uint)currentIndex < _context!.ItemCount;
-    }
+        => (uint)currentIndex < _context!.ItemCount;
 
     public Layoutable? GetRealizedElement(int dataIndex)
-    {
-        return IsVirtualizingContext
+        => IsVirtualizingContext
             ? GetAt(GetRealizedRangeIndexFromDataIndex(dataIndex))
             : _context!.GetOrCreateElementAt(
                 dataIndex,
                 ElementRealizationOptions.ForceCreate | ElementRealizationOptions.SuppressAutoRecycle);
-    }
 
     public void EnsureElementRealized(bool forward, int dataIndex, string? layoutId)
     {
@@ -357,14 +348,10 @@ internal class ElementManager
     }
 
     public int GetDataIndexFromRealizedRangeIndex(int rangeIndex)
-    {
-        return IsVirtualizingContext ? rangeIndex + _firstRealizedDataIndex : rangeIndex;
-    }
+        => IsVirtualizingContext ? rangeIndex + _firstRealizedDataIndex : rangeIndex;
 
     private int GetRealizedRangeIndexFromDataIndex(int dataIndex)
-    {
-        return IsVirtualizingContext ? dataIndex - _firstRealizedDataIndex : dataIndex;
-    }
+        => IsVirtualizingContext ? dataIndex - _firstRealizedDataIndex : dataIndex;
 
     private void DiscardElementsOutsideWindow(in Rect window, ScrollOrientation orientation)
     {

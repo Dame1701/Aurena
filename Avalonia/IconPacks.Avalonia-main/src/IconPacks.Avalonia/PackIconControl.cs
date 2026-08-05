@@ -1,55 +1,58 @@
-﻿using System;
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using System;
 using Avalonia;
 using Avalonia.Media;
 using IconPacks.Avalonia.Core;
 
-namespace IconPacks.Avalonia
+namespace IconPacks.Avalonia;
+
+/// <summary>
+/// </summary>
+public class PackIconControl : PackIconControlBase
 {
+    public static readonly StyledProperty<Enum> KindProperty
+        = AvaloniaProperty.Register<PackIconControl, Enum>(nameof(Kind));
+
     /// <summary>
+    ///     Gets or sets the icon to display.
     /// </summary>
-    public class PackIconControl : PackIconControlBase
+    public Enum Kind
     {
-        public static readonly StyledProperty<Enum> KindProperty
-            = AvaloniaProperty.Register<PackIconControl, Enum>(nameof(Kind));
+        get => GetValue(KindProperty);
+        set => SetValue(KindProperty, value);
+    }
 
-        /// <summary>
-        /// Gets or sets the icon to display.
-        /// </summary>
-        public Enum Kind
+    // We override OnPropertyChanged of the base class. That way we can react on property changes
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        // if the changed property is the KindProperty, we need to update the stars
+        if (change.Property == KindProperty)
         {
-            get { return GetValue(KindProperty); }
-            set { SetValue(KindProperty, value); }
+            UpdateData();
         }
+    }
 
-        // We override OnPropertyChanged of the base class. That way we can react on property changes
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    protected override void SetKind<TKind>(TKind iconKind)
+    {
+        SetCurrentValue(KindProperty, iconKind);
+    }
+
+    protected override void UpdateData()
+    {
+        if (Kind != default(Enum))
         {
-            base.OnPropertyChanged(change);
-
-            // if the changed property is the KindProperty, we need to update the stars
-            if (change.Property == KindProperty)
-            {
-                UpdateData();
-            }
+            string data = null;
+            PackIconControlDataFactory.DataIndex.Value?.TryGetValue(Kind, out data);
+            Data = data != null ? StreamGeometry.Parse(data) : null;
         }
-
-        protected override void SetKind<TKind>(TKind iconKind)
+        else
         {
-            this.SetCurrentValue(KindProperty, iconKind);
-        }
-
-        protected override void UpdateData()
-        {
-            if (Kind != default(Enum))
-            {
-                string data = null;
-                PackIconControlDataFactory.DataIndex.Value?.TryGetValue(Kind, out data);
-                this.Data = data != null ? StreamGeometry.Parse(data) : null;
-            }
-            else
-            {
-                this.Data = null;
-            }
+            Data = null;
         }
     }
 }

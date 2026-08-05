@@ -18,8 +18,12 @@
     }
   },
   "fonts": {
-    "default": { "face": "Chakra Petch" },
-    "mono": { "face": "Share Tech Mono" }
+    "default": {
+      "face": "Chakra Petch"
+    },
+    "mono": {
+      "face": "Share Tech Mono"
+    }
   },
   "surfaces": {
     "editor": {
@@ -38,7 +42,9 @@
       "opacity": 0.1
     },
     "card": {
-      "colour": { "dark": "#241C12" },
+      "colour": {
+        "dark": "#241C12"
+      },
       "opacity": 0.88
     }
   },

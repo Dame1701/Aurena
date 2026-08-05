@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Diagnostics;
 using System.Net;
 using System.Reactive;
@@ -31,9 +31,6 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
     private bool _remoteApiEnabled;
     private bool _remoteApiHttpsEnabled;
     private int _remoteApiPort;
-    private bool _remoteApiRunning;
-    private string _remoteApiStatus = string.Empty;
-    private bool _remoteApiStatusIsError;
 
     public RemoteWebSettingsViewModel(IMemoryMessageBus messageBus, RemoteWebSettings settings,
         IEmailService emailService)
@@ -116,22 +113,22 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
 
     public string RemoteWebStatus
     {
-        get => _remoteApiStatus;
-        set => this.RaiseAndSetIfChanged(ref _remoteApiStatus, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public bool RemoteWebStatusIsError
     {
-        get => _remoteApiStatusIsError;
-        set => this.RaiseAndSetIfChanged(ref _remoteApiStatusIsError, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     // True only while the server is actually listening — gates the "connect a device" QR button, which
     // is meaningless (nothing to connect to) unless Remote Web is enabled, applied, and running.
     public bool IsRemoteWebRunning
     {
-        get => _remoteApiRunning;
-        private set => this.RaiseAndSetIfChanged(ref _remoteApiRunning, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string RemoteWebCaCertificatePath

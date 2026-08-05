@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using Aurena.Core.Events;
@@ -44,7 +44,9 @@ internal sealed class NullWorkflowStatusReporter : IWorkflowStatusReporter
 ///     (§12.5). The throttle state is trimmed as each workflow reaches a terminal state.
 /// </summary>
 internal sealed class BusWorkflowStatusReporter(
-    IMemoryMessageBus bus, WorkflowEngineOptions options, TimeProvider clock) : IWorkflowStatusReporter
+    IMemoryMessageBus bus,
+    WorkflowEngineOptions options,
+    TimeProvider clock) : IWorkflowStatusReporter
 {
     private readonly ConcurrentDictionary<WorkflowId, long> _lastProgressTicks = new();
 

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.UI.Icons;
 using Avalonia;
 using Avalonia.Controls;
@@ -59,8 +59,10 @@ internal sealed class WorkflowNodeCard : TemplatedControl
     public static readonly StyledProperty<bool> HasInputProperty =
         AvaloniaProperty.Register<WorkflowNodeCard, bool>(nameof(HasInput));
 
-    /// <summary>Whether the node has a successor — draws the outbound port pill and the connector to the next
-    ///     card. False on the last node, which has nothing to hand on to.</summary>
+    /// <summary>
+    ///     Whether the node has a successor — draws the outbound port pill and the connector to the next
+    ///     card. False on the last node, which has nothing to hand on to.
+    /// </summary>
     public static readonly StyledProperty<bool> HasOutputProperty =
         AvaloniaProperty.Register<WorkflowNodeCard, bool>(nameof(HasOutput));
 

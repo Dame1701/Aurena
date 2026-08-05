@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.MediaScan;
@@ -19,8 +23,8 @@ namespace Album.Plugin.Tests;
 // writer, and returns the right outcome.
 public sealed class WriteTagsNodeTests
 {
-    private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
     private readonly ISidecarService _sidecars = Substitute.For<ISidecarService>();
     private readonly ISidecarTagWriter _writer = Substitute.For<ISidecarTagWriter>();
 
@@ -37,14 +41,29 @@ public sealed class WriteTagsNodeTests
     {
         // Arrange — a two-track album resolving to /pool/Artist/Album.
         var poolId = MediaPoolId.Generate();
-        var album = new AlbumEntity("Album", "Artist", 2000) { MediaPoolId = poolId, DirectoryPath = "Artist/Album" };
-        album.Tracks.Add(new TrackEntity("01.flac") { Name = "One", Index = 1 });
-        album.Tracks.Add(new TrackEntity("02.flac") { Name = "Two", Index = 2 });
+        var album = new AlbumEntity("Album", "Artist", 2000)
+        {
+            MediaPoolId = poolId,
+            DirectoryPath = "Artist/Album"
+        };
+        album.Tracks.Add(new TrackEntity("01.flac")
+        {
+            Name = "One",
+            Index = 1
+        });
+        album.Tracks.Add(new TrackEntity("02.flac")
+        {
+            Name = "Two",
+            Index = 2
+        });
 
         _repository.GetAlbumByIdReadOnlyAsync(album.Id).Returns(album);
         _mediaPool.Resolve(poolId, "Artist/Album").Returns("/pool/Artist/Album");
         _sidecars.ReadAlbumAsync(Arg.Any<string>()).Returns(new Models.AlbumSidecar());
-        _sidecars.ReadAsync(Arg.Any<string>()).Returns(_ => new Models.TrackSidecar { Title = "x" });
+        _sidecars.ReadAsync(Arg.Any<string>()).Returns(_ => new Models.TrackSidecar
+        {
+            Title = "x"
+        });
 
         // Act
         var outcome = await CreateBoundNode(album.Id).StartAsync(

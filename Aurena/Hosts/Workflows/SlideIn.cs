@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
@@ -25,19 +25,16 @@ namespace Aurena.Hosts.Workflows;
 /// </summary>
 internal sealed class SlideIn
 {
-    private static readonly TimeSpan Duration = TimeSpan.FromMilliseconds(700);
 
     /// <summary>How far below its resting place the row starts, in DIPs.</summary>
     private const double Offset = 10d;
+    private static readonly TimeSpan Duration = TimeSpan.FromMilliseconds(700);
 
     public static readonly AttachedProperty<bool> EnabledProperty =
         AvaloniaProperty.RegisterAttached<SlideIn, Control, bool>("Enabled");
 
-    private SlideIn()
+    static SlideIn()
     {
-    }
-
-    static SlideIn() =>
         EnabledProperty.Changed.AddClassHandler<Control>((target, e) =>
         {
             if ((bool)e.NewValue!)
@@ -49,6 +46,11 @@ internal sealed class SlideIn
                 target.AttachedToVisualTree -= OnAttached;
             }
         });
+    }
+
+    private SlideIn()
+    {
+    }
 
     public static void SetEnabled(Control target, bool value) => target.SetValue(EnabledProperty, value);
 
@@ -59,15 +61,18 @@ internal sealed class SlideIn
     private static async Task PlayAsync(Control target)
     {
         // The rise: a transition on a fresh transform, driven by the plain Y change below.
-        var slide = new TranslateTransform { Y = Offset };
+        var slide = new TranslateTransform
+        {
+            Y = Offset
+        };
         slide.Transitions =
         [
             new DoubleTransition
             {
                 Property = TranslateTransform.YProperty,
                 Duration = Duration,
-                Easing = new CubicEaseOut(),
-            },
+                Easing = new CubicEaseOut()
+            }
         ];
         target.RenderTransform = slide;
         slide.Y = 0d;
@@ -81,9 +86,23 @@ internal sealed class SlideIn
             Easing = new CubicEaseOut(),
             Children =
             {
-                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(Visual.OpacityProperty, 0d) } },
-                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(Visual.OpacityProperty, 1d) } },
-            },
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters =
+                    {
+                        new Setter(Visual.OpacityProperty, 0d)
+                    }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters =
+                    {
+                        new Setter(Visual.OpacityProperty, 1d)
+                    }
+                }
+            }
         };
 
         await fade.RunAsync(target);

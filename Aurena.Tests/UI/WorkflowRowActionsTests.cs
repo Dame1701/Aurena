@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Reactive.Linq;
 using Aurena.Core.Events;
@@ -131,20 +131,17 @@ public sealed class WorkflowRowActionsTests
         new(
             WorkflowId.Generate(),
             "Demo",
-            Origin: null,
+            null,
             ImmutableArray.Create("write-tags", "file-copy"),
-            CurrentNodeIndex: 0,
-            CurrentNodeFraction: 0,
-            CompletedItems: 0,
-            TotalItems: 0,
-            Message: null,
+            0,
+            0,
+            0,
+            0,
+            null,
             status);
 
     private sealed class StubRegistry : IWorkflowNodeRegistry
     {
-        public void Register(
-            string logicalName, WorkflowNodeDisplay display, Func<IServiceProvider, IWorkflowNode> factory) =>
-            throw new NotSupportedException();
 
         public bool TryResolve(string logicalName, IServiceProvider services, out IWorkflowNode node) =>
             throw new NotSupportedException();
@@ -154,5 +151,8 @@ public sealed class WorkflowRowActionsTests
             display = new WorkflowNodeDisplay("Step", "A step", "Circle");
             return true;
         }
+        public void Register(
+            string logicalName, WorkflowNodeDisplay display, Func<IServiceProvider, IWorkflowNode> factory) =>
+            throw new NotSupportedException();
     }
 }

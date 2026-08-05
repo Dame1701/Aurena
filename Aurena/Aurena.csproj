@@ -158,8 +158,8 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Content Include="Skins\Bundled\Anime\.DS_Store" />
-      <Content Include="Skins\Bundled\Anime\textures\.DS_Store" />
+        <Content Include="Skins\Bundled\Anime\.DS_Store"/>
+        <Content Include="Skins\Bundled\Anime\textures\.DS_Store"/>
     </ItemGroup>
 
     <!-- dotnet publish overlays files and never clears PublishDir, so a removed or renamed assembly

@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.MediaScan;
 using Album.Plugin.Tracks;
 using Aurena.Core.TypedIds;
@@ -31,9 +35,18 @@ public sealed class WriteTagsWorkflowTests
         };
         // The pre-write conflict gate reads the current version; match it so there is no conflict.
         _trackId.GetAlbumVersionAsync(album.Id).Returns(album.Version);
-        var vm = new TrackViewModel(new TrackEntity("Artist/Album/01.flac") { Name = "One", Index = 1 })
+        var vm = new TrackViewModel(new TrackEntity("Artist/Album/01.flac")
         {
-            OriginalSidecar = new Models.TrackSidecar { Title = "One", TrackNumber = 1, DiscNumber = 1 }
+            Name = "One",
+            Index = 1
+        })
+        {
+            OriginalSidecar = new Models.TrackSidecar
+            {
+                Title = "One",
+                TrackNumber = 1,
+                DiscNumber = 1
+            }
         };
         _host.Tracks.Add(vm);
         _host.SelectedTrackCollection.Returns(album);

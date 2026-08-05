@@ -120,7 +120,8 @@
                             VerticalAlignment="Center"
                             x:Name="PART_InputPill">
                             <Border.RenderTransform>
-                                <TranslateTransform X="{CompiledBinding #PART_InputPill.Bounds.Width, Converter={StaticResource PortPillOffset}, ConverterParameter=in}" />
+                                <TranslateTransform
+                                    X="{CompiledBinding #PART_InputPill.Bounds.Width, Converter={StaticResource PortPillOffset}, ConverterParameter=in}" />
                             </Border.RenderTransform>
                             <TextBlock
                                 Classes="subtle"
@@ -139,7 +140,8 @@
                             VerticalAlignment="Center"
                             x:Name="PART_OutputPill">
                             <Border.RenderTransform>
-                                <TranslateTransform X="{CompiledBinding #PART_OutputPill.Bounds.Width, Converter={StaticResource PortPillOffset}, ConverterParameter=out}" />
+                                <TranslateTransform
+                                    X="{CompiledBinding #PART_OutputPill.Bounds.Width, Converter={StaticResource PortPillOffset}, ConverterParameter=out}" />
                             </Border.RenderTransform>
                             <TextBlock
                                 Classes="subtle"
@@ -211,18 +213,22 @@
         </Style>
 
         <!--  Faulted and Cancelled read the same: this is the node the workflow stopped at.  -->
-        <Style Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_Border, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_Border">
+        <Style
+            Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_Border, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_Border">
             <Setter Property="BorderBrush" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
         </Style>
-        <Style Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_Fill, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_Fill">
+        <Style
+            Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_Fill, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_Fill">
             <Setter Property="IsVisible" Value="True" />
             <Setter Property="Background" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
             <Setter Property="Opacity" Value="0.3" />
         </Style>
-        <Style Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ common|AppIcon#PART_Icon, workflows|WorkflowNodeCard[Status=Cancelled] /template/ common|AppIcon#PART_Icon">
+        <Style
+            Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ common|AppIcon#PART_Icon, workflows|WorkflowNodeCard[Status=Cancelled] /template/ common|AppIcon#PART_Icon">
             <Setter Property="Foreground" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
         </Style>
-        <Style Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_IconFrame, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_IconFrame">
+        <Style
+            Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_IconFrame, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_IconFrame">
             <Setter Property="BorderBrush" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
         </Style>
 

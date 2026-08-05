@@ -1,8 +1,9 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
+using Album.Plugin.Data.Models;
 using Album.Plugin.Events;
 
 namespace Album.Plugin.Tests;
@@ -22,7 +23,7 @@ public sealed class AlbumsPluginViewModelLoadingTests
 
         // The first batch (even an empty one) is the load settling.
         harness.Bus.PublishSync(new AlbumsAddedEvent(
-            ImmutableArray<Data.Models.AlbumSnapshot>.Empty, PreSorted: true, IsInitialBatch: true));
+            ImmutableArray<AlbumSnapshot>.Empty, true, true));
 
         Assert.False(harness.Vm.IsLibraryLoading);
     }

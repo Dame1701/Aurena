@@ -103,65 +103,65 @@
                             </StackPanel>
                         </ToolTip.Tip>
                     </Button>
-                    </Grid>
-                    <TextBlock
-                        Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-                        IsVisible="{CompiledBinding DestinationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                        Text="{CompiledBinding DestinationError}"
-                        TextWrapping="Wrap" />
+                </Grid>
+                <TextBlock
+                    Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                    IsVisible="{CompiledBinding DestinationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Text="{CompiledBinding DestinationError}"
+                    TextWrapping="Wrap" />
 
-                    <!--  Where the files land is part of choosing the destination, so it belongs in this panel
+                <!--  Where the files land is part of choosing the destination, so it belongs in this panel
                           rather than floating loose beneath the two cards.  -->
-                    <CheckBox
-                        Content="Put the files in a subfolder named after this collection"
-                        IsChecked="{CompiledBinding CreateCollectionSubfolder}" />
-                    <TextBlock
-                        Classes="subtle"
-                        FontSize="{DynamicResource CaptionTextRegular}"
-                        IsVisible="{CompiledBinding DestinationPreview, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                        Text="{CompiledBinding DestinationPreview}"
-                        TextWrapping="Wrap" />
-                </StackPanel>
-            </common:SectionPanel>
+                <CheckBox
+                    Content="Put the files in a subfolder named after this collection"
+                    IsChecked="{CompiledBinding CreateCollectionSubfolder}" />
+                <TextBlock
+                    Classes="subtle"
+                    FontSize="{DynamicResource CaptionTextRegular}"
+                    IsVisible="{CompiledBinding DestinationPreview, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Text="{CompiledBinding DestinationPreview}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </common:SectionPanel>
 
-            <!--  Every file, not a truncated sample: seeing the whole list is what confirms the collection is
+        <!--  Every file, not a truncated sample: seeing the whole list is what confirms the collection is
                   going across intact, and an empty list is the loudest possible sign something is wrong.
                   flush: the last panel, so the docked button row supplies the gap beneath it.  -->
-            <common:SectionPanel
-                Classes="flush"
-                Grid.Row="3"
-                IsExpandable="False"
-                Title="{CompiledBinding FilesSectionTitle}">
-                <ScrollViewer
-                    HorizontalScrollBarVisibility="Auto"
-                    VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{CompiledBinding PreviewFileNames}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <TextBlock
-                                    FontFamily="{DynamicResource AurenaMonoFont}"
-                                    FontSize="{DynamicResource CaptionTextMono}"
-                                    Padding="0,2"
-                                    Text="{CompiledBinding}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </common:SectionPanel>
+        <common:SectionPanel
+            Classes="flush"
+            Grid.Row="3"
+            IsExpandable="False"
+            Title="{CompiledBinding FilesSectionTitle}">
+            <ScrollViewer
+                HorizontalScrollBarVisibility="Auto"
+                VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{CompiledBinding PreviewFileNames}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock
+                                FontFamily="{DynamicResource AurenaMonoFont}"
+                                FontSize="{DynamicResource CaptionTextMono}"
+                                Padding="0,2"
+                                Text="{CompiledBinding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </common:SectionPanel>
 
-            <StackPanel
-                Classes="dialog-buttons"
-                Grid.Row="4"
-                Margin="0,16,0,0">
-                <Button
-                    Command="{CompiledBinding CancelCommand}"
-                    Content="Cancel"
-                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
-                <Button
-                    Command="{CompiledBinding SubmitCommand}"
-                    Content="Export"
-                    IsDefault="True"
-                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
-            </StackPanel>
+        <StackPanel
+            Classes="dialog-buttons"
+            Grid.Row="4"
+            Margin="0,16,0,0">
+            <Button
+                Command="{CompiledBinding CancelCommand}"
+                Content="Cancel"
+                Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            <Button
+                Command="{CompiledBinding SubmitCommand}"
+                Content="Export"
+                IsDefault="True"
+                Theme="{DynamicResource DialogDefaultButtonTheme}" />
+        </StackPanel>
     </Grid>
 </common:WindowDialog>
