@@ -1,8 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
-using System.Reactive;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Windows.Input;
 using Aurena.Extensibility;
 using Aurena.UI;

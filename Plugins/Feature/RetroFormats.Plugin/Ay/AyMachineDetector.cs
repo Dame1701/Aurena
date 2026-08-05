@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
 
 /// <summary>The machine a <c>.ay</c> tune targets, as detected from its replay code.</summary>

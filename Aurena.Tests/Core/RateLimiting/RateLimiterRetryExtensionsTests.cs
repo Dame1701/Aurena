@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Net.Sockets;
 using Aurena.Core.Services.RateLimiting;
 
@@ -37,7 +41,7 @@ public sealed class RateLimiterRetryExtensionsTests
             {
                 attempts++;
                 return Task.FromException<string>(TlsDrop);
-            }, attempts: 3));
+            }));
 
         Assert.Same(TlsDrop, thrown);
         Assert.Equal(3, attempts);
@@ -58,7 +62,7 @@ public sealed class RateLimiterRetryExtensionsTests
             {
                 startedAt.Add(DateTime.UtcNow);
                 return Task.FromException<string>(TlsDrop);
-            }, attempts: 3));
+            }));
 
         Assert.Equal(3, startedAt.Count);
         for (var i = 1; i < startedAt.Count; i++)
@@ -140,7 +144,7 @@ public sealed class RateLimiterRetryExtensionsTests
             {
                 attempts++;
                 return Task.FromException<string>(TlsDrop);
-            }, attempts: 1));
+            }, 1));
 
         Assert.Equal(1, attempts);
     }

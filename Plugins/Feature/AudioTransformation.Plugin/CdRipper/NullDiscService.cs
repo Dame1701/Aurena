@@ -1,9 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Data.Models;
-using Aurena.UI;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
@@ -15,6 +14,9 @@ namespace AudioTransformation.Plugin.CdRipper;
 /// </summary>
 internal sealed class NullDiscService : IDiscService
 {
+
+    private static string NotSupported =>
+        $"CD ripping is not supported on {Environment.OSVersion.Platform}. No optical drive is available.";
     public Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default) =>
         Task.FromResult<Disc?>(null);
 
@@ -35,7 +37,4 @@ internal sealed class NullDiscService : IDiscService
 
     public Task<IReadOnlyList<CdDriveInfo>> GetAvailableDrivesAsync() =>
         Task.FromResult<IReadOnlyList<CdDriveInfo>>([]);
-
-    private static string NotSupported =>
-        $"CD ripping is not supported on {Environment.OSVersion.Platform}. No optical drive is available.";
 }

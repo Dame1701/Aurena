@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.UI;
 using Avalonia;
 using ReactiveUI;
@@ -18,7 +18,6 @@ namespace AudioTransformation.Plugin.Encoding;
 internal class FormatSelectorItemViewModel : ViewModelBase
 {
     private readonly Action<IEncodingFormatDescriptor> _onSelected;
-    private bool _isSelected;
 
     public FormatSelectorItemViewModel(
         IEncodingFormatDescriptor descriptor,
@@ -53,11 +52,11 @@ internal class FormatSelectorItemViewModel : ViewModelBase
 
     public bool IsSelected
     {
-        get => _isSelected;
+        get;
         set
         {
-            var old = _isSelected;
-            this.RaiseAndSetIfChanged(ref _isSelected, value);
+            var old = field;
+            this.RaiseAndSetIfChanged(ref field, value);
             if (value && !old)
             {
                 _onSelected(Descriptor);

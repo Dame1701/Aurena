@@ -1,4 +1,7 @@
-using System.Collections.Immutable;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using AudioTransformation.Plugin.CdRipper;
 using AudioTransformation.Plugin.Data.Models;
@@ -41,7 +44,17 @@ public sealed class CdRipNodeTests : IDisposable
 
     private void SetDiscTracks(params int[] numbers)
     {
-        var disc = new Disc { Tracks = [.. numbers.Select(n => new DiscTrack { Number = n, Title = $"Track {n}" })] };
+        var disc = new Disc
+        {
+            Tracks =
+            [
+                .. numbers.Select(n => new DiscTrack
+                {
+                    Number = n,
+                    Title = $"Track {n}"
+                })
+            ]
+        };
         _discService.LoadDiscAsync(Device, Arg.Any<CancellationToken>()).Returns(disc);
     }
 

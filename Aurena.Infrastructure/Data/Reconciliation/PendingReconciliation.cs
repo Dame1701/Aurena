@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Infrastructure.Data.Reconciliation;
 
 // One pending reconciliation. Kind selects the handler; TargetId is the entity to re-derive (e.g. an

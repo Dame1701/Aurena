@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.Core.Events;
@@ -88,16 +88,17 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
     /// <summary>Cancellable while there is still a run to stop — queued (dropped) or running (token tripped).</summary>
     public bool CanCancel => Status is WorkflowStatus.Queued or WorkflowStatus.Running;
 
-    /// <summary>A workflow that failed or was cancelled can be retried; the engine resumes it at the node it
-    ///     stopped on. Cancel a scan or an export, clear whatever prompted the stop, and Retry picks it up there.</summary>
+    /// <summary>
+    ///     A workflow that failed or was cancelled can be retried; the engine resumes it at the node it
+    ///     stopped on. Cancel a scan or an export, clear whatever prompted the stop, and Retry picks it up there.
+    /// </summary>
     public bool CanRetry => Status is WorkflowStatus.Faulted or WorkflowStatus.Cancelled;
 
     /// <summary>
     ///     Deletable once it is no longer live. Cancel first if you want rid of something still running — the
     ///     engine refuses to delete a record its executor is still writing to.
     /// </summary>
-    public bool CanDelete => Status is WorkflowStatus.Completed or WorkflowStatus.Cancelled
-        or WorkflowStatus.Faulted;
+    public bool CanDelete => Status is WorkflowStatus.Completed or WorkflowStatus.Cancelled or WorkflowStatus.Faulted;
 
     public ReactiveCommand<Unit, Unit> CancelCommand { get; }
 
@@ -105,16 +106,20 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
 
     public ReactiveCommand<Unit, Unit> DeleteCommand { get; }
 
-    /// <summary>Whether the row is playing its exit animation before moving to the finished list — bound by the
-    ///     view's SlideOut behaviour, which runs <see cref="ExitCompletedCommand" /> when the animation ends.</summary>
+    /// <summary>
+    ///     Whether the row is playing its exit animation before moving to the finished list — bound by the
+    ///     view's SlideOut behaviour, which runs <see cref="ExitCompletedCommand" /> when the animation ends.
+    /// </summary>
     public bool IsLeaving
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    /// <summary>Run by the view the instant the exit animation finishes, so the hub moves the row to the finished
-    ///     list exactly then — driven by the animation's completion, never a guessed delay.</summary>
+    /// <summary>
+    ///     Run by the view the instant the exit animation finishes, so the hub moves the row to the finished
+    ///     list exactly then — driven by the animation's completion, never a guessed delay.
+    /// </summary>
     public ReactiveCommand<Unit, Unit> ExitCompletedCommand { get; }
 
     /// <summary>The workflow's nodes in execution order — the diagram's cards.</summary>
@@ -123,20 +128,26 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
     /// <summary>Stamp the finish time when the workflow moves to the recently-completed list.</summary>
     public void MarkFinished(DateTimeOffset when) => Finished = when.ToString("HH:mm:ss");
 
-    /// <summary>Drop the finish time when a retried workflow comes back out of the finished list — it has not
-    ///     finished any more, and the stale timestamp would sit beside a running row.</summary>
+    /// <summary>
+    ///     Drop the finish time when a retried workflow comes back out of the finished list — it has not
+    ///     finished any more, and the stale timestamp would sit beside a running row.
+    /// </summary>
     public void ClearFinished() => Finished = string.Empty;
 
-    /// <summary>Begin the exit: raises <see cref="IsLeaving" /> so the view animates the row out, and remembers
-    ///     what to run once that animation completes.</summary>
+    /// <summary>
+    ///     Begin the exit: raises <see cref="IsLeaving" /> so the view animates the row out, and remembers
+    ///     what to run once that animation completes.
+    /// </summary>
     public void BeginExit(Action onCompleted)
     {
         _onExitCompleted = onCompleted;
         IsLeaving = true;
     }
 
-    /// <summary>Clear the leaving flag before the row is re-shown in the finished list (a fresh container, so it
-    ///     plays its entrance rather than another exit).</summary>
+    /// <summary>
+    ///     Clear the leaving flag before the row is re-shown in the finished list (a fresh container, so it
+    ///     plays its entrance rather than another exit).
+    /// </summary>
     public void ResetForArchive() => IsLeaving = false;
 
     private void RaiseExitCompleted()
@@ -171,7 +182,9 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
     private static string DetailFor(WorkflowStatusSnapshot snapshot) =>
         !string.IsNullOrEmpty(snapshot.Message)
             ? snapshot.Message
-            : snapshot.TotalItems > 0 ? $"File {snapshot.CompletedItems} of {snapshot.TotalItems}" : string.Empty;
+            : snapshot.TotalItems > 0
+                ? $"File {snapshot.CompletedItems} of {snapshot.TotalItems}"
+                : string.Empty;
 
     // A node's status is a projection of the workflow's current index: everything before it has succeeded, and
     // the current node carries the workflow's live state (Running, or the terminal state if it ended there).
@@ -197,7 +210,7 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
             WorkflowStatus.Running => WorkflowNodeDisplayStatus.Running,
             WorkflowStatus.Faulted => WorkflowNodeDisplayStatus.Faulted,
             WorkflowStatus.Cancelled => WorkflowNodeDisplayStatus.Cancelled,
-            _ => WorkflowNodeDisplayStatus.Pending,
+            _ => WorkflowNodeDisplayStatus.Pending
         };
     }
 
@@ -218,7 +231,7 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
 
                 // Ports fall out of the node's place in the linear chain — an input pill when something precedes
                 // it, an output pill (and the connector to the next card) when something follows.
-                Nodes.Add(new WorkflowNodeRowViewModel(display, hasInput: i > 0, hasOutput: i < last));
+                Nodes.Add(new WorkflowNodeRowViewModel(display, i > 0, i < last));
             }
         }
 
@@ -234,7 +247,7 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
                 // A failed node fills completely in red rather than freezing part-filled — the fill reads as
                 // "this is the node that ended it", not as progress.
                 WorkflowNodeDisplayStatus.Faulted or WorkflowNodeDisplayStatus.Cancelled => 100d,
-                _ => 0d,
+                _ => 0d
             };
             Nodes[i].Set(status, detail, percent);
         }

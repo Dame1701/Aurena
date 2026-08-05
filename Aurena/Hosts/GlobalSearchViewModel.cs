@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Linq;
@@ -26,15 +26,6 @@ namespace Aurena;
 // native collection by id through its track store, then reuses the standard in-app open path.
 public sealed class GlobalSearchViewModel : ViewModelBase
 {
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly ILogger<GlobalSearchViewModel> _logger;
-    private readonly IReadOnlyList<IGlobalSearchProvider> _providers;
-    private readonly IReadOnlyList<ITrackStore> _trackStores;
-    private readonly IReadOnlyList<ISearchTileArtworkResolver> _artworkResolvers;
-
-    // The latest query's cancellation source. A newer query cancels the older in-flight fan-out (latest
-    // wins), so a slow provider can never overwrite fresher results.
-    private CancellationTokenSource? _searchCts;
 
     // How long a single click waits before it opens, so a double-click (open + play) can pre-empt it.
     // Opening switches the shell away from the results list (ShowGlobalSearch goes false, unmounting this
@@ -43,9 +34,18 @@ public sealed class GlobalSearchViewModel : ViewModelBase
     // single click from a double. Kept as short as reliably covers the gap between a double-click's two
     // presses — any longer just makes a single click feel sluggish.
     private static readonly TimeSpan DoubleClickWindow = TimeSpan.FromMilliseconds(200);
+    private readonly IReadOnlyList<ISearchTileArtworkResolver> _artworkResolvers;
+    private readonly ILogger<GlobalSearchViewModel> _logger;
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly IReadOnlyList<IGlobalSearchProvider> _providers;
+    private readonly IReadOnlyList<ITrackStore> _trackStores;
 
     // The pending single-click open. A double-click cancels it before it fires.
     private CancellationTokenSource? _pendingOpenCts;
+
+    // The latest query's cancellation source. A newer query cancels the older in-flight fan-out (latest
+    // wins), so a slow provider can never overwrite fresher results.
+    private CancellationTokenSource? _searchCts;
 
     public GlobalSearchViewModel(
         IEnumerable<IGlobalSearchProvider> providers,
@@ -200,7 +200,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
             return; // a double-click pre-empted this open
         }
 
-        await NavigateAsync(result, play: false);
+        await NavigateAsync(result, false);
     }
 
     // Double-click. Cancels any pending single-click open, then opens the result and immediately starts it
@@ -209,7 +209,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
     internal Task PlayAsync(GlobalSearchResult result)
     {
         _pendingOpenCts?.Cancel();
-        return NavigateAsync(result, play: true);
+        return NavigateAsync(result, true);
     }
 
     // Shared open core: re-hydrates the native collection by id through the owning track store, opens it via

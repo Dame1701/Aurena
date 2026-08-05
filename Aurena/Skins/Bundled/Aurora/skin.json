@@ -18,8 +18,12 @@
     }
   },
   "fonts": {
-    "default": { "face": "Outfit" },
-    "mono": { "face": "Space Mono" }
+    "default": {
+      "face": "Outfit"
+    },
+    "mono": {
+      "face": "Space Mono"
+    }
   },
   "surfaces": {
     "editor": {
@@ -38,7 +42,9 @@
       "opacity": 0.4
     },
     "card": {
-      "colour": { "dark": "#171A28" },
+      "colour": {
+        "dark": "#171A28"
+      },
       "opacity": 0.88
     }
   },

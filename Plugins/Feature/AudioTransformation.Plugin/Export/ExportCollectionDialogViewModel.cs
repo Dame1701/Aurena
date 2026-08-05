@@ -1,14 +1,13 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
-using System.Reactive.Linq;
+using AudioTransformation.Plugin.Encoding;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
-using ReactiveUI;
-using AudioTransformation.Plugin.Encoding;
 using Aurena.UI;
+using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Export;
 
@@ -20,10 +19,9 @@ namespace AudioTransformation.Plugin.Export;
 /// </summary>
 internal sealed class ExportCollectionDialogViewModel : ViewModelBase
 {
-    private readonly Func<string, bool> _isDirectoryWritable;
-    private readonly string _itemNoun;
     private readonly IReadOnlyList<ITrack> _exportableTracks;
     private readonly Func<EncodingProfileItem, string> _fileExtensionFor;
+    private readonly Func<string, bool> _isDirectoryWritable;
 
     /// <param name="collectionName">Names the collection in the prompt and seeds the subfolder preview.</param>
     /// <param name="exportableTracks">
@@ -75,7 +73,7 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
         _fileExtensionFor = fileExtensionFor;
         TotalItemCount = totalItemCount;
         Profiles = profiles;
-        _itemNoun = itemNoun;
+        ItemSummary = itemNoun;
         _isDirectoryWritable = isDirectoryWritable ?? FileUtilities.IsDirectoryWritable;
         AllowsKeepOriginalFormat = allowsKeepOriginalFormat;
         BlockingReason = blockingReason;
@@ -115,13 +113,6 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
             }
         });
     }
-
-    /// <summary>
-    ///     Raised when the user asks to browse. Picking a folder needs a <c>TopLevel</c>, so the view owns the
-    ///     platform picker and calls <see cref="ApplyBrowsedPath" /> with what it got — the same split
-    ///     <c>RetroSettingsEditorView</c> uses. Null (an unwired view) simply means no browsing, never a crash.
-    /// </summary>
-    public event Func<Task>? BrowseRequestedAsync;
 
     public string CollectionName { get; }
 
@@ -263,7 +254,7 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
     {
         get
         {
-            var noun = TotalItemCount == 1 ? _itemNoun : _itemNoun + "s";
+            var noun = TotalItemCount == 1 ? field : field + "s";
 
             return ExportableItemCount == TotalItemCount
                 ? $"{TotalItemCount} {noun}"
@@ -284,6 +275,13 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> CancelCommand { get; }
 
     public ReactiveCommand<Unit, Unit> BrowseCommand { get; }
+
+    /// <summary>
+    ///     Raised when the user asks to browse. Picking a folder needs a <c>TopLevel</c>, so the view owns the
+    ///     platform picker and calls <see cref="ApplyBrowsedPath" /> with what it got — the same split
+    ///     <c>RetroSettingsEditorView</c> uses. Null (an unwired view) simply means no browsing, never a crash.
+    /// </summary>
+    public event Func<Task>? BrowseRequestedAsync;
 
     /// <summary>The choice, once Submit has fired. Only meaningful after the dialog closes via Submit.</summary>
     public ExportCollectionOptions ToOptions() => new(

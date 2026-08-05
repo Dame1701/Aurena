@@ -1,15 +1,17 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.UI.Icons;
 using Aurena.Workflow.Abstractions;
 using ReactiveUI;
 
 namespace Aurena.Hosts.Workflows;
 
-/// <summary>One node's status as shown in the workflow's node diagram — a projection of the workflow's current
-///     node index, not a separately-tracked state.</summary>
+/// <summary>
+///     One node's status as shown in the workflow's node diagram — a projection of the workflow's current
+///     node index, not a separately-tracked state.
+/// </summary>
 internal enum WorkflowNodeDisplayStatus
 {
     /// <summary>Has not run yet, and still might.</summary>
@@ -28,7 +30,7 @@ internal enum WorkflowNodeDisplayStatus
     ///     from <see cref="Pending" /> so the diagram can fade it out — "did not run" and "has not run yet"
     ///     look identical otherwise.
     /// </summary>
-    Skipped,
+    Skipped
 }
 
 /// <summary>
@@ -61,8 +63,10 @@ internal sealed class WorkflowNodeRowViewModel : ReactiveObject
     /// <summary>Whether the node has a predecessor — draws the inbound port pill. False on the first node.</summary>
     public bool HasInput { get; }
 
-    /// <summary>Whether the node has a successor — draws the outbound port pill and the connector arrow to the
-    ///     next card. False on the last node.</summary>
+    /// <summary>
+    ///     Whether the node has a successor — draws the outbound port pill and the connector arrow to the
+    ///     next card. False on the last node.
+    /// </summary>
     public bool HasOutput { get; }
 
     public WorkflowNodeDisplayStatus Status
@@ -98,7 +102,7 @@ internal sealed class WorkflowNodeRowViewModel : ReactiveObject
             WorkflowNodeDisplayStatus.Faulted => "Failed",
             WorkflowNodeDisplayStatus.Cancelled => "Cancelled",
             WorkflowNodeDisplayStatus.Skipped => "Did not run",
-            _ => "Waiting",
+            _ => "Waiting"
         };
     }
 }

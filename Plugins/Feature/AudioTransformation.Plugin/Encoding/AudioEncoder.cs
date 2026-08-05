@@ -1,9 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.TrackSplitter;
-using Aurena.UI;
 using Gst;
 using Microsoft.Extensions.Logging;
 using Task = System.Threading.Tasks.Task;
@@ -13,8 +12,12 @@ namespace AudioTransformation.Plugin.Encoding;
 /// <summary>
 ///     Encodes one audio file into another format via GStreamer, applying an encoding profile's settings. The
 ///     single shared encode seam: the CD ripper, the track splitter, and the workflow <c>encode</c> node all
-///     produce output the same way. The pipeline is <c>filesrc → decodebin → audioconvert → audioresample →
-///     &lt;profile encoder&gt; → filesink</c>, so it accepts any decodable input (WAV from a rip, FLAC/MP3 from
+///     produce output the same way. The pipeline is
+///     <c>
+///         filesrc → decodebin → audioconvert → audioresample →
+///         &lt;profile encoder&gt; → filesink
+///     </c>
+///     , so it accepts any decodable input (WAV from a rip, FLAC/MP3 from
 ///     the library) and emits the profile's format.
 /// </summary>
 internal interface IAudioEncoder

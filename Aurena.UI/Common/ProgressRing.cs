@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -40,8 +40,8 @@ public class ProgressRing : Control
 
     // Advances the indeterminate arc's rotation; ~60 fps, running only while spinning and on-screen.
     private readonly DispatcherTimer _spinTimer;
-    private double _spinAngle = -Math.PI / 2;
     private bool _isAttached;
+    private double _spinAngle = -Math.PI / 2;
 
     static ProgressRing()
     {

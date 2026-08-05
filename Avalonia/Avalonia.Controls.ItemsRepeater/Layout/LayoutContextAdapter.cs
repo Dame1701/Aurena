@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System;
 
 namespace Avalonia.Layout;
@@ -36,24 +35,16 @@ internal class LayoutContextAdapter : VirtualizingLayoutContext
     }
 
     protected override Rect RealizationRectCore()
-    {
-        return new Rect(Size.Infinity);
-    }
+        => new(Size.Infinity);
 
     protected override int ItemCountCore()
-    {
-        return _nonVirtualizingContext.Children.Count;
-    }
+        => _nonVirtualizingContext.Children.Count;
 
     protected override object GetItemAtCore(int index)
-    {
-        return _nonVirtualizingContext.Children[index];
-    }
+        => _nonVirtualizingContext.Children[index];
 
     protected override Layoutable GetOrCreateElementAtCore(int index, ElementRealizationOptions options)
-    {
-        return _nonVirtualizingContext.Children[index];
-    }
+        => _nonVirtualizingContext.Children[index];
 
     protected override void RecycleElementCore(Layoutable element)
     {

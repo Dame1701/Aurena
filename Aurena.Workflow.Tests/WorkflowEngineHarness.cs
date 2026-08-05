@@ -1,8 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
-using System.Collections.Immutable;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using Aurena.Workflow.Execution;
@@ -24,9 +23,9 @@ namespace Aurena.Workflow.Tests;
 internal sealed class WorkflowEngineHarness : IAsyncDisposable
 {
     private readonly SqliteConnection _connection;
-    private readonly ServiceProvider _provider;
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _loop;
+    private readonly ServiceProvider _provider;
 
     public WorkflowEngineHarness(
         FakeNodeMonitor monitor,
@@ -49,7 +48,7 @@ internal sealed class WorkflowEngineHarness : IAsyncDisposable
         {
             SlotCount = 3,
             RetryCeiling = 3,
-            RetryBackoff = _ => TimeSpan.Zero,
+            RetryBackoff = _ => TimeSpan.Zero
         });
         services.AddSingleton(monitor);
         services.AddSingleton(TimeProvider.System);
@@ -74,12 +73,12 @@ internal sealed class WorkflowEngineHarness : IAsyncDisposable
         registry.Register(
             FakeNode.LogicalName,
             new WorkflowNodeDisplay("Fake", "A test double node", "Circle"),
-            resumesAfterRestart: true,
+            true,
             sp => new FakeNode(sp.GetRequiredService<FakeNodeMonitor>()));
         registry.Register(
             VolatileFakeNode.LogicalName,
             new WorkflowNodeDisplay("Fake volatile", "A test double node that cannot resume", "Circle"),
-            resumesAfterRestart: false,
+            false,
             sp => new VolatileFakeNode(sp.GetRequiredService<FakeNodeMonitor>()));
 
         _loop = Task.Run(() => _provider.GetRequiredService<WorkflowScheduler>().RunAsync(_cts.Token));
@@ -88,6 +87,22 @@ internal sealed class WorkflowEngineHarness : IAsyncDisposable
     public FakeNodeMonitor Monitor { get; }
 
     public IWorkflowEngine Engine => _provider.GetRequiredService<IWorkflowEngine>();
+
+    public async ValueTask DisposeAsync()
+    {
+        await _cts.CancelAsync();
+        Monitor.ReleaseGate();
+        try
+        {
+            await _loop;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        await _provider.DisposeAsync();
+        _connection.Dispose();
+    }
 
     public Task<WorkflowId> SubmitAsync(string kind, WorkflowResourceKey? exclusiveKey, params string[] markers)
         => SubmitAsync(kind, exclusiveKey, null, markers);
@@ -133,14 +148,17 @@ internal sealed class WorkflowEngineHarness : IAsyncDisposable
             State = WorkflowRunState.Running,
             CurrentNodeIndex = currentNodeIndex,
             CreatedAtUtc = DateTime.UtcNow,
-            Nodes = [.. nodes.Select((n, i) => new WorkflowNodeRecord
-            {
-                WorkflowId = id,
-                NodeIndex = i,
-                LogicalName = n.LogicalName,
-                ParametersJson = $"{{\"Marker\":\"{n.Marker}\"}}",
-                State = i < currentNodeIndex ? WorkflowNodeState.Succeeded : WorkflowNodeState.Pending,
-            })],
+            Nodes =
+            [
+                .. nodes.Select((n, i) => new WorkflowNodeRecord
+                {
+                    WorkflowId = id,
+                    NodeIndex = i,
+                    LogicalName = n.LogicalName,
+                    ParametersJson = $"{{\"Marker\":\"{n.Marker}\"}}",
+                    State = i < currentNodeIndex ? WorkflowNodeState.Succeeded : WorkflowNodeState.Pending
+                })
+            ]
         });
         await context.SaveChangesAsync();
         return id;
@@ -202,21 +220,5 @@ internal sealed class WorkflowEngineHarness : IAsyncDisposable
         {
             await Monitor.StartedSignal.WaitAsync(timeoutCts.Token);
         }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        await _cts.CancelAsync();
-        Monitor.ReleaseGate();
-        try
-        {
-            await _loop;
-        }
-        catch (OperationCanceledException)
-        {
-        }
-
-        await _provider.DisposeAsync();
-        _connection.Dispose();
     }
 }

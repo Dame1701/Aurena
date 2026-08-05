@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.TypedIds;
 
 namespace Podcast.Plugin.Data.Repository;
@@ -18,4 +18,8 @@ internal sealed record PodcastFeedHit(Guid CollectionId, string Name, string? Ar
 // A downloaded episode that matched — opens its feed focused on the episode. Format is the downloaded
 // file's extension (e.g. "MP3"); only downloaded episodes are in the library and so surfaced here.
 internal sealed record PodcastEpisodeHit(
-    TrackId EpisodeId, string Title, string Format, Guid FeedCollectionId, string FeedName);
+    TrackId EpisodeId,
+    string Title,
+    string Format,
+    Guid FeedCollectionId,
+    string FeedName);

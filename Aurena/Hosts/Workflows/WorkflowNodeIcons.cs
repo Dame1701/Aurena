@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Concurrent;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
@@ -9,7 +9,8 @@ using IconPacks.Avalonia.PhosphorIcons;
 namespace Aurena.Hosts.Workflows;
 
 /// <summary>
-///     Resolves the Phosphor glyph name a node declares in its <see cref="Aurena.Workflow.Abstractions.WorkflowNodeDisplay" />
+///     Resolves the Phosphor glyph name a node declares in its
+///     <see cref="Aurena.Workflow.Abstractions.WorkflowNodeDisplay" />
 ///     to an <see cref="IconDescriptor" /> the diagram can render. The name crosses the abstractions boundary as
 ///     a string (which must not reference Avalonia), so the parse happens here, at the one place that knows
 ///     about glyphs. An unrecognised name degrades to a generic glyph rather than throwing — a node from a

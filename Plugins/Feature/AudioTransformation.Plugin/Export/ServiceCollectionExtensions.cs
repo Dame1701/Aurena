@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Events;
 using Aurena.Infrastructure.Services;
 using Aurena.UI;

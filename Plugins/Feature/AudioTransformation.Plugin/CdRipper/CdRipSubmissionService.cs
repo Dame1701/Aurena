@@ -1,16 +1,16 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using AudioTransformation.Plugin.Data.Models;
+using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Workflow;
 using Aurena.Core;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
 using Aurena.Workflow.Abstractions;
-using AudioTransformation.Plugin.Encoding;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
@@ -46,7 +46,8 @@ internal interface ICdRipSubmissionService
 ///     </para>
 /// </summary>
 internal sealed class CdRipSubmissionService(
-    IWorkflowEngine workflowEngine, IAlbumIngestionContributor albumIngestion) : ICdRipSubmissionService
+    IWorkflowEngine workflowEngine,
+    IAlbumIngestionContributor albumIngestion) : ICdRipSubmissionService
 {
     public Task<WorkflowId> SubmitRipAsync(
         Disc disc, IReadOnlyList<DiscTrack> tracks, MediaPool pool, EncodingProfileItem profile,
@@ -103,7 +104,7 @@ internal sealed class CdRipSubmissionService(
                 CdRipNode.LogicalName, new CdRipNodeParameters(device, wavs.ToImmutable())),
             new WorkflowNodeDefinition(
                 EncodeNode.LogicalName,
-                new EncodeNodeParameters(encodes.ToImmutable(), profile.Id, DeleteSourcesAfterEncode: true)));
+                new EncodeNodeParameters(encodes.ToImmutable(), profile.Id, true)));
 
         var nodes = ingestion.ClaimNodes.AddRange(producerNodes).AddRange(ingestion.CompletionNodes);
 

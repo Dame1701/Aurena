@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
@@ -42,7 +42,7 @@ internal sealed class PodcastCleanupNode(
         {
             if (Directory.Exists(oldDir))
             {
-                Directory.Delete(oldDir, recursive: true);
+                Directory.Delete(oldDir, true);
             }
         }
         catch (Exception ex)

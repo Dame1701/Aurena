@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Core.Skins;
 
 /// <summary>
@@ -170,8 +170,12 @@ public sealed class SkinFonts
 
 /// <summary>
 ///     One font face in a skin: the bundled family <see cref="Face" /> plus optional per-role size overrides
-///     (px), keyed by the bare role name (no family suffix). The regular face takes <c>title, subtitle,
-///     heading, body, label, caption, description, micro</c>; the mono face takes <c>body, label, caption</c>.
+///     (px), keyed by the bare role name (no family suffix). The regular face takes
+///     <c>
+///         title, subtitle,
+///         heading, body, label, caption, description, micro
+///     </c>
+///     ; the mono face takes <c>body, label, caption</c>.
 ///     A role maps to the <c>&lt;Role&gt;TextRegular</c> / <c>&lt;Role&gt;TextMono</c> app token; an unknown
 ///     role is ignored. Any role left out keeps its App.axaml default.
 /// </summary>

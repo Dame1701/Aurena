@@ -1,16 +1,16 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Text.Json;
+using AudioTransformation.Plugin.Encoding;
+using AudioTransformation.Plugin.Export;
+using AudioTransformation.Plugin.Workflow;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
-using AudioTransformation.Plugin.Encoding;
-using AudioTransformation.Plugin.Export;
-using AudioTransformation.Plugin.Workflow;
 using Aurena.Extensibility;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,12 +24,17 @@ namespace AudioTransformation.Plugin.Tests;
 public sealed class CollectionExportServiceTests : IDisposable
 {
     private static readonly EncodingProfileItem FlacProfile =
-        new() { Id = Guid.NewGuid(), Name = "FLAC", Format = EncodingFormat.Flac };
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "FLAC",
+            Format = EncodingFormat.Flac
+        };
 
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
-    private readonly IEncodingProfileService _profiles = Substitute.For<IEncodingProfileService>();
-    private readonly IMediaPoolService _pools = Substitute.For<IMediaPoolService>();
     private readonly string _library;
+    private readonly IMediaPoolService _pools = Substitute.For<IMediaPoolService>();
+    private readonly IEncodingProfileService _profiles = Substitute.For<IEncodingProfileService>();
     private readonly ICollectionExportService _service;
 
     public CollectionExportServiceTests()
@@ -37,7 +42,10 @@ public sealed class CollectionExportServiceTests : IDisposable
         _library = Path.Combine(Path.GetTempPath(), $"aurena-export-test-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_library);
 
-        _profiles.GetAllAsync().Returns(Task.FromResult(new List<EncodingProfileItem> { FlacProfile }));
+        _profiles.GetAllAsync().Returns(Task.FromResult(new List<EncodingProfileItem>
+        {
+            FlacProfile
+        }));
         _profiles.FileExtensionFor(FlacProfile).Returns("flac");
         _pools.ResolvePath(Arg.Any<ITrack>()).Returns(call =>
         {
@@ -52,7 +60,7 @@ public sealed class CollectionExportServiceTests : IDisposable
     {
         try
         {
-            Directory.Delete(_library, recursive: true);
+            Directory.Delete(_library, true);
         }
         catch (Exception)
         {
@@ -150,7 +158,7 @@ public sealed class CollectionExportServiceTests : IDisposable
         var collection = CollectionOf("Rumours", "Dreams");
 
         await _service.ExportAsync(
-            collection, new ExportCollectionOptions("/dest", FlacProfile.Id, CreateCollectionSubfolder: false));
+            collection, new ExportCollectionOptions("/dest", FlacProfile.Id, false));
 
         var destination = ((EncodeNodeParameters)WorkNode().Parameters).Files[0].DestinationPath;
         Assert.Equal(Path.Combine("/dest", "01 - Dreams.flac"), destination);
@@ -290,7 +298,8 @@ public sealed class CollectionExportServiceTests : IDisposable
         Assert.Equal(
             new[]
             {
-                VerifySourcesNodeParameters.NodeName, ProduceOnlyContributor.ProducerNode,
+                VerifySourcesNodeParameters.NodeName,
+                ProduceOnlyContributor.ProducerNode,
                 EncodeNode.LogicalName
             },
             nodes.Select(n => n.LogicalName).ToArray());
@@ -459,7 +468,12 @@ public sealed class CollectionExportServiceTests : IDisposable
 
         var nodes = Captured().Nodes;
         Assert.Equal(
-            new[] { VerifySourcesNodeParameters.NodeName, StubContributor.ProducerNode, EncodeNode.LogicalName },
+            new[]
+            {
+                VerifySourcesNodeParameters.NodeName,
+                StubContributor.ProducerNode,
+                EncodeNode.LogicalName
+            },
             nodes.Select(n => n.LogicalName).ToArray());
         Assert.True(((EncodeNodeParameters)nodes[2].Parameters).DeleteSourcesAfterEncode);
     }
@@ -497,7 +511,10 @@ public sealed class CollectionExportServiceTests : IDisposable
     [Fact]
     public void PolicyFor_AProducingCollection_ForbidsKeepOriginal_AndSurfacesTheBlock()
     {
-        var service = CreateServiceWith(new StubContributor { Block = "2 tunes have no known length." });
+        var service = CreateServiceWith(new StubContributor
+        {
+            Block = "2 tunes have no known length."
+        });
         var collection = CollectionOf("Chiptunes", "Tune A");
 
         var policy = service.PolicyFor(collection, service.ExportableTracks(collection));
@@ -538,6 +555,55 @@ public sealed class CollectionExportServiceTests : IDisposable
         services.AddSingleton(contributor);
         services.AddCollectionExport();
         return services.BuildServiceProvider().GetRequiredService<ICollectionExportService>();
+    }
+
+    // The node that does the work — Source always leads the chain now.
+    private WorkflowNodeDefinition WorkNode() => Captured().Nodes[1];
+
+    private WorkflowDefinition Captured() =>
+        (WorkflowDefinition)_engine.ReceivedCalls()
+            .Single(c => c.GetMethodInfo().Name == nameof(IWorkflowEngine.SubmitAsync))
+            .GetArguments()[0]!;
+
+    private static ExportCollectionOptions Options(Guid? profileId) =>
+        new("/dest", profileId, true);
+
+    private TrackCollection CollectionOf(string name, params string[] trackNames) =>
+        new()
+        {
+            CollectionId = Guid.NewGuid(),
+            Name = name,
+            OrderedTracks = [.. trackNames.Select(TrackWithFile)]
+        };
+
+    private ITrack TrackWithFile(string name)
+    {
+        var path = Path.Combine(_library, $"{Guid.NewGuid():N}.mp3");
+        File.WriteAllText(path, "audio");
+        return new FakeTrack(name, path);
+    }
+
+    private static ITrack TrackWithoutFile(string name) =>
+        new FakeTrack(name, Path.Combine(Path.GetTempPath(), $"aurena-absent-{Guid.NewGuid():N}.mp3"));
+
+
+    // A track as an album stores one: FilePath relative to its media pool's root.
+    private TrackCollection PooledCollectionOf(string name, params string[] trackNames)
+    {
+        var tracks = new List<ITrack>();
+        foreach (var trackName in trackNames)
+        {
+            var relative = $"{Guid.NewGuid():N}.mp3";
+            File.WriteAllText(Path.Combine(_library, relative), "audio");
+            tracks.Add(new FakePooledTrack(trackName, relative));
+        }
+
+        return new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            Name = name,
+            OrderedTracks = tracks
+        };
     }
 
     // Stands in for a producing plugin (retro): it claims every collection, renders each track to a scratch
@@ -594,50 +660,6 @@ public sealed class CollectionExportServiceTests : IDisposable
             return new CollectionExportContribution(
                 [new WorkflowNodeDefinition(ProducerNode, new StubParameters())], wavs);
         }
-    }
-
-    // The node that does the work — Source always leads the chain now.
-    private WorkflowNodeDefinition WorkNode() => Captured().Nodes[1];
-
-    private WorkflowDefinition Captured() =>
-        (WorkflowDefinition)_engine.ReceivedCalls()
-            .Single(c => c.GetMethodInfo().Name == nameof(IWorkflowEngine.SubmitAsync))
-            .GetArguments()[0]!;
-
-    private static ExportCollectionOptions Options(Guid? profileId) =>
-        new("/dest", profileId, CreateCollectionSubfolder: true);
-
-    private TrackCollection CollectionOf(string name, params string[] trackNames) =>
-        new()
-        {
-            CollectionId = Guid.NewGuid(),
-            Name = name,
-            OrderedTracks = [.. trackNames.Select(TrackWithFile)]
-        };
-
-    private ITrack TrackWithFile(string name)
-    {
-        var path = Path.Combine(_library, $"{Guid.NewGuid():N}.mp3");
-        File.WriteAllText(path, "audio");
-        return new FakeTrack(name, path);
-    }
-
-    private static ITrack TrackWithoutFile(string name) =>
-        new FakeTrack(name, Path.Combine(Path.GetTempPath(), $"aurena-absent-{Guid.NewGuid():N}.mp3"));
-
-
-    // A track as an album stores one: FilePath relative to its media pool's root.
-    private TrackCollection PooledCollectionOf(string name, params string[] trackNames)
-    {
-        var tracks = new List<ITrack>();
-        foreach (var trackName in trackNames)
-        {
-            var relative = $"{Guid.NewGuid():N}.mp3";
-            File.WriteAllText(Path.Combine(_library, relative), "audio");
-            tracks.Add(new FakePooledTrack(trackName, relative));
-        }
-
-        return new TrackCollection { CollectionId = Guid.NewGuid(), Name = name, OrderedTracks = tracks };
     }
 
     private sealed record FakePooledTrack(string Name, string FilePath) : IFileTrack

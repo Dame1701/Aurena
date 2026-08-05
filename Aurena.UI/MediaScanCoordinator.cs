@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -72,6 +72,14 @@ public sealed class MediaScanCoordinator(
 
             cts.Dispose();
             Volatile.Write(ref _scanning, 0);
+        }
+    }
+
+    public void Cancel()
+    {
+        lock (_ctsGate)
+        {
+            _cts?.Cancel();
         }
     }
 
@@ -166,14 +174,6 @@ public sealed class MediaScanCoordinator(
         // walk's separate files/sub-directory reads); collapse identical messages so the banner lists
         // each problem once.
         return errors.Distinct().ToList();
-    }
-
-    public void Cancel()
-    {
-        lock (_ctsGate)
-        {
-            _cts?.Cancel();
-        }
     }
 
     private async Task ScanTreeAsync(MediaPool pool, string directory, IReadOnlyList<ScanParticipant> participants,

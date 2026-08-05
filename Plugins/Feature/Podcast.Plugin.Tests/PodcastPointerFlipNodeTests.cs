@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
@@ -6,7 +10,6 @@ using Aurena.Infrastructure.Data;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using Podcast.Plugin.Data;
 using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Events;
@@ -40,8 +43,18 @@ public sealed class PodcastPointerFlipNodeTests
         // Arrange — a feed with one downloaded episode, moving to a new pool.
         var feedId = Guid.NewGuid();
         var newPool = MediaPoolId.Generate();
-        var episode = new PodcastEpisode { FeedId = feedId, Name = "Ep", LocalPath = "/old/Podcasts/f/ep1.mp3" };
-        var feed = new PodcastFeed { CollectionId = feedId, Name = "Show", FeedUrl = "u" };
+        var episode = new PodcastEpisode
+        {
+            FeedId = feedId,
+            Name = "Ep",
+            LocalPath = "/old/Podcasts/f/ep1.mp3"
+        };
+        var feed = new PodcastFeed
+        {
+            CollectionId = feedId,
+            Name = "Show",
+            FeedUrl = "u"
+        };
         feed.Episodes.Add(episode);
         _repository.GetFeedAsync(feedId, Arg.Any<CancellationToken>()).Returns(feed);
         var newDir = Path.Combine("/new", PodcastPaths.FeedDirRelative(feedId));

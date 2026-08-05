@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Playlists.Plugin.SmartPlaylists;
 
 namespace Playlists.Plugin.Tests;

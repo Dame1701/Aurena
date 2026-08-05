@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System;
 
 namespace Avalonia.Layout;
@@ -109,9 +108,7 @@ public abstract class VirtualizingLayoutContext : LayoutContext
     /// </summary>
     /// <param name="index">The index of the data item to retrieve.</param>
     public object GetItemAt(int index)
-    {
-        return GetItemAtCore(index);
-    }
+        => GetItemAtCore(index);
 
     /// <summary>
     ///     Retrieves a UIElement that represents the data item in the source found at the
@@ -124,9 +121,7 @@ public abstract class VirtualizingLayoutContext : LayoutContext
     ///     with options set to None. GetElementAtCore must be implemented in a derived class.
     /// </remarks>
     public Layoutable GetOrCreateElementAt(int index)
-    {
-        return GetOrCreateElementAtCore(index, ElementRealizationOptions.None);
-    }
+        => GetOrCreateElementAtCore(index, ElementRealizationOptions.None);
 
     /// <summary>
     ///     Retrieves a UIElement that represents the data item in the source found at the
@@ -150,9 +145,7 @@ public abstract class VirtualizingLayoutContext : LayoutContext
     ///     elements as a performance optimization.
     /// </remarks>
     public Layoutable GetOrCreateElementAt(int index, ElementRealizationOptions options)
-    {
-        return GetOrCreateElementAtCore(index, options);
-    }
+        => GetOrCreateElementAtCore(index, options);
 
     /// <summary>
     ///     Clears the specified UIElement and allows it to be either re-used or released.
@@ -204,7 +197,5 @@ public abstract class VirtualizingLayoutContext : LayoutContext
     protected abstract void RecycleElementCore(Layoutable element);
 
     internal NonVirtualizingLayoutContext GetNonVirtualizingContextAdapter()
-    {
-        return _contextAdapter ?? (_contextAdapter = new VirtualLayoutContextAdapter(this));
-    }
+        => _contextAdapter ?? (_contextAdapter = new VirtualLayoutContextAdapter(this));
 }

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Polycode.NostalgicPlayer.Kit.Bases;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Containers.Flags;
@@ -32,15 +32,15 @@ public sealed class AsapWorker(ISettingsFactory settingsFactory) : ModulePlayerA
     private SfAsap.ASAP? _asap;
     private int _blockShift; // bytes-per-frame = 1 << _blockShift for S16LE (== native channel count)
     private int _channels = 2; // the tune's native channel count (1 = mono POKEY, 2 = dual-POKEY stereo)
-    private short[] _left = [];
-    private short[] _right = [];
 
     // Many chiptunes declare no length (they loop). Such songs get a host-configurable default play time and
     // then auto-advance, the way chiptune players conventionally handle looping tunes. Read from settings so a
     // track (re)start / rescan picks up changes.
     private int _defaultLengthMs = FallbackDefaultLengthSeconds * 1000;
     private SfAsap.ASAPInfo? _info;
+    private short[] _left = [];
     private byte[] _renderBuffer = [];
+    private short[] _right = [];
     private int _sampleRate;
     private int _songIndex;
 
@@ -172,15 +172,15 @@ public sealed class AsapWorker(ISettingsFactory settingsFactory) : ModulePlayerA
             {
                 for (int i = 0, k = 0; i < frames; i++, k += 4)
                 {
-                    _left[i] = (short)(_renderBuffer[k] | (_renderBuffer[k + 1] << 8));
-                    _right[i] = (short)(_renderBuffer[k + 2] | (_renderBuffer[k + 3] << 8));
+                    _left[i] = (short)(_renderBuffer[k] | _renderBuffer[k + 1] << 8);
+                    _right[i] = (short)(_renderBuffer[k + 2] | _renderBuffer[k + 3] << 8);
                 }
             }
             else
             {
                 for (int i = 0, k = 0; i < frames; i++, k += 2)
                 {
-                    var sample = (short)(_renderBuffer[k] | (_renderBuffer[k + 1] << 8));
+                    var sample = (short)(_renderBuffer[k] | _renderBuffer[k + 1] << 8);
                     _left[i] = sample;
                     _right[i] = sample;
                 }

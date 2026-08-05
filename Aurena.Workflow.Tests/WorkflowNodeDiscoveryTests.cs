@@ -1,8 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
-using System.Reflection;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Workflow.Execution;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,7 +23,10 @@ public sealed class WorkflowNodeDiscoveryTests
             .BuildServiceProvider();
         var registry = new WorkflowNodeRegistry();
         var discovery = new WorkflowNodeDiscovery(
-            () => new[] { typeof(FakeNode).Assembly }, NullLogger<WorkflowNodeDiscovery>.Instance);
+            () => new[]
+            {
+                typeof(FakeNode).Assembly
+            }, NullLogger<WorkflowNodeDiscovery>.Instance);
 
         // Act
         discovery.PopulateInto(registry);
@@ -46,7 +48,10 @@ public sealed class WorkflowNodeDiscoveryTests
         // constructing it — a node that must not resume must not be built, let alone started.
         var registry = new WorkflowNodeRegistry();
         var discovery = new WorkflowNodeDiscovery(
-            () => new[] { typeof(FakeNode).Assembly }, NullLogger<WorkflowNodeDiscovery>.Instance);
+            () => new[]
+            {
+                typeof(FakeNode).Assembly
+            }, NullLogger<WorkflowNodeDiscovery>.Instance);
 
         discovery.PopulateInto(registry);
 
@@ -61,7 +66,10 @@ public sealed class WorkflowNodeDiscoveryTests
         // rather than scanned — the guard that keeps discovery off framework/vendored assemblies.
         var registry = new WorkflowNodeRegistry();
         var discovery = new WorkflowNodeDiscovery(
-            () => new[] { typeof(string).Assembly }, NullLogger<WorkflowNodeDiscovery>.Instance);
+            () => new[]
+            {
+                typeof(string).Assembly
+            }, NullLogger<WorkflowNodeDiscovery>.Instance);
 
         discovery.PopulateInto(registry);
 

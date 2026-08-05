@@ -1,12 +1,13 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
+using Podcast.Plugin.Data.Models;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Shared;
 
@@ -22,7 +23,8 @@ internal sealed record PodcastRelocatePayload(Guid FeedId, MediaPoolId NewPoolId
 ///     neutral contract; the dependency runs Podcast → contract, never the reverse.
 /// </summary>
 internal sealed class PodcastRelocateDescriptorProvider(
-    IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService) : IFileCollectionDescriptorProvider
+    IServiceScopeFactory scopeFactory,
+    IMediaPoolService mediaPoolService) : IFileCollectionDescriptorProvider
 {
     public const string DescriptorKey = "podcast-relocate";
 
@@ -44,7 +46,7 @@ internal sealed class PodcastRelocateDescriptorProvider(
         {
             // The feed's DownloadPoolId still points at the old pool (it flips only after this copy), so resolve
             // the source from it at execution time (§5.1).
-            Data.Models.PodcastFeed? feed;
+            PodcastFeed? feed;
             using (var scope = scopeFactory.CreateScope())
             {
                 feed = await scope.ServiceProvider.GetRequiredService<IPodcastRepository>()

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using Aurena.Extensibility;
 using Aurena.Workflow.Abstractions;
@@ -24,5 +24,5 @@ namespace Album.Plugin.Artwork;
 internal sealed class ArtworkPostScanContributor : IPostScanContributor
 {
     public ImmutableArray<WorkflowNodeDefinition> BuildPostScanNodes() =>
-        [new WorkflowNodeDefinition(ArtworkScanNode.LogicalName, new ArtworkScanNodeParameters())];
+        [new(ArtworkScanNode.LogicalName, new ArtworkScanNodeParameters())];
 }

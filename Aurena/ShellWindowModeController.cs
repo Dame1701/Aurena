@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -12,7 +12,7 @@ namespace Aurena;
 // mapped and resizable, so all sizing is explicit-height: SizeToContent silently no-ops on an already-mapped
 // window under X11/KWin, but an explicit Height is honoured. The controller knows nothing about Topmost, the
 // content shown or geometry persistence — those stay with the view and App.
-internal sealed class ShellWindowModeController
+internal sealed class ShellWindowModeController(Window window, Border insightPanel)
 {
     // Avalonia's X11 backend only emits the WM max-size hint (PMaxSize) when BOTH max dimensions are finite. We
     // cap maxes to a large finite value instead of PositiveInfinity — 10000 is far beyond any monitor, so resize
@@ -25,19 +25,11 @@ internal sealed class ShellWindowModeController
     // user resizes it).
     private const double CompactWidth = 850.0;
     private const double DefaultPanelHeight = 260.0;
-    private readonly Border _insightPanel;
 
-    private readonly Window _window;
     private double _fullHeight;
     private double _fullWidth;
 
     private double _openHeight = DefaultPanelHeight;
-
-    public ShellWindowModeController(Window window, Border insightPanel)
-    {
-        _window = window;
-        _insightPanel = insightPanel;
-    }
 
     public ShellWindowMode Mode { get; private set; } = ShellWindowMode.Full;
 
@@ -46,19 +38,19 @@ internal sealed class ShellWindowModeController
     public (double Width, double Height) FullSize => (_fullWidth, _fullHeight);
 
     private double DecorationHeight =>
-        (_window.FrameSize?.Height ?? _window.ClientSize.Height) - _window.ClientSize.Height;
+        (window.FrameSize?.Height ?? window.ClientSize.Height) - window.ClientSize.Height;
 
     // Enter compact mode: remember the full size, narrow to the compact width, then measure the now-compact
     // content (the caller has already hidden the editors and shown the mini surface) and lock the window to that
     // height — min == max, so only horizontal resize is offered.
     public void EnterCompact()
     {
-        _fullWidth = _window.Bounds.Width;
-        _fullHeight = _window.Bounds.Height;
+        _fullWidth = window.Bounds.Width;
+        _fullHeight = window.Bounds.Height;
         Mode = ShellWindowMode.MiniCollapsed;
-        _window.SizeToContent = SizeToContent.Manual;
-        _window.MaxWidth = ResizeCap;
-        _window.Width = CompactWidth;
+        window.SizeToContent = SizeToContent.Manual;
+        window.MaxWidth = ResizeCap;
+        window.Width = CompactWidth;
         LockToHeight(MeasureContentHeight(CompactWidth));
     }
 
@@ -67,11 +59,11 @@ internal sealed class ShellWindowModeController
     public void RestoreFull()
     {
         Mode = ShellWindowMode.Full;
-        _window.MinHeight = 0;
-        _window.MaxHeight = ResizeCap;
-        _window.MaxWidth = ResizeCap;
-        _window.Width = _fullWidth;
-        _window.Height = _fullHeight + DecorationHeight;
+        window.MinHeight = 0;
+        window.MaxHeight = ResizeCap;
+        window.MaxWidth = ResizeCap;
+        window.Width = _fullWidth;
+        window.Height = _fullHeight + DecorationHeight;
     }
 
     // Grow/shrink the compact window as the insight panel opens/closes (explicit height, SizeToContent being a
@@ -81,23 +73,23 @@ internal sealed class ShellWindowModeController
         if (open)
         {
             Mode = ShellWindowMode.MiniExpanded;
-            _insightPanel.IsVisible = true;
-            _insightPanel.Height = _openHeight;
-            _window.MinHeight = 0;
-            _window.MaxHeight = ResizeCap;
-            _window.Height = MeasureContentHeight(_window.Bounds.Width);
+            insightPanel.IsVisible = true;
+            insightPanel.Height = _openHeight;
+            window.MinHeight = 0;
+            window.MaxHeight = ResizeCap;
+            window.Height = MeasureContentHeight(window.Bounds.Width);
         }
         else
         {
-            if (_insightPanel.Bounds.Height > 0)
+            if (insightPanel.Bounds.Height > 0)
             {
-                _openHeight = _insightPanel.Bounds.Height;
+                _openHeight = insightPanel.Bounds.Height;
             }
 
-            _insightPanel.Height = 0;
-            _insightPanel.IsVisible = false;
+            insightPanel.Height = 0;
+            insightPanel.IsVisible = false;
             Mode = ShellWindowMode.MiniCollapsed;
-            LockToHeight(MeasureContentHeight(_window.Bounds.Width));
+            LockToHeight(MeasureContentHeight(window.Bounds.Width));
         }
     }
 
@@ -107,24 +99,24 @@ internal sealed class ShellWindowModeController
     {
         if (Mode == ShellWindowMode.MiniExpanded)
         {
-            _insightPanel.ClearValue(Layoutable.HeightProperty);
+            insightPanel.ClearValue(Layoutable.HeightProperty);
         }
     }
 
     private void LockToHeight(double height)
     {
-        _window.MinHeight = height;
-        _window.MaxHeight = height;
-        _window.Height = height;
+        window.MinHeight = height;
+        window.MaxHeight = height;
+        window.Height = height;
     }
 
     // The window content's desired outer height at the given width, with whatever is currently visible. The frame
     // decoration is added because X11's Window.Height is the outer (framed) height.
     private double MeasureContentHeight(double width)
     {
-        if (_window.Content is not Layoutable root)
+        if (window.Content is not Layoutable root)
         {
-            return _window.Bounds.Height;
+            return window.Bounds.Height;
         }
 
         root.Measure(new Size(width, double.PositiveInfinity));

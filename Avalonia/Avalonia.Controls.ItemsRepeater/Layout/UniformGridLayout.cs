@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System;
 using System.Collections.Specialized;
 using Avalonia.Logging;
@@ -272,9 +271,7 @@ public class UniformGridLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegat
     }
 
     bool IFlowLayoutAlgorithmDelegates.Algorithm_ShouldBreakLine(int index, double remainingSpace)
-    {
-        return remainingSpace < 0;
-    }
+        => remainingSpace < 0;
 
     FlowLayoutAnchorInfo IFlowLayoutAlgorithmDelegates.Algorithm_GetAnchorForRealizationRect(
         Size availableSize,
@@ -411,7 +408,7 @@ public class UniformGridLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegat
     {
     }
 
-    protected internal override void InitializeForContextCore(VirtualizingLayoutContext context)
+    internal protected override void InitializeForContextCore(VirtualizingLayoutContext context)
     {
         var state = context.LayoutState;
         var gridState = state as UniformGridLayoutState;
@@ -431,13 +428,13 @@ public class UniformGridLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegat
         gridState.InitializeForContext(context, this);
     }
 
-    protected internal override void UninitializeForContextCore(VirtualizingLayoutContext context)
+    internal protected override void UninitializeForContextCore(VirtualizingLayoutContext context)
     {
         var gridState = (UniformGridLayoutState)context.LayoutState!;
         gridState.UninitializeForContext(context);
     }
 
-    protected internal override Size MeasureOverride(VirtualizingLayoutContext context, Size availableSize)
+    internal protected override Size MeasureOverride(VirtualizingLayoutContext context, Size availableSize)
     {
         // Set the width and height on the grid state. If the user already set them then use the preset. 
         // If not, we have to measure the first element and get back a size which we're going to be using for the rest of the items.
@@ -463,7 +460,7 @@ public class UniformGridLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegat
         return desiredSize;
     }
 
-    protected internal override Size ArrangeOverride(VirtualizingLayoutContext context, Size finalSize)
+    internal protected override Size ArrangeOverride(VirtualizingLayoutContext context, Size finalSize)
     {
         var value = GetFlowAlgorithm(context).Arrange(
             finalSize,
@@ -474,7 +471,7 @@ public class UniformGridLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegat
         return new Size(value.Width, value.Height);
     }
 
-    protected internal override void OnItemsChangedCore(VirtualizingLayoutContext context, object? source,
+    internal protected override void OnItemsChangedCore(VirtualizingLayoutContext context, object? source,
         NotifyCollectionChangedEventArgs args)
     {
         GetFlowAlgorithm(context).OnItemsSourceChanged(source, args, context);
@@ -581,7 +578,5 @@ public class UniformGridLayout : VirtualizingLayout, IFlowLayoutAlgorithmDelegat
     }
 
     private static FlowLayoutAlgorithm GetFlowAlgorithm(VirtualizingLayoutContext context)
-    {
-        return ((UniformGridLayoutState)context.LayoutState!).FlowAlgorithm;
-    }
+        => ((UniformGridLayoutState)context.LayoutState!).FlowAlgorithm;
 }

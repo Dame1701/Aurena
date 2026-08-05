@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Testing;
 using NSubstitute;
@@ -81,7 +85,10 @@ public sealed class PlaylistsViewModelTests
         _bus.Publish(new PlaylistAddedEvent(original));
 
         // Act — an update with the same id but a renamed playlist.
-        var renamed = PlaylistSnapshot.From(new Playlist("Renamed") { Id = original.Id });
+        var renamed = PlaylistSnapshot.From(new Playlist("Renamed")
+        {
+            Id = original.Id
+        });
         _bus.Publish(new PlaylistUpdatedEvent(renamed));
 
         // Assert

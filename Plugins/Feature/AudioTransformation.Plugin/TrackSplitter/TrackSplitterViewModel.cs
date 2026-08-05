@@ -1,19 +1,19 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using AudioTransformation.Plugin.Encoding;
 using Aurena.Core;
 using Aurena.UI;
 using Avalonia.Threading;
 using ReactiveUI;
 using Serilog;
 using File = TagLib.File;
-using AudioTransformation.Plugin.Encoding;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 

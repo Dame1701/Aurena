@@ -1,16 +1,14 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AudioTransformation.Plugin.Data.Models;
-using AudioTransformation.Plugin.Encoding;
 using Aurena.Core.Services.RateLimiting;
-using Aurena.UI;
 using Gst;
 using Microsoft.Extensions.Logging;
 using Application = Gst.Application;

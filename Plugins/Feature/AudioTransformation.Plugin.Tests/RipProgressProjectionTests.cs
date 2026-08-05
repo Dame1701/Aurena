@@ -1,18 +1,19 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using AudioTransformation.Plugin.CdRipper;
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Encoding;
-using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using AudioTransformation.Plugin.Workflow;
 using Aurena.Core;
 using Aurena.Core.Events;
-using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
-using Aurena.UI;
 using Aurena.Workflow.Abstractions;
 using NSubstitute;
 using ReactiveUI;
@@ -30,19 +31,26 @@ public sealed class RipProgressProjectionTests : IDisposable
     private readonly SyncBus _bus = new();
     private readonly IDiscService _discService = Substitute.For<IDiscService>();
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
-    private readonly WorkflowId _workflowId = WorkflowId.Generate();
     private readonly ICdRipSubmissionService _submissions = Substitute.For<ICdRipSubmissionService>();
     private readonly RipperPluginViewModel _vm;
+    private readonly WorkflowId _workflowId = WorkflowId.Generate();
 
     public RipProgressProjectionTests()
     {
-        var pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = "/music" };
+        var pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Test",
+            RootPath = "/music"
+        };
         var pools = Substitute.For<IMediaPoolService>();
         pools.GetAllAsync().Returns([pool]);
 
         var profile = new EncodingProfileItem
         {
-            Id = Guid.NewGuid(), Name = "FLAC", Format = EncodingFormat.Flac
+            Id = Guid.NewGuid(),
+            Name = "FLAC",
+            Format = EncodingFormat.Flac
         };
         var profiles = Substitute.For<IEncodingProfileService>();
         profiles.GetAllAsync().Returns([profile]);
@@ -53,8 +61,16 @@ public sealed class RipProgressProjectionTests : IDisposable
             Artist = "Pink Floyd",
             Tracks =
             [
-                new DiscTrack { Number = 1, Title = "Pigs on the Wing" },
-                new DiscTrack { Number = 2, Title = "Dogs" }
+                new DiscTrack
+                {
+                    Number = 1,
+                    Title = "Pigs on the Wing"
+                },
+                new DiscTrack
+                {
+                    Number = 2,
+                    Title = "Dogs"
+                }
             ]
         });
 
@@ -65,7 +81,10 @@ public sealed class RipProgressProjectionTests : IDisposable
 
         _vm = new RipperPluginViewModel(
             _discService, _submissions, _engine, profiles, pools, _bus,
-            new CdRipperSettings { Device = Device }, new ImmediateDispatcher());
+            new CdRipperSettings
+            {
+                Device = Device
+            }, new ImmediateDispatcher());
     }
 
     public void Dispose() => _vm.Dispose();
@@ -92,19 +111,19 @@ public sealed class RipProgressProjectionTests : IDisposable
     private void PublishStatus(
         string node, int completedItems, double nodeFraction, WorkflowStatus status = WorkflowStatus.Running)
         => _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
-            _workflowId, "Rip — Animals", Origin: null,
+            _workflowId, "Rip — Animals", null,
             // Album's node names are its internal constants (§17.2 R1); this projection test only needs the
             // logical-name strings the rip workflow carries, so it names them as data.
             [
                 "album-db-store", CdRipNode.LogicalName, EncodeNode.LogicalName, "write-tags"
             ],
-            CurrentNodeIndex: node switch
+            node switch
             {
                 _ when node == CdRipNode.LogicalName => 1,
                 _ when node == EncodeNode.LogicalName => 2,
                 _ => 0
             },
-            nodeFraction, completedItems, TotalItems: 2, Message: null, status)));
+            nodeFraction, completedItems, 2, null, status)));
 
     // Moving a bar nobody can see is the same as not moving it. The row only renders its ProgressBar while
     // ShowProgress holds, so these assert the rows are actually *showing* a bar, not just carrying a number —
@@ -122,7 +141,7 @@ public sealed class RipProgressProjectionTests : IDisposable
     {
         await StartRipAsync();
 
-        PublishStatus(CdRipNode.LogicalName, completedItems: 0, nodeFraction: 0.25);
+        PublishStatus(CdRipNode.LogicalName, 0, 0.25);
 
         Assert.True(_vm.Tracks[0].ShowProgress);
     }
@@ -132,7 +151,7 @@ public sealed class RipProgressProjectionTests : IDisposable
     {
         await StartRipAsync();
 
-        PublishStatus(EncodeNode.LogicalName, completedItems: 2, nodeFraction: 1.0, WorkflowStatus.Completed);
+        PublishStatus(EncodeNode.LogicalName, 2, 1.0, WorkflowStatus.Completed);
 
         Assert.All(_vm.Tracks, t => Assert.True(t.ShowProgress));
         Assert.All(_vm.Tracks, t => Assert.Equal(100, t.Progress));
@@ -144,7 +163,7 @@ public sealed class RipProgressProjectionTests : IDisposable
         await StartRipAsync();
 
         // cd-rip reports (0 + 0.5) / 2 = 0.25 overall with 0 items complete.
-        PublishStatus(CdRipNode.LogicalName, completedItems: 0, nodeFraction: 0.25);
+        PublishStatus(CdRipNode.LogicalName, 0, 0.25);
 
         Assert.Equal(25, _vm.Tracks[0].Progress); // rip owns 0–50%, so half of track 1 = 25%
         Assert.Equal(0, _vm.Tracks[1].Progress);
@@ -155,7 +174,7 @@ public sealed class RipProgressProjectionTests : IDisposable
     {
         await StartRipAsync();
 
-        PublishStatus(CdRipNode.LogicalName, completedItems: 1, nodeFraction: 0.5);
+        PublishStatus(CdRipNode.LogicalName, 1, 0.5);
 
         // Ripped but not yet encoded — the bar stops at the handover point, as it always did.
         Assert.Equal(50, _vm.Tracks[0].Progress);
@@ -166,9 +185,9 @@ public sealed class RipProgressProjectionTests : IDisposable
     public async Task EncodeNode_CompletingATrack_FillsItsBar()
     {
         await StartRipAsync();
-        PublishStatus(CdRipNode.LogicalName, completedItems: 2, nodeFraction: 1.0);
+        PublishStatus(CdRipNode.LogicalName, 2, 1.0);
 
-        PublishStatus(EncodeNode.LogicalName, completedItems: 1, nodeFraction: 0.5);
+        PublishStatus(EncodeNode.LogicalName, 1, 0.5);
 
         Assert.Equal(100, _vm.Tracks[0].Progress);
         Assert.Equal(50, _vm.Tracks[1].Progress); // ripped, awaiting encode
@@ -178,11 +197,11 @@ public sealed class RipProgressProjectionTests : IDisposable
     public async Task EncodeNode_DoesNotWalkAFinishedBarBackwards()
     {
         await StartRipAsync();
-        PublishStatus(CdRipNode.LogicalName, completedItems: 2, nodeFraction: 1.0);
-        PublishStatus(EncodeNode.LogicalName, completedItems: 2, nodeFraction: 1.0);
+        PublishStatus(CdRipNode.LogicalName, 2, 1.0);
+        PublishStatus(EncodeNode.LogicalName, 2, 1.0);
 
         // A late/duplicate tick from the earlier node must not undo finished work.
-        PublishStatus(CdRipNode.LogicalName, completedItems: 0, nodeFraction: 0);
+        PublishStatus(CdRipNode.LogicalName, 0, 0);
 
         Assert.Equal(100, _vm.Tracks[0].Progress);
         Assert.Equal(100, _vm.Tracks[1].Progress);

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using System.Reactive.Linq;
 using Aurena.Core;
@@ -20,12 +20,6 @@ internal sealed class KioskControlsViewModel : ViewModelBase, IShellOverlay, ISh
 {
     private readonly IDisplayService _displayService;
     private readonly IPowerService _powerService;
-    private bool _hasResolutionControls;
-    private bool _isConfirmingRestart;
-    private bool _isMenuOpen;
-    private bool _isRestarting;
-    private bool _isWifiOpen;
-    private string _pendingResolutionLabel = string.Empty;
     private ResolutionTier? _pendingTier;
 
     public KioskControlsViewModel(
@@ -90,43 +84,43 @@ internal sealed class KioskControlsViewModel : ViewModelBase, IShellOverlay, ISh
 
     public bool IsMenuOpen
     {
-        get => _isMenuOpen;
-        set => this.RaiseAndSetIfChanged(ref _isMenuOpen, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool HasResolutionControls
     {
-        get => _hasResolutionControls;
-        private set => this.RaiseAndSetIfChanged(ref _hasResolutionControls, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     // Drives the full-screen "Switching resolution…" overlay shown while the kiosk session restarts
     // to reach a higher resolution (the driver can't enlarge the framebuffer live).
     public bool IsRestarting
     {
-        get => _isRestarting;
-        private set => this.RaiseAndSetIfChanged(ref _isRestarting, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     // Drives the confirmation overlay shown before a restart-based resolution change, giving the user
     // a chance to cancel since the change restarts Aurena.
     public bool IsConfirmingRestart
     {
-        get => _isConfirmingRestart;
-        private set => this.RaiseAndSetIfChanged(ref _isConfirmingRestart, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string PendingResolutionLabel
     {
-        get => _pendingResolutionLabel;
-        private set => this.RaiseAndSetIfChanged(ref _pendingResolutionLabel, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     // Drives the Wi-Fi panel overlay opened from the system menu.
     public bool IsWifiOpen
     {
-        get => _isWifiOpen;
-        private set => this.RaiseAndSetIfChanged(ref _isWifiOpen, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ReactiveCommand<Unit, Unit> ToggleMenuCommand { get; }

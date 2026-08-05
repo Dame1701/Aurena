@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive.Concurrency;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;

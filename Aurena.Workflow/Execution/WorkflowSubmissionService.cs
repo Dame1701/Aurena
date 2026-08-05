@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Text.Json;
 using Aurena.Core.Events;
@@ -42,14 +42,17 @@ internal sealed class WorkflowSubmissionService(
             CreatedAtUtc = createdAt,
             Access = definition.ExclusiveKey is null ? WorkflowResourceAccess.Shared : WorkflowResourceAccess.Exclusive,
             ExclusiveResourceKey = exclusiveKey,
-            Nodes = [.. definition.Nodes.Select((node, index) => new WorkflowNodeRecord
-            {
-                WorkflowId = id,
-                NodeIndex = index,
-                LogicalName = node.LogicalName,
-                ParametersJson = JsonSerializer.Serialize(node.Parameters, node.Parameters.GetType()),
-                State = WorkflowNodeState.Pending,
-            })],
+            Nodes =
+            [
+                .. definition.Nodes.Select((node, index) => new WorkflowNodeRecord
+                {
+                    WorkflowId = id,
+                    NodeIndex = index,
+                    LogicalName = node.LogicalName,
+                    ParametersJson = JsonSerializer.Serialize(node.Parameters, node.Parameters.GetType()),
+                    State = WorkflowNodeState.Pending
+                })
+            ]
         };
 
         await using (var scope = scopeFactory.CreateAsyncScope())

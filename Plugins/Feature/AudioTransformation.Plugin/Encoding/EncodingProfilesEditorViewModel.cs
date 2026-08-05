@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive.Linq;
 using System.Text;
@@ -12,7 +12,6 @@ using AudioTransformation.Plugin.Encoding.Formats.Mp3;
 using AudioTransformation.Plugin.Encoding.Formats.Ogg;
 using AudioTransformation.Plugin.Events;
 using Aurena.Core.MessageBus;
-using Aurena.UI;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;

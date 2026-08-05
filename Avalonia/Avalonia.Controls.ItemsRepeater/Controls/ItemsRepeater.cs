@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System;
 using System.Collections;
 using System.Collections.Specialized;
@@ -70,7 +69,6 @@ public class ItemsRepeater : Panel, IChildIndexProvider
     private ItemsRepeaterElementIndexChangedEventArgs? _elementIndexChangedArgs;
     private ItemsRepeaterElementPreparedEventArgs? _elementPreparedArgs;
     private bool _isLayoutInProgress;
-    private IEnumerable? _itemsSource;
     private RepeaterLayoutContext? _layoutContext;
     private NotifyCollectionChangedEventArgs? _processingItemsSourceChange;
 
@@ -122,8 +120,8 @@ public class ItemsRepeater : Panel, IChildIndexProvider
     /// </summary>
     public IEnumerable? ItemsSource
     {
-        get => _itemsSource;
-        set => SetAndRaise(ItemsSourceProperty, ref _itemsSource, value);
+        get;
+        set => SetAndRaise(ItemsSourceProperty, ref field, value);
     }
 
     /// <summary>
@@ -180,11 +178,9 @@ public class ItemsRepeater : Panel, IChildIndexProvider
     }
 
     int IChildIndexProvider.GetChildIndex(ILogical child)
-    {
-        return child is Control control
+        => child is Control control
             ? GetElementIndex(control)
             : -1;
-    }
 
     bool IChildIndexProvider.TryGetTotalCount(out int count)
     {
@@ -237,9 +233,7 @@ public class ItemsRepeater : Panel, IChildIndexProvider
     ///     or -1 if the element is not supported.
     /// </returns>
     public int GetElementIndex(Control element)
-    {
-        return GetElementIndexImpl(element);
-    }
+        => GetElementIndexImpl(element);
 
     /// <summary>
     ///     Retrieves the realized UIElement that corresponds to the item at the specified index in
@@ -251,9 +245,7 @@ public class ItemsRepeater : Panel, IChildIndexProvider
     ///     realized, or null if the item is not realized.
     /// </returns>
     public Control? TryGetElement(int index)
-    {
-        return GetElementFromIndexImpl(index);
-    }
+        => GetElementFromIndexImpl(index);
 
     /// <summary>
     ///     Retrieves the UIElement that corresponds to the item at the specified index in the
@@ -265,9 +257,7 @@ public class ItemsRepeater : Panel, IChildIndexProvider
     ///     item is not realized, a new UIElement is created.
     /// </returns>
     public Control GetOrCreateElement(int index)
-    {
-        return GetOrCreateElementImpl(index);
-    }
+        => GetOrCreateElementImpl(index);
 
     internal void PinElement(Control element)
     {
@@ -280,9 +270,7 @@ public class ItemsRepeater : Panel, IChildIndexProvider
     }
 
     internal static VirtualizationInfo? TryGetVirtualizationInfo(Control? element)
-    {
-        return element?.GetValue(VirtualizationInfoProperty);
-    }
+        => element?.GetValue(VirtualizationInfoProperty);
 
     internal static VirtualizationInfo GetVirtualizationInfo(Control element)
     {

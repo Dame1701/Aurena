@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json.Nodes;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;

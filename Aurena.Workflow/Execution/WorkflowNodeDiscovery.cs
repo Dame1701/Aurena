@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reflection;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +38,7 @@ internal sealed class WorkflowNodeDiscovery(
                 identity.Value,
                 identity.Display,
                 // Read off the type, never an instance — a node that must not resume must not be built (§19.3).
-                resumesAfterRestart: !typeof(INonResumableAfterRestart).IsAssignableFrom(nodeType),
+                !typeof(INonResumableAfterRestart).IsAssignableFrom(nodeType),
                 sp => (IWorkflowNode)ActivatorUtilities.CreateInstance(sp, nodeType));
             logger.LogDebug("Discovered workflow node '{Name}' ({Type})", identity.Value, nodeType.FullName);
             count++;
@@ -87,7 +87,7 @@ internal sealed class WorkflowNodeDiscovery(
     {
         var identityType = NodeBase(nodeType)!.GetGenericArguments()[0];
         // nonPublic: an identity may be internal to its plugin; it is a trivial value object, so building it is free.
-        return (NodeIdentity)Activator.CreateInstance(identityType, nonPublic: true)!;
+        return (NodeIdentity)Activator.CreateInstance(identityType, true)!;
     }
 
     // The WorkflowNode<TIdentity,TParameters> in a type's hierarchy — its first generic argument is the identity.

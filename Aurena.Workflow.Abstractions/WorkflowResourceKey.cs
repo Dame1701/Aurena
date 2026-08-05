@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Workflow.Abstractions;
 
 /// <summary>
@@ -18,11 +18,17 @@ public readonly record struct WorkflowResourceKey(string Value)
 /// <summary>How a workflow accesses a resource — the small admission vocabulary of §9.</summary>
 public enum WorkflowResourceAccess
 {
-    /// <summary>Safe to overlap: the default. Concurrent access is at worst a self-healing torn read, caught by the existing optimistic version check.</summary>
+    /// <summary>
+    ///     Safe to overlap: the default. Concurrent access is at worst a self-healing torn read, caught by the existing
+    ///     optimistic version check.
+    /// </summary>
     Shared,
 
-    /// <summary>Must be exclusive: only the rare operations (scan, relocation) that would create an unrecoverable hazard for a concurrent job.</summary>
-    Exclusive,
+    /// <summary>
+    ///     Must be exclusive: only the rare operations (scan, relocation) that would create an unrecoverable hazard for a
+    ///     concurrent job.
+    /// </summary>
+    Exclusive
 }
 
 /// <summary>

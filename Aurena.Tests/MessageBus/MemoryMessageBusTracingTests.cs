@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Diagnostics;
 using Aurena.Core.MessageBus;
 using Aurena.Infrastructure.MessageBus;
@@ -222,7 +226,7 @@ public class MemoryMessageBusTracingTests
             _listener = new ActivityListener
             {
                 ShouldListenTo = source => source.Name == MemoryMessageBus.ActivitySourceName,
-                Sample = (ref ActivityCreationOptions<ActivityContext> _) =>
+                Sample = (ref _) =>
                     ActivitySamplingResult.AllDataAndRecorded,
                 ActivityStopped = activity =>
                 {

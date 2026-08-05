@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.Albums;
 using Album.Plugin.Artwork;
 using Album.Plugin.Events;
@@ -68,7 +72,12 @@ public sealed class AlbumCommandHandlerTests : IDisposable
     [Fact]
     public async Task RipCompleted_IndexesAndFetchesArtwork_ForAnAlbumClaimedUpFront()
     {
-        var pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = _tempRoot };
+        var pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Test",
+            RootPath = _tempRoot
+        };
         _pools.GetById(pool.Id).Returns(pool);
 
         var albumDir = Path.Combine(_tempRoot, "Pink Floyd", "Animals");
@@ -76,7 +85,8 @@ public sealed class AlbumCommandHandlerTests : IDisposable
 
         var claimed = new Models.Album("Animals", "Pink Floyd", 1977)
         {
-            MediaPoolId = pool.Id, DirectoryPath = "Pink Floyd/Animals"
+            MediaPoolId = pool.Id,
+            DirectoryPath = "Pink Floyd/Animals"
         };
         // The scan adds nothing — the row already exists — which is exactly the case that used to be skipped.
         _repository.FindAlbumByLocationAsync(pool.Id, Arg.Any<string>()).Returns(claimed);

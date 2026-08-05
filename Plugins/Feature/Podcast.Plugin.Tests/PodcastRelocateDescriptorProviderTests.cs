@@ -1,6 +1,11 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.TypedIds;
+using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Podcast.Plugin.Data.Models;
@@ -38,7 +43,7 @@ public sealed class PodcastRelocateDescriptorProviderTests : IDisposable
         return new PodcastRelocateDescriptorProvider(factory, _mediaPool);
     }
 
-    private async Task<IReadOnlyList<Aurena.Workflow.Abstractions.WorkflowFileMapping>> ResolveAsync(
+    private async Task<IReadOnlyList<WorkflowFileMapping>> ResolveAsync(
         Guid feedId, MediaPoolId newPoolId)
         => await CreateProvider()
             .Create(JsonSerializer.Serialize(new PodcastRelocatePayload(feedId, newPoolId)))
@@ -52,7 +57,13 @@ public sealed class PodcastRelocateDescriptorProviderTests : IDisposable
         var oldPool = MediaPoolId.Generate();
         var newPool = MediaPoolId.Generate();
         _repository.GetFeedAsync(feedId, Arg.Any<CancellationToken>())
-            .Returns(new PodcastFeed { CollectionId = feedId, Name = "Show", FeedUrl = "u", DownloadPoolId = oldPool });
+            .Returns(new PodcastFeed
+            {
+                CollectionId = feedId,
+                Name = "Show",
+                FeedUrl = "u",
+                DownloadPoolId = oldPool
+            });
 
         var relative = PodcastPaths.FeedDirRelative(feedId);
         var oldDir = Path.Combine(_root, "A", relative);
@@ -80,7 +91,13 @@ public sealed class PodcastRelocateDescriptorProviderTests : IDisposable
     {
         var feedId = Guid.NewGuid();
         _repository.GetFeedAsync(feedId, Arg.Any<CancellationToken>())
-            .Returns(new PodcastFeed { CollectionId = feedId, Name = "Show", FeedUrl = "u", DownloadPoolId = null });
+            .Returns(new PodcastFeed
+            {
+                CollectionId = feedId,
+                Name = "Show",
+                FeedUrl = "u",
+                DownloadPoolId = null
+            });
 
         Assert.Empty(await ResolveAsync(feedId, MediaPoolId.Generate()));
     }

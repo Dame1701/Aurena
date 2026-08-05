@@ -1,9 +1,10 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Concurrent;
 using Aurena.Core.Events;
+using Aurena.Core.TypedIds;
 using Aurena.Workflow.Execution;
 
 namespace Aurena.Workflow.Tests;
@@ -19,10 +20,10 @@ internal sealed class RecordingStatusReporter : IWorkflowStatusReporter
 
     public IReadOnlyList<WorkflowStatusSnapshot> Snapshots => _snapshots.ToArray();
 
-    public IReadOnlyList<WorkflowStatus> StatusesFor(Aurena.Core.TypedIds.WorkflowId id) =>
-        _snapshots.Where(s => s.Id == id).Select(s => s.Status).ToArray();
-
     public void Report(WorkflowStatusSnapshot snapshot) => _snapshots.Enqueue(snapshot);
 
     public void ReportProgress(WorkflowStatusSnapshot snapshot) => _snapshots.Enqueue(snapshot);
+
+    public IReadOnlyList<WorkflowStatus> StatusesFor(WorkflowId id) =>
+        _snapshots.Where(s => s.Id == id).Select(s => s.Status).ToArray();
 }

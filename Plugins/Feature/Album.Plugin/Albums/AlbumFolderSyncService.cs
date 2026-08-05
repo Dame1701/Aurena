@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging;
@@ -43,22 +43,17 @@ internal sealed class AlbumFolderSyncService(
     IPendingDeletesService pendingDeletes,
     ILogger<AlbumFolderSyncService> logger) : IAlbumFolderSyncService
 {
-    // The absolute folder a rename would move the album to (pool/artist/album, sanitised, conflict-resolved),
-    // or null when it already matches the current folder. The relocation workflow computes this once at
-    // submission and carries it into its nodes; the actual copy is the engine's copy node driven by the
-    // album relocate descriptor (§12.2).
-    public static string? ComputeNewAlbumDirectory(
-        string poolRoot, string oldDirectory, string newArtist, string newAlbumName)
-    {
-        var artistFolder = FileUtilities.SanitizeFileName(newArtist, "Unknown Artist");
-        var rawAlbumFolder = FileUtilities.SanitizeFileName(newAlbumName, "Unknown Album");
-        var albumFolder = FileUtilities.ResolveNameConflict(
-            rawAlbumFolder,
-            n => Directory.Exists(Path.Combine(poolRoot, artistFolder, n)));
 
-        var newDir = Path.Combine(poolRoot, artistFolder, albumFolder);
-        return string.Equals(oldDirectory, newDir, StringComparison.OrdinalIgnoreCase) ? null : newDir;
-    }
+    // OS-generated files that make a user-"empty" folder look populated. A folder holding only these is
+    // still an orphan worth pruning — otherwise a macOS .DS_Store (Finder drops one into every folder it
+    // opens) leaves every renamed-away artist folder behind.
+    private static readonly HashSet<string> IgnorableFileNames =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".DS_Store",
+            "Thumbs.db",
+            "desktop.ini"
+        };
 
     public FilenameSyncPlan PlanFilenameSync(
         IReadOnlyList<Models.AlbumTrack> tracks, IReadOnlyDictionary<MediaPoolId, string> poolLookup)
@@ -109,6 +104,22 @@ internal sealed class AlbumFolderSyncService(
         await pendingDeletes.AddAsync(path);
         DeleteEmptyAncestors(Path.GetDirectoryName(path), poolRoot);
     }
+    // The absolute folder a rename would move the album to (pool/artist/album, sanitised, conflict-resolved),
+    // or null when it already matches the current folder. The relocation workflow computes this once at
+    // submission and carries it into its nodes; the actual copy is the engine's copy node driven by the
+    // album relocate descriptor (§12.2).
+    public static string? ComputeNewAlbumDirectory(
+        string poolRoot, string oldDirectory, string newArtist, string newAlbumName)
+    {
+        var artistFolder = FileUtilities.SanitizeFileName(newArtist, "Unknown Artist");
+        var rawAlbumFolder = FileUtilities.SanitizeFileName(newAlbumName, "Unknown Album");
+        var albumFolder = FileUtilities.ResolveNameConflict(
+            rawAlbumFolder,
+            n => Directory.Exists(Path.Combine(poolRoot, artistFolder, n)));
+
+        var newDir = Path.Combine(poolRoot, artistFolder, albumFolder);
+        return string.Equals(oldDirectory, newDir, StringComparison.OrdinalIgnoreCase) ? null : newDir;
+    }
 
     // Moving an album out of its folder can leave the parent (e.g. the artist folder) behind empty when
     // it held only that album — as happens on an artist rename. Walk up removing now-empty directories,
@@ -151,12 +162,6 @@ internal sealed class AlbumFolderSyncService(
             dir = Path.GetDirectoryName(dirFull);
         }
     }
-
-    // OS-generated files that make a user-"empty" folder look populated. A folder holding only these is
-    // still an orphan worth pruning — otherwise a macOS .DS_Store (Finder drops one into every folder it
-    // opens) leaves every renamed-away artist folder behind.
-    private static readonly HashSet<string> IgnorableFileNames =
-        new(StringComparer.OrdinalIgnoreCase) { ".DS_Store", "Thumbs.db", "desktop.ini" };
 
     // True when the folder has no subdirectories and no files other than ignorable OS junk — i.e. it holds
     // nothing of the user's, so pruning it loses no data.
@@ -223,5 +228,4 @@ internal sealed class AlbumFolderSyncService(
             // sidecar rename is non-fatal — audio file and DB are already correct
         }
     }
-
 }

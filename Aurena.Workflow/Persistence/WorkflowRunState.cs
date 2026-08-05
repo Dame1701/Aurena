@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Workflow.Persistence;
 
 /// <summary>
@@ -24,5 +24,5 @@ internal enum WorkflowRunState
     Faulted,
 
     /// <summary>Cooperatively cancelled (or dropped from the queue before starting). Terminal.</summary>
-    Cancelled,
+    Cancelled
 }

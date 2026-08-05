@@ -20,16 +20,44 @@
   "fonts": {
     "default": {
       "face": "Kaushan Script",
-      "sizes": { "title": 30, "subtitle": 25, "heading": 20, "body": 16, "label": 15, "caption": 14, "description": 13, "micro": 12 }
+      "sizes": {
+        "title": 30,
+        "subtitle": 25,
+        "heading": 20,
+        "body": 16,
+        "label": 15,
+        "caption": 14,
+        "description": 13,
+        "micro": 12
+      }
     },
-    "mono": { "face": "M PLUS 1 Code" }
+    "mono": {
+      "face": "M PLUS 1 Code"
+    }
   },
   "gridArtworkOpacity": 0.8,
   "surfaces": {
-    "editor": { "image": "textures/itachi-uchiha-ninja-2.png", "stretch": true, "opacity": 0.7 },
-    "tabs": { "image": "textures/itachi-uchiha-ninja.png", "stretch": true, "opacity": 0.6 },
-    "transport": { "image": "textures/itachi-uchiha-ninja.png", "stretch": true, "opacity": 0.1 },
-    "card":   { "colour": { "dark": "#121417" }, "opacity": 0.8 }
+    "editor": {
+      "image": "textures/itachi-uchiha-ninja-2.png",
+      "stretch": true,
+      "opacity": 0.7
+    },
+    "tabs": {
+      "image": "textures/itachi-uchiha-ninja.png",
+      "stretch": true,
+      "opacity": 0.6
+    },
+    "transport": {
+      "image": "textures/itachi-uchiha-ninja.png",
+      "stretch": true,
+      "opacity": 0.1
+    },
+    "card": {
+      "colour": {
+        "dark": "#121417"
+      },
+      "opacity": 0.8
+    }
   },
   "border": {
     "corner": "M 22,0 C 14,0 13,3 8,8 C 3,13 0,14 0,22",

@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Reconciliation;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.Data.Reconciliation;

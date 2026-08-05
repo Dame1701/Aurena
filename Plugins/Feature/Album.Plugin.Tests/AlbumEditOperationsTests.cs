@@ -1,4 +1,9 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
+using Album.Plugin.Data.Models;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Tracks;
@@ -147,8 +152,10 @@ public class AlbumEditOperationsTests
         };
         var snapshot = RelocatedSnapshot(
             live, "New Artist/New Album",
-            [(live.Tracks[0].Id, "New Artist/New Album/1.flac"),
-             (live.Tracks[1].Id, "New Artist/New Album/2.flac")]);
+            [
+                (live.Tracks[0].Id, "New Artist/New Album/1.flac"),
+                (live.Tracks[1].Id, "New Artist/New Album/2.flac")
+            ]);
 
         var trackInstances = live.Tracks.ToList();
 
@@ -173,7 +180,10 @@ public class AlbumEditOperationsTests
         var live = new AlbumEntity("Album", "Artist", 2000)
         {
             DirectoryPath = "Artist/Album",
-            Tracks = { new TrackEntity("Artist/Album/1.flac") }
+            Tracks =
+            {
+                new TrackEntity("Artist/Album/1.flac")
+            }
         };
         var snapshot = RelocatedSnapshot(
             live, "Artist/Album", [(live.Tracks[0].Id, "Artist/Album/1.flac")]);
@@ -194,7 +204,10 @@ public class AlbumEditOperationsTests
         var live = new AlbumEntity("Album", "Artist", 2000)
         {
             DirectoryPath = "Old",
-            Tracks = { new TrackEntity("Old/1.flac") }
+            Tracks =
+            {
+                new TrackEntity("Old/1.flac")
+            }
         };
         var snapshot = RelocatedSnapshot(
             live, "New",
@@ -217,7 +230,10 @@ public class AlbumEditOperationsTests
         var live = new AlbumEntity("Album", "Artist", 2000)
         {
             DirectoryPath = "Old Artist/Old Album",
-            Tracks = { Numbered("Old Artist/Old Album/1.flac") }
+            Tracks =
+            {
+                Numbered("Old Artist/Old Album/1.flac")
+            }
         };
         var (session, _) = ActiveSessionOver(live);
         Assert.False(session.HasUnsavedChanges);
@@ -243,7 +259,10 @@ public class AlbumEditOperationsTests
         var live = new AlbumEntity("Album", "Artist", 2000)
         {
             DirectoryPath = "Old",
-            Tracks = { Numbered("Old/1.flac") }
+            Tracks =
+            {
+                Numbered("Old/1.flac")
+            }
         };
         var (session, _) = ActiveSessionOver(live);
         session.EditCollectionName = "Renamed Again";
@@ -265,7 +284,10 @@ public class AlbumEditOperationsTests
         var live = new AlbumEntity("Album", "Artist", 2000)
         {
             DirectoryPath = "Artist/Album",
-            Tracks = { Numbered("Artist/Album/1.flac") }
+            Tracks =
+            {
+                Numbered("Artist/Album/1.flac")
+            }
         };
         var (session, _) = ActiveSessionOver(live);
         var snapshot = RelocatedSnapshot(
@@ -281,7 +303,11 @@ public class AlbumEditOperationsTests
 
     // A 1-based track entity (real tracks number from 1; the edit fields clamp to >= 1, so a 0 default
     // would read as a spurious edit against the raw baseline).
-    private static TrackEntity Numbered(string path) => new(path) { Index = 1, DiscNumber = 1 };
+    private static TrackEntity Numbered(string path) => new(path)
+    {
+        Index = 1,
+        DiscNumber = 1
+    };
 
     // A clean, active edit session over the album's own track instances, baseline captured at the album's
     // current values — the state the editor is in immediately after a save commits.
@@ -302,7 +328,7 @@ public class AlbumEditOperationsTests
 
     // Freezes a snapshot of album as it would look after a relocation: a fresh album carrying the same
     // track ids at their new folder/paths, then AlbumSnapshot.From (the same seam the pointer-flip uses).
-    private static Album.Plugin.Data.Models.AlbumSnapshot RelocatedSnapshot(
+    private static AlbumSnapshot RelocatedSnapshot(
         AlbumEntity album, string newDirectory, IReadOnlyList<(TrackId Id, string Path)> newTrackPaths)
     {
         var relocated = new AlbumEntity(album.Id, album.Name)
@@ -311,10 +337,13 @@ public class AlbumEditOperationsTests
         };
         foreach (var (id, path) in newTrackPaths)
         {
-            relocated.Tracks.Add(new TrackEntity(path) { Id = id });
+            relocated.Tracks.Add(new TrackEntity(path)
+            {
+                Id = id
+            });
         }
 
-        return Album.Plugin.Data.Models.AlbumSnapshot.From(relocated);
+        return AlbumSnapshot.From(relocated);
     }
 
     // ── BuildScanInputs ──────────────────────────────────────────────────────────

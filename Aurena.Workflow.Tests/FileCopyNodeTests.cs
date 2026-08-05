@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
@@ -14,7 +14,10 @@ public sealed class FileCopyNodeTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"aurena-copy-{Guid.NewGuid():N}");
 
-    public FileCopyNodeTests() => Directory.CreateDirectory(_root);
+    public FileCopyNodeTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
 
     public void Dispose()
     {
@@ -30,7 +33,10 @@ public sealed class FileCopyNodeTests : IDisposable
 
     // A node forced onto the resumable streamed path (threshold 0 → every file streams).
     private static FileCopyNode CreateStreamingNode(params WorkflowFileMapping[] mappings)
-        => Build(new WorkflowEngineOptions { ResumableCopyThreshold = 0 }, mappings);
+        => Build(new WorkflowEngineOptions
+        {
+            ResumableCopyThreshold = 0
+        }, mappings);
 
     private static FileCopyNode Build(WorkflowEngineOptions options, WorkflowFileMapping[] mappings)
     {

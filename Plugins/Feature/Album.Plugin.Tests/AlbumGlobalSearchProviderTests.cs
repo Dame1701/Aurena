@@ -1,6 +1,8 @@
-using System.Collections.Immutable;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.Search;
-using Aurena.Extensibility;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using AlbumSnapshot = Album.Plugin.Data.Models.AlbumSnapshot;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
@@ -63,7 +65,11 @@ public sealed class AlbumGlobalSearchProviderTests
     {
         // Arrange
         var snapshot = AlbumSnapshot.From(new AlbumEntity("Album", "Artist", 2000));
-        var mp3 = new TrackSearchResult(new TrackEntity("song.mp3") { Name = "Song", Index = 1 }, snapshot);
+        var mp3 = new TrackSearchResult(new TrackEntity("song.mp3")
+        {
+            Name = "Song",
+            Index = 1
+        }, snapshot);
 
         // Act
         var mapped = AlbumGlobalSearchProvider.Map(new AlbumSearchResults([], [mp3]));
@@ -78,7 +84,11 @@ public sealed class AlbumGlobalSearchProviderTests
     {
         // Arrange
         var snapshot = AlbumSnapshot.From(new AlbumEntity("Album", "Artist", 2000));
-        var track = new TrackSearchResult(new TrackEntity("song.flac") { Name = "Song", Index = 1 }, snapshot);
+        var track = new TrackSearchResult(new TrackEntity("song.flac")
+        {
+            Name = "Song",
+            Index = 1
+        }, snapshot);
         var results = new AlbumSearchResults([snapshot], [track]);
 
         // Act

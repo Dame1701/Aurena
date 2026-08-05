@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Avalonia.Layout;
 using Avalonia.Logging;
 
@@ -45,22 +44,16 @@ internal class RepeaterLayoutContext : VirtualizingLayoutContext
     }
 
     protected override int ItemCountCore()
-    {
-        return _owner.ItemsSourceView?.Count ?? 0;
-    }
+        => _owner.ItemsSourceView?.Count ?? 0;
 
     protected override Layoutable GetOrCreateElementAtCore(int index, ElementRealizationOptions options)
-    {
-        return _owner.GetElementImpl(
+        => _owner.GetElementImpl(
             index,
             options.HasFlag(ElementRealizationOptions.ForceCreate),
             options.HasFlag(ElementRealizationOptions.SuppressAutoRecycle));
-    }
 
     protected override object GetItemAtCore(int index)
-    {
-        return _owner.ItemsSourceView!.GetAt(index)!;
-    }
+        => _owner.ItemsSourceView!.GetAt(index)!;
 
     protected override void RecycleElementCore(Layoutable element)
     {
@@ -70,7 +63,5 @@ internal class RepeaterLayoutContext : VirtualizingLayoutContext
     }
 
     protected override Rect RealizationRectCore()
-    {
-        return _owner.RealizationWindow;
-    }
+        => _owner.RealizationWindow;
 }

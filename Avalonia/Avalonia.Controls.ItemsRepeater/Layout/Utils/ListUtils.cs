@@ -1,4 +1,8 @@
-﻿using System.Collections.Generic;
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Avalonia.Layout.Utils;

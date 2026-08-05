@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Audio.Events;
 using Aurena.Audio.Playback;
 using Aurena.Core;
@@ -24,7 +24,6 @@ internal class AudioPlayService : IAudioPlayService
     // The three built-in navigators, one per TrackPlayMode. Persistent instances (not recreated on each
     // mode toggle) so Shuffle keeps its heard-order/back-history across a toggle; ModeNavigator picks by the
     // current mode. Shuffle owns the RNG + its permutation; the others are stateless.
-    private readonly ITrackNavigator _linearNavigator = new LinearNavigator();
     private readonly ILogger<AudioPlayService> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPlayerEngine _playerEngine;
@@ -97,12 +96,15 @@ internal class AudioPlayService : IAudioPlayService
     // otherwise the navigator for the active play mode. Read only on the serial lane.
     private ITrackNavigator ActiveNavigator => _overrideNavigator ?? ModeNavigator;
 
-    private ITrackNavigator ModeNavigator => TrackPlayMode switch
+    private ITrackNavigator ModeNavigator
     {
-        TrackPlayMode.Shuffle => _shuffleNavigator,
-        TrackPlayMode.Repeat => _repeatNavigator,
-        _ => _linearNavigator
-    };
+        get => TrackPlayMode switch
+        {
+            TrackPlayMode.Shuffle => _shuffleNavigator,
+            TrackPlayMode.Repeat => _repeatNavigator,
+            _ => field
+        };
+    } = new LinearNavigator();
 
     // A read-only snapshot of where playback is, handed to the active navigator for every peek/commit.
     private PlaybackCursor CurrentCursor => new(OrderedTracks, _playingTrackIndex);

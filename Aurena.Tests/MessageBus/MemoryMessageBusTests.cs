@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Aurena.Infrastructure.MessageBus;

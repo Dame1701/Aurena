@@ -1,8 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
-using System.Collections.Immutable;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Threading.Channels;
 using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
@@ -29,12 +28,15 @@ internal sealed class WorkflowScheduler(
     TimeProvider timeProvider,
     ILogger<WorkflowScheduler> logger)
 {
+    private readonly HashSet<string> _heldExclusiveKeys = new(StringComparer.Ordinal);
     private readonly Channel<ISchedulerMessage> _messages = Channel.CreateUnbounded<ISchedulerMessage>(
-        new UnboundedChannelOptions { SingleReader = true });
+        new UnboundedChannelOptions
+        {
+            SingleReader = true
+        });
 
     private readonly List<PendingWorkflow> _pending = [];
     private readonly HashSet<WorkflowId> _running = [];
-    private readonly HashSet<string> _heldExclusiveKeys = new(StringComparer.Ordinal);
     private readonly Dictionary<WorkflowId, RunningWorkflow> _runningState = [];
 
     /// <summary>Queue a persisted workflow for execution (from submission or recovery).</summary>

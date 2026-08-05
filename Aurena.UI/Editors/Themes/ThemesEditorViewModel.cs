@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive.Linq;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
@@ -37,14 +37,10 @@ public class ThemesEditorViewModel : EditorViewModel
     private readonly ISkinService _skinService;
     private readonly IThemeTransitionService _transition;
     private Color _customAccentColour;
-    private bool _hasSkinError;
-    private bool _liveReloadEnabled;
     private AccentMode _selectedAccentMode;
     private ThemeMode _selectedMode;
     private string _selectedSkin = DefaultSkinName;
     private string _selectedUiScale = AutoScaleLabel;
-    private string? _skinErrorSummary;
-    private bool _uiScaleRestartRequired;
 
     public ThemesEditorViewModel(
         IMemoryMessageBus messageBus,
@@ -224,15 +220,15 @@ public class ThemesEditorViewModel : EditorViewModel
     /// <summary>True when the active skin failed to load, so the Appearance editor shows a warning.</summary>
     public bool HasSkinError
     {
-        get => _hasSkinError;
-        private set => this.RaiseAndSetIfChanged(ref _hasSkinError, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>A one-line description of the skin-load failure shown beside the picker, or null when clean.</summary>
     public string? SkinErrorSummary
     {
-        get => _skinErrorSummary;
-        private set => this.RaiseAndSetIfChanged(ref _skinErrorSummary, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>
@@ -241,10 +237,10 @@ public class ThemesEditorViewModel : EditorViewModel
     /// </summary>
     public bool LiveReloadEnabled
     {
-        get => _liveReloadEnabled;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _liveReloadEnabled, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             _skinService.SetLiveReloadEnabled(value);
         }
     }
@@ -271,17 +267,6 @@ public class ThemesEditorViewModel : EditorViewModel
         }
     }
 
-    /// <summary>
-    ///     Restores the built-in skins to their shipped state (user-authored skins are kept) and returns how
-    ///     many were restored. The view shows a standard dialog with the outcome + a restart prompt.
-    /// </summary>
-    public int ResetBundledSkins()
-    {
-        var restored = _skinService.ResetBundledSkins();
-        this.RaisePropertyChanged(nameof(AvailableSkins));
-        return restored;
-    }
-
     // ── UI scale ─────────────────────────────────────────────────────────
 
     public IReadOnlyList<string> UiScaleOptions { get; } = UiScaleChoices.Select(c => c.Label).ToList();
@@ -306,8 +291,19 @@ public class ThemesEditorViewModel : EditorViewModel
     /// <summary>True once the user changes the UI scale this session, so the view can prompt for a relaunch.</summary>
     public bool UiScaleRestartRequired
     {
-        get => _uiScaleRestartRequired;
-        private set => this.RaiseAndSetIfChanged(ref _uiScaleRestartRequired, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    /// <summary>
+    ///     Restores the built-in skins to their shipped state (user-authored skins are kept) and returns how
+    ///     many were restored. The view shows a standard dialog with the outcome + a restart prompt.
+    /// </summary>
+    public int ResetBundledSkins()
+    {
+        var restored = _skinService.ResetBundledSkins();
+        this.RaisePropertyChanged(nameof(AvailableSkins));
+        return restored;
     }
 
     // Applying a skin that carries an accent adopts it, so the user sees the skin as its author intended

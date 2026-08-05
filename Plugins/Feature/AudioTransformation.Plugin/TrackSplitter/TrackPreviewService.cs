@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Gst;
 using Application = Gst.Application;
 using Constants = Gst.Constants;
@@ -24,7 +24,7 @@ internal class TrackPreviewService : IDisposable
     {
         Stop();
     }
-    
+
     public void PlaySegment(
         string filePath,
         TimeSpan start,

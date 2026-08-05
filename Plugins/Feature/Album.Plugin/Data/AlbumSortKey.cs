@@ -1,7 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using Album.Plugin.Data.Models;
 using Aurena.Core;
 using Aurena.Core.Extensions;
 using Aurena.Core.MediaLibrary;
@@ -31,7 +32,7 @@ internal static class AlbumSortKey
 
     // In-memory counterpart to AlbumRepository.OrderAlbums so every path that bypasses the DB query
     // (e.g. returning the cached set when a search is cleared) yields the same order.
-    public static IEnumerable<Models.AlbumSnapshot> Order(IEnumerable<Models.AlbumSnapshot> albums,
+    public static IEnumerable<AlbumSnapshot> Order(IEnumerable<AlbumSnapshot> albums,
         AlbumSortMode mode, bool descending)
     {
         return mode switch

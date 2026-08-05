@@ -1,23 +1,27 @@
-﻿using System;
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
-using IconPacks.Avalonia.Core;
 using IconPacks.Avalonia.BootstrapIcons;
-using IconPacks.Avalonia.BoxIcons2;
 using IconPacks.Avalonia.BoxIcons;
+using IconPacks.Avalonia.BoxIcons2;
 using IconPacks.Avalonia.CircumIcons;
 using IconPacks.Avalonia.Codicons;
 using IconPacks.Avalonia.Coolicons;
+using IconPacks.Avalonia.Core;
 using IconPacks.Avalonia.Entypo;
 using IconPacks.Avalonia.EvaIcons;
 using IconPacks.Avalonia.FeatherIcons;
 using IconPacks.Avalonia.FileIcons;
 using IconPacks.Avalonia.Fontaudio;
+using IconPacks.Avalonia.FontAwesome;
 using IconPacks.Avalonia.FontAwesome5;
 using IconPacks.Avalonia.FontAwesome6;
-using IconPacks.Avalonia.FontAwesome;
 using IconPacks.Avalonia.Fontisto;
 using IconPacks.Avalonia.ForkAwesome;
 using IconPacks.Avalonia.GameIcons;
@@ -26,8 +30,8 @@ using IconPacks.Avalonia.JamIcons;
 using IconPacks.Avalonia.KeyruneIcons;
 using IconPacks.Avalonia.Lucide;
 using IconPacks.Avalonia.Material;
-using IconPacks.Avalonia.MaterialLight;
 using IconPacks.Avalonia.MaterialDesign;
+using IconPacks.Avalonia.MaterialLight;
 using IconPacks.Avalonia.MemoryIcons;
 using IconPacks.Avalonia.Microns;
 using IconPacks.Avalonia.MingCuteIcons;
@@ -47,66 +51,65 @@ using IconPacks.Avalonia.VaadinIcons;
 using IconPacks.Avalonia.WeatherIcons;
 using IconPacks.Avalonia.Zondicons;
 
-namespace IconPacks.Avalonia
+namespace IconPacks.Avalonia;
+
+/// ******************************************
+/// This code is auto generated. Do not amend.
+/// ******************************************
+public static class PackIconControlDataFactory
 {
-    /// ******************************************
-    /// This code is auto generated. Do not amend.
-    /// ******************************************
-    public static class PackIconControlDataFactory
+
+    static PackIconControlDataFactory()
     {
-        public static Lazy<ReadOnlyDictionary<Enum, string>> DataIndex { get; }
+        DataIndex = new Lazy<ReadOnlyDictionary<Enum, string>>(() => new ReadOnlyDictionary<Enum, string>(GetAllIcons()));
+    }
+    public static Lazy<ReadOnlyDictionary<Enum, string>> DataIndex { get; }
 
-        static PackIconControlDataFactory()
-        {
-            DataIndex = new Lazy<ReadOnlyDictionary<Enum, string>>(() => new ReadOnlyDictionary<Enum, string>(GetAllIcons()));
-        }
-
-        internal static IDictionary<Enum, string> GetAllIcons()
-        {
-            var allIcons = new ConcurrentDictionary<Enum, string>();
-            Parallel.ForEach(PackIconDataFactory<PackIconBootstrapIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconBoxIcons2Kind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconBoxIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconCircumIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconCodiconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconCooliconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconEntypoKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconEvaIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconFeatherIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconFileIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconFontaudioKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconFontAwesome5Kind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconFontAwesome6Kind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconFontAwesomeKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconFontistoKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconForkAwesomeKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconGameIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconIoniconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconJamIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconKeyruneIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconLucideKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconMaterialKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconMaterialLightKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconMaterialDesignKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconMemoryIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconMicronsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconMingCuteIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconModernKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconMynaUIIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconOcticonsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconPhosphorIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconPicolIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconPixelartIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconRadixIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconRemixIconKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconRPGAwesomeKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconSimpleIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconTypiconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconUniconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconVaadinIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconWeatherIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            Parallel.ForEach(PackIconDataFactory<PackIconZondiconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
-            return allIcons;
-        }
+    internal static IDictionary<Enum, string> GetAllIcons()
+    {
+        var allIcons = new ConcurrentDictionary<Enum, string>();
+        Parallel.ForEach(PackIconDataFactory<PackIconBootstrapIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconBoxIcons2Kind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconBoxIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconCircumIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconCodiconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconCooliconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconEntypoKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconEvaIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconFeatherIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconFileIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconFontaudioKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconFontAwesome5Kind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconFontAwesome6Kind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconFontAwesomeKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconFontistoKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconForkAwesomeKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconGameIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconIoniconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconJamIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconKeyruneIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconLucideKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconMaterialKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconMaterialLightKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconMaterialDesignKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconMemoryIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconMicronsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconMingCuteIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconModernKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconMynaUIIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconOcticonsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconPhosphorIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconPicolIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconPixelartIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconRadixIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconRemixIconKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconRPGAwesomeKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconSimpleIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconTypiconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconUniconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconVaadinIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconWeatherIconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        Parallel.ForEach(PackIconDataFactory<PackIconZondiconsKind>.Create(), icon => { allIcons.TryAdd(icon.Key, icon.Value); });
+        return allIcons;
     }
 }

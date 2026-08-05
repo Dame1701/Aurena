@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
@@ -144,7 +148,12 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
     {
         // Arrange — a subscribed feed with one downloaded episode sitting in its original pool folder.
         var oldPath = Path.Combine(Path.GetTempPath(), "old-pool", "ep-0.mp3");
-        var feed = new PodcastFeed { Name = "Show", Artist = "Host", FeedUrl = "https://feed" };
+        var feed = new PodcastFeed
+        {
+            Name = "Show",
+            Artist = "Host",
+            FeedUrl = "https://feed"
+        };
         feed.Episodes.Add(new PodcastEpisode
         {
             EpisodeGuid = "ep-0",
@@ -176,7 +185,10 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
             await scope.ServiceProvider.GetRequiredService<IPodcastRepository>().RelocateFeedAsync(
                 subscribed.CollectionId,
                 MediaPoolId.Generate(),
-                new Dictionary<TrackId, string> { [episodeId] = newPath });
+                new Dictionary<TrackId, string>
+                {
+                    [episodeId] = newPath
+                });
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
         }
 

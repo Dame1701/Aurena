@@ -31,8 +31,12 @@
     }
   },
   "fonts": {
-    "default": { "face": "Inter" },
-    "mono": { "face": "IBM Plex Mono" }
+    "default": {
+      "face": "Inter"
+    },
+    "mono": {
+      "face": "IBM Plex Mono"
+    }
   },
   "surfaces": {
     "editor": {

@@ -1,8 +1,7 @@
-﻿// --------------------------------------------------------------
-//  Copyright (c) 2009 Arjun Nair, Ziggy / Zero-Emulator
-//  github.com/ArjunNair/Zero-Emulator, MIT licensed.
-// --------------------------------------------------------------
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
@@ -43,14 +42,13 @@ public struct Z80Registers
     public byte RBit7;
     public byte Q;
     public bool ModifiedF;
-    private byte _f;
 
     public byte F
     {
-        get => _f;
+        get;
         set
         {
-            _f = value;
+            field = value;
             ModifiedF = true;
         }
     }

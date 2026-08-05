@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Subsonic.Plugin.Tests;
 
 // Pins the on-the-wire XML shape that XML-only clients (e.g. DSub) parse. XML is the protocol default, so

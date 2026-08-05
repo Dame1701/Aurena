@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Workflow.Abstractions;
 
 namespace Aurena.Workflow.Execution;
@@ -14,21 +14,6 @@ namespace Aurena.Workflow.Execution;
 internal sealed class WorkflowNodeRegistry : IWorkflowNodeRegistry
 {
     private readonly Dictionary<string, Registration> _registrations = new(StringComparer.Ordinal);
-
-    public void Register(
-        string logicalName,
-        WorkflowNodeDisplay display,
-        bool resumesAfterRestart,
-        Func<IServiceProvider, IWorkflowNode> factory)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(logicalName);
-        ArgumentNullException.ThrowIfNull(factory);
-
-        if (!_registrations.TryAdd(logicalName, new Registration(display, resumesAfterRestart, factory)))
-        {
-            throw new InvalidOperationException($"A workflow node is already registered under '{logicalName}'.");
-        }
-    }
 
     public bool TryResolve(string logicalName, IServiceProvider services, out IWorkflowNode node)
     {
@@ -52,6 +37,21 @@ internal sealed class WorkflowNodeRegistry : IWorkflowNodeRegistry
 
         display = default;
         return false;
+    }
+
+    public void Register(
+        string logicalName,
+        WorkflowNodeDisplay display,
+        bool resumesAfterRestart,
+        Func<IServiceProvider, IWorkflowNode> factory)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(logicalName);
+        ArgumentNullException.ThrowIfNull(factory);
+
+        if (!_registrations.TryAdd(logicalName, new Registration(display, resumesAfterRestart, factory)))
+        {
+            throw new InvalidOperationException($"A workflow node is already registered under '{logicalName}'.");
+        }
     }
 
     /// <summary>

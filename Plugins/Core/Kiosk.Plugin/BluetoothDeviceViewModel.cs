@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using Aurena.UI;
 using ReactiveUI;
@@ -12,7 +12,6 @@ namespace Kiosk.Plugin;
 // connects; IsConnecting drives a per-row spinner while that runs.
 internal sealed class BluetoothDeviceViewModel : ViewModelBase
 {
-    private bool _isConnecting;
 
     public BluetoothDeviceViewModel(BluetoothDevice device, Func<BluetoothDeviceViewModel, Task> connect)
     {
@@ -27,8 +26,8 @@ internal sealed class BluetoothDeviceViewModel : ViewModelBase
 
     public bool IsConnecting
     {
-        get => _isConnecting;
-        set => this.RaiseAndSetIfChanged(ref _isConnecting, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ReactiveCommand<Unit, Unit> ConnectCommand { get; }

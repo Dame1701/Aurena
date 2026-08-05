@@ -1,9 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.Albums;
-using Album.Plugin.Data;
 using Album.Plugin.Events;
 using Album.Plugin.Search;
 using Aurena.Core;

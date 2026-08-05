@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Specialized;
 
 namespace Avalonia.Layout;
@@ -49,7 +48,7 @@ public abstract class VirtualizingLayout : AttachedLayout
     ///     The context object that facilitates communication between the layout and its host
     ///     container.
     /// </param>
-    protected internal virtual void InitializeForContextCore(VirtualizingLayoutContext context)
+    internal protected virtual void InitializeForContextCore(VirtualizingLayoutContext context)
     {
     }
 
@@ -61,7 +60,7 @@ public abstract class VirtualizingLayout : AttachedLayout
     ///     The context object that facilitates communication between the layout and its host
     ///     container.
     /// </param>
-    protected internal virtual void UninitializeForContextCore(VirtualizingLayoutContext context)
+    internal protected virtual void UninitializeForContextCore(VirtualizingLayoutContext context)
     {
     }
 
@@ -83,7 +82,7 @@ public abstract class VirtualizingLayout : AttachedLayout
     ///     of the allocated sizes for child objects or based on other considerations such as a
     ///     fixed container size.
     /// </returns>
-    protected internal abstract Size MeasureOverride(
+    internal protected abstract Size MeasureOverride(
         VirtualizingLayoutContext context,
         Size availableSize);
 
@@ -100,12 +99,10 @@ public abstract class VirtualizingLayout : AttachedLayout
     ///     its children.
     /// </param>
     /// <returns>The actual size that is used after the element is arranged in layout.</returns>
-    protected internal virtual Size ArrangeOverride(
+    internal protected virtual Size ArrangeOverride(
         VirtualizingLayoutContext context,
         Size finalSize)
-    {
-        return finalSize;
-    }
+        => finalSize;
 
     /// <summary>
     ///     Notifies the layout when the data collection assigned to the container element (Items)
@@ -117,7 +114,7 @@ public abstract class VirtualizingLayout : AttachedLayout
     /// </param>
     /// <param name="source">The data source.</param>
     /// <param name="args">Data about the collection change.</param>
-    protected internal virtual void OnItemsChangedCore(
+    internal protected virtual void OnItemsChangedCore(
         VirtualizingLayoutContext context,
         object? source,
         NotifyCollectionChangedEventArgs args)

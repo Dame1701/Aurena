@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.Albums;
 using Aurena.Extensibility;
 
@@ -19,7 +19,9 @@ internal sealed class AlbumGlobalSearchProvider : IGlobalSearchProvider
     private readonly AlbumLibraryQueryService _queryService;
 
     public AlbumGlobalSearchProvider(AlbumLibraryQueryService queryService)
-        => _queryService = queryService;
+    {
+        _queryService = queryService;
+    }
 
     public async Task<IReadOnlyList<GlobalSearchResult>> SearchAsync(
         string query, CancellationToken cancellationToken)
@@ -46,7 +48,7 @@ internal sealed class AlbumGlobalSearchProvider : IGlobalSearchProvider
                 Title = album.Name,
                 Subtitle = album.Artist,
                 Format = AlbumFormat,
-                CollectionId = album.CollectionId,
+                CollectionId = album.CollectionId
             });
         }
 
@@ -58,7 +60,7 @@ internal sealed class AlbumGlobalSearchProvider : IGlobalSearchProvider
                 Subtitle = result.Album.Name,
                 Format = FormatOf(result.Track.FilePath),
                 CollectionId = result.Album.CollectionId,
-                FocusTrackId = result.Track.Id,
+                FocusTrackId = result.Track.Id
             });
         }
 

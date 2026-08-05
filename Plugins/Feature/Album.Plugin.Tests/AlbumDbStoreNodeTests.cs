@@ -1,9 +1,12 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Text.Json;
 using Album.Plugin.Albums;
 using Album.Plugin.Events;
 using Aurena.Core;
-using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
@@ -57,7 +60,12 @@ public sealed class AlbumDbStoreNodeTests : IDisposable
 
         _root = Path.Combine(Path.GetTempPath(), $"aurena-dbstore-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
-        _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = _root };
+        _pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Test",
+            RootPath = _root
+        };
 
         _mediaPools.GetById(_pool.Id).Returns(_pool);
         _mediaPools.Resolve(_pool.Id, Arg.Any<string>())
@@ -67,6 +75,8 @@ public sealed class AlbumDbStoreNodeTests : IDisposable
             .Do(ci => _albumSidecars[(string)ci[0]] = (AlbumSidecar)ci[1]);
     }
 
+    private string AbsoluteDir => Path.Combine(_root, DirRelative.Replace('/', Path.DirectorySeparatorChar));
+
     public void Dispose()
     {
         _connection.Dispose();
@@ -75,8 +85,6 @@ public sealed class AlbumDbStoreNodeTests : IDisposable
             Directory.Delete(_root, true);
         }
     }
-
-    private string AbsoluteDir => Path.Combine(_root, DirRelative.Replace('/', Path.DirectorySeparatorChar));
 
     private AlbumDbStoreNode CreateBoundNode(AlbumContext context)
     {
@@ -157,7 +165,9 @@ public sealed class AlbumDbStoreNodeTests : IDisposable
         {
             var scanned = new AlbumEntity("Animals", "Pink Floyd", 1977)
             {
-                MediaPoolId = _pool.Id, DirectoryPath = DirRelative, DateAdded = DateTime.Now
+                MediaPoolId = _pool.Id,
+                DirectoryPath = DirRelative,
+                DateAdded = DateTime.Now
             };
             await new AlbumRepository(seed).AddOrUpdateAsync(scanned);
             await seed.SaveChangesAsync();

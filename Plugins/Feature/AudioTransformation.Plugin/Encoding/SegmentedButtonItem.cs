@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Avalonia;
 using ReactiveUI;
 
@@ -15,7 +15,6 @@ namespace AudioTransformation.Plugin.Encoding;
 internal class SegmentedButtonItem : ReactiveObject
 {
     private readonly Action _onSelected;
-    private bool _isSelected;
 
     public SegmentedButtonItem(string label, Action onSelected, bool isFirst, bool isLast)
     {
@@ -51,11 +50,11 @@ internal class SegmentedButtonItem : ReactiveObject
 
     public bool IsSelected
     {
-        get => _isSelected;
+        get;
         set
         {
-            var old = _isSelected;
-            this.RaiseAndSetIfChanged(ref _isSelected, value);
+            var old = field;
+            this.RaiseAndSetIfChanged(ref field, value);
             if (value && !old)
             {
                 _onSelected();

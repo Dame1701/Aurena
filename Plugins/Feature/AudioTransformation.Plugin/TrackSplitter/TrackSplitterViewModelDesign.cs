@@ -1,9 +1,9 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
-using Avalonia.Threading;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Encoding;
+using Avalonia.Threading;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 

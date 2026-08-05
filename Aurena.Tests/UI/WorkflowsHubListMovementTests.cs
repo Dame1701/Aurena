@@ -1,14 +1,12 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Reactive.Linq;
-using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
 using Aurena.Hosts.Workflows;
-using Aurena.Testing;
 using Aurena.Workflow.Abstractions;
 using NSubstitute;
 
@@ -37,7 +35,10 @@ public sealed class WorkflowsHubListMovementTests
 
         // A generous retention limit keeps these tests about list movement rather than eviction.
         _hub = new WorkflowsHubViewModel(
-            _bus, _engine, registry, new WorkflowsSettings { MaxRecent = 30 }, new ImmediateDispatcher());
+            _bus, _engine, registry, new WorkflowsSettings
+            {
+                MaxRecent = 30
+            }, new ImmediateDispatcher());
     }
 
     // A retried workflow reports Queued again while its row is still sitting in the finished list. Without
@@ -125,12 +126,12 @@ public sealed class WorkflowsHubListMovementTests
         _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
             id,
             "Demo",
-            Origin: null,
+            null,
             ImmutableArray.Create("write-tags", "file-copy"),
-            CurrentNodeIndex: 0,
-            CurrentNodeFraction: 0,
-            CompletedItems: 0,
-            TotalItems: 0,
-            Message: null,
+            0,
+            0,
+            0,
+            0,
+            null,
             status)));
 }

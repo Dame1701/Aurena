@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Aurena.Core;
@@ -22,11 +22,8 @@ namespace Aurena;
 public sealed class MiniPlayerViewModel : ViewModelBase
 {
     private readonly IAssistantAgent? _agent;
-    private string _feedback = "";
-    private bool _isBusy;
     private bool _isInsightOpen;
     private string _lastPrompt = "";
-    private string _prompt = "";
 
     public MiniPlayerViewModel(
         PlayerTransportViewModel transport,
@@ -79,15 +76,15 @@ public sealed class MiniPlayerViewModel : ViewModelBase
 
     public string Prompt
     {
-        get => _prompt;
-        set => this.RaiseAndSetIfChanged(ref _prompt, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "";
 
     public string Feedback
     {
-        get => _feedback;
-        private set => this.RaiseAndSetIfChanged(ref _feedback, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "";
 
     // The prompt just submitted, echoed inline before the status in subtle grey while a reply is being worked
     // on (only while IsBusy). Empty once the answer replaces "Thinking…", so just the answer shows. Quoted and
@@ -96,10 +93,10 @@ public sealed class MiniPlayerViewModel : ViewModelBase
 
     public bool IsBusy
     {
-        get => _isBusy;
+        get;
         private set
         {
-            this.RaiseAndSetIfChanged(ref _isBusy, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(PromptEcho));
         }
     }

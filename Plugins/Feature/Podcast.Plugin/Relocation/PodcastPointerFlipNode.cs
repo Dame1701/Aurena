@@ -1,14 +1,13 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging;
-using Podcast.Plugin.Data;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Events;
 using Podcast.Plugin.Shared;

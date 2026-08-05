@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Avalonia.Controls.Templates;
 
 namespace Avalonia.Controls;
@@ -17,19 +16,13 @@ internal class ItemTemplateWrapper : IElementFactory
     }
 
     public Control Build(object? param)
-    {
-        return GetElement(null, param);
-    }
+        => GetElement(null, param);
 
     public bool Match(object? data)
-    {
-        return _dataTemplate.Match(data);
-    }
+        => _dataTemplate.Match(data);
 
     public Control GetElement(ElementFactoryGetArgs args)
-    {
-        return GetElement(args.Parent, args.Data);
-    }
+        => GetElement(args.Parent, args.Data);
 
     public void RecycleElement(ElementFactoryRecycleArgs args)
     {

@@ -1,10 +1,9 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Events;
-using AudioTransformation.Plugin.Workflow;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services.RateLimiting;

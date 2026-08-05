@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.ComponentModel.DataAnnotations.Schema;
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
@@ -10,7 +10,6 @@ namespace Playlists.Plugin.Data.Models;
 
 public sealed class PlaylistTrack
 {
-    private PlaylistRowTrack? _rowTrack;
 
     public PlaylistTrack(SourceId sourceId, string trackId)
     {
@@ -52,7 +51,7 @@ public sealed class PlaylistTrack
     // The playable/display view of this row: display straight from the columns above. Its FilePath is
     // always empty, so playback resolves the path lazily through the owning source at the load/preroll
     // boundary (AudioPlayService.EnsurePlayableAsync). One stable instance per row. Transient.
-    [NotMapped] public PlaylistRowTrack RowTrack => _rowTrack ??= new PlaylistRowTrack(this);
+    [NotMapped] public PlaylistRowTrack RowTrack => field ??= new PlaylistRowTrack(this);
 
     // Builds a row from a freshly resolved track, capturing its display facts and its already-known
     public static PlaylistTrack Describing(ITrack track)

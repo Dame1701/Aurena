@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.ComponentModel;
 using Album.Plugin.Data.Models;
 using Album.Plugin.Tracks;

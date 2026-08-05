@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Avalonia;
 using Avalonia.Controls;
 
@@ -70,7 +70,7 @@ internal sealed class WorkflowNodeChainPanel : Panel
             return MinimumGap;
         }
 
-        var slack = availableWidth - (Children.Count * CardWidth);
+        var slack = availableWidth - Children.Count * CardWidth;
         return Math.Max(slack / (Children.Count - 1), MinimumGap);
     }
 

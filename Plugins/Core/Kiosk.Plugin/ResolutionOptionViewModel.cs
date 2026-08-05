@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using Aurena.UI;
 using ReactiveUI;
@@ -12,8 +12,6 @@ namespace Kiosk.Plugin;
 // connected screen doesn't support the tier; highlighted when it is the active mode.
 internal sealed class ResolutionOptionViewModel : ViewModelBase
 {
-    private bool _isCurrent;
-    private bool _isSupported;
 
     public ResolutionOptionViewModel(ResolutionTier tier, string label, Func<ResolutionTier, Task> apply)
     {
@@ -29,14 +27,14 @@ internal sealed class ResolutionOptionViewModel : ViewModelBase
 
     public bool IsSupported
     {
-        get => _isSupported;
-        set => this.RaiseAndSetIfChanged(ref _isSupported, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsCurrent
     {
-        get => _isCurrent;
-        set => this.RaiseAndSetIfChanged(ref _isCurrent, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ReactiveCommand<Unit, Unit> SelectCommand { get; }

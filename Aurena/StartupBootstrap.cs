@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Diagnostics;
 using Aurena.Core;
 using Aurena.Core.Configuration;
@@ -105,7 +105,7 @@ internal static class StartupBootstrap
             {
                 if (Directory.Exists(destination))
                 {
-                    Directory.Delete(destination, recursive: true);
+                    Directory.Delete(destination, true);
                 }
 
                 CopyDirectory(skinFolder, destination);

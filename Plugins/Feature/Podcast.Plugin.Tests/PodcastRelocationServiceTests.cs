@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,7 +33,13 @@ public sealed class PodcastRelocationServiceTests
 
     private void HaveFeed(Guid feedId, MediaPoolId? downloadPool) =>
         _repository.GetFeedAsync(feedId, Arg.Any<CancellationToken>())
-            .Returns(new PodcastFeed { CollectionId = feedId, Name = "Show", FeedUrl = "u", DownloadPoolId = downloadPool });
+            .Returns(new PodcastFeed
+            {
+                CollectionId = feedId,
+                Name = "Show",
+                FeedUrl = "u",
+                DownloadPoolId = downloadPool
+            });
 
     [Fact]
     public async Task SubmitAsync_SubmitsCopyFlipCleanup_ExclusiveOnTheFeed()

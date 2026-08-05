@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Persistence;
@@ -19,9 +19,17 @@ public sealed class WorkflowRetryAndDeleteTests
     [Fact]
     public async Task Retry_ResumesAtTheFaultedNode_WithoutRerunningTheOnesBeforeIt()
     {
-        var monitor = new FakeNodeMonitor { FailuresBeforeSuccess = 2 };
+        var monitor = new FakeNodeMonitor
+        {
+            FailuresBeforeSuccess = 2
+        };
         await using var harness = new WorkflowEngineHarness(
-            monitor, new WorkflowEngineOptions { SlotCount = 1, RetryCeiling = 1, RetryBackoff = _ => TimeSpan.Zero });
+            monitor, new WorkflowEngineOptions
+            {
+                SlotCount = 1,
+                RetryCeiling = 1,
+                RetryBackoff = _ => TimeSpan.Zero
+            });
 
         var id = await harness.SubmitAsync("two-step", null, "first", "second");
         Assert.Equal(WorkflowRunState.Faulted, await harness.WaitForTerminalAsync(id));
@@ -39,9 +47,17 @@ public sealed class WorkflowRetryAndDeleteTests
     public async Task Retry_OfAFaultedWorkflow_CanCarryItAllTheWayToCompleted()
     {
         // Fails once, so the first run faults at the ceiling and the retry sails through.
-        var monitor = new FakeNodeMonitor { FailuresBeforeSuccess = 1 };
+        var monitor = new FakeNodeMonitor
+        {
+            FailuresBeforeSuccess = 1
+        };
         await using var harness = new WorkflowEngineHarness(
-            monitor, new WorkflowEngineOptions { SlotCount = 1, RetryCeiling = 1, RetryBackoff = _ => TimeSpan.Zero });
+            monitor, new WorkflowEngineOptions
+            {
+                SlotCount = 1,
+                RetryCeiling = 1,
+                RetryBackoff = _ => TimeSpan.Zero
+            });
 
         var id = await harness.SubmitAsync("flaky", null, "a");
         Assert.Equal(WorkflowRunState.Faulted, await harness.WaitForTerminalAsync(id));
@@ -57,7 +73,10 @@ public sealed class WorkflowRetryAndDeleteTests
     [Fact]
     public async Task Retry_OfACancelledWorkflow_ResumesItToCompletion()
     {
-        var monitor = new FakeNodeMonitor { Gated = true };
+        var monitor = new FakeNodeMonitor
+        {
+            Gated = true
+        };
         await using var harness = new WorkflowEngineHarness(monitor);
 
         var id = await harness.SubmitAsync("gated", null, "a");
@@ -78,8 +97,16 @@ public sealed class WorkflowRetryAndDeleteTests
     {
         var reporter = new RecordingStatusReporter();
         await using var harness = new WorkflowEngineHarness(
-            new FakeNodeMonitor { FailuresBeforeSuccess = 1 },
-            new WorkflowEngineOptions { SlotCount = 1, RetryCeiling = 1, RetryBackoff = _ => TimeSpan.Zero },
+            new FakeNodeMonitor
+            {
+                FailuresBeforeSuccess = 1
+            },
+            new WorkflowEngineOptions
+            {
+                SlotCount = 1,
+                RetryCeiling = 1,
+                RetryBackoff = _ => TimeSpan.Zero
+            },
             reporter);
 
         var id = await harness.SubmitAsync("flaky", null, "a");
@@ -125,7 +152,10 @@ public sealed class WorkflowRetryAndDeleteTests
     [Fact]
     public async Task Delete_OfARunningWorkflow_IsRefused()
     {
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { Gated = true });
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            Gated = true
+        });
         var id = await harness.SubmitAsync("gated", null, "a");
         await harness.WaitForStartsAsync(1);
 
@@ -136,7 +166,10 @@ public sealed class WorkflowRetryAndDeleteTests
     [Fact]
     public async Task Delete_AfterCancelling_IsAllowed()
     {
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { Gated = true });
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            Gated = true
+        });
         var id = await harness.SubmitAsync("gated", null, "a");
         await harness.WaitForStartsAsync(1);
         await harness.Engine.CancelAsync(id);

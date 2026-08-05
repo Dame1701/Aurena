@@ -1,8 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
-using System.Collections.Immutable;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using System.Reactive.Linq;
 using Album.Plugin.Artwork;
@@ -84,9 +83,11 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
     public void CatchUpQuery_IgnoresAnotherTabsInFlightWork()
     {
         _harness.Engine.GetActiveAsync(Arg.Any<CancellationToken>())
-            .Returns([Snapshot(
-                WorkflowId.Generate(), "Scan", ["scan-pool", ArtworkScanNode.LogicalName], 0,
-                WorkflowStatus.Queued)]);
+            .Returns([
+                Snapshot(
+                    WorkflowId.Generate(), "Scan", ["scan-pool", ArtworkScanNode.LogicalName], 0,
+                    WorkflowStatus.Queued)
+            ]);
 
         _harness.Activate();
 

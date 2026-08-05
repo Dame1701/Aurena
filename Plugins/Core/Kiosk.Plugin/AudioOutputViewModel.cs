@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Concurrency;
@@ -26,15 +26,9 @@ internal sealed class AudioOutputViewModel : ViewModelBase
     private readonly IBluetoothService _bluetoothService;
     private readonly bool _isKiosk;
     private readonly IMemoryMessageBus _messageBus;
-    private bool _isBluetoothSupported;
     private bool _isBusy;
-    private bool _isMuted;
-    private bool _isScanningBluetooth;
-    private bool _isSupported;
     private bool _loadingVolume;
     private string? _selectedSinkId;
-    private string _statusMessage = string.Empty;
-    private double _volume;
 
     public AudioOutputViewModel(
         IAudioOutputService audioService,
@@ -66,42 +60,42 @@ internal sealed class AudioOutputViewModel : ViewModelBase
 
     public bool IsSupported
     {
-        get => _isSupported;
-        private set => this.RaiseAndSetIfChanged(ref _isSupported, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsBluetoothSupported
     {
-        get => _isBluetoothSupported;
-        private set => this.RaiseAndSetIfChanged(ref _isBluetoothSupported, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsScanningBluetooth
     {
-        get => _isScanningBluetooth;
-        private set => this.RaiseAndSetIfChanged(ref _isScanningBluetooth, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string StatusMessage
     {
-        get => _statusMessage;
-        private set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     // Master volume (0-100) of the selected output. Two-way bound to the section's slider.
     public double Volume
     {
-        get => _volume;
-        set => this.RaiseAndSetIfChanged(ref _volume, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     // Mute state of the selected output, toggled by tapping the speaker icon.
     public bool IsMuted
     {
-        get => _isMuted;
+        get;
         private set
         {
-            this.RaiseAndSetIfChanged(ref _isMuted, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(VolumeIcon));
         }
     }

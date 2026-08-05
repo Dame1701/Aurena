@@ -20,7 +20,7 @@
 
     <ItemGroup>
         <!-- Avalonia 12 relocated ConstructorArgumentAttribute to Avalonia.Metadata. -->
-        <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.cs"/>
     </ItemGroup>
 
     <Import Project="..\build\SignAssembly.props"/>

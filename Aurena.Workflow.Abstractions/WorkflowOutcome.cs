@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Workflow.Abstractions;
 
 /// <summary>
@@ -29,5 +29,5 @@ public enum WorkflowOutcome
     Cancelled,
 
     /// <summary>An immediate drop; artefacts are left for the node's own next-run cleanup.</summary>
-    Aborted,
+    Aborted
 }

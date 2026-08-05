@@ -1,21 +1,22 @@
-﻿namespace Avalonia.Controls;
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+namespace Avalonia.Controls;
 
 public abstract class ElementFactory : IElementFactory
 {
     public Control Build(object? data)
-    {
-        return GetElementCore(new ElementFactoryGetArgs { Data = data });
-    }
+        => GetElementCore(new ElementFactoryGetArgs
+        {
+            Data = data
+        });
 
     public Control GetElement(ElementFactoryGetArgs args)
-    {
-        return GetElementCore(args);
-    }
+        => GetElementCore(args);
 
     public bool Match(object? data)
-    {
-        return true;
-    }
+        => true;
 
     public void RecycleElement(ElementFactoryRecycleArgs args)
     {

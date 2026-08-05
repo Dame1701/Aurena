@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.Core.Configuration;
@@ -29,7 +29,6 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
     private string _audioMuseOllamaServerUrl;
     private string _audioMuseUrl;
     private bool _isApiTokenVisible;
-    private bool _isVerifying;
 
     public AudioMuseSettingsViewModel()
         : this(DesignStubs.MessageBus, new AudioMuseSettings(), new OllamaModelCatalog(), Dispatcher.UIThread)
@@ -63,8 +62,8 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
             // Persist on toggle-off (the Save button greys out with the section), and only ever reach out
             // to Ollama while enabled: populate the model suggestions when switched on, drop them when off.
             OnFeatureToggled(value, SaveAudioMuseCommand,
-                onEnabled: () => RefreshModelsCommand.Execute().Subscribe(),
-                onDisabled: AvailableModels.Clear);
+                () => RefreshModelsCommand.Execute().Subscribe(),
+                AvailableModels.Clear);
         }
     }
 
@@ -108,8 +107,8 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
 
     public bool IsVerifying
     {
-        get => _isVerifying;
-        private set => this.RaiseAndSetIfChanged(ref _isVerifying, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ObservableCollection<VerificationCheck> VerificationChecks { get; } = [];

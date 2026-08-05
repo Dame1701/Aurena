@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Workflow;
 
 /// <summary>
@@ -26,8 +26,12 @@ public sealed class WorkflowEngineOptions
     public TimeSpan ProgressThrottle { get; init; } = TimeSpan.FromMilliseconds(150);
 
     /// <summary>
-    ///     The file-copy node uses a fast whole-file copy below this size and a <b>resumable, verify-on-resume
-    ///     streamed</b> copy at or above it — the streamed path can be interrupted (crash/cancel/network drop)
+    ///     The file-copy node uses a fast whole-file copy below this size and a
+    ///     <b>
+    ///         resumable, verify-on-resume
+    ///         streamed
+    ///     </b>
+    ///     copy at or above it — the streamed path can be interrupted (crash/cancel/network drop)
     ///     and continues from where it left off on retry. Set to 0 to always stream (e.g. for slow or unreliable
     ///     network targets); raise it to keep local copies on the OS fast path. Default 64 MiB.
     /// </summary>

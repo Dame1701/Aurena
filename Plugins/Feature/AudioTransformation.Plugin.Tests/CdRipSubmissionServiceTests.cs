@@ -1,7 +1,11 @@
-using AudioTransformation.Plugin.Encoding;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using AudioTransformation.Plugin.CdRipper;
 using AudioTransformation.Plugin.Data.Models;
+using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Workflow;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -18,20 +22,29 @@ namespace AudioTransformation.Plugin.Tests;
 public sealed class CdRipSubmissionServiceTests : IDisposable
 {
     private const string Device = "/dev/sr0";
-
-    private readonly List<WorkflowDefinition> _submitted = [];
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
     private readonly RecordingIngestionContributor _ingestion = new();
     private readonly MediaPool _pool;
-    private readonly EncodingProfileItem _profile = new() { Id = Guid.NewGuid(), Name = "FLAC" };
+    private readonly EncodingProfileItem _profile = new()
+    {
+        Id = Guid.NewGuid(),
+        Name = "FLAC"
+    };
     private readonly string _root;
     private readonly CdRipSubmissionService _service;
+
+    private readonly List<WorkflowDefinition> _submitted = [];
 
     public CdRipSubmissionServiceTests()
     {
         _root = Path.Combine(Path.GetTempPath(), $"aurena-submit-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
-        _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = _root };
+        _pool = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Test",
+            RootPath = _root
+        };
 
         _engine.SubmitAsync(Arg.Any<WorkflowDefinition>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -95,7 +108,12 @@ public sealed class CdRipSubmissionServiceTests : IDisposable
     [Fact]
     public async Task SubmitRip_ForANamedDisc_UsesTheAlbumsOwnDirectory()
     {
-        await SubmitAsync(new Disc { Title = "Animals", Artist = "Pink Floyd", Year = 1977 });
+        await SubmitAsync(new Disc
+        {
+            Title = "Animals",
+            Artist = "Pink Floyd",
+            Year = 1977
+        });
 
         Assert.Equal(Path.Combine("Pink Floyd", "Animals"), DirectoryOf(0));
     }
@@ -109,7 +127,11 @@ public sealed class CdRipSubmissionServiceTests : IDisposable
         var disc = new Disc();
         for (var i = 1; i <= trackCount; i++)
         {
-            disc.Tracks.Add(new DiscTrack { Number = i, Title = $"Track {i:D2}" });
+            disc.Tracks.Add(new DiscTrack
+            {
+                Number = i,
+                Title = $"Track {i:D2}"
+            });
         }
 
         return disc;

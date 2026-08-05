@@ -1,10 +1,9 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive.Linq;
 using Aurena.Hosts.Workflows;
-using Aurena.Testing;
 
 namespace Aurena.Tests.UI;
 
@@ -15,12 +14,18 @@ public sealed class WorkflowsSettingsViewModelTests
     private readonly SyncBus _bus = new();
     private readonly List<WorkflowsSettingsChangedEvent> _published = [];
 
-    public WorkflowsSettingsViewModelTests() => _bus.Subscribe<WorkflowsSettingsChangedEvent>(_published.Add);
+    public WorkflowsSettingsViewModelTests()
+    {
+        _bus.Subscribe<WorkflowsSettingsChangedEvent>(_published.Add);
+    }
 
     [Fact]
     public void TheEditorOpensOnTheStoredValue()
     {
-        var vm = CreateViewModel(new WorkflowsSettings { MaxRecent = 42 });
+        var vm = CreateViewModel(new WorkflowsSettings
+        {
+            MaxRecent = 42
+        });
 
         Assert.Equal(42, vm.MaxRecent);
     }

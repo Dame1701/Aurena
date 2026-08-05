@@ -1,9 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
-using Aurena.UI;
 using Gst;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Mp3;

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Extensibility;
 using Microsoft.Extensions.DependencyInjection;
 using Podcast.Plugin.Data.Repository;
@@ -20,7 +20,9 @@ internal sealed class PodcastGlobalSearchProvider : IGlobalSearchProvider
     private readonly IServiceScopeFactory _scopeFactory;
 
     public PodcastGlobalSearchProvider(IServiceScopeFactory scopeFactory)
-        => _scopeFactory = scopeFactory;
+    {
+        _scopeFactory = scopeFactory;
+    }
 
     public async Task<IReadOnlyList<GlobalSearchResult>> SearchAsync(
         string query, CancellationToken cancellationToken)
@@ -48,7 +50,7 @@ internal sealed class PodcastGlobalSearchProvider : IGlobalSearchProvider
                 Title = feed.Name,
                 Subtitle = string.IsNullOrWhiteSpace(feed.Artist) ? null : feed.Artist,
                 Format = FeedFormat,
-                CollectionId = feed.CollectionId,
+                CollectionId = feed.CollectionId
             });
         }
 
@@ -60,7 +62,7 @@ internal sealed class PodcastGlobalSearchProvider : IGlobalSearchProvider
                 Subtitle = episode.FeedName,
                 Format = episode.Format,
                 CollectionId = episode.FeedCollectionId,
-                FocusTrackId = episode.EpisodeId,
+                FocusTrackId = episode.EpisodeId
             });
         }
 

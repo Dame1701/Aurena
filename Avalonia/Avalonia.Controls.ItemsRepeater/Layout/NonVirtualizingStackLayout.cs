@@ -1,4 +1,8 @@
-﻿using System;
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using System;
 
 namespace Avalonia.Layout;
 
@@ -39,7 +43,7 @@ public class NonVirtualizingStackLayout : NonVirtualizingLayout
         set => SetValue(SpacingProperty, value);
     }
 
-    protected internal override Size MeasureOverride(
+    internal protected override Size MeasureOverride(
         NonVirtualizingLayoutContext context,
         Size availableSize)
     {
@@ -83,7 +87,7 @@ public class NonVirtualizingStackLayout : NonVirtualizingLayout
         return isVertical ? new Size(extentV, extentU) : new Size(extentU, extentV);
     }
 
-    protected internal override Size ArrangeOverride(
+    internal protected override Size ArrangeOverride(
         NonVirtualizingLayoutContext context,
         Size finalSize)
     {

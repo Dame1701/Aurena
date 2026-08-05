@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Events;
 using Aurena.Workflow.Persistence;
 
@@ -32,7 +32,10 @@ public sealed class WorkflowHistoryTests
     [Fact]
     public async Task GetFinished_ExcludesAWorkflowStillRunning()
     {
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { Gated = true });
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            Gated = true
+        });
         var id = await harness.SubmitAsync("gated", null, "a");
         await harness.WaitForStartsAsync(1);
 
@@ -92,7 +95,10 @@ public sealed class WorkflowHistoryTests
     [Fact]
     public async Task TrimFinished_NeverDeletesAWorkflowStillRunning()
     {
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { Gated = true });
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            Gated = true
+        });
         var id = await harness.SubmitAsync("gated", null, "a");
         await harness.WaitForStartsAsync(1);
 
@@ -119,8 +125,17 @@ public sealed class WorkflowHistoryTests
     public async Task Retry_ClearsTheFinishStamp_SoItLeavesHistory()
     {
         await using var harness = new WorkflowEngineHarness(
-            new FakeNodeMonitor { FailuresBeforeSuccess = 1, Gated = true },
-            new WorkflowEngineOptions { SlotCount = 1, RetryCeiling = 1, RetryBackoff = _ => TimeSpan.Zero });
+            new FakeNodeMonitor
+            {
+                FailuresBeforeSuccess = 1,
+                Gated = true
+            },
+            new WorkflowEngineOptions
+            {
+                SlotCount = 1,
+                RetryCeiling = 1,
+                RetryBackoff = _ => TimeSpan.Zero
+            });
 
         var id = await harness.SubmitAsync("flaky", null, "a");
         harness.Monitor.ReleaseGate();

@@ -1,9 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Events;
-using Aurena.Workflow.Abstractions;
 
 namespace Aurena.Workflow.Tests;
 
@@ -20,7 +19,7 @@ public class WorkflowOriginTests
         var reporter = new RecordingStatusReporter();
         await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor(), statusReporter: reporter);
 
-        var id = await harness.SubmitWithOriginAsync("Albums", "attributed", exclusiveKey: null, "a");
+        var id = await harness.SubmitWithOriginAsync("Albums", "attributed", null, "a");
         await harness.WaitForTerminalAsync(id);
 
         // Queued at submission, Running from the executor, Completed at the end — the whole lifecycle carries
@@ -38,7 +37,7 @@ public class WorkflowOriginTests
 
         // Most workflows are watched only on the Workflows tab and name no submitter. Null is a legitimate
         // value ("unknown origin"), which is also what every row written before the column existed reads as.
-        var id = await harness.SubmitAsync("anonymous", exclusiveKey: null, "a");
+        var id = await harness.SubmitAsync("anonymous", null, "a");
         await harness.WaitForTerminalAsync(id);
 
         Assert.All(reporter.Snapshots.Where(s => s.Id == id), s => Assert.Null(s.Origin));
@@ -49,7 +48,10 @@ public class WorkflowOriginTests
     {
         var reporter = new RecordingStatusReporter();
         await using var harness = new WorkflowEngineHarness(
-            new FakeNodeMonitor { Gated = true }, statusReporter: reporter);
+            new FakeNodeMonitor
+            {
+                Gated = true
+            }, statusReporter: reporter);
 
         // The restart case §18 exists for: the submitting tab's id is gone, so origin is all that identifies it.
         var id = await harness.SeedRunningWorkflowAsync("Albums", 0, (FakeNode.LogicalName, "a"));
@@ -66,7 +68,7 @@ public class WorkflowOriginTests
     {
         await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor());
 
-        var id = await harness.SubmitWithOriginAsync("Albums", "attributed", exclusiveKey: null, "a");
+        var id = await harness.SubmitWithOriginAsync("Albums", "attributed", null, "a");
         await harness.WaitForTerminalAsync(id);
 
         var finished = await harness.Engine.GetFinishedAsync(10);
@@ -77,9 +79,12 @@ public class WorkflowOriginTests
     public async Task GetActive_ReturnsInFlightWorkflowsWithTheirOrigin()
     {
         // Gated: the node blocks, so the workflow is genuinely still in flight while the query runs.
-        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor { Gated = true });
+        await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor
+        {
+            Gated = true
+        });
 
-        var id = await harness.SubmitWithOriginAsync("Albums", "attributed", exclusiveKey: null, "a");
+        var id = await harness.SubmitWithOriginAsync("Albums", "attributed", null, "a");
         await harness.WaitForStartsAsync(1);
 
         var active = await harness.Engine.GetActiveAsync();
@@ -96,7 +101,7 @@ public class WorkflowOriginTests
         // it here would have a re-attaching tab light up for something that ended before it was even built.
         await using var harness = new WorkflowEngineHarness(new FakeNodeMonitor());
 
-        var id = await harness.SubmitWithOriginAsync("Albums", "attributed", exclusiveKey: null, "a");
+        var id = await harness.SubmitWithOriginAsync("Albums", "attributed", null, "a");
         await harness.WaitForTerminalAsync(id);
 
         Assert.DoesNotContain(await harness.Engine.GetActiveAsync(), s => s.Id == id);

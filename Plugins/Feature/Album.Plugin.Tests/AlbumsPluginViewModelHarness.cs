@@ -1,19 +1,15 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.Albums;
 using Aurena.Core;
-using Aurena.Core.MediaLibrary;
-using Aurena.Core.MessageBus;
 using Aurena.Testing;
 using Aurena.UI;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using AlbumContext = Album.Plugin.Data.Repository.AlbumContext;
-using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tests;
 
@@ -53,13 +49,13 @@ internal sealed class AlbumsPluginViewModelHarness : IDisposable
 
     public AlbumsPluginViewModel Vm { get; }
 
-    /// <summary>Activation is what runs <c>InitialiseAsync</c> — where the catch-up query lives.</summary>
-    public void Activate() => Vm.Activator.Activate();
-
     public void Dispose()
     {
         Vm.Dispose();
         _trackList.Dispose();
         _provider.Dispose();
     }
+
+    /// <summary>Activation is what runs <c>InitialiseAsync</c> — where the catch-up query lives.</summary>
+    public void Activate() => Vm.Activator.Activate();
 }

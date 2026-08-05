@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 
@@ -46,6 +46,12 @@ internal sealed record TrackSnapshot : IFileTrack, IRatableTrack, IDescribedTrac
         ArtistName = (source as IDescribedTrack)?.ArtistName ?? string.Empty;
     }
 
+    public int Rating { get; }
+
+    public string AlbumName { get; }
+
+    public string ArtistName { get; }
+
     public TrackId Id { get; }
 
     public SourceId SourceId { get; }
@@ -63,12 +69,6 @@ internal sealed record TrackSnapshot : IFileTrack, IRatableTrack, IDescribedTrac
     public int SubsongIndex { get; }
 
     public MediaPoolId MediaPoolId { get; }
-
-    public string AlbumName { get; }
-
-    public string ArtistName { get; }
-
-    public int Rating { get; }
 
     // IRatableTrack exposes a settable Rating so the rating service can write the hydrated value back onto a
     // LIVE track. A snapshot is frozen, so the value is carried by-value (above) and the interface setter is a

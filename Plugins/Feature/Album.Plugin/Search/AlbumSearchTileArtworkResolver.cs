@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.Tracks;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
@@ -13,7 +13,8 @@ namespace Album.Plugin.Search;
 // AlbumId + cache pair the Albums tab uses — so a search tile decodes, fades in and shares cached bitmaps
 // exactly like the grid, rather than re-loading its own copy.
 internal sealed class AlbumSearchTileArtworkResolver(
-    IAlbumArtworkCacheService artworkCache, AlbumTrackStore trackStore) : ISearchTileArtworkResolver
+    IAlbumArtworkCacheService artworkCache,
+    AlbumTrackStore trackStore) : ISearchTileArtworkResolver
 {
     public AlbumIdAndService? Resolve(Guid collectionId)
         => trackStore.GetItem(collectionId) is not null

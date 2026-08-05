@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Core.Events;
 
 /// <summary>
@@ -24,5 +24,5 @@ public enum WorkflowStatus
     Cancelled,
 
     /// <summary>Hit the retry ceiling or could not resume. Terminal, but kept visible — it needs attention.</summary>
-    Faulted,
+    Faulted
 }

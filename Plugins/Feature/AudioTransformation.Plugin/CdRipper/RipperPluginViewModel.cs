@@ -1,25 +1,25 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using AudioTransformation.Plugin.Data.Models;
-using AudioTransformation.Plugin.Workflow;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Events;
+using AudioTransformation.Plugin.Workflow;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Aurena.Core.TypedIds;
 using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using Aurena.UI;
-using Aurena.Workflow.Abstractions;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
+using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -38,32 +38,30 @@ internal enum RipperState
 internal class RipperPluginViewModel : MediaPluginViewModel
 {
     private readonly IDiscService _discService;
-    private readonly ICdRipSubmissionService _ripSubmissionService;
-    private readonly IWorkflowEngine _workflowEngine;
     private readonly IEncodingProfileService _encodingProfileService;
     private readonly ObservableAsPropertyHelper<bool> _isDiscReady;
-    private readonly ObservableAsPropertyHelper<bool> _isNotRipping;
-    private readonly ObservableAsPropertyHelper<bool> _isRipping;
     private readonly ObservableAsPropertyHelper<bool> _isLoading;
 
     private readonly ObservableAsPropertyHelper<bool> _isNoDisc;
+    private readonly ObservableAsPropertyHelper<bool> _isNotRipping;
+    private readonly ObservableAsPropertyHelper<bool> _isRipping;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ICdRipSubmissionService _ripSubmissionService;
     private readonly CdRipperSettings _settings;
     private readonly SerialDisposable _trackSubscriptions = new();
+    private readonly IWorkflowEngine _workflowEngine;
 
     private bool? _allTracksSelected;
     private DiscTrackViewModel? _currentlyPlayingTrack;
 
     // Carried from the loaded disc into the submitted workflow; the grid edits titles, not the release id.
     private string _mbReleaseId = string.Empty;
+    private IReadOnlyList<DiscTrackViewModel>? _ripTracks;
 
     // The in-flight rip this tab submitted, and the rows it is producing (in submit order). Null when no rip
     // of ours is running — a workflow someone else submitted is the Workflows tab's business, not this tab's.
     private WorkflowId? _ripWorkflowId;
-    private IReadOnlyList<DiscTrackViewModel>? _ripTracks;
-
-    private RipperState _state = RipperState.NoDisc;
 
     public RipperPluginViewModel(
         IDiscService discService,
@@ -132,9 +130,9 @@ internal class RipperPluginViewModel : MediaPluginViewModel
 
     public RipperState State
     {
-        get => _state;
-        private set => this.RaiseAndSetIfChanged(ref _state, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = RipperState.NoDisc;
 
     public bool IsNoDisc => _isNoDisc.Value;
     public bool IsLoading => _isLoading.Value;
@@ -493,14 +491,14 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         // whatever is left once the completed whole items are subtracted.
         var completed = Math.Clamp(status.CompletedItems, 0, tracks.Count);
         var inFlightFraction = Math.Clamp(
-            (status.CurrentNodeFraction * status.TotalItems) - completed, 0d, 1d);
+            status.CurrentNodeFraction * status.TotalItems - completed, 0d, 1d);
 
         for (var i = 0; i < tracks.Count; i++)
         {
             var trackProgress = i < completed
                 ? 50d * (half + 1)
                 : i == completed
-                    ? (50d * half) + (50d * inFlightFraction)
+                    ? 50d * half + 50d * inFlightFraction
                     : 50d * half;
 
             // Never walk a bar backwards: encode revisits tracks the rip already filled to 50%.

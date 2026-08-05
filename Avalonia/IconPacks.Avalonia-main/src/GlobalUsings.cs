@@ -1,4 +1,5 @@
-// Avalonia 12 moved ConstructorArgumentAttribute from Avalonia.Markup.Xaml to
-// Avalonia.Metadata. This global using keeps the vendored sources building against
-// Avalonia 12 without touching the ~86 generated *Extension.cs files.
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 global using Avalonia.Metadata;

@@ -1,8 +1,7 @@
-﻿// This source file is adapted from the WinUI project.
-// (https://github.com/microsoft/microsoft-ui-xaml)
-//
-// Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
-
+﻿// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -20,14 +19,10 @@ internal class UniqueIdElementPool : IEnumerable<KeyValuePair<string, Control>>
     }
 
     public IEnumerator<KeyValuePair<string, Control>> GetEnumerator()
-    {
-        return _elementMap.GetEnumerator();
-    }
+        => _elementMap.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
-    }
+        => GetEnumerator();
 
     public void Add(Control element)
     {

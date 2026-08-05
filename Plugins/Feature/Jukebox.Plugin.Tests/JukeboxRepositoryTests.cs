@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Jukebox.Plugin.Data.Repository;
 using Jukebox.Plugin.Jukebox;
 using Microsoft.Data.Sqlite;

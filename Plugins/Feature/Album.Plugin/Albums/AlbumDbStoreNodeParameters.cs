@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
@@ -14,7 +14,11 @@ namespace Album.Plugin.Albums;
 ///     already points at where the audio will land.
 /// </summary>
 internal sealed record AlbumDbStoreTrack(
-    int Number, int DiscNumber, string Title, string FileName, TimeSpan Duration);
+    int Number,
+    int DiscNumber,
+    string Title,
+    string FileName,
+    TimeSpan Duration);
 
 /// <summary>
 ///     Template for the <c>album-db-store</c> node: where a produced album will live, the metadata to claim it

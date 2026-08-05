@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Events;
 using Aurena.Core.MessageBus;
@@ -52,10 +52,10 @@ internal sealed class ExportCollectionAction(
             encodingProfileService.FileExtensionFor,
             context.ItemNoun,
             context.Attribution,
-            allowsKeepOriginalFormat: policy.AllowsKeepOriginalFormat,
-            blockingReason: policy.BlockingReason,
+            policy.AllowsKeepOriginalFormat,
+            policy.BlockingReason,
             // Open where the last export landed — re-exporting to the same drive is the common case.
-            initialDestination: settings.LastDestinationFolder);
+            settings.LastDestinationFolder);
 
         if (options is null)
         {

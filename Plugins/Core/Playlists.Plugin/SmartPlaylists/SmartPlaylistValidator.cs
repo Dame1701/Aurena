@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Playlists.Plugin.SmartPlaylists;
 
 internal sealed record SmartPlaylistValidationResult(bool IsValid, IReadOnlyList<string> Errors)

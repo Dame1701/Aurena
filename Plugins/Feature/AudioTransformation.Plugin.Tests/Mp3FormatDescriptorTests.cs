@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats;
@@ -39,7 +39,10 @@ public sealed class Mp3FormatDescriptorTests
         Application.Init(); // idempotent
 
         var encoder = new Mp3FormatDescriptor()
-            .BuildGStreamerEncoder(DataFor(new Mp3ProfileSettings { Mode = mode }));
+            .BuildGStreamerEncoder(DataFor(new Mp3ProfileSettings
+            {
+                Mode = mode
+            }));
 
         Assert.NotNull(encoder);
     }
@@ -67,7 +70,7 @@ public sealed class Mp3FormatDescriptorTests
         try
         {
             var source = Path.Combine(root, "tone.wav");
-            WriteSineWav(source, seconds: 2);
+            WriteSineWav(source, 2);
             var destination = Path.Combine(root, "tone.mp3");
 
             var descriptor = new Mp3FormatDescriptor();
@@ -108,7 +111,7 @@ public sealed class Mp3FormatDescriptorTests
         try
         {
             var source = Path.Combine(root, "tone.wav");
-            WriteSineWav(source, seconds: 3);
+            WriteSineWav(source, 3);
 
             var high = await EncodedSize(source, Path.Combine(root, "high.mp3"), 320);
             var low = await EncodedSize(source, Path.Combine(root, "low.mp3"), 96);
@@ -133,7 +136,11 @@ public sealed class Mp3FormatDescriptorTests
                 Id = Guid.NewGuid(),
                 Name = $"MP3 {bitrate}",
                 Format = EncodingFormat.Mp3,
-                Data = DataFor(new Mp3ProfileSettings { Mode = Mp3Mode.CBR, CbrBitrate = bitrate })
+                Data = DataFor(new Mp3ProfileSettings
+                {
+                    Mode = Mp3Mode.CBR,
+                    CbrBitrate = bitrate
+                })
             },
             null, CancellationToken.None);
 

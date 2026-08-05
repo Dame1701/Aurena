@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Windows.Input;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
@@ -52,7 +52,7 @@ public sealed class CollectionContextActionViewModel : ReactiveObject
         ReactiveCommand.CreateFromTask(async () =>
         {
             var context = await BusyDialog.RunAsync($"Preparing {BusyLabel(action.Label)}…", hydrateAsync);
-            if (context is { })
+            if (context is not null)
             {
                 await action.ExecuteAsync(context);
             }

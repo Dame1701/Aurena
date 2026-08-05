@@ -1,10 +1,11 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Reactive.Disposables;
 using AudioTransformation.Plugin.Data.Models;
+using AudioTransformation.Plugin.Encoding;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
@@ -13,7 +14,6 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
-using AudioTransformation.Plugin.Encoding;
 
 namespace AudioTransformation.Plugin.CdRipper;
 

@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.Search;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using AlbumSnapshot = Album.Plugin.Data.Models.AlbumSnapshot;

@@ -1,7 +1,10 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
-using Aurena.Testing;
 using Aurena.UI;
 using Aurena.Workflow.Abstractions;
 using NSubstitute;
@@ -41,7 +44,11 @@ public sealed class ScanPoolNodeTests
 
         // Drove the walk over exactly the selected pools, in order.
         await _coordinator.Received(1).ScanAsync(
-            Arg.Is<IReadOnlyCollection<MediaPoolId>?>(p => p != null && p.SequenceEqual(new[] { poolA, poolB })),
+            Arg.Is<IReadOnlyCollection<MediaPoolId>?>(p => p != null && p.SequenceEqual(new[]
+            {
+                poolA,
+                poolB
+            })),
             Arg.Any<CancellationToken>());
 
         // Surfaced the walk's problems on the bus for the Scan tab's banner.

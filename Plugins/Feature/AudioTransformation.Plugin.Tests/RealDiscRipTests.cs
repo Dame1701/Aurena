@@ -1,9 +1,12 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using AudioTransformation.Plugin.CdRipper;
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using Aurena.Core.Services.RateLimiting;
-using Aurena.UI;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Task = System.Threading.Tasks.Task;
@@ -21,7 +24,10 @@ public sealed class RealDiscRipTests : IDisposable
     private const string Device = "/dev/cdrom";
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"aurena-realrip-{Guid.NewGuid():N}");
 
-    public RealDiscRipTests() => Directory.CreateDirectory(_root);
+    public RealDiscRipTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
 
     public void Dispose()
     {
@@ -37,7 +43,11 @@ public sealed class RealDiscRipTests : IDisposable
         Assert.True(File.Exists(Device), $"no optical device at {Device}");
 
         var descriptor = new FlacFormatDescriptor();
-        var settings = new CdRipperSettings { Device = Device, ParanoiaMode = ParanoiaMode.None };
+        var settings = new CdRipperSettings
+        {
+            Device = Device,
+            ParanoiaMode = ParanoiaMode.None
+        };
         var service = new LinuxDiscService(
             new HttpClient(),
             NullLogger<LinuxDiscService>.Instance,
@@ -70,7 +80,10 @@ public sealed class RealDiscRipTests : IDisposable
             wav, output,
             new EncodingProfileItem
             {
-                Id = Guid.NewGuid(), Name = "FLAC", Format = EncodingFormat.Flac, Data = descriptor.CreateDefaultData()
+                Id = Guid.NewGuid(),
+                Name = "FLAC",
+                Format = EncodingFormat.Flac,
+                Data = descriptor.CreateDefaultData()
             },
             new Progress<double>(p => encodeProgress.Add(p)), CancellationToken.None);
 

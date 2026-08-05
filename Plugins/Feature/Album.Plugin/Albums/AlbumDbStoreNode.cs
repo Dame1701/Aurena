@@ -1,13 +1,12 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
-using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging;

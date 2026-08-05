@@ -1,14 +1,12 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Reactive.Linq;
-using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
 using Aurena.Hosts.Workflows;
-using Aurena.Testing;
 using Aurena.Workflow.Abstractions;
 using NSubstitute;
 
@@ -35,7 +33,11 @@ public sealed class WorkflowsHubHistoryTests
     [Fact]
     public async Task OnActivation_TheFinishedListIsLoadedFromTheEngine()
     {
-        var stored = new[] { Finished(WorkflowStatus.Completed), Finished(WorkflowStatus.Faulted) };
+        var stored = new[]
+        {
+            Finished(WorkflowStatus.Completed),
+            Finished(WorkflowStatus.Faulted)
+        };
         _engine.GetFinishedAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns([.. stored]);
         var hub = CreateHub(maxRecent: 30);
@@ -142,7 +144,10 @@ public sealed class WorkflowsHubHistoryTests
             });
 
         return new WorkflowsHubViewModel(
-            _bus, _engine, registry, new WorkflowsSettings { MaxRecent = maxRecent },
+            _bus, _engine, registry, new WorkflowsSettings
+            {
+                MaxRecent = maxRecent
+            },
             new ImmediateDispatcher());
     }
 
@@ -164,12 +169,12 @@ public sealed class WorkflowsHubHistoryTests
         new(
             id,
             "Demo",
-            Origin: null,
+            null,
             ImmutableArray.Create("write-tags", "file-copy"),
-            CurrentNodeIndex: 0,
-            CurrentNodeFraction: 0,
-            CompletedItems: 0,
-            TotalItems: 0,
-            Message: null,
+            0,
+            0,
+            0,
+            0,
+            null,
             status);
 }

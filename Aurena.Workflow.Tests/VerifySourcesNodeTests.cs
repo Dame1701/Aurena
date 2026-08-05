@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
@@ -27,7 +27,7 @@ public sealed class VerifySourcesNodeTests : IDisposable
     {
         try
         {
-            Directory.Delete(_directory, recursive: true);
+            Directory.Delete(_directory, true);
         }
         catch (Exception)
         {
@@ -38,7 +38,11 @@ public sealed class VerifySourcesNodeTests : IDisposable
     [Fact]
     public async Task EveryFilePresent_Succeeds()
     {
-        var paths = new[] { CreateFile("01.mp3"), CreateFile("02.mp3") };
+        var paths = new[]
+        {
+            CreateFile("01.mp3"),
+            CreateFile("02.mp3")
+        };
 
         Assert.Equal(WorkflowOutcome.Succeeded, await RunAsync(paths));
     }
@@ -48,7 +52,11 @@ public sealed class VerifySourcesNodeTests : IDisposable
     [Fact]
     public async Task AMissingFile_FaultsRatherThanRetrying()
     {
-        var paths = new[] { CreateFile("01.mp3"), Path.Combine(_directory, "gone.mp3") };
+        var paths = new[]
+        {
+            CreateFile("01.mp3"),
+            Path.Combine(_directory, "gone.mp3")
+        };
 
         Assert.Equal(WorkflowOutcome.Faulted, await RunAsync(paths));
     }
@@ -58,7 +66,11 @@ public sealed class VerifySourcesNodeTests : IDisposable
     public async Task ASingleMissingFile_IsNamedInTheStatus()
     {
         var context = new RecordingContext();
-        var paths = new[] { CreateFile("01.mp3"), Path.Combine(_directory, "gone.mp3") };
+        var paths = new[]
+        {
+            CreateFile("01.mp3"),
+            Path.Combine(_directory, "gone.mp3")
+        };
 
         await RunAsync(paths, context);
 
@@ -83,9 +95,7 @@ public sealed class VerifySourcesNodeTests : IDisposable
 
     [Fact]
     public async Task NoFilesAtAll_Succeeds()
-    {
-        Assert.Equal(WorkflowOutcome.Succeeded, await RunAsync([]));
-    }
+        => Assert.Equal(WorkflowOutcome.Succeeded, await RunAsync([]));
 
     private string CreateFile(string name)
     {

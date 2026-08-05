@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
@@ -18,7 +18,6 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
     private bool _subsonicEnabled;
     private string _subsonicPassword;
     private int _subsonicPort;
-    private string _subsonicStatus = string.Empty;
     private string _subsonicUsername;
 
     public SubsonicSettingsViewModel(IMemoryMessageBus messageBus, SubsonicSettings settings)
@@ -74,9 +73,9 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
 
     public string SubsonicStatus
     {
-        get => _subsonicStatus;
-        set => this.RaiseAndSetIfChanged(ref _subsonicStatus, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public ReactiveCommand<Unit, Unit> ApplySubsonicCommand { get; }
 

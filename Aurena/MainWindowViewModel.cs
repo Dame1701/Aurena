@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.UI;
@@ -15,7 +15,6 @@ namespace Aurena;
 public class MainWindowViewModel : ReactiveObject
 {
     private readonly ISkinService _skin;
-    private bool _isMiniMode;
 
     public MainWindowViewModel(
         PlayerTransportViewModel playerTransportViewModel,
@@ -62,10 +61,10 @@ public class MainWindowViewModel : ReactiveObject
     // ShellWindowModeController.
     public bool IsMiniMode
     {
-        get => _isMiniMode;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _isMiniMode, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(TransportRow));
         }
     }

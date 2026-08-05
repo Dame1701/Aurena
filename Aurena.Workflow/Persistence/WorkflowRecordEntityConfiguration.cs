@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -26,7 +26,11 @@ internal sealed class WorkflowRecordEntityConfiguration : IEntityTypeConfigurati
 
         // The scheduler picks up not-yet-terminal workflows in submission order (§8), and recovery scans
         // the same set at launch (§11) — so index the drain key.
-        builder.HasIndex(w => new { w.State, w.CreatedAtUtc });
+        builder.HasIndex(w => new
+        {
+            w.State,
+            w.CreatedAtUtc
+        });
 
         // The Workflows tab reads the newest finished workflows back at launch and trims the tail beyond its
         // retention limit; both walk this order.

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace Aurena.Workflow.Abstractions;
 
 /// <summary>
@@ -20,7 +20,7 @@ public readonly record struct WorkflowNodeProgress(
     string? Message = null)
 {
     /// <summary>No progress reported yet (a node that has not started, or has no item granularity).</summary>
-    public static WorkflowNodeProgress None => new(0d, 0, 0, null);
+    public static WorkflowNodeProgress None => new(0d, 0, 0);
 
     /// <summary>Progress across a known number of items, with the fraction derived from the counts.</summary>
     public static WorkflowNodeProgress ForItems(int completed, int total, string? message = null) =>
