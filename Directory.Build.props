@@ -18,6 +18,15 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
+    <!-- Single source of truth for the product version. Inherited by the host, Core/Infrastructure/UI and —
+         via the explicit import in Plugins/Directory.Build.props — every plugin, so all Aurena assemblies
+         stamp the same AssemblyVersion/FileVersion/InformationalVersion. Bump this one line to cut a release.
+         The vendored Avalonia/IconPacks trees are shielded (Avalonia/Directory.Build.props halts discovery)
+         and keep their own versions. The SDK appends the git sha to InformationalVersion (…+<sha>). -->
+    <PropertyGroup>
+        <Version>1.1.0</Version>
+    </PropertyGroup>
+
     <!-- Silence the Native-AOT / trim / single-file readiness analyzers (IL2026, IL3050, IL3000, …).
          Every project sets IsAotCompatible=true, which implicitly turns these on, but we only ship
          ReadyToRun — not Native AOT, trimmed, or single-file — so the warnings are pure noise today.
