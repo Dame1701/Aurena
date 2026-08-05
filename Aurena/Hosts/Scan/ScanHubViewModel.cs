@@ -167,10 +167,6 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
 
-    public override void PerformSearch(string searchTerms)
-    {
-    }
-
     protected override void ScanForMedia()
     {
         StartScanIfIdle();

@@ -1,0 +1,100 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="600"
+    mc:Ignorable="d"
+    x:Class="Aurena.GlobalSearchView"
+    x:DataType="aurena:GlobalSearchViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:aurena="using:Aurena"
+    xmlns:behaviors="using:Aurena.UI.Behaviors"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ext="using:Aurena.Extensibility"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <!--  Alternating row tint — the same zebra striping the track lists use everywhere else.  -->
+        <Style Selector="ItemsControl.track-list ContentPresenter:nth-child(odd)">
+            <Setter Property="Background" Value="{DynamicResource AurenaTrackRowAlternateBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <!--  One scroll for the whole result set: the collections (albums, retro collections, feeds) tile an
+          artwork grid at the top, and the tracks/subsongs/episodes list below it, so scrolling down moves
+          smoothly from the grid into the track rows. The collections use a bare ItemsRepeater rather than the
+          shared CollectionGrid so they share this outer ScrollViewer instead of nesting their own — the tile
+          still sizes itself square off the repeater's UniformGridLayout. MinItemWidth matches CollectionGrid.  -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <ItemsRepeater
+                HorizontalAlignment="Stretch"
+                IsVisible="{CompiledBinding HasCollectionResults}"
+                ItemsSource="{CompiledBinding CollectionResults}"
+                Margin="0,0,0,8">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout
+                        ItemsStretch="Fill"
+                        MinItemWidth="200"
+                        Orientation="Horizontal" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="aurena:SearchCollectionTile">
+                        <common:CollectionTile
+                            Command="{CompiledBinding OpenCommand}"
+                            HasArtwork="{CompiledBinding HasArtwork}"
+                            Subtitle="{CompiledBinding Subtitle}"
+                            Title="{CompiledBinding Title}"
+                            behaviors:DoubleClickedBehavior.Command="{CompiledBinding PlayCommand}">
+                            <common:CollectionTile.Artwork>
+                                <common:ArtworkImage
+                                    AlbumIdAndService="{CompiledBinding Artwork}"
+                                    Stretch="UniformToFill" />
+                            </common:CollectionTile.Artwork>
+                        </common:CollectionTile>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+
+            <ItemsControl Classes="track-list" ItemsSource="{CompiledBinding TrackResults}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="ext:GlobalSearchResult">
+                        <Button
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Command="{CompiledBinding $parent[ItemsControl].((aurena:GlobalSearchViewModel)DataContext).OpenResultCommand}"
+                            CommandParameter="{CompiledBinding}"
+                            Cursor="Hand"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            Padding="8,6"
+                            behaviors:DoubleClickedBehavior.Command="{CompiledBinding $parent[ItemsControl].((aurena:GlobalSearchViewModel)DataContext).PlayResultCommand}"
+                            behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel
+                                    Grid.Column="0"
+                                    Spacing="2"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        FontWeight="SemiBold"
+                                        Text="{CompiledBinding Title}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Classes="muted"
+                                        FontSize="{DynamicResource CaptionTextRegular}"
+                                        IsVisible="{CompiledBinding Subtitle,
+                                                                Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                        Text="{CompiledBinding Subtitle}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <common:Badge
+                                    Grid.Column="1"
+                                    Margin="12,0,0,0"
+                                    Text="{CompiledBinding Format}"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

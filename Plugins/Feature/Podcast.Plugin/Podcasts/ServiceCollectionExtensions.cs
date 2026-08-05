@@ -4,9 +4,11 @@
 
 using Aurena.Core;
 using Aurena.Core.Remote;
+using Aurena.Extensibility;
 using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Podcast.Plugin.Artwork;
+using Podcast.Plugin.Search;
 
 namespace Podcast.Plugin.Podcasts;
 
@@ -16,6 +18,8 @@ internal static class ServiceCollectionExtensions
     {
         return services
             .AddSingleton<IRemoteSearchProvider, PodcastRemoteSearchProvider>()
+            // Surfaces subscribed shows + downloaded episodes in the host's global library search.
+            .AddSingleton<IGlobalSearchProvider, PodcastGlobalSearchProvider>()
             // Lets remote browse/play resolve a podcast feed to its hydrated episodes, and serves the
             // feed cover to the remote artwork endpoint. Hosted so its summary cache loads at startup.
             .AddSingleton<PodcastTrackStore>()

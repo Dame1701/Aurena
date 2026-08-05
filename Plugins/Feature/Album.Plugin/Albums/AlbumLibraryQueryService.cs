@@ -110,14 +110,13 @@ internal sealed class AlbumLibraryQueryService
         }
     }
 
-    public async Task SearchAsync(string searchTerms)
+    // The matched albums + tracks for a query, which the album global-search provider maps to unified
+    // results. Returns empty for a blank query.
+    public async Task<AlbumSearchResults> SearchForResultsAsync(string searchTerms)
     {
         if (string.IsNullOrEmpty(searchTerms))
         {
-            var (mode, descending) = ReadSortPreferences();
-            var ordered = AlbumSortKey.Order(_cache.Values, mode, descending).ToImmutableArray();
-            _messageBus.Publish(new AlbumsAddedEvent(ordered, true, true));
-            return;
+            return new AlbumSearchResults([], []);
         }
 
         var albumIds = _searchService.SearchAlbums(searchTerms);
@@ -129,8 +128,6 @@ internal sealed class AlbumLibraryQueryService
                 albumResults.Add(value);
             }
         }
-
-        _messageBus.Publish(new AlbumSearchResultsEvent(albumResults.ToImmutable()));
 
         // Tracks are no longer resident, so the matched track rows are fetched from the DB (bounded
         // by result count) and paired with their already-resident album summaries.
@@ -152,7 +149,7 @@ internal sealed class AlbumLibraryQueryService
             }
         }
 
-        _messageBus.Publish(new TrackSearchResultsEvent(trackResults.ToImmutable()));
+        return new AlbumSearchResults(albumResults.ToImmutable(), trackResults.ToImmutable());
     }
 
     public void UpdateSortPreferences(string sortMode, bool descending)

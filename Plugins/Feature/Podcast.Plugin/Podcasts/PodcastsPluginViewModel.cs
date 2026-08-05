@@ -3,9 +3,11 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Events;
+using Aurena.Core.Models;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
@@ -87,6 +89,15 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
             this.RaisePropertyChanged(nameof(SubscriptionCountLabel));
             this.RaisePropertyChanged(nameof(ShowSubscriptionCount));
         };
+
+        // The Podcasts tab's own discovery search (distinct from the host's global library search): this one
+        // reaches out to the podcast directory to find NEW shows to subscribe to. Throttled like the global
+        // box; a blank query closes the results and shows the subscriptions grid again.
+        this.WhenAnyValue(x => x.DiscoveryQuery)
+            .Skip(1)
+            .Throttle(TimeSpan.FromMilliseconds(300))
+            .DistinctUntilChanged()
+            .Subscribe(query => _ = RunSearchAsync(query));
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.MicrophoneStage;
@@ -95,11 +106,13 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
 
     public override string FriendlyName => "Podcasts";
 
-    public override bool SupportsSearch => true;
-
-    public override ISearchResultsViewModel SearchResultsViewModel => _searchResults;
-
     public override IPluginDetailsViewModel DetailsViewModel => _detailsViewModel;
+
+    // Declares that this tab owns podcast feeds, so the host can route one here from anywhere — e.g. a
+    // global-search episode result clicked while another tab is selected — instead of falling back to the
+    // current tab. The open path hydrates a PodcastFeed (see PodcastTrackStore).
+    public override bool OwnsCollection(TrackCollection collection)
+        => collection is PodcastFeed;
 
     public ObservableCollection<PodcastFeedViewModel> Subscriptions { get; } = [];
 
@@ -109,6 +122,23 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
         $"{SubscriptionCount} Podcast{(SubscriptionCount == 1 ? string.Empty : "s")}";
 
     public bool ShowSubscriptionCount => !IsRefreshing && SubscriptionCount > 0;
+
+    // The Podcasts tab's own discovery query — finds new shows to subscribe to (not a library search).
+    public string DiscoveryQuery
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowDiscovery));
+        }
+    } = string.Empty;
+
+    // Shows the discovery results over the subscriptions grid while a discovery query is active.
+    public bool ShowDiscovery => !string.IsNullOrWhiteSpace(DiscoveryQuery);
+
+    // The discovery results list (the shows found in the podcast directory) for this tab's search.
+    public PodcastSearchResultsViewModel Discovery => _searchResults;
 
     public bool IsBusy
     {
@@ -172,11 +202,6 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
         }
 
         return (pools.FirstOrDefault(p => p.IsDefault) ?? pools[0]).Id;
-    }
-
-    public override void PerformSearch(string searchTerms)
-    {
-        _ = RunSearchAsync(searchTerms);
     }
 
     protected override void ScanForMedia()

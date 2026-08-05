@@ -8,6 +8,7 @@ using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Common;
@@ -17,7 +18,6 @@ using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Events;
-using RetroFormats.Plugin.Search;
 using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Library;
@@ -33,7 +33,6 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
         _collections;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly RetroSearchResultsViewModel _searchResults;
     private readonly RetroFormatsSettings _settings;
     private readonly RetroTrackListViewModel _trackListViewModel;
 
@@ -41,7 +40,6 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
         IMemoryMessageBus messageBus,
         RetroCollectionLoader collectionLoader,
         RetroTrackListViewModel trackListViewModel,
-        RetroSearchResultsViewModel searchResults,
         RetroFormatsSettings settings,
         IMediaPoolService mediaPoolService,
         IAudioPlayService audioPlayService,
@@ -54,7 +52,6 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
         _audioPlayService = audioPlayService;
         _settings = settings;
         _trackListViewModel = trackListViewModel;
-        _searchResults = searchResults;
         _collectionActions = collectionActions.ToList();
 
         _collections = new VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>(
@@ -96,13 +93,11 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     public override string FriendlyName => "Retro Modules";
     public override string PluginName => "Retro";
 
-    public override bool SupportsSearch => true;
-    public override ISearchResultsViewModel SearchResultsViewModel => _searchResults;
-
-    public override void PerformSearch(string searchTerms)
-    {
-        _messageBus.Publish(new RetroLibrarySearchItemsEvent(MediaLibraryIds.RetroMediaLibraryId, searchTerms));
-    }
+    // Declares that this tab owns retro collections, so the host can route one here from anywhere — e.g. a
+    // global-search result clicked while another tab is selected — instead of falling back to the current
+    // tab. The open path hydrates a RetroTrackCollection (see RetroCollectionLoader).
+    public override bool OwnsCollection(TrackCollection collection)
+        => collection is RetroTrackCollection;
 
     protected override void ScanForMedia()
     {

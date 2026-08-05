@@ -53,15 +53,6 @@ public abstract class MediaPluginViewModel : ViewModelBase
     public virtual IPluginDetailsViewModel? DetailsViewModel => null;
 
     /// <summary>
-    ///     The view model rendered in the host's search-results area while this plugin is active.
-    ///     Each search-capable plugin owns its own results view; the host is agnostic to the type.
-    ///     Null when the plugin does not support search.
-    /// </summary>
-    public virtual ISearchResultsViewModel? SearchResultsViewModel => null;
-
-    public virtual bool SupportsSearch => false;
-
-    /// <summary>
     ///     The shell mode this plugin imposes while it is the active tab, or null for the standard player
     ///     shell. Lets a plugin reshape the transport/navigation without the host knowing the plugin.
     /// </summary>
@@ -131,6 +122,5 @@ public abstract class MediaPluginViewModel : ViewModelBase
     protected virtual Task InitialiseAsync()
         => Task.CompletedTask;
 
-    public abstract void PerformSearch(string searchTerms);
     protected abstract void ScanForMedia();
 }

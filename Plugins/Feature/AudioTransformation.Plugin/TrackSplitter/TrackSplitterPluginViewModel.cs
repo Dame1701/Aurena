@@ -16,10 +16,6 @@ internal class TrackSplitterPluginViewModel(TrackSplitterViewModel splitterViewM
 
     public TrackSplitterViewModel SplitterViewModel { get; } = splitterViewModel;
 
-    public override void PerformSearch(string searchTerms)
-    {
-    }
-
     protected override void ScanForMedia()
     {
     }

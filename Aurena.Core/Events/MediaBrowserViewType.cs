@@ -8,5 +8,8 @@ public enum MediaBrowserViewType
 {
     MediaPanels = 1,
     Tracks = 2,
-    SearchResults = 3
+
+    // The unified global-search results list, shown instead of the tabs' own panels while a global-search
+    // query is active. Its query persists across tab switches — search is its own mode, not per-tab.
+    GlobalSearch = 4
 }

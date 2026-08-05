@@ -242,4 +242,49 @@ public sealed class PodcastRepositoryTests : IDisposable
         var loaded = await new PodcastRepository(read).GetFeedAsync(feed.CollectionId);
         Assert.Equal("/downloads/e1.mp3", loaded!.Episodes.Single().LocalPath);
     }
+
+    // ── Search library (global search) ─────────────────────────────────────────────
+
+    [Fact]
+    public async Task SearchLibrary_MatchesFeedsAndOnlyDownloadedEpisodes()
+    {
+        // Arrange — a matching feed with one downloaded and one not-downloaded matching episode, plus a
+        // feed that does not match the query at all.
+        var downloaded = Episode("d1", 0, "Daily Update");
+        downloaded.LocalPath = "/pods/daily-update.mp3";
+        var notDownloaded = Episode("d2", 1, "Daily Extra");
+        var daily = await SubscribeAsync(Feed("The Daily", "https://daily", downloaded, notDownloaded));
+        await SubscribeAsync(Feed("Weekly Roundup", "https://weekly", Episode("w1", 0, "Week 1")));
+
+        // Act
+        await using var context = NewContext();
+        var results = await new PodcastRepository(context).SearchLibraryAsync("daily");
+
+        // Assert — the matching feed, and only the downloaded matching episode, badged by its file format.
+        var feed = Assert.Single(results.Feeds);
+        Assert.Equal("The Daily", feed.Name);
+
+        var episode = Assert.Single(results.Episodes);
+        Assert.Equal("Daily Update", episode.Title);
+        Assert.Equal("MP3", episode.Format);
+        Assert.Equal("The Daily", episode.FeedName);
+        Assert.Equal(daily.CollectionId, episode.FeedCollectionId);
+    }
+
+    [Fact]
+    public async Task SearchLibrary_ReturnsEmptyForABlankQuery()
+    {
+        // Arrange
+        var downloaded = Episode("e1", 0, "Something");
+        downloaded.LocalPath = "/pods/something.mp3";
+        await SubscribeAsync(Feed("Show", "https://feed", downloaded));
+
+        // Act
+        await using var context = NewContext();
+        var results = await new PodcastRepository(context).SearchLibraryAsync("   ");
+
+        // Assert
+        Assert.Empty(results.Feeds);
+        Assert.Empty(results.Episodes);
+    }
 }

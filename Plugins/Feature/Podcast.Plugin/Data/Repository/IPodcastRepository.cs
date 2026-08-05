@@ -11,6 +11,10 @@ internal interface IPodcastRepository
 {
     Task<IReadOnlyList<PodcastFeed>> GetSubscriptionsAsync(CancellationToken cancellationToken = default);
 
+    // Matches subscribed feeds (by name/author) and downloaded episodes (by title) against the query, for
+    // the host's global library search. Only downloaded episodes are surfaced. Empty for a blank query.
+    Task<PodcastLibrarySearchResults> SearchLibraryAsync(string query, CancellationToken cancellationToken = default);
+
     Task<PodcastFeed?> GetFeedAsync(Guid collectionId, CancellationToken cancellationToken = default);
 
     Task<bool> IsSubscribedAsync(string feedUrl, CancellationToken cancellationToken = default);

@@ -62,6 +62,5 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
         globalDataTemplates.RegisterTemplate(
             typeof(MediaScanSettingsViewModel), typeof(MediaScanSettingsView));
         globalDataTemplates.RegisterTemplate(typeof(TrackListViewModel), typeof(TrackListView));
-        globalDataTemplates.RegisterTemplate(typeof(SearchResultsViewModel), typeof(SearchResultsView));
     }
 }

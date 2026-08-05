@@ -60,6 +60,7 @@ internal sealed class StartupOrchestrator
 
         Log.Logger.Debug("Scanning plugins from '{Path}'", _pluginsPath);
 
+        _dataTemplates.RegisterTemplate(typeof(GlobalSearchViewModel), typeof(GlobalSearchView));
         _dataTemplates.RegisterTemplate(typeof(ScanHubViewModel), typeof(ScanHubView));
         _dataTemplates.RegisterTemplate(typeof(WorkflowsHubViewModel), typeof(WorkflowsHubView));
         _dataTemplates.RegisterTemplate(typeof(WorkflowsSettingsViewModel), typeof(WorkflowsSettingsView));

@@ -66,7 +66,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
 
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
-        _messageBus.SubscribeAsync<MediaLibrarySearchItemsEvent>(SearchItemsAsync);
 
         _messageBus.SubscribeAsync<RescanAlbumRequestEvent>(_commands.RescanAlbumAsync);
         _messageBus.SubscribeAsync<DeleteAlbumRequestEvent>(_commands.DeleteAlbumAsync);
@@ -215,9 +214,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
             State = ScannerState.Idle;
         }
     }
-
-    private Task SearchItemsAsync(MediaLibrarySearchItemsEvent e)
-        => e.Id != Id ? Task.CompletedTask : _queryService.SearchAsync(e.SearchTerms);
 
     private void OnSortChanged(AlbumSortChangedEvent e)
     {

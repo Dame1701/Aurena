@@ -15,6 +15,7 @@ internal sealed record RetroTrackSnapshot(
     TrackId Id,
     string? CustomName,
     string DisplayFileName,
+    string Format,
     int SubsongIndex,
     TimeSpan Duration)
 {
@@ -22,6 +23,12 @@ internal sealed record RetroTrackSnapshot(
         track.Id,
         track.CustomName,
         track.DisplayFileName,
+        FormatOf(track.FilePath),
         track.SubsongIndex,
         track.Duration);
+
+    // The chiptune format shown as the track's badge — its file extension upper-cased (e.g. "SID", "AY").
+    // DisplayFileName drops the extension, so it is taken from the raw FilePath here.
+    private static string FormatOf(string filePath)
+        => Path.GetExtension(filePath).TrimStart('.').ToUpperInvariant();
 }
