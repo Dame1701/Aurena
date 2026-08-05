@@ -9,7 +9,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using ReactiveUI.Avalonia;
-using Serilog;
 
 namespace Album.Plugin.Tracks;
 
@@ -88,7 +87,7 @@ internal partial class TrackView : ReactiveUserControl<TrackViewModel>
         var data = new DataTransfer();
         data.Add(item);
 
-        _ = StartDragAsync(args, data);
+        _ = DragHelper.StartAsync(args, data, nameof(TrackView));
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -96,17 +95,5 @@ internal partial class TrackView : ReactiveUserControl<TrackViewModel>
         base.OnPointerReleased(e);
         _pressPosition = null;
         _pressArgs = null;
-    }
-
-    private static async Task StartDragAsync(PointerPressedEventArgs args, DataTransfer data)
-    {
-        try
-        {
-            await DragDrop.DoDragDropAsync(args, data, DragDropEffects.Move);
-        }
-        catch (Exception ex)
-        {
-            Log.Logger.Warning(ex, "Drag-and-drop failed in TrackView");
-        }
     }
 }

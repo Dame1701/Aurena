@@ -7,10 +7,12 @@ using System.Reactive;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
 namespace Aurena.Hosts.Workflows;
@@ -26,6 +28,7 @@ namespace Aurena.Hosts.Workflows;
 internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
 {
     private readonly IWorkflowEngine _engine;
+    private readonly ILogger<WorkflowsHubViewModel> _logger;
 
     // Rows resolve each node's declared presentation (icon, title, ports) through the registry, so the host
     // never hardcodes a label for a node another plugin owns.
@@ -45,10 +48,12 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
         IWorkflowEngine engine,
         IWorkflowNodeRegistry registry,
         WorkflowsSettings settings,
-        IDispatcher dispatcher)
+        IDispatcher dispatcher,
+        ILogger<WorkflowsHubViewModel> logger)
         : base(dispatcher, messageBus)
     {
         _engine = engine;
+        _logger = logger;
         _registry = registry;
         _settings = settings;
         _rowActions = new WorkflowRowActions(CancelRowAsync, RetryRowAsync, DeleteRowAsync);
@@ -62,7 +67,7 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
         SubscribeOnUi<WorkflowsSettingsChangedEvent>(e =>
         {
             _settings.MaxRecent = e.MaxRecent;
-            _ = ApplyRetentionAsync();
+            FireAndForget.Run(ApplyRetentionAsync, _logger);
         });
     }
 

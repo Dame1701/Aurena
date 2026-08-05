@@ -311,16 +311,36 @@ internal class AudioPlayService : IAudioPlayService
             from, to, via, TrackPlayMode, PlayingTrackCollection?.Name ?? "<none>",
             Environment.CurrentManagedThreadId);
 
-    // Best-effort locate of target by id, or -1. Used only when an in-place collection refresh has moved
-    // tracks under us and the carried index must be re-established (see OnPlayingCollectionRefreshed) — the
-    // one place a position is reconstructed rather than carried. A manual scan avoids a per-call closure.
-    // TODO(entry-identity): first-match by id is ambiguous when the collection holds the same track twice;
-    // a per-entry identity on the collection would make this exact.
-    private static int IndexOf(IReadOnlyList<ITrack> tracks, ITrack target)
+    // Re-locates the playing entry after an in-place refresh by its carried per-entry identity: the ordinal
+    // occurrence of its track id in the pre-refresh order — derived from the authoritative index we already
+    // hold, not re-scanned blindly. Matching that same occurrence in the refreshed set keeps playback on the
+    // exact entry even when the collection holds the same track id more than once, where a first-match id scan
+    // would jump to the wrong occurrence. A live filter drops/restores entries without reordering the
+    // survivors, so the occurrence is stable across the refresh. Returns the new index, or -1 if that entry
+    // did not survive.
+    private static int LocatePlayingEntry(
+        IReadOnlyList<ITrack> previousTracks, int playingIndex, IReadOnlyList<ITrack> refreshedTracks, TrackId id)
     {
-        for (var i = 0; i < tracks.Count; i++)
+        if ((uint)playingIndex >= (uint)previousTracks.Count)
         {
-            if (tracks[i].Id == target.Id)
+            return -1;
+        }
+
+        // Which occurrence of the id the playing entry is (1-based) in the pre-refresh order.
+        var occurrence = 0;
+        for (var i = 0; i <= playingIndex; i++)
+        {
+            if (previousTracks[i].Id == id)
+            {
+                occurrence++;
+            }
+        }
+
+        // The same occurrence in the refreshed order.
+        var seen = 0;
+        for (var i = 0; i < refreshedTracks.Count; i++)
+        {
+            if (refreshedTracks[i].Id == id && ++seen == occurrence)
             {
                 return i;
             }
@@ -404,14 +424,17 @@ internal class AudioPlayService : IAudioPlayService
             return;
         }
 
+        // Capture the pre-refresh order before adopting the new snapshot: the playing entry's carried identity
+        // (its ordinal occurrence of the track id) is read from it.
+        var previousTracks = OrderedTracks;
         PlayingTrackCollection = e.Collection;
 
-        // The refresh moved tracks under us (a live filter dropped/restored some), so the carried index may
-        // no longer point at the playing track. This is the one place a position must be reconstructed —
-        // re-locate the playing track by id (best-effort; see IndexOf's TODO for the duplicate case).
+        // The refresh moved tracks under us (a live filter dropped/restored some), so the carried index may no
+        // longer point at the playing track. Re-locate it by carried per-entry identity, not a first-match id
+        // scan — the latter jumps to the wrong entry when the collection holds the same track id twice.
         if (_playingTrack is not null)
         {
-            var idx = IndexOf(OrderedTracks, _playingTrack);
+            var idx = LocatePlayingEntry(previousTracks, _playingTrackIndex, OrderedTracks, _playingTrack.Id);
             if (idx >= 0 && idx != _playingTrackIndex)
             {
                 LogIndexTransition("refresh-relocate", _playingTrackIndex, idx);

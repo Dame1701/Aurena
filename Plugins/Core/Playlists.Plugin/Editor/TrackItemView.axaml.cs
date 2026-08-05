@@ -9,7 +9,6 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Playlists.Plugin.Shared;
 using ReactiveUI.Avalonia;
-using Serilog;
 
 namespace Playlists.Plugin.Editor;
 
@@ -66,7 +65,7 @@ public partial class TrackItemView : ReactiveUserControl<TrackItemViewModel>
         var data = new DataTransfer();
         data.Add(item);
 
-        _ = StartDragAsync(args, data);
+        _ = DragHelper.StartAsync(args, data, nameof(TrackItemView));
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -74,18 +73,6 @@ public partial class TrackItemView : ReactiveUserControl<TrackItemViewModel>
         base.OnPointerReleased(e);
         _pressPosition = null;
         _pressArgs = null;
-    }
-
-    private static async Task StartDragAsync(PointerPressedEventArgs args, DataTransfer data)
-    {
-        try
-        {
-            await DragDrop.DoDragDropAsync(args, data, DragDropEffects.Move);
-        }
-        catch (Exception ex)
-        {
-            Log.Logger.Warning(ex, "Drag-and-drop failed in TrackItemView");
-        }
     }
 
     public void ShowDropBefore()
