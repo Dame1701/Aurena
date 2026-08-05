@@ -137,10 +137,50 @@ internal static class SubsonicXml
         return value switch
         {
             bool b => b ? "true" : "false",
-            string s => s,
+            string s => SanitizeXml(s),
             IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? string.Empty
         };
+    }
+
+    // Strips characters illegal in XML 1.0 (control chars 0x00-0x1F bar tab/LF/CR, lone surrogates) so the
+    // writer never throws on data. Retro (SID/HVSC) metadata is the source that hits this: title/author
+    // fields are fixed-width, null-padded and PETSCII, so a scanned track name can carry a raw 0x00 or high
+    // control byte — which XmlWriter rejects, faulting the whole getAlbum/search response. The common clean
+    // string is returned untouched; only a dirty one is rebuilt.
+    private static string SanitizeXml(string value)
+    {
+        var dirty = false;
+        foreach (var c in value)
+        {
+            if (!XmlConvert.IsXmlChar(c))
+            {
+                dirty = true;
+                break;
+            }
+        }
+
+        if (!dirty)
+        {
+            return value;
+        }
+
+        var builder = new StringBuilder(value.Length);
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (char.IsHighSurrogate(c) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+            {
+                builder.Append(c).Append(value[i + 1]);
+                i++;
+            }
+            else if (!char.IsSurrogate(c) && XmlConvert.IsXmlChar(c))
+            {
+                builder.Append(c);
+            }
+        }
+
+        return builder.ToString();
     }
 
     private static string ElementName(PropertyInfo property)

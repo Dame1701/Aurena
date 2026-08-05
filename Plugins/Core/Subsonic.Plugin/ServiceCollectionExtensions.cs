@@ -26,6 +26,7 @@ internal static class ServiceCollectionExtensions
                 s["Username"] = e.Username;
                 s["Password"] = e.Password;
                 s["ApiKey"] = e.ApiKey;
+                s["StreamingProfileId"] = e.StreamingProfileId;
             });
         services.AddOptions<SubsonicSettings>()
             .Configure<IConfiguration>((settings, configuration) =>

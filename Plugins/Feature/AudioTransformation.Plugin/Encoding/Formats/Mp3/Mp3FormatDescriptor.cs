@@ -94,4 +94,28 @@ internal class Mp3FormatDescriptor : IEncodingFormatDescriptor
 
         return encoder;
     }
+
+    // Clamp the bitrate-oriented modes to the streaming cap; VBR is quality-targeted with no bitrate number
+    // to reduce, so it's left alone (best-effort, as maxBitRate is advisory).
+    public string ClampStreamingBitrate(string data, int maxBitRateKbps)
+    {
+        if (maxBitRateKbps <= 0)
+        {
+            return data;
+        }
+
+        var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.Mp3ProfileSettings) ??
+                       new Mp3ProfileSettings();
+        switch (settings.Mode)
+        {
+            case Mp3Mode.CBR:
+                settings.CbrBitrate = Math.Min(settings.CbrBitrate, maxBitRateKbps);
+                break;
+            case Mp3Mode.ABR:
+                settings.AbrMeanBitrate = Math.Min(settings.AbrMeanBitrate, maxBitRateKbps);
+                break;
+        }
+
+        return JsonSerializer.Serialize(settings, EncodingJsonContext.Default.Mp3ProfileSettings);
+    }
 }

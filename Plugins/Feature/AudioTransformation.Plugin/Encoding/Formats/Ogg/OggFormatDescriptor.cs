@@ -88,4 +88,32 @@ internal class OggFormatDescriptor : IEncodingFormatDescriptor
 
         return bin;
     }
+
+    // Clamp the managed-bitrate mode to the streaming cap (target and any explicit ceiling; a floor above the
+    // new ceiling is dropped to it). Quality mode has no bitrate number to reduce, so it's left alone.
+    public string ClampStreamingBitrate(string data, int maxBitRateKbps)
+    {
+        if (maxBitRateKbps <= 0)
+        {
+            return data;
+        }
+
+        var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.OggProfileSettings) ??
+                       new OggProfileSettings();
+        if (settings.Mode == OggMode.Bitrate)
+        {
+            settings.TargetBitrate = Math.Min(settings.TargetBitrate, maxBitRateKbps);
+            if (settings.MaxBitrate > 0)
+            {
+                settings.MaxBitrate = Math.Min(settings.MaxBitrate, maxBitRateKbps);
+            }
+
+            if (settings.MinBitrate > maxBitRateKbps)
+            {
+                settings.MinBitrate = maxBitRateKbps;
+            }
+        }
+
+        return JsonSerializer.Serialize(settings, EncodingJsonContext.Default.OggProfileSettings);
+    }
 }

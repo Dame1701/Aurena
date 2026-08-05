@@ -35,6 +35,8 @@ internal sealed record SubsonicResponse
     public SubsonicSearchResult3? SearchResult3 { get; init; }
     public SubsonicArtistsIndex? Artists { get; init; }
     public SubsonicArtistDto? Artist { get; init; }
+    public SubsonicArtistInfo? ArtistInfo { get; init; }
+    public SubsonicArtistInfo? ArtistInfo2 { get; init; }
     public SubsonicIndexes? Indexes { get; init; }
     public SubsonicDirectory? Directory { get; init; }
     public SubsonicGenres? Genres { get; init; }
@@ -152,6 +154,21 @@ internal sealed record SubsonicArtistDto
     public string CoverArt { get; init; } = string.Empty;
     public int AlbumCount { get; init; }
     public IReadOnlyList<SubsonicAlbumDto> Album { get; init; } = [];
+}
+
+// getArtistInfo / getArtistInfo2 payload: artist biography, external links, images and similar artists.
+// Aurena holds none of this metadata, so every field is optional and a bare <artistInfo2/> is a valid,
+// spec-compliant response — enough to stop clients (DSub) erroring on a 404 when they request it. The
+// same shape serves both endpoints; the "2" variant is the ID3 form a modern client uses.
+internal sealed record SubsonicArtistInfo
+{
+    public string? Biography { get; init; }
+    public string? MusicBrainzId { get; init; }
+    public string? LastFmUrl { get; init; }
+    public string? SmallImageUrl { get; init; }
+    public string? MediumImageUrl { get; init; }
+    public string? LargeImageUrl { get; init; }
+    public IReadOnlyList<SubsonicArtistEntry> SimilarArtist { get; init; } = [];
 }
 
 internal sealed record SubsonicIndexes

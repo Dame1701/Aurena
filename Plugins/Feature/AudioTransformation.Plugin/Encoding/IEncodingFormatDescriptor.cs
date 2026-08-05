@@ -42,4 +42,33 @@ internal interface IEncodingFormatDescriptor
     ///     applying the settings stored in <paramref name="data" />.
     /// </summary>
     Element BuildGStreamerEncoder(string data);
+
+    // ── Progressive streaming ──────────────────────────────────────────────────
+
+    /// <summary>
+    ///     The file extension (without the dot) of the <i>streamable</i> variant. Defaults to
+    ///     <see cref="FileExtension" /> — the file form of most formats already streams frame-by-frame. AAC
+    ///     overrides it: its file form is an MP4/M4A container whose index is written last, so it can't stream;
+    ///     the streamable variant is raw ADTS (<c>aac</c>).
+    /// </summary>
+    string StreamingFileExtension => FileExtension;
+
+    /// <summary>
+    ///     Builds the encoder for <i>progressive streaming</i> — framing that emits from the first buffer with
+    ///     no end-of-file index, so an HTTP client can start playing immediately. Defaults to
+    ///     <see cref="BuildGStreamerEncoder" /> (MP3/FLAC/Ogg already stream); AAC overrides it to emit ADTS
+    ///     rather than MP4.
+    /// </summary>
+    Element BuildStreamingGStreamerEncoder(string data) => BuildGStreamerEncoder(data);
+
+    /// <summary>
+    ///     Returns <paramref name="data" /> with its target bitrate reduced to at most
+    ///     <paramref name="maxBitRateKbps" /> kbps, for honouring a streaming client's <c>maxBitRate</c>. Only
+    ///     bitrate-oriented modes are clamped — the hard ceiling the client asked for; quality/VBR modes and
+    ///     lossless FLAC are left untouched, since their real rate is content-dependent and maxBitRate is
+    ///     advisory. A cap of 0 (no limit) returns <paramref name="data" /> unchanged. Default: no-op (FLAC and
+    ///     any future lossless format); MP3/Ogg/AAC override it. Applied only on the streaming path — a rip or
+    ///     library export encodes at the profile's full quality.
+    /// </summary>
+    string ClampStreamingBitrate(string data, int maxBitRateKbps) => data;
 }

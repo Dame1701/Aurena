@@ -23,6 +23,8 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
 {
     public SourceId SourceId => AlbumFacetMapper.Source;
 
+    public string DisplayName => "Albums";
+
     public async Task<IReadOnlyList<LibraryAlbum>> GetAlbumListAsync(
         AlbumSortMode sort, bool descending, int size, int offset, int? fromYear = null, int? toYear = null)
     {

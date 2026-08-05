@@ -61,6 +61,13 @@ public interface ILibrarySource
     SourceId SourceId { get; }
 
     /// <summary>
+    ///     A short human-readable label for this library (e.g. "Albums", "Retro"). A consumer that presents
+    ///     several sources as distinct top-level libraries uses it to name them — the Subsonic server maps it
+    ///     to a music folder.
+    /// </summary>
+    string DisplayName { get; }
+
+    /// <summary>
     ///     Returns a page of albums ordered by <paramref name="sort" /> / <paramref name="descending" />.
     ///     <paramref name="fromYear" /> / <paramref name="toYear" /> bound a year range (used with
     ///     <see cref="AlbumSortMode.Year" />).

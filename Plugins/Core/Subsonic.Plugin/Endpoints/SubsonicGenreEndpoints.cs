@@ -46,7 +46,7 @@ internal static class SubsonicGenreEndpoints
 
         var count = ParseInt(ctx.Request.Query["count"], 10);
         var offset = ParseInt(ctx.Request.Query["offset"], 0);
-        var songs = await ctx.Library().GetSongsByGenreAsync(genre, count, offset);
+        var songs = await ctx.ScopedLibrary().GetSongsByGenreAsync(genre, count, offset);
         await WriteSubsonicAsync(ctx, Ok() with
         {
             SongsByGenre = new SubsonicSongsByGenre(songs.Select(MapSong).ToArray())

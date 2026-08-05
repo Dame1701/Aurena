@@ -80,6 +80,23 @@
                 </Grid>
             </common:SettingRow>
 
+            <!--  Streaming format (transcode on the fly; needs the audio-transformation plugin)  -->
+            <common:SettingRow
+                Description="Transcode streams to this format for clients that can't play the original. None serves the original file"
+                IsVisible="{CompiledBinding StreamingSupported}"
+                Title="Streaming format">
+                <ComboBox
+                    ItemsSource="{CompiledBinding StreamingProfiles}"
+                    MinWidth="200"
+                    SelectedItem="{CompiledBinding SelectedStreamingProfile, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="plugin:StreamingProfileOption">
+                            <TextBlock Text="{CompiledBinding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </common:SettingRow>
+
             <!--  Apply + status  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock

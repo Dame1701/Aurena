@@ -70,6 +70,9 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
         public string FileExtensionFor(EncodingProfileItem profile)
             => throw new NotSupportedException();
 
+        public string StreamingFileExtensionFor(EncodingProfileItem profile)
+            => throw new NotSupportedException();
+
         public Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data)
             => throw new NotSupportedException();
 

@@ -33,7 +33,24 @@ internal static class SubsonicAuth
 
             logger.LogInformation("Subsonic <- {Method} {Path} {Query}",
                 ctx.Request.Method, path, RedactSecrets(ctx.Request.QueryString.Value));
-            await next(ctx);
+            try
+            {
+                await next(ctx);
+            }
+            catch (Exception ex)
+            {
+                // The web app cleared its log providers, so without this an unhandled handler exception is an
+                // invisible 500 — the client just retries. Log it against Aurena's own logger and hand back a
+                // proper Subsonic error envelope (when nothing was written yet) so the client fails cleanly
+                // instead of hammering the endpoint.
+                logger.LogError(ex, "Subsonic !! {Method} {Path} failed", ctx.Request.Method, path);
+                if (!ctx.Response.HasStarted)
+                {
+                    ctx.Response.Clear();
+                    await SubsonicResponseWriter.WriteErrorAsync(ctx, 0, "Server error");
+                }
+            }
+
             logger.LogInformation("Subsonic -> {Status} {Path}", ctx.Response.StatusCode, path);
         });
     }
