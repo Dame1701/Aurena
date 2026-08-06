@@ -89,6 +89,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         _messageBus.Subscribe<MediaScanPoolStartedEvent>(OnScanPoolStarted);
         _messageBus.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
         _messageBus.Subscribe<LoudnessGroupAnalysedEvent>(OnGroupAnalysed);
+        _messageBus.Subscribe<LoudnessGroupFailedEvent>(OnGroupFailed);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
 
         // The scan-pool node publishes the problems its walk hit here (it can't return them the way the old
@@ -505,6 +506,18 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         {
             Pools.FirstOrDefault(p => p.PoolId == e.PoolId)
                 ?.Add(e.Source, e.Name, e.Subtitle, e.RelativePath, MediaScanItemStatus.Analysed);
+        });
+    }
+
+    // The deep-loudness pass could not measure a group at all (a tune with no known length, audio that won't
+    // decode). Show it as a red "Failed" row carrying the short reason, so an un-analysable item is visible in
+    // its pool's tab rather than silently absent. Routed by pool exactly like an analysed group.
+    private void OnGroupFailed(LoudnessGroupFailedEvent e)
+    {
+        OnUi(() =>
+        {
+            Pools.FirstOrDefault(p => p.PoolId == e.PoolId)
+                ?.Add(e.Source, e.Name, e.Reason, e.RelativePath, MediaScanItemStatus.Failed);
         });
     }
 

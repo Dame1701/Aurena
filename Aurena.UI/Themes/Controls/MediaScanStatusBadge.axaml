@@ -26,5 +26,9 @@
         <Setter Property="Text" Value="Analysed" />
         <Setter Property="Variant" Value="Accent" />
     </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Failed] /template/ common|Badge#PART_Badge">
+        <Setter Property="Text" Value="Failed" />
+        <Setter Property="Variant" Value="Danger" />
+    </Style>
 
 </Styles>

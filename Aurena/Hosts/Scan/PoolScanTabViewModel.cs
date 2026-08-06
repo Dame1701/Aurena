@@ -138,10 +138,10 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         Items.Add(new ScannedItem(source, itemName, subtitle, relativePath, status, isAlternate));
         FoundCount = Items.Count;
 
-        // The per-source tally counts what the scan *found* (New / Updated). An Analysed row is a later pass
-        // over an item already counted (or, in a loudness-only run, one the scan never walked), so it doesn't
-        // add to the found tally — otherwise a scanned-then-analysed album would count twice.
-        if (status == MediaScanItemStatus.Analysed)
+        // The per-source tally counts what the scan *found* (New / Updated). An Analysed or Failed row is a
+        // later loudness pass over an item already counted (or, in a loudness-only run, one the scan never
+        // walked), so it doesn't add to the found tally — otherwise a scanned-then-analysed album counts twice.
+        if (status is MediaScanItemStatus.Analysed or MediaScanItemStatus.Failed)
         {
             return;
         }

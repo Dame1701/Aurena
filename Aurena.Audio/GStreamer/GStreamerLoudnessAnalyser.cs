@@ -92,6 +92,14 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
                 {
                     // The pump was cancelled as part of teardown — expected.
                 }
+                catch (Exception ex)
+                {
+                    // The pump faulted as the pipeline was torn down — e.g. the synthesiser wedged and the PCM
+                    // stream threw its stall. The drain above has already decided this measurement, so a pump
+                    // fault now is teardown noise; but it MUST be observed here. Left on the pump's pool thread
+                    // it is an unhandled exception that fail-fasts the whole app (see the 2026-08-06 crash).
+                    _logger.LogWarning(ex, "Loudness PCM pump faulted during teardown for '{Source}'", "pcm-stream");
+                }
 
                 pipeline.SetState(State.Null);
                 bus.Dispose();

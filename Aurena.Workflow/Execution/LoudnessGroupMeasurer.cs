@@ -91,16 +91,18 @@ internal sealed class LoudnessGroupMeasurer(
                 // only committed once the group is measured, so a mid-group cancel leaves the store untouched.
                 var measured = new List<(TrackId TrackId, LoudnessMeasurement Measurement, TimeSpan Duration)>();
                 var failed = new List<TrackId>();
+                string? firstFailureReason = null;
 
                 foreach (var track in group.Tracks)
                 {
                     groupToken.ThrowIfCancellationRequested();
 
-                    var measurement = await MeasureTrackAsync(provider, track, groupToken);
+                    var (measurement, failureReason) = await MeasureTrackAsync(provider, track, groupToken);
                     if (measurement is null)
                     {
                         logger.LogWarning("Loudness analysis produced no result for '{Path}'", track.FilePath);
                         failed.Add(track.TrackId);
+                        firstFailureReason ??= failureReason;
                     }
                     else
                     {
@@ -115,26 +117,41 @@ internal sealed class LoudnessGroupMeasurer(
 
                 await CommitGroupAsync(group.SourceId, measured, failed);
 
-                // Announce the analysed group for the Scan tab's found list — only when it actually measured
-                // something and the producer gave it a display label. The engine carries the label opaquely.
-                if (measured.Count > 0 && group.Label is { } label)
+                // Feed the Scan tab's found list — only when the producer gave the group a display label (the
+                // engine carries the label opaquely). A group that measured something shows as Analysed; one
+                // where nothing measured shows as a red Failed row with the reason, so a tune that can't be
+                // analysed is visible rather than silently missing.
+                if (group.Label is not { } label)
+                {
+                    return;
+                }
+
+                if (measured.Count > 0)
                 {
                     messageBus.Publish(new LoudnessGroupAnalysedEvent(
                         label.PoolId, label.Source, label.Name, label.Subtitle, label.RelativePath));
+                }
+                else if (failed.Count > 0)
+                {
+                    messageBus.Publish(new LoudnessGroupFailedEvent(
+                        label.PoolId, label.Source, label.Name,
+                        firstFailureReason ?? "Could not analyse loudness.", label.RelativePath));
                 }
             });
     }
 
     // Measures one track from a file or, when its source is provider-backed, from synthesised PCM. A source
     // that can't produce audio (a retro tune with no known length to render) throws from OpenPcmStreamAsync;
-    // we treat that as an un-analysable track — null, so the caller records it Failed — exactly as a file that
-    // won't decode returns null. Cancellation still propagates.
-    private async Task<LoudnessMeasurement?> MeasureTrackAsync(
+    // we treat that as an un-analysable track — a null measurement, so the caller records it Failed — exactly
+    // as a file that won't decode returns null. Returns a short reason alongside a null measurement, for the
+    // Scan tab's Failed row. Cancellation still propagates.
+    private async Task<(LoudnessMeasurement? Measurement, string? FailureReason)> MeasureTrackAsync(
         IDecodableSourceProvider? provider, LoudnessAnalysisTrack track, CancellationToken cancellationToken)
     {
         if (provider is null)
         {
-            return await analyser.AnalyseFileAsync(track.FilePath, cancellationToken);
+            var fileMeasurement = await analyser.AnalyseFileAsync(track.FilePath, cancellationToken);
+            return (fileMeasurement, fileMeasurement is null ? "No measurable audio in the file." : null);
         }
 
         PcmStream stream;
@@ -145,12 +162,13 @@ internal sealed class LoudnessGroupMeasurer(
         catch (InvalidOperationException ex)
         {
             logger.LogWarning(ex, "Could not open a PCM stream for '{Path}'", track.FilePath);
-            return null;
+            return (null, ex.Message);
         }
 
         await using (stream)
         {
-            return await analyser.AnalysePcmAsync(stream, cancellationToken);
+            var measurement = await analyser.AnalysePcmAsync(stream, cancellationToken);
+            return (measurement, measurement is null ? "No measurable audio was produced." : null);
         }
     }
 
