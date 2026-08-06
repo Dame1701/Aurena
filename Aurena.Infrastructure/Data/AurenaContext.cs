@@ -27,6 +27,8 @@ internal class AurenaContext : DbContext
 
     public DbSet<TrackRating> TrackRatings => Set<TrackRating>();
 
+    public DbSet<TrackLoudness> TrackLoudnesses => Set<TrackLoudness>();
+
     internal DbSet<PendingReconciliation> PendingReconciliations => Set<PendingReconciliation>();
 
     // The track-facet read model: descriptive index, multi-valued genres, and play history. Kernel-owned,
@@ -55,6 +57,7 @@ internal class AurenaContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new MediaPoolEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackRatingEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new TrackLoudnessEntityConfiguration());
         modelBuilder.ApplyConfiguration(new PendingReconciliationEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackFacetRowEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackGenreRowEntityConfiguration());

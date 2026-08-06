@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Text.RegularExpressions;
+using Aurena.Core.Models;
 using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Aurena.UI.TrackList;
@@ -39,6 +40,14 @@ internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = track.Rating;
+
+    // Read-only loudness for the row badge (Step 3); hydrated from ILoudnessService by the list VM.
+    // Null = unanalysed. No two-way write-back — loudness is machine-produced, never edited here.
+    public Loudness? Loudness
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = track.Loudness;
 
     public int DisplayTrackNumber => Track.SubsongIndex + 1;
 

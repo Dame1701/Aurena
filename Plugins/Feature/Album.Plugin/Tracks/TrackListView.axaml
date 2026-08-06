@@ -58,8 +58,12 @@
             RowDefinitions="Auto, *, Auto, Auto">
             <common:CollectionHeader Grid.Row="0">
                 <common:CollectionHeader.Artwork>
-                    <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel?.AlbumIdAndService}"
-                                         Stretch="UniformToFill" />
+                    <Panel>
+                        <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel?.AlbumIdAndService}"
+                                             Stretch="UniformToFill" />
+                        <!--  Pulses twice when a rescan of the open album completes (context-menu feedback).  -->
+                        <common:ArtworkFlash FlashToken="{CompiledBinding CurrentAlbumViewModel?.FlashToken}" />
+                    </Panel>
                 </common:CollectionHeader.Artwork>
                 <common:CollectionHeader.Overlay>
                     <albums:AlbumContextMenuButton DataContext="{CompiledBinding CurrentAlbumViewModel}"

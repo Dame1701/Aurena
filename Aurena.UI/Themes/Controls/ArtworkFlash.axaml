@@ -1,0 +1,25 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── ArtworkFlash ────────────────────────────────────────────────────────────
+          Transient accent overlay that flashes album artwork twice when a rescan completes, so the
+          action is acknowledged even when nothing changed. Place over the artwork; invisible at rest.
+          Bumping FlashToken (in the view model) drives the two-pulse opacity animation defined in code
+          (ArtworkFlash.cs). Uses the same accent (SemiColorPrimary) as the playing-track glow, and the
+          artwork's 5px corner so the pulse follows the rounded artwork shape.  -->
+    <Style Selector="common|ArtworkFlash">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border
+                    Background="{DynamicResource SemiColorPrimary}"
+                    CornerRadius="{TemplateBinding CornerRadius}" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

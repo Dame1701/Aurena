@@ -12,6 +12,7 @@ using RetroFormats.Plugin.Data;
 using RetroFormats.Plugin.Engine;
 using RetroFormats.Plugin.Integrations.Library;
 using RetroFormats.Plugin.Library;
+using RetroFormats.Plugin.LoudnessAnalysis;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
 using RetroFormats.Plugin.Search;
@@ -34,6 +35,7 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
         services.AddLibraryServices();
         services.AddLibrarySource();
         services.AddWorkflowServices();
+        services.AddLoudnessAnalysisServices();
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)

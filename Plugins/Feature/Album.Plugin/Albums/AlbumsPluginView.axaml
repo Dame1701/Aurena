@@ -30,8 +30,12 @@
                         Subtitle="{CompiledBinding Artist}"
                         Title="{CompiledBinding Name}">
                         <common:CollectionTile.Artwork>
-                            <common:ArtworkImage AlbumIdAndService="{CompiledBinding AlbumIdAndService}"
-                                                 Stretch="UniformToFill" />
+                            <Panel>
+                                <common:ArtworkImage AlbumIdAndService="{CompiledBinding AlbumIdAndService}"
+                                                     Stretch="UniformToFill" />
+                                <!--  Pulses twice when a rescan of this album completes (context-menu feedback).  -->
+                                <common:ArtworkFlash FlashToken="{CompiledBinding FlashToken}" />
+                            </Panel>
                         </common:CollectionTile.Artwork>
                         <common:CollectionTile.Overlay>
                             <plugin:AlbumContextMenuButton />

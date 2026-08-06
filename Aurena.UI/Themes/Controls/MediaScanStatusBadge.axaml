@@ -22,5 +22,9 @@
         <Setter Property="Text" Value="Updated" />
         <Setter Property="Variant" Value="Subtle" />
     </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Analysed] /template/ common|Badge#PART_Badge">
+        <Setter Property="Text" Value="Analysed" />
+        <Setter Property="Variant" Value="Accent" />
+    </Style>
 
 </Styles>

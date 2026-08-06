@@ -71,13 +71,23 @@
                         Text="{CompiledBinding FormatBadge}"
                         VerticalAlignment="Center" />
                 </StackPanel>
-                <common:StarRatingControl
+                <StackPanel
                     Grid.Column="3"
-                    IconSize="14"
-                    IsVisible="{CompiledBinding IsNotEditMode}"
-                    Rating="{CompiledBinding Rating, Mode=TwoWay}"
-                    Spacing="4"
-                    VerticalAlignment="Stretch" />
+                    Orientation="Horizontal"
+                    VerticalAlignment="Stretch">
+                    <!--  Loudness (read-only): lit when analysed, gain in the tooltip. Stays visible in
+                          edit mode (it isn't editable) while the star rating hides.  -->
+                    <common:LoudnessBadge
+                        IconSize="14"
+                        Loudness="{CompiledBinding Loudness}"
+                        VerticalAlignment="Center" />
+                    <common:StarRatingControl
+                        IconSize="14"
+                        IsVisible="{CompiledBinding IsNotEditMode}"
+                        Rating="{CompiledBinding Rating, Mode=TwoWay}"
+                        Spacing="4"
+                        VerticalAlignment="Stretch" />
+                </StackPanel>
                 <TextBlock
                     FontFamily="{DynamicResource AurenaMonoFont}"
                     FontSize="{DynamicResource BodyTextMono}"

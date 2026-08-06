@@ -21,7 +21,7 @@ public sealed class AudioProcessingEditorViewModelTests
     private AudioProcessingEditorViewModel CreateViewModel(EqualiserSettings? settings = null)
         => new(
             _bus, new CrossfadeSettings(), new VuMeterSettings(),
-            settings ?? new EqualiserSettings(), _catalog,
+            settings ?? new EqualiserSettings(), new LoudnessSettings(), _catalog,
             new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
             new ImmediateDispatcher());
 
@@ -337,5 +337,34 @@ public sealed class AudioProcessingEditorViewModelTests
         // Assert
         var settingsEvent = _bus.Published.OfType<EqualiserSettingsChangedEvent>().Last();
         Assert.Equal(GenreBlendStrategy.BlendAll, settingsEvent.AutoStrategy);
+    }
+
+    [Fact]
+    public void ChangingLoudnessMode_PublishesLoudnessSettings()
+    {
+        // Arrange
+        var vm = CreateViewModel();
+
+        // Act
+        vm.LoudnessMode = LoudnessGainMode.Track;
+
+        // Assert
+        var settingsEvent = _bus.Published.OfType<LoudnessSettingsChangedEvent>().Last();
+        Assert.Equal(LoudnessGainMode.Track, settingsEvent.Mode);
+        Assert.True(settingsEvent.Enabled);
+    }
+
+    [Fact]
+    public void LoudnessPreAmp_IsClampedAndPublished()
+    {
+        // Arrange
+        var vm = CreateViewModel();
+
+        // Act — beyond the ±15 dB range.
+        vm.LoudnessPreAmpDb = 40;
+
+        // Assert — clamped, and the published event carries the clamped value.
+        Assert.Equal(15, vm.LoudnessPreAmpDb);
+        Assert.Equal(15, _bus.Published.OfType<LoudnessSettingsChangedEvent>().Last().PreAmpDb);
     }
 }

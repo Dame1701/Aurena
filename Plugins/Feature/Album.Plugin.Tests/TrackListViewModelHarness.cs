@@ -62,6 +62,7 @@ internal sealed class TrackListViewModelHarness : IDisposable
             MediaPool,
             Substitute.For<ISidecarService>(),
             Substitute.For<IRatingService>(),
+            Loudness,
             Store,
             BuildEditorFactory(),
             NullLogger<TrackListViewModel>.Instance);
@@ -70,6 +71,8 @@ internal sealed class TrackListViewModelHarness : IDisposable
     public SyncBus Bus { get; } = new();
 
     public IMediaPoolService MediaPool { get; } = Substitute.For<IMediaPoolService>();
+
+    public ILoudnessService Loudness { get; } = Substitute.For<ILoudnessService>();
 
     public AlbumTrackStore Store { get; }
 

@@ -30,6 +30,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     private readonly RetroCollectionLoader _collectionLoader;
     private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly ILogger<RetroTrackListViewModel> _logger;
+    private readonly ILoudnessService _loudnessService;
     private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly CompositeDisposable _trackSubscriptions = new();
@@ -42,6 +43,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         IAudioPlayService audioPlayService,
         RetroCollectionLoader collectionLoader,
         IRatingService ratingService,
+        ILoudnessService loudnessService,
         IServiceScopeFactory serviceScopeFactory,
         IEnumerable<ICollectionContextAction> collectionActions,
         ILogger<RetroTrackListViewModel> logger,
@@ -51,6 +53,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         _collectionLoader = collectionLoader;
         _collectionActions = collectionActions.ToList();
         _ratingService = ratingService;
+        _loudnessService = loudnessService;
         _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
 
@@ -65,6 +68,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 
         // Track-change / player-state glow is handled by the base.
         messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
+        messageBus.Subscribe<TrackLoudnessChangedEvent>(OnTrackLoudnessChanged);
 
         BackCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
         EditCommand = ReactiveCommand.Create(EnterEditMode);
@@ -474,7 +478,8 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     {
         var vm = new RetroTrackItemViewModel(track)
         {
-            Rating = _ratingService.GetRating(track.SourceId, track.Id)
+            Rating = _ratingService.GetRating(track.SourceId, track.Id),
+            Loudness = _loudnessService.GetLoudness(track.SourceId, track.Id)
         };
 
         var persistRating = ReactiveCommand.CreateFromTask<int>(
@@ -506,6 +511,28 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
                 {
                     item.Rating = e.Rating;
                     item.Track.Rating = e.Rating;
+                }
+            }
+        });
+    }
+
+    // A background scan measured a track's loudness. Reflect it on the matching subsong row (and its
+    // track) in place so the badge lights without a reload. Filtered to the retro source.
+    private void OnTrackLoudnessChanged(TrackLoudnessChangedEvent e)
+    {
+        if (e.SourceId != RetroTrack.Source)
+        {
+            return;
+        }
+
+        OnUi(() =>
+        {
+            foreach (var item in Items.OfType<RetroTrackItemViewModel>())
+            {
+                if (item.Track.Id == e.TrackId)
+                {
+                    item.Loudness = e.Loudness;
+                    item.Track.Loudness = e.Loudness;
                 }
             }
         });

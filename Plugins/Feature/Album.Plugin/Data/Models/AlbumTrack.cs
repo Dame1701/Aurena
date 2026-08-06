@@ -4,11 +4,12 @@
 // -
 using Album.Plugin.Tracks;
 using Aurena.Core.Abstractions;
+using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Data.Models;
 
-internal sealed class AlbumTrack : IFileTrack, IRatableTrack, IDescribedTrack
+internal sealed class AlbumTrack : IFileTrack, IRatableTrack, ILoudnessCapableTrack, IDescribedTrack
 {
     public AlbumTrack(string filePath)
     {
@@ -55,4 +56,8 @@ internal sealed class AlbumTrack : IFileTrack, IRatableTrack, IDescribedTrack
 
     // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
     public int Rating { get; set; }
+
+    // Hydrated from ILoudnessService; not persisted on the track row (lives in Aud_TrackLoudness).
+    // Null = unanalysed.
+    public Loudness? Loudness { get; set; }
 }

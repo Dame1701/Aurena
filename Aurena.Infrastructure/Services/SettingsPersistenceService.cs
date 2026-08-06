@@ -153,6 +153,15 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["ManualGains"] = gains;
         });
 
+        Register<LoudnessSettingsChangedEvent>("Loudness", (e, s) =>
+        {
+            s["Enabled"] = e.Enabled;
+            s["Mode"] = e.Mode.ToString();
+            s["PreAmpDb"] = e.PreAmpDb;
+            s["PreventClipping"] = e.PreventClipping;
+            s["FallbackGainDb"] = e.FallbackGainDb;
+        });
+
         Register<SelectedPluginChangedEvent>("Shell", (e, s) => s["LastSelectedPluginTab"] = e.PluginName);
         Register<SelectedEditorChangedEvent>("Shell", (e, s) => s["LastSelectedEditorTab"] = e.EditorName);
         Register<EditorPanelExpandedChangedEvent>("Shell", (e, s) => s["EditorPanelExpanded"] = e.IsExpanded);

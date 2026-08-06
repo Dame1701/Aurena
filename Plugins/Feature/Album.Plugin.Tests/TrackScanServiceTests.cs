@@ -3,6 +3,8 @@
 // ---------------------------------------------------------
 // -
 using Album.Plugin.Events;
+using Album.Plugin.Tracks;
+using Aurena.Core;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -34,6 +36,7 @@ public sealed class TrackScanServiceTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly List<string> _errors = [];
     private readonly List<(string Name, MediaScanItemStatus Status)> _found = [];
+    private readonly ILoudnessService _loudness = Substitute.For<ILoudnessService>();
     private readonly List<AlbumEntity> _newAlbums = [];
     private readonly DbContextOptions<AlbumContext> _options;
     private readonly MediaPool _pool;
@@ -77,7 +80,7 @@ public sealed class TrackScanServiceTests : IDisposable
     }
 
     private TrackScanService NewService()
-        => new(_sidecars, _bus, NullLogger<TrackScanService>.Instance);
+        => new(_sidecars, _loudness, _bus, NullLogger<TrackScanService>.Instance);
 
     private string TrackPath(string relativeDir, string fileName)
     {
@@ -261,6 +264,61 @@ public sealed class TrackScanServiceTests : IDisposable
                 s.ReleaseName == "Greatest Hits" &&
                 s.ArtistName == "The Band" &&
                 s.ReleaseDate == "1985"));
+    }
+
+    [Fact]
+    public async Task Scan_FileWithReplayGainTags_WritesTheLoudnessFromTheTags()
+    {
+        // Arrange — a real file carrying REPLAYGAIN_* tags, read by the real TagLib reader.
+        WavFixture.Write(TrackPath("Artist/Album", "01.wav"),
+            "One", "An Album", "An Artist", 1,
+            replayGainTrackGain: -6.5, replayGainTrackPeak: 0.98,
+            replayGainAlbumGain: -4.2, replayGainAlbumPeak: 1.01);
+
+        // Act
+        await ScanAsync();
+
+        // Assert — the free path stored the tag-derived measurement against the album source.
+        await _loudness.Received(1).SetLoudnessAsync(
+            AlbumFacetMapper.Source,
+            Arg.Any<TrackId>(),
+            Arg.Is<Loudness>(l =>
+                l.TrackGainDb == -6.5 && l.AlbumGainDb == -4.2 &&
+                l.TrackPeak == 0.98 && l.AlbumPeak == 1.01));
+    }
+
+    [Fact]
+    public async Task Scan_FileWithoutReplayGainTags_LeavesLoudnessUnanalysed()
+    {
+        // Arrange — a normally-tagged file with no ReplayGain data.
+        WavFixture.Write(TrackPath("Artist/Album", "01.wav"), "One", "An Album", "An Artist", 1);
+
+        // Act
+        await ScanAsync();
+
+        // Assert — no measurement, so nothing is written and the track stays unanalysed.
+        await _loudness.DidNotReceive().SetLoudnessAsync(
+            Arg.Any<SourceId>(), Arg.Any<TrackId>(), Arg.Any<Loudness>());
+    }
+
+    [Fact]
+    public async Task Rescan_UnchangedReplayGain_DoesNotRewriteLoudness()
+    {
+        // Arrange — first scan stores the measurement; the cache now reports it back on the second pass.
+        WavFixture.Write(TrackPath("Artist/Album", "01.wav"),
+            "One", "An Album", "An Artist", 1,
+            replayGainTrackGain: -6.5, replayGainTrackPeak: 0.98,
+            replayGainAlbumGain: -4.2, replayGainAlbumPeak: 1.01);
+        await ScanAsync();
+        var stored = new Loudness(-6.5, -4.2, 0.98, 1.01, -11.5, -18.0, LoudnessOrigin.ReplayGainTag);
+        _loudness.GetLoudness(AlbumFacetMapper.Source, Arg.Any<TrackId>()).Returns(stored);
+
+        // Act — a second scan of the same, unchanged file.
+        await ScanAsync();
+
+        // Assert — still just the one write from the first pass; the re-scan is silent.
+        await _loudness.Received(1).SetLoudnessAsync(
+            Arg.Any<SourceId>(), Arg.Any<TrackId>(), Arg.Any<Loudness>());
     }
 
     // Commits the same context the repository stages onto, standing in for the DI-provided

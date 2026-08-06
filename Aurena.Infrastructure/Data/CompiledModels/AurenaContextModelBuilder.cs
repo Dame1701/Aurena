@@ -11,13 +11,14 @@ namespace Aurena.Infrastructure.Data.CompiledModels
     public partial class AurenaContextModel
     {
         private AurenaContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("9bec888c-86b0-4c3b-a9f8-ea55a52cf6da"), entityTypeCount: 6)
+            : base(skipDetectChanges: false, modelId: new Guid("93c84cfb-6359-4537-b38d-06a622491199"), entityTypeCount: 7)
         {
         }
 
         partial void Initialize()
         {
             var mediaPool = MediaPoolEntityType.Create(this);
+            var trackLoudness = TrackLoudnessEntityType.Create(this);
             var trackRating = TrackRatingEntityType.Create(this);
             var trackFacetRow = TrackFacetRowEntityType.Create(this);
             var trackGenreRow = TrackGenreRowEntityType.Create(this);
@@ -25,6 +26,7 @@ namespace Aurena.Infrastructure.Data.CompiledModels
             var pendingReconciliation = PendingReconciliationEntityType.Create(this);
 
             MediaPoolEntityType.CreateAnnotations(mediaPool);
+            TrackLoudnessEntityType.CreateAnnotations(trackLoudness);
             TrackRatingEntityType.CreateAnnotations(trackRating);
             TrackFacetRowEntityType.CreateAnnotations(trackFacetRow);
             TrackGenreRowEntityType.CreateAnnotations(trackGenreRow);

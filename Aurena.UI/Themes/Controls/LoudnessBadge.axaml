@@ -1,0 +1,17 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── LoudnessBadge ──────────────────────────────────────────────────────────
+          The read-only loudness indicator: 4px breathing room either side (matching the
+          star rating), the skin accent when analysed and the subtle text brush when not,
+          so it follows the active skin like every other indicator. Set once here; don't
+          add a per-instance Margin (a local value would override this).  -->
+    <Style Selector="common|LoudnessBadge">
+        <Setter Property="Margin" Value="4,0" />
+        <Setter Property="LitBrush" Value="{DynamicResource SemiColorPrimary}" />
+        <Setter Property="UnlitBrush" Value="{DynamicResource TertiaryTextBrush}" />
+    </Style>
+
+</Styles>

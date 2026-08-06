@@ -99,6 +99,17 @@ internal class AlbumGridItemViewModel : ViewModelBase
     public AlbumIdAndService AlbumIdAndService { get; private set; }
 
     /// <summary>
+    ///     Bumped once each time a rescan of this album completes; the artwork-flash overlay animates on the
+    ///     change. A monotonic token (not a bool) so consecutive rescans each replay the flash. Callers marshal
+    ///     onto the UI thread — see <see cref="FlashArtwork" />.
+    /// </summary>
+    public int FlashToken
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    /// <summary>
     ///     What the user has selected in the track list this view-model heads, read when a contributed menu
     ///     action runs rather than when the menu is built. Left null by the grid, whose tiles have no rows to
     ///     select; an empty result means the action works on the whole album.
@@ -122,6 +133,11 @@ internal class AlbumGridItemViewModel : ViewModelBase
     public Func<Task<bool>>? ConfirmReplaceArtwork { get; set; }
 
     public Func<Task<DeleteAlbumOptions?>>? ConfirmDeleteAlbum { get; set; }
+
+    // Acknowledges a completed rescan by pulsing the artwork. Must be called on the UI thread (the flash
+    // token is bound into the visual tree); the bus subscribers that route rescan-completion here do so
+    // inside OnUi, matching how ArtworkUpdated is dispatched.
+    public void FlashArtwork() => FlashToken++;
 
     public void ArtworkUpdated()
     {

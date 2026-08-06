@@ -11,6 +11,7 @@ using Album.Plugin.Integrations.Library;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
+using Album.Plugin.LoudnessAnalysis;
 using Album.Plugin.Tools.DurationFix;
 using Album.Plugin.Tools.MergeAlbum;
 using Album.Plugin.Tracks;
@@ -53,6 +54,7 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
         services.AddSearchServices();
         services.AddDurationFixServices();
         services.AddMergeAlbumServices();
+        services.AddLoudnessAnalysisServices();
         services.AddLibrarySource();
     }
 

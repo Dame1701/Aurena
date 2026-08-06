@@ -16,10 +16,73 @@
         <valueConverters:ProgressMaximumConverter x:Key="ProgressMaximumConverter" />
     </UserControl.Resources>
 
+    <UserControl.Styles>
+        <!--  Semi sets its tab chrome (the strip rail / selected pipe — the "darker top border" that paints
+              over our folder outline) on named parts inside its TabItem template, which control-level setters
+              can't reach. Rather than chase those parts, replace the TabItem template with a bare content
+              presenter: there is then nothing of Semi's left to draw, and our per-tab box below is the whole
+              tab. The TabControl's own frame is zeroed the same way.  -->
+        <Style Selector="TabControl">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="TabControl /template/ Border">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter
+                        Name="PART_ContentPresenter"
+                        Content="{TemplateBinding Header}"
+                        ContentTemplate="{TemplateBinding HeaderTemplate}" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+
+        <!--  Each pool tab is a rounded-top bordered box, spaced from its neighbour, so it is obvious which
+              checkbox + toggles belong together.  -->
+        <Style Selector="Border.pool-tab">
+            <Setter Property="Background" Value="{DynamicResource SectionPanelBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6,6,0,0" />
+            <Setter Property="Margin" Value="8,2,0,-1" />
+        </Style>
+
+        <!--  The selected tab takes the accent outline and the content fill, drops its bottom edge and is
+              pulled down a pixel so it merges into the content pane below — the tab and its content read as one
+              enclosed folder.  -->
+        <Style Selector="Border.pool-tab.selected">
+            <Setter Property="Background" Value="{DynamicResource MainWindowEditorsHeaderBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
+            <Setter Property="BorderThickness" Value="1,1,1,0" />
+            <Setter Property="Margin" Value="8,2,0,-1" />
+        </Style>
+
+        <!--  The content pane border: the same accent + fill as the selected tab. Sits a few pixels below the
+              tab strip so its top edge is visible rather than hidden behind the tabs.  -->
+        <Style Selector="Border.content-pane">
+            <Setter Property="Background" Value="{DynamicResource MainWindowEditorBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Margin" Value="0,0,0,0" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid RowDefinitions="*,Auto">
 
-        <!--  Content (inset to match the other tabs; the footer below stays full-bleed).  -->
-        <Panel Grid.Row="0" Margin="10,10,10,0">
+        <!--  Content inset from the plugin window. A touch more than the album/retro grids' 10px: their
+              content is airy floating tiles, whereas the scan's framed content pane is a solid block, so it
+              needs the extra room to read as comfortably padded rather than edge-to-edge.  -->
+        <Panel Grid.Row="0" Margin="16,16,16,10">
 
             <!--  No media pools: point the user at the Media Pools editor (a scan would be futile).  -->
             <common:LibraryEmptyState
@@ -29,48 +92,129 @@
             <!--
                 One tab per media pool; each reuses the shared found-list panel. The scan-wide state
                 (progress, start/cancel) lives in the footer below, so it reads the same on every tab —
-                only the found-list differs per pool.
+                only the found-list differs per pool. Left to Semi's native TabControl styling: its selected
+                tab sits directly over the content, which reads as connected without hand-rolled tab cards.
             -->
             <TabControl
                 IsVisible="{CompiledBinding HasMediaPool}"
                 ItemsSource="{CompiledBinding Pools}"
                 SelectedItem="{CompiledBinding SelectedPool}">
+                <!--  Tab strip wraps bottom-up: the row meeting the content is always full, so a partial row
+                      lands on top rather than leaving a gap against the content pane.  -->
+                <TabControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <scan:BottomFillWrapPanel />
+                    </ItemsPanelTemplate>
+                </TabControl.ItemsPanel>
                 <TabControl.ItemTemplate>
                     <DataTemplate x:DataType="scan:PoolScanTabViewModel">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <CheckBox
-                                IsChecked="{CompiledBinding IncludeInScan}"
-                                IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
-                                MinWidth="0"
-                                Padding="0"
-                                ToolTip.Tip="Include this media pool in the scan"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                Classes.breathing="{CompiledBinding IsActivelyScanning}"
-                                Text="{CompiledBinding Name}"
-                                VerticalAlignment="Center" />
-                            <Border
-                                Background="{DynamicResource SectionPanelBackgroundBrush}"
-                                CornerRadius="8"
-                                IsVisible="{CompiledBinding HasResults}"
-                                Padding="6,1"
-                                VerticalAlignment="Center">
-                                <TextBlock
-                                    Classes="subtle"
-                                    FontFamily="{DynamicResource AurenaMonoFont}"
-                                    FontSize="{DynamicResource CaptionTextMono}"
-                                    Text="{CompiledBinding FoundCount}" />
-                            </Border>
-                        </StackPanel>
+                        <!--
+                            Two rows: the master checkbox + pool name on top, the two per-pool job toggles
+                            below. The checkbox is derived over the toggles — it clears when both are off and
+                            re-ticks when either comes back on. Everything starts on, so a plain Start does the
+                            full job on every pool. The tab chrome itself is Semi's native TabItem.
+                        -->
+                        <!--  Each tab is a bordered box with a gap to its neighbour, so it is clear which
+                              checkbox + toggles belong together; MinWidth keeps a short-named pool a comfortable
+                              click target. The selected tab takes an accent border.  -->
+                        <Border
+                            Classes="pool-tab"
+                            Classes.selected="{CompiledBinding $parent[TabItem].IsSelected}"
+                            MinWidth="120"
+                            Padding="8,6">
+                            <StackPanel Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <CheckBox
+                                        IsChecked="{CompiledBinding IncludeInScan}"
+                                        IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
+                                        MinWidth="0"
+                                        Padding="0"
+                                        ToolTip.Tip="Include this media pool — clears when both jobs below are off"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        Classes.breathing="{CompiledBinding IsActivelyScanning}"
+                                        Text="{CompiledBinding Name}"
+                                        VerticalAlignment="Center" />
+                                    <Border
+                                        Background="{DynamicResource SectionPanelBackgroundBrush}"
+                                        CornerRadius="8"
+                                        IsVisible="{CompiledBinding HasResults}"
+                                        Padding="6,1"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            Classes="subtle"
+                                            FontFamily="{DynamicResource AurenaMonoFont}"
+                                            FontSize="{DynamicResource CaptionTextMono}"
+                                            Text="{CompiledBinding FoundCount}" />
+                                    </Border>
+                                </StackPanel>
+
+                                <!--
+                                    The two jobs, each a small square toggle in the app's selected-toggle style:
+                                    walk the pool's files, and deep-analyse its loudness. Independent — either
+                                    can be turned off on its own. MinWidth/MinHeight=0 defeats the Semi default
+                                    min size that was stretching them vertically.
+                                -->
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ToggleButton
+                                        Background="Transparent"
+                                        Classes="toggleRadio"
+                                        Height="18"
+                                        IsChecked="{CompiledBinding ScanFiles}"
+                                        IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
+                                        MinHeight="0"
+                                        MinWidth="0"
+                                        Padding="0"
+                                        ToolTip.Tip="Scan this pool's files for new and changed media"
+                                        Width="18">
+                                        <common:AppIcon Kind="{icons:Phosphor MagnifyingGlass}" Size="Small" />
+                                    </ToggleButton>
+                                    <ToggleButton
+                                        Background="Transparent"
+                                        Classes="toggleRadio"
+                                        Height="18"
+                                        IsChecked="{CompiledBinding AnalyseLoudness}"
+                                        IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
+                                        MinHeight="0"
+                                        MinWidth="0"
+                                        Padding="0"
+                                        ToolTip.Tip="Deep-analyse this pool's loudness after scanning (ReplayGain / EBU R128 from the audio — slower)"
+                                        Width="18">
+                                        <common:AppIcon Kind="{icons:Phosphor Waveform}" Size="Small" />
+                                    </ToggleButton>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </DataTemplate>
                 </TabControl.ItemTemplate>
                 <TabControl.ContentTemplate>
                     <DataTemplate x:DataType="scan:PoolScanTabViewModel">
-                        <common:MediaScanPanel
-                            ErrorMessage="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).ErrorMessage}"
-                            HasResults="{CompiledBinding HasResults}"
-                            ResultsSource="{CompiledBinding Items}"
-                            SummarySource="{CompiledBinding SourceCounts}">
+                        <!--  The folder pane: a border around the content that meets the selected tab above it
+                              (same accent + fill, pulled up under the strip) so the active tab and its content
+                              read as one enclosed shape.  -->
+                        <Border Classes="content-pane">
+                        <Grid RowDefinitions="Auto,*">
+                            <!--  Header band naming the pool on show, in the same colour as the selected tab so
+                                  the two read as one continuous band (mirrors the editor content header).  -->
+                            <Border
+                                Background="{DynamicResource MainWindowEditorsHeaderBackgroundBrush}"
+                                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                                BorderThickness="0,0,0,1"
+                                CornerRadius="5,5,0,0"
+                                Grid.Row="0"
+                                Padding="6,8">
+                                <TextBlock
+                                    FontSize="{DynamicResource HeadingTextRegular}"
+                                    HorizontalAlignment="Center"
+                                    Text="{CompiledBinding Name}"
+                                    VerticalAlignment="Center" />
+                            </Border>
+                            <common:MediaScanPanel
+                                Grid.Row="1"
+                                ErrorMessage="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).ErrorMessage}"
+                                HasResults="{CompiledBinding HasResults}"
+                                ResultsSource="{CompiledBinding Items}"
+                                SummarySource="{CompiledBinding SourceCounts}">
 
                             <common:MediaScanPanel.SummaryItemTemplate>
                                 <DataTemplate x:DataType="scan:PoolSourceCount">
@@ -162,6 +306,8 @@
                                 </DataTemplate>
                             </common:MediaScanPanel.ItemTemplate>
                         </common:MediaScanPanel>
+                        </Grid>
+                        </Border>
                     </DataTemplate>
                 </TabControl.ContentTemplate>
             </TabControl>
@@ -187,7 +333,26 @@
                     Margin="0,0,12,0"
                     VerticalAlignment="Center">
 
-                    <StackPanel Orientation="Vertical">
+                    <!--  Starting… : immediate feedback for the gap before the first progress event.  -->
+                    <StackPanel
+                        IsVisible="{CompiledBinding ShowStarting}"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+                        <common:SpinningIcon
+                            Height="16"
+                            IsSpinning="{CompiledBinding ShowStarting}"
+                            Kind="{icons:Phosphor ArrowsClockwise}"
+                            Width="16" />
+                        <TextBlock
+                            Classes="subtle"
+                            FontSize="{DynamicResource CaptionTextRegular}"
+                            Text="{CompiledBinding StartingMessage}"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <!--  File-scan progress: shown while the scan walk runs.  -->
+                    <StackPanel IsVisible="{CompiledBinding ShowScanned}" Orientation="Vertical">
                         <StackPanel
                             Margin="0,0,0,3"
                             Orientation="Horizontal"
@@ -208,6 +373,11 @@
                                 FontFamily="{DynamicResource AurenaMonoFont}"
                                 FontSize="{DynamicResource CaptionTextMono}"
                                 Text="{CompiledBinding Total}" />
+                            <TextBlock
+                                Classes="subtle"
+                                FontFamily="{DynamicResource AurenaMonoFont}"
+                                FontSize="{DynamicResource CaptionTextMono}"
+                                Text="{CompiledBinding ScannedPercent}" />
                         </StackPanel>
                         <ProgressBar
                             Foreground="{DynamicResource SemiColorPrimary}"
@@ -215,6 +385,43 @@
                                                       Converter={StaticResource ProgressMaximumConverter}}"
                             Minimum="0"
                             Value="{CompiledBinding Processed}" />
+                    </StackPanel>
+
+                    <!--  Deep-loudness progress: takes over the line once the analysis node starts (and is the
+                          only readout for a loudness-only run).  -->
+                    <StackPanel IsVisible="{CompiledBinding ShowAnalysed}" Orientation="Vertical">
+                        <StackPanel
+                            Margin="0,0,0,3"
+                            Orientation="Horizontal"
+                            Spacing="4">
+                            <TextBlock
+                                Classes="subtle"
+                                FontSize="{DynamicResource CaptionTextRegular}"
+                                Text="Analysed:" />
+                            <TextBlock
+                                FontFamily="{DynamicResource AurenaMonoFont}"
+                                FontSize="{DynamicResource CaptionTextMono}"
+                                Text="{CompiledBinding Analysed}" />
+                            <TextBlock
+                                FontFamily="{DynamicResource AurenaMonoFont}"
+                                FontSize="{DynamicResource CaptionTextMono}"
+                                Text="/" />
+                            <TextBlock
+                                FontFamily="{DynamicResource AurenaMonoFont}"
+                                FontSize="{DynamicResource CaptionTextMono}"
+                                Text="{CompiledBinding AnalysedTotal}" />
+                            <TextBlock
+                                Classes="subtle"
+                                FontFamily="{DynamicResource AurenaMonoFont}"
+                                FontSize="{DynamicResource CaptionTextMono}"
+                                Text="{CompiledBinding AnalysedPercent}" />
+                        </StackPanel>
+                        <ProgressBar
+                            Foreground="{DynamicResource SemiColorPrimary}"
+                            Maximum="{CompiledBinding AnalysedTotal,
+                                                      Converter={StaticResource ProgressMaximumConverter}}"
+                            Minimum="0"
+                            Value="{CompiledBinding Analysed}" />
                     </StackPanel>
                 </Panel>
 

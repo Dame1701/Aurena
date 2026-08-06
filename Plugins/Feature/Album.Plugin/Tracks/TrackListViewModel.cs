@@ -31,6 +31,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     private readonly Func<Models.AlbumSnapshot, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly ILogger<TrackListViewModel> _logger;
+    private readonly ILoudnessService _loudnessService;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IRatingService _ratingService;
     private readonly TrackReorderController _reorder;
@@ -52,6 +53,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         IMediaPoolService mediaPoolService,
         ISidecarService sidecarService,
         IRatingService ratingService,
+        ILoudnessService loudnessService,
         AlbumTrackStore trackStore,
         Func<IAlbumEditorHost, AlbumMetadataEditorViewModel> editorFactory,
         ILogger<TrackListViewModel> logger)
@@ -59,6 +61,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     {
         _contextActions = contextActions.ToList();
         _ratingService = ratingService;
+        _loudnessService = loudnessService;
         _logger = logger;
         _albumViewModelFactory = albumViewModelFactory;
         _mediaPoolService = mediaPoolService;
@@ -79,8 +82,10 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         // Track-change / player-state glow is handled by the base.
         MessageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
         MessageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
+        MessageBus.Subscribe<AlbumRescanCompletedEvent>(OnAlbumRescanCompleted);
         MessageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested);
         MessageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
+        MessageBus.Subscribe<TrackLoudnessChangedEvent>(OnTrackLoudnessChanged);
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
@@ -278,6 +283,8 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             await TrackInfoDialog.ShowAsync(vm, absolutePath, sidecar, CollectionName, CollectionArtist);
         });
 
+        vm.Loudness = _loudnessService.GetLoudness(track.SourceId, track.Id);
+
         vm.Rating = _ratingService.GetRating(track.SourceId, track.Id);
         var persistRating =
             ReactiveCommand.CreateFromTask<int>(rating =>
@@ -313,6 +320,29 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         });
     }
 
+    // A background scan measured a track's loudness. Reflect it on the matching row (and its track) in
+    // place, so the badge lights without a reload. Filtered to this plugin's source — retro/podcast
+    // measurements share the event but not these rows.
+    private void OnTrackLoudnessChanged(TrackLoudnessChangedEvent e)
+    {
+        if (e.SourceId != AlbumFacetMapper.Source)
+        {
+            return;
+        }
+
+        OnUi(() =>
+        {
+            foreach (var vm in Tracks)
+            {
+                if (vm.Track.Id == e.TrackId)
+                {
+                    vm.Loudness = e.Loudness;
+                    vm.Track.Loudness = e.Loudness;
+                }
+            }
+        });
+    }
+
     private void MoveTrackUp(TrackViewModel vm)
     {
         if (_reorder.MoveUp(vm))
@@ -340,6 +370,20 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     private void BackToAlbums()
     {
         NavigateBackToMediaPanels();
+    }
+
+    // Flash the header artwork when the album shown here finishes a rescan — the acknowledgement that the
+    // context-menu action ran even if nothing changed. Filtered to the open album; the grid tile (a separate
+    // VM instance) flashes via AlbumsPluginViewModel's own subscription.
+    private void OnAlbumRescanCompleted(AlbumRescanCompletedEvent e)
+    {
+        OnUi(() =>
+        {
+            if (CurrentAlbumViewModel is { } vm && vm.Album.Id == e.Id)
+            {
+                vm.FlashArtwork();
+            }
+        });
     }
 
     private void OnDeleteAlbumRequested(DeleteAlbumRequestEvent e)

@@ -251,6 +251,8 @@ public class CrossfadeOrchestratorTests
     {
         public float Volume { get; set; } = 1f;
 
+        public float LoudnessGain { get; set; } = 1f;
+
         public void SetPrimary(IPcmSampleProvider? provider)
         {
         }

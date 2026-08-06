@@ -22,6 +22,9 @@ namespace Aurena.Infrastructure.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool?>("AnalyseLoudness")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsDefault")
                         .HasColumnType("INTEGER");
 
@@ -33,9 +36,54 @@ namespace Aurena.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ScanFiles")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
                     b.HasKey("Id");
 
                     b.ToTable("Aud_MediaPool", (string)null);
+                });
+
+            modelBuilder.Entity("Aurena.Core.Models.TrackLoudness", b =>
+                {
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("AlbumGainDb")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("AlbumPeak")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("IntegratedLufs")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("Origin")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("ReferenceLufs")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("TrackGainDb")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("TrackPeak")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("SourceId", "TrackId");
+
+                    b.ToTable("Aud_TrackLoudness", (string)null);
                 });
 
             modelBuilder.Entity("Aurena.Core.Models.TrackRating", b =>

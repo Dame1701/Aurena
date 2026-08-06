@@ -22,6 +22,7 @@ public static class AudioServiceCollectionExtensions
     public static void ActivateAudioServices(this IServiceProvider services)
     {
         _ = services.GetRequiredService<AutoEqualiserCoordinator>();
+        _ = services.GetRequiredService<LoudnessGainCoordinator>();
     }
 
     /// <summary>
@@ -45,11 +46,13 @@ public static class AudioServiceCollectionExtensions
         services.AddSingleton(sp =>
             sp.GetRequiredService<GStreamerPcmBridgeFactory>().Create(44100, 2));
         services.AddSingleton<IPcmBridge>(sp => sp.GetRequiredService<GStreamerPcmBridge>());
+        services.AddSingleton<ILoudnessAnalyser, GStreamerLoudnessAnalyser>();
         services.AddSingleton<CrossfadeOrchestrator>();
 
         services.AddSingleton<IMediaPlayerEngine, RoutingMediaPlayerEngine>();
 
         services.AddSingleton<IAudioPlayService, AudioPlayService>();
+        services.AddSingleton<LoudnessGainCoordinator>();
 
         return services;
     }

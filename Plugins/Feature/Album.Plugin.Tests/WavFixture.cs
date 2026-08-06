@@ -20,12 +20,17 @@ internal static class WavFixture
         uint disc = 0,
         uint year = 0,
         string[]? genres = null,
-        TimeSpan? duration = null)
+        TimeSpan? duration = null,
+        double? replayGainTrackGain = null,
+        double? replayGainTrackPeak = null,
+        double? replayGainAlbumGain = null,
+        double? replayGainAlbumPeak = null)
     {
         WriteSilentWav(path, duration ?? TimeSpan.FromMilliseconds(200));
 
         if (title is null && album is null && artist is null && track == 0 && disc == 0 && year == 0 &&
-            genres is null)
+            genres is null && replayGainTrackGain is null && replayGainTrackPeak is null &&
+            replayGainAlbumGain is null && replayGainAlbumPeak is null)
         {
             return;
         }
@@ -65,6 +70,26 @@ internal static class WavFixture
         if (genres is not null)
         {
             f.Tag.Genres = genres;
+        }
+
+        if (replayGainTrackGain is { } trackGain)
+        {
+            f.Tag.ReplayGainTrackGain = trackGain;
+        }
+
+        if (replayGainTrackPeak is { } trackPeak)
+        {
+            f.Tag.ReplayGainTrackPeak = trackPeak;
+        }
+
+        if (replayGainAlbumGain is { } albumGain)
+        {
+            f.Tag.ReplayGainAlbumGain = albumGain;
+        }
+
+        if (replayGainAlbumPeak is { } albumPeak)
+        {
+            f.Tag.ReplayGainAlbumPeak = albumPeak;
         }
 
         f.Save();

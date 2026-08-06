@@ -186,7 +186,8 @@ public sealed class AlbumScanSessionTests : IDisposable
         var pools = Substitute.For<IMediaPoolService>();
         pools.GetAllAsync().Returns([_pool]);
 
-        var scanner = new TrackScanService(_sidecars, _bus, NullLogger<TrackScanService>.Instance);
+        var scanner = new TrackScanService(
+            _sidecars, Substitute.For<ILoudnessService>(), _bus, NullLogger<TrackScanService>.Instance);
         return await AlbumScanSession.BeginAsync(
             scopeFactory, scanner, _search, _bus, pools, new AlbumCache(), NullLogger.Instance,
             [_pool.Id], () => { });

@@ -19,6 +19,7 @@ internal class TrackEntityConfiguration : IEntityTypeConfiguration<AlbumTrack>
         builder.Ignore(x => x.Sidecar);
         builder.Ignore(x => x.SubsongIndex);
         builder.Ignore(x => x.Rating);
+        builder.Ignore(x => x.Loudness);
         // Hydrated from the parent album on resolve, not persisted on the track row.
         builder.Ignore(x => x.AlbumName);
         builder.Ignore(x => x.ArtistName);

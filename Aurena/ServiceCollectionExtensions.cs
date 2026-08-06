@@ -46,6 +46,7 @@ public static class ServiceCollectionExtensions
         // The scan-pool node drives the walk through this seam (so the scan gains recovery + Workflows-tab
         // visibility); the node itself is discovered by the engine at boot by reflection.
         services.AddSingleton<IMediaScanCoordinator>(sp => sp.GetRequiredService<MediaScanCoordinator>());
+        services.AddSingleton<IPoolAudioProbe, FileSystemPoolAudioProbe>();
         services.AddSingleton<ScanHubViewModel>();
         services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<ScanHubViewModel>());
 

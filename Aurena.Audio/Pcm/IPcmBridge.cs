@@ -11,6 +11,11 @@ namespace Aurena.Audio.Pcm;
 internal interface IPcmBridge
 {
     float Volume { get; set; }
+
+    // Per-track loudness-normalisation multiplier (linear, 1.0 = 0 dB = no change), applied to the PCM
+    // before it reaches the EQ element — the pre-EQ gain stage. Set by LoudnessGainCoordinator on each
+    // track change; composes with, rather than fights, the user Volume and the Auto-EQ curve.
+    float LoudnessGain { get; set; }
     void SetPrimary(IPcmSampleProvider? provider);
     void SetFade(IPcmSampleProvider? provider);
     void ClearFade();
