@@ -22,7 +22,7 @@
                 Title="Ollama server URL">
                 <TextBox
                     Text="{CompiledBinding Endpoint, Mode=TwoWay}"
-                    Watermark="http://localhost:11434/"
+                    PlaceholderText="http://localhost:11434/"
                     Width="260" />
             </common:SettingRow>
 
@@ -35,7 +35,7 @@
                     ItemsSource="{CompiledBinding AvailableModels}"
                     MinimumPrefixLength="0"
                     Text="{CompiledBinding Model, Mode=TwoWay}"
-                    Watermark="qwen2.5:14b"
+                    PlaceholderText="qwen2.5:14b"
                     Width="260" />
             </common:SettingRow>
 

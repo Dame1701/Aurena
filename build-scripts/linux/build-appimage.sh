@@ -67,6 +67,7 @@ KEEP_PLUGINS=(
     ogg vorbis opus flac wavparse wavenc                 # ogg/vorbis/opus/flac/wav containers+codecs
     isomp4 audioparsers id3demux mpg123 lame             # mp4 mux/demux, aac/mp3 parsers, id3, mp3 dec/enc
     equalizer spectrum                                  # DSP elements (equalizer-10bands, spectrum)
+    replaygain                                          # rganalysis — deep loudness analysis (ReplayGain / EBU R128)
     soup                                                # souphttpsrc — podcast http(s) streaming
     libav                                               # avenc_aac + broad avdec_* decode coverage
     pulseaudio alsa cdparanoia                          # Linux output sinks + CD ripping (alsa/cdparanoia optional)
@@ -94,7 +95,7 @@ REQUIRED_ELEMENTS=(
     oggdemux oggmux vorbisdec vorbisenc opusdec flacdec flacenc
     wavparse wavenc qtdemux mp4mux qtmux
     aacparse mpegaudioparse id3demux mpg123audiodec lamemp3enc
-    equalizer-10bands spectrum souphttpsrc
+    equalizer-10bands spectrum souphttpsrc rganalysis
     avdec_aac avenc_aac pulsesink
 )
 

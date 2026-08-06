@@ -167,6 +167,7 @@ Traced from every `ElementFactory.Make`, `Parse.Launch`, `new AppSrc/AppSink`, a
 | `audioresample` | PcmBridge, CdRipper, TrackSplitter (×5) | audioresample | base |
 | `equalizer-10bands` | `GStreamerPcmBridge.cs:79` | equalizer | good |
 | `spectrum` | `GStreamerPcmBridge.cs:700` | spectrum | good |
+| `rganalysis` | `GStreamerLoudnessAnalyser.cs` (deep loudness analysis, file + PCM) | replaygain | good |
 | `pulsesink` | `GStreamerPcmBridge.cs:593` | pulseaudio | good *(Linux only)* |
 | `autoaudiosink` | PcmBridge, CdRipper, TrackPreview | autodetect | good |
 | `alsasink` | `LinuxDiscService.cs:297` | alsa | base *(Linux only)* |
