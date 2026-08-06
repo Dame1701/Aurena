@@ -42,6 +42,7 @@ A 10-band EQ that you can drive by hand — or let the music drive for you.
 - **Genre-aware Auto-EQ** — a curated preset catalogue maps genres (with a large alias table — "britpop", "shoegaze", "madchester", "house", "techno" and many more all resolve correctly) to tuned curves.
 - **Blend strategies** — when a track spans several genres, choose how the curves combine: take the single best match, average the top two band-by-band, or average them all.
 - **Built-in presets** — Flat, Rock, Pop, Punk and more, ready to apply or use as a starting point for your own curve.
+- **Loudness normalisation (ReplayGain-style)** — per-track and per-album loudness analysis with automatic playback gain, so quiet and loud releases sit at a consistent level instead of forcing you to ride the volume knob. Choose **track** or **album** levelling, applied pre-EQ in the engine. Aurena is **provenance-aware**: it prefers its own deep analysis, then existing ReplayGain tags, then iTunes Sound Check, and shows which source a track's level came from. Retro/chiptune tracks are analysed too.
 
 ## 📚 Library & collection management
 
@@ -174,6 +175,14 @@ For the technically curious — why it's built the way it is.
   | **macOS** | ✅ Fully supported, on par with Linux (system GStreamer; no CD ripping) |
 
 - **Local-first & free** — Aurena is free to use. Your collection, your metadata, your hardware.
+
+## 📻 Raspberry Pi hi-fi appliance (kiosk mode)
+
+Run Aurena as a dedicated, headless-friendly music appliance — not just a desktop app.
+
+- **Kiosk boot mode** — Aurena can come up full-screen as a self-contained hi-fi appliance on a Raspberry Pi 5, controlled from its own touchscreen or from any phone on the network via the web UI.
+- **On-device setup** — configure the appliance without a keyboard: **Wi-Fi** network selection and join, **Bluetooth** audio-device pairing, and **audio-output** device selection (PulseAudio/`pactl`).
+- **Display & power control** — pick screen **resolution**, and manage power/restart from within the app (`kscreen`/`systemctl`), so the whole box behaves like an appliance rather than a PC running an app.
 
 ---
 
