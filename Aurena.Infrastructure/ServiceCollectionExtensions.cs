@@ -62,6 +62,10 @@ public static class ServiceCollectionExtensions
             .GetSection(EqualiserSettings.SectionName)
             .Get<EqualiserSettings>() ?? new EqualiserSettings();
 
+        var loudnessSettings = configuration
+            .GetSection(LoudnessSettings.SectionName)
+            .Get<LoudnessSettings>() ?? new LoudnessSettings();
+
         var volumeSettings = configuration
             .GetSection(VolumeSettings.SectionName)
             .Get<VolumeSettings>() ?? new VolumeSettings();
@@ -73,6 +77,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(audioMuseSettings);
         services.AddSingleton(smtpSettings);
         services.AddSingleton(equaliserSettings);
+        services.AddSingleton(loudnessSettings);
         services.AddSingleton(volumeSettings);
     }
 

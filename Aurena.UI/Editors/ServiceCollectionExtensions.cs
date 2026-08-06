@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<CrossfadeSettings>(),
                 sp.GetRequiredService<VuMeterSettings>(),
                 sp.GetRequiredService<EqualiserSettings>(),
+                sp.GetRequiredService<LoudnessSettings>(),
                 sp.GetRequiredService<IEqualiserPresetCatalog>(),
                 sp.GetRequiredService<VuMeterViewModel>(),
                 sp.GetRequiredService<IDispatcher>()));

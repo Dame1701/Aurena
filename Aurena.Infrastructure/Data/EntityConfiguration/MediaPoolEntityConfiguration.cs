@@ -14,6 +14,12 @@ internal class MediaPoolEntityConfiguration : IEntityTypeConfiguration<MediaPool
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
+
+        // Existing pools predate these columns: ScanFiles backfills to true (a plain scan is always wanted),
+        // AnalyseLoudness stays null (== "not chosen yet", so the Scan tab picks the audio-based default until
+        // the user sets it explicitly).
+        builder.Property(x => x.ScanFiles).HasDefaultValue(true);
+
         builder.ToTable("Aud_MediaPool");
     }
 }

@@ -5,6 +5,7 @@
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
 using Album.Plugin.Metadata;
+using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI.TrackList;
 using ReactiveUI;
@@ -45,6 +46,14 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ITrackRowViewM
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = track.Rating;
+
+    // Read-only loudness for the row badge (Step 3); hydrated from ILoudnessService by the list VM.
+    // Null = unanalysed. No two-way write-back — loudness is machine-produced, never edited here.
+    public Loudness? Loudness
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = track.Loudness;
 
     public string EditName
     {

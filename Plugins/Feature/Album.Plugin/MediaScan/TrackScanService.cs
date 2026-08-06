@@ -46,6 +46,7 @@ internal interface ITrackScanService
 
 internal sealed class TrackScanService(
     ISidecarService sidecarService,
+    ILoudnessService loudnessService,
     IMemoryMessageBus messageBus,
     ILogger<TrackScanService> logger) : ITrackScanService
 {
@@ -285,6 +286,7 @@ internal sealed class TrackScanService(
         var tagTitle = string.Empty;
         List<string> tagGenres = [];
         var hasAnyTag = false;
+        Loudness? loudness = null;
 
         try
         {
@@ -297,6 +299,14 @@ internal sealed class TrackScanService(
                 track.DiscNumber = (int)metadata.Tag.Disc;
                 track.Duration = metadata.Properties.Duration;
                 track.MbRecordingId = metadata.Tag.MusicBrainzTrackId;
+
+                // The free loudness path: a file already carrying ReplayGain tags gets a measurement with
+                // zero decoding. Failing that, fall back to Apple's Sound Check (iTunNORM) — the only
+                // loudness data an iTunes-ripped library usually carries. Null when neither is present.
+                loudness = LoudnessTags.FromReplayGain(
+                              metadata.Tag.ReplayGainTrackGain, metadata.Tag.ReplayGainTrackPeak,
+                              metadata.Tag.ReplayGainAlbumGain, metadata.Tag.ReplayGainAlbumPeak)
+                          ?? SoundCheck.FromITunNorm(ReadITunNorm(metadata));
 
                 hasAnyTag = !string.IsNullOrEmpty(tagTitle)
                             || !string.IsNullOrEmpty(metadata.Tag.Album)
@@ -367,6 +377,25 @@ internal sealed class TrackScanService(
             existingTrack.DiscNumber = track.DiscNumber;
             existingTrack.Duration = track.Duration;
             existingTrack.MbRecordingId = track.MbRecordingId;
+        }
+
+        // Loudness is keyed by the persisted track's id, so store it against the existing row on a re-scan
+        // rather than the throwaway one we just built.
+        await ApplyLoudnessAsync(existingTrack ?? track, loudness);
+    }
+
+    private async Task ApplyLoudnessAsync(Models.AlbumTrack track, Loudness? loudness)
+    {
+        if (loudness is null)
+        {
+            return;
+        }
+
+        // Only write when the tag-derived measurement actually differs from what's stored, so a re-scan of
+        // an already-tagged library doesn't churn the store or flood the change event.
+        if (loudnessService.GetLoudness(track.SourceId, track.Id) != loudness)
+        {
+            await loudnessService.SetLoudnessAsync(track.SourceId, track.Id, loudness);
         }
     }
 
@@ -475,6 +504,40 @@ internal sealed class TrackScanService(
             : values.GroupBy(v => v)
                 .OrderByDescending(g => g.Count())
                 .First().Key;
+    }
+
+    // Sound Check lives in a format-specific place TagLib doesn't surface on the unified Tag: an iTunes
+    // freeform atom on m4a, and an ID3v2 COMM (occasionally TXXX) frame on mp3. Both are what iTunes
+    // writes. Returns null when the file carries no iTunNORM.
+    private static string? ReadITunNorm(File file)
+    {
+        if (file.GetTag(TagLib.TagTypes.Apple) is TagLib.Mpeg4.AppleTag apple)
+        {
+            var box = apple.GetDashBox("com.apple.iTunes", "iTunNORM");
+            if (!string.IsNullOrWhiteSpace(box))
+            {
+                return box;
+            }
+        }
+
+        if (file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag id3)
+        {
+            foreach (var comment in id3.GetFrames<TagLib.Id3v2.CommentsFrame>())
+            {
+                if (string.Equals(comment.Description, "iTunNORM", StringComparison.OrdinalIgnoreCase))
+                {
+                    return comment.Text;
+                }
+            }
+
+            var userText = TagLib.Id3v2.UserTextInformationFrame.Get(id3, "iTunNORM", false);
+            if (userText is not null && userText.Text.Length > 0)
+            {
+                return string.Join(" ", userText.Text);
+            }
+        }
+
+        return null;
     }
 
     private static async Task ReadTagsWithTimeoutAsync(string filePath, CancellationToken ct, Action<File> read)

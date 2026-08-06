@@ -129,6 +129,11 @@
                         <common:AppIcon
                             Kind="{icons:Phosphor Info}" />
                     </Button>
+                    <!--  Loudness (read-only): lit when analysed, gain in the tooltip  -->
+                    <common:LoudnessBadge
+                        IconSize="14"
+                        Loudness="{CompiledBinding Loudness}"
+                        VerticalAlignment="Center" />
                     <!--  Star rating  -->
                     <common:StarRatingControl
                         IconSize="14"

@@ -187,6 +187,11 @@ internal sealed class AlbumCommandHandler
             _searchService.RemoveTracksFromSearchIndex(removedIds);
             _messageBus.Publish(new TracksRemovedEvent(removedIds.ToImmutableArray()));
         }
+
+        // Always announce completion — even a rescan that changed nothing publishes this so the tile /
+        // header can flash the artwork as an acknowledgement (the AlbumUpdated/TracksRemoved events above
+        // fire only when something actually changed, so they can't confirm a no-op ran).
+        _messageBus.Publish(new AlbumRescanCompletedEvent(albumToRescan.Id));
     }
 
     // Runs inline (not Task.Run): see RescanAlbumAsync — the bus's serial queue is the concurrency guard

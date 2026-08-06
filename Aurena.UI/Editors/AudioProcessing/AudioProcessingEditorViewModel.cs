@@ -50,6 +50,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private readonly Subject<Unit> _gainChanged = new();
     private readonly IDisposable _gainPersistSubscription;
     private readonly IDisposable _gainsAppliedSubscription;
+    private readonly LoudnessSettings _loudnessSettings;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IEqualiserPresetCatalog _presetCatalog;
     private readonly VuMeterSettings _vuMeterSettings;
@@ -57,6 +58,11 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private bool _bypassed;
     private int _crossfadeDurationSeconds;
     private bool _crossfadeEnabled;
+    private bool _loudnessEnabled;
+    private int _loudnessFallbackGainDb;
+    private LoudnessGainMode _loudnessMode;
+    private int _loudnessPreAmpDb;
+    private bool _loudnessPreventClipping;
     private EqualiserMode _mode;
     private bool _pinkNoiseCorrection;
 
@@ -64,7 +70,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     // Parameterless constructor for the Avalonia designer
     public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), new VuMeterSettings(),
-        new EqualiserSettings(), new JsonEqualiserPresetCatalog(),
+        new EqualiserSettings(), new LoudnessSettings(), new JsonEqualiserPresetCatalog(),
         new VuMeterViewModel(new NullMessageBus(), Dispatcher.UIThread, new VuMeterSettings()), Dispatcher.UIThread)
     {
     }
@@ -74,6 +80,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         CrossfadeSettings crossfadeSettings,
         VuMeterSettings vuMeterSettings,
         EqualiserSettings equaliserSettings,
+        LoudnessSettings loudnessSettings,
         IEqualiserPresetCatalog presetCatalog,
         VuMeterViewModel vuMeterViewModel,
         IDispatcher dispatcher)
@@ -82,6 +89,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _messageBus = messageBus;
         _vuMeterSettings = vuMeterSettings;
         _equaliserSettings = equaliserSettings;
+        _loudnessSettings = loudnessSettings;
         _presetCatalog = presetCatalog;
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
@@ -90,6 +98,11 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _mode = equaliserSettings.Mode;
         _bypassed = equaliserSettings.Bypassed;
         _autoStrategy = equaliserSettings.AutoStrategy;
+        _loudnessEnabled = loudnessSettings.Enabled;
+        _loudnessMode = loudnessSettings.Mode;
+        _loudnessPreAmpDb = loudnessSettings.PreAmpDb;
+        _loudnessPreventClipping = loudnessSettings.PreventClipping;
+        _loudnessFallbackGainDb = loudnessSettings.FallbackGainDb;
 
         VuMeter = vuMeterViewModel;
 
@@ -114,6 +127,10 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
         ResetCommand = ReactiveCommand.Create(ResetAllBands);
         SetModeCommand = ReactiveCommand.Create<EqualiserMode>(SetMode);
+        // Publishes the library-wide loudness request; each source that can analyse subscribes and submits
+        // its own background workflow (the host never names a plugin). Progress/cancel show on Workflows.
+        AnalyseLibraryLoudnessCommand = ReactiveCommand.Create(
+            () => _messageBus.Publish(new AnalyseLibraryLoudnessRequestedEvent()));
     }
 
     /// <summary>The presets shown in the Manual-mode picker, each tickable to blend into the curve.</summary>
@@ -210,6 +227,8 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     public ICommand SetModeCommand { get; }
 
+    public ICommand AnalyseLibraryLoudnessCommand { get; }
+
     public VuMeterViewModel VuMeter { get; }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Equalizer;
@@ -260,6 +279,70 @@ public class AudioProcessingEditorViewModel : EditorViewModel
             var clamped = Math.Clamp(value, 1, 30);
             this.RaiseAndSetIfChanged(ref _crossfadeDurationSeconds, clamped);
             PublishCrossfadeSettings();
+        }
+    }
+
+    public bool LoudnessEnabled
+    {
+        get => _loudnessEnabled;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _loudnessEnabled, value);
+            _loudnessSettings.Enabled = value;
+            PublishLoudnessSettings();
+        }
+    }
+
+    public LoudnessGainMode LoudnessMode
+    {
+        get => _loudnessMode;
+        set
+        {
+            if (_loudnessMode == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _loudnessMode, value);
+            _loudnessSettings.Mode = value;
+            PublishLoudnessSettings();
+        }
+    }
+
+    public LoudnessGainMode[] LoudnessModes { get; } = Enum.GetValues<LoudnessGainMode>();
+
+    public int LoudnessPreAmpDb
+    {
+        get => _loudnessPreAmpDb;
+        set
+        {
+            var clamped = Math.Clamp(value, -15, 15);
+            this.RaiseAndSetIfChanged(ref _loudnessPreAmpDb, clamped);
+            _loudnessSettings.PreAmpDb = clamped;
+            PublishLoudnessSettings();
+        }
+    }
+
+    public bool LoudnessPreventClipping
+    {
+        get => _loudnessPreventClipping;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _loudnessPreventClipping, value);
+            _loudnessSettings.PreventClipping = value;
+            PublishLoudnessSettings();
+        }
+    }
+
+    public int LoudnessFallbackGainDb
+    {
+        get => _loudnessFallbackGainDb;
+        set
+        {
+            var clamped = Math.Clamp(value, -15, 15);
+            this.RaiseAndSetIfChanged(ref _loudnessFallbackGainDb, clamped);
+            _loudnessSettings.FallbackGainDb = clamped;
+            PublishLoudnessSettings();
         }
     }
 
@@ -450,6 +533,16 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private void PublishCrossfadeSettings()
     {
         _messageBus.Publish(new CrossfadeSettingsChangedEvent(_crossfadeEnabled, _crossfadeDurationSeconds));
+    }
+
+    private void PublishLoudnessSettings()
+    {
+        _messageBus.Publish(new LoudnessSettingsChangedEvent(
+            _loudnessSettings.Enabled,
+            _loudnessSettings.Mode,
+            _loudnessSettings.PreAmpDb,
+            _loudnessSettings.PreventClipping,
+            _loudnessSettings.FallbackGainDb));
     }
 
     private void ResetAllBands()

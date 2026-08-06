@@ -37,6 +37,7 @@ public static class AurenaDataServiceCollectionExtensions
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
                 .AddSingleton<IRatingService, RatingService>()
+                .AddSingleton<ILoudnessService, LoudnessService>()
                 // The track-facet read model: write seam (ITrackIndex) for suppliers, read seam
                 // (ITrackFacetReader) for the smart-playlist engine, and the play-history recorder.
                 .AddSingleton<ITrackIndex, TrackIndexService>()
@@ -48,7 +49,8 @@ public static class AurenaDataServiceCollectionExtensions
                 .AddHostedService(sp => sp.GetRequiredService<ReconciliationProcessor>())
                 .AddHostedService<MediaPoolServiceInitializer>()
                 .AddHostedService<DefaultMediaPoolSeeder>()
-                .AddHostedService<RatingServiceInitializer>();
+                .AddHostedService<RatingServiceInitializer>()
+                .AddHostedService<LoudnessServiceInitializer>();
         }
     }
 }

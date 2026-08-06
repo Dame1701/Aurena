@@ -27,6 +27,7 @@ public sealed class ScanHubViewModelTests
     private readonly SyncBus _bus = new();
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly IPoolAudioProbe _audioProbe = Substitute.For<IPoolAudioProbe>();
     private readonly MediaPool _poolA = new()
     {
         Id = MediaPoolId.Generate(),
@@ -45,15 +46,19 @@ public sealed class ScanHubViewModelTests
         string? tabOrder = null, params IPostScanContributor[] contributors)
     {
         _mediaPool.GetAllAsync().Returns([_poolA, _poolB]);
+        _mediaPool.GetById(_poolA.Id).Returns(_poolA);
+        _mediaPool.GetById(_poolB.Id).Returns(_poolB);
         _engine.SubmitAsync(Arg.Any<WorkflowDefinition>(), Arg.Any<CancellationToken>()).Returns(_scanId);
         _engine.GetActiveAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _audioProbe.HasAudioFilesAsync(Arg.Any<string>()).Returns(false); // no audio unless a test opts in
         var consumers = new[]
         {
             TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums"),
             TestData.Consumer(MediaLibraryIds.RetroMediaLibraryId, "Retro")
         };
         return new ScanHubViewModel(
-            _engine, contributors, consumers, _mediaPool, _bus, Config(tabOrder), new ImmediateDispatcher());
+            _engine, contributors, consumers, _mediaPool, _bus, _audioProbe, Config(tabOrder),
+            new ImmediateDispatcher());
     }
 
     private static IConfiguration Config(string? tabOrder)
@@ -130,6 +135,23 @@ public sealed class ScanHubViewModelTests
     }
 
     [Fact]
+    public void GroupAnalysed_LandsInItsPoolTab_AsAnAnalysedRow_WithoutInflatingTheFoundTally()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+
+        _bus.Publish(new LoudnessGroupAnalysedEvent(
+            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road"));
+
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+        var item = Assert.Single(tabB.Items);
+        Assert.Equal("Abbey Road", item.Name);
+        Assert.Equal(MediaScanItemStatus.Analysed, item.Status);
+        // The Analysed row shows, but the "found" tally counts only scanned (New/Updated) items.
+        Assert.Equal(0, tabB.SourceCounts.Single(s => s.Label == "Albums").Count);
+    }
+
+    [Fact]
     public void ItemFound_ForUnknownPool_IsIgnored()
     {
         var vm = CreateViewModel();
@@ -179,7 +201,7 @@ public sealed class ScanHubViewModelTests
         var vm = new ScanHubViewModel(
             _engine, [],
             [TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums")],
-            _mediaPool, _bus, Config(null), new ImmediateDispatcher());
+            _mediaPool, _bus, _audioProbe, Config(null), new ImmediateDispatcher());
 
         // Act — pressing scan with no pools must not build tabs or claim a pool exists.
         vm.StartScanCommand.Execute().Subscribe();
@@ -235,12 +257,200 @@ public sealed class ScanHubViewModelTests
 
         StartScan(vm);
 
+        // Artwork follows the scan node immediately (a trailing loudness node may come after — the default
+        // scan analyses loudness too — so this pins order, not the total count).
         _engine.Received(1).SubmitAsync(
             Arg.Is<WorkflowDefinition>(d =>
-                d.Nodes.Length == 2 &&
                 d.Nodes[0].LogicalName == ScanPoolNodeParameters.NodeName &&
                 d.Nodes[1].LogicalName == "artwork-scan"),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void AnAudioPool_DefaultsDeepLoudnessOn_WhileANonAudioPoolStaysOff()
+    {
+        // Pool A holds audio, Pool B does not; the probe drives which pool's tab defaults loudness on.
+        // Configured after CreateViewModel so these specific results win over its Arg.Any default.
+        var vm = CreateViewModel();
+        _audioProbe.HasAudioFilesAsync(_poolA.RootPath).Returns(true);
+        _audioProbe.HasAudioFilesAsync(_poolB.RootPath).Returns(false);
+
+        vm.Activator.Activate(); // loads the pool tabs
+
+        Assert.True(vm.Pools.Single(p => p.PoolId == _poolA.Id).AnalyseLoudness);
+        Assert.False(vm.Pools.Single(p => p.PoolId == _poolB.Id).AnalyseLoudness);
+        // The file scan is on regardless, so both pools are still included.
+        Assert.True(vm.Pools.Single(p => p.PoolId == _poolA.Id).ScanFiles);
+    }
+
+    [Fact]
+    public void ANewTab_RestoresThePoolsStoredScanChoices()
+    {
+        // Pool B was saved as "scan off, loudness on"; the tab must come up reflecting that, not the defaults.
+        _poolB.ScanFiles = false;
+        _poolB.AnalyseLoudness = true;
+        var vm = CreateViewModel();
+
+        vm.Activator.Activate();
+
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+        Assert.False(tabB.ScanFiles);
+        Assert.True(tabB.AnalyseLoudness);
+    }
+
+    [Fact]
+    public void TogglingAPoolsScanChoice_PersistsItThroughTheMediaPoolService()
+    {
+        var vm = CreateViewModel();
+        vm.Activator.Activate(); // seeds the tabs (no save — seeding happens before the tab is subscribed)
+
+        vm.Pools.Single(p => p.PoolId == _poolA.Id).AnalyseLoudness = true;
+
+        // The choice is written back so it is remembered next session, carrying the new loudness value.
+        _mediaPool.Received(1).UpdateAsync(Arg.Is<MediaPool>(p => p.Id == _poolA.Id && p.AnalyseLoudness == true));
+    }
+
+    [Fact]
+    public void Start_AppendsLoudnessNode_Last_ScopedToPoolsWithLoudnessOn()
+    {
+        // Building the tabs first (activation loads them), so the per-pool job choice is set before Start —
+        // the reconcile on Start keeps the existing tab and its toggles. Loudness is opt-in (off by default),
+        // so turn it on for pool B only.
+        var vm = CreateViewModel();
+        vm.Activator.Activate();
+        vm.Pools.Single(p => p.PoolId == _poolB.Id).AnalyseLoudness = true;
+
+        StartScan(vm);
+
+        // The loudness node runs last, scoped to just the pools with loudness on. The host names the generic
+        // engine node, never a plugin — the pools are all that cross the boundary.
+        _engine.Received(1).SubmitAsync(
+            Arg.Is<WorkflowDefinition>(d =>
+                d.Nodes[d.Nodes.Length - 1].LogicalName == PoolLoudnessAnalysisNodeParameters.NodeName &&
+                ((PoolLoudnessAnalysisNodeParameters)d.Nodes[d.Nodes.Length - 1].Parameters).Pools.Length == 1 &&
+                ((PoolLoudnessAnalysisNodeParameters)d.Nodes[d.Nodes.Length - 1].Parameters).Pools[0] == _poolB.Id),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Start_AppendsNoLoudnessNode_WhenLoudnessIsOffOnEveryPool()
+    {
+        var vm = CreateViewModel();
+        vm.Activator.Activate();
+        foreach (var pool in vm.Pools)
+        {
+            pool.AnalyseLoudness = false;
+        }
+
+        StartScan(vm);
+
+        // Loudness off everywhere → the scan carries no loudness node (the files are still walked).
+        _engine.Received(1).SubmitAsync(
+            Arg.Is<WorkflowDefinition>(d =>
+                d.Nodes.All(n => n.LogicalName != PoolLoudnessAnalysisNodeParameters.NodeName)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Start_OmitsTheScanNode_WhenNoPoolIsWalked_ButStillRunsLoudness()
+    {
+        // A loudness-only run: every pool has its file scan turned off but loudness turned on — re-analyse the
+        // library's loudness without re-walking the files. The workflow carries only the loudness node.
+        var vm = CreateViewModel();
+        vm.Activator.Activate();
+        foreach (var pool in vm.Pools)
+        {
+            pool.ScanFiles = false;
+            pool.AnalyseLoudness = true;
+        }
+
+        StartScan(vm);
+
+        _engine.Received(1).SubmitAsync(
+            Arg.Is<WorkflowDefinition>(d =>
+                d.Nodes.All(n => n.LogicalName != ScanPoolNodeParameters.NodeName) &&
+                d.Nodes.Any(n => n.LogicalName == PoolLoudnessAnalysisNodeParameters.NodeName)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void LoudnessNodeProgress_DrivesTheAnalysedReadout_AndTakesOverFromScanned()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+
+        // A running status whose current node is the pool-loudness node carries the analysed item counts.
+        _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
+            _scanId, "Scan library", "Scan",
+            [PoolLoudnessAnalysisNodeParameters.NodeName], 0, 0.15, 30, 200, "Analysing", WorkflowStatus.Running)));
+
+        Assert.Equal(30, vm.Analysed);
+        Assert.Equal(200, vm.AnalysedTotal);
+        Assert.True(vm.ShowAnalysed);
+        Assert.False(vm.ShowScanned); // the analysed line takes over the footer
+    }
+
+    [Fact]
+    public void Start_ShowsAStartingMessage_UntilTheFirstProgressArrives()
+    {
+        var vm = CreateViewModel();
+
+        StartScan(vm);
+
+        // Immediately after Start, before any progress event, the "Starting…" line stands in.
+        Assert.True(vm.ShowStarting);
+        Assert.Equal("Starting scan…", vm.StartingMessage);
+        Assert.False(vm.ShowScanned);
+
+        // The first scan count arrives → the starting line gives way to the real progress.
+        _bus.Publish(new MediaScanStartedEvent(50));
+
+        Assert.False(vm.ShowStarting);
+        Assert.True(vm.ShowScanned);
+    }
+
+    [Fact]
+    public void Start_AnalysisOnly_ShowsStartingAnalysisMessage()
+    {
+        var vm = CreateViewModel();
+        vm.Activator.Activate();
+        vm.Pools.Single(p => p.PoolId == _poolA.Id).ScanFiles = false;
+        var poolB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+        poolB.ScanFiles = false;
+        poolB.AnalyseLoudness = true; // nothing walks; only loudness runs
+
+        StartScan(vm);
+
+        Assert.True(vm.ShowStarting);
+        Assert.Equal("Starting analysis…", vm.StartingMessage);
+    }
+
+    [Fact]
+    public void ScannedPercent_TracksProgressAsABracketedPercentage()
+    {
+        var vm = CreateViewModel();
+
+        Assert.Equal(string.Empty, vm.ScannedPercent); // no total yet
+
+        _bus.Publish(new MediaScanStartedEvent(200));
+        _bus.Publish(new MediaScanProgressEvent());
+        _bus.Publish(new MediaScanProgressEvent()); // 2 / 200 → 1%
+
+        Assert.Equal("(1%)", vm.ScannedPercent);
+    }
+
+    [Fact]
+    public void CancellingTheScan_HidesTheProgressReadout()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+        _bus.Publish(new MediaScanStartedEvent(50));
+        Assert.True(vm.ShowScanned); // progress visible while scanning
+
+        _bus.Publish(new WorkflowStatusChangedEvent(Status(_scanId, WorkflowStatus.Cancelled)));
+
+        Assert.False(vm.ShowScanned);
+        Assert.False(vm.ShowAnalysed);
     }
 
     [Fact]
@@ -303,6 +513,38 @@ public sealed class ScanHubViewModelTests
 
         Assert.True(tabA.IsActivelyScanning);
         Assert.False(tabB.IsActivelyScanning);
+    }
+
+    [Fact]
+    public void Start_SelectsTheFirstScannedPool_EvenWhenItIsAnalysisOnly()
+    {
+        // Only pool B is included, and analysis-only (no file walk → no per-pool started event). Pressing
+        // Start must still jump to it rather than leaving the selection on pool A.
+        var vm = CreateViewModel();
+        vm.Activator.Activate();
+        var poolA = vm.Pools.Single(p => p.PoolId == _poolA.Id);
+        poolA.ScanFiles = false;
+        poolA.AnalyseLoudness = false; // A sits out entirely
+        var poolB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+        poolB.ScanFiles = false;
+        poolB.AnalyseLoudness = true; // B is analysis-only
+
+        StartScan(vm);
+
+        Assert.Equal(_poolB.Id, vm.SelectedPool!.PoolId);
+    }
+
+    [Fact]
+    public void PoolStarted_SelectsThatTab_SoTheViewFollowsTheScan()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+        // Start selects the first pool; the walk then enters pool B.
+        Assert.Equal(_poolA.Id, vm.SelectedPool!.PoolId);
+
+        _bus.Publish(new MediaScanPoolStartedEvent(_poolB.Id));
+
+        Assert.Equal(_poolB.Id, vm.SelectedPool!.PoolId);
     }
 
     [Fact]

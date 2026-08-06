@@ -3,12 +3,13 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.Abstractions;
+using Aurena.Core.Models;
 using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 
 namespace RetroFormats.Plugin.Data.Models;
 
-internal sealed class RetroTrack : ITrack, IRatableTrack, IFileTrack
+internal sealed class RetroTrack : ITrack, IRatableTrack, ILoudnessCapableTrack, IFileTrack
 {
 
     // The canonical retro source id (stable constant Guid) — the single definition the source and any
@@ -53,6 +54,10 @@ internal sealed class RetroTrack : ITrack, IRatableTrack, IFileTrack
 
     // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
     public int Rating { get; set; }
+
+    // Hydrated from ILoudnessService; not persisted on the track row (lives in Aud_TrackLoudness).
+    // Null = unanalysed.
+    public Loudness? Loudness { get; set; }
 
     public TrackId Id { get; init; }
 

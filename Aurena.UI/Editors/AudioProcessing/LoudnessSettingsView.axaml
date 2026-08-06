@@ -1,0 +1,98 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.LoudnessSettingsView"
+    x:DataType="editors:AudioProcessingEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel IsExpandable="False" Title="Loudness">
+        <StackPanel Spacing="10">
+
+            <!--  Master switch — off restores unity gain (playback is never normalised)  -->
+            <common:SettingRow Description="Level tracks to a consistent loudness (ReplayGain / EBU R128) using their analysed gain">
+                <ToggleSwitch
+                    IsChecked="{CompiledBinding LoudnessEnabled,
+                                                Mode=TwoWay}"
+                    OffContent="Disabled"
+                    OnContent="Enabled" />
+            </common:SettingRow>
+
+            <!--  Gain mode — Auto follows play context (album gain in order, track gain when shuffled)  -->
+            <common:SettingRow
+                Description="Auto uses album gain for in-order playback and track gain when shuffled; Track or Album force one"
+                IsEnabled="{CompiledBinding LoudnessEnabled}"
+                Title="Gain mode">
+                <ComboBox
+                    Height="{StaticResource StandardControlHeight}"
+                    ItemsSource="{CompiledBinding LoudnessModes}"
+                    MinWidth="120"
+                    SelectedItem="{CompiledBinding LoudnessMode,
+                                                   Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+            </common:SettingRow>
+
+            <!--  Pre-amp — a fixed offset added to every analysed track's gain  -->
+            <common:SettingRow
+                Description="Fixed dB offset added to every track's gain"
+                IsEnabled="{CompiledBinding LoudnessEnabled}"
+                Title="Pre-amp (dB)">
+                <common:NumericStepper
+                    DecrementToolTip="Lower the pre-amp by one dB"
+                    IncrementToolTip="Raise the pre-amp by one dB"
+                    Maximum="15"
+                    Minimum="-15"
+                    Value="{CompiledBinding LoudnessPreAmpDb, Mode=TwoWay}"
+                    ValueWidth="28" />
+            </common:SettingRow>
+
+            <!--  Prevent clipping — cap a boost using the stored peak so a loud master can't exceed full scale  -->
+            <common:SettingRow
+                Description="Cap boosts using each track's peak so a positive gain can't push it into clipping"
+                IsEnabled="{CompiledBinding LoudnessEnabled}"
+                Title="Prevent clipping">
+                <ToggleSwitch
+                    IsChecked="{CompiledBinding LoudnessPreventClipping,
+                                                Mode=TwoWay}"
+                    OffContent="Off"
+                    OnContent="On" />
+            </common:SettingRow>
+
+            <!--  Fallback gain — applied to tracks with no measurement of their own  -->
+            <common:SettingRow
+                Description="Gain applied to tracks that haven't been analysed"
+                IsEnabled="{CompiledBinding LoudnessEnabled}"
+                Title="Fallback gain (dB)">
+                <common:NumericStepper
+                    DecrementToolTip="Lower the fallback gain by one dB"
+                    IncrementToolTip="Raise the fallback gain by one dB"
+                    Maximum="15"
+                    Minimum="-15"
+                    Value="{CompiledBinding LoudnessFallbackGainDb, Mode=TwoWay}"
+                    ValueWidth="28" />
+            </common:SettingRow>
+
+            <!--  Deep analysis of the whole library. Files already carrying loudness tags light up on scan;
+                  this measures the rest (and re-measures tag-derived ones) from the audio itself.  -->
+            <common:SettingRow
+                Description="Measure every track's loudness from its audio (ReplayGain / EBU R128). Runs in the background — watch it on the Workflows tab."
+                Title="Deep analysis">
+                <Button
+                    Command="{CompiledBinding AnalyseLibraryLoudnessCommand}"
+                    Height="{StaticResource StandardControlHeight}"
+                    ToolTip.Tip="Queue a background workflow that analyses the loudness of every track in the library"
+                    Width="{StaticResource StandardControlHeight}">
+                    <common:AppIcon
+                        Kind="{icons:Phosphor MagnifyingGlass}"
+                        Size="Large" />
+                </Button>
+            </common:SettingRow>
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>

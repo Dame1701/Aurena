@@ -215,5 +215,49 @@ public sealed class AlbumCommandHandlerTests : IDisposable
             Arg.Is<IEnumerable<TrackId>>(ids => ids.SequenceEqual(staleTrackIds)));
         Assert.Contains(_bus.Published,
             e => e is TracksRemovedEvent removed && removed.TrackIds.SequenceEqual(staleTrackIds));
+        Assert.Contains(_bus.Published,
+            e => e is AlbumRescanCompletedEvent completed && completed.Id == resident.Id);
+    }
+
+    // The completion signal exists so the UI can flash the artwork even when the rescan changed nothing — so
+    // it must fire on a pure no-op too, where no TracksRemovedEvent (or any other change event) is published.
+    [Fact]
+    public async Task RescanAlbum_PublishesCompletion_EvenWhenNothingChanged()
+    {
+        var poolId = MediaPoolId.Generate();
+        var pool = new MediaPool
+        {
+            Id = poolId,
+            RootPath = _tempRoot
+        };
+        _pools.GetById(poolId).Returns(pool);
+
+        var trackDir = Path.Combine(_tempRoot, "Album");
+        Directory.CreateDirectory(trackDir);
+        File.WriteAllText(Path.Combine(trackDir, "01.flac"), "audio");
+
+        var resident = new Models.Album(AlbumId.Generate(), "Resident")
+        {
+            MediaPoolId = poolId,
+            DirectoryPath = "Album",
+            MediaPool = pool
+        };
+        _cache.Cache(Models.AlbumSnapshot.From(resident));
+
+        var full = new Models.Album(resident.Id, "Resident")
+        {
+            MediaPoolId = poolId
+        };
+        full.Tracks.Add(new Models.AlbumTrack(Path.Combine("Album", "01.flac")));
+        _repository.GetAlbumByIdAsync(resident.Id).Returns(full);
+
+        // Nothing pruned — the no-op case.
+        _repository.RemoveStaleTracksAsync(resident.Id, Arg.Any<HashSet<string>>()).Returns(new List<TrackId>());
+
+        await _handler.RescanAlbumAsync(new RescanAlbumRequestEvent(resident.Id));
+
+        Assert.Contains(_bus.Published,
+            e => e is AlbumRescanCompletedEvent completed && completed.Id == resident.Id);
+        Assert.DoesNotContain(_bus.Published, e => e is TracksRemovedEvent);
     }
 }

@@ -20,5 +20,6 @@ internal class RetroTrackConfiguration : IEntityTypeConfiguration<RetroTrack>
         builder.Ignore(t => t.DiscNumber);
         builder.Ignore(t => t.SourceId);
         builder.Ignore(t => t.Rating);
+        builder.Ignore(t => t.Loudness);
     }
 }

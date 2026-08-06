@@ -99,6 +99,26 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
     }
 
     [Fact]
+    public void LoudnessEvent_WritesAllFieldsIntoLoudnessSection()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new LoudnessSettingsChangedEvent(
+            Enabled: true, LoudnessGainMode.Album, PreAmpDb: -3, PreventClipping: false, FallbackGainDb: 2));
+
+        // Assert
+        var loudness = ReadFile()["Loudness"]!.AsObject();
+        Assert.True((bool)loudness["Enabled"]!);
+        Assert.Equal("Album", (string)loudness["Mode"]!);
+        Assert.Equal(-3, (int)loudness["PreAmpDb"]!);
+        Assert.False((bool)loudness["PreventClipping"]!);
+        Assert.Equal(2, (int)loudness["FallbackGainDb"]!);
+    }
+
+    [Fact]
     public void ShellEvent_WritesSelectedPluginTab()
     {
         // Arrange

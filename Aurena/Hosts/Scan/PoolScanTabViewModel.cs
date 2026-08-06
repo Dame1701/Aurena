@@ -64,14 +64,47 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    // The tab-header checkbox: pools start included, so the default Start scans everything. Deselecting
-    // a pool drops it from the next scan, letting the user re-scan just one pool without touching the
-    // others' previous results.
-    public bool IncludeInScan
+    // A pool has two independent jobs, each its own toggle: reconcile its files against disk, and deep-analyse
+    // its loudness (ReplayGain / EBU R128 measured from the audio). The file scan starts on; deep loudness
+    // starts OFF — it decodes/synthesises every track, so it is opt-in, keeping the default Start a fast plain
+    // scan. Either can be toggled independently — re-analyse loudness without re-walking the files, or scan
+    // without the slower pass. Each raises IncludeInScan, the derived master below.
+    public bool ScanFiles
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IncludeInScan));
+        }
     } = true;
+
+    public bool AnalyseLoudness
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IncludeInScan));
+        }
+    }
+
+    // The tab-header checkbox: a derived master over the two jobs. It is ticked while either job is on, so it
+    // clears by itself once both are turned off (nothing to do for this pool), and re-ticks the moment a job
+    // is turned back on. Checking it includes the pool with just the file scan on — analysis stays a deliberate
+    // opt-in the user adds per pool; unchecking skips the pool entirely, clearing both jobs.
+    public bool IncludeInScan
+    {
+        get => ScanFiles || AnalyseLoudness;
+        set
+        {
+            ScanFiles = value;
+            if (!value)
+            {
+                AnalyseLoudness = false;
+            }
+        }
+    }
 
     // True while the scan walk is currently inside this pool. Drives the tab title's breathing pulse so
     // the user can see which pool is being scanned. Set by the hub from MediaScanPoolStartedEvent and
@@ -104,6 +137,14 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         var isAlternate = Items.Count % 2 != 0;
         Items.Add(new ScannedItem(source, itemName, subtitle, relativePath, status, isAlternate));
         FoundCount = Items.Count;
+
+        // The per-source tally counts what the scan *found* (New / Updated). An Analysed row is a later pass
+        // over an item already counted (or, in a loudness-only run, one the scan never walked), so it doesn't
+        // add to the found tally — otherwise a scanned-then-analysed album would count twice.
+        if (status == MediaScanItemStatus.Analysed)
+        {
+            return;
+        }
 
         // Tally against the matching source; an item from an unregistered source simply isn't counted.
         foreach (var sourceCount in SourceCounts.Where(s => s.Label == source))

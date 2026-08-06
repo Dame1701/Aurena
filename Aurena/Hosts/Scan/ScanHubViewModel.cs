@@ -8,7 +8,9 @@ using System.ComponentModel;
 using System.Reactive;
 using Aurena.Core;
 using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
 using Aurena.UI;
@@ -34,6 +36,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IPoolAudioProbe _poolAudioProbe;
 
     // Post-scan follow-on nodes, built by whoever contributes them (the album plugin appends its artwork
     // sweep). The host never names those nodes — a plugin's absence just removes its follow-on.
@@ -56,11 +59,13 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         IEnumerable<IMediaScanConsumer> consumers,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
+        IPoolAudioProbe poolAudioProbe,
         IConfiguration configuration,
         IDispatcher dispatcher)
         : base(dispatcher, messageBus)
     {
         _workflowEngine = workflowEngine;
+        _poolAudioProbe = poolAudioProbe;
         _postScanContributors = postScanContributors.ToList();
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
@@ -83,6 +88,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         _messageBus.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
         _messageBus.Subscribe<MediaScanPoolStartedEvent>(OnScanPoolStarted);
         _messageBus.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
+        _messageBus.Subscribe<LoudnessGroupAnalysedEvent>(OnGroupAnalysed);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
 
         // The scan-pool node publishes the problems its walk hit here (it can't return them the way the old
@@ -132,6 +138,11 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         {
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(IsBusy));
+            // The progress readouts only make sense mid-scan, so they follow IsScanning — a cancelled,
+            // stopped or finished scan hides them rather than leaving a stale bar behind.
+            this.RaisePropertyChanged(nameof(ShowScanned));
+            this.RaisePropertyChanged(nameof(ShowAnalysed));
+            this.RaisePropertyChanged(nameof(ShowStarting));
         }
     }
 
@@ -147,14 +158,77 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     public int Total
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowScanned));
+            this.RaisePropertyChanged(nameof(ShowStarting));
+            this.RaisePropertyChanged(nameof(ScannedPercent));
+        }
     }
 
     public int Processed
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ScannedPercent));
+        }
     }
+
+    // Deep-loudness progress, mirrored from the pool-loudness node's workflow status (tracks analysed / total).
+    // A loudness-only run (no file scan) reports nothing on the media-scan events, so without this the footer
+    // would sit blank; the Analysed readout takes over the progress line while the analysis node is running.
+    public int AnalysedTotal
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowScanned));
+            this.RaisePropertyChanged(nameof(ShowAnalysed));
+            this.RaisePropertyChanged(nameof(ShowStarting));
+            this.RaisePropertyChanged(nameof(AnalysedPercent));
+        }
+    }
+
+    public int Analysed
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(AnalysedPercent));
+        }
+    }
+
+    // The footer shows one progress line at a time, and only while a scan is actually running: the file-scan
+    // count while scanning, then the analysed count once the loudness node starts (the two phases run in
+    // sequence, so this reads as the line switching stage rather than two half-width bars). Gating on
+    // IsScanning means a cancelled / stopped / finished scan hides the readout instead of leaving a stale bar.
+    public bool ShowAnalysed => IsScanning && AnalysedTotal > 0;
+    public bool ShowScanned => IsScanning && Total > 0 && !ShowAnalysed;
+
+    // The overall percent shown in brackets after each count, e.g. "(5%)"; empty when there's no total to
+    // divide by. Clamped to 100 so a final over-count can't read past done.
+    public string ScannedPercent => PercentLabel(Processed, Total);
+    public string AnalysedPercent => PercentLabel(Analysed, AnalysedTotal);
+
+    private static string PercentLabel(int done, int total)
+        => total > 0 ? $"({Math.Min(100, done * 100 / total)}%)" : string.Empty;
+
+    // The gap between pressing Start and the first progress event (the workflow queuing, the walk spinning
+    // up) would otherwise read as nothing happening. While scanning but before any count has arrived, show a
+    // "Starting…" line so the press has immediate feedback; it gives way the moment real progress lands.
+    public bool ShowStarting => IsScanning && Total == 0 && AnalysedTotal == 0;
+
+    // Set at scan start to name what is starting — a file scan, or an analysis-only run.
+    public string StartingMessage
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string ErrorMessage
     {
@@ -193,9 +267,19 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     private async Task LoadPoolsAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
+
+        // Only probe for audio where the pool has no stored loudness choice yet — a resolved default we need
+        // for a brand-new tab. A pool the user has already decided on carries its own AnalyseLoudness, so we
+        // skip the (potentially slow) filesystem walk for it. Probed off the UI thread.
+        var hasAudio = new Dictionary<MediaPoolId, bool>();
+        foreach (var pool in pools.Where(p => p.AnalyseLoudness is null))
+        {
+            hasAudio[pool.Id] = await _poolAudioProbe.HasAudioFilesAsync(pool.RootPath);
+        }
+
         await RunOnUi(() =>
         {
-            SyncPoolTabs(pools.Select(p => (p.Id, p.Name)).ToList());
+            SyncPoolTabs(pools, hasAudio);
             HasMediaPool = pools.Count > 0;
         });
     }
@@ -210,10 +294,11 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             return;
         }
 
-        // Only the pools whose tab checkbox is ticked are scanned; deselecting all is a no-op so the
-        // user isn't surprised by a scan that touches nothing.
-        var includedPools = Pools.Where(p => p.IncludeInScan).ToList();
-        if (includedPools.Count == 0)
+        // Each pool contributes its two jobs independently: walk its files, and/or deep-analyse its loudness.
+        // A pool with neither on (its master checkbox cleared) sits out entirely.
+        var scanPools = Pools.Where(p => p.ScanFiles).Select(p => p.PoolId).ToImmutableArray();
+        var loudnessPools = Pools.Where(p => p.AnalyseLoudness).Select(p => p.PoolId).ToImmutableArray();
+        if (scanPools.Length == 0 && loudnessPools.Length == 0)
         {
             return;
         }
@@ -221,27 +306,53 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         ErrorMessage = string.Empty;
         Total = 0;
         Processed = 0;
+        Analysed = 0;
+        AnalysedTotal = 0;
         IsCancelling = false;
 
-        // Tabs are reconciled rather than rebuilt now, so clear the previous run's found items and
-        // tallies here instead — otherwise a re-scan would append to them. Only the included pools are
-        // reset, so a deselected pool keeps the results from its last scan.
-        foreach (var pool in includedPools)
+        // Name what's about to run so the "Starting…" line is right — a file walk (with or without a following
+        // analysis) reads as a scan; a pool set only to loudness reads as an analysis.
+        StartingMessage = scanPools.Length > 0 ? "Starting scan…" : "Starting analysis…";
+
+        // Tabs are reconciled rather than rebuilt now, so clear the previous run's found items and tallies
+        // here instead — otherwise a re-scan would append to them. Only the pools being walked are reset; a
+        // loudness-only or sat-out pool keeps the results from its last scan (it produces no found items now).
+        foreach (var pool in Pools.Where(p => p.ScanFiles))
         {
             pool.Reset();
         }
 
-        // Submit the scan as a workflow and observe it, rather than driving the walk here. The scan-pool node
-        // runs the shared directory walk (so the scan gains recovery and Workflows-tab visibility) and any
-        // contributed follow-on — the album artwork sweep — runs in the same chain (§12.4). IsScanning is set
-        // now so Start disables immediately; the workflow's terminal status is what clears it again.
-        var nodes = ImmutableArray.CreateBuilder<WorkflowNodeDefinition>();
-        nodes.Add(new WorkflowNodeDefinition(
-            ScanPoolNodeParameters.NodeName,
-            new ScanPoolNodeParameters([.. includedPools.Select(p => p.PoolId)])));
-        foreach (var contributor in _postScanContributors)
+        // Bring the first pool being scanned into view straight away, so pressing Start jumps to what's about
+        // to happen — including an analysis-only pool, which the file-scan walk (and its per-pool follow) never
+        // announces. The walk then follows along, advancing the selection as it enters each subsequent pool.
+        if (Pools.FirstOrDefault(p => p.IncludeInScan) is { } firstScanned)
         {
-            nodes.AddRange(contributor.BuildPostScanNodes());
+            SelectedPool = firstScanned;
+        }
+
+        // Submit one workflow and observe it, rather than driving the walk here. The scan-pool node runs the
+        // shared directory walk (so the scan gains recovery and Workflows-tab visibility) with the artwork
+        // sweep contributed after it (§12.4); the pool-loudness node runs last, after the scan has reconciled
+        // the pools so freshly-found tracks are already in the store. Either half is omitted when no pool asks
+        // for it. IsScanning is set now so Start disables immediately; the workflow's terminal status clears it.
+        var nodes = ImmutableArray.CreateBuilder<WorkflowNodeDefinition>();
+        if (scanPools.Length > 0)
+        {
+            nodes.Add(new WorkflowNodeDefinition(
+                ScanPoolNodeParameters.NodeName, new ScanPoolNodeParameters(scanPools)));
+            foreach (var contributor in _postScanContributors)
+            {
+                nodes.AddRange(contributor.BuildPostScanNodes());
+            }
+        }
+
+        // The pool-loudness node is a generic engine node — the host names loudness (a Core capability), not
+        // any plugin; the plugins contribute which tracks at run time.
+        if (loudnessPools.Length > 0)
+        {
+            nodes.Add(new WorkflowNodeDefinition(
+                PoolLoudnessAnalysisNodeParameters.NodeName,
+                new PoolLoudnessAnalysisNodeParameters(loudnessPools)));
         }
 
         _scanWorkflowId = await _workflowEngine.SubmitAsync(new WorkflowDefinition(
@@ -283,8 +394,9 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         });
     }
 
-    // The walk has moved on to this pool: pulse its tab title and settle the others. The coordinator walks
-    // pools in sequence, so exactly one tab breathes at a time.
+    // The walk has moved on to this pool: pulse its tab title, settle the others, and bring the pool into
+    // view by selecting its tab, so the results stream in on screen as they are found. The coordinator walks
+    // pools in sequence, so exactly one tab breathes (and is selected) at a time.
     private void OnScanPoolStarted(MediaScanPoolStartedEvent e)
     {
         OnUi(() =>
@@ -292,6 +404,11 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             foreach (var pool in Pools)
             {
                 pool.IsActivelyScanning = pool.PoolId == e.PoolId;
+            }
+
+            if (Pools.FirstOrDefault(p => p.PoolId == e.PoolId) is { } active)
+            {
+                SelectedPool = active;
             }
         });
     }
@@ -337,6 +454,16 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
         _scanWorkflowId = status.Id;
         IsScanning = true;
+
+        // Mirror the loudness node's item progress onto the Analysed readout while it is the running node, so a
+        // deep-analysis phase (or a loudness-only run) drives the footer the way the file scan does.
+        if (status.CurrentNodeIndex >= 0
+            && status.CurrentNodeIndex < status.NodeNames.Length
+            && status.NodeNames[status.CurrentNodeIndex] == PoolLoudnessAnalysisNodeParameters.NodeName)
+        {
+            Analysed = status.CompletedItems;
+            AnalysedTotal = status.TotalItems;
+        }
     }
 
     // Adopt a scan already in flight. Launch recovery re-emits a recovered scan's status while the host is
@@ -369,11 +496,24 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         });
     }
 
+    // The deep-loudness pass just measured a group (an album, or a retro module): show it as an "Analysed"
+    // row in its pool's tab, alongside the scanner's New / Updated rows. The event carries its own display
+    // label (the producing plugin filled it), so this routes by pool exactly like a found item.
+    private void OnGroupAnalysed(LoudnessGroupAnalysedEvent e)
+    {
+        OnUi(() =>
+        {
+            Pools.FirstOrDefault(p => p.PoolId == e.PoolId)
+                ?.Add(e.Source, e.Name, e.Subtitle, e.RelativePath, MediaScanItemStatus.Analysed);
+        });
+    }
+
     // Reconcile the tabs against the current pools in place — rather than rebuilding from scratch — so
     // re-entering the Scan tab (which re-runs InitialiseAsync on every activation) keeps each tab's
     // accumulated found items and counts. Pools that vanished drop out, new ones slot in at their
     // position, and a rename updates the existing tab's label.
-    private void SyncPoolTabs(IReadOnlyList<(MediaPoolId Id, string Name)> pools)
+    private void SyncPoolTabs(
+        IReadOnlyList<MediaPool> pools, IReadOnlyDictionary<MediaPoolId, bool> hasAudio)
     {
         var sourceLabels = _sources.Select(s => s.Label).ToList();
 
@@ -385,17 +525,25 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
         for (var i = 0; i < pools.Count; i++)
         {
-            var (id, name) = pools[i];
-            var existing = Pools.FirstOrDefault(tab => tab.PoolId == id);
+            var pool = pools[i];
+            var existing = Pools.FirstOrDefault(tab => tab.PoolId == pool.Id);
             if (existing is null)
             {
-                var tab = new PoolScanTabViewModel(id, name, sourceLabels);
+                // A new tab restores the pool's stored choices: ScanFiles as saved, and loudness from its saved
+                // value — or, when the pool has never had one, the audio-based default (on for an audio pool).
+                // Set before subscribing so seeding the tab doesn't echo back as a save. Existing tabs are left
+                // untouched, so this never overrides a choice already on screen.
+                var tab = new PoolScanTabViewModel(pool.Id, pool.Name, sourceLabels)
+                {
+                    ScanFiles = pool.ScanFiles,
+                    AnalyseLoudness = pool.AnalyseLoudness ?? hasAudio.GetValueOrDefault(pool.Id)
+                };
                 tab.PropertyChanged += OnPoolPropertyChanged;
                 Pools.Insert(i, tab);
             }
             else
             {
-                existing.Name = name;
+                existing.Name = pool.Name;
                 var current = Pools.IndexOf(existing);
                 if (current != i)
                 {
@@ -414,9 +562,54 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     private void OnPoolPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        // Persist a per-pool scan choice as the user toggles it, so it is remembered next session.
+        if (sender is PoolScanTabViewModel tab
+            && e.PropertyName is nameof(PoolScanTabViewModel.ScanFiles)
+                or nameof(PoolScanTabViewModel.AnalyseLoudness))
+        {
+            _ = PersistPoolSettingsAsync(tab);
+        }
+
         if (e.PropertyName == nameof(PoolScanTabViewModel.IncludeInScan))
         {
             HasSelectedPool = Pools.Any(p => p.IncludeInScan);
+        }
+    }
+
+    // Saves a pool's two scan choices when the user toggles them. Fire-and-forget from a UI PropertyChanged is
+    // the only option from a synchronous event, but it is safe here: it touches no state a bus handler mutates
+    // (it only reads the tab and writes through the gated IMediaPoolService), so it does not bypass the bus's
+    // serial guard. Best-effort — a failed save just means the choice isn't remembered next session, never a
+    // crash — so a persistence error is swallowed rather than left to fault an untracked task.
+    private async Task PersistPoolSettingsAsync(PoolScanTabViewModel tab)
+    {
+        try
+        {
+            if (_mediaPoolService.GetById(tab.PoolId) is not { } pool)
+            {
+                return;
+            }
+
+            if (pool.ScanFiles == tab.ScanFiles && pool.AnalyseLoudness == tab.AnalyseLoudness)
+            {
+                return; // no change to persist (e.g. the reload echo, or seeding a tab)
+            }
+
+            // A fresh model rather than mutating the service's cached instance in place — UpdateAsync copies
+            // the values across and reloads the cache wholesale.
+            await _mediaPoolService.UpdateAsync(new MediaPool
+            {
+                Id = pool.Id,
+                Name = pool.Name,
+                RootPath = pool.RootPath,
+                IsDefault = pool.IsDefault,
+                ScanFiles = tab.ScanFiles,
+                AnalyseLoudness = tab.AnalyseLoudness
+            });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Remembering a scan toggle is a convenience, not correctness — don't let a save failure crash.
         }
     }
 

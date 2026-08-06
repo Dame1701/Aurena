@@ -40,6 +40,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private IPcmSampleProvider? _fadeProvider;
     private bool _isDisposed;
     private bool _isMuted;
+    private float _loudnessGain = 1f;
     private DateTime _lastRecoveryAttempt = DateTime.MinValue;
     private string? _outputDevice;
     private float _primaryFactor = 1f;
@@ -185,6 +186,29 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         }
     }
 
+    // Linear pre-EQ loudness multiplier (1.0 = no change). Written off the playback lane by
+    // LoudnessGainCoordinator on each track change and read on the streaming thread in OnNeedData, so it
+    // goes through _lock like the volume/mute state. A non-finite or negative value falls back to unity so a
+    // bad stored gain can never silence or blow up playback.
+    public float LoudnessGain
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _loudnessGain;
+            }
+        }
+        set
+        {
+            var safe = float.IsFinite(value) && value >= 0f ? value : 1f;
+            lock (_lock)
+            {
+                _loudnessGain = safe;
+            }
+        }
+    }
+
     public void SetFactors(float primary, float fade)
     {
         lock (_lock)
@@ -322,7 +346,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private void OnNeedData(object? sender, NeedDataArgs e)
     {
         IPcmSampleProvider? primary, fade;
-        float primaryFactor, fadeFactor, volume;
+        float primaryFactor, fadeFactor, volume, loudnessGain;
         bool muted;
         byte[] primaryLeftover, fadeLeftover;
         lock (_lock)
@@ -332,6 +356,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             primaryFactor = _primaryFactor;
             fadeFactor = _fadeFactor;
             volume = _volumeLevel;
+            loudnessGain = _loudnessGain;
             muted = _isMuted;
             primaryLeftover = _primaryLeftover;
             fadeLeftover = _fadeLeftover;
@@ -395,7 +420,10 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         if (output.Length > 0)
         {
             var samples = output.Length / (_channelCount * 2);
-            PcmMix.ApplySoftwareVolume(output, volume, muted);
+            // Fold the per-track loudness gain into the volume multiply so the two scalars share one pass
+            // and one clamp — applying them separately would clamp twice and lose headroom on a boosted
+            // track. This runs before the EQ element downstream, so it is the pre-EQ gain stage.
+            PcmMix.ApplySoftwareVolume(output, volume * loudnessGain, muted);
             WarnOnFlow(StampAndPush(output, samples, isDiscont));
         }
         else if (!primaryEnded)

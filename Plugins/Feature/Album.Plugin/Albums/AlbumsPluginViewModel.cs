@@ -138,6 +138,7 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
         _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
         _messageBus.Subscribe<AlbumDeleteFailedEvent>(OnAlbumDeleteFailed);
+        _messageBus.Subscribe<AlbumRescanCompletedEvent>(OnAlbumRescanCompleted);
 
         // The post-scan artwork sweep is no longer triggered here off MediaLibraryScanCompletedEvent: it is a
         // node chained onto the end of the scan workflow the Scan tab submits (§12.4), so a scan fetches its
@@ -296,6 +297,14 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
     private void AlbumRemoved(AlbumRemovedEvent e)
     {
         OnUi(() => _albums.Remove(e.Id));
+    }
+
+    // Flash the grid tile to acknowledge a completed rescan. Only a materialized tile can flash (an
+    // off-screen album has no VM to bump and nothing on screen to pulse); the open detail header flashes
+    // itself via TrackListViewModel's own subscription.
+    private void OnAlbumRescanCompleted(AlbumRescanCompletedEvent e)
+    {
+        OnUi(() => _albums.TryGetCachedViewModel(e.Id)?.FlashArtwork());
     }
 
     private void OnAlbumDeleteFailed(AlbumDeleteFailedEvent e)

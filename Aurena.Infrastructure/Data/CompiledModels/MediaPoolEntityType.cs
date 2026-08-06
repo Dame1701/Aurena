@@ -20,7 +20,7 @@ namespace Aurena.Infrastructure.Data.CompiledModels
                 "Aurena.Core.Models.MediaPool",
                 typeof(MediaPool),
                 baseEntityType,
-                propertyCount: 4,
+                propertyCount: 6,
                 keyCount: 1);
 
             var id = runtimeEntityType.AddProperty(
@@ -31,6 +31,13 @@ namespace Aurena.Infrastructure.Data.CompiledModels
                 afterSaveBehavior: PropertySaveBehavior.Throw,
                 valueConverter: new MediaPoolIdValueConverter());
             id.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
+
+            var analyseLoudness = runtimeEntityType.AddProperty(
+                "AnalyseLoudness",
+                typeof(bool?),
+                propertyInfo: typeof(MediaPool).GetProperty("AnalyseLoudness", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(MediaPool).GetField("<AnalyseLoudness>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
 
             var isDefault = runtimeEntityType.AddProperty(
                 "IsDefault",
@@ -50,6 +57,15 @@ namespace Aurena.Infrastructure.Data.CompiledModels
                 typeof(string),
                 propertyInfo: typeof(MediaPool).GetProperty("RootPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(MediaPool).GetField("<RootPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var scanFiles = runtimeEntityType.AddProperty(
+                "ScanFiles",
+                typeof(bool),
+                propertyInfo: typeof(MediaPool).GetProperty("ScanFiles", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(MediaPool).GetField("<ScanFiles>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                valueGenerated: ValueGenerated.OnAdd,
+                sentinel: true);
+            scanFiles.AddAnnotation("Relational:DefaultValue", true);
 
             var key = runtimeEntityType.AddKey(
                 new[] { id });
