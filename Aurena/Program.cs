@@ -76,6 +76,16 @@ internal sealed class Program
             }
         };
 
+        // A Task that faults with nobody awaiting it is, by default, swallowed silently at finalization —
+        // a background pump or fire-and-forget can wedge or corrupt state with no trace. Observe it, log it,
+        // and mark it observed so it stays a logged warning rather than escalating. This is the safety net;
+        // the fix for any given fault is still to await/catch it at its owner (see the loudness PCM pump).
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.Error(e.Exception, "Unobserved task exception — observed and suppressed");
+            e.SetObserved();
+        };
+
         if (!TryAcquireSingleInstanceLock())
         {
             Log.Information("Another instance of Aurena is already running — exiting.");

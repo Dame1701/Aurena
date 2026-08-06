@@ -14,6 +14,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:ProgressMaximumConverter x:Key="ProgressMaximumConverter" />
+        <valueConverters:ScanStatusToForegroundConverter x:Key="ScanStatusToForegroundConverter" />
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -288,9 +289,12 @@
                                                 Margin="0,0,8,0"
                                                 Text="{CompiledBinding Name}"
                                                 TextTrimming="CharacterEllipsis" />
+                                            <!--  A Failed row's message (in the Subtitle column) turns red so the
+                                                  reason reads as a failure; every other status keeps primary text.  -->
                                             <TextBlock
                                                 FontSize="{DynamicResource CaptionTextRegular}"
-                                                Foreground="{DynamicResource SemiColorPrimary}"
+                                                Foreground="{CompiledBinding Status,
+                                                    Converter={StaticResource ScanStatusToForegroundConverter}}"
                                                 Grid.Column="3"
                                                 Margin="0,0,8,0"
                                                 Text="{CompiledBinding Subtitle}"

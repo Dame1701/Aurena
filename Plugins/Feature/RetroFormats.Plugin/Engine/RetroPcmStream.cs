@@ -18,7 +18,7 @@ internal sealed class RetroPcmStream : Stream
     // ended has wedged, so fail rather than spin forever.
     private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(10);
 
-    private readonly RetroPcmProvider _provider;
+    private readonly IRetroPcmSource _provider;
     private readonly long _targetBytes;
 
     private byte[] _pending = [];
@@ -28,7 +28,7 @@ internal sealed class RetroPcmStream : Stream
     private bool _ended;
     private DateTime _lastData = DateTime.UtcNow;
 
-    public RetroPcmStream(RetroPcmProvider provider, TimeSpan duration)
+    public RetroPcmStream(IRetroPcmSource provider, TimeSpan duration)
     {
         _provider = provider;
         _targetBytes = PcmTiming.BytesForTime(duration, provider.SampleRate, provider.ChannelCount);
@@ -48,6 +48,24 @@ internal sealed class RetroPcmStream : Stream
     }
 
     public override int Read(byte[] buffer, int offset, int count)
+        => ReadCore(buffer.AsSpan(offset, count), CancellationToken.None);
+
+    // The stream synthesises on demand, so a read blocks until the next chunk is ready. The base
+    // Stream.ReadAsync would run this synchronous Read on an APM pool work item that ignores the token — a
+    // read that then stalled ran on to its 10s throw on a thread nobody awaited, and the unobserved throw
+    // fail-fasted the app. Overriding it puts the blocking work on an awaited task with the token threaded
+    // through, so a teardown cancel unwinds the read promptly and its faults are observed by the awaiter.
+    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return ValueTask.FromCanceled<int>(cancellationToken);
+        }
+
+        return new ValueTask<int>(Task.Run(() => ReadCore(buffer.Span, cancellationToken), cancellationToken));
+    }
+
+    private int ReadCore(Span<byte> buffer, CancellationToken cancellationToken)
     {
         if (!_started)
         {
@@ -55,16 +73,16 @@ internal sealed class RetroPcmStream : Stream
             _started = true;
         }
 
-        if (!EnsurePending())
+        if (!EnsurePending(cancellationToken))
         {
             return 0; // exhausted: the tune ended or its duration budget is spent.
         }
 
         var available = _pending.Length - _pendingOffset;
         var budget = (int)Math.Min(int.MaxValue, _targetBytes - _emitted);
-        var take = Math.Min(Math.Min(count, available), budget);
+        var take = Math.Min(Math.Min(buffer.Length, available), budget);
 
-        Array.Copy(_pending, _pendingOffset, buffer, offset, take);
+        _pending.AsSpan(_pendingOffset, take).CopyTo(buffer);
         _pendingOffset += take;
         _emitted += take;
         if (_pendingOffset >= _pending.Length)
@@ -78,11 +96,13 @@ internal sealed class RetroPcmStream : Stream
 
     // Fills _pending with the next synthesised chunk, or reports that there is nothing more to read. The last
     // chunk is never trimmed here — Read caps every copy to the remaining byte budget, so the stream stops at
-    // exactly the tune's duration even when the provider overshoots on its final tick.
-    private bool EnsurePending()
+    // exactly the tune's duration even when the provider overshoots on its final tick. The token unwinds a
+    // wait-for-audio the moment the read is cancelled, rather than spinning on to the stall throw.
+    private bool EnsurePending(CancellationToken cancellationToken)
     {
         while (_pendingOffset >= _pending.Length)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (_ended || _emitted >= _targetBytes)
             {
                 return false;
@@ -107,9 +127,10 @@ internal sealed class RetroPcmStream : Stream
                 throw new InvalidOperationException(
                     $"Retro PCM stream stalled with no audio for {StallTimeout.TotalSeconds:0}s.");
             }
-            else
+            else if (cancellationToken.WaitHandle.WaitOne(5))
             {
-                Thread.Sleep(5);
+                // Woken by cancellation rather than the back-off elapsing — unwind now.
+                cancellationToken.ThrowIfCancellationRequested();
             }
 
             // A chunk that arrives already flagged as the last one is emitted, then the stream ends.

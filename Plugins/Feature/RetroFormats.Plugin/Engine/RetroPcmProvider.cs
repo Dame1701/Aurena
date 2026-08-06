@@ -16,7 +16,7 @@ using RetroFormats.Plugin.Engine.Mixer.Containers;
 
 namespace RetroFormats.Plugin.Engine;
 
-internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
+internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, IDisposable
 {
     private const int MaxChannels = IChannel.MaxNumberOfChannels;
     private const int TicksPerChunk = 1;

@@ -37,5 +37,11 @@
     <Style Selector="common|Badge[Variant=Accent] /template/ TextBlock#PART_Label">
         <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
     </Style>
+    <Style Selector="common|Badge[Variant=Danger] /template/ Border#PART_Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource SemiColorDanger}" />
+    </Style>
+    <Style Selector="common|Badge[Variant=Danger] /template/ TextBlock#PART_Label">
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorDanger}" />
+    </Style>
 
 </Styles>

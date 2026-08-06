@@ -5,11 +5,13 @@
 namespace Aurena.UI.Common;
 
 /// <summary>
-///     The colour treatment of a <see cref="Badge" />.  Both are outlined so they read in light and
-///     dark; <see cref="Subtle" /> recedes, <see cref="Accent" /> draws the eye.
+///     The colour treatment of a <see cref="Badge" />.  All are outlined so they read in light and dark;
+///     <see cref="Subtle" /> recedes, <see cref="Accent" /> draws the eye, <see cref="Danger" /> flags a
+///     failure in red.
 /// </summary>
 public enum BadgeVariant
 {
     Subtle,
-    Accent
+    Accent,
+    Danger
 }

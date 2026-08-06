@@ -74,6 +74,34 @@ public sealed class AnalyseLoudnessNodeTests
         Assert.Empty(bus.PublishedOf<LoudnessGroupAnalysedEvent>());
     }
 
+    [Fact]
+    public async Task MeasureAsync_announces_a_labelled_group_that_fully_failed_as_a_failed_row_with_a_reason()
+    {
+        var bad = TrackId.Generate();
+        var pool = MediaPoolId.Generate();
+        var label = new LoudnessGroupLabel(pool, "Retro Collections", "Ping_Pong.sid", "18 subsongs", "Ping_Pong.sid");
+        // The provider refuses to render the tune (no known length) — every track in the group fails, so the
+        // group measures nothing and must surface as a red Failed row carrying the refusal reason.
+        var analyser = new FakeAnalyser { PcmMeasurement = Measure(-3.0, 0.7) };
+        var store = new FakeLoudnessService();
+        var bus = new CapturingBus();
+        var provider = new FakeDecodableSource(
+            Source, _ => throw new InvalidOperationException("'Ping_Pong.sid' has no known length to render."));
+        var measurer = new LoudnessGroupMeasurer(
+            analyser, store, [provider], bus, NullLogger<LoudnessGroupMeasurer>.Instance);
+
+        await measurer.MeasureAsync(
+            [new LoudnessAnalysisGroup(Source, [Track(bad, "Ping_Pong.sid", 0)], label)],
+            new NoopContext(), CancellationToken.None);
+
+        Assert.Empty(bus.PublishedOf<LoudnessGroupAnalysedEvent>());
+        var failed = Assert.Single(bus.PublishedOf<LoudnessGroupFailedEvent>());
+        Assert.Equal(pool, failed.PoolId);
+        Assert.Equal("Ping_Pong.sid", failed.Name);
+        Assert.Equal("'Ping_Pong.sid' has no known length to render.", failed.Reason);
+        Assert.Equal("Ping_Pong.sid", failed.RelativePath);
+    }
+
     private static AnalyseLoudnessNode Build(FakeAnalyser analyser, FakeLoudnessService store, params LoudnessAnalysisGroup[] groups)
         => Build(analyser, store, [], groups);
 
