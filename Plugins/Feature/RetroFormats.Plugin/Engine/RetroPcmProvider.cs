@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Aurena.Core;
+using Microsoft.Extensions.Logging;
 using Polycode.NostalgicPlayer.Kit.Bases;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Containers.Flags;
@@ -45,6 +46,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
     private readonly DirectPcmChannel[]? _directChannels;
     private readonly DurationInfo[]? _durationInfo;
     private readonly bool _isBufferDirect;
+    private readonly string _filePath;
+    private readonly ILogger? _logger;
 
     private readonly Lock _lock = new();
     private readonly MixerNormal? _mixer;
@@ -89,9 +92,11 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
     /// </summary>
     public RetroPcmProvider(IModulePlayerAgent agent, string filePath, int subsongIndex, int sampleRate = 44100,
         int channelCount = 2, int stereoSeparation = 100,
-        ThreadPriority renderPriority = ThreadPriority.AboveNormal)
+        ThreadPriority renderPriority = ThreadPriority.AboveNormal, ILogger? logger = null)
     {
         _agent = agent;
+        _filePath = filePath;
+        _logger = logger;
         _subsongIndex = subsongIndex;
         _renderPriority = renderPriority;
         SampleRate = sampleRate;
@@ -488,6 +493,29 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
     {
         var epoch = (int)state!;
 
+        try
+        {
+            RenderLoopCore(epoch);
+        }
+        catch (Exception ex)
+        {
+            // A synthesiser fault — e.g. an emulator buffer overrun on a malformed or edge-case tune — must
+            // not escape this background thread: an unhandled throw here fail-fasts the whole app (the
+            // 2026-08-07 Ninja.sid crash). Log the offending file, end the stream cleanly so the consumer
+            // stops pulling, and let the rest of a scan (or the next track) carry on rather than crash.
+            _logger?.LogError(ex,
+                "Retro render thread faulted for '{Path}' (subsong {Subsong}); skipping file",
+                _filePath, _subsongIndex);
+
+            lock (_bufferLock)
+            {
+                _streamEnded = true;
+            }
+        }
+    }
+
+    private void RenderLoopCore(int epoch)
+    {
         if (_pendingSilentSeekTo != TimeSpan.MinValue && _agent is ISilentSeek silentSeek)
         {
             // Cheapest fast-forward: let the agent advance its emulation to the target without

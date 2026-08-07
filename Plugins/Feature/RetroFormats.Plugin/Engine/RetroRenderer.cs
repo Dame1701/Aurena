@@ -82,7 +82,7 @@ internal sealed class NostalgicPlayerRetroRenderer(
                     ?? throw new InvalidOperationException($"No retro agent can play '{filePath}'.");
 
         using var provider = new RetroPcmProvider(agent, filePath, subsongIndex,
-            stereoSeparation: settings.StereoSeparation, renderPriority: ThreadPriority.Normal);
+            stereoSeparation: settings.StereoSeparation, renderPriority: ThreadPriority.Normal, logger: logger);
 
         var targetBytes = PcmTiming.BytesForTime(duration, provider.SampleRate, provider.ChannelCount);
 
