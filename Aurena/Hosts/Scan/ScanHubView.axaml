@@ -219,7 +219,7 @@
                                         VerticalAlignment="Center" />
                                     <StackPanel
                                         HorizontalAlignment="Right"
-                                        IsVisible="{CompiledBinding HasResults}"
+                                        IsVisible="{CompiledBinding HasNewOrUpdated}"
                                         Orientation="Horizontal"
                                         Spacing="10"
                                         VerticalAlignment="Center">

@@ -132,6 +132,12 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
 
     public bool HasResults => FoundCount > 0;
 
+    // Drives the header's "New / updated:" tally band. Gated on the tallies themselves — not HasResults —
+    // so a loudness-only run (which streams Analysed/Failed rows but finds nothing new) never shows a band
+    // of zeroes; it appears the moment the file scan actually turns up a New or Updated item and hides again
+    // on Reset.
+    public bool HasNewOrUpdated => SourceCounts.Any(s => s.Count > 0);
+
     public void Add(string source, string itemName, string subtitle, string relativePath, MediaScanItemStatus status)
     {
         var isAlternate = Items.Count % 2 != 0;
@@ -151,6 +157,8 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         {
             sourceCount.Increment();
         }
+
+        this.RaisePropertyChanged(nameof(HasNewOrUpdated));
     }
 
     public void Reset()
@@ -162,5 +170,7 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         {
             sourceCount.Reset();
         }
+
+        this.RaisePropertyChanged(nameof(HasNewOrUpdated));
     }
 }
