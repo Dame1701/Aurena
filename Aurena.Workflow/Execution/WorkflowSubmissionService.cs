@@ -154,9 +154,11 @@ internal sealed class WorkflowSubmissionService(
             .OrderBy(w => w.CreatedAtUtc)
             .ToListAsync(cancellationToken);
 
-        // Reported as Queued rather than Running even for a record mid-run: the persisted row cannot say how far
-        // into its current node the live executor is, and progress is advisory and re-derived anyway (§7). The
-        // next status tick from the run itself corrects it.
+        // A mid-run record reports Running, a not-yet-started one Queued — matching its persisted state. The
+        // snapshot still carries no live fraction/items (the row cannot say how far into its current node the
+        // executor is; progress is advisory and re-derived, §7), and the next status tick fills those in. But the
+        // *state* must be truthful: reporting a running workflow as Queued makes an adopting tab show its running
+        // node as "Initialising" (not started) while the same run's own footer already reads as analysing.
         return
         [
             .. records.Select(record => WorkflowStatusSnapshots.Create(
@@ -165,7 +167,7 @@ internal sealed class WorkflowSubmissionService(
                 record.Origin,
                 [.. record.Nodes.OrderBy(n => n.NodeIndex).Select(n => n.LogicalName)],
                 record.CurrentNodeIndex,
-                WorkflowStatus.Queued))
+                record.State == WorkflowRunState.Running ? WorkflowStatus.Running : WorkflowStatus.Queued))
         ];
     }
 

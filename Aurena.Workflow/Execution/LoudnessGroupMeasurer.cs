@@ -73,6 +73,14 @@ internal sealed class LoudnessGroupMeasurer(
         var totalTracks = progressTotal ?? groups.Sum(g => g.Tracks.Length);
         var done = progressOffset;
 
+        // Report the resume baseline up front — the tracks already measured on a prior run, out of the pool's
+        // whole total — so the footer shows the correct "(X%)" the instant the work-set is known, instead of
+        // sitting on a number-less "Resuming analysis…" until the first track of this run finishes measuring.
+        if (totalTracks > 0)
+        {
+            context.ReportProgress(WorkflowNodeProgress.ForItems(done, totalTracks, string.Empty));
+        }
+
         await Parallel.ForEachAsync(
             groups,
             new ParallelOptions
@@ -82,6 +90,14 @@ internal sealed class LoudnessGroupMeasurer(
             },
             async (group, groupToken) =>
             {
+                // Announce which pool this group belongs to as its measurement begins, so the Scan tab can
+                // breathe that pool's tab for the duration — the deep-analysis analogue of the file walk's
+                // per-pool started signal. Only when the producer labelled the group (so a pool is known).
+                if (group.Label is { } startLabel)
+                {
+                    messageBus.Publish(new LoudnessGroupStartedEvent(startLabel.PoolId));
+                }
+
                 // A source with a decodable-source provider (retro) is synthesised to PCM; anything else is a
                 // decodable file. Resolved once per group — every track in a group shares its source.
                 var provider = decodableSources.FirstOrDefault(p => p.SourceId == group.SourceId);

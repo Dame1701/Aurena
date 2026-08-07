@@ -20,6 +20,25 @@ internal sealed class RetroRepository(RetroContext context)
     public Task<List<RetroTrack>> GetAllTracksAsync(CancellationToken ct = default)
         => context.Tracks.ToListAsync(ct);
 
+    // Slim, pool-scoped projection for the deep-loudness enumeration: only the columns grouping needs, only the
+    // requested pools, no change tracking. Lets a resume/re-scan read the analysed pools' few thousand rows
+    // instead of materialising the whole library's track entities (see RetroLoudnessTrack). An empty pool set
+    // yields nothing — no pool means nothing to analyse.
+    public Task<List<RetroLoudnessTrack>> GetLoudnessTracksInPoolsAsync(
+        IReadOnlySet<MediaPoolId> pools, CancellationToken ct = default)
+        => LoudnessTracks(context.Tracks
+                .Where(t => t.MediaPoolId != null && pools.Contains(t.MediaPoolId.Value)))
+            .ToListAsync(ct);
+
+    // The whole library's slim loudness rows, for the library-wide sweep (which names no pool). Same projection
+    // and no tracking as the pool-scoped read — just no pool filter.
+    public Task<List<RetroLoudnessTrack>> GetAllLoudnessTracksAsync(CancellationToken ct = default)
+        => LoudnessTracks(context.Tracks).ToListAsync(ct);
+
+    private static IQueryable<RetroLoudnessTrack> LoudnessTracks(IQueryable<RetroTrack> tracks)
+        => tracks.AsNoTracking()
+            .Select(t => new RetroLoudnessTrack(t.Id, t.MediaPoolId, t.FilePath, t.Duration));
+
     // Pools that already have at least one track row. A pool absent here is being scanned for the first
     // time, so the scan can skip the per-subsong existence lookup entirely (there is nothing to find).
     public async Task<HashSet<MediaPoolId>> GetPoolIdsWithTracksAsync(CancellationToken ct = default)

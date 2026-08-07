@@ -2,13 +2,14 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System.Reactive.Linq;
 using Aurena.UI.Icons;
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using ReactiveUI.Avalonia;
+using Avalonia.Styling;
 
 namespace Aurena.UI.Common;
 
@@ -21,22 +22,50 @@ public class SpinningIcon : ContentControl
         AvaloniaProperty.Register<SpinningIcon, bool>(nameof(IsSpinning));
 
     private readonly AppIcon _icon;
+    private readonly Border _spinBorder;
     private readonly RotateTransform _spinTransform = new(0);
-    private IDisposable? _spinSubscription;
+
+    // A continuous 0→360° spin. Run against the RotateTransform on Avalonia's frame clock (RunAsync falls back
+    // to Clock.GlobalClock), so it is vsync-aligned and interpolated per render frame — unlike a fixed-interval
+    // UI-thread timer, which beats against the display refresh and backs up behind other UI work, both of which
+    // read as a periodic stutter.
+    private readonly Animation _spinAnimation;
+
+    private CancellationTokenSource? _spinCts;
 
     public SpinningIcon()
     {
         _icon = new AppIcon();
-        var border = new Border
+        _spinBorder = new Border
         {
             Child = _icon,
             RenderTransformOrigin = RelativePoint.Center,
             RenderTransform = _spinTransform
         };
-        Content = border;
+        Content = _spinBorder;
         Padding = new Thickness(0);
         HorizontalContentAlignment = HorizontalAlignment.Center;
         VerticalContentAlignment = VerticalAlignment.Center;
+
+        _spinAnimation = new Animation
+        {
+            Duration = TimeSpan.FromSeconds(1),
+            IterationCount = IterationCount.Infinite,
+            Easing = new LinearEasing(),
+            Children =
+            {
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters = { new Setter(RotateTransform.AngleProperty, 0d) }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters = { new Setter(RotateTransform.AngleProperty, 360d) }
+                }
+            }
+        };
     }
 
     public IconDescriptor Kind
@@ -82,25 +111,28 @@ public class SpinningIcon : ContentControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        _spinSubscription?.Dispose();
-        _spinSubscription = null;
+        StopSpinning();
     }
 
     private void UpdateSpinning()
     {
-        _spinSubscription?.Dispose();
-        _spinSubscription = null;
+        StopSpinning();
 
         if (IsSpinning)
         {
-            _spinSubscription = Observable
-                .Interval(TimeSpan.FromMilliseconds(16))
-                .ObserveOn(AvaloniaScheduler.Instance)
-                .Subscribe(_ => _spinTransform.Angle = (_spinTransform.Angle + 6.0) % 360.0);
+            _spinCts = new CancellationTokenSource();
+            // Run on the Border (a Visual): the transform animator locates its RenderTransform (our
+            // RotateTransform) and animates the angle. Loops until cancelled, ticked by the frame clock, so we
+            // never touch the angle by hand.
+            _ = _spinAnimation.RunAsync(_spinBorder, _spinCts.Token);
         }
-        else
-        {
-            _spinTransform.Angle = 0;
-        }
+    }
+
+    private void StopSpinning()
+    {
+        _spinCts?.Cancel();
+        _spinCts?.Dispose();
+        _spinCts = null;
+        _spinTransform.Angle = 0;
     }
 }

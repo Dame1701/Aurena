@@ -62,6 +62,22 @@ public sealed class WorkflowRowViewModelTests
     }
 
     [Fact]
+    public void CurrentNodeOfAQueuedWorkflow_ReadsInitialising_WhileLaterNodesWait()
+    {
+        // A queued workflow (freshly submitted, or an in-flight run adopted from recovery, which the engine
+        // reports as Queued) has its current node spinning up — that reads as "Initialising", not the idle
+        // "Waiting" its still-to-come successors show.
+        var row = new WorkflowRowViewModel(WorkflowId.Generate(), new StubRegistry(), NoActions);
+
+        row.Update(Snapshot(0, WorkflowStatus.Queued));
+
+        Assert.Equal(WorkflowNodeDisplayStatus.Initialising, row.Nodes[0].Status);
+        Assert.Equal("Initialising", row.Nodes[0].StatusText);
+        Assert.Equal(WorkflowNodeDisplayStatus.Pending, row.Nodes[1].Status);
+        Assert.Equal("Waiting", row.Nodes[1].StatusText);
+    }
+
+    [Fact]
     public void NodeWhosePluginIsGone_FallsBackToItsPrettifiedName()
     {
         // A recovered workflow can name a node whose plugin has since been removed; the card must still read.

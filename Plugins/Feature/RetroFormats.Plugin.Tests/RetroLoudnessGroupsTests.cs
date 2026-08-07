@@ -13,15 +13,15 @@ namespace RetroFormats.Plugin.Tests;
 // whole module — any pending subsong pulls the whole file in; a fully-deep module is dropped.
 public sealed class RetroLoudnessGroupsTests
 {
-    private static RetroTrack Subsong(string file, int index, double seconds)
-        => new(file) { SubsongIndex = index, Duration = TimeSpan.FromSeconds(seconds) };
+    private static RetroLoudnessTrack Subsong(string file, double seconds)
+        => new(TrackId.Generate(), MediaPoolId.Generate(), file, TimeSpan.FromSeconds(seconds));
 
     [Fact]
     public void Build_groups_a_modules_subsongs_together_keyed_by_the_retro_source()
     {
-        var a0 = Subsong("Cybernoid.sid", 0, 90);
-        var a1 = Subsong("Cybernoid.sid", 1, 60);
-        var b0 = Subsong("Sanxion.sid", 0, 200);
+        var a0 = Subsong("Cybernoid.sid", 90);
+        var a1 = Subsong("Cybernoid.sid", 60);
+        var b0 = Subsong("Sanxion.sid", 200);
 
         var parameters = RetroLoudnessGroups.Build([a0, a1, b0], _ => true);
 
@@ -41,8 +41,8 @@ public sealed class RetroLoudnessGroupsTests
     [Fact]
     public void Build_pulls_in_a_whole_module_when_any_subsong_needs_deep_analysis()
     {
-        var done = Subsong("Delta.sid", 0, 100);
-        var pending = Subsong("Delta.sid", 1, 100);
+        var done = Subsong("Delta.sid", 100);
+        var pending = Subsong("Delta.sid", 100);
 
         // Only the second subsong still needs analysis, but album gain needs the whole module.
         var parameters = RetroLoudnessGroups.Build([done, pending], id => id == pending.Id);
@@ -55,8 +55,8 @@ public sealed class RetroLoudnessGroupsTests
     [Fact]
     public void Build_drops_a_fully_deep_analysed_module()
     {
-        var a0 = Subsong("Lightforce.sid", 0, 80);
-        var a1 = Subsong("Lightforce.sid", 1, 80);
+        var a0 = Subsong("Lightforce.sid", 80);
+        var a1 = Subsong("Lightforce.sid", 80);
 
         Assert.Null(RetroLoudnessGroups.Build([a0, a1], _ => false));
     }
@@ -72,8 +72,8 @@ public sealed class RetroLoudnessGroupsTests
     {
         // A SID whose subsongs have no HVSC length render nothing — Duration is zero. They can't be analysed,
         // so they must not be put in a group (attempting them only spams "no known length" errors).
-        var playable = Subsong("Ping_Pong.sid", 0, 120);
-        var noLength = Subsong("Ping_Pong.sid", 17, 0);
+        var playable = Subsong("Ping_Pong.sid", 120);
+        var noLength = Subsong("Ping_Pong.sid", 0);
 
         var parameters = RetroLoudnessGroups.Build([playable, noLength], _ => true);
 
@@ -87,8 +87,8 @@ public sealed class RetroLoudnessGroupsTests
     {
         // The HVSC path isn't set, so every subsong is zero-length: nothing renderable, so no group at all
         // (rather than a group that fails every track).
-        var a0 = Subsong("Ping_Pong.sid", 17, 0);
-        var a1 = Subsong("Ping_Pong.sid", 18, 0);
+        var a0 = Subsong("Ping_Pong.sid", 0);
+        var a1 = Subsong("Ping_Pong.sid", 0);
 
         Assert.Null(RetroLoudnessGroups.Build([a0, a1], _ => true));
     }

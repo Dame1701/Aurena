@@ -29,7 +29,7 @@ internal static class RetroLoudnessGroups
     // and logging a "no known length" failure per subsong. A module whose subsongs all lack a length yields no
     // group at all.
     public static AnalyseLoudnessNodeParameters? Build(
-        IReadOnlyList<RetroTrack> tracks, Func<TrackId, bool> needsDeep)
+        IReadOnlyList<RetroLoudnessTrack> tracks, Func<TrackId, bool> needsDeep)
     {
         var groups = tracks
             .Where(t => t.Duration > TimeSpan.Zero)
@@ -48,7 +48,7 @@ internal static class RetroLoudnessGroups
 
     // The Scan-tab found-list label for a module: its display name and subsong count, keyed to the pool it
     // lives in. All a module's subsongs share the file path and pool, so any of them carries these.
-    private static LoudnessGroupLabel LabelFor(IGrouping<string, RetroTrack> module)
+    private static LoudnessGroupLabel LabelFor(IGrouping<string, RetroLoudnessTrack> module)
     {
         var first = module.First();
         var subsongs = module.Count();

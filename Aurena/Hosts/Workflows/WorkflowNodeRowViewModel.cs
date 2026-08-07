@@ -17,6 +17,13 @@ internal enum WorkflowNodeDisplayStatus
     /// <summary>Has not run yet, and still might.</summary>
     Pending,
 
+    /// <summary>
+    ///     The current node of a queued workflow — picked out to run and spinning up, but not yet reporting
+    ///     progress. Distinct from <see cref="Pending" /> so it reads as "Initialising" (starting) rather than
+    ///     the idle "Waiting" its still-to-come successors show.
+    /// </summary>
+    Initialising,
+
     Running,
 
     Done,
@@ -98,6 +105,7 @@ internal sealed class WorkflowNodeRowViewModel : ReactiveObject
         StatusText = status switch
         {
             WorkflowNodeDisplayStatus.Running => string.IsNullOrEmpty(detail) ? "Running" : detail,
+            WorkflowNodeDisplayStatus.Initialising => "Initialising",
             WorkflowNodeDisplayStatus.Done => "Done",
             WorkflowNodeDisplayStatus.Faulted => "Failed",
             WorkflowNodeDisplayStatus.Cancelled => "Cancelled",

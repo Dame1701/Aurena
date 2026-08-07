@@ -41,10 +41,11 @@ internal sealed class RetroLibraryLoudnessAnalyser(
 
     private async Task AnalyseLibraryAsync()
     {
-        List<Data.Models.RetroTrack> tracks;
+        List<Data.Models.RetroLoudnessTrack> tracks;
         using (var scope = scopeFactory.CreateScope())
         {
-            tracks = await scope.ServiceProvider.GetRequiredService<RetroRepository>().GetAllTracksAsync();
+            tracks = await scope.ServiceProvider.GetRequiredService<RetroRepository>()
+                .GetAllLoudnessTracksAsync();
         }
 
         var parameters = RetroLoudnessGroups.Build(tracks, RetroLoudnessResume.NeedsDeep(loudnessService));
