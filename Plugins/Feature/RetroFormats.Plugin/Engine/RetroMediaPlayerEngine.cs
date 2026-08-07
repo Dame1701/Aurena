@@ -46,7 +46,7 @@ internal sealed class RetroMediaPlayerEngine : PcmProviderEngineBase
         try
         {
             host = new RetroPcmProvider(agent, track.FilePath, track.SubsongIndex,
-                stereoSeparation: _settings.StereoSeparation);
+                stereoSeparation: _settings.StereoSeparation, logger: _logger);
         }
         catch (Exception ex)
         {
