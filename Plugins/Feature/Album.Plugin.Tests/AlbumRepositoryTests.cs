@@ -278,6 +278,46 @@ public sealed class AlbumRepositoryTests : IDisposable
         Assert.Empty(result);
     }
 
+    // ── Pool-scoped read (deep-loudness enumeration) ─────────────────────────────
+
+    // Analysing one pool must not load every album in the library; the pool filter runs in the query, so an
+    // album in another pool never comes back. This is what stops a re-scan materialising the whole library.
+    [Fact]
+    public async Task GetAlbumsInPools_ReturnsOnlyAlbumsInTheRequestedPools()
+    {
+        // Arrange
+        var poolA = MediaPoolId.Generate();
+        var poolB = MediaPoolId.Generate();
+        var inA = Album("In A");
+        inA.MediaPoolId = poolA;
+        var alsoA = Album("Also A");
+        alsoA.MediaPoolId = poolA;
+        var inB = Album("In B");
+        inB.MediaPoolId = poolB;
+        await SeedAsync(inA, alsoA, inB);
+
+        // Act
+        await using var context = NewContext();
+        var albums = await new AlbumRepository(context).GetAlbumsInPoolsWithTracksAsync([poolA]);
+
+        // Assert
+        Assert.Equal(["Also A", "In A"], albums.Select(a => a.Name).OrderBy(n => n));
+        Assert.DoesNotContain(albums, a => a.Name == "In B");
+    }
+
+    [Fact]
+    public async Task GetAlbumsInPools_EmptyInput_ReturnsEmptyWithoutQuerying()
+    {
+        // Arrange
+        var album = Album("Solo");
+        album.MediaPoolId = MediaPoolId.Generate();
+        await SeedAsync(album);
+
+        // Act / Assert
+        await using var context = NewContext();
+        Assert.Empty(await new AlbumRepository(context).GetAlbumsInPoolsWithTracksAsync([]));
+    }
+
     // ── Stale-track removal ──────────────────────────────────────────────────────
 
     [Fact]

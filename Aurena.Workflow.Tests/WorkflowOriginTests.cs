@@ -92,6 +92,9 @@ public class WorkflowOriginTests
         var mine = Assert.Single(active, s => s.Id == id);
         Assert.Equal("Albums", mine.Origin);
         Assert.Equal([FakeNode.LogicalName], mine.NodeNames.ToArray());
+        // A record that is genuinely mid-run reports Running, not Queued — otherwise a tab adopting it shows the
+        // running node as "Initialising" (not started) while its own footer already reads as analysing.
+        Assert.Equal(WorkflowStatus.Running, mine.Status);
     }
 
     [Fact]

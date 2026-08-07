@@ -13,16 +13,17 @@ using Avalonia.Threading;
 namespace Aurena.UI.Common;
 
 /// <summary>
-///     The shared found-list panel for the scan tab: an error banner, the per-source tallies, and the
-///     striped, virtualised found-list (column header + rows), so the per-pool results UI is defined
-///     once. The scan-wide chrome — progress, "scanned X / Y" and the start/cancel buttons — lives in
-///     the scan hub's footer, not here, because it reads the same on every pool tab.
+///     The shared found-list panel for the scan tab: an error banner and the striped, virtualised
+///     found-list (column header + rows), so the per-pool results UI is defined once. The per-source
+///     "new / updated" tallies live in the pool's header band, and the scan-wide chrome — progress,
+///     "scanned X / Y" and the start/cancel buttons — in the scan hub's footer, not here, because both
+///     read the same on every pool tab.
 /// </summary>
 /// <remarks>
 ///     The host binds the per-pool state (<see cref="HasResults" />, <see cref="ResultsSource" /> …)
-///     and supplies the bits that differ between media types: the per-source tallies
-///     (<see cref="SummarySource" />), the column-header row (<see cref="ResultsHeader" />) and the row
-///     <see cref="ItemTemplate" /> for <see cref="ResultsSource" />. The found-list uses an
+///     and supplies the bits that differ between media types: the column-header row
+///     (<see cref="ResultsHeader" />) and the row <see cref="ItemTemplate" /> for
+///     <see cref="ResultsSource" />. The found-list uses an
 ///     <c>ItemsControl</c> over a <c>VirtualizingStackPanel</c> inside a <c>ScrollViewer</c>, so it is
 ///     UI-virtualised — a scan that turns up tens of thousands of items only ever realises the rows in view.
 /// </remarks>
@@ -42,12 +43,6 @@ public class MediaScanPanel : TemplatedControl
 
     public static readonly StyledProperty<IDataTemplate?> ItemTemplateProperty =
         AvaloniaProperty.Register<MediaScanPanel, IDataTemplate?>(nameof(ItemTemplate));
-
-    public static readonly StyledProperty<IEnumerable?> SummarySourceProperty =
-        AvaloniaProperty.Register<MediaScanPanel, IEnumerable?>(nameof(SummarySource));
-
-    public static readonly StyledProperty<IDataTemplate?> SummaryItemTemplateProperty =
-        AvaloniaProperty.Register<MediaScanPanel, IDataTemplate?>(nameof(SummaryItemTemplate));
 
     private ScrollViewer? _resultsScroller;
 
@@ -79,21 +74,6 @@ public class MediaScanPanel : TemplatedControl
     {
         get => GetValue(ItemTemplateProperty);
         set => SetValue(ItemTemplateProperty, value);
-    }
-
-    // The per-source tallies shown in the stats row (e.g. "Albums 12   Retro Collections 4"), rendered with
-    // <see cref="SummaryItemTemplate" />. Generic so each scanner supplies its own summary shape and a
-    // new scanning source appears automatically.
-    public IEnumerable? SummarySource
-    {
-        get => GetValue(SummarySourceProperty);
-        set => SetValue(SummarySourceProperty, value);
-    }
-
-    public IDataTemplate? SummaryItemTemplate
-    {
-        get => GetValue(SummaryItemTemplateProperty);
-        set => SetValue(SummaryItemTemplateProperty, value);
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)

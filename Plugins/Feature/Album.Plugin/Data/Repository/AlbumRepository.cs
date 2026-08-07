@@ -18,6 +18,7 @@ internal interface IAlbumRepository
     Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id);
     Task<List<AlbumId>> GetAllAlbumIdsAsync();
     Task<List<Models.Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids);
+    Task<List<Models.Album>> GetAlbumsInPoolsWithTracksAsync(IReadOnlyCollection<MediaPoolId> poolIds);
     Task<List<AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids);
     Task<List<Models.Album>> GetAllAlbumsAsync();
     IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
@@ -141,6 +142,26 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
     public async Task<List<Models.Album>> GetAllAlbumsAsync()
     {
         var albums = await AlbumsWithIncludes().AsNoTracking().ToListAsync();
+        albums.ForEach(SyncArtistName);
+        return albums;
+    }
+
+    // The albums (with tracks) living in the given pools — the pool-scoped read the deep-loudness enumeration
+    // uses, so analysing one pool never loads every album in the library. Mirrors GetAlbumsByIdsWithTracksAsync,
+    // filtering on MediaPoolId instead of album id.
+    public async Task<List<Models.Album>> GetAlbumsInPoolsWithTracksAsync(IReadOnlyCollection<MediaPoolId> poolIds)
+    {
+        if (poolIds.Count == 0)
+        {
+            return [];
+        }
+
+        var poolList = poolIds.ToList();
+        var albums = await AlbumsWithIncludes()
+            .AsNoTracking()
+            .Where(a => poolList.Contains(a.MediaPoolId))
+            .ToListAsync();
+
         albums.ForEach(SyncArtistName);
         return albums;
     }

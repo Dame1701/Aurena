@@ -196,47 +196,73 @@
                         <Border Classes="content-pane">
                         <Grid RowDefinitions="Auto,*">
                             <!--  Header band naming the pool on show, in the same colour as the selected tab so
-                                  the two read as one continuous band (mirrors the editor content header).  -->
+                                  the two read as one continuous band (mirrors the editor content header). The pool
+                                  name stays centred; the per-source "new / updated" tallies (one per scanning
+                                  source, so a new scanning plugin appears automatically) sit right-aligned once
+                                  the scan finds anything, at caption size so they never compete with the title.  -->
                             <Border
                                 Background="{DynamicResource MainWindowEditorsHeaderBackgroundBrush}"
                                 BorderBrush="{DynamicResource DividerForegroundBrush}"
                                 BorderThickness="0,0,0,1"
                                 CornerRadius="5,5,0,0"
                                 Grid.Row="0"
-                                Padding="6,8">
-                                <TextBlock
-                                    FontSize="{DynamicResource HeadingTextRegular}"
-                                    HorizontalAlignment="Center"
-                                    Text="{CompiledBinding Name}"
-                                    VerticalAlignment="Center" />
+                                Padding="10,8">
+                                <Grid>
+                                    <!--  Nudged 2px down: the band is symmetrically padded, but a title with no
+                                          descenders sits optically high in its line box, reading as extra space
+                                          below. The small top margin balances it.  -->
+                                    <TextBlock
+                                        FontSize="{DynamicResource HeadingTextRegular}"
+                                        HorizontalAlignment="Center"
+                                        Margin="0,2,0,0"
+                                        Text="{CompiledBinding Name}"
+                                        VerticalAlignment="Center" />
+                                    <StackPanel
+                                        HorizontalAlignment="Right"
+                                        IsVisible="{CompiledBinding HasResults}"
+                                        Orientation="Horizontal"
+                                        Spacing="10"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            Classes="subtle"
+                                            FontSize="{DynamicResource CaptionTextRegular}"
+                                            Text="New / updated:"
+                                            VerticalAlignment="Center" />
+                                        <ItemsControl ItemsSource="{CompiledBinding SourceCounts}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="16" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="scan:PoolSourceCount">
+                                                    <StackPanel
+                                                        Orientation="Horizontal"
+                                                        Spacing="4"
+                                                        VerticalAlignment="Center">
+                                                        <TextBlock
+                                                            FontSize="{DynamicResource CaptionTextRegular}"
+                                                            Foreground="{DynamicResource SemiColorPrimary}"
+                                                            Text="{CompiledBinding Label,
+                                                                                   StringFormat={}{0}:}"
+                                                            VerticalAlignment="Center" />
+                                                        <TextBlock
+                                                            FontFamily="{DynamicResource AurenaMonoFont}"
+                                                            FontSize="{DynamicResource CaptionTextMono}"
+                                                            Text="{CompiledBinding Count}"
+                                                            VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Grid>
                             </Border>
                             <common:MediaScanPanel
                                 Grid.Row="1"
                                 ErrorMessage="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).ErrorMessage}"
                                 HasResults="{CompiledBinding HasResults}"
-                                ResultsSource="{CompiledBinding Items}"
-                                SummarySource="{CompiledBinding SourceCounts}">
-
-                            <common:MediaScanPanel.SummaryItemTemplate>
-                                <DataTemplate x:DataType="scan:PoolSourceCount">
-                                    <StackPanel
-                                        Orientation="Horizontal"
-                                        Spacing="4"
-                                        VerticalAlignment="Center">
-                                        <TextBlock
-                                            FontSize="{DynamicResource CaptionTextRegular}"
-                                            Foreground="{DynamicResource SemiColorPrimary}"
-                                            Text="{CompiledBinding Label,
-                                                                   StringFormat={}{0}:}"
-                                            VerticalAlignment="Center" />
-                                        <TextBlock
-                                            FontFamily="{DynamicResource AurenaMonoFont}"
-                                            FontSize="{DynamicResource CaptionTextMono}"
-                                            Text="{CompiledBinding Count}"
-                                            VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </common:MediaScanPanel.SummaryItemTemplate>
+                                ResultsSource="{CompiledBinding Items}">
 
                             <common:MediaScanPanel.ResultsHeader>
                                 <Grid ColumnDefinitions="70,1*,2*,1.5*,2*">
@@ -419,6 +445,14 @@
                                 FontFamily="{DynamicResource AurenaMonoFont}"
                                 FontSize="{DynamicResource CaptionTextMono}"
                                 Text="{CompiledBinding AnalysedPercent}" />
+                            <!--  Live "time left" for the analysis phase, once enough has been measured to
+                                  extrapolate — so a resume shows when it can be expected to finish.  -->
+                            <TextBlock
+                                Classes="subtle"
+                                FontSize="{DynamicResource CaptionTextRegular}"
+                                IsVisible="{CompiledBinding HasEta}"
+                                Margin="4,0,0,0"
+                                Text="{CompiledBinding EtaLabel}" />
                         </StackPanel>
                         <ProgressBar
                             Foreground="{DynamicResource SemiColorPrimary}"

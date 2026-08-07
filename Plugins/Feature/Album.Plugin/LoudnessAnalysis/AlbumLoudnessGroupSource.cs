@@ -30,16 +30,15 @@ internal sealed class AlbumLoudnessGroupSource(
             return LoudnessGroupSet.Empty;
         }
 
-        List<AlbumEntity> albums;
+        List<AlbumEntity> inPool;
         using (var scope = scopeFactory.CreateScope())
         {
-            albums = await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().GetAllAlbumsAsync();
+            inPool = await scope.ServiceProvider.GetRequiredService<IAlbumRepository>()
+                .GetAlbumsInPoolsWithTracksAsync(pools);
         }
 
-        var poolSet = pools.ToHashSet();
         var poolRootById = (await mediaPoolService.GetAllAsync()).ToDictionary(p => p.Id, p => p.RootPath);
         var needsDeep = LoudnessResume.NeedsDeep(loudnessService);
-        var inPool = albums.Where(album => poolSet.Contains(album.MediaPoolId)).ToList();
 
         var groups = inPool
             .Select(album => AlbumLoudnessGroups.ForAlbum(

@@ -49,9 +49,18 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     private readonly IWorkflowEngine _workflowEngine;
 
+    // Injected so the ETA maths is testable with a controllable clock; defaults to wall-clock UTC.
+    private readonly Func<DateTime> _clock;
+
     // The scan workflow this tab is currently tracking, so Cancel acts on it and its terminal status clears
     // the scanning affordance. Null when no scan is in flight.
     private WorkflowId? _scanWorkflowId;
+
+    // For the deep-analysis ETA: when this run's measuring first reported, and the count it started from (the
+    // resume baseline). The rate is measured from here — the already-done tracks were done in a prior run, so
+    // they must not count towards the throughput the estimate extrapolates. Null until analysis starts reporting.
+    private DateTime? _analysisStartedUtc;
+    private int _analysisBaseline;
 
     public ScanHubViewModel(
         IWorkflowEngine workflowEngine,
@@ -61,11 +70,13 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         IMemoryMessageBus messageBus,
         IPoolAudioProbe poolAudioProbe,
         IConfiguration configuration,
-        IDispatcher dispatcher)
+        IDispatcher dispatcher,
+        Func<DateTime>? clock = null)
         : base(dispatcher, messageBus)
     {
         _workflowEngine = workflowEngine;
         _poolAudioProbe = poolAudioProbe;
+        _clock = clock ?? (() => DateTime.UtcNow);
         _postScanContributors = postScanContributors.ToList();
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
@@ -88,6 +99,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         _messageBus.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
         _messageBus.Subscribe<MediaScanPoolStartedEvent>(OnScanPoolStarted);
         _messageBus.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
+        _messageBus.Subscribe<LoudnessGroupStartedEvent>(OnGroupStarted);
         _messageBus.Subscribe<LoudnessGroupAnalysedEvent>(OnGroupAnalysed);
         _messageBus.Subscribe<LoudnessGroupFailedEvent>(OnGroupFailed);
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
@@ -219,6 +231,20 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     private static string PercentLabel(int done, int total)
         => total > 0 ? $"({Math.Min(100, done * 100 / total)}%)" : string.Empty;
 
+    // A live estimate of the time left in the deep-analysis phase (e.g. "~4 min left"), extrapolated from this
+    // run's measured throughput. Empty until there is enough measured to extrapolate, and on the file-scan phase.
+    public string EtaLabel
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasEta));
+        }
+    } = string.Empty;
+
+    public bool HasEta => EtaLabel.Length > 0;
+
     // The gap between pressing Start and the first progress event (the workflow queuing, the walk spinning
     // up) would otherwise read as nothing happening. While scanning but before any count has arrived, show a
     // "Starting…" line so the press has immediate feedback; it gives way the moment real progress lands.
@@ -309,6 +335,8 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         Processed = 0;
         Analysed = 0;
         AnalysedTotal = 0;
+        EtaLabel = string.Empty;
+        _analysisStartedUtc = null;
         IsCancelling = false;
 
         // Name what's about to run so the "Starting…" line is right — a file walk (with or without a following
@@ -326,9 +354,12 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         // Bring the first pool being scanned into view straight away, so pressing Start jumps to what's about
         // to happen — including an analysis-only pool, which the file-scan walk (and its per-pool follow) never
         // announces. The walk then follows along, advancing the selection as it enters each subsequent pool.
+        // Breathe it now too, so the pulse begins on Start rather than only when the first pool-started / group-
+        // started event lands (which lags by the workflow queue + node spin-up); the real events move it along.
         if (Pools.FirstOrDefault(p => p.IncludeInScan) is { } firstScanned)
         {
             SelectedPool = firstScanned;
+            SetActivePool(firstScanned.PoolId);
         }
 
         // Submit one workflow and observe it, rather than driving the walk here. The scan-pool node runs the
@@ -402,16 +433,24 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     {
         OnUi(() =>
         {
-            foreach (var pool in Pools)
-            {
-                pool.IsActivelyScanning = pool.PoolId == e.PoolId;
-            }
+            SetActivePool(e.PoolId);
 
             if (Pools.FirstOrDefault(p => p.PoolId == e.PoolId) is { } active)
             {
                 SelectedPool = active;
             }
         });
+    }
+
+    // Breathe one pool's tab title and settle the rest, so exactly one tab pulses to show where activity is
+    // right now — the file walk entering a pool (OnScanPoolStarted), or the deep-analysis pass measuring one
+    // of its groups (OnGroupAnalysed / OnGroupFailed). The terminal workflow status settles them all at the end.
+    private void SetActivePool(MediaPoolId poolId)
+    {
+        foreach (var pool in Pools)
+        {
+            pool.IsActivelyScanning = pool.PoolId == poolId;
+        }
     }
 
     // Stop every pool's breathing pulse. Called when the walk finishes and, as the guaranteed backstop,
@@ -439,6 +478,8 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
                 _scanWorkflowId = null;
                 IsScanning = false;
                 IsCancelling = false;
+                EtaLabel = string.Empty;
+                _analysisStartedUtc = null;
 
                 // Guaranteed stop for the tab-title pulse: a cancelled or faulted scan may never publish
                 // MediaScanCompletedEvent, so clear here too (already on the UI lane via SubscribeOnUi).
@@ -457,15 +498,91 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         IsScanning = true;
 
         // Mirror the loudness node's item progress onto the Analysed readout while it is the running node, so a
-        // deep-analysis phase (or a loudness-only run) drives the footer the way the file scan does.
-        if (status.CurrentNodeIndex >= 0
-            && status.CurrentNodeIndex < status.NodeNames.Length
-            && status.NodeNames[status.CurrentNodeIndex] == PoolLoudnessAnalysisNodeParameters.NodeName)
+        // deep-analysis phase (or a loudness-only run) drives the footer the way the file scan does. Only when
+        // the snapshot actually carries reported progress (TotalItems > 0): the item-less snapshot an in-flight
+        // workflow is adopted with on re-entry (GetActiveAsync returns a persisted row as Queued with 0/0, since
+        // it can't know how far into its node the live run is) must not wipe the live counters — that reset is
+        // what made returning to the tab flash "Resuming analysis…" and re-climb from zero.
+        if (IsLoudnessNodeRunning(status))
         {
-            Analysed = status.CompletedItems;
-            AnalysedTotal = status.TotalItems;
+            if (status.TotalItems > 0)
+            {
+                Analysed = status.CompletedItems;
+                AnalysedTotal = status.TotalItems;
+                UpdateAnalysisEta();
+            }
+
+            // Bridge the gap before the first group-started event: the file walk settled every tab on
+            // completion, and the node then spends its work-set-building window reporting no groups yet. If
+            // nothing is breathing, breathe the first loudness pool so the pulse carries through into analysis
+            // rather than going dark until the first group starts; OnGroupStarted then moves it to the real pool.
+            if (Pools.All(p => !p.IsActivelyScanning) &&
+                Pools.FirstOrDefault(p => p.AnalyseLoudness) is { } firstLoudness)
+            {
+                SetActivePool(firstLoudness.PoolId);
+            }
         }
     }
+
+    // Refresh the deep-analysis ETA from this run's measured throughput. The first report of a run seeds the
+    // baseline (count + time) and shows no estimate yet; from there the estimate is remaining ÷ (tracks done
+    // this run ÷ elapsed) — an average from the run's start, which is stable and self-correcting. Empty until a
+    // little has actually been measured (so we never extrapolate a wild number off the first partial tick).
+    private void UpdateAnalysisEta()
+    {
+        if (_analysisStartedUtc is null)
+        {
+            _analysisStartedUtc = _clock();
+            _analysisBaseline = Analysed;
+            EtaLabel = string.Empty;
+            return;
+        }
+
+        var doneThisRun = Analysed - _analysisBaseline;
+        var remaining = AnalysedTotal - Analysed;
+        var elapsed = _clock() - _analysisStartedUtc.Value;
+
+        // Need some real work measured before an estimate means anything; below that, leave it blank.
+        if (doneThisRun <= 0 || remaining <= 0 || elapsed < TimeSpan.FromSeconds(2))
+        {
+            EtaLabel = remaining <= 0 ? string.Empty : EtaLabel;
+            return;
+        }
+
+        var perTrackSeconds = elapsed.TotalSeconds / doneThisRun;
+        EtaLabel = FormatEta(TimeSpan.FromSeconds(perTrackSeconds * remaining));
+    }
+
+    // A coarse, low-jitter "time left" label. Kept deliberately rounded (whole minutes, 5-second buckets) so a
+    // jittery per-track rate doesn't make the number twitch every update.
+    private static string FormatEta(TimeSpan eta)
+    {
+        if (eta <= TimeSpan.Zero)
+        {
+            return string.Empty;
+        }
+
+        if (eta.TotalHours >= 1)
+        {
+            return $"~{(int)eta.TotalHours} hr {eta.Minutes} min left";
+        }
+
+        if (eta.TotalMinutes >= 1)
+        {
+            return $"~{Math.Max(1, (int)Math.Round(eta.TotalMinutes))} min left";
+        }
+
+        var seconds = Math.Max(5, (int)(Math.Ceiling(eta.TotalSeconds / 5.0) * 5));
+        return $"~{seconds} sec left";
+    }
+
+    // Whether the loudness node is the one currently running in this workflow — the phase whose progress the
+    // Analysed readout mirrors, and the one a resume most likely sits in (it re-derives its work-set before it
+    // can report any progress).
+    private static bool IsLoudnessNodeRunning(WorkflowStatusSnapshot status)
+        => status.CurrentNodeIndex >= 0
+           && status.CurrentNodeIndex < status.NodeNames.Length
+           && status.NodeNames[status.CurrentNodeIndex] == PoolLoudnessAnalysisNodeParameters.NodeName;
 
     // Adopt a scan already in flight. Launch recovery re-emits a recovered scan's status while the host is
     // still starting hosted services — before this tab exists to hear it — so relying on the live stream alone
@@ -478,6 +595,15 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             foreach (var status in active)
             {
                 OnScanWorkflowStatus(status);
+            }
+
+            // A scan adopted from recovery never ran StartScanAsync, so its "Starting…" line has no message.
+            // Name it a resume so the footer reads as picking up an interrupted run rather than a fresh one — it
+            // can sit here a while as a long loudness node re-derives its work-set before it reports progress.
+            // Only when nothing has reported yet (ShowStarting); once real progress lands the readout takes over.
+            if (ShowStarting && active.FirstOrDefault(s => s.Id == _scanWorkflowId) is { } adopted)
+            {
+                StartingMessage = IsLoudnessNodeRunning(adopted) ? "Resuming analysis…" : "Resuming scan…";
             }
         });
     }
@@ -500,6 +626,14 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // The deep-loudness pass just measured a group (an album, or a retro module): show it as an "Analysed"
     // row in its pool's tab, alongside the scanner's New / Updated rows. The event carries its own display
     // label (the producing plugin filled it), so this routes by pool exactly like a found item.
+    // Deep-analysis has begun measuring a group in this pool: breathe its tab (settling the others), so the
+    // pulse follows the analysis phase the way it follows the file walk — at the moment work starts, not when a
+    // group finishes. The scan phase left the walked pool breathing; this moves it to where analysis is now.
+    private void OnGroupStarted(LoudnessGroupStartedEvent e)
+    {
+        OnUi(() => SetActivePool(e.PoolId));
+    }
+
     private void OnGroupAnalysed(LoudnessGroupAnalysedEvent e)
     {
         OnUi(() =>

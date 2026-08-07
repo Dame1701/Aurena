@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Text.Json;
 using Aurena.Core;
@@ -72,6 +73,65 @@ public sealed class AnalyseLoudnessNodeTests
         ], new NoopContext(), CancellationToken.None);
 
         Assert.Empty(bus.PublishedOf<LoudnessGroupAnalysedEvent>());
+    }
+
+    [Fact]
+    public async Task MeasureAsync_reports_the_resume_baseline_first_so_the_percent_shows_immediately()
+    {
+        // A resume: 60 of the pool's 100 tracks were measured on a prior run; this run does the remaining group.
+        var t = TrackId.Generate();
+        var analyser = new FakeAnalyser { ["/a.flac"] = Measure(-6.0, 0.9) };
+        var store = new FakeLoudnessService();
+        var context = new CapturingContext();
+        var measurer = new LoudnessGroupMeasurer(
+            analyser, store, [], new CapturingBus(), NullLogger<LoudnessGroupMeasurer>.Instance);
+
+        await measurer.MeasureAsync(
+            [new LoudnessAnalysisGroup(Source, [Track(t, "/a.flac", 200)])],
+            context, CancellationToken.None, progressOffset: 60, progressTotal: 100);
+
+        // The very first progress reported is the already-done baseline (60/100), so the footer reads "(60%)"
+        // the instant the work-set is known, rather than a number-less "Resuming analysis…" until a track lands.
+        Assert.Equal(60, context.Reports[0].CompletedItems);
+        Assert.Equal(100, context.Reports[0].TotalItems);
+    }
+
+    [Fact]
+    public async Task MeasureAsync_announces_a_labelled_group_started_when_measurement_begins()
+    {
+        var t = TrackId.Generate();
+        var pool = MediaPoolId.Generate();
+        var label = new LoudnessGroupLabel(pool, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road");
+        var analyser = new FakeAnalyser { ["/a.flac"] = Measure(-6.0, 0.9) };
+        var store = new FakeLoudnessService();
+        var bus = new CapturingBus();
+        var measurer = new LoudnessGroupMeasurer(
+            analyser, store, [], bus, NullLogger<LoudnessGroupMeasurer>.Instance);
+
+        await measurer.MeasureAsync(
+            [new LoudnessAnalysisGroup(Source, [Track(t, "/a.flac", 200)], label)],
+            new NoopContext(), CancellationToken.None);
+
+        // The pool is announced as started so the Scan tab can breathe it while the group is measured.
+        var started = Assert.Single(bus.PublishedOf<LoudnessGroupStartedEvent>());
+        Assert.Equal(pool, started.PoolId);
+    }
+
+    [Fact]
+    public async Task MeasureAsync_announces_no_started_for_an_unlabelled_group()
+    {
+        var analyser = new FakeAnalyser { ["/a.flac"] = Measure(-6.0, 0.9) };
+        var store = new FakeLoudnessService();
+        var bus = new CapturingBus();
+        var measurer = new LoudnessGroupMeasurer(
+            analyser, store, [], bus, NullLogger<LoudnessGroupMeasurer>.Instance);
+
+        // No label → no pool to breathe → no started event (the same rule the analysed/failed rows follow).
+        await measurer.MeasureAsync(
+            [new LoudnessAnalysisGroup(Source, [Track(TrackId.Generate(), "/a.flac", 200)])],
+            new NoopContext(), CancellationToken.None);
+
+        Assert.Empty(bus.PublishedOf<LoudnessGroupStartedEvent>());
     }
 
     [Fact]
@@ -289,10 +349,13 @@ public sealed class AnalyseLoudnessNodeTests
             => Task.FromResult(open(trackId));
     }
 
+    // The real ILoudnessService serialises its own writes (WriteGatedCache), which is what makes measuring
+    // groups in parallel safe — so the fake is thread-safe too (a plain Dictionary races under the node's
+    // Parallel.ForEachAsync over groups and can drop or corrupt an entry).
     private sealed class FakeLoudnessService : ILoudnessService
     {
-        public Dictionary<(SourceId, TrackId), Loudness> Stored { get; } = [];
-        public List<(SourceId, TrackId)> Failed { get; } = [];
+        public ConcurrentDictionary<(SourceId, TrackId), Loudness> Stored { get; } = new();
+        public ConcurrentBag<(SourceId, TrackId)> Failed { get; } = [];
 
         public Loudness? GetLoudness(SourceId sourceId, TrackId trackId)
             => Stored.GetValueOrDefault((sourceId, trackId));
@@ -324,5 +387,13 @@ public sealed class AnalyseLoudnessNodeTests
         public void ReportProgress(WorkflowNodeProgress progress)
         {
         }
+    }
+
+    private sealed class CapturingContext : IWorkflowNodeContext
+    {
+        public WorkflowId WorkflowId => default;
+        public List<WorkflowNodeProgress> Reports { get; } = [];
+
+        public void ReportProgress(WorkflowNodeProgress progress) => Reports.Add(progress);
     }
 }

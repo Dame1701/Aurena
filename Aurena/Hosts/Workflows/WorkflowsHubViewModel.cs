@@ -123,14 +123,34 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
     }
 
     /// <summary>
-    ///     Load the finished workflows back from the engine on activation, so the tab shows the history that is
-    ///     actually on disk rather than only what it happened to watch since launch. Retention is applied first:
-    ///     the limit may have been lowered while the app was closed, and the list must never show rows that are
-    ///     about to be trimmed away.
+    ///     Load the tab's state back from the engine on activation, so it shows what is actually there rather
+    ///     than only what it happened to watch since launch. Active workflows are adopted <b>first</b> — a
+    ///     recovered scan is then the first thing on screen — before the finished list is rebuilt. Retention is
+    ///     applied as part of that rebuild: the limit may have been lowered while the app was closed, and the
+    ///     list must never show rows that are about to be trimmed away.
     /// </summary>
     protected override async Task InitialiseAsync()
     {
+        await AdoptActiveWorkflowsAsync();
         await ApplyRetentionAsync();
+    }
+
+    // Surface the workflows the engine already has in flight. Launch recovery re-queues an interrupted workflow
+    // and re-emits its status once during host startup — before this tab is realised to hear it (§18.4) — so
+    // relying on the live stream alone would leave a recovered workflow (e.g. a long loudness resume that reports
+    // no progress for minutes) running invisibly here until its next status change. Adopting the engine's active
+    // set on activation shows it straight away, mirroring the Scan tab's AdoptInFlightScanAsync guard. Feeding
+    // each snapshot through the same OnStatusChanged the live stream uses keeps one path owning where a row lives.
+    private async Task AdoptActiveWorkflowsAsync()
+    {
+        var active = await _engine.GetActiveAsync();
+        await RunOnUi(() =>
+        {
+            foreach (var snapshot in active)
+            {
+                OnStatusChanged(snapshot);
+            }
+        });
     }
 
     // Trim the database to the retention limit, then rebuild the finished list from what survives. Doing it in

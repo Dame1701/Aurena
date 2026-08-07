@@ -28,6 +28,8 @@ public sealed class WorkflowsHubHistoryTests
     {
         _engine.GetFinishedAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(ImmutableArray<FinishedWorkflow>.Empty);
+        _engine.GetActiveAsync(Arg.Any<CancellationToken>())
+            .Returns(ImmutableArray<WorkflowStatusSnapshot>.Empty);
         _engine.DeleteAsync(Arg.Any<WorkflowId>(), Arg.Any<CancellationToken>()).Returns(true);
     }
 
@@ -46,6 +48,23 @@ public sealed class WorkflowsHubHistoryTests
         await ActivateAsync(hub);
 
         Assert.Equal(stored.Select(s => s.Status.Id), hub.RecentWorkflows.Select(r => r.Id));
+    }
+
+    // Launch recovery re-queues an interrupted workflow and re-emits its status once during host startup —
+    // before this tab is realised to hear it. So the tab must adopt the engine's active set on activation, or a
+    // recovered workflow (e.g. a long loudness resume that reports no progress for minutes) runs invisibly here
+    // until its next status change, reading as though nothing is happening.
+    [Fact]
+    public async Task OnActivation_ActiveWorkflowsAreAdoptedFromTheEngine()
+    {
+        var running = Snapshot(WorkflowId.Generate(), WorkflowStatus.Running);
+        _engine.GetActiveAsync(Arg.Any<CancellationToken>()).Returns([running]);
+        var hub = CreateHub(maxRecent: 30);
+
+        await ActivateAsync(hub);
+
+        Assert.Contains(running.Id, hub.Workflows.Select(w => w.Id));
+        Assert.True(hub.HasWorkflows);
     }
 
     // Trim before load, or the tab briefly shows rows that are about to be deleted.

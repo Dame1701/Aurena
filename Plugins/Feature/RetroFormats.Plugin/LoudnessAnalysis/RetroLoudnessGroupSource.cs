@@ -28,21 +28,18 @@ internal sealed class RetroLoudnessGroupSource(
             return LoudnessGroupSet.Empty;
         }
 
-        List<Data.Models.RetroTrack> tracks;
+        List<Data.Models.RetroLoudnessTrack> tracks;
         using (var scope = scopeFactory.CreateScope())
         {
             tracks = await scope.ServiceProvider.GetRequiredService<RetroRepository>()
-                .GetAllTracksAsync(cancellationToken);
+                .GetLoudnessTracksInPoolsAsync(pools.ToHashSet(), cancellationToken);
         }
 
-        var poolSet = pools.ToHashSet();
-        var scoped = tracks.Where(t => t.MediaPoolId is { } id && poolSet.Contains(id)).ToList();
-
-        var parameters = RetroLoudnessGroups.Build(scoped, RetroLoudnessResume.NeedsDeep(loudnessService));
+        var parameters = RetroLoudnessGroups.Build(tracks, RetroLoudnessResume.NeedsDeep(loudnessService));
 
         // Only subsongs with a known length can be rendered/analysed, so they are the pool's eligible total —
         // the denominator for progress, matching what RetroLoudnessGroups.Build itself considers.
-        var eligibleTotal = scoped.Count(t => t.Duration > TimeSpan.Zero);
+        var eligibleTotal = tracks.Count(t => t.Duration > TimeSpan.Zero);
 
         return new LoudnessGroupSet(parameters?.Groups ?? [], eligibleTotal);
     }

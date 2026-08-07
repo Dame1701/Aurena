@@ -210,6 +210,9 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
             WorkflowStatus.Running => WorkflowNodeDisplayStatus.Running,
             WorkflowStatus.Faulted => WorkflowNodeDisplayStatus.Faulted,
             WorkflowStatus.Cancelled => WorkflowNodeDisplayStatus.Cancelled,
+            // Queued: the current node is picked out to run and spinning up — Initialising, not the idle
+            // Waiting the not-yet-reached nodes show.
+            WorkflowStatus.Queued => WorkflowNodeDisplayStatus.Initialising,
             _ => WorkflowNodeDisplayStatus.Pending
         };
     }

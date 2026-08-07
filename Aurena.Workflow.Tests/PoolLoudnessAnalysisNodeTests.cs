@@ -87,9 +87,10 @@ public sealed class PoolLoudnessAnalysisNodeTests
         await node.StartAsync(context, CancellationToken.None);
 
         // Total is the whole pool (10); the count runs from the 7 already done up to 10 — an accurate
-        // whole-pool percentage rather than 1..3 over just the remainder.
+        // whole-pool percentage rather than 1..3 over just the remainder. The 7-done baseline is reported up
+        // front (before any track of this run is measured) so the resume percentage shows immediately.
         Assert.All(context.Reports, r => Assert.Equal(10, r.TotalItems));
-        Assert.Equal([8, 9, 10], context.Reports.Select(r => r.CompletedItems));
+        Assert.Equal([7, 8, 9, 10], context.Reports.Select(r => r.CompletedItems));
         Assert.Equal(10, context.Last.CompletedItems);
     }
 

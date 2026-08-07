@@ -5,11 +5,11 @@
 
     <!--
         ── MediaScanPanel ───────────────────────────────────────────────────────────
-        Per-pool found-list for the scan tab: an error banner, the per-source tallies and a striped,
-        UI-virtualised found-list (an ItemsControl over a VirtualizingStackPanel). Each pool tab binds
-        its own results and supplies the per-media-type
-        bits — the ResultsHeader column row and the row ItemTemplate for ResultsSource. The scan-wide
-        chrome (progress, start/cancel) lives in the scan hub's footer, not here.
+        Per-pool found-list for the scan tab: an error banner and a striped, UI-virtualised found-list
+        (an ItemsControl over a VirtualizingStackPanel). Each pool tab binds its own results and supplies
+        the per-media-type bits — the ResultsHeader column row and the row ItemTemplate for ResultsSource.
+        The per-source tallies live in the pool's header band; the scan-wide chrome (progress,
+        start/cancel) lives in the scan hub's footer — neither is here.
     -->
     <Style Selector="common|MediaScanPanel TextBlock.column-header">
         <Setter Property="FontSize" Value="{DynamicResource MicroTextRegular}" />
@@ -38,34 +38,17 @@
                             VerticalAlignment="Center" />
                     </Border>
 
-                    <!--  Found-list: per-source tallies + column header above a virtualised, striped row list  -->
+                    <!--  Found-list: column header above a virtualised, striped row list  -->
                     <Grid
                         Grid.Row="1"
                         IsVisible="{TemplateBinding HasResults}"
-                        RowDefinitions="Auto,Auto,*">
-
-                        <!--
-                            Per-source tallies (Albums 12, Retro Collections 4, …): one entry per scanning
-                            source, supplied via SummarySource + SummaryItemTemplate so a new scanning
-                            plugin appears here automatically.
-                        -->
-                        <ItemsControl
-                            Grid.Row="0"
-                            ItemTemplate="{TemplateBinding SummaryItemTemplate}"
-                            ItemsSource="{TemplateBinding SummarySource}"
-                            Margin="0,0,0,10">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" Spacing="16" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
+                        RowDefinitions="Auto,*">
 
                         <ContentPresenter
                             Content="{TemplateBinding ResultsHeader}"
-                            Grid.Row="1"
+                            Grid.Row="0"
                             Margin="0,0,0,8" />
-                        <ScrollViewer Grid.Row="2" x:Name="PART_ResultsScroller">
+                        <ScrollViewer Grid.Row="1" x:Name="PART_ResultsScroller">
                             <ItemsControl ItemTemplate="{TemplateBinding ItemTemplate}"
                                           ItemsSource="{TemplateBinding ResultsSource}">
                                 <ItemsControl.ItemsPanel>

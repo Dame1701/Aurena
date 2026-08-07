@@ -42,6 +42,9 @@ public sealed class ScanHubViewModelTests
     };
     private readonly WorkflowId _scanId = WorkflowId.Generate();
 
+    // A controllable clock for the ETA maths — tests advance it between status ticks.
+    private DateTime _now = new(2026, 8, 7, 12, 0, 0, DateTimeKind.Utc);
+
     private ScanHubViewModel CreateViewModel(
         string? tabOrder = null, params IPostScanContributor[] contributors)
     {
@@ -58,8 +61,13 @@ public sealed class ScanHubViewModelTests
         };
         return new ScanHubViewModel(
             _engine, contributors, consumers, _mediaPool, _bus, _audioProbe, Config(tabOrder),
-            new ImmediateDispatcher());
+            new ImmediateDispatcher(), () => _now);
     }
+
+    private WorkflowStatusSnapshot LoudnessStatus(int completed, int total) =>
+        new(_scanId, "Scan library", "Scan",
+            [PoolLoudnessAnalysisNodeParameters.NodeName], 0, 0, completed, total, "Analysing",
+            WorkflowStatus.Running);
 
     private static IConfiguration Config(string? tabOrder)
     {
@@ -391,6 +399,70 @@ public sealed class ScanHubViewModelTests
     }
 
     [Fact]
+    public void ReturningToTheTab_DuringAnInFlightAnalysis_KeepsTheLiveProgress_NoResumeFlash()
+    {
+        // A loudness analysis is running and the status stream has reported real progress.
+        var vm = CreateViewModel();
+        StartScan(vm);
+        _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
+            _scanId, "Scan library", "Scan",
+            [PoolLoudnessAnalysisNodeParameters.NodeName], 0, 0.15, 30, 200, "Analysing", WorkflowStatus.Running)));
+        Assert.Equal(30, vm.Analysed);
+        Assert.Equal(200, vm.AnalysedTotal);
+
+        // Switching away and back re-activates the tab, which adopts in-flight workflows. The engine's adopted
+        // snapshot is item-less (a persisted row can't say how far into its node the live run is — it comes back
+        // with 0/0), so adopting it must NOT wipe the live progress already on screen and flash "Resuming
+        // analysis…". It should read as ongoing.
+        _engine.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(ImmutableArray.Create(
+            new WorkflowStatusSnapshot(
+                _scanId, "Scan library", "Scan",
+                [PoolLoudnessAnalysisNodeParameters.NodeName], 0, 0, 0, 0, null, WorkflowStatus.Running)));
+
+        vm.Activator.Activate();
+
+        Assert.Equal(30, vm.Analysed);
+        Assert.Equal(200, vm.AnalysedTotal);
+        Assert.True(vm.ShowAnalysed);
+        Assert.False(vm.ShowStarting);
+    }
+
+    [Fact]
+    public void AnalysisEta_IsBlankAtTheBaseline_ThenShowsTimeLeftOnceThroughputIsMeasured()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+
+        // First analysis report is the resume baseline (60/100). Nothing has been measured this run yet, so
+        // there is no throughput to extrapolate — no estimate.
+        _bus.Publish(new WorkflowStatusChangedEvent(LoudnessStatus(60, 100)));
+        Assert.False(vm.HasEta);
+        Assert.Equal(string.Empty, vm.EtaLabel);
+
+        // 10s later, 5 more tracks are done (65/100) → 2s/track; 35 remain → ~70s → "~1 min left".
+        _now = _now.AddSeconds(10);
+        _bus.Publish(new WorkflowStatusChangedEvent(LoudnessStatus(65, 100)));
+
+        Assert.True(vm.HasEta);
+        Assert.Equal("~1 min left", vm.EtaLabel);
+    }
+
+    [Fact]
+    public void AnalysisEta_Clears_WhenTheScanReachesATerminalState()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+        _bus.Publish(new WorkflowStatusChangedEvent(LoudnessStatus(60, 100)));
+        _now = _now.AddSeconds(10);
+        _bus.Publish(new WorkflowStatusChangedEvent(LoudnessStatus(65, 100)));
+        Assert.True(vm.HasEta);
+
+        _bus.Publish(new WorkflowStatusChangedEvent(Status(_scanId, WorkflowStatus.Completed)));
+
+        Assert.False(vm.HasEta);
+    }
+
+    [Fact]
     public void Start_ShowsAStartingMessage_UntilTheFirstProgressArrives()
     {
         var vm = CreateViewModel();
@@ -513,6 +585,74 @@ public sealed class ScanHubViewModelTests
 
         Assert.True(tabA.IsActivelyScanning);
         Assert.False(tabB.IsActivelyScanning);
+    }
+
+    [Fact]
+    public void Start_ImmediatelyBreathesTheFirstPool_SoThePulseDoesNotLagThePress()
+    {
+        var vm = CreateViewModel();
+
+        StartScan(vm);
+
+        // Breathing begins on Start — not only when the first pool-started event lands, which trails the
+        // workflow queue + node spin-up.
+        Assert.True(vm.Pools.Single(p => p.PoolId == _poolA.Id).IsActivelyScanning);
+    }
+
+    [Fact]
+    public void LoudnessNodeRunning_BreathesTheFirstLoudnessPool_WhileNothingElseIs()
+    {
+        var vm = CreateViewModel();
+        vm.Activator.Activate();
+        vm.Pools.Single(p => p.PoolId == _poolB.Id).AnalyseLoudness = true;
+        StartScan(vm);
+
+        // The file walk finished and settled every tab; the loudness node is now in its work-set-building window
+        // (running, but no group has started, so no items yet).
+        _bus.Publish(new MediaScanCompletedEvent([]));
+        Assert.All(vm.Pools, p => Assert.False(p.IsActivelyScanning));
+
+        _bus.Publish(new WorkflowStatusChangedEvent(LoudnessStatus(0, 0)));
+
+        // The pulse carries into the analysis phase on the first loudness pool, rather than going dark until the
+        // first group starts.
+        Assert.True(vm.Pools.Single(p => p.PoolId == _poolB.Id).IsActivelyScanning);
+    }
+
+    [Fact]
+    public void GroupStarted_BreathesItsPoolTab_SoAnalysisShowsWhereItIsNow()
+    {
+        var vm = CreateViewModel();
+        StartScan(vm);
+        var tabA = vm.Pools.Single(p => p.PoolId == _poolA.Id);
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+
+        // The file walk left pool A breathing; then deep-analysis begins a group in pool B.
+        _bus.Publish(new MediaScanPoolStartedEvent(_poolA.Id));
+        Assert.True(tabA.IsActivelyScanning);
+
+        _bus.Publish(new LoudnessGroupStartedEvent(_poolB.Id));
+
+        // The pulse moves to the pool being analysed now — the moment measurement begins, not when it ends —
+        // and only one tab breathes at a time.
+        Assert.False(tabA.IsActivelyScanning);
+        Assert.True(tabB.IsActivelyScanning);
+    }
+
+    [Fact]
+    public void GroupAnalysed_DoesNotItselfDriveTheBreathingPulse()
+    {
+        // Breathing is driven by the started signal, not completion — a finished group must not re-light a tab
+        // (the run may already have moved the pulse to the next group's pool).
+        var vm = CreateViewModel();
+        StartScan(vm);
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+
+        _bus.Publish(new LoudnessGroupAnalysedEvent(
+            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road"));
+
+        Assert.False(tabB.IsActivelyScanning);
+        Assert.Single(tabB.Items); // the row still lands
     }
 
     [Fact]
