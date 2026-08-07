@@ -48,11 +48,24 @@ internal sealed class BusWorkflowStatusReporter(
     WorkflowEngineOptions options,
     TimeProvider clock) : IWorkflowStatusReporter
 {
+    // A workflow's last progress timestamp, or Terminal once it has been reported terminal. The sentinel is
+    // what makes progress-after-terminal droppable: a node's Progress<T> callback near 100% runs on the thread
+    // pool *after* the node returned and the executor already reported Completed, so a late progress tick can
+    // reach here behind the terminal one. Published, it would repaint the finished row back to Running@100% —
+    // a "stuck at 100%, cancel does nothing" card that only clears on restart (§12.5).
+    private const long Terminal = long.MaxValue;
+
     private readonly ConcurrentDictionary<WorkflowId, long> _lastProgressTicks = new();
 
     public void Report(WorkflowStatusSnapshot snapshot)
     {
+        // Marking terminal closes the workflow to further progress; any non-terminal transition (a retry's
+        // Queued/Running) reopens it, so genuine progress from the fresh run flows again.
         if (snapshot.Status is WorkflowStatus.Completed or WorkflowStatus.Cancelled or WorkflowStatus.Faulted)
+        {
+            _lastProgressTicks[snapshot.Id] = Terminal;
+        }
+        else
         {
             _lastProgressTicks.TryRemove(snapshot.Id, out _);
         }
@@ -62,9 +75,14 @@ internal sealed class BusWorkflowStatusReporter(
 
     public void ReportProgress(WorkflowStatusSnapshot snapshot)
     {
+        var last = _lastProgressTicks.GetOrAdd(snapshot.Id, 0L);
+        if (last == Terminal)
+        {
+            return;
+        }
+
         var now = clock.GetTimestamp();
         var minTicks = (long)(options.ProgressThrottle.TotalSeconds * clock.TimestampFrequency);
-        var last = _lastProgressTicks.GetOrAdd(snapshot.Id, 0L);
         if (now - last < minTicks)
         {
             return;
