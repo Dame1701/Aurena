@@ -14,6 +14,7 @@ public class SettingsEditorViewModel : EditorViewModel
         new AudioMuseSettingsViewModel(),
         new SmtpSettingsViewModel(),
         new IndexingSettingsViewModel(),
+        new MediaScanSettingsViewModel(),
         [])
     {
     }
@@ -22,11 +23,13 @@ public class SettingsEditorViewModel : EditorViewModel
         AudioMuseSettingsViewModel audioMuse,
         SmtpSettingsViewModel smtp,
         IndexingSettingsViewModel indexing,
+        MediaScanSettingsViewModel mediaScan,
         IEnumerable<ISettingsSection> pluginSections)
     {
         AudioMuse = audioMuse;
         Smtp = smtp;
         Indexing = indexing;
+        MediaScan = mediaScan;
         PluginSections = pluginSections.ToArray();
     }
 
@@ -37,6 +40,7 @@ public class SettingsEditorViewModel : EditorViewModel
     internal AudioMuseSettingsViewModel AudioMuse { get; }
     internal SmtpSettingsViewModel Smtp { get; }
     internal IndexingSettingsViewModel Indexing { get; }
+    internal MediaScanSettingsViewModel MediaScan { get; }
     internal IReadOnlyList<ISettingsSection> PluginSections { get; }
 
     public override Task InitialiseAsync()

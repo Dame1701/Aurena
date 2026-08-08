@@ -39,6 +39,7 @@
             <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />
             <settings:SmtpSettingsView DataContext="{CompiledBinding Smtp}" />
             <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
+            <settings:MediaScanSettingsView DataContext="{CompiledBinding MediaScan}" />
             <!--  Plugin-contributed sections (each rendered via its global DataTemplate)  -->
             <ItemsControl ItemsSource="{CompiledBinding PluginSections}">
                 <ItemsControl.ItemsPanel>

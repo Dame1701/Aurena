@@ -5,6 +5,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using Aurena.Core;
+using Aurena.Core.Configuration;
 using Aurena.Core.Models;
 using Aurena.Core.Streaming;
 using Aurena.Core.TypedIds;
@@ -35,7 +36,7 @@ public sealed class PoolLoudnessAnalysisNodeTests
         var store = new FakeStore();
         var provider = new FakeProvider(RetroSource);
         var measurer = new LoudnessGroupMeasurer(
-            analyser, store, [provider], new CapturingBus(), NullLogger<LoudnessGroupMeasurer>.Instance);
+            analyser, store, [provider], new CapturingBus(), new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
 
         var albumSource = new FakeGroupSource(new LoudnessAnalysisGroup(
             AlbumSource, [new LoudnessAnalysisTrack(albumTrack, "/album/a.flac", TimeSpan.FromSeconds(180))]));
@@ -70,7 +71,7 @@ public sealed class PoolLoudnessAnalysisNodeTests
         var analyser = new FakeAnalyser(new LoudnessMeasurement(-5.0, 0.8, -13.0, -18.0));
         var store = new FakeStore();
         var measurer = new LoudnessGroupMeasurer(
-            analyser, store, [], new CapturingBus(), NullLogger<LoudnessGroupMeasurer>.Instance);
+            analyser, store, [], new CapturingBus(), new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
         var remaining = new LoudnessAnalysisGroup(AlbumSource,
         [
             new LoudnessAnalysisTrack(t1, "/1.flac", TimeSpan.FromSeconds(100)),
@@ -100,7 +101,7 @@ public sealed class PoolLoudnessAnalysisNodeTests
         var analyser = new FakeAnalyser(new LoudnessMeasurement(-5.0, 0.8, -13.0, -18.0));
         var store = new FakeStore();
         var measurer = new LoudnessGroupMeasurer(
-            analyser, store, [], new CapturingBus(), NullLogger<LoudnessGroupMeasurer>.Instance);
+            analyser, store, [], new CapturingBus(), new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
         var emptySource = new FakeGroupSource(); // yields no groups
 
         var node = new PoolLoudnessAnalysisNode(measurer, [emptySource]);
