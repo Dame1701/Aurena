@@ -17,8 +17,8 @@ namespace Subsonic.Plugin;
 // (retro) is actually present.
 internal sealed class AggregateLibrarySource : ILibrarySource
 {
-    private readonly IReadOnlyList<ILibrarySource> _sources;
     private readonly IReadOnlyList<FolderEntry> _folders;
+    private readonly IReadOnlyList<ILibrarySource> _sources;
 
     public AggregateLibrarySource(IReadOnlyList<ILibrarySource> sources)
     {
@@ -32,40 +32,13 @@ internal sealed class AggregateLibrarySource : ILibrarySource
             .ToList();
     }
 
-    // The aggregate spans sources, so it isn't itself a browsable folder; the value is only present because
-    // ILibrarySource requires it (each real source names its own folder).
-    public string DisplayName => "Library";
-
     // The music folders a consumer can present as distinct libraries (id + label), one per source.
     public IReadOnlyList<(int Id, string Name)> Folders
         => _folders.Select(f => (f.Id, f.Name)).ToList();
 
-    // The library to serve for a client-supplied musicFolderId: the single matching source when it names one,
-    // otherwise the merged aggregate (no/unknown folder = "all folders"). An explicit loop, not
-    // FirstOrDefault — FolderEntry is a struct, so a miss yields default(FolderEntry) (a non-null value with
-    // a null Source), which a `is { }` test would wrongly accept.
-    public ILibrarySource ForFolder(string? musicFolderId)
-    {
-        if (int.TryParse(musicFolderId, out var id))
-        {
-            foreach (var folder in _folders)
-            {
-                if (folder.Id == id)
-                {
-                    return folder.Source;
-                }
-            }
-        }
-
-        return this;
-    }
-
-    // A stable positive int from the source guid — Subsonic music-folder ids are integers, and this keeps a
-    // given source's folder id constant across runs and across which other sources are loaded.
-    private static int FolderIdFor(SourceId sourceId)
-        => BitConverter.ToInt32(((Guid)sourceId).ToByteArray(), 0) & 0x7FFFFFFF;
-
-    private readonly record struct FolderEntry(int Id, string Name, ILibrarySource Source);
+    // The aggregate spans sources, so it isn't itself a browsable folder; the value is only present because
+    // ILibrarySource requires it (each real source names its own folder).
+    public string DisplayName => "Library";
 
     // An aggregate spans sources, so it has no single SourceId. It stays meaningful when exactly one source
     // is present; otherwise callers must resolve per track via FindOwningSourceAsync (setRating does), and
@@ -191,6 +164,31 @@ internal sealed class AggregateLibrarySource : ILibrarySource
         return null;
     }
 
+    // The library to serve for a client-supplied musicFolderId: the single matching source when it names one,
+    // otherwise the merged aggregate (no/unknown folder = "all folders"). An explicit loop, not
+    // FirstOrDefault — FolderEntry is a struct, so a miss yields default(FolderEntry) (a non-null value with
+    // a null Source), which a `is { }` test would wrongly accept.
+    public ILibrarySource ForFolder(string? musicFolderId)
+    {
+        if (int.TryParse(musicFolderId, out var id))
+        {
+            foreach (var folder in _folders)
+            {
+                if (folder.Id == id)
+                {
+                    return folder.Source;
+                }
+            }
+        }
+
+        return this;
+    }
+
+    // A stable positive int from the source guid — Subsonic music-folder ids are integers, and this keeps a
+    // given source's folder id constant across runs and across which other sources are loaded.
+    private static int FolderIdFor(SourceId sourceId)
+        => BitConverter.ToInt32(((Guid)sourceId).ToByteArray(), 0) & 0x7FFFFFFF;
+
     // Which source owns a track — the first whose GetSongAsync resolves it. Lets setRating persist the
     // rating against the right SourceId without the aggregate pretending to have one of its own.
     public async Task<SourceId?> FindOwningSourceAsync(string trackId)
@@ -252,4 +250,6 @@ internal sealed class AggregateLibrarySource : ILibrarySource
 
         return null;
     }
+
+    private readonly record struct FolderEntry(int Id, string Name, ILibrarySource Source);
 }

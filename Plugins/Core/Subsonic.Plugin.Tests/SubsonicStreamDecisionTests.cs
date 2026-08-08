@@ -25,8 +25,8 @@ public sealed class SubsonicStreamDecisionTests
     public void Transcodes_WhenSourceFormatDiffersFromConfiguredProfile()
     {
         var result = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: true, Mp3Id, formatQuery: null, "/music/song.flac", Profiles,
-            sourceIsSynthesisedOnly: false);
+            true, Mp3Id, null, "/music/song.flac", Profiles,
+            false);
 
         Assert.Equal(Mp3Profile, result);
     }
@@ -35,8 +35,8 @@ public sealed class SubsonicStreamDecisionTests
     public void ServesOriginal_WhenNoTranscoderPresent()
     {
         var result = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: false, Mp3Id, formatQuery: null, "/music/song.flac", Profiles,
-            sourceIsSynthesisedOnly: false);
+            false, Mp3Id, null, "/music/song.flac", Profiles,
+            false);
 
         Assert.Null(result);
     }
@@ -45,8 +45,8 @@ public sealed class SubsonicStreamDecisionTests
     public void ServesOriginal_WhenTranscodingDisabled()
     {
         var result = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: true, Guid.Empty, formatQuery: null, "/music/song.flac", Profiles,
-            sourceIsSynthesisedOnly: false);
+            true, Guid.Empty, null, "/music/song.flac", Profiles,
+            false);
 
         Assert.Null(result);
     }
@@ -57,8 +57,8 @@ public sealed class SubsonicStreamDecisionTests
     public void ServesOriginal_WhenClientRequestsRaw(string format)
     {
         var result = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: true, Mp3Id, format, "/music/song.flac", Profiles,
-            sourceIsSynthesisedOnly: false);
+            true, Mp3Id, format, "/music/song.flac", Profiles,
+            false);
 
         Assert.Null(result);
     }
@@ -72,8 +72,8 @@ public sealed class SubsonicStreamDecisionTests
         // so `format=raw` is meaningless for it. Some clients (Substreamer) send raw unconditionally; honouring
         // it would serve unplayable bytes. Override raw and transcode to the configured default instead.
         var result = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: true, Mp3Id, format, "/music/tune.sid", Profiles,
-            sourceIsSynthesisedOnly: true);
+            true, Mp3Id, format, "/music/tune.sid", Profiles,
+            true);
 
         Assert.Equal(Mp3Profile, result);
     }
@@ -82,8 +82,8 @@ public sealed class SubsonicStreamDecisionTests
     public void ServesOriginal_WhenConfiguredProfileNoLongerExists()
     {
         var result = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: true, Guid.NewGuid(), formatQuery: null, "/music/song.flac", Profiles,
-            sourceIsSynthesisedOnly: false);
+            true, Guid.NewGuid(), null, "/music/song.flac", Profiles,
+            false);
 
         Assert.Null(result);
     }
@@ -94,8 +94,8 @@ public sealed class SubsonicStreamDecisionTests
     public void ServesOriginal_WhenSourceIsAlreadyTheTargetFormat(string path)
     {
         var result = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: true, Mp3Id, formatQuery: null, path, Profiles,
-            sourceIsSynthesisedOnly: false);
+            true, Mp3Id, null, path, Profiles,
+            false);
 
         Assert.Null(result);
     }
@@ -107,8 +107,8 @@ public sealed class SubsonicStreamDecisionTests
     {
         // Default is MP3, but the client asked for opus and the user has an opus profile — give them opus.
         var result = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: true, Mp3Id, formatQuery: "opus", "/music/song.flac", BothProfiles,
-            sourceIsSynthesisedOnly: false);
+            true, Mp3Id, "opus", "/music/song.flac", BothProfiles,
+            false);
 
         Assert.Equal(OpusProfile, result);
     }
@@ -120,8 +120,8 @@ public sealed class SubsonicStreamDecisionTests
     {
         // The client asked for opus but only an MP3 profile exists — best-effort with the default.
         var result = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: true, Mp3Id, format, "/music/song.flac", Profiles,
-            sourceIsSynthesisedOnly: false);
+            true, Mp3Id, format, "/music/song.flac", Profiles,
+            false);
 
         Assert.Equal(Mp3Profile, result);
     }
@@ -131,8 +131,8 @@ public sealed class SubsonicStreamDecisionTests
     {
         // Source is opus, client asks for opus, an opus profile exists — no needless re-encode.
         var result = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: true, Mp3Id, formatQuery: "opus", "/music/song.opus", BothProfiles,
-            sourceIsSynthesisedOnly: false);
+            true, Mp3Id, "opus", "/music/song.opus", BothProfiles,
+            false);
 
         Assert.Null(result);
     }

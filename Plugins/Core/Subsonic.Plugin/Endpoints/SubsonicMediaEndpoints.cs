@@ -79,12 +79,12 @@ internal static class SubsonicMediaEndpoints
         var decodable = await ResolveDecodableSourceAsync(ctx, song);
 
         var profile = SubsonicStreamDecision.ResolveTargetProfile(
-            transcoderPresent: true,
+            true,
             profileId,
             ctx.Request.Query["format"].FirstOrDefault(),
             song.FilePath,
             await transcoder.GetProfilesAsync(),
-            sourceIsSynthesisedOnly: decodable is not null);
+            decodable is not null);
         if (profile is null)
         {
             log?.LogInformation(

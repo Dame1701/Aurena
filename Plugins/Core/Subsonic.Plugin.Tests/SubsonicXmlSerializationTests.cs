@@ -107,7 +107,10 @@ public sealed class SubsonicXmlSerializationTests
     {
         // getArtistInfo2 must return a valid payload, not a 404: an empty <artistInfo2/> is enough to stop
         // DSub erroring when it requests artist metadata Aurena doesn't hold.
-        var xml = Serialize(Ok() with { ArtistInfo2 = new SubsonicArtistInfo() });
+        var xml = Serialize(Ok() with
+        {
+            ArtistInfo2 = new SubsonicArtistInfo()
+        });
 
         Assert.Contains("<artistInfo2", xml);
         // No metadata to emit, so no similar-artist children.
@@ -131,7 +134,10 @@ public sealed class SubsonicXmlSerializationTests
             Album = "Demo"
         };
 
-        var xml = Serialize(Ok() with { Song = song });
+        var xml = Serialize(Ok() with
+        {
+            Song = song
+        });
 
         Assert.Contains("Speednik " + treble, xml); // control chars gone, text + surrogate pair intact
         // Ordinal char checks: a culture-sensitive DoesNotContain treats NUL as an ignorable character and

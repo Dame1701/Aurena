@@ -18,6 +18,8 @@ internal sealed record StreamingProfileOption(Guid Id, string Label);
 
 internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
 {
+
+    private static readonly StreamingProfileOption NoneOption = new(Guid.Empty, "None (original format)");
     private readonly IMemoryMessageBus _messageBus;
 
     // Optional: absent when the audio-transformation plugin isn't loaded, in which case the streaming-format
@@ -25,16 +27,14 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
     // rather than failing to construct the view-model.
     private readonly IStreamTranscoder? _transcoder;
 
-    private static readonly StreamingProfileOption NoneOption = new(Guid.Empty, "None (original format)");
+    // The profile to reselect once the list has loaded (async): seeded from settings, updated on Apply.
+    private Guid _pendingProfileId;
 
     private string _subsonicApiKey;
     private bool _subsonicEnabled;
     private string _subsonicPassword;
     private int _subsonicPort;
     private string _subsonicUsername;
-
-    // The profile to reselect once the list has loaded (async): seeded from settings, updated on Apply.
-    private Guid _pendingProfileId;
 
     public SubsonicSettingsViewModel(
         IMemoryMessageBus messageBus, SubsonicSettings settings, IEnumerable<IStreamTranscoder> transcoders)

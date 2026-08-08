@@ -4,7 +4,6 @@
 // -
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
-using Subsonic.Plugin;
 
 namespace Subsonic.Plugin.Tests;
 
@@ -23,7 +22,10 @@ public sealed class AggregateLibrarySourceTests
     [Fact]
     public async Task SingleSource_PagesNatively()
     {
-        var only = new FakeLibrarySource(SourceA) { Albums = Albums("A1", "A2", "A3") };
+        var only = new FakeLibrarySource(SourceA)
+        {
+            Albums = Albums("A1", "A2", "A3")
+        };
         var aggregate = new AggregateLibrarySource([only]);
 
         var page = await aggregate.GetAlbumListAsync(AlbumSortMode.Album, false, 1, 1);
@@ -50,7 +52,7 @@ public sealed class AggregateLibrarySourceTests
         var aggregate = TwoSources(Albums("A1", "A2"), Albums("B1", "B2"));
 
         var walked = new List<string>();
-        for (var offset = 0; ; offset += 2)
+        for (var offset = 0;; offset += 2)
         {
             var page = await aggregate.GetAlbumListAsync(AlbumSortMode.Album, false, 2, offset);
             if (page.Count == 0)
@@ -67,8 +69,14 @@ public sealed class AggregateLibrarySourceTests
     [Fact]
     public async Task MultipleSources_FirstSourceFillsPage_SecondNotQueried()
     {
-        var first = new FakeLibrarySource(SourceA) { Albums = Albums("A1", "A2", "A3") };
-        var second = new FakeLibrarySource(SourceB) { Albums = Albums("B1") };
+        var first = new FakeLibrarySource(SourceA)
+        {
+            Albums = Albums("A1", "A2", "A3")
+        };
+        var second = new FakeLibrarySource(SourceB)
+        {
+            Albums = Albums("B1")
+        };
         var aggregate = new AggregateLibrarySource([first, second]);
 
         var page = await aggregate.GetAlbumListAsync(AlbumSortMode.Album, false, 2, 0);
@@ -82,8 +90,20 @@ public sealed class AggregateLibrarySourceTests
     [Fact]
     public async Task GetSong_ResolvesFromWhicheverSourceOwnsIt()
     {
-        var a = new FakeLibrarySource(SourceA) { Songs = { ["tr-1"] = Song("tr-1", "InA") } };
-        var b = new FakeLibrarySource(SourceB) { Songs = { ["tr-2"] = Song("tr-2", "InB") } };
+        var a = new FakeLibrarySource(SourceA)
+        {
+            Songs =
+            {
+                ["tr-1"] = Song("tr-1", "InA")
+            }
+        };
+        var b = new FakeLibrarySource(SourceB)
+        {
+            Songs =
+            {
+                ["tr-2"] = Song("tr-2", "InB")
+            }
+        };
         var aggregate = new AggregateLibrarySource([a, b]);
 
         Assert.Equal("InA", (await aggregate.GetSongAsync("tr-1"))?.Title);
@@ -94,8 +114,20 @@ public sealed class AggregateLibrarySourceTests
     [Fact]
     public async Task FindOwningSource_ReturnsTheSourceThatOwnsTheTrack()
     {
-        var a = new FakeLibrarySource(SourceA) { Songs = { ["tr-1"] = Song("tr-1", "InA") } };
-        var b = new FakeLibrarySource(SourceB) { Songs = { ["tr-2"] = Song("tr-2", "InB") } };
+        var a = new FakeLibrarySource(SourceA)
+        {
+            Songs =
+            {
+                ["tr-1"] = Song("tr-1", "InA")
+            }
+        };
+        var b = new FakeLibrarySource(SourceB)
+        {
+            Songs =
+            {
+                ["tr-2"] = Song("tr-2", "InB")
+            }
+        };
         var aggregate = new AggregateLibrarySource([a, b]);
 
         Assert.Equal(SourceA, await aggregate.FindOwningSourceAsync("tr-1"));
@@ -110,9 +142,19 @@ public sealed class AggregateLibrarySourceTests
     {
         var a = new FakeLibrarySource(SourceA)
         {
-            Genres = { new LibraryGenre("Pop", 3, 1), new LibraryGenre("Rock", 2, 1) }
+            Genres =
+            {
+                new LibraryGenre("Pop", 3, 1),
+                new LibraryGenre("Rock", 2, 1)
+            }
         };
-        var b = new FakeLibrarySource(SourceB) { Genres = { new LibraryGenre("Pop", 5, 2) } };
+        var b = new FakeLibrarySource(SourceB)
+        {
+            Genres =
+            {
+                new LibraryGenre("Pop", 5, 2)
+            }
+        };
         var aggregate = new AggregateLibrarySource([a, b]);
 
         var genres = await aggregate.GetGenresAsync();
@@ -150,8 +192,14 @@ public sealed class AggregateLibrarySourceTests
     [Fact]
     public async Task ForFolder_RoutesToTheNamedSource_ElseMergesAll()
     {
-        var albums = new FakeLibrarySource(SourceA, "Albums") { Albums = Albums("A1", "A2") };
-        var retro = new FakeLibrarySource(SourceB, "Retro") { Albums = Albums("B1") };
+        var albums = new FakeLibrarySource(SourceA, "Albums")
+        {
+            Albums = Albums("A1", "A2")
+        };
+        var retro = new FakeLibrarySource(SourceB, "Retro")
+        {
+            Albums = Albums("B1")
+        };
         var aggregate = new AggregateLibrarySource([albums, retro]);
         var retroFolderId = aggregate.Folders.Single(f => f.Name == "Retro").Id;
 
@@ -171,8 +219,14 @@ public sealed class AggregateLibrarySourceTests
 
     private AggregateLibrarySource TwoSources(List<LibraryAlbum> a, List<LibraryAlbum> b)
         => new([
-            new FakeLibrarySource(SourceA) { Albums = a },
-            new FakeLibrarySource(SourceB) { Albums = b }
+            new FakeLibrarySource(SourceA)
+            {
+                Albums = a
+            },
+            new FakeLibrarySource(SourceB)
+            {
+                Albums = b
+            }
         ]);
 
     private static List<LibraryAlbum> Albums(params string[] names)
