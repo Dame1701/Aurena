@@ -28,10 +28,16 @@ internal static class SubsonicBrowsingEndpoints
     // album. A valid empty payload satisfies them. Two endpoints, one shape — getArtistInfo2 is the ID3
     // form, getArtistInfo the folder form.
     private static Task GetArtistInfoAsync(HttpContext ctx)
-        => WriteSubsonicAsync(ctx, Ok() with { ArtistInfo = new SubsonicArtistInfo() });
+        => WriteSubsonicAsync(ctx, Ok() with
+        {
+            ArtistInfo = new SubsonicArtistInfo()
+        });
 
     private static Task GetArtistInfo2Async(HttpContext ctx)
-        => WriteSubsonicAsync(ctx, Ok() with { ArtistInfo2 = new SubsonicArtistInfo() });
+        => WriteSubsonicAsync(ctx, Ok() with
+        {
+            ArtistInfo2 = new SubsonicArtistInfo()
+        });
 
     private static async Task GetArtistsAsync(HttpContext ctx)
     {

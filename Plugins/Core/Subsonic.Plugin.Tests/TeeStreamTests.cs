@@ -2,8 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Subsonic.Plugin;
-
 namespace Subsonic.Plugin.Tests;
 
 // TeeStream forwards the transcoded stream to the client (primary) and the cache temp (secondary) at once.
@@ -19,8 +17,17 @@ public sealed class TeeStreamTests
         using var secondary = new MemoryStream();
         var tee = new TeeStream(primary, secondary);
 
-        await tee.WriteAsync(new byte[] { 1, 2, 3 });
-        await tee.WriteAsync(new byte[] { 4, 5 });
+        await tee.WriteAsync(new byte[]
+        {
+            1,
+            2,
+            3
+        });
+        await tee.WriteAsync(new byte[]
+        {
+            4,
+            5
+        });
 
         Assert.Equal([1, 2, 3, 4, 5], primary.ToArray());
         Assert.Equal([1, 2, 3, 4, 5], secondary.ToArray());
@@ -33,11 +40,20 @@ public sealed class TeeStreamTests
         using var primary = new MemoryStream();
         var tee = new TeeStream(primary, new ThrowingStream());
 
-        await tee.WriteAsync(new byte[] { 1, 2, 3 });
+        await tee.WriteAsync(new byte[]
+        {
+            1,
+            2,
+            3
+        });
         Assert.True(tee.SecondaryFaulted);
 
         // Once the secondary is faulted it's skipped; the client still receives the rest of the stream.
-        await tee.WriteAsync(new byte[] { 4, 5 });
+        await tee.WriteAsync(new byte[]
+        {
+            4,
+            5
+        });
         Assert.Equal([1, 2, 3, 4, 5], primary.ToArray());
     }
 

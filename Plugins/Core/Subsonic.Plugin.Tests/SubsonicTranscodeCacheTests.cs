@@ -2,8 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Subsonic.Plugin;
-
 namespace Subsonic.Plugin.Tests;
 
 // SubsonicTranscodeCache stores completed transcodes so a repeat play is served as a seekable file rather
@@ -75,11 +73,11 @@ public sealed class SubsonicTranscodeCacheTests : IDisposable
     [Fact]
     public void Commit_EvictsLeastRecentlyUsed_UntilUnderCap()
     {
-        var cache = new SubsonicTranscodeCache(_root, maxBytes: 450);
+        var cache = new SubsonicTranscodeCache(_root, 450);
         Commit(cache, "A", 200, out _);
         Commit(cache, "B", 200, out _);
-        Touch("A", minutesAgo: 10);
-        Touch("B", minutesAgo: 5);
+        Touch("A", 10);
+        Touch("B", 5);
 
         // Total would be 600 > 450, so the oldest-accessed entry (A) is evicted back under the cap.
         Commit(cache, "C", 200, out _);
@@ -92,11 +90,11 @@ public sealed class SubsonicTranscodeCacheTests : IDisposable
     [Fact]
     public void TryGetComplete_CountsAsAUse_SoAHitSurvivesEviction()
     {
-        var cache = new SubsonicTranscodeCache(_root, maxBytes: 450);
+        var cache = new SubsonicTranscodeCache(_root, 450);
         Commit(cache, "A", 200, out _);
         Commit(cache, "B", 200, out _);
-        Touch("A", minutesAgo: 10);
-        Touch("B", minutesAgo: 5);
+        Touch("A", 10);
+        Touch("B", 5);
 
         // A hit on the older entry bumps it to now — B is now the least recently used.
         Assert.NotNull(cache.TryGetComplete("A"));

@@ -21,10 +21,10 @@ internal sealed class SubsonicTranscodeCache
     private const long DefaultMaxBytes = 512L * 1024 * 1024;
 
     private const string TempSuffix = ".tmp";
+    private readonly Lock _evictLock = new();
+    private readonly long _maxBytes;
 
     private readonly string _root;
-    private readonly long _maxBytes;
-    private readonly Lock _evictLock = new();
 
     public SubsonicTranscodeCache()
         : this(Path.Combine(AurenaPaths.DataDirectory, "subsonic-transcode-cache"), DefaultMaxBytes)
@@ -106,7 +106,7 @@ internal sealed class SubsonicTranscodeCache
     {
         try
         {
-            File.Move(tempPath, Path.Combine(_root, key), overwrite: true);
+            File.Move(tempPath, Path.Combine(_root, key), true);
         }
         catch
         {
