@@ -6,6 +6,7 @@ using System.Reflection;
 using Aurena.Audio;
 using Aurena.Core;
 using Aurena.Core.Configuration;
+using Aurena.Hosts.Scan;
 using Aurena.Infrastructure;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.Services;
@@ -265,6 +266,8 @@ public class App : Application
                     _ = services.GetService<IAlbumArtworkCacheService>();
                     _ = services.GetRequiredService<ISettingsPersistenceService>();
                     services.ActivateAudioServices();
+                    // Bus subscriber that keeps the live MediaScanSettings current — nothing else pulls it in.
+                    _ = services.GetRequiredService<MediaScanSettingsCoordinator>();
 
                     // Apply the persisted skin before the main window is built, so its colours/fonts and
                     // transport position are already in place — no post-open repaint. Resources are loaded

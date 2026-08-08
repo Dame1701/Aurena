@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Text.Json;
 using Aurena.Core;
+using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.Streaming;
@@ -39,7 +40,7 @@ public sealed class AnalyseLoudnessNodeTests
         var store = new FakeLoudnessService();
         var bus = new CapturingBus();
         var measurer = new LoudnessGroupMeasurer(
-            analyser, store, [], bus, NullLogger<LoudnessGroupMeasurer>.Instance);
+            analyser, store, [], bus, new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
 
         await measurer.MeasureAsync(
             [new LoudnessAnalysisGroup(Source, [Track(t, "/a.flac", 200)], label)],
@@ -62,7 +63,7 @@ public sealed class AnalyseLoudnessNodeTests
         var store = new FakeLoudnessService();
         var bus = new CapturingBus();
         var measurer = new LoudnessGroupMeasurer(
-            analyser, store, [], bus, NullLogger<LoudnessGroupMeasurer>.Instance);
+            analyser, store, [], bus, new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
 
         await measurer.MeasureAsync(
         [
@@ -84,7 +85,7 @@ public sealed class AnalyseLoudnessNodeTests
         var store = new FakeLoudnessService();
         var context = new CapturingContext();
         var measurer = new LoudnessGroupMeasurer(
-            analyser, store, [], new CapturingBus(), NullLogger<LoudnessGroupMeasurer>.Instance);
+            analyser, store, [], new CapturingBus(), new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
 
         await measurer.MeasureAsync(
             [new LoudnessAnalysisGroup(Source, [Track(t, "/a.flac", 200)])],
@@ -106,7 +107,7 @@ public sealed class AnalyseLoudnessNodeTests
         var store = new FakeLoudnessService();
         var bus = new CapturingBus();
         var measurer = new LoudnessGroupMeasurer(
-            analyser, store, [], bus, NullLogger<LoudnessGroupMeasurer>.Instance);
+            analyser, store, [], bus, new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
 
         await measurer.MeasureAsync(
             [new LoudnessAnalysisGroup(Source, [Track(t, "/a.flac", 200)], label)],
@@ -124,7 +125,7 @@ public sealed class AnalyseLoudnessNodeTests
         var store = new FakeLoudnessService();
         var bus = new CapturingBus();
         var measurer = new LoudnessGroupMeasurer(
-            analyser, store, [], bus, NullLogger<LoudnessGroupMeasurer>.Instance);
+            analyser, store, [], bus, new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
 
         // No label → no pool to breathe → no started event (the same rule the analysed/failed rows follow).
         await measurer.MeasureAsync(
@@ -148,7 +149,7 @@ public sealed class AnalyseLoudnessNodeTests
         var provider = new FakeDecodableSource(
             Source, _ => throw new InvalidOperationException("'Ping_Pong.sid' has no known length to render."));
         var measurer = new LoudnessGroupMeasurer(
-            analyser, store, [provider], bus, NullLogger<LoudnessGroupMeasurer>.Instance);
+            analyser, store, [provider], bus, new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
 
         await measurer.MeasureAsync(
             [new LoudnessAnalysisGroup(Source, [Track(bad, "Ping_Pong.sid", 0)], label)],
@@ -177,7 +178,7 @@ public sealed class AnalyseLoudnessNodeTests
 
     private static LoudnessGroupMeasurer Measurer(
         FakeAnalyser analyser, FakeLoudnessService store, IEnumerable<IDecodableSourceProvider> providers)
-        => new(analyser, store, providers, new CapturingBus(), NullLogger<LoudnessGroupMeasurer>.Instance);
+        => new(analyser, store, providers, new CapturingBus(), new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
 
     [Fact]
     public async Task StartAsync_stores_every_track_with_the_shared_album_gain()

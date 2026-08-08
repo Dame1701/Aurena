@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core;
+using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -33,14 +34,14 @@ namespace Aurena.Workflow.Execution;
 ///         domain-agnostic seam the streaming path uses, keyed on the source id the group carries.
 ///     </para>
 ///     <para>
-///         <b>Groups are analysed several at a time</b> (<see cref="MaxConcurrentGroups" />). Synthesising a retro
-///         tune is CPU-bound and barely faster than realtime, so a sweep is otherwise as slow as the library's
-///         total playing time; groups are independent — separate analyser pipeline and provider each, and the
-///         loudness store serialises its own writes — which is what makes running them at once safe. Each group
-///         still commits as a unit once fully measured, so it stays its own resume checkpoint: a cancel drops the
-///         groups in flight but keeps the ones already committed. (A retro group is one module, so the
-///         concurrency is across modules; a single tune's subsongs are still measured in sequence — emulation is
-///         a sequential state machine that one tune can't parallelise.)
+///         <b>Groups are analysed several at a time</b> (<see cref="MaxConcurrentGroups" />, the user's Media Scan
+///         concurrency setting). Synthesis/decoding is CPU-bound, so a sweep's cost is the library's total analysis
+///         work divided by how many groups run at once; groups are independent — separate analyser pipeline and
+///         provider each, and the loudness store serialises its own writes — which is what makes running them at
+///         once safe. Each group still commits as a unit once fully measured, so it stays its own resume checkpoint:
+///         a cancel drops the groups in flight but keeps the ones already committed. (A retro group is one module,
+///         so the concurrency is across modules; a single tune's subsongs are still measured in sequence —
+///         emulation is a sequential state machine that one tune can't parallelise.)
 ///     </para>
 /// </summary>
 internal sealed class LoudnessGroupMeasurer(
@@ -48,13 +49,16 @@ internal sealed class LoudnessGroupMeasurer(
     ILoudnessService loudnessService,
     IEnumerable<IDecodableSourceProvider> decodableSources,
     IMemoryMessageBus messageBus,
+    MediaScanSettings mediaScanSettings,
     ILogger<LoudnessGroupMeasurer> logger)
 {
-    // How many groups are measured at once. Matches the retro-render node's rationale: emulation keeps a core's
-    // FP pipelines busy, so half the logical processors buys nearly the full speed-up while leaving the machine
-    // usable during a sweep. File analysis (GStreamer) is far faster than realtime and gains less, but shares
-    // the one degree — the measurer draws no line between a retro group and a file group.
-    private static int MaxConcurrentGroups => Math.Max(1, Environment.ProcessorCount / 2);
+    // How many groups are measured at once — the user's Media Scan concurrency setting, resolved against the
+    // current CPU each sweep (so a preset scales with the machine and a mid-session change takes effect next
+    // run). Synthesis/decoding is CPU-bound and parallel across groups — separate analyser pipeline and provider
+    // each, and the loudness store serialises its own writes — so more groups buys near-linear speed-up; the
+    // measurer draws no line between a retro group and a file group. mediaScanSettings is the live singleton the
+    // host's MediaScanSettingsCoordinator keeps current from MediaScanSettingsChangedEvent.
+    private int MaxConcurrentGroups => MediaScanConcurrency.Resolve(mediaScanSettings);
 
     /// <summary>
     ///     Measures the groups and stores the results, reporting progress as the work advances.

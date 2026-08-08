@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core.Configuration;
+using Aurena.Core.Events;
 using Aurena.Core.Remote;
 using Aurena.Hosts.Scan;
 using Aurena.Hosts.Workflows;
@@ -59,5 +61,17 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<WorkflowsHubViewModel>());
         services.AddSingleton<WorkflowsSettingsViewModel>();
         services.AddSingleton<ISettingsSection>(sp => sp.GetRequiredService<WorkflowsSettingsViewModel>());
+
+        // Media Scan concurrency: the live singleton the workflow engine's LoudnessGroupMeasurer reads, kept
+        // current by MediaScanSettingsCoordinator (eagerly activated at startup) and persisted on edit.
+        services.AddPluginSettings<MediaScanSettings>(MediaScanSettings.SectionName);
+        services.AddSettingsPersistence<MediaScanSettingsChangedEvent>(
+            MediaScanSettings.SectionName,
+            (e, s) =>
+            {
+                s["ConcurrencyMode"] = e.ConcurrencyMode.ToString();
+                s["ManualConcurrency"] = e.ManualConcurrency;
+            });
+        services.AddSingleton<MediaScanSettingsCoordinator>();
     }
 }

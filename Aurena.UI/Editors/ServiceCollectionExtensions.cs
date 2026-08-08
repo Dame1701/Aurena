@@ -51,11 +51,16 @@ public static class ServiceCollectionExtensions
                 sp.GetServices<ISearchIndexRebuilder>(),
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<IDispatcher>()));
+        services.AddSingleton<MediaScanSettingsViewModel>(sp =>
+            new MediaScanSettingsViewModel(
+                sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<MediaScanSettings>()));
         services.AddSingleton<SettingsEditorViewModel>(sp =>
             new SettingsEditorViewModel(
                 sp.GetRequiredService<AudioMuseSettingsViewModel>(),
                 sp.GetRequiredService<SmtpSettingsViewModel>(),
                 sp.GetRequiredService<IndexingSettingsViewModel>(),
+                sp.GetRequiredService<MediaScanSettingsViewModel>(),
                 sp.GetServices<ISettingsSection>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
 
