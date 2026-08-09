@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System.Reactive;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -12,11 +11,13 @@ namespace Aurena.UI.Editors;
 
 // Drives the "Media Scan" settings panel: how many analysis groups a deep-loudness sweep measures at once.
 // A segmented Low/Medium/High/Manual selector chooses a concurrency preset (resolved from the CPU) or a
-// manual core count; Save broadcasts MediaScanSettingsChangedEvent, which the host persists and applies to
-// the live singleton the workflow engine reads. Mirrors the other host settings sections.
+// manual core count. The section auto-saves — picking a preset or nudging the core count broadcasts
+// MediaScanSettingsChangedEvent, which the host persists and applies to the live singleton the workflow
+// engine reads. Mirrors the other host settings sections.
 internal class MediaScanSettingsViewModel : ViewModelBase
 {
     private readonly IMemoryMessageBus _messageBus;
+    private readonly bool _loaded;
     private int _manualConcurrency;
     private MediaScanConcurrencyMode _mode;
 
@@ -44,17 +45,17 @@ internal class MediaScanSettingsViewModel : ViewModelBase
                 m.Item1, m.Item2, SelectMode, isFirst: i == 0, isLast: i == modes.Length - 1))
             .ToArray();
 
-        // Reflect the persisted mode into the strip (fires SelectMode, which is idempotent here).
+        // Reflect the persisted mode into the strip (fires SelectMode, which is idempotent here). Seeding the
+        // selection must not look like a user edit, so persistence stays suppressed until construction is done.
         foreach (var level in Levels)
         {
             level.IsSelected = level.Mode == _mode;
         }
 
-        SaveCommand = ReactiveCommand.Create(Save);
+        _loaded = true;
     }
 
     public IReadOnlyList<ConcurrencyLevelItemViewModel> Levels { get; }
-    public ReactiveCommand<Unit, Unit> SaveCommand { get; }
 
     /// <summary>Lower/upper bounds for the manual stepper — never fewer than one group, never more than cores.</summary>
     public int MinimumConcurrency => MediaScanConcurrency.Floor;
@@ -110,27 +111,27 @@ internal class MediaScanSettingsViewModel : ViewModelBase
 
             _manualConcurrency = clamped;
             this.RaisePropertyChanged();
+            Persist();
         }
     }
-
-    public string Status
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
 
     private void SelectMode(MediaScanConcurrencyMode mode)
     {
         _mode = mode;
         this.RaisePropertyChanged(nameof(IsManual));
         this.RaisePropertyChanged(nameof(ConcurrencyValue));
-        Status = string.Empty;
+        Persist();
     }
 
-    private void Save()
+    private void Persist()
     {
+        // Nothing to save while the constructor is still seeding the initial selection.
+        if (!_loaded)
+        {
+            return;
+        }
+
         // Persist the manual value regardless of mode so it survives a round-trip through the presets.
         _messageBus.Publish(new MediaScanSettingsChangedEvent(_mode, _manualConcurrency));
-        Status = "Settings saved.";
     }
 }

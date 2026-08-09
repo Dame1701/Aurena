@@ -9,6 +9,7 @@ using Aurena.Core.Services;
 using Aurena.Hosts.Scan;
 using Aurena.Hosts.Workflows;
 using Aurena.Plugins;
+using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,6 +65,9 @@ internal sealed class StartupOrchestrator
         _dataTemplates.RegisterTemplate(typeof(ScanHubViewModel), typeof(ScanHubView));
         _dataTemplates.RegisterTemplate(typeof(WorkflowsHubViewModel), typeof(WorkflowsHubView));
         _dataTemplates.RegisterTemplate(typeof(WorkflowsSettingsViewModel), typeof(WorkflowsSettingsView));
+        // AudioMuse and SMTP are host-owned settings sections whose view-models are internal to Aurena.UI, so
+        // Aurena.UI registers their templates itself (mirroring a plugin registering its own).
+        _dataTemplates.RegisterHostSettingsSections();
 
         await PluginManager.ScanAndRegister(
             _pluginsPath,

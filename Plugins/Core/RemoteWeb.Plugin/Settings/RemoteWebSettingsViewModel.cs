@@ -179,6 +179,8 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
     public ReactiveCommand<Unit, Unit> ShowConnectCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleCertificatePasswordVisibilityCommand { get; }
 
+    public SettingsSectionCategory Category => SettingsSectionCategory.Connectivity;
+
     public void Initialise()
     {
         _messageBus.Publish(new RemoteWebStateRequestedEvent());

@@ -36,8 +36,8 @@
                 </Transitions>
             </StackPanel.Transitions>
             <editors:EqualiserSettingsView />
-            <editors:LoudnessSettingsView />
             <editors:CrossfadeSettingsView />
+            <editors:LoudnessSettingsView />
             <editors:VuMeterSettingsView />
         </StackPanel>
     </ScrollViewer>

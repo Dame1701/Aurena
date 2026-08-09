@@ -99,6 +99,8 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ReactiveCommand<Unit, Unit> CheckConnectionCommand { get; }
 
+    public SettingsSectionCategory Category => SettingsSectionCategory.Assistant;
+
     // Probe the server as soon as the editor opens so the status reflects reality without a click — but only
     // while enabled, so a disabled assistant contacts nothing.
     public void Initialise()

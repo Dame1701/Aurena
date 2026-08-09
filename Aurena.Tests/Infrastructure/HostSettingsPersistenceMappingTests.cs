@@ -1,0 +1,45 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using Aurena.Core.Configuration;
+using Aurena.Core.Events;
+using Aurena.Hosts.Workflows;
+using Aurena.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Aurena.Tests.Infrastructure;
+
+// The host-owned sections that persist through a contributor (rather than a built-in registration): their
+// settings-changed event must write the right keys into the right appsettings.json section. Drives the REAL
+// mapping the host registers via AddViewModels, so a wrong key would fail here — the layer a view-model
+// "published the event" test can't see.
+public sealed class HostSettingsPersistenceMappingTests
+{
+    private static SettingsPersistenceProbe Probe()
+    {
+        var services = new ServiceCollection();
+        services.AddViewModels();
+        return SettingsPersistenceProbe.From(services);
+    }
+
+    [Fact]
+    public void MediaScanEvent_WritesModeAndManualCount()
+    {
+        var (section, json) = Probe().Apply(
+            new MediaScanSettingsChangedEvent(MediaScanConcurrencyMode.Manual, 6));
+
+        Assert.Equal(MediaScanSettings.SectionName, section);
+        Assert.Equal("Manual", (string)json["ConcurrencyMode"]!);
+        Assert.Equal(6, (int)json["ManualConcurrency"]!);
+    }
+
+    [Fact]
+    public void WorkflowsEvent_WritesMaxRecent()
+    {
+        var (section, json) = Probe().Apply(new WorkflowsSettingsChangedEvent(75));
+
+        Assert.Equal(WorkflowsSettings.SectionName, section);
+        Assert.Equal(75, (int)json["MaxRecent"]!);
+    }
+}

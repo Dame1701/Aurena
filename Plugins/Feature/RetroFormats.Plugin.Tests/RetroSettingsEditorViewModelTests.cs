@@ -48,4 +48,39 @@ public sealed class RetroSettingsEditorViewModelTests
         Assert.Equal("/music/C64Music", vm.HvscPath);
         Assert.Equal(42, vm.StereoSeparation);
     }
+
+    // The section auto-saves: editing any field persists it, with no Apply button.
+    [Fact]
+    public void EditingAField_PersistsImmediately()
+    {
+        var settings = new RetroFormatsSettings();
+        var vm = CreateViewModel(settings);
+
+        vm.StereoSeparation = 42;
+
+        Assert.Equal(42, _bus.Published.OfType<RetroSettingsChangedEvent>().Last().StereoSeparation);
+    }
+
+    [Fact]
+    public void Construction_DoesNotPersist()
+    {
+        _ = CreateViewModel(new RetroFormatsSettings { StereoSeparation = 30 });
+
+        Assert.Empty(_bus.Published);
+    }
+
+    // The live HVSC-path sync is a reflection of a change already persisted by whoever published it (the
+    // scan), so applying it must not echo a fresh save back onto the bus.
+    [Fact]
+    public void ReceivingTheLiveHvscPath_DoesNotEchoASave()
+    {
+        var settings = new RetroFormatsSettings();
+        var vm = CreateViewModel(settings);
+
+        settings.HvscPath = "/music/C64Music";
+        _bus.Publish(RetroSettingsChangedEvent.From(settings));
+
+        // The only event on the bus is the one this test published; the VM added none of its own.
+        Assert.Single(_bus.Published.OfType<RetroSettingsChangedEvent>());
+    }
 }

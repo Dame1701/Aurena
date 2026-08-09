@@ -6,12 +6,12 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Title="Media Scan">
-        <StackPanel Spacing="10">
+    <!--  Rendered inside the host editor's shared "Library" SectionPanel, so this is bare content, not its
+          own panel.  -->
+    <StackPanel Spacing="10">
 
             <!--  Concurrency preset selector  -->
             <common:SettingRow Description="How many albums / tunes are analysed at once during a deep-loudness scan. Higher is faster but leaves less of the machine for you."
@@ -49,27 +49,6 @@
                     ValueWidth="22" />
             </common:SettingRow>
 
-            <!--  Status + Save  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    Classes="subtle"
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    Grid.Column="0"
-                    Text="{CompiledBinding Status}"
-                    VerticalAlignment="Center" />
-                <Button
-                    Command="{CompiledBinding SaveCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Save media scan settings</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
-                        Size="Medium" />
-                </Button>
-            </Grid>
-
-        </StackPanel>
-    </common:SectionPanel>
+    </StackPanel>
 
 </UserControl>

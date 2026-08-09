@@ -13,7 +13,7 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
-internal class SmtpSettingsViewModel : ViewModelBase
+internal class SmtpSettingsViewModel : ViewModelBase, ISettingsSection
 {
     private readonly IEmailService _emailService;
     private readonly IMemoryMessageBus _messageBus;
@@ -42,57 +42,81 @@ internal class SmtpSettingsViewModel : ViewModelBase
         _smtpFromName = settings.FromName;
         _smtpFromAddress = settings.FromAddress;
 
-        ApplySmtpCommand = ReactiveCommand.Create(ApplySmtp);
         TestSmtpCommand = ReactiveCommand.CreateFromTask(TestSmtpAsync);
         ToggleSmtpPasswordVisibilityCommand = ReactiveCommand.Create(ToggleSmtpPasswordVisibility);
     }
 
+    // The section auto-saves: every settings-bearing setter persists on change (text boxes commit on
+    // focus-loss, so this is one write per edit, not one per keystroke). Turning the feature off persists
+    // the disabled state the same way — there is no Save button to press.
     public bool SmtpEnabled
     {
         get => _smtpEnabled;
         set
         {
             this.RaiseAndSetIfChanged(ref _smtpEnabled, value);
-            // Toggling off greys out the Apply button with the rest of the section, so persist
-            // immediately — otherwise the disabled state could never be applied.
-            OnFeatureToggled(value, ApplySmtpCommand);
+            Persist();
         }
     }
 
     public string SmtpHost
     {
         get => _smtpHost;
-        set => this.RaiseAndSetIfChanged(ref _smtpHost, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _smtpHost, value);
+            Persist();
+        }
     }
 
     public int SmtpPort
     {
         get => _smtpPort;
-        set => this.RaiseAndSetIfChanged(ref _smtpPort, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _smtpPort, value);
+            Persist();
+        }
     }
 
     public string SmtpUsername
     {
         get => _smtpUsername;
-        set => this.RaiseAndSetIfChanged(ref _smtpUsername, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _smtpUsername, value);
+            Persist();
+        }
     }
 
     public string SmtpPassword
     {
         get => _smtpPassword;
-        set => this.RaiseAndSetIfChanged(ref _smtpPassword, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _smtpPassword, value);
+            Persist();
+        }
     }
 
     public string SmtpFromName
     {
         get => _smtpFromName;
-        set => this.RaiseAndSetIfChanged(ref _smtpFromName, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _smtpFromName, value);
+            Persist();
+        }
     }
 
     public string SmtpFromAddress
     {
         get => _smtpFromAddress;
-        set => this.RaiseAndSetIfChanged(ref _smtpFromAddress, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _smtpFromAddress, value);
+            Persist();
+        }
     }
 
     public string SmtpStatus
@@ -123,9 +147,10 @@ internal class SmtpSettingsViewModel : ViewModelBase
     public IconDescriptor SmtpPasswordToggleIconKind =>
         _isSmtpPasswordVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
 
-    public ReactiveCommand<Unit, Unit> ApplySmtpCommand { get; }
     public ReactiveCommand<Unit, Unit> TestSmtpCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleSmtpPasswordVisibilityCommand { get; }
+
+    public SettingsSectionCategory Category => SettingsSectionCategory.Notifications;
 
     public void Initialise()
     {
@@ -137,12 +162,10 @@ internal class SmtpSettingsViewModel : ViewModelBase
         IsSmtpPasswordVisible = !IsSmtpPasswordVisible;
     }
 
-    private void ApplySmtp()
+    private void Persist()
     {
         _messageBus.Publish(new SmtpSettingsChangedEvent(
             _smtpEnabled, _smtpHost, _smtpPort, _smtpUsername, _smtpPassword, _smtpFromName, _smtpFromAddress));
-        SmtpStatus = "Settings saved.";
-        SmtpStatusIsError = false;
     }
 
     private async Task TestSmtpAsync()

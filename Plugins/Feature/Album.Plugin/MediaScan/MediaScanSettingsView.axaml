@@ -3,7 +3,6 @@
     x:Class="Album.Plugin.MediaScan.MediaScanSettingsView"
     x:DataType="editors:MediaScanSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Album.Plugin.MediaScan"
@@ -14,7 +13,11 @@
 
             <!--  AcoustID API key  -->
             <common:SettingRow Description="Register for free at acoustid.org/login" Title="AcoustID API key">
-                <TextBox Text="{CompiledBinding ApiKey, Mode=TwoWay}" Width="200" />
+                <TextBox
+                    Text="{CompiledBinding ApiKey,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}"
+                    Width="200" />
             </common:SettingRow>
 
             <!--  Minimum confidence  -->
@@ -41,26 +44,6 @@
                         Width="36" />
                 </StackPanel>
             </common:SettingRow>
-
-            <!--  Save  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    Foreground="{DynamicResource TertiaryTextBrush}"
-                    Grid.Column="0"
-                    Text="Changes take effect immediately and persist across restarts"
-                    VerticalAlignment="Center" />
-                <Button
-                    Command="{CompiledBinding ApplyCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Save Media Scan settings</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
-                        Size="Medium" />
-                </Button>
-            </Grid>
         </StackPanel>
     </common:SectionPanel>
 </UserControl>

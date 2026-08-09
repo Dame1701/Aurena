@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System.Reactive;
 using AudioTransformation.Plugin.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
@@ -11,6 +10,9 @@ using ReactiveUI;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
+// The CD Ripper editor auto-saves: choosing a drive or paranoia mode persists on change, with no Apply
+// button. Persistence is suppressed while the async drive load selects the saved drive, so that programmatic
+// selection isn't mistaken for a user pick.
 internal class CdRipperSettingsEditorViewModel : EditorViewModel
 {
     private static readonly string[] ParanoiaModeValues = Enum.GetNames<ParanoiaMode>();
@@ -18,6 +20,7 @@ internal class CdRipperSettingsEditorViewModel : EditorViewModel
     private readonly IDiscService _discService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly CdRipperSettings _settings;
+    private bool _suppressPersist = true;
 
     public CdRipperSettingsEditorViewModel(
         IDiscService discService,
@@ -30,7 +33,8 @@ internal class CdRipperSettingsEditorViewModel : EditorViewModel
 
         ParanoiaModeIndex = Math.Max(0, Array.IndexOf(ParanoiaModeValues, settings.ParanoiaMode.ToString()));
 
-        ApplyCommand = ReactiveCommand.Create(Apply);
+        // Seeding done; the drive load re-suppresses around its own programmatic selection.
+        _suppressPersist = false;
     }
 
     public static IReadOnlyList<string> ParanoiaModeNames { get; } =
@@ -49,27 +53,42 @@ internal class CdRipperSettingsEditorViewModel : EditorViewModel
     public CdDriveInfo? SelectedDrive
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            Persist();
+        }
     }
 
     public int ParanoiaModeIndex
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            Persist();
+        }
     }
-
-    public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
 
     public override async Task InitialiseAsync()
     {
         var drives = await _discService.GetAvailableDrivesAsync();
         AvailableDrives = drives;
+
+        // Restoring the saved drive is not a user edit, so don't persist it.
+        _suppressPersist = true;
         SelectedDrive = drives.FirstOrDefault(d => d.Device == _settings.Device)
                         ?? drives.FirstOrDefault();
+        _suppressPersist = false;
     }
 
-    private void Apply()
+    private void Persist()
     {
+        if (_suppressPersist)
+        {
+            return;
+        }
+
         if (SelectedDrive is { } drive)
         {
             _settings.Device = drive.Device;

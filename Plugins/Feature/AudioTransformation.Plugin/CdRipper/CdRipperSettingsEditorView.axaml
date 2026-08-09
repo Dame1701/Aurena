@@ -3,7 +3,6 @@
     x:Class="AudioTransformation.Plugin.CdRipper.CdRipperSettingsEditorView"
     x:DataType="settings:CdRipperSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:cdRipper="using:AudioTransformation.Plugin.CdRipper"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -61,25 +60,11 @@
                 </StackPanel>
             </common:SectionPanel>
 
-            <!--  Save  -->
-            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-                <TextBlock
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    Foreground="{DynamicResource TertiaryTextBrush}"
-                    Grid.Column="0"
-                    Text="Changes take effect on the next rip"
-                    VerticalAlignment="Center" />
-                <Button
-                    Command="{CompiledBinding ApplyCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Save CD Ripper settings</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
-                        Size="Medium" />
-                </Button>
-            </Grid>
+            <TextBlock
+                FontSize="{DynamicResource CaptionTextRegular}"
+                Foreground="{DynamicResource TertiaryTextBrush}"
+                Margin="0,0,0,12"
+                Text="Changes take effect on the next rip." />
 
         </StackPanel>
     </ScrollViewer>

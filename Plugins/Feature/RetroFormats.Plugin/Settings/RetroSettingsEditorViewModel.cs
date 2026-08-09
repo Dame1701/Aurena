@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Reactive;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
@@ -14,6 +14,10 @@ using RetroFormats.Plugin.Events;
 
 namespace RetroFormats.Plugin.Settings;
 
+// The Retro settings editor auto-saves: editing any field persists the whole settings block, with no Apply
+// button (text boxes commit on focus-loss). Persistence is suppressed while state is established from outside
+// the user — the constructor seed and the live HVSC-path sync (which reflects a change the scan already
+// persisted) — so those do not masquerade as edits.
 internal class RetroSettingsEditorViewModel : EditorViewModel
 {
     private static readonly string[] CiaModelValues = ["Mos6526", "Mos8521", "Mos6526_W4485"];
@@ -25,6 +29,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
 
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroFormatsSettings _settings;
+    private bool _suppressPersist = true;
 
     public RetroSettingsEditorViewModel(
         IMemoryMessageBus messageBus, RetroFormatsSettings settings, IDispatcher dispatcher)
@@ -53,15 +58,29 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         DefaultAyLengthSeconds = settings.DefaultAyLengthSeconds;
         DefaultAsapLengthSeconds = settings.DefaultAsapLengthSeconds;
 
-        ApplyCommand = ReactiveCommand.Create(Apply);
         BrowseHvscCommand =
             ReactiveCommand.CreateFromTask(() => BrowseHvscRequestedAsync?.Invoke() ?? Task.CompletedTask);
 
         // The HVSC path can be filled in from outside this editor: the library scan auto-detects it and
         // publishes this event. Reflect just that field live, so it appears the moment it is found rather
-        // than only after a restart. Only HvscPath — the other fields change solely through this editor's
-        // own Apply, so resyncing them from the event would clobber the user's unsaved edits.
-        SubscribeOnUi<RetroSettingsChangedEvent>(e => HvscPath = e.HvscPath);
+        // than only after a restart. Only HvscPath — the other fields change solely through this editor,
+        // so resyncing them from the event would clobber the user's edits. The scan already persisted this
+        // change, so reflecting it must not echo a fresh save back onto the bus.
+        SubscribeOnUi<RetroSettingsChangedEvent>(e =>
+        {
+            _suppressPersist = true;
+            HvscPath = e.HvscPath;
+            _suppressPersist = false;
+        });
+
+        // Auto-save: any settings field changing persists the lot. IsSelected (on the editor base) tracks tab
+        // selection rather than a setting, so it's the one bound property excluded.
+        Disposables.Add(this.Changed
+            .Where(e => e.PropertyName != nameof(IsSelected))
+            .Subscribe(_ => Persist()));
+
+        // Seeding is done; from here on, edits persist.
+        _suppressPersist = false;
     }
 
     public static IReadOnlyList<string> CiaModelNames { get; } =
@@ -204,7 +223,6 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ICommand BrowseHvscCommand { get; }
 
     public event Func<Task>? BrowseHvscRequestedAsync;
@@ -214,8 +232,13 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         HvscPath = path;
     }
 
-    private void Apply()
+    private void Persist()
     {
+        if (_suppressPersist)
+        {
+            return;
+        }
+
         _settings.CiaModel = CiaModelValues[CiaModelIndex];
         _settings.ClockSpeed = ClockSpeedValues[ClockSpeedIndex];
         _settings.ClockSpeedOption = ClockOptionValues[ClockSpeedOptionIndex];

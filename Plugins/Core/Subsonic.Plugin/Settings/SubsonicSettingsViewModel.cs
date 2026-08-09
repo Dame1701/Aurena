@@ -119,6 +119,8 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
 
     private ReactiveCommand<Unit, Unit> LoadStreamingProfilesCommand { get; }
 
+    public SettingsSectionCategory Category => SettingsSectionCategory.Connectivity;
+
     public void Initialise()
     {
         _messageBus.Publish(new SubsonicServerStateRequestedEvent());

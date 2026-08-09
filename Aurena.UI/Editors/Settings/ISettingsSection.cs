@@ -5,6 +5,33 @@
 namespace Aurena.UI.Editors;
 
 /// <summary>
+///     The theme a settings section belongs to. The host orders the contributed sections by this — grouping
+///     related features and pushing niche ones down — without ever naming an individual plugin: a section
+///     declares its own category, the host sorts generically. The enum's declared order <b>is</b> the on-screen
+///     group order (top to bottom); within a category, sections fall back to a stable by-name order.
+/// </summary>
+public enum SettingsSectionCategory
+{
+    /// <summary>Your collection: scanning, indexing, track identification.</summary>
+    Library,
+
+    /// <summary>Remote access and servers (Remote Web, Subsonic).</summary>
+    Connectivity,
+
+    /// <summary>Background automation (Workflows).</summary>
+    Automation,
+
+    /// <summary>AI generators (e.g. AudioMuse playlist generation).</summary>
+    Ai,
+
+    /// <summary>The conversational MCP assistant.</summary>
+    Assistant,
+
+    /// <summary>Outbound notifications — email and alerts. Niche plumbing, so it sorts last.</summary>
+    Notifications
+}
+
+/// <summary>
 ///     A view-model that contributes an expandable section to the host
 ///     <see cref="SettingsEditorViewModel" />. A plugin registers its section view-model
 ///     as an <c>ISettingsSection</c> (plus a global DataTemplate mapping it to a view) to
@@ -12,6 +39,9 @@ namespace Aurena.UI.Editors;
 /// </summary>
 public interface ISettingsSection
 {
+    /// <summary>Which themed group this section sorts into. See <see cref="SettingsSectionCategory" />.</summary>
+    SettingsSectionCategory Category { get; }
+
     /// <summary>
     ///     Called by the Settings editor each time it opens, after construction. Sections that need to
     ///     refresh live state on open (e.g. request a server's current status) do it here; sections whose
