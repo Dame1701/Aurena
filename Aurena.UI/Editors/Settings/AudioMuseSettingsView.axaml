@@ -19,12 +19,20 @@
             <!--  URL  -->
             <common:SettingRow Description="Address of your AudioMuse instance (e.g. http://localhost:8000)"
                                Title="URL">
-                <TextBox Text="{CompiledBinding AudioMuseUrl, Mode=TwoWay}" Width="200" />
+                <TextBox
+                    Text="{CompiledBinding AudioMuseUrl,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}"
+                    Width="200" />
             </common:SettingRow>
 
             <!--  AI Provider  -->
             <common:SettingRow Description="OLLAMA, GEMINI, OPENAI, or MISTRAL" Title="AI Provider">
-                <TextBox Text="{CompiledBinding AudioMuseAiProvider, Mode=TwoWay}" Width="200" />
+                <TextBox
+                    Text="{CompiledBinding AudioMuseAiProvider,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}"
+                    Width="200" />
             </common:SettingRow>
 
             <!--  AI Model  -->
@@ -35,14 +43,20 @@
                     FilterMode="Contains"
                     ItemsSource="{CompiledBinding AvailableModels}"
                     MinimumPrefixLength="0"
-                    Text="{CompiledBinding AudioMuseAiModel, Mode=TwoWay}"
+                    Text="{CompiledBinding AudioMuseAiModel,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}"
                     Width="200" />
             </common:SettingRow>
 
             <!--  Ollama Server URL  -->
             <common:SettingRow Description="Overrides AudioMuse's stored Ollama URL (e.g. http://ollama:11434)"
                                Title="Ollama Server URL">
-                <TextBox Text="{CompiledBinding AudioMuseOllamaServerUrl, Mode=TwoWay}" Width="200" />
+                <TextBox
+                    Text="{CompiledBinding AudioMuseOllamaServerUrl,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}"
+                    Width="200" />
             </common:SettingRow>
 
             <!--  API Token  -->
@@ -52,7 +66,8 @@
                         Grid.Column="0"
                         PasswordChar="{CompiledBinding ApiTokenPasswordChar}"
                         Text="{CompiledBinding AudioMuseApiToken,
-                                               Mode=TwoWay}" />
+                                               Mode=TwoWay,
+                                               UpdateSourceTrigger=LostFocus}" />
                     <Button
                         Command="{CompiledBinding ToggleApiTokenVisibilityCommand}"
                         Grid.Column="1"
@@ -67,23 +82,24 @@
                 </Grid>
             </common:SettingRow>
 
-            <!--  Save (also verifies the connection)  -->
+            <!--  Test the connection (settings auto-save)  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     FontSize="{DynamicResource CaptionTextRegular}"
                     Foreground="{DynamicResource TertiaryTextBrush}"
                     Grid.Column="0"
-                    Text="Saving verifies the connection"
+                    Text="Test verifies the connection."
+                    TextWrapping="Wrap"
                     VerticalAlignment="Center" />
                 <Button
-                    Command="{CompiledBinding SaveAudioMuseCommand}"
+                    Command="{CompiledBinding VerifyCommand}"
                     Grid.Column="1"
                     Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Right"
                     Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Save AudioMuse settings</ToolTip.Tip>
+                    <ToolTip.Tip>Test the AudioMuse connection</ToolTip.Tip>
                     <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
+                        Kind="{icons:Phosphor WifiHigh}"
                         Size="Medium" />
                 </Button>
             </Grid>

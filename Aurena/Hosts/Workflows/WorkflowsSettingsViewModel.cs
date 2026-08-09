@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System.Reactive;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
 using Aurena.UI.Editors;
@@ -17,54 +16,53 @@ namespace Aurena.Hosts.Workflows;
 ///         shows <i>and</i> what the database retains. Lowering it deletes records, which is not what a display
 ///         limit usually implies.
 ///     </para>
+///     <para>The section auto-saves: editing the limit persists on change, with no Apply button.</para>
 /// </summary>
 internal sealed class WorkflowsSettingsViewModel : ViewModelBase, ISettingsSection
 {
     private readonly IMemoryMessageBus _messageBus;
+    private readonly bool _loaded;
 
     public WorkflowsSettingsViewModel(IMemoryMessageBus messageBus, WorkflowsSettings settings)
     {
         _messageBus = messageBus;
         MaxRecent = settings.MaxRecent;
-
-        ApplyCommand = ReactiveCommand.Create(Apply);
+        _loaded = true;
     }
-
-    public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
 
     public int MaxRecent
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        // Clamped rather than rejected: the spinner can be typed into, and silently doing nothing on an
+        // out-of-range value is worse than applying the nearest one it will honour. The clamped value is what
+        // both the control shows and the persisted event carries.
+        set
+        {
+            var clamped = Math.Clamp(value, WorkflowsSettings.MinimumRecent, WorkflowsSettings.MaximumRecent);
+            this.RaiseAndSetIfChanged(ref field, clamped);
+            Persist();
+        }
     }
 
     public int MinimumRecent => WorkflowsSettings.MinimumRecent;
 
     public int MaximumRecent => WorkflowsSettings.MaximumRecent;
 
-    public string Status
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    public SettingsSectionCategory Category => SettingsSectionCategory.Automation;
 
     public void Initialise()
     {
         // Nothing to refresh on open — the bound value is the setting, and the editor is the only writer.
-        Status = string.Empty;
     }
 
-    private void Apply()
+    private void Persist()
     {
-        // Clamped rather than rejected: the spinner can be typed into, and silently doing nothing on an
-        // out-of-range value is worse than applying the nearest one it will honour.
-        var applied = Math.Clamp(MaxRecent, WorkflowsSettings.MinimumRecent, WorkflowsSettings.MaximumRecent);
-        if (applied != MaxRecent)
+        // Nothing to save while the constructor is still seeding the stored value.
+        if (!_loaded)
         {
-            MaxRecent = applied;
+            return;
         }
 
-        _messageBus.Publish(new WorkflowsSettingsChangedEvent(applied));
-        Status = $"Keeping the {applied} most recent workflows.";
+        _messageBus.Publish(new WorkflowsSettingsChangedEvent(MaxRecent));
     }
 }

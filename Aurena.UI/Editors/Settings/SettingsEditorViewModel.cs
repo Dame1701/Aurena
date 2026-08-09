@@ -11,8 +11,6 @@ public class SettingsEditorViewModel : EditorViewModel
 {
     // Designer constructor
     internal SettingsEditorViewModel() : this(
-        new AudioMuseSettingsViewModel(),
-        new SmtpSettingsViewModel(),
         new IndexingSettingsViewModel(),
         new MediaScanSettingsViewModel(),
         [])
@@ -20,34 +18,38 @@ public class SettingsEditorViewModel : EditorViewModel
     }
 
     internal SettingsEditorViewModel(
-        AudioMuseSettingsViewModel audioMuse,
-        SmtpSettingsViewModel smtp,
         IndexingSettingsViewModel indexing,
         MediaScanSettingsViewModel mediaScan,
-        IEnumerable<ISettingsSection> pluginSections)
+        IEnumerable<ISettingsSection> sections)
     {
-        AudioMuse = audioMuse;
-        Smtp = smtp;
         Indexing = indexing;
         MediaScan = mediaScan;
-        PluginSections = pluginSections.ToArray();
+
+        // Every contributed section (host-owned and plugin) declares its own category; the host orders them
+        // by that — the enum's declared order is the group order — then by type name for a stable tie-break,
+        // without naming any plugin. The "Library" panel above the list is pinned: it's the collection itself,
+        // so it always leads.
+        Sections = sections
+            .OrderBy(s => s.Category)
+            .ThenBy(s => s.GetType().Name, StringComparer.Ordinal)
+            .ToArray();
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.GearSix;
-    public override string FriendlyName => "Settings";
+    public override string FriendlyName => "General Settings";
+    // Stable key for tab lookup and persisted last-selected-tab; unchanged by the display rename.
     public override string EditorName => "Settings";
 
-    internal AudioMuseSettingsViewModel AudioMuse { get; }
-    internal SmtpSettingsViewModel Smtp { get; }
+    // The pinned "Library" panel: media scanning + search-index maintenance, always shown first.
     internal IndexingSettingsViewModel Indexing { get; }
     internal MediaScanSettingsViewModel MediaScan { get; }
-    internal IReadOnlyList<ISettingsSection> PluginSections { get; }
+
+    // The contributed sections, category-sorted, rendered one after another below the Library panel.
+    internal IReadOnlyList<ISettingsSection> Sections { get; }
 
     public override Task InitialiseAsync()
     {
-        AudioMuse.Initialise();
-        Smtp.Initialise();
-        foreach (var section in PluginSections)
+        foreach (var section in Sections)
         {
             section.Initialise();
         }

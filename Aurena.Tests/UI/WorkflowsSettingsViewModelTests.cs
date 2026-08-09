@@ -2,22 +2,17 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System.Reactive.Linq;
 using Aurena.Hosts.Workflows;
+using Aurena.Testing;
 
 namespace Aurena.Tests.UI;
 
 // The Workflows settings section edits one number, but it is a number that deletes records — so it is clamped
-// rather than trusted, and the applied value is what gets published, not what was typed.
+// rather than trusted, and the applied (clamped) value is what gets published. The section auto-saves: editing
+// the limit persists on change, with no Apply button.
 public sealed class WorkflowsSettingsViewModelTests
 {
     private readonly SyncBus _bus = new();
-    private readonly List<WorkflowsSettingsChangedEvent> _published = [];
-
-    public WorkflowsSettingsViewModelTests()
-    {
-        _bus.Subscribe<WorkflowsSettingsChangedEvent>(_published.Add);
-    }
 
     [Fact]
     public void TheEditorOpensOnTheStoredValue()
@@ -31,40 +26,45 @@ public sealed class WorkflowsSettingsViewModelTests
     }
 
     [Fact]
-    public async Task Applying_PublishesTheNewLimit()
+    public void EditingTheLimit_PersistsImmediately()
     {
         var vm = CreateViewModel(new WorkflowsSettings());
+
         vm.MaxRecent = 75;
 
-        await vm.ApplyCommand.Execute().FirstAsync();
-
-        Assert.Equal(75, Assert.Single(_published).MaxRecent);
+        Assert.Equal(75, _bus.Published.OfType<WorkflowsSettingsChangedEvent>().Last().MaxRecent);
     }
 
     // Typed straight into the spinner, a silly value must not silently do nothing — nor be honoured.
     [Theory]
     [InlineData(0)]
     [InlineData(-10)]
-    public async Task ApplyingAValueBelowTheFloor_ClampsUpAndPublishesWhatWasApplied(int typed)
+    public void EditingAValueBelowTheFloor_ClampsUpAndPersistsWhatWasApplied(int typed)
     {
         var vm = CreateViewModel(new WorkflowsSettings());
+
         vm.MaxRecent = typed;
 
-        await vm.ApplyCommand.Execute().FirstAsync();
-
-        Assert.Equal(WorkflowsSettings.MinimumRecent, Assert.Single(_published).MaxRecent);
+        Assert.Equal(WorkflowsSettings.MinimumRecent, _bus.Published.OfType<WorkflowsSettingsChangedEvent>().Last().MaxRecent);
         Assert.Equal(WorkflowsSettings.MinimumRecent, vm.MaxRecent);
     }
 
     [Fact]
-    public async Task ApplyingAValueAboveTheCeiling_ClampsDown()
+    public void EditingAValueAboveTheCeiling_ClampsDown()
     {
         var vm = CreateViewModel(new WorkflowsSettings());
+
         vm.MaxRecent = WorkflowsSettings.MaximumRecent + 1000;
 
-        await vm.ApplyCommand.Execute().FirstAsync();
+        Assert.Equal(WorkflowsSettings.MaximumRecent, _bus.Published.OfType<WorkflowsSettingsChangedEvent>().Last().MaxRecent);
+    }
 
-        Assert.Equal(WorkflowsSettings.MaximumRecent, Assert.Single(_published).MaxRecent);
+    [Fact]
+    public void Construction_DoesNotPersist()
+    {
+        _ = CreateViewModel(new WorkflowsSettings { MaxRecent = 42 });
+
+        Assert.Empty(_bus.Published);
     }
 
     private WorkflowsSettingsViewModel CreateViewModel(WorkflowsSettings settings) => new(_bus, settings);

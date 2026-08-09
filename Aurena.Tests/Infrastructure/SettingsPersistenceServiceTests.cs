@@ -119,6 +119,49 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
     }
 
     [Fact]
+    public void AudioMuseEvent_WritesAllFieldsIntoAudioMuseSection()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new AudioMuseSettingsChangedEvent(
+            Enabled: true, "http://localhost:8000", "tok", "OLLAMA", "llama3.1:8b", "http://ollama:11434"));
+
+        // Assert
+        var audioMuse = ReadFile()["AudioMuse"]!.AsObject();
+        Assert.True((bool)audioMuse["Enabled"]!);
+        Assert.Equal("http://localhost:8000", (string)audioMuse["Url"]!);
+        Assert.Equal("tok", (string)audioMuse["ApiToken"]!);
+        Assert.Equal("OLLAMA", (string)audioMuse["AiProvider"]!);
+        Assert.Equal("llama3.1:8b", (string)audioMuse["AiModel"]!);
+        Assert.Equal("http://ollama:11434", (string)audioMuse["OllamaServerUrl"]!);
+    }
+
+    [Fact]
+    public void SmtpEvent_WritesAllFieldsIntoSmtpSection()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new SmtpSettingsChangedEvent(
+            Enabled: true, "smtp.example.com", 2525, "user", "pass", "Aurena", "from@example.com"));
+
+        // Assert
+        var smtp = ReadFile()["Smtp"]!.AsObject();
+        Assert.True((bool)smtp["Enabled"]!);
+        Assert.Equal("smtp.example.com", (string)smtp["Host"]!);
+        Assert.Equal(2525, (int)smtp["Port"]!);
+        Assert.Equal("user", (string)smtp["Username"]!);
+        Assert.Equal("pass", (string)smtp["Password"]!);
+        Assert.Equal("Aurena", (string)smtp["FromName"]!);
+        Assert.Equal("from@example.com", (string)smtp["FromAddress"]!);
+    }
+
+    [Fact]
     public void ShellEvent_WritesSelectedPluginTab()
     {
         // Arrange

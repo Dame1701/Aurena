@@ -23,7 +23,8 @@
                     Grid.Column="0"
                     PlaceholderText="smtp.gmail.com"
                     Text="{CompiledBinding SmtpHost,
-                                           Mode=TwoWay}"
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}"
                     VerticalAlignment="Center" />
                 <NumericUpDown
                     FormatString="0"
@@ -40,7 +41,8 @@
                 FontSize="{DynamicResource CaptionTextRegular}"
                 PlaceholderText="Gmail address (username)"
                 Text="{CompiledBinding SmtpUsername,
-                                       Mode=TwoWay}" />
+                                       Mode=TwoWay,
+                                       UpdateSourceTrigger=LostFocus}" />
 
             <!--  Password  -->
             <Grid ColumnDefinitions="*,Auto">
@@ -50,7 +52,8 @@
                     PasswordChar="{CompiledBinding SmtpPasswordChar}"
                     PlaceholderText="App Password"
                     Text="{CompiledBinding SmtpPassword,
-                                           Mode=TwoWay}" />
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}" />
                 <Button
                     Command="{CompiledBinding ToggleSmtpPasswordVisibilityCommand}"
                     Grid.Column="1"
@@ -70,17 +73,19 @@
                     Grid.Column="0"
                     PlaceholderText="From name (e.g. Aurena)"
                     Text="{CompiledBinding SmtpFromName,
-                                           Mode=TwoWay}" />
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}" />
                 <TextBox
                     FontSize="{DynamicResource CaptionTextRegular}"
                     Grid.Column="2"
                     PlaceholderText="From address"
                     Text="{CompiledBinding SmtpFromAddress,
-                                           Mode=TwoWay}" />
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}" />
             </Grid>
 
-            <!--  Status + Apply + Test  -->
-            <Grid ColumnDefinitions="*,Auto,6,Auto">
+            <!--  Status + Test (settings auto-save; Test stays an explicit action)  -->
+            <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     Classes.error="{CompiledBinding SmtpStatusIsError}"
                     FontSize="{DynamicResource CaptionTextRegular}"
@@ -96,16 +101,6 @@
                     <ToolTip.Tip>Send a test email to the From Address</ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor EnvelopeSimple}"
-                        Size="Medium" />
-                </Button>
-                <Button
-                    Command="{CompiledBinding ApplySmtpCommand}"
-                    Grid.Column="3"
-                    Height="{StaticResource StandardControlHeight}"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Save SMTP settings</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
                         Size="Medium" />
                 </Button>
             </Grid>

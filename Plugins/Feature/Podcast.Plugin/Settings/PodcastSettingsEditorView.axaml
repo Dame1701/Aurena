@@ -5,7 +5,6 @@
     x:Class="Podcast.Plugin.Settings.PodcastSettingsEditorView"
     x:DataType="settings:PodcastSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -48,7 +47,9 @@
                         <TextBox
                             FontSize="{DynamicResource LabelTextRegular}"
                             PlaceholderText="API key"
-                            Text="{CompiledBinding ApiKey}" />
+                            Text="{CompiledBinding ApiKey,
+                                                   Mode=TwoWay,
+                                                   UpdateSourceTrigger=LostFocus}" />
                     </StackPanel>
 
                     <!--  API secret  -->
@@ -58,7 +59,9 @@
                             FontSize="{DynamicResource LabelTextRegular}"
                             PasswordChar="•"
                             PlaceholderText="API secret"
-                            Text="{CompiledBinding ApiSecret}" />
+                            Text="{CompiledBinding ApiSecret,
+                                                   Mode=TwoWay,
+                                                   UpdateSourceTrigger=LostFocus}" />
                     </StackPanel>
 
                 </StackPanel>
@@ -82,7 +85,7 @@
                             HorizontalAlignment="Stretch"
                             ItemsSource="{CompiledBinding AvailablePools}"
                             PlaceholderText="Select a media pool"
-                            SelectedItem="{CompiledBinding SelectedPool}">
+                            SelectedItem="{CompiledBinding SelectedPool, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="ui:MediaPoolItem">
                                     <StackPanel Spacing="1">
@@ -118,25 +121,11 @@
                 </common:SettingRow>
             </common:SectionPanel>
 
-            <!--  Save  -->
-            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-                <TextBlock
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    Foreground="{DynamicResource TertiaryTextBrush}"
-                    Grid.Column="0"
-                    Text="Changes apply on the next feed refresh or download"
-                    VerticalAlignment="Center" />
-                <Button
-                    Command="{CompiledBinding ApplyCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Save podcast settings</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
-                        Size="Medium" />
-                </Button>
-            </Grid>
+            <TextBlock
+                FontSize="{DynamicResource CaptionTextRegular}"
+                Foreground="{DynamicResource TertiaryTextBrush}"
+                Margin="0,0,0,12"
+                Text="Changes apply on the next feed refresh or download." />
 
         </StackPanel>
     </ScrollViewer>

@@ -46,6 +46,10 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<SmtpSettings>(),
                 sp.GetRequiredService<IEmailService>()));
+        // AudioMuse and SMTP contribute themselves to the shared, category-sorted section list (like the
+        // plugin sections do) rather than being placed by hand in the editor.
+        services.AddSingleton<ISettingsSection>(sp => sp.GetRequiredService<AudioMuseSettingsViewModel>());
+        services.AddSingleton<ISettingsSection>(sp => sp.GetRequiredService<SmtpSettingsViewModel>());
         services.AddSingleton<IndexingSettingsViewModel>(sp =>
             new IndexingSettingsViewModel(
                 sp.GetServices<ISearchIndexRebuilder>(),
@@ -57,8 +61,6 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<MediaScanSettings>()));
         services.AddSingleton<SettingsEditorViewModel>(sp =>
             new SettingsEditorViewModel(
-                sp.GetRequiredService<AudioMuseSettingsViewModel>(),
-                sp.GetRequiredService<SmtpSettingsViewModel>(),
                 sp.GetRequiredService<IndexingSettingsViewModel>(),
                 sp.GetRequiredService<MediaScanSettingsViewModel>(),
                 sp.GetServices<ISettingsSection>()));

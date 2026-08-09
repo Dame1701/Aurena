@@ -10,8 +10,9 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Title="Indexing">
-        <StackPanel Spacing="10">
+    <!--  Rendered inside the host editor's shared "Library" SectionPanel, so this is bare content, not its
+          own panel.  -->
+    <StackPanel Spacing="10">
 
             <common:SettingRow Description="Wipe and rebuild the search index from the library."
                                Title="Rebuild search index">
@@ -40,7 +41,6 @@
                 IsVisible="{CompiledBinding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                 Text="{CompiledBinding Status}" />
 
-        </StackPanel>
-    </common:SectionPanel>
+    </StackPanel>
 
 </UserControl>

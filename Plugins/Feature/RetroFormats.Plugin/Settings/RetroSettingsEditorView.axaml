@@ -143,7 +143,7 @@
             </common:SectionPanel>
 
             <!--  AY (.ay Spectrum / Amstrad CPC)  -->
-            <common:SectionPanel Title="AY (Spectrum / Amstrad)">
+            <common:SectionPanel Title="AY &amp; Atari (chiptune)">
                 <StackPanel Spacing="10">
 
                     <!--  AY volume  -->
@@ -228,10 +228,10 @@
                         </Grid>
                     </common:SettingRow>
 
-                    <!--  Default length for tunes that declare none  -->
+                    <!--  Default length for AY (.ay) tunes that declare none  -->
                     <common:SettingRow
-                        Description="Play time for tunes that declare no length (chiptunes loop forever). Applied on the next rescan."
-                        Title="Default length (seconds)">
+                        Description="Play time for AY (Spectrum / Amstrad) tunes that declare no length. Applied on the next rescan."
+                        Title="AY default length (seconds)">
                         <common:NumericStepper
                             Maximum="600"
                             Minimum="5"
@@ -240,17 +240,10 @@
                                                     Mode=TwoWay}" />
                     </common:SettingRow>
 
-                </StackPanel>
-            </common:SectionPanel>
-
-            <!--  Atari 8-bit (POKEY): SAP and the native composer formats  -->
-            <common:SectionPanel Title="Atari 8-bit (POKEY)">
-                <StackPanel Spacing="10">
-
-                    <!--  Default length for tunes that declare none  -->
+                    <!--  Default length for Atari 8-bit (POKEY / SAP) tunes that declare none  -->
                     <common:SettingRow
-                        Description="Play time for tunes that declare no length (chiptunes loop forever). Applied on the next rescan."
-                        Title="Default length (seconds)">
+                        Description="Play time for Atari 8-bit POKEY tunes that declare no length. Applied on the next rescan."
+                        Title="Atari default length (seconds)">
                         <common:NumericStepper
                             Maximum="600"
                             Minimum="5"
@@ -282,7 +275,8 @@
                                 Grid.Column="0"
                                 PlaceholderText="e.g. /home/user/HVSC"
                                 Text="{CompiledBinding HvscPath,
-                                                       Mode=TwoWay}" />
+                                                       Mode=TwoWay,
+                                                       UpdateSourceTrigger=LostFocus}" />
                             <Button
                                 Command="{CompiledBinding BrowseHvscCommand}"
                                 Grid.Column="1"
@@ -317,39 +311,26 @@
                         <ToggleSwitch IsChecked="{CompiledBinding SongLengthEnabled, Mode=TwoWay}" />
                     </common:SettingRow>
 
+                    <!--  Subsong display filter — sits with the song-length settings it works alongside,
+                          rather than in a panel of its own.  -->
+                    <common:SettingRow Description="Hide subsongs shorter than this (0 = show all)"
+                                       Title="Minimum subsong duration (seconds)">
+                        <common:NumericStepper
+                            Maximum="600"
+                            Minimum="0"
+                            Step="1"
+                            Value="{CompiledBinding MinSubsongDurationSeconds,
+                                                    Mode=TwoWay}" />
+                    </common:SettingRow>
+
                 </StackPanel>
             </common:SectionPanel>
 
-            <!--  Subsongs  -->
-            <common:SectionPanel Title="UI">
-                <common:SettingRow Description="Hide subsongs shorter than this (0 = show all)"
-                                   Title="Minimum subsong duration (seconds)">
-                    <common:NumericStepper
-                        Maximum="600"
-                        Minimum="0"
-                        Step="1"
-                        Value="{CompiledBinding MinSubsongDurationSeconds,
-                                                Mode=TwoWay}" />
-                </common:SettingRow>
-            </common:SectionPanel>
-
-            <!--  Save  -->
-            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-                <TextBlock
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    Foreground="{DynamicResource TertiaryTextBrush}"
-                    Grid.Column="0"
-                    Text="Changes take effect on next file load"
-                    VerticalAlignment="Center" />
-                <Button
-                    Command="{CompiledBinding ApplyCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Save Retro Formats settings</ToolTip.Tip>
-                    <common:AppIcon Kind="{icons:Phosphor FloppyDisk}" Size="Medium" />
-                </Button>
-            </Grid>
+            <TextBlock
+                FontSize="{DynamicResource CaptionTextRegular}"
+                Foreground="{DynamicResource TertiaryTextBrush}"
+                Margin="0,0,0,12"
+                Text="Changes take effect on next file load." />
 
         </StackPanel>
     </ScrollViewer>

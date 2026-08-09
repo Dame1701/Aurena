@@ -5,6 +5,7 @@
     x:Class="Aurena.UI.Editors.SettingsEditorView"
     x:DataType="editors:SettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -36,12 +37,17 @@
                     <ThicknessTransition Duration="0:0:0.25" Easing="CubicEaseOut" Property="Margin" />
                 </Transitions>
             </StackPanel.Transitions>
-            <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />
-            <settings:SmtpSettingsView DataContext="{CompiledBinding Smtp}" />
-            <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
-            <settings:MediaScanSettingsView DataContext="{CompiledBinding MediaScan}" />
-            <!--  Plugin-contributed sections (each rendered via its global DataTemplate)  -->
-            <ItemsControl ItemsSource="{CompiledBinding PluginSections}">
+            <!--  "Library" is pinned first — it's the collection itself. Media Scan (concurrency) and Indexing
+                  (rebuild) are both library-maintenance, so they share this one panel.  -->
+            <common:SectionPanel Title="Library">
+                <StackPanel Spacing="16">
+                    <settings:MediaScanSettingsView DataContext="{CompiledBinding MediaScan}" />
+                    <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
+                </StackPanel>
+            </common:SectionPanel>
+            <!--  All other sections (host-owned and plugin), category-sorted by the view-model and each
+                  rendered via its global DataTemplate.  -->
+            <ItemsControl ItemsSource="{CompiledBinding Sections}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Spacing="12" />

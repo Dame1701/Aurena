@@ -14,7 +14,7 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
-internal class AudioMuseSettingsViewModel : ViewModelBase
+internal class AudioMuseSettingsViewModel : ViewModelBase, ISettingsSection
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly OllamaModelCatalog _modelCatalog;
@@ -48,56 +48,86 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
         _audioMuseAiModel = settings.AiModel;
         _audioMuseOllamaServerUrl = settings.OllamaServerUrl;
 
-        SaveAudioMuseCommand = ReactiveCommand.CreateFromTask(SaveAudioMuseAsync);
+        VerifyCommand = ReactiveCommand.CreateFromTask(VerifyAudioMuseAsync);
         ToggleApiTokenVisibilityCommand = ReactiveCommand.Create(ToggleApiTokenVisibility);
         RefreshModelsCommand = ReactiveCommand.CreateFromTask(RefreshModelsAsync);
     }
 
+    // The section auto-saves: every settings-bearing setter persists on change (text boxes commit on
+    // focus-loss). Verifying the connection is a separate, explicit action — the Test button — that probes
+    // the already-saved values.
     public bool AudioMuseEnabled
     {
         get => _audioMuseEnabled;
         set
         {
             this.RaiseAndSetIfChanged(ref _audioMuseEnabled, value);
-            // Persist on toggle-off (the Save button greys out with the section), and only ever reach out
-            // to Ollama while enabled: populate the model suggestions when switched on, drop them when off.
-            OnFeatureToggled(value, SaveAudioMuseCommand,
-                () => RefreshModelsCommand.Execute().Subscribe(),
-                AvailableModels.Clear);
+            Persist();
+            // Only ever reach out to Ollama while enabled: populate the model suggestions when switched on,
+            // drop them (and any stale verification results) when off.
+            if (value)
+            {
+                RefreshModelsCommand.Execute().Subscribe();
+            }
+            else
+            {
+                AvailableModels.Clear();
+                VerificationChecks.Clear();
+            }
         }
     }
 
     public string AudioMuseUrl
     {
         get => _audioMuseUrl;
-        set => this.RaiseAndSetIfChanged(ref _audioMuseUrl, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _audioMuseUrl, value);
+            Persist();
+        }
     }
 
     public string AudioMuseApiToken
     {
         get => _audioMuseApiToken;
-        set => this.RaiseAndSetIfChanged(ref _audioMuseApiToken, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _audioMuseApiToken, value);
+            Persist();
+        }
     }
 
     public string AudioMuseAiProvider
     {
         get => _audioMuseAiProvider;
-        set => this.RaiseAndSetIfChanged(ref _audioMuseAiProvider, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _audioMuseAiProvider, value);
+            Persist();
+        }
     }
 
     public string AudioMuseAiModel
     {
         get => _audioMuseAiModel;
-        set => this.RaiseAndSetIfChanged(ref _audioMuseAiModel, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _audioMuseAiModel, value);
+            Persist();
+        }
     }
 
     public string AudioMuseOllamaServerUrl
     {
         get => _audioMuseOllamaServerUrl;
-        set => this.RaiseAndSetIfChanged(ref _audioMuseOllamaServerUrl, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _audioMuseOllamaServerUrl, value);
+            Persist();
+        }
     }
 
-    public ReactiveCommand<Unit, Unit> SaveAudioMuseCommand { get; }
+    public ReactiveCommand<Unit, Unit> VerifyCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleApiTokenVisibilityCommand { get; }
     public ReactiveCommand<Unit, Unit> RefreshModelsCommand { get; }
 
@@ -135,6 +165,8 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
     private string OllamaEndpoint =>
         string.IsNullOrWhiteSpace(_audioMuseOllamaServerUrl) ? "http://localhost:11434" : _audioMuseOllamaServerUrl;
 
+    public SettingsSectionCategory Category => SettingsSectionCategory.Ai;
+
     public void Initialise()
     {
         IsApiTokenVisible = false;
@@ -150,24 +182,15 @@ internal class AudioMuseSettingsViewModel : ViewModelBase
         IsApiTokenVisible = !IsApiTokenVisible;
     }
 
-    // Save both persists the settings and runs the connection checks, so the results reflect exactly what was
-    // just saved without a separate button to press. When AudioMuse is disabled nothing should contact it, so
-    // saving just persists and clears any prior results rather than probing the servers.
-    private async Task SaveAudioMuseAsync()
+    private void Persist()
     {
         _messageBus.Publish(new AudioMuseSettingsChangedEvent(
             _audioMuseEnabled, _audioMuseUrl, _audioMuseApiToken, _audioMuseAiProvider, _audioMuseAiModel,
             _audioMuseOllamaServerUrl));
-
-        if (!_audioMuseEnabled)
-        {
-            await RunOnUi(() => VerificationChecks.Clear());
-            return;
-        }
-
-        await VerifyAudioMuseAsync();
     }
 
+    // The Test button: probe the already-saved AudioMuse + Ollama endpoints and report what it finds. The
+    // button lives inside the section's enabled-only content, so this only runs while AudioMuse is on.
     private async Task VerifyAudioMuseAsync()
     {
         await RunOnUi(() => VerificationChecks.Clear());
