@@ -52,7 +52,21 @@
                     </Transitions>
                 </Border.Transitions>
                 <Grid ColumnDefinitions="Auto,1*,2*">
-                    <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding AvailablePlugins}">
+                    <!--  Tab icons fade out while a search is active: the results view owns the space above
+                      the tabs, so the tabs (which sit in the same visible header) would otherwise show
+                      alongside/under it. Faded rather than collapsed to match the panel's cross-fade
+                      aesthetic; hit-testing off while hidden so a faded tab can't be clicked.  -->
+                    <ItemsControl
+                        Grid.Column="0"
+                        IsHitTestVisible="{CompiledBinding !ShowGlobalSearch}"
+                        ItemsSource="{CompiledBinding AvailablePlugins}"
+                        Opacity="{CompiledBinding !ShowGlobalSearch,
+                                              Converter={StaticResource BooleanToOpacityConverter}}">
+                        <ItemsControl.Transitions>
+                            <Transitions>
+                                <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                            </Transitions>
+                        </ItemsControl.Transitions>
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal" />
