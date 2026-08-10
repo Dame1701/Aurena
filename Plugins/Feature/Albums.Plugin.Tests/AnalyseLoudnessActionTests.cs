@@ -5,7 +5,6 @@
 using Albums.Plugin.LoudnessAnalysis;
 using Albums.Plugin.Tracks;
 using Aurena.Core.TypedIds;
-using Aurena.Workflow.Abstractions;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
 using AlbumTrack = Albums.Plugin.Data.Models.AlbumTrack;
 
@@ -68,7 +67,7 @@ public sealed class AnalyseLoudnessActionTests
     {
         var album = AlbumWith(("/abs/01.flac", 100));
 
-        var parameters = AnalyseLoudnessAction.BuildParameters(album, poolRoot: null, AllNeedDeep);
+        var parameters = AnalyseLoudnessAction.BuildParameters(album, null, AllNeedDeep);
 
         Assert.NotNull(parameters);
         Assert.Equal("/abs/01.flac", parameters.Groups[0].Tracks[0].FilePath);

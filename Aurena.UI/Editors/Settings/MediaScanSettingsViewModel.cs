@@ -16,8 +16,8 @@ namespace Aurena.UI.Editors;
 // engine reads. Mirrors the other host settings sections.
 internal class MediaScanSettingsViewModel : ViewModelBase
 {
-    private readonly IMemoryMessageBus _messageBus;
     private readonly bool _loaded;
+    private readonly IMemoryMessageBus _messageBus;
     private int _manualConcurrency;
     private MediaScanConcurrencyMode _mode;
 
@@ -42,7 +42,7 @@ internal class MediaScanSettingsViewModel : ViewModelBase
         };
         Levels = modes
             .Select((m, i) => new ConcurrencyLevelItemViewModel(
-                m.Item1, m.Item2, SelectMode, isFirst: i == 0, isLast: i == modes.Length - 1))
+                m.Item1, m.Item2, SelectMode, i == 0, i == modes.Length - 1))
             .ToArray();
 
         // Reflect the persisted mode into the strip (fires SelectMode, which is idempotent here). Seeding the

@@ -11,7 +11,6 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
-using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -32,13 +31,16 @@ public sealed class LoudnessGainCoordinatorTests
             NullLogger<LoudnessGainCoordinator>.Instance);
 
     private static Loudness Sample(double trackGain, double albumGain)
-        => new(trackGain, albumGain, TrackPeak: 1.0, AlbumPeak: 1.0, IntegratedLufs: -18, ReferenceLufs: -18,
+        => new(trackGain, albumGain, 1.0, 1.0, -18, -18,
             LoudnessOrigin.DeepAnalysis);
 
     private void PlayTrack(ITrack track, TrackPlayMode mode)
     {
         _playService.TrackPlayMode.Returns(mode);
-        _bus.PublishTrackChange(new TrackCollection { OrderedTracks = [track] }, 0);
+        _bus.PublishTrackChange(new TrackCollection
+        {
+            OrderedTracks = [track]
+        }, 0);
     }
 
     [Fact]
@@ -47,7 +49,7 @@ public sealed class LoudnessGainCoordinatorTests
         // Arrange
         _ = CreateCoordinator();
         var track = new FakeTrack();
-        _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(trackGain: -6.0, albumGain: -3.0));
+        _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(-6.0, -3.0));
 
         // Act — sequential playback keeps album context.
         PlayTrack(track, TrackPlayMode.Normal);
@@ -62,7 +64,7 @@ public sealed class LoudnessGainCoordinatorTests
         // Arrange
         _ = CreateCoordinator();
         var track = new FakeTrack();
-        _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(trackGain: -6.0, albumGain: -3.0));
+        _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(-6.0, -3.0));
 
         // Act — shuffle breaks album context, so each track is levelled by its own gain.
         PlayTrack(track, TrackPlayMode.Shuffle);
@@ -75,9 +77,12 @@ public sealed class LoudnessGainCoordinatorTests
     public void Disabled_AppliesUnityGain_EvenWhenAnalysed()
     {
         // Arrange — the master switch is off.
-        _ = CreateCoordinator(new LoudnessSettings { Enabled = false });
+        _ = CreateCoordinator(new LoudnessSettings
+        {
+            Enabled = false
+        });
         var track = new FakeTrack();
-        _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(trackGain: -6.0, albumGain: -3.0));
+        _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(-6.0, -3.0));
 
         // Act
         PlayTrack(track, TrackPlayMode.Normal);
@@ -90,7 +95,10 @@ public sealed class LoudnessGainCoordinatorTests
     public void Unanalysed_AppliesFallbackGain()
     {
         // Arrange — no stored loudness; a fallback is configured.
-        _ = CreateCoordinator(new LoudnessSettings { FallbackGainDb = -4 });
+        _ = CreateCoordinator(new LoudnessSettings
+        {
+            FallbackGainDb = -4
+        });
         var track = new FakeTrack();
         _loudness.GetLoudness(track.SourceId, track.Id).Returns((Loudness?)null);
 
@@ -107,13 +115,13 @@ public sealed class LoudnessGainCoordinatorTests
         // Arrange — a track is playing, normalised by album gain.
         _ = CreateCoordinator();
         var track = new FakeTrack();
-        _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(trackGain: -6.0, albumGain: -3.0));
+        _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(-6.0, -3.0));
         PlayTrack(track, TrackPlayMode.Normal);
         Assert.Equal(LoudnessGainMath.ToLinear(-3.0), _bridge.LoudnessGain, 5);
 
         // Act — the user disables loudness mid-track, no track change.
         _bus.Publish(new LoudnessSettingsChangedEvent(
-            Enabled: false, LoudnessGainMode.Auto, PreAmpDb: 0, PreventClipping: false, FallbackGainDb: 0));
+            false, LoudnessGainMode.Auto, 0, false, 0));
 
         // Assert — the current track drops to unity right away.
         Assert.Equal(1f, _bridge.LoudnessGain);
@@ -127,7 +135,7 @@ public sealed class LoudnessGainCoordinatorTests
 
         // Act
         _bus.Publish(new LoudnessSettingsChangedEvent(
-            Enabled: true, LoudnessGainMode.Track, PreAmpDb: 6, PreventClipping: false, FallbackGainDb: 0));
+            true, LoudnessGainMode.Track, 6, false, 0));
 
         // Assert — no current track to normalise.
         Assert.Equal(1f, _bridge.LoudnessGain);
@@ -140,7 +148,10 @@ public sealed class LoudnessGainCoordinatorTests
         _ = CreateCoordinator();
 
         // Act — an out-of-range index (empty collection); the coordinator must not throw.
-        _bus.PublishTrackChange(new TrackCollection { OrderedTracks = [] }, 3);
+        _bus.PublishTrackChange(new TrackCollection
+        {
+            OrderedTracks = []
+        }, 3);
 
         // Assert
         Assert.Equal(1f, _bridge.LoudnessGain);

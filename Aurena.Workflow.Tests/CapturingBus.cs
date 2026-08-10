@@ -12,8 +12,6 @@ internal sealed class CapturingBus : IMemoryMessageBus
 {
     public List<object> Published { get; } = [];
 
-    public IEnumerable<T> PublishedOf<T>() => Published.OfType<T>();
-
     public IDisposable Subscribe<T>(Action<T> handler) => Noop.Instance;
 
     public IDisposable SubscribeAsync<T>(Func<T, Task> handler) => Noop.Instance;
@@ -21,6 +19,8 @@ internal sealed class CapturingBus : IMemoryMessageBus
     public void Publish<T>(T domainEvent) where T : class => Published.Add(domainEvent);
 
     public void PublishSync<T>(T domainEvent) where T : class => Published.Add(domainEvent);
+
+    public IEnumerable<T> PublishedOf<T>() => Published.OfType<T>();
 
     private sealed class Noop : IDisposable
     {

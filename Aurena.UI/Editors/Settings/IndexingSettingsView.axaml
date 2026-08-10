@@ -14,32 +14,32 @@
           own panel.  -->
     <StackPanel Spacing="10">
 
-            <common:SettingRow Description="Wipe and rebuild the search index from the library."
-                               Title="Rebuild search index">
-                <Button
-                    Command="{CompiledBinding RebuildCommand}"
-                    Height="{StaticResource StandardControlHeight}"
-                    VerticalAlignment="Center"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Force a full re-index of all libraries</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor ArrowClockwise}"
-                        Size="Medium" />
-                </Button>
-            </common:SettingRow>
+        <common:SettingRow Description="Wipe and rebuild the search index from the library."
+                           Title="Rebuild search index">
+            <Button
+                Command="{CompiledBinding RebuildCommand}"
+                Height="{StaticResource StandardControlHeight}"
+                VerticalAlignment="Center"
+                Width="{StaticResource StandardControlHeight}">
+                <ToolTip.Tip>Force a full re-index of all libraries</ToolTip.Tip>
+                <common:AppIcon
+                    Kind="{icons:Phosphor ArrowClockwise}"
+                    Size="Medium" />
+            </Button>
+        </common:SettingRow>
 
-            <StackPanel IsVisible="{CompiledBinding IsRebuilding}" Spacing="6">
-                <ProgressBar
-                    Maximum="1"
-                    Minimum="0"
-                    Value="{CompiledBinding Progress}" />
-            </StackPanel>
+        <StackPanel IsVisible="{CompiledBinding IsRebuilding}" Spacing="6">
+            <ProgressBar
+                Maximum="1"
+                Minimum="0"
+                Value="{CompiledBinding Progress}" />
+        </StackPanel>
 
-            <TextBlock
-                Classes="subtle"
-                FontSize="{DynamicResource CaptionTextRegular}"
-                IsVisible="{CompiledBinding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                Text="{CompiledBinding Status}" />
+        <TextBlock
+            Classes="subtle"
+            FontSize="{DynamicResource CaptionTextRegular}"
+            IsVisible="{CompiledBinding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+            Text="{CompiledBinding Status}" />
 
     </StackPanel>
 

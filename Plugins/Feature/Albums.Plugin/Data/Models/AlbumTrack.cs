@@ -30,6 +30,14 @@ internal sealed class AlbumTrack : IFileTrack, IRatableTrack, ILoudnessCapableTr
 
     public AlbumId AlbumId { get; set; }
 
+    // A cheap signature of the backing file at the last scan (UTC ticks + size), so a re-scan can recognise
+    // an unchanged track and skip the TagLib parse + sidecar read that otherwise runs for every file every
+    // scan. Ticks (not DateTime) so the value round-trips SQLite's TEXT date storage exactly — sub-tick drift
+    // would make every file look changed. Zero on a legacy row: never matches a real file, so the track is
+    // re-read once and then recognised.
+    public long FileModifiedTicks { get; set; }
+    public long FileSizeBytes { get; set; }
+
     // Hydrated from the parent album when the track is resolved (AlbumTrackSource); the album/artist live
     // on Album, not the track row, so these are display conveniences rather than columns.
     public string AlbumName { get; set; } = string.Empty;
@@ -52,20 +60,12 @@ internal sealed class AlbumTrack : IFileTrack, IRatableTrack, ILoudnessCapableTr
 
     public string FilePath { get; set; }
 
-    // A cheap signature of the backing file at the last scan (UTC ticks + size), so a re-scan can recognise
-    // an unchanged track and skip the TagLib parse + sidecar read that otherwise runs for every file every
-    // scan. Ticks (not DateTime) so the value round-trips SQLite's TEXT date storage exactly — sub-tick drift
-    // would make every file look changed. Zero on a legacy row: never matches a real file, so the track is
-    // re-read once and then recognised.
-    public long FileModifiedTicks { get; set; }
-    public long FileSizeBytes { get; set; }
-
     public int SubsongIndex => 0;
-
-    // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
-    public int Rating { get; set; }
 
     // Hydrated from ILoudnessService; not persisted on the track row (lives in Aud_TrackLoudness).
     // Null = unanalysed.
     public Loudness? Loudness { get; set; }
+
+    // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
+    public int Rating { get; set; }
 }

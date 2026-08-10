@@ -20,11 +20,7 @@ internal sealed class SearchCollectionTile
 {
     private readonly GlobalSearchResult _result;
 
-    public SearchCollectionTile(
-        GlobalSearchResult result,
-        AlbumIdAndService? artwork,
-        Action<GlobalSearchResult> open,
-        Action<GlobalSearchResult> play)
+    public SearchCollectionTile(GlobalSearchResult result, AlbumIdAndService? artwork, Action<GlobalSearchResult> open, Action<GlobalSearchResult> play)
     {
         _result = result;
         Artwork = artwork;

@@ -21,8 +21,18 @@ public sealed class AudioStreamTranscoderTests
     [Fact]
     public async Task GetProfilesAsync_MapsEachProfileToItsSuffixAndContentType()
     {
-        var mp3 = new EncodingProfileItem { Id = Guid.NewGuid(), Name = "Portable", Format = EncodingFormat.Mp3 };
-        var aac = new EncodingProfileItem { Id = Guid.NewGuid(), Name = "Apple", Format = EncodingFormat.Aac };
+        var mp3 = new EncodingProfileItem
+        {
+            Id = Guid.NewGuid(),
+            Name = "Portable",
+            Format = EncodingFormat.Mp3
+        };
+        var aac = new EncodingProfileItem
+        {
+            Id = Guid.NewGuid(),
+            Name = "Apple",
+            Format = EncodingFormat.Aac
+        };
         _profiles.GetAllAsync().Returns([mp3, aac]);
         // The streaming suffix, not the file suffix: AAC streams as ADTS (aac), not M4A.
         _profiles.StreamingFileExtensionFor(mp3).Returns("mp3");
@@ -39,8 +49,18 @@ public sealed class AudioStreamTranscoderTests
     [Fact]
     public async Task TranscodeToStreamAsync_EncodesWithTheProfileMatchingTheId()
     {
-        var target = new EncodingProfileItem { Id = Guid.NewGuid(), Name = "Portable", Format = EncodingFormat.Mp3 };
-        var other = new EncodingProfileItem { Id = Guid.NewGuid(), Name = "Lossless", Format = EncodingFormat.Flac };
+        var target = new EncodingProfileItem
+        {
+            Id = Guid.NewGuid(),
+            Name = "Portable",
+            Format = EncodingFormat.Mp3
+        };
+        var other = new EncodingProfileItem
+        {
+            Id = Guid.NewGuid(),
+            Name = "Lossless",
+            Format = EncodingFormat.Flac
+        };
         _profiles.GetAllAsync().Returns([other, target]);
         using var output = new MemoryStream();
 
@@ -53,7 +73,12 @@ public sealed class AudioStreamTranscoderTests
     [Fact]
     public async Task TranscodeToStreamAsync_PassesTheBitrateCapThrough()
     {
-        var target = new EncodingProfileItem { Id = Guid.NewGuid(), Name = "Portable", Format = EncodingFormat.Mp3 };
+        var target = new EncodingProfileItem
+        {
+            Id = Guid.NewGuid(),
+            Name = "Portable",
+            Format = EncodingFormat.Mp3
+        };
         _profiles.GetAllAsync().Returns([target]);
         using var output = new MemoryStream();
 

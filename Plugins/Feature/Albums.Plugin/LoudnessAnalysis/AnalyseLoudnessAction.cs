@@ -2,10 +2,10 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Data.Models;
 using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
-using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI.Icons;
 using Aurena.Workflow.Abstractions;
@@ -30,14 +30,14 @@ internal sealed class AnalyseLoudnessAction(
 
     public IconDescriptor? IconKind => PackIconPhosphorIconsKind.SpeakerHigh;
 
-    public bool CanExecute(Data.Models.AlbumContextInfo album) => true;
+    public bool CanExecute(AlbumContextInfo album) => true;
 
-    public void Execute(Data.Models.AlbumContextInfo album)
+    public void Execute(AlbumContextInfo album)
     {
         _ = RunAsync(album);
     }
 
-    private async Task RunAsync(Data.Models.AlbumContextInfo albumInfo)
+    private async Task RunAsync(AlbumContextInfo albumInfo)
     {
         AlbumEntity? album;
         using (var scope = scopeFactory.CreateScope())

@@ -40,8 +40,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private IPcmSampleProvider? _fadeProvider;
     private bool _isDisposed;
     private bool _isMuted;
-    private float _loudnessGain = 1f;
     private DateTime _lastRecoveryAttempt = DateTime.MinValue;
+    private float _loudnessGain = 1f;
     private string? _outputDevice;
     private float _primaryFactor = 1f;
 

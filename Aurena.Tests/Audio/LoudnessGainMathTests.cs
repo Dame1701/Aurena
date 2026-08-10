@@ -14,7 +14,7 @@ public sealed class LoudnessGainMathTests
 {
     private static Loudness Sample(
         double trackGain, double albumGain, double trackPeak = 1.0, double albumPeak = 1.0)
-        => new(trackGain, albumGain, trackPeak, albumPeak, IntegratedLufs: -18, ReferenceLufs: -18,
+        => new(trackGain, albumGain, trackPeak, albumPeak, -18, -18,
             LoudnessOrigin.DeepAnalysis);
 
     private static LoudnessSettings Settings(
@@ -88,7 +88,7 @@ public sealed class LoudnessGainMathTests
         // A +6 dB track gain on a track that already peaks at 0 dBFS (peak 1.0) has zero headroom, so
         // clip-prevention caps the gain at 0 dB.
         var gain = LoudnessGainMath.ComputeGainDb(
-            Sample(trackGain: 6, albumGain: 6, trackPeak: 1.0, albumPeak: 1.0),
+            Sample(6, 6, 1.0, 1.0),
             Settings(preventClipping: true), TrackPlayMode.Shuffle);
         Assert.Equal(0.0, gain, 6);
     }
@@ -98,7 +98,7 @@ public sealed class LoudnessGainMathTests
     {
         // Attenuation can never clip, so clip-prevention leaves a negative gain alone.
         var gain = LoudnessGainMath.ComputeGainDb(
-            Sample(-6, -6, trackPeak: 1.0, albumPeak: 1.0),
+            Sample(-6, -6, 1.0, 1.0),
             Settings(preventClipping: true), TrackPlayMode.Shuffle);
         Assert.Equal(-6.0, gain, 6);
     }
@@ -108,7 +108,7 @@ public sealed class LoudnessGainMathTests
     {
         // A track peaking at 0.5 (−6 dBFS) has 6 dB of headroom; a +3 dB boost fits and is untouched.
         var gain = LoudnessGainMath.ComputeGainDb(
-            Sample(trackGain: 3, albumGain: 3, trackPeak: 0.5, albumPeak: 0.5),
+            Sample(3, 3, 0.5, 0.5),
             Settings(preventClipping: true), TrackPlayMode.Shuffle);
         Assert.Equal(3.0, gain, 6);
     }

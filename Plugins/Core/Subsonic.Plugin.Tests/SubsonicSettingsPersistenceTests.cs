@@ -21,7 +21,7 @@ public sealed class SubsonicSettingsPersistenceTests
 
         var profileId = Guid.NewGuid();
         var (section, json) = probe.Apply(new SubsonicServerSettingsChangedEvent(
-            Enabled: true, 4533, "user", "pass", "api-key", profileId));
+            true, 4533, "user", "pass", "api-key", profileId));
 
         Assert.Equal(SubsonicSettings.SectionName, section);
         Assert.True((bool)json["Enabled"]!);

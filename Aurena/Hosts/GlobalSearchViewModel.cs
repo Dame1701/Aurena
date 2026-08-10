@@ -130,9 +130,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
                 return;
             }
 
-            var ranked = SearchMatchRanker.Order(
-                hits.SelectMany(h => h), query, r => [r.Title, r.Subtitle], r => r.Title);
-
+            var ranked = SearchMatchRanker.Order(hits.SelectMany(h => h), query, r => [r.Title, r.Subtitle], r => r.Title);
             if (token.IsCancellationRequested)
             {
                 return;
@@ -157,8 +155,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
 
     // Wraps a collection-level hit as a grid tile: resolves its cover art through the owning plugin and binds
     // the host's deferred open / play to this specific result (the shared tile passes no command parameter).
-    private SearchCollectionTile BuildTile(GlobalSearchResult result)
-        => new(result, ResolveArtwork(result.CollectionId), r => _ = OpenAsync(r), r => _ = PlayAsync(r));
+    private SearchCollectionTile BuildTile(GlobalSearchResult result) => new(result, ResolveArtwork(result.CollectionId), r => _ = OpenAsync(r), r => _ = PlayAsync(r));
 
     // The first resolver to claim the collection supplies its artwork; none means the tile shows the
     // placeholder backing (retro collections and podcast feeds have no cached cover art today).

@@ -21,19 +21,18 @@ internal interface IPoolAudioProbe
 // the single source of truth for what counts as audio.
 internal sealed class FileSystemPoolAudioProbe : IPoolAudioProbe
 {
-    public Task<bool> HasAudioFilesAsync(string rootPath)
-        => Task.Run(() =>
+    public Task<bool> HasAudioFilesAsync(string rootPath) => Task.Run(() =>
+    {
+        try
         {
-            try
-            {
-                return Directory
-                    .EnumerateFiles(rootPath, "*", SearchOption.AllDirectories)
-                    .Any(FileTypes.IsMusicFile);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-            {
-                // Missing, unreadable or malformed path — treat as no audio rather than faulting the load.
-                return false;
-            }
-        });
+            return Directory
+                .EnumerateFiles(rootPath, "*", SearchOption.AllDirectories)
+                .Any(FileTypes.IsMusicFile);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Missing, unreadable or malformed path — treat as no audio rather than faulting the load.
+            return false;
+        }
+    });
 }

@@ -6,9 +6,11 @@ using AudioTransformation.Plugin.TrackSplitter;
 using Gst;
 using Gst.App;
 using Microsoft.Extensions.Logging;
+using Buffer = Gst.Buffer;
 using Constants = Gst.Constants;
 using Stream = System.IO.Stream;
 using Task = System.Threading.Tasks.Task;
+using Value = GLib.Value;
 
 namespace AudioTransformation.Plugin.Encoding;
 
@@ -81,7 +83,7 @@ internal sealed class GStreamerAudioEncoder(
 
         await Task.Run(() =>
         {
-            var (pipeline, encoder) = BuildFrontEnd(inputPath, profile, "encode", streaming: false, maxBitRateKbps: 0);
+            var (pipeline, encoder) = BuildFrontEnd(inputPath, profile, "encode", false, 0);
             var sink = Make("filesink");
             sink["location"] = outputPath;
             pipeline.Add(sink);
@@ -145,7 +147,7 @@ internal sealed class GStreamerAudioEncoder(
         GStreamerInit.EnsureInitialized();
 
         var (pipeline, encoder) =
-            BuildFrontEnd(inputPath, profile, "encode-stream", streaming: true, maxBitRateKbps);
+            BuildFrontEnd(inputPath, profile, "encode-stream", true, maxBitRateKbps);
         var (appsink, bus) = AttachStreamSink(pipeline, encoder);
 
         pipeline.SetState(State.Playing);
@@ -183,10 +185,10 @@ internal sealed class GStreamerAudioEncoder(
                 $"audio/x-raw,format=S16LE,layout=interleaved,rate={sampleRate},channels={channels}"),
             Block = true
         };
-        src.SetProperty("format", new GLib.Value(Format.Time));
+        src.SetProperty("format", new Value(Format.Time));
         var convert = Make("audioconvert");
         var resample = Make("audioresample");
-        var encoder = BuildEncoder(profile, streaming: true, maxBitRateKbps);
+        var encoder = BuildEncoder(profile, true, maxBitRateKbps);
 
         pipeline.Add(src, convert, resample, encoder);
         if (!src.Link(convert) || !convert.Link(resample) || !resample.Link(encoder))
@@ -310,7 +312,7 @@ internal sealed class GStreamerAudioEncoder(
                     break;
                 }
 
-                var gstBuffer = new Gst.Buffer(null, (ulong)read, AllocationParams.Zero);
+                var gstBuffer = new Buffer(null, (ulong)read, AllocationParams.Zero);
                 gstBuffer.Fill(0, read == buffer.Length ? buffer : buffer[..read]);
                 if (src.PushBuffer(gstBuffer) != FlowReturn.Ok)
                 {

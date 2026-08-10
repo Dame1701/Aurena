@@ -3,6 +3,8 @@
 // ---------------------------------------------------------
 // -
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 
 namespace Aurena.Hosts.Workflows;
@@ -17,7 +19,7 @@ internal sealed class WorkflowChainOptions
 {
     public static readonly AttachedProperty<bool> StretchToFillProperty =
         AvaloniaProperty.RegisterAttached<WorkflowChainOptions, Control, bool>(
-            "StretchToFill", defaultValue: true, inherits: true);
+            "StretchToFill", true, true);
 
     // A holder for the attached property only — never instantiated.
     private WorkflowChainOptions()
@@ -50,18 +52,63 @@ internal sealed class WorkflowNodeChainPanel : Panel
     /// <summary>Cards never shrink below this; a chain too long to fit at this width overflows and scrolls.</summary>
     private const double MinCardWidth = WorkflowNodeCard.MinBodyWidth;
 
+    // How far the cards are stretched: 0 = fixed-width (every card at its minimum, sitting left), 1 = filling the
+    // row. Toggling the footer's sizing mode flips the target between the two, and a DoubleTransition (attached
+    // after the first layout, so the initial mode doesn't animate on open) eases this across, driving the card
+    // and reported widths below to slide smoothly instead of snapping.
+    private static readonly StyledProperty<double> StretchProgressProperty =
+        AvaloniaProperty.Register<WorkflowNodeChainPanel, double>(nameof(StretchProgress), 1d);
+
+    private bool _loaded;
+
     static WorkflowNodeChainPanel()
     {
-        // The sizing mode arrives as an inherited attached property (WorkflowChainOptions), so a change to it
-        // re-runs this panel's layout just as a local styled property would.
-        AffectsMeasure<WorkflowNodeChainPanel>(WorkflowChainOptions.StretchToFillProperty);
-        AffectsArrange<WorkflowNodeChainPanel>(WorkflowChainOptions.StretchToFillProperty);
+        // The eased progress drives the layout; each intermediate value re-runs measure/arrange so the widths
+        // animate frame by frame.
+        AffectsMeasure<WorkflowNodeChainPanel>(StretchProgressProperty);
+        AffectsArrange<WorkflowNodeChainPanel>(StretchProgressProperty);
     }
 
-    // When true (the default) the cards stretch to fill the row and the connectors absorb the slack; when false
-    // every card sits at its minimum width from the left and a chain wider than the row scrolls — the fixed-size
-    // mode the footer toggle selects.
-    private bool StretchToFill => WorkflowChainOptions.GetStretchToFill(this);
+    private double StretchProgress
+    {
+        get => GetValue(StretchProgressProperty);
+        set => SetValue(StretchProgressProperty, value);
+    }
+
+    // The mode this panel is heading toward, read from the inherited WorkflowChainOptions attached property: the
+    // footer toggle sets it once on the view root and it flows down to every panel.
+    private double TargetProgress => WorkflowChainOptions.GetStretchToFill(this) ? 1d : 0d;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+
+        // Snap to the current mode before wiring the transition, so a panel that opens already in fixed mode
+        // (a persisted preference) shows fixed cards immediately rather than animating out from the default.
+        StretchProgress = TargetProgress;
+        Transitions ??= new Transitions
+        {
+            new DoubleTransition
+            {
+                Property = StretchProgressProperty,
+                Duration = TimeSpan.FromMilliseconds(350),
+                Easing = new CubicEaseInOut()
+            }
+        };
+        _loaded = true;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        // A mode flip after load rides the transition to its new target; before load it was already snapped in
+        // OnAttachedToVisualTree, so ignore the inheritance-time change that resolves the initial value.
+        if (_loaded && change.Property == WorkflowChainOptions.StretchToFillProperty)
+        {
+            StretchProgress = TargetProgress;
+        }
+    }
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -75,13 +122,24 @@ internal sealed class WorkflowNodeChainPanel : Panel
             height = Math.Max(height, child.DesiredSize.Height);
         }
 
-        // When the cards stretch to fill, claim exactly the row's width. Deriving it from the (rounded) card
-        // width times the count instead lets each card's rounding accumulate into a few pixels of phantom
-        // overflow, which the ScrollViewer then clips off the last card. In fixed-size mode, or when the cards
-        // are floored at their minimum (the chain genuinely overflows), report the wider natural span to scroll.
-        var width = double.IsInfinity(availableSize.Width) || !StretchToFill || IsOverflowing(availableSize.Width)
-            ? Children.Count * MinCardWidth + Math.Max(Children.Count - 1, 0) * Gutter
-            : availableSize.Width;
+        // Fully filling the row: claim exactly its width. Deriving it from the (rounded) card width times the
+        // count instead lets each card's rounding accumulate into a few pixels of phantom overflow, which the
+        // ScrollViewer then clips off the last card. When the chain genuinely overflows (or width is unknown)
+        // report the natural minimum span so it scrolls. Mid-stretch, report the interpolated span so the scroll
+        // extent — and therefore the scrollbar — slides in step with the cards rather than jumping at the flip.
+        double width;
+        if (double.IsInfinity(availableSize.Width) || IsOverflowing(availableSize.Width))
+        {
+            width = NaturalSpan;
+        }
+        else if (StretchProgress >= 1d)
+        {
+            width = availableSize.Width;
+        }
+        else
+        {
+            width = Children.Count * cardWidth + Math.Max(Children.Count - 1, 0) * Gutter;
+        }
 
         return new Size(width, height);
     }
@@ -93,10 +151,10 @@ internal sealed class WorkflowNodeChainPanel : Panel
         // Arrange each card between whole-pixel boundaries rather than at a fractional running offset: with
         // UseLayoutRounding on, Avalonia rounds every child's rect independently, so fractional card widths can
         // round up and push the last card a pixel or two past the panel edge, where the ScrollViewer clips it.
-        // Rounding the boundaries ourselves keeps every span integral. Only when the cards fill the row is the
-        // last boundary pinned to the panel edge (so the row ends flush) — in fixed mode the cards keep their
-        // set width and sit left, leaving any trailing slack empty rather than stretching the last card over it.
-        var pinLastToEdge = StretchToFill && !IsOverflowing(finalSize.Width);
+        // Rounding the boundaries ourselves keeps every span integral. Only when the cards fully fill the row is
+        // the last boundary pinned to the panel edge (so the row ends flush) — mid-stretch and in fixed mode the
+        // cards keep their computed width and sit left, leaving any trailing slack empty.
+        var pinLastToEdge = StretchProgress >= 1d && !IsOverflowing(finalSize.Width);
         var edge = 0d;
         var left = 0d;
 
@@ -111,18 +169,23 @@ internal sealed class WorkflowNodeChainPanel : Panel
         return finalSize;
     }
 
-    // The card width that makes the chain span exactly the available width, floored at the minimum so a long
-    // chain overflows (and scrolls) rather than the cards shrinking to nothing. Fixed-size mode pins every card
-    // to that minimum regardless of the row width.
+    // The minimum span the chain occupies with every card at its floor width — the fixed-mode and overflow width.
+    private double NaturalSpan => Children.Count * MinCardWidth + Math.Max(Children.Count - 1, 0) * Gutter;
+
+    // The card width for the current stretch: interpolated between the minimum (fixed) and the fill width that
+    // makes the chain span exactly the available width. The fill width is floored at the minimum so a long chain
+    // overflows (and scrolls) rather than the cards shrinking to nothing — when it's floored, both ends of the
+    // interpolation are the minimum, so a genuinely overflowing chain doesn't animate.
     private double CardWidthFor(double availableWidth)
     {
-        if (!StretchToFill || Children.Count == 0 || double.IsInfinity(availableWidth))
+        if (Children.Count == 0 || double.IsInfinity(availableWidth))
         {
             return MinCardWidth;
         }
 
         var forCards = availableWidth - Math.Max(Children.Count - 1, 0) * Gutter;
-        return Math.Max(forCards / Children.Count, MinCardWidth);
+        var fillWidth = Math.Max(forCards / Children.Count, MinCardWidth);
+        return MinCardWidth + Math.Clamp(StretchProgress, 0d, 1d) * (fillWidth - MinCardWidth);
     }
 
     // The chain overflows when the row is too narrow to give every card its minimum width alongside the fixed

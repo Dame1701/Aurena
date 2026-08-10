@@ -20,7 +20,7 @@ public sealed class JukeboxSettingsPersistenceTests
         services.AddJukeboxServices();
         var probe = SettingsPersistenceProbe.From(services);
 
-        var (section, json) = probe.Apply(new JukeboxSettingsChangedEvent(CooldownEnabled: true, 90));
+        var (section, json) = probe.Apply(new JukeboxSettingsChangedEvent(true, 90));
 
         Assert.Equal(JukeboxSettings.SectionName, section);
         Assert.True((bool)json["CooldownEnabled"]!);

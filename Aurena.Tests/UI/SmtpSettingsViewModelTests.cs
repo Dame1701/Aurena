@@ -5,7 +5,6 @@
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.Services;
-using Aurena.Testing;
 using Aurena.UI.Editors;
 
 namespace Aurena.Tests.UI;
@@ -50,7 +49,11 @@ public sealed class SmtpSettingsViewModelTests
     [Fact]
     public void TurningTheFeatureOff_PersistsTheDisabledState()
     {
-        var vm = CreateViewModel(new SmtpSettings { Enabled = true, Host = "smtp.example.com" });
+        var vm = CreateViewModel(new SmtpSettings
+        {
+            Enabled = true,
+            Host = "smtp.example.com"
+        });
 
         vm.SmtpEnabled = false;
 
@@ -61,7 +64,10 @@ public sealed class SmtpSettingsViewModelTests
     [Fact]
     public void Construction_DoesNotPersist()
     {
-        _ = CreateViewModel(new SmtpSettings { Host = "smtp.example.com" });
+        _ = CreateViewModel(new SmtpSettings
+        {
+            Host = "smtp.example.com"
+        });
 
         Assert.Empty(_bus.Published);
     }

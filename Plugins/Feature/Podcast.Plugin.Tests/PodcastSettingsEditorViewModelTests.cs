@@ -44,7 +44,10 @@ public sealed class PodcastSettingsEditorViewModelTests
     [Fact]
     public void ConstructionAndPoolLoad_DoNotPersist()
     {
-        _ = CreateViewModel(new PodcastSettings { ApiKey = "seed" });
+        _ = CreateViewModel(new PodcastSettings
+        {
+            ApiKey = "seed"
+        });
 
         Assert.Empty(_bus.Published);
     }

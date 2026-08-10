@@ -30,7 +30,9 @@ public sealed record AnalyseLoudnessNodeParameters(
 ///     carries it opaquely and never interprets it).
 /// </summary>
 public sealed record LoudnessAnalysisGroup(
-    SourceId SourceId, ImmutableArray<LoudnessAnalysisTrack> Tracks, LoudnessGroupLabel? Label = null);
+    SourceId SourceId,
+    ImmutableArray<LoudnessAnalysisTrack> Tracks,
+    LoudnessGroupLabel? Label = null);
 
 /// <summary>
 ///     How to present an analysed group in the Scan tab's found list — the media pool it belongs to plus the
@@ -38,7 +40,11 @@ public sealed record LoudnessAnalysisGroup(
 ///     concept): the plugin building the group fills it, the engine passes it through, the host renders it.
 /// </summary>
 public sealed record LoudnessGroupLabel(
-    MediaPoolId PoolId, string Source, string Name, string Subtitle, string RelativePath);
+    MediaPoolId PoolId,
+    string Source,
+    string Name,
+    string Subtitle,
+    string RelativePath);
 
 /// <summary>
 ///     One track to analyse: its id (the store key), the decodable file to measure, and its duration (the weight

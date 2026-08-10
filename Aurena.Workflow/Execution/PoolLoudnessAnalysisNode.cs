@@ -27,7 +27,8 @@ internal sealed class PoolLoudnessAnalysisNodeIdentity() : NodeIdentity(
 ///     </para>
 /// </summary>
 internal sealed class PoolLoudnessAnalysisNode(
-    LoudnessGroupMeasurer measurer, IEnumerable<ILoudnessGroupSource> groupSources)
+    LoudnessGroupMeasurer measurer,
+    IEnumerable<ILoudnessGroupSource> groupSources)
     : WorkflowNode<PoolLoudnessAnalysisNodeIdentity, PoolLoudnessAnalysisNodeParameters>
 {
     public override async Task<WorkflowOutcome> StartAsync(
@@ -53,7 +54,7 @@ internal sealed class PoolLoudnessAnalysisNode(
             var remaining = groups.Sum(g => g.Tracks.Length);
             var alreadyDone = Math.Max(0, poolTrackTotal - remaining);
             await measurer.MeasureAsync(
-                groups, context, cancellationToken, progressOffset: alreadyDone, progressTotal: poolTrackTotal);
+                groups, context, cancellationToken, alreadyDone, poolTrackTotal);
         }
 
         return WorkflowOutcome.Succeeded;

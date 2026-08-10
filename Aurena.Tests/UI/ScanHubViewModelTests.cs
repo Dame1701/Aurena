@@ -24,10 +24,10 @@ namespace Aurena.Tests.UI;
 // tagged by source + status, progress aggregates, and the finalising region tracks post-scan work.
 public sealed class ScanHubViewModelTests
 {
+    private readonly IPoolAudioProbe _audioProbe = Substitute.For<IPoolAudioProbe>();
     private readonly SyncBus _bus = new();
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly IPoolAudioProbe _audioProbe = Substitute.For<IPoolAudioProbe>();
     private readonly MediaPool _poolA = new()
     {
         Id = MediaPoolId.Generate(),

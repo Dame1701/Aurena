@@ -24,29 +24,49 @@ public sealed class StreamingBitrateClampTests
     [Fact]
     public void Mp3_Cbr_ClampsDownToCap_ButNeverUp()
     {
-        var clamped = ClampMp3(new Mp3ProfileSettings { Mode = Mp3Mode.CBR, CbrBitrate = 320 }, 128);
+        var clamped = ClampMp3(new Mp3ProfileSettings
+        {
+            Mode = Mp3Mode.CBR,
+            CbrBitrate = 320
+        }, 128);
         Assert.Equal(128, clamped.CbrBitrate);
 
-        var underCap = ClampMp3(new Mp3ProfileSettings { Mode = Mp3Mode.CBR, CbrBitrate = 96 }, 128);
+        var underCap = ClampMp3(new Mp3ProfileSettings
+        {
+            Mode = Mp3Mode.CBR,
+            CbrBitrate = 96
+        }, 128);
         Assert.Equal(96, underCap.CbrBitrate);
     }
 
     [Fact]
     public void Mp3_Abr_ClampsTheMeanBitrate()
         => Assert.Equal(
-            128, ClampMp3(new Mp3ProfileSettings { Mode = Mp3Mode.ABR, AbrMeanBitrate = 256 }, 128).AbrMeanBitrate);
+            128, ClampMp3(new Mp3ProfileSettings
+            {
+                Mode = Mp3Mode.ABR,
+                AbrMeanBitrate = 256
+            }, 128).AbrMeanBitrate);
 
     [Fact]
     public void Mp3_Vbr_IsLeftUntouched()
     {
-        var clamped = ClampMp3(new Mp3ProfileSettings { Mode = Mp3Mode.VBR, VbrQuality = 2 }, 64);
+        var clamped = ClampMp3(new Mp3ProfileSettings
+        {
+            Mode = Mp3Mode.VBR,
+            VbrQuality = 2
+        }, 64);
         Assert.Equal(Mp3Mode.VBR, clamped.Mode);
         Assert.Equal(2, clamped.VbrQuality);
     }
 
     [Fact]
     public void Mp3_NoCap_IsANoOp()
-        => Assert.Equal(320, ClampMp3(new Mp3ProfileSettings { Mode = Mp3Mode.CBR, CbrBitrate = 320 }, 0).CbrBitrate);
+        => Assert.Equal(320, ClampMp3(new Mp3ProfileSettings
+        {
+            Mode = Mp3Mode.CBR,
+            CbrBitrate = 320
+        }, 0).CbrBitrate);
 
     // ── Ogg ──────────────────────────────────────────────────────────────────────
 
@@ -54,7 +74,13 @@ public sealed class StreamingBitrateClampTests
     public void Ogg_BitrateMode_ClampsTargetAndKeepsAFloorBelowTheCeiling()
     {
         var clamped = ClampOgg(
-            new OggProfileSettings { Mode = OggMode.Bitrate, TargetBitrate = 256, MinBitrate = 192, MaxBitrate = 320 },
+            new OggProfileSettings
+            {
+                Mode = OggMode.Bitrate,
+                TargetBitrate = 256,
+                MinBitrate = 192,
+                MaxBitrate = 320
+            },
             128);
         Assert.Equal(128, clamped.TargetBitrate);
         Assert.Equal(128, clamped.MaxBitrate);
@@ -64,7 +90,11 @@ public sealed class StreamingBitrateClampTests
     [Fact]
     public void Ogg_QualityMode_IsLeftUntouched()
     {
-        var clamped = ClampOgg(new OggProfileSettings { Mode = OggMode.Quality, Quality = 6 }, 64);
+        var clamped = ClampOgg(new OggProfileSettings
+        {
+            Mode = OggMode.Quality,
+            Quality = 6
+        }, 64);
         Assert.Equal(OggMode.Quality, clamped.Mode);
         Assert.Equal(6, clamped.Quality);
     }
@@ -74,18 +104,32 @@ public sealed class StreamingBitrateClampTests
     [Fact]
     public void Aac_Cbr_ClampsTheTargetBitrate()
         => Assert.Equal(
-            96, ClampAac(new AacProfileSettings { RateControl = AacRateControl.CBR, Bitrate = 256 }, 96).Bitrate);
+            96, ClampAac(new AacProfileSettings
+            {
+                RateControl = AacRateControl.CBR,
+                Bitrate = 256
+            }, 96).Bitrate);
 
     [Fact]
     public void Aac_Vbr_ClampsThePeakCeilingWhenOneIsSet_ElseLeavesItAlone()
     {
         var withPeak = ClampAac(
-            new AacProfileSettings { RateControl = AacRateControl.VBR, VbrPreset = 4, PeakBitrate = 320 }, 128);
+            new AacProfileSettings
+            {
+                RateControl = AacRateControl.VBR,
+                VbrPreset = 4,
+                PeakBitrate = 320
+            }, 128);
         Assert.Equal(128, withPeak.PeakBitrate);
         Assert.Equal(4, withPeak.VbrPreset);
 
         var noPeak = ClampAac(
-            new AacProfileSettings { RateControl = AacRateControl.VBR, VbrPreset = 4, PeakBitrate = 0 }, 128);
+            new AacProfileSettings
+            {
+                RateControl = AacRateControl.VBR,
+                VbrPreset = 4,
+                PeakBitrate = 0
+            }, 128);
         Assert.Equal(0, noPeak.PeakBitrate);
     }
 

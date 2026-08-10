@@ -7,9 +7,11 @@ using Aurena.Core.Streaming;
 using Gst;
 using Gst.App;
 using Microsoft.Extensions.Logging;
+using Buffer = Gst.Buffer;
 using Constants = Gst.Constants;
 using Stream = System.IO.Stream;
 using Task = System.Threading.Tasks.Task;
+using Value = GLib.Value;
 
 namespace Aurena.Audio.GStreamer;
 
@@ -46,7 +48,7 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
     }
 
     public Task<LoudnessMeasurement?> AnalyseFileAsync(string filePath, CancellationToken cancellationToken)
-        => Task.Run<LoudnessMeasurement?>(() =>
+        => Task.Run(() =>
         {
             var pipeline = BuildFilePipeline(filePath);
             var bus = pipeline.Bus;
@@ -65,7 +67,7 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
         }, CancellationToken.None);
 
     public Task<LoudnessMeasurement?> AnalysePcmAsync(PcmStream stream, CancellationToken cancellationToken)
-        => Task.Run<LoudnessMeasurement?>(async () =>
+        => Task.Run(async () =>
         {
             var (pipeline, src) = BuildPcmPipeline(stream.SampleRate, stream.Channels);
             var bus = pipeline.Bus;
@@ -189,7 +191,7 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
                     break;
                 }
 
-                var gstBuffer = new Gst.Buffer(null, (ulong)read, AllocationParams.Zero);
+                var gstBuffer = new Buffer(null, (ulong)read, AllocationParams.Zero);
                 gstBuffer.Fill(0, read == buffer.Length ? buffer : buffer[..read]);
                 if (src.PushBuffer(gstBuffer) != FlowReturn.Ok)
                 {
@@ -260,7 +262,7 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
                 $"audio/x-raw,format=S16LE,layout=interleaved,rate={sampleRate},channels={channels}"),
             Block = true
         };
-        src.SetProperty("format", new GLib.Value(Format.Time));
+        src.SetProperty("format", new Value(Format.Time));
         var convert = Make("audioconvert");
         var resample = Make("audioresample");
         var analyse = Make("rganalysis");

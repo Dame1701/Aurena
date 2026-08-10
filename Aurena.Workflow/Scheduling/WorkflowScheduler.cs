@@ -215,4 +215,7 @@ internal sealed class WorkflowScheduler(
 // ("Resuming" vs "Initialising"). Carried here because by the time the executor runs, the persisted record has
 // been reset to look fresh (retry clears node state), so only the enqueuer still knows.
 internal sealed record PendingWorkflow(
-    WorkflowId Id, string? ExclusiveKey, DateTime CreatedAtUtc, bool IsResume = false);
+    WorkflowId Id,
+    string? ExclusiveKey,
+    DateTime CreatedAtUtc,
+    bool IsResume = false);

@@ -261,8 +261,7 @@ public class MediaPluginsHostViewModel : ViewModelBase
         // A back-to-panels navigation (detail view's back button) must not reveal the tabs while a search
         // is still active — the search box owns the space above the tabs, so return to the results list and
         // leave the tabs hidden until the query is cleared.
-        if (args.ViewType == MediaBrowserViewType.MediaPanels
-            && !string.IsNullOrWhiteSpace(GlobalSearch.Query))
+        if (args.ViewType == MediaBrowserViewType.MediaPanels && !string.IsNullOrWhiteSpace(GlobalSearch.Query))
         {
             SelectedMediaBrowserView = MediaBrowserViewType.GlobalSearch;
             return;
@@ -285,11 +284,9 @@ public class MediaPluginsHostViewModel : ViewModelBase
         }
     }
 
-    private ObservableCollection<MediaPluginViewModel> SetupPlugins(List<MediaPluginViewModel> plugins,
-        string? pluginTabOrder)
+    private ObservableCollection<MediaPluginViewModel> SetupPlugins(List<MediaPluginViewModel> plugins, string? pluginTabOrder)
     {
         var sortedPlugins = new ObservableCollection<MediaPluginViewModel>();
-
         if (pluginTabOrder is not null)
         {
             foreach (var pluginName in pluginTabOrder.Split(','))
@@ -334,10 +331,7 @@ public class MediaPluginsHostViewModel : ViewModelBase
         var changed = !ReferenceEquals(SelectedMediaPlugin, selectedPlugin);
 
         SelectedMediaPlugin = selectedPlugin;
-        if (selectedPlugin is not null)
-        {
-            selectedPlugin.IsSelected = true;
-        }
+        selectedPlugin?.IsSelected = true;
 
         // Consume a remote browse that flipped this tab's track list under the covers: open it in
         // the Tracks view so the now-playing collection is shown with its playing track selected.

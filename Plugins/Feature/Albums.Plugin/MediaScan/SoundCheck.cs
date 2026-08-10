@@ -62,6 +62,8 @@ internal static class SoundCheck
         return true;
 
         static bool TryHex(string s, out long v)
-            => long.TryParse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v);
+        {
+            return long.TryParse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v);
+        }
     }
 }

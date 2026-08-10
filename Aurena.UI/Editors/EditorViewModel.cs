@@ -53,6 +53,5 @@ public abstract class EditorViewModel : ViewModelBase
     ///     Override to perform async initialisation when the editor is first activated.
     ///     Called automatically by the ReactiveUI activation pipeline — do not call manually.
     /// </summary>
-    public virtual Task InitialiseAsync()
-        => Task.CompletedTask;
+    public virtual Task InitialiseAsync() => Task.CompletedTask;
 }

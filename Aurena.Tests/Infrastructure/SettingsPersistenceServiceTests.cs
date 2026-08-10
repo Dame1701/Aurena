@@ -107,7 +107,7 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
 
         // Act
         _bus.Publish(new LoudnessSettingsChangedEvent(
-            Enabled: true, LoudnessGainMode.Album, PreAmpDb: -3, PreventClipping: false, FallbackGainDb: 2));
+            true, LoudnessGainMode.Album, -3, false, 2));
 
         // Assert
         var loudness = ReadFile()["Loudness"]!.AsObject();
@@ -127,7 +127,7 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
 
         // Act
         _bus.Publish(new AudioMuseSettingsChangedEvent(
-            Enabled: true, "http://localhost:8000", "tok", "OLLAMA", "llama3.1:8b", "http://ollama:11434"));
+            true, "http://localhost:8000", "tok", "OLLAMA", "llama3.1:8b", "http://ollama:11434"));
 
         // Assert
         var audioMuse = ReadFile()["AudioMuse"]!.AsObject();
@@ -148,7 +148,7 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
 
         // Act
         _bus.Publish(new SmtpSettingsChangedEvent(
-            Enabled: true, "smtp.example.com", 2525, "user", "pass", "Aurena", "from@example.com"));
+            true, "smtp.example.com", 2525, "user", "pass", "Aurena", "from@example.com"));
 
         // Assert
         var smtp = ReadFile()["Smtp"]!.AsObject();

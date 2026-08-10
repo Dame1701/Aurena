@@ -41,7 +41,11 @@ public sealed class MediaScanSettingsViewModelTests
     [Fact]
     public void Construction_DoesNotPersist()
     {
-        _ = CreateViewModel(new AcoustIdSettings { ApiKey = "seed", MinimumConfidence = 0.7 });
+        _ = CreateViewModel(new AcoustIdSettings
+        {
+            ApiKey = "seed",
+            MinimumConfidence = 0.7
+        });
 
         Assert.Empty(_bus.Published);
     }

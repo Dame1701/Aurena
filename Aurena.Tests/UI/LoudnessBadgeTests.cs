@@ -22,13 +22,13 @@ public sealed class LoudnessBadgeTests
     public void DescribeTooltip_leads_with_the_signed_track_gain_and_names_the_source()
     {
         var loudness = new Loudness(
-            TrackGainDb: -6.5,
-            AlbumGainDb: -4.2,
-            TrackPeak: 0.98,
-            AlbumPeak: 1.01,
-            IntegratedLufs: -11.5,
-            ReferenceLufs: -18.0,
-            Origin: LoudnessOrigin.DeepAnalysis);
+            -6.5,
+            -4.2,
+            0.98,
+            1.01,
+            -11.5,
+            -18.0,
+            LoudnessOrigin.DeepAnalysis);
 
         Assert.Equal("Gain: -6.5 dB (Deep)", LoudnessBadge.DescribeTooltip(loudness));
     }

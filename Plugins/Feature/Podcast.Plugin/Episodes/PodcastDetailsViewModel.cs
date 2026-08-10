@@ -38,17 +38,17 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
 
-    private readonly IServiceScopeFactory _scopeFactory;
-
     // Listen-state saves are fire-and-forget from frequent position ticks, each on its own DI scope. Chaining
     // them onto a single serial tail (guarded by _saveLock) keeps them committing in submission order, so a
     // newer position can't be clobbered by a stale save that happened to open its scope first (F7).
     private readonly object _saveLock = new();
-    private Task _saveTail = Task.CompletedTask;
+
+    private readonly IServiceScopeFactory _scopeFactory;
 
     private PodcastFeed? _feed;
     private (TrackId Track, double Seconds)? _pendingResume;
     private MediaPoolId? _reassignTargetPoolId;
+    private Task _saveTail = Task.CompletedTask;
 
     public PodcastDetailsViewModel(
         IServiceScopeFactory scopeFactory,

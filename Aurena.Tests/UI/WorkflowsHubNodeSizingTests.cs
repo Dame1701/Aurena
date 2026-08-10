@@ -4,7 +4,6 @@
 // -
 using System.Reactive.Linq;
 using Aurena.Hosts.Workflows;
-using Aurena.Testing;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -44,7 +43,10 @@ public sealed class WorkflowsHubNodeSizingTests
     [Fact]
     public async Task Toggle_UpdatesTheSettingSingleton_SoTheChoiceSurvivesRestart()
     {
-        var settings = new WorkflowsSettings { NodesFillRow = true };
+        var settings = new WorkflowsSettings
+        {
+            NodesFillRow = true
+        };
         var hub = CreateHub(settings);
 
         await hub.ToggleNodeSizingCommand.Execute().FirstAsync();
@@ -77,7 +79,10 @@ public sealed class WorkflowsHubNodeSizingTests
     }
 
     private WorkflowsHubViewModel CreateHub(bool nodesFillRow) =>
-        CreateHub(new WorkflowsSettings { NodesFillRow = nodesFillRow });
+        CreateHub(new WorkflowsSettings
+        {
+            NodesFillRow = nodesFillRow
+        });
 
     private WorkflowsHubViewModel CreateHub(WorkflowsSettings settings)
     {

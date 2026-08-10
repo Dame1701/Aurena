@@ -12,34 +12,34 @@ namespace Albums.Plugin.Data.Repository;
 
 internal interface IAlbumRepository
 {
-    Task AddOrUpdateAsync(Models.Album album);
-    Task<Models.Album?> GetAlbumByIdAsync(AlbumId id);
+    Task AddOrUpdateAsync(Album album);
+    Task<Album?> GetAlbumByIdAsync(AlbumId id);
     Task<Guid?> GetAlbumVersionAsync(AlbumId id);
-    Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id);
+    Task<Album?> GetAlbumByIdReadOnlyAsync(AlbumId id);
     Task<List<AlbumId>> GetAllAlbumIdsAsync();
-    Task<List<Models.Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids);
-    Task<List<Models.Album>> GetAlbumsInPoolsWithTracksAsync(IReadOnlyCollection<MediaPoolId> poolIds);
+    Task<List<Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids);
+    Task<List<Album>> GetAlbumsInPoolsWithTracksAsync(IReadOnlyCollection<MediaPoolId> poolIds);
     Task<List<AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids);
-    Task<List<Models.Album>> GetAllAlbumsAsync();
-    IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
-    IAsyncEnumerable<Models.Album> GetAllAlbumsWithTracksAsyncEnumerable();
+    Task<List<Album>> GetAllAlbumsAsync();
+    IAsyncEnumerable<Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
+    IAsyncEnumerable<Album> GetAllAlbumsWithTracksAsyncEnumerable();
     Task BackfillGenreIndexAsync();
-    void ExpectVersion(Models.Album album, Guid expectedVersion);
-    Task<Models.Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath);
-    void Detach(Models.Album album);
+    void ExpectVersion(Album album, Guid expectedVersion);
+    Task<Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath);
+    void Detach(Album album);
     Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, HashSet<string> currentRelativePaths);
     Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber, string? mbRecordingId);
     Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration);
     Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths);
     Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id);
-    Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId);
+    Task<Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId);
 }
 
 internal class AlbumRepository(AlbumContext context) : IAlbumRepository
 {
-    private readonly DbSet<Models.Album> _dbSet = context.Set<Models.Album>();
+    private readonly DbSet<Album> _dbSet = context.Set<Album>();
 
-    public async Task AddOrUpdateAsync(Models.Album album)
+    public async Task AddOrUpdateAsync(Album album)
     {
         var artist = await FindOrCreateArtistAsync(album.Artist);
         album.ArtistId = artist.Id;
@@ -73,12 +73,12 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
     // Makes the next save check against the version the caller loaded (not the value re-read from the
     // database moments ago), so a change committed during the caller's edit session is detected as a
     // DbUpdateConcurrencyException. The album must be tracked by this repository's context.
-    public void ExpectVersion(Models.Album album, Guid expectedVersion)
+    public void ExpectVersion(Album album, Guid expectedVersion)
     {
         context.Entry(album).Property(a => a.Version).OriginalValue = expectedVersion;
     }
 
-    public Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
+    public Task<Album?> GetAlbumByIdAsync(AlbumId id)
     {
         return FindAlbumAsync(a => a.Id == id);
     }
@@ -90,7 +90,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return _dbSet.Where(a => a.Id == id).Select(a => (Guid?)a.Version).FirstOrDefaultAsync();
     }
 
-    public async Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id)
+    public async Task<Album?> GetAlbumByIdReadOnlyAsync(AlbumId id)
     {
         var album = await AlbumsWithIncludes()
             .AsNoTracking()
@@ -109,7 +109,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return _dbSet.AsNoTracking().Select(a => a.Id).ToListAsync();
     }
 
-    public async Task<List<Models.Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids)
+    public async Task<List<Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids)
     {
         if (ids.Count == 0)
         {
@@ -139,7 +139,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
             .ToListAsync();
     }
 
-    public async Task<List<Models.Album>> GetAllAlbumsAsync()
+    public async Task<List<Album>> GetAllAlbumsAsync()
     {
         var albums = await AlbumsWithIncludes().AsNoTracking().ToListAsync();
         albums.ForEach(SyncArtistName);
@@ -149,7 +149,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
     // The albums (with tracks) living in the given pools — the pool-scoped read the deep-loudness enumeration
     // uses, so analysing one pool never loads every album in the library. Mirrors GetAlbumsByIdsWithTracksAsync,
     // filtering on MediaPoolId instead of album id.
-    public async Task<List<Models.Album>> GetAlbumsInPoolsWithTracksAsync(IReadOnlyCollection<MediaPoolId> poolIds)
+    public async Task<List<Album>> GetAlbumsInPoolsWithTracksAsync(IReadOnlyCollection<MediaPoolId> poolIds)
     {
         if (poolIds.Count == 0)
         {
@@ -166,7 +166,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return albums;
     }
 
-    public async IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(
+    public async IAsyncEnumerable<Album> GetAllAlbumSummariesAsyncEnumerable(
         AlbumSortMode mode, bool descending)
     {
         await foreach (var album in OrderAlbums(_dbSet.Include(a => a.ArtistRef), mode, descending)
@@ -182,7 +182,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
     // library at once, so a full reconcile/backfill stays bounded in memory on large libraries. Mirrors the
     // summary enumerable but carries tracks, because the facet projection is per-track. Ordered by id so EF
     // builds each album's track graph from a contiguous run of rows as it streams (single query, not split).
-    public async IAsyncEnumerable<Models.Album> GetAllAlbumsWithTracksAsyncEnumerable()
+    public async IAsyncEnumerable<Album> GetAllAlbumsWithTracksAsyncEnumerable()
     {
         await foreach (var album in AlbumsWithIncludes()
                            .AsNoTracking()
@@ -238,12 +238,12 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         }
     }
 
-    public Task<Models.Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath)
+    public Task<Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath)
     {
         return FindAlbumAsync(a => a.MediaPoolId == poolId && a.DirectoryPath == directoryPath);
     }
 
-    public void Detach(Models.Album album)
+    public void Detach(Album album)
     {
         foreach (var track in album.Tracks)
         {
@@ -328,7 +328,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return removedTrackIds;
     }
 
-    public Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId)
+    public Task<Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId)
     {
         return FindAlbumAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
     }
@@ -342,13 +342,13 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return context.ChangeTracker.Entries().Any(e =>
             e.State is EntityState.Added or EntityState.Deleted ||
             e.State == EntityState.Modified &&
-            e.Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(Models.Album.Version)));
+            e.Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(Album.Version)));
     }
 
     // Rebuilds the album's rows in the AlbumGenre index from album.Genres (the source of truth). Works
     // for both a brand-new album (no existing rows) and an edited one (genres may have changed): delete
     // what's there, stage the current set. Staged only — the caller commits via the unit of work.
-    private async Task SyncGenreIndexAsync(Models.Album album)
+    private async Task SyncGenreIndexAsync(Album album)
     {
         var genreSet = context.Set<AlbumGenre>();
         var existing = await genreSet.Where(g => g.AlbumId == album.Id).ToListAsync();
@@ -404,7 +404,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return artist;
     }
 
-    private static IQueryable<Models.Album> OrderAlbums(IQueryable<Models.Album> query, AlbumSortMode mode,
+    private static IQueryable<Album> OrderAlbums(IQueryable<Album> query, AlbumSortMode mode,
         bool descending)
     {
         return mode switch
@@ -424,12 +424,12 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         };
     }
 
-    private IQueryable<Models.Album> AlbumsWithIncludes()
+    private IQueryable<Album> AlbumsWithIncludes()
     {
         return _dbSet.Include(a => a.Tracks).Include(a => a.ArtistRef);
     }
 
-    private async Task<Models.Album?> FindAlbumAsync(Expression<Func<Models.Album, bool>> predicate)
+    private async Task<Album?> FindAlbumAsync(Expression<Func<Album, bool>> predicate)
     {
         var album = await AlbumsWithIncludes().FirstOrDefaultAsync(predicate);
         if (album is not null)
@@ -451,7 +451,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         mutate(track);
     }
 
-    private static void SyncArtistName(Models.Album album)
+    private static void SyncArtistName(Album album)
     {
         album.Artist = album.ArtistRef?.Name ?? string.Empty;
     }

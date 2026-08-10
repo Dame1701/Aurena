@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.Text.Json;
+using Albums.Plugin.Data.Models;
 using Albums.Plugin.Data.Repository;
 using Aurena.Core;
 using Aurena.Core.TypedIds;
@@ -44,7 +45,7 @@ internal sealed class AlbumRelocateDescriptorProvider(
         {
             // The album's pointer still points at the old folder (the pointer flips only after this copy), so
             // its DirectoryPath is the source; resolve the file set at execution time (§5.1).
-            Data.Models.Album? album;
+            Album? album;
             using (var scope = scopeFactory.CreateScope())
             {
                 album = await scope.ServiceProvider.GetRequiredService<IAlbumRepository>()

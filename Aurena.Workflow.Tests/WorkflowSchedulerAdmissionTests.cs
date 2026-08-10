@@ -21,7 +21,10 @@ public sealed class WorkflowSchedulerAdmissionTests
         // terminal persist. If that report runs on the loop, admission of a later workflow waits behind it.
         var reporter = new CancelGatedStatusReporter();
         await using var harness = new WorkflowEngineHarness(
-            new FakeNodeMonitor { Gated = true }, statusReporter: reporter);
+            new FakeNodeMonitor
+            {
+                Gated = true
+            }, statusReporter: reporter);
         try
         {
             var key = new WorkflowResourceKey("exclusive-key");

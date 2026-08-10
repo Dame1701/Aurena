@@ -61,7 +61,7 @@ internal sealed class WorkflowRecoveryService(
             }
 
             scheduler.Enqueue(new PendingWorkflow(
-                workflow.Id, workflow.ExclusiveResourceKey, workflow.CreatedAtUtc, IsResume: true));
+                workflow.Id, workflow.ExclusiveResourceKey, workflow.CreatedAtUtc, true));
             // Re-emit as Queued so the Workflows tab shows recovery happening; the executor re-emits Running
             // when the scheduler admits it (§12.5).
             statusReporter.Report(WorkflowStatusSnapshots.Create(

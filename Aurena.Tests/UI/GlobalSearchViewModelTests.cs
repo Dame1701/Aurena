@@ -235,9 +235,11 @@ public sealed class GlobalSearchViewModelTests
     {
         // Arrange — no artwork resolvers, so every tile is coverless: one hit supplies its source's identity
         // glyph, the other supplies none.
-        var vm = CreateViewModel([new StubProvider(
-            Result("With icon", fallbackIcon: nameof(PackIconPhosphorIconsKind.Cpu)),
-            Result("Without icon"))]);
+        var vm = CreateViewModel([
+            new StubProvider(
+                Result("With icon", fallbackIcon: nameof(PackIconPhosphorIconsKind.Cpu)),
+                Result("Without icon"))
+        ]);
 
         // Act
         await vm.RunSearchAsync("icon");

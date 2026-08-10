@@ -48,7 +48,10 @@ public sealed class CdRipperSettingsEditorViewModelTests
     [Fact]
     public async Task ConstructionAndDriveLoad_DoNotPersist()
     {
-        var vm = CreateViewModel(new CdRipperSettings { Device = "/dev/sr0" },
+        var vm = CreateViewModel(new CdRipperSettings
+            {
+                Device = "/dev/sr0"
+            },
             new CdDriveInfo("/dev/sr0", "Drive 0"));
 
         await vm.InitialiseAsync();

@@ -62,10 +62,13 @@ public sealed class LibraryLoudnessAnalyserTests
     public void BuildParameters_skips_albums_with_no_tracks()
     {
         var pool = MediaPoolId.Generate();
-        var roots = new Dictionary<MediaPoolId, string> { [pool] = "/music" };
+        var roots = new Dictionary<MediaPoolId, string>
+        {
+            [pool] = "/music"
+        };
         var albums = new List<AlbumEntity>
         {
-            Album(pool),                        // empty → skipped
+            Album(pool), // empty → skipped
             Album(pool, "Artist/Two/01.flac")
         };
 
@@ -85,7 +88,10 @@ public sealed class LibraryLoudnessAnalyserTests
     public void BuildParameters_skips_albums_already_fully_deep_analysed()
     {
         var pool = MediaPoolId.Generate();
-        var roots = new Dictionary<MediaPoolId, string> { [pool] = "/music" };
+        var roots = new Dictionary<MediaPoolId, string>
+        {
+            [pool] = "/music"
+        };
         var done = Album(pool, "Artist/Done/01.flac");
         var pending = Album(pool, "Artist/Pending/01.flac");
 

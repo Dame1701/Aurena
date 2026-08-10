@@ -50,8 +50,7 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
     {
         PoolId = poolId;
         Name = name;
-        SourceCounts = new ObservableCollection<PoolSourceCount>(
-            sourceLabels.Select(label => new PoolSourceCount(label)));
+        SourceCounts = new ObservableCollection<PoolSourceCount>(sourceLabels.Select(label => new PoolSourceCount(label)));
     }
 
     public MediaPoolId PoolId { get; }

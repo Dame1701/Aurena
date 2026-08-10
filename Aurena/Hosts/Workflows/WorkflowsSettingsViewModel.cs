@@ -20,8 +20,8 @@ namespace Aurena.Hosts.Workflows;
 /// </summary>
 internal sealed class WorkflowsSettingsViewModel : ViewModelBase, ISettingsSection
 {
-    private readonly IMemoryMessageBus _messageBus;
     private readonly bool _loaded;
+    private readonly IMemoryMessageBus _messageBus;
 
     public WorkflowsSettingsViewModel(IMemoryMessageBus messageBus, WorkflowsSettings settings)
     {

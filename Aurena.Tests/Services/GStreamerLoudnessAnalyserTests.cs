@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Text;
 using Aurena.Audio.GStreamer;
 using Aurena.Core.Streaming;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -26,7 +27,7 @@ public sealed class GStreamerLoudnessAnalyserTests
         }
 
         var path = Path.Combine(Path.GetTempPath(), $"aurena_rg_{Guid.NewGuid():N}.wav");
-        WriteSineWav(path, amplitude: 0.5);
+        WriteSineWav(path, 0.5);
         try
         {
             var measurement = await analyser.AnalyseFileAsync(path, CancellationToken.None);
@@ -115,7 +116,7 @@ public sealed class GStreamerLoudnessAnalyserTests
         var frames = (int)(sampleRate * seconds);
 
         var ms = new MemoryStream(frames * 4);
-        using (var w = new BinaryWriter(ms, System.Text.Encoding.Default, leaveOpen: true))
+        using (var w = new BinaryWriter(ms, Encoding.Default, true))
         {
             for (var i = 0; i < frames; i++)
             {

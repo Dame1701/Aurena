@@ -108,7 +108,7 @@ internal sealed class WorkflowSubmissionService(
         // Re-enqueued under its original creation time so a retry keeps its place in the FIFO queue rather
         // than going to the back of it.
         scheduler.Enqueue(new PendingWorkflow(
-            record.Id, record.ExclusiveResourceKey, record.CreatedAtUtc, IsResume: true));
+            record.Id, record.ExclusiveResourceKey, record.CreatedAtUtc, true));
         statusReporter.Report(WorkflowStatusSnapshots.Create(
             record.Id,
             record.Kind,

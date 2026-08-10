@@ -20,7 +20,7 @@ public sealed class PodcastSettingsPersistenceTests
         var probe = SettingsPersistenceProbe.From(services);
 
         var (section, json) = probe.Apply(new PodcastSettingsChangedEvent(
-            "key", "secret", RefreshIntervalMinutes: 30, "pool-id", AutoDownload: true));
+            "key", "secret", 30, "pool-id", true));
 
         Assert.Equal(PodcastSettings.SectionName, section);
         Assert.Equal("key", (string)json["ApiKey"]!);

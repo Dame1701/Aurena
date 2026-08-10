@@ -223,7 +223,12 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
             scope.ServiceProvider.GetRequiredService<PodcastContext>().Database.EnsureCreated();
         }
 
-        var feed = new PodcastFeed { Name = "Show", Artist = "Host", FeedUrl = "https://feed" };
+        var feed = new PodcastFeed
+        {
+            Name = "Show",
+            Artist = "Host",
+            FeedUrl = "https://feed"
+        };
         feed.Episodes.Add(new PodcastEpisode
         {
             EpisodeGuid = "ep-0",
@@ -283,11 +288,11 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
     // save finished last — the property the ordering guarantee is asserted against.
     private sealed class SaveRecorder(int expectedSaves)
     {
-        private readonly TaskCompletionSource _firstGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _allSaved = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _firstGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly object _lock = new();
-        private int _started;
         private int _finished;
+        private int _started;
 
         public ListenState? LastPersisted { get; private set; }
 
