@@ -13,7 +13,7 @@ public sealed class LoudnessTagsTests
     public void FromReplayGain_maps_the_full_set_and_derives_the_integrated_loudness()
     {
         var loudness = LoudnessTags.FromReplayGain(
-            trackGainDb: -6.5, trackPeak: 0.98, albumGainDb: -4.2, albumPeak: 1.01);
+            -6.5, 0.98, -4.2, 1.01);
 
         Assert.NotNull(loudness);
         Assert.Equal(-6.5, loudness.TrackGainDb);
@@ -36,7 +36,7 @@ public sealed class LoudnessTagsTests
     public void FromReplayGain_missing_album_gain_falls_back_to_the_track_figures()
     {
         var loudness = LoudnessTags.FromReplayGain(
-            trackGainDb: -6.5, trackPeak: 0.98, albumGainDb: double.NaN, albumPeak: double.NaN);
+            -6.5, 0.98, double.NaN, double.NaN);
 
         Assert.NotNull(loudness);
         Assert.Equal(-6.5, loudness.AlbumGainDb);
@@ -47,7 +47,7 @@ public sealed class LoudnessTagsTests
     public void FromReplayGain_missing_peak_defaults_to_full_scale()
     {
         var loudness = LoudnessTags.FromReplayGain(
-            trackGainDb: -6.5, trackPeak: double.NaN, albumGainDb: -4.2, albumPeak: double.NaN);
+            -6.5, double.NaN, -4.2, double.NaN);
 
         Assert.NotNull(loudness);
         Assert.Equal(1.0, loudness.TrackPeak);

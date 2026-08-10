@@ -155,7 +155,7 @@ internal sealed class WorkflowExecutor(
             // from the spin-up phase to genuinely Running.
             progress => statusReporter.ReportProgress(
                 Snapshot(workflow, nodeNames, nodeRecord.NodeIndex, WorkflowStatus.Running, progress,
-                    currentNodeStarted: true, resuming: resuming)));
+                    true, resuming)));
 
         nodeRecord.State = WorkflowNodeState.Running;
         await context.SaveChangesAsync(cancellationToken);

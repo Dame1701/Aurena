@@ -4,7 +4,6 @@
 // -
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
-using Aurena.Testing;
 using Aurena.UI.Editors;
 
 namespace Aurena.Tests.UI;
@@ -33,7 +32,11 @@ public sealed class AudioMuseSettingsViewModelTests
     [Fact]
     public void TurningTheFeatureOff_PersistsTheDisabledState()
     {
-        var vm = CreateViewModel(new AudioMuseSettings { Enabled = true, Url = "http://localhost:8000" });
+        var vm = CreateViewModel(new AudioMuseSettings
+        {
+            Enabled = true,
+            Url = "http://localhost:8000"
+        });
 
         vm.AudioMuseEnabled = false;
 
@@ -44,7 +47,10 @@ public sealed class AudioMuseSettingsViewModelTests
     [Fact]
     public void Construction_DoesNotPersist()
     {
-        _ = CreateViewModel(new AudioMuseSettings { Url = "http://localhost:8000" });
+        _ = CreateViewModel(new AudioMuseSettings
+        {
+            Url = "http://localhost:8000"
+        });
 
         Assert.Empty(_bus.Published);
     }

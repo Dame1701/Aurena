@@ -34,6 +34,9 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // is prevented at the button by IsScanning, and would queue behind it if it ever slipped through.
     private static readonly WorkflowResourceKey ScanExclusiveKey = new("scan");
 
+    // Injected so the ETA maths is testable with a controllable clock; defaults to wall-clock UTC.
+    private readonly Func<DateTime> _clock;
+
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IPoolAudioProbe _poolAudioProbe;
@@ -48,19 +51,16 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     private readonly IReadOnlyList<(MediaLibraryId Id, string Label)> _sources;
 
     private readonly IWorkflowEngine _workflowEngine;
-
-    // Injected so the ETA maths is testable with a controllable clock; defaults to wall-clock UTC.
-    private readonly Func<DateTime> _clock;
-
-    // The scan workflow this tab is currently tracking, so Cancel acts on it and its terminal status clears
-    // the scanning affordance. Null when no scan is in flight.
-    private WorkflowId? _scanWorkflowId;
+    private int _analysisBaseline;
 
     // For the deep-analysis ETA: when this run's measuring first reported, and the count it started from (the
     // resume baseline). The rate is measured from here — the already-done tracks were done in a prior run, so
     // they must not count towards the throughput the estimate extrapolates. Null until analysis starts reporting.
     private DateTime? _analysisStartedUtc;
-    private int _analysisBaseline;
+
+    // The scan workflow this tab is currently tracking, so Cancel acts on it and its terminal status clears
+    // the scanning affordance. Null when no scan is in flight.
+    private WorkflowId? _scanWorkflowId;
 
     public ScanHubViewModel(
         IWorkflowEngine workflowEngine,
@@ -87,13 +87,10 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         // Start is disabled while a scan runs, and while no pool is ticked for inclusion (a scan would
         // touch nothing); cancel is available for the duration of the scan, until a cancel is in flight.
         StartScanCommand = ReactiveCommand.CreateFromTask(StartScanAsync,
-            this.WhenAnyValue(x => x.IsScanning, x => x.HasSelectedPool,
-                (scanning, hasSelected) => !scanning && hasSelected));
+            this.WhenAnyValue(x => x.IsScanning, x => x.HasSelectedPool, (scanning, hasSelected) => !scanning && hasSelected));
         CancelScanCommand = ReactiveCommand.CreateFromTask(CancelScanAsync,
-            this.WhenAnyValue(x => x.IsScanning, x => x.IsCancelling,
-                (scanning, cancelling) => scanning && !cancelling));
-        OpenMediaPoolsCommand = ReactiveCommand.Create(() =>
-            _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
+            this.WhenAnyValue(x => x.IsScanning, x => x.IsCancelling, (scanning, cancelling) => scanning && !cancelling));
+        OpenMediaPoolsCommand = ReactiveCommand.Create(() => _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
         _messageBus.Subscribe<MediaScanStartedEvent>(OnScanStarted);
         _messageBus.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
@@ -228,9 +225,6 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     public string ScannedPercent => PercentLabel(Processed, Total);
     public string AnalysedPercent => PercentLabel(Analysed, AnalysedTotal);
 
-    private static string PercentLabel(int done, int total)
-        => total > 0 ? $"({Math.Min(100, done * 100 / total)}%)" : string.Empty;
-
     // A live estimate of the time left in the deep-analysis phase (e.g. "~4 min left"), extrapolated from this
     // run's measured throughput. Empty until there is enough measured to extrapolate, and on the file-scan phase.
     public string EtaLabel
@@ -267,6 +261,9 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     public ReactiveCommand<Unit, Unit> CancelScanCommand { get; }
 
     public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
+
+    private static string PercentLabel(int done, int total)
+        => total > 0 ? $"({Math.Min(100, done * 100 / total)}%)" : string.Empty;
 
     protected override void ScanForMedia()
     {
@@ -370,8 +367,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         var nodes = ImmutableArray.CreateBuilder<WorkflowNodeDefinition>();
         if (scanPools.Length > 0)
         {
-            nodes.Add(new WorkflowNodeDefinition(
-                ScanPoolNodeParameters.NodeName, new ScanPoolNodeParameters(scanPools)));
+            nodes.Add(new WorkflowNodeDefinition(ScanPoolNodeParameters.NodeName, new ScanPoolNodeParameters(scanPools)));
             foreach (var contributor in _postScanContributors)
             {
                 nodes.AddRange(contributor.BuildPostScanNodes());
@@ -382,13 +378,10 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         // any plugin; the plugins contribute which tracks at run time.
         if (loudnessPools.Length > 0)
         {
-            nodes.Add(new WorkflowNodeDefinition(
-                PoolLoudnessAnalysisNodeParameters.NodeName,
-                new PoolLoudnessAnalysisNodeParameters(loudnessPools)));
+            nodes.Add(new WorkflowNodeDefinition(PoolLoudnessAnalysisNodeParameters.NodeName, new PoolLoudnessAnalysisNodeParameters(loudnessPools)));
         }
 
-        _scanWorkflowId = await _workflowEngine.SubmitAsync(new WorkflowDefinition(
-            "Scan library", nodes.ToImmutable(), ScanExclusiveKey, PluginName));
+        _scanWorkflowId = await _workflowEngine.SubmitAsync(new WorkflowDefinition("Scan library", nodes.ToImmutable(), ScanExclusiveKey, PluginName));
         IsScanning = true;
     }
 
@@ -516,8 +509,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             // completion, and the node then spends its work-set-building window reporting no groups yet. If
             // nothing is breathing, breathe the first loudness pool so the pulse carries through into analysis
             // rather than going dark until the first group starts; OnGroupStarted then moves it to the real pool.
-            if (Pools.All(p => !p.IsActivelyScanning) &&
-                Pools.FirstOrDefault(p => p.AnalyseLoudness) is { } firstLoudness)
+            if (Pools.All(p => !p.IsActivelyScanning) && Pools.FirstOrDefault(p => p.AnalyseLoudness) is { } firstLoudness)
             {
                 SetActivePool(firstLoudness.PoolId);
             }
@@ -638,8 +630,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     {
         OnUi(() =>
         {
-            Pools.FirstOrDefault(p => p.PoolId == e.PoolId)
-                ?.Add(e.Source, e.Name, e.Subtitle, e.RelativePath, MediaScanItemStatus.Analysed);
+            Pools.FirstOrDefault(p => p.PoolId == e.PoolId)?.Add(e.Source, e.Name, e.Subtitle, e.RelativePath, MediaScanItemStatus.Analysed);
         });
     }
 
@@ -710,9 +701,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     private void OnPoolPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         // Persist a per-pool scan choice as the user toggles it, so it is remembered next session.
-        if (sender is PoolScanTabViewModel tab
-            && e.PropertyName is nameof(PoolScanTabViewModel.ScanFiles)
-                or nameof(PoolScanTabViewModel.AnalyseLoudness))
+        if (sender is PoolScanTabViewModel tab && e.PropertyName is nameof(PoolScanTabViewModel.ScanFiles) or nameof(PoolScanTabViewModel.AnalyseLoudness))
         {
             _ = PersistPoolSettingsAsync(tab);
         }
@@ -763,8 +752,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // Orders the scan consumers to match the plugin tab order (Shell:PluginTabOrder, by PluginName),
     // mirroring how MediaPluginsHostViewModel orders the tabs: listed plugins first in config order,
     // then any unlisted consumers in registration order.
-    private static IEnumerable<IMediaScanConsumer> OrderByTabOrder(
-        List<IMediaScanConsumer> consumers, string? tabOrder)
+    private static IEnumerable<IMediaScanConsumer> OrderByTabOrder(List<IMediaScanConsumer> consumers, string? tabOrder)
     {
         if (tabOrder is null)
         {
@@ -796,6 +784,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             ? "Scan finished with 1 problem:"
             : $"Scan finished with {errors.Count} problems:";
         var shown = string.Join("\n", errors.Take(maxShown));
+
         return errors.Count > maxShown
             ? $"{heading}\n{shown}\n…and {errors.Count - maxShown} more (see the log)."
             : $"{heading}\n{shown}";

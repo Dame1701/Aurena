@@ -29,11 +29,6 @@ internal class EncodingProfileService(
     public string StreamingFileExtensionFor(EncodingProfileItem profile) =>
         DescriptorFor(profile).StreamingFileExtension;
 
-    private IEncodingFormatDescriptor DescriptorFor(EncodingProfileItem profile) =>
-        formatDescriptors.FirstOrDefault(d => d.Format == profile.Format)
-        ?? throw new InvalidOperationException(
-            $"No encoding format descriptor is registered for {profile.Format}.");
-
     public async Task<List<EncodingProfileItem>> GetAllAsync()
     {
         using var scope = scopeFactory.CreateScope();
@@ -79,6 +74,11 @@ internal class EncodingProfileService(
         await repo.DeleteAsync(id);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<EncodingProfileContext>>().SaveChangesAsync();
     }
+
+    private IEncodingFormatDescriptor DescriptorFor(EncodingProfileItem profile) =>
+        formatDescriptors.FirstOrDefault(d => d.Format == profile.Format)
+        ?? throw new InvalidOperationException(
+            $"No encoding format descriptor is registered for {profile.Format}.");
 
     private static EncodingProfileItem ToItem(EncodingProfile profile)
         => new()

@@ -5,7 +5,6 @@
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
-using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Styling;
 
@@ -34,11 +33,46 @@ public class ArtworkFlash : TemplatedControl
         Easing = new SineEaseInOut(),
         Children =
         {
-            new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(OpacityProperty, 0d) } },
-            new KeyFrame { Cue = new Cue(0.2d), Setters = { new Setter(OpacityProperty, 0.6d) } },
-            new KeyFrame { Cue = new Cue(0.4d), Setters = { new Setter(OpacityProperty, 0d) } },
-            new KeyFrame { Cue = new Cue(0.6d), Setters = { new Setter(OpacityProperty, 0.6d) } },
-            new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(OpacityProperty, 0d) } }
+            new KeyFrame
+            {
+                Cue = new Cue(0d),
+                Setters =
+                {
+                    new Setter(OpacityProperty, 0d)
+                }
+            },
+            new KeyFrame
+            {
+                Cue = new Cue(0.2d),
+                Setters =
+                {
+                    new Setter(OpacityProperty, 0.6d)
+                }
+            },
+            new KeyFrame
+            {
+                Cue = new Cue(0.4d),
+                Setters =
+                {
+                    new Setter(OpacityProperty, 0d)
+                }
+            },
+            new KeyFrame
+            {
+                Cue = new Cue(0.6d),
+                Setters =
+                {
+                    new Setter(OpacityProperty, 0.6d)
+                }
+            },
+            new KeyFrame
+            {
+                Cue = new Cue(1d),
+                Setters =
+                {
+                    new Setter(OpacityProperty, 0d)
+                }
+            }
         }
     };
 

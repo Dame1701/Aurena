@@ -4,6 +4,7 @@
 // -
 using System.Text.Json;
 using Albums.Plugin.Artwork;
+using Albums.Plugin.Data.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -11,9 +12,9 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Albums.Plugin.Data.Repository;
 
-internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
+internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Album>
 {
-    public void Configure(EntityTypeBuilder<Models.Album> builder)
+    public void Configure(EntityTypeBuilder<Album> builder)
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();

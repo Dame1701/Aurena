@@ -87,7 +87,7 @@ public sealed class WorkflowRowViewModelTests
         row.Update(new WorkflowStatusSnapshot(
             WorkflowId.Generate(), "Demo", null,
             ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
-            0, 0d, 0, 0, null, WorkflowStatus.Running, CurrentNodeStarted: false, IsResuming: false));
+            0, 0d, 0, 0, null, WorkflowStatus.Running, false, false));
 
         Assert.Equal("Initialising", row.StatusLabel);
         Assert.Equal(WorkflowNodeDisplayStatus.Initialising, row.Nodes[0].Status);
@@ -103,7 +103,7 @@ public sealed class WorkflowRowViewModelTests
         row.Update(new WorkflowStatusSnapshot(
             WorkflowId.Generate(), "Demo", null,
             ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
-            0, 0d, 0, 0, null, WorkflowStatus.Running, CurrentNodeStarted: false, IsResuming: true));
+            0, 0d, 0, 0, null, WorkflowStatus.Running, false, true));
 
         Assert.Equal("Resuming", row.StatusLabel);
         Assert.Equal("Resuming", row.Nodes[0].StatusText);
@@ -120,7 +120,7 @@ public sealed class WorkflowRowViewModelTests
         row.Update(new WorkflowStatusSnapshot(
             WorkflowId.Generate(), "Demo", null,
             ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
-            0, 0d, 0, 5000, null, WorkflowStatus.Running, CurrentNodeStarted: true));
+            0, 0d, 0, 5000, null, WorkflowStatus.Running, true));
 
         Assert.Equal("Running", row.StatusLabel);
         Assert.Equal(WorkflowNodeDisplayStatus.Running, row.Nodes[0].Status);
@@ -137,7 +137,7 @@ public sealed class WorkflowRowViewModelTests
         row.Update(new WorkflowStatusSnapshot(
             WorkflowId.Generate(), "Demo", null,
             ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
-            1, 0d, 0, 0, null, WorkflowStatus.Running, CurrentNodeStarted: false));
+            1, 0d, 0, 0, null, WorkflowStatus.Running, false));
 
         Assert.Equal("Running", row.StatusLabel);
         Assert.Equal(WorkflowNodeDisplayStatus.Initialising, row.Nodes[1].Status);
@@ -183,7 +183,7 @@ public sealed class WorkflowRowViewModelTests
             0,
             null,
             status,
-            CurrentNodeStarted: true);
+            true);
 
     // Every name resolves, so the tests exercise the status projection rather than the fallback.
     private sealed class StubRegistry : IWorkflowNodeRegistry

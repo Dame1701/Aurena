@@ -28,7 +28,11 @@ public sealed class PoolLoudnessAnalysisNodeTests
     {
         // Arrange — two sources (an album-like and a retro-like), each contributing one group. The analyser
         // measures any file; the retro source's tracks are covered by a provider so they go via PCM.
-        var pools = new[] { MediaPoolId.Generate(), MediaPoolId.Generate() }.ToImmutableArray();
+        var pools = new[]
+        {
+            MediaPoolId.Generate(),
+            MediaPoolId.Generate()
+        }.ToImmutableArray();
         var albumTrack = TrackId.Generate();
         var retroTrack = TrackId.Generate();
 
@@ -78,7 +82,7 @@ public sealed class PoolLoudnessAnalysisNodeTests
             new LoudnessAnalysisTrack(t2, "/2.flac", TimeSpan.FromSeconds(100)),
             new LoudnessAnalysisTrack(t3, "/3.flac", TimeSpan.FromSeconds(100))
         ]);
-        var source = new FakeGroupSource(eligibleTotal: 10, remaining);
+        var source = new FakeGroupSource(10, remaining);
 
         var node = new PoolLoudnessAnalysisNode(measurer, [source]);
         ((IParameterisedWorkflowNode)node).BindParameters(
@@ -116,11 +120,13 @@ public sealed class PoolLoudnessAnalysisNodeTests
 
     private sealed class FakeGroupSource : ILoudnessGroupSource
     {
-        private readonly LoudnessAnalysisGroup[] _groups;
         private readonly int? _eligibleTotal;
+        private readonly LoudnessAnalysisGroup[] _groups;
 
         public FakeGroupSource(params LoudnessAnalysisGroup[] groups)
-            => _groups = groups;
+        {
+            _groups = groups;
+        }
 
         // Reports a larger eligible total than the groups hold — a pool with tracks already analysed on a
         // prior run, so the node counts them from the start.

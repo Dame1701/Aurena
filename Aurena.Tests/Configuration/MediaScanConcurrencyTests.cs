@@ -50,8 +50,8 @@ public sealed class MediaScanConcurrencyTests
     {
         // A preset resolves the same whatever manual value is carried alongside it.
         Assert.Equal(
-            MediaScanConcurrency.Resolve(mode, manualConcurrency: 1),
-            MediaScanConcurrency.Resolve(mode, manualConcurrency: 999));
+            MediaScanConcurrency.Resolve(mode, 1),
+            MediaScanConcurrency.Resolve(mode, 999));
     }
 
     [Fact]

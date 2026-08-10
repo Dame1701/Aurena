@@ -4,7 +4,6 @@
 // -
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
-using Aurena.Testing;
 using Aurena.UI.Editors;
 
 namespace Aurena.Tests.UI;
@@ -21,7 +20,10 @@ public sealed class MediaScanSettingsViewModelTests
     [Fact]
     public void PickingAPreset_PersistsImmediately()
     {
-        var vm = CreateViewModel(new MediaScanSettings { ConcurrencyMode = MediaScanConcurrencyMode.Low });
+        var vm = CreateViewModel(new MediaScanSettings
+        {
+            ConcurrencyMode = MediaScanConcurrencyMode.Low
+        });
 
         vm.Levels.First(l => l.Mode == MediaScanConcurrencyMode.High).IsSelected = true;
 
@@ -48,7 +50,10 @@ public sealed class MediaScanSettingsViewModelTests
     [Fact]
     public void Construction_DoesNotPersist()
     {
-        _ = CreateViewModel(new MediaScanSettings { ConcurrencyMode = MediaScanConcurrencyMode.High });
+        _ = CreateViewModel(new MediaScanSettings
+        {
+            ConcurrencyMode = MediaScanConcurrencyMode.High
+        });
 
         Assert.Empty(_bus.Published);
     }

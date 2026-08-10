@@ -59,8 +59,9 @@
             <common:CollectionHeader Grid.Row="0">
                 <common:CollectionHeader.Artwork>
                     <Panel>
-                        <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel?.AlbumIdAndService}"
-                                             Stretch="UniformToFill" />
+                        <common:ArtworkImage
+                            AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel?.AlbumIdAndService}"
+                            Stretch="UniformToFill" />
                         <!--  Pulses twice when a rescan of the open album completes (context-menu feedback).  -->
                         <common:ArtworkFlash FlashToken="{CompiledBinding CurrentAlbumViewModel?.FlashToken}" />
                     </Panel>

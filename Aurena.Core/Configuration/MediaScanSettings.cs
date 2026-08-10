@@ -51,14 +51,17 @@ public class MediaScanSettings
 /// </summary>
 public static class MediaScanConcurrency
 {
+
+    /// <summary>Lower bound for any resolved value — a sweep always runs at least one group.</summary>
+    public const int Floor = 1;
+
+    private const int RelationProcessorCore = 0;
+    private const int ErrorInsufficientBuffer = 122;
     // Detected once — physical-core topology doesn't change at runtime, and detection may touch the OS.
     private static readonly Lazy<int> PhysicalCoreCount = new(DetectPhysicalCores);
 
     // Apple Silicon's performance/efficiency split (0/0 when not a known heterogeneous machine).
     private static readonly Lazy<(int Performance, int Efficiency)> CoreSplitValue = new(DetectCoreSplit);
-
-    /// <summary>Lower bound for any resolved value — a sweep always runs at least one group.</summary>
-    public const int Floor = 1;
 
     /// <summary>
     ///     Physical cores (falling back to logical when detection fails). The presets scale on this so a
@@ -246,9 +249,6 @@ public static class MediaScanConcurrency
             Marshal.FreeHGlobal(buffer);
         }
     }
-
-    private const int RelationProcessorCore = 0;
-    private const int ErrorInsufficientBuffer = 122;
 
     [DllImport("libc", EntryPoint = "sysctlbyname", SetLastError = true)]
     private static extern int Sysctlbyname(

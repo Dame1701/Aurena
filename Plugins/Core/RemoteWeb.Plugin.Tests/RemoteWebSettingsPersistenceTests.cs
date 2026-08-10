@@ -23,7 +23,7 @@ public sealed class RemoteWebSettingsPersistenceTests
     public void SettingsEvent_WritesCoreFieldsAndCertificatePathsWhenSet()
     {
         var (section, json) = Probe().Apply(new RemoteWebSettingsChangedEvent(
-            Enabled: true, 5544, HttpsEnabled: true, "/certs/aurena-server.pfx", "secret"));
+            true, 5544, true, "/certs/aurena-server.pfx", "secret"));
 
         Assert.Equal(RemoteWebSettings.SectionName, section);
         Assert.True((bool)json["Enabled"]!);
@@ -36,7 +36,7 @@ public sealed class RemoteWebSettingsPersistenceTests
     [Fact]
     public void SettingsEvent_OmitsCertificateKeysWhenNull()
     {
-        var (_, json) = Probe().Apply(new RemoteWebSettingsChangedEvent(Enabled: false, 5544));
+        var (_, json) = Probe().Apply(new RemoteWebSettingsChangedEvent(false, 5544));
 
         Assert.False(json.ContainsKey("CertificatePath"));
         Assert.False(json.ContainsKey("CertificatePassword"));

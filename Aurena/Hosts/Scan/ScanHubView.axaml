@@ -194,149 +194,149 @@
                               (same accent + fill, pulled up under the strip) so the active tab and its content
                               read as one enclosed shape.  -->
                         <Border Classes="content-pane">
-                        <Grid RowDefinitions="Auto,*">
-                            <!--  Header band naming the pool on show, in the same colour as the selected tab so
+                            <Grid RowDefinitions="Auto,*">
+                                <!--  Header band naming the pool on show, in the same colour as the selected tab so
                                   the two read as one continuous band (mirrors the editor content header). The pool
                                   name stays centred; the per-source "new / updated" tallies (one per scanning
                                   source, so a new scanning plugin appears automatically) sit right-aligned once
                                   the scan finds anything, at caption size so they never compete with the title.  -->
-                            <Border
-                                Background="{DynamicResource MainWindowEditorsHeaderBackgroundBrush}"
-                                BorderBrush="{DynamicResource DividerForegroundBrush}"
-                                BorderThickness="0,0,0,1"
-                                CornerRadius="5,5,0,0"
-                                Grid.Row="0"
-                                Padding="10,8">
-                                <Grid>
-                                    <!--  Nudged 2px down: the band is symmetrically padded, but a title with no
+                                <Border
+                                    Background="{DynamicResource MainWindowEditorsHeaderBackgroundBrush}"
+                                    BorderBrush="{DynamicResource DividerForegroundBrush}"
+                                    BorderThickness="0,0,0,1"
+                                    CornerRadius="5,5,0,0"
+                                    Grid.Row="0"
+                                    Padding="10,8">
+                                    <Grid>
+                                        <!--  Nudged 2px down: the band is symmetrically padded, but a title with no
                                           descenders sits optically high in its line box, reading as extra space
                                           below. The small top margin balances it.  -->
-                                    <TextBlock
-                                        FontSize="{DynamicResource HeadingTextRegular}"
-                                        HorizontalAlignment="Center"
-                                        Margin="0,2,0,0"
-                                        Text="{CompiledBinding Name}"
-                                        VerticalAlignment="Center" />
-                                    <StackPanel
-                                        HorizontalAlignment="Right"
-                                        IsVisible="{CompiledBinding HasNewOrUpdated}"
-                                        Orientation="Horizontal"
-                                        Spacing="10"
-                                        VerticalAlignment="Center">
                                         <TextBlock
-                                            Classes="subtle"
-                                            FontSize="{DynamicResource CaptionTextRegular}"
-                                            Text="New / updated:"
+                                            FontSize="{DynamicResource HeadingTextRegular}"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,2,0,0"
+                                            Text="{CompiledBinding Name}"
                                             VerticalAlignment="Center" />
-                                        <ItemsControl ItemsSource="{CompiledBinding SourceCounts}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Orientation="Horizontal" Spacing="16" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="scan:PoolSourceCount">
-                                                    <StackPanel
-                                                        Orientation="Horizontal"
-                                                        Spacing="4"
-                                                        VerticalAlignment="Center">
-                                                        <TextBlock
-                                                            FontSize="{DynamicResource CaptionTextRegular}"
-                                                            Foreground="{DynamicResource SemiColorPrimary}"
-                                                            Text="{CompiledBinding Label,
-                                                                                   StringFormat={}{0}:}"
-                                                            VerticalAlignment="Center" />
-                                                        <TextBlock
-                                                            FontFamily="{DynamicResource AurenaMonoFont}"
-                                                            FontSize="{DynamicResource CaptionTextMono}"
-                                                            Text="{CompiledBinding Count}"
-                                                            VerticalAlignment="Center" />
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                            <common:MediaScanPanel
-                                Grid.Row="1"
-                                ErrorMessage="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).ErrorMessage}"
-                                HasResults="{CompiledBinding HasResults}"
-                                ResultsSource="{CompiledBinding Items}">
-
-                            <common:MediaScanPanel.ResultsHeader>
-                                <Grid ColumnDefinitions="70,1*,2*,1.5*,2*">
-                                    <TextBlock
-                                        Classes="column-header"
-                                        Grid.Column="1"
-                                        Margin="0,0,8,0"
-                                        Text="Source" />
-                                    <TextBlock
-                                        Classes="column-header"
-                                        Grid.Column="2"
-                                        Margin="0,0,8,0"
-                                        Text="Name" />
-                                    <TextBlock
-                                        Classes="column-header"
-                                        Grid.Column="3"
-                                        Margin="0,0,8,0"
-                                        Text="Details" />
-                                    <TextBlock
-                                        Classes="column-header"
-                                        Grid.Column="4"
-                                        Text="Path" />
-                                </Grid>
-                            </common:MediaScanPanel.ResultsHeader>
-
-                            <common:MediaScanPanel.ItemTemplate>
-                                <DataTemplate x:DataType="scan:ScannedItem">
-                                    <Panel>
-                                        <Rectangle Fill="{DynamicResource AurenaTrackRowAlternateBrush}"
-                                                   IsVisible="{CompiledBinding IsAlternate}" />
-                                        <Grid
-                                            ColumnDefinitions="70,1*,2*,1.5*,2*"
-                                            Margin="4,7"
+                                        <StackPanel
+                                            HorizontalAlignment="Right"
+                                            IsVisible="{CompiledBinding HasNewOrUpdated}"
+                                            Orientation="Horizontal"
+                                            Spacing="10"
                                             VerticalAlignment="Center">
-                                            <common:MediaScanStatusBadge
-                                                Grid.Column="0"
-                                                HorizontalAlignment="Left"
-                                                Status="{CompiledBinding Status}" />
                                             <TextBlock
                                                 Classes="subtle"
                                                 FontSize="{DynamicResource CaptionTextRegular}"
+                                                Text="New / updated:"
+                                                VerticalAlignment="Center" />
+                                            <ItemsControl ItemsSource="{CompiledBinding SourceCounts}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal" Spacing="16" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="scan:PoolSourceCount">
+                                                        <StackPanel
+                                                            Orientation="Horizontal"
+                                                            Spacing="4"
+                                                            VerticalAlignment="Center">
+                                                            <TextBlock
+                                                                FontSize="{DynamicResource CaptionTextRegular}"
+                                                                Foreground="{DynamicResource SemiColorPrimary}"
+                                                                Text="{CompiledBinding Label,
+                                                                                   StringFormat={}{0}:}"
+                                                                VerticalAlignment="Center" />
+                                                            <TextBlock
+                                                                FontFamily="{DynamicResource AurenaMonoFont}"
+                                                                FontSize="{DynamicResource CaptionTextMono}"
+                                                                Text="{CompiledBinding Count}"
+                                                                VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <common:MediaScanPanel
+                                    Grid.Row="1"
+                                    ErrorMessage="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).ErrorMessage}"
+                                    HasResults="{CompiledBinding HasResults}"
+                                    ResultsSource="{CompiledBinding Items}">
+
+                                    <common:MediaScanPanel.ResultsHeader>
+                                        <Grid ColumnDefinitions="70,1*,2*,1.5*,2*">
+                                            <TextBlock
+                                                Classes="column-header"
                                                 Grid.Column="1"
                                                 Margin="0,0,8,0"
-                                                Text="{CompiledBinding Source}"
-                                                TextTrimming="CharacterEllipsis" />
+                                                Text="Source" />
                                             <TextBlock
-                                                FontSize="{DynamicResource CaptionTextRegular}"
-                                                Foreground="{DynamicResource SemiColorPrimary}"
+                                                Classes="column-header"
                                                 Grid.Column="2"
                                                 Margin="0,0,8,0"
-                                                Text="{CompiledBinding Name}"
-                                                TextTrimming="CharacterEllipsis" />
-                                            <!--  A Failed row's message (in the Subtitle column) turns red so the
-                                                  reason reads as a failure; every other status keeps primary text.  -->
+                                                Text="Name" />
                                             <TextBlock
-                                                FontSize="{DynamicResource CaptionTextRegular}"
-                                                Foreground="{CompiledBinding Status,
-                                                    Converter={StaticResource ScanStatusToForegroundConverter}}"
+                                                Classes="column-header"
                                                 Grid.Column="3"
                                                 Margin="0,0,8,0"
-                                                Text="{CompiledBinding Subtitle}"
-                                                TextTrimming="CharacterEllipsis" />
+                                                Text="Details" />
                                             <TextBlock
-                                                FontSize="{DynamicResource CaptionTextRegular}"
-                                                Foreground="{DynamicResource SemiColorPrimary}"
+                                                Classes="column-header"
                                                 Grid.Column="4"
-                                                Text="{CompiledBinding RelativePath}"
-                                                TextTrimming="CharacterEllipsis" />
+                                                Text="Path" />
                                         </Grid>
-                                    </Panel>
-                                </DataTemplate>
-                            </common:MediaScanPanel.ItemTemplate>
-                        </common:MediaScanPanel>
-                        </Grid>
+                                    </common:MediaScanPanel.ResultsHeader>
+
+                                    <common:MediaScanPanel.ItemTemplate>
+                                        <DataTemplate x:DataType="scan:ScannedItem">
+                                            <Panel>
+                                                <Rectangle Fill="{DynamicResource AurenaTrackRowAlternateBrush}"
+                                                           IsVisible="{CompiledBinding IsAlternate}" />
+                                                <Grid
+                                                    ColumnDefinitions="70,1*,2*,1.5*,2*"
+                                                    Margin="4,7"
+                                                    VerticalAlignment="Center">
+                                                    <common:MediaScanStatusBadge
+                                                        Grid.Column="0"
+                                                        HorizontalAlignment="Left"
+                                                        Status="{CompiledBinding Status}" />
+                                                    <TextBlock
+                                                        Classes="subtle"
+                                                        FontSize="{DynamicResource CaptionTextRegular}"
+                                                        Grid.Column="1"
+                                                        Margin="0,0,8,0"
+                                                        Text="{CompiledBinding Source}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock
+                                                        FontSize="{DynamicResource CaptionTextRegular}"
+                                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                                        Grid.Column="2"
+                                                        Margin="0,0,8,0"
+                                                        Text="{CompiledBinding Name}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <!--  A Failed row's message (in the Subtitle column) turns red so the
+                                                  reason reads as a failure; every other status keeps primary text.  -->
+                                                    <TextBlock
+                                                        FontSize="{DynamicResource CaptionTextRegular}"
+                                                        Foreground="{CompiledBinding Status,
+                                                    Converter={StaticResource ScanStatusToForegroundConverter}}"
+                                                        Grid.Column="3"
+                                                        Margin="0,0,8,0"
+                                                        Text="{CompiledBinding Subtitle}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock
+                                                        FontSize="{DynamicResource CaptionTextRegular}"
+                                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                                        Grid.Column="4"
+                                                        Text="{CompiledBinding RelativePath}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </Grid>
+                                            </Panel>
+                                        </DataTemplate>
+                                    </common:MediaScanPanel.ItemTemplate>
+                                </common:MediaScanPanel>
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </TabControl.ContentTemplate>

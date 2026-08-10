@@ -22,14 +22,14 @@ public class SpinningIcon : ContentControl
         AvaloniaProperty.Register<SpinningIcon, bool>(nameof(IsSpinning));
 
     private readonly AppIcon _icon;
-    private readonly Border _spinBorder;
-    private readonly RotateTransform _spinTransform = new(0);
 
     // A continuous 0→360° spin. Run against the RotateTransform on Avalonia's frame clock (RunAsync falls back
     // to Clock.GlobalClock), so it is vsync-aligned and interpolated per render frame — unlike a fixed-interval
     // UI-thread timer, which beats against the display refresh and backs up behind other UI work, both of which
     // read as a periodic stutter.
     private readonly Animation _spinAnimation;
+    private readonly Border _spinBorder;
+    private readonly RotateTransform _spinTransform = new(0);
 
     private CancellationTokenSource? _spinCts;
 
@@ -57,12 +57,18 @@ public class SpinningIcon : ContentControl
                 new KeyFrame
                 {
                     Cue = new Cue(0d),
-                    Setters = { new Setter(RotateTransform.AngleProperty, 0d) }
+                    Setters =
+                    {
+                        new Setter(RotateTransform.AngleProperty, 0d)
+                    }
                 },
                 new KeyFrame
                 {
                     Cue = new Cue(1d),
-                    Setters = { new Setter(RotateTransform.AngleProperty, 360d) }
+                    Setters =
+                    {
+                        new Setter(RotateTransform.AngleProperty, 360d)
+                    }
                 }
             }
         };

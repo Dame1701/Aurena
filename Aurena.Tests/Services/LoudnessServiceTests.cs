@@ -18,13 +18,13 @@ public sealed class LoudnessServiceTests : IDisposable
 {
     private static readonly SourceId Source = SharedTestData.Source;
     private static readonly Loudness Sample = new(
-        TrackGainDb: -6.5,
-        AlbumGainDb: -4.2,
-        TrackPeak: 0.98,
-        AlbumPeak: 1.01,
-        IntegratedLufs: -11.5,
-        ReferenceLufs: -18.0,
-        Origin: LoudnessOrigin.DeepAnalysis);
+        -6.5,
+        -4.2,
+        0.98,
+        1.01,
+        -11.5,
+        -18.0,
+        LoudnessOrigin.DeepAnalysis);
 
     private readonly SyncBus _bus = new();
 
@@ -76,7 +76,11 @@ public sealed class LoudnessServiceTests : IDisposable
         var service = NewService();
         var trackId = TrackId.Generate();
         await service.SetLoudnessAsync(Source, trackId, Sample);
-        var reanalysed = Sample with { TrackGainDb = -3.0, IntegratedLufs = -15.0 };
+        var reanalysed = Sample with
+        {
+            TrackGainDb = -3.0,
+            IntegratedLufs = -15.0
+        };
 
         // Act — a re-analysis writes over the prior row rather than adding a second.
         await service.SetLoudnessAsync(Source, trackId, reanalysed);
@@ -111,7 +115,11 @@ public sealed class LoudnessServiceTests : IDisposable
         var trackId = TrackId.Generate();
         await service.SetLoudnessAsync(Source, trackId, Sample); // Sample is DeepAnalysis
         _bus.Published.Clear();
-        var tagValue = Sample with { TrackGainDb = 0.0, Origin = LoudnessOrigin.ReplayGainTag };
+        var tagValue = Sample with
+        {
+            TrackGainDb = 0.0,
+            Origin = LoudnessOrigin.ReplayGainTag
+        };
 
         // Act — a later tag scan of the same track tries to write a tag-derived value.
         await service.SetLoudnessAsync(Source, trackId, tagValue);
@@ -127,7 +135,11 @@ public sealed class LoudnessServiceTests : IDisposable
         // Arrange — a track carries only a tag-derived value.
         var service = NewService();
         var trackId = TrackId.Generate();
-        var tagValue = Sample with { TrackGainDb = 0.0, Origin = LoudnessOrigin.AppleSoundCheck };
+        var tagValue = Sample with
+        {
+            TrackGainDb = 0.0,
+            Origin = LoudnessOrigin.AppleSoundCheck
+        };
         await service.SetLoudnessAsync(Source, trackId, tagValue);
 
         // Act — a deep sweep measures it properly.
@@ -144,9 +156,15 @@ public sealed class LoudnessServiceTests : IDisposable
         // rescanned pre-origin track hits: the tag read reproduces the same numbers with a real origin.
         var service = NewService();
         var trackId = TrackId.Generate();
-        var migrated = Sample with { Origin = LoudnessOrigin.None };
+        var migrated = Sample with
+        {
+            Origin = LoudnessOrigin.None
+        };
         await service.SetLoudnessAsync(Source, trackId, migrated);
-        var tagValue = Sample with { Origin = LoudnessOrigin.AppleSoundCheck };
+        var tagValue = Sample with
+        {
+            Origin = LoudnessOrigin.AppleSoundCheck
+        };
 
         // Act — replay the scan's dedup + write exactly.
         if (service.GetLoudness(Source, trackId) != tagValue)

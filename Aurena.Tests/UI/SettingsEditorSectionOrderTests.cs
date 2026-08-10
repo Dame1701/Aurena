@@ -26,7 +26,15 @@ public sealed class SettingsEditorSectionOrderTests
 
         // ...they come back grouped in the enum's declared order, niche (Notifications) last.
         Assert.Equal(
-            new ISettingsSection[] { library, connectivity, automation, ai, assistant, notifications },
+            new ISettingsSection[]
+            {
+                library,
+                connectivity,
+                automation,
+                ai,
+                assistant,
+                notifications
+            },
             vm.Sections);
     }
 

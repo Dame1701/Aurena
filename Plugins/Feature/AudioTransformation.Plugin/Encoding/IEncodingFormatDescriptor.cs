@@ -21,6 +21,16 @@ internal interface IEncodingFormatDescriptor
     /// <summary>File extension for ripped output files, without the dot, e.g. "mp3".</summary>
     string FileExtension { get; }
 
+    // ── Progressive streaming ──────────────────────────────────────────────────
+
+    /// <summary>
+    ///     The file extension (without the dot) of the <i>streamable</i> variant. Defaults to
+    ///     <see cref="FileExtension" /> — the file form of most formats already streams frame-by-frame. AAC
+    ///     overrides it: its file form is an MP4/M4A container whose index is written last, so it can't stream;
+    ///     the streamable variant is raw ADTS (<c>aac</c>).
+    /// </summary>
+    string StreamingFileExtension => FileExtension;
+
     // ── Settings ViewModel lifecycle ─────────────────────────────────────────
 
     /// <summary>Creates a new settings ViewModel populated with default values.</summary>
@@ -42,16 +52,6 @@ internal interface IEncodingFormatDescriptor
     ///     applying the settings stored in <paramref name="data" />.
     /// </summary>
     Element BuildGStreamerEncoder(string data);
-
-    // ── Progressive streaming ──────────────────────────────────────────────────
-
-    /// <summary>
-    ///     The file extension (without the dot) of the <i>streamable</i> variant. Defaults to
-    ///     <see cref="FileExtension" /> — the file form of most formats already streams frame-by-frame. AAC
-    ///     overrides it: its file form is an MP4/M4A container whose index is written last, so it can't stream;
-    ///     the streamable variant is raw ADTS (<c>aac</c>).
-    /// </summary>
-    string StreamingFileExtension => FileExtension;
 
     /// <summary>
     ///     Builds the encoder for <i>progressive streaming</i> — framing that emits from the first buffer with

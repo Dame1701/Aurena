@@ -15,9 +15,9 @@ namespace Albums.Plugin.MediaScan;
 // box commits on focus-loss), with no Save button.
 internal class MediaScanSettingsViewModel : ViewModelBase, ISettingsSection
 {
+    private readonly bool _loaded;
     private readonly IMemoryMessageBus _messageBus;
     private readonly AcoustIdSettings _settings;
-    private readonly bool _loaded;
 
     public MediaScanSettingsViewModel(IMemoryMessageBus messageBus, AcoustIdSettings settings)
     {

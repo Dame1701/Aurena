@@ -27,7 +27,7 @@ internal class AlbumGenreEntityConfiguration : IEntityTypeConfiguration<AlbumGen
         // FK to the album without a navigation on either side — this table is a derived index the
         // repository maintains explicitly, not part of the album's domain graph. Cascade so the index
         // rows die with the album.
-        builder.HasOne<Models.Album>()
+        builder.HasOne<Album>()
             .WithMany()
             .HasForeignKey(x => x.AlbumId)
             .IsRequired()

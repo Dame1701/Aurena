@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Albums.Plugin.Albums;
+using Albums.Plugin.Data.Models;
 using Albums.Plugin.Events;
 using Albums.Plugin.Search;
 using Aurena.Core;
@@ -64,7 +65,7 @@ public sealed class AlbumLibraryQueryServiceTests
         new ConfigurationBuilder().Build(),
         NullLogger<AlbumLibraryQueryService>.Instance);
 
-    private static async IAsyncEnumerable<Data.Models.Album> EmptyAlbums()
+    private static async IAsyncEnumerable<Album> EmptyAlbums()
     {
         await Task.CompletedTask;
         yield break;

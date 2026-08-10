@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.Concurrent;
-using System.Collections.Immutable;
 using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.Configuration;
@@ -36,7 +35,10 @@ public sealed class AnalyseLoudnessNodeTests
         var t = TrackId.Generate();
         var pool = MediaPoolId.Generate();
         var label = new LoudnessGroupLabel(pool, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road");
-        var analyser = new FakeAnalyser { ["/a.flac"] = Measure(-6.0, 0.9) };
+        var analyser = new FakeAnalyser
+        {
+            ["/a.flac"] = Measure(-6.0, 0.9)
+        };
         var store = new FakeLoudnessService();
         var bus = new CapturingBus();
         var measurer = new LoudnessGroupMeasurer(
@@ -59,7 +61,10 @@ public sealed class AnalyseLoudnessNodeTests
         var labelled = TrackId.Generate();
         var pool = MediaPoolId.Generate();
         var label = new LoudnessGroupLabel(pool, "Retro Collections", "Cybernoid.sid", "3 subsongs", "Cybernoid.sid");
-        var analyser = new FakeAnalyser { ["/ok.flac"] = Measure(-6.0, 0.9) }; // "/bad" absent → null → failed
+        var analyser = new FakeAnalyser
+        {
+            ["/ok.flac"] = Measure(-6.0, 0.9)
+        }; // "/bad" absent → null → failed
         var store = new FakeLoudnessService();
         var bus = new CapturingBus();
         var measurer = new LoudnessGroupMeasurer(
@@ -81,7 +86,10 @@ public sealed class AnalyseLoudnessNodeTests
     {
         // A resume: 60 of the pool's 100 tracks were measured on a prior run; this run does the remaining group.
         var t = TrackId.Generate();
-        var analyser = new FakeAnalyser { ["/a.flac"] = Measure(-6.0, 0.9) };
+        var analyser = new FakeAnalyser
+        {
+            ["/a.flac"] = Measure(-6.0, 0.9)
+        };
         var store = new FakeLoudnessService();
         var context = new CapturingContext();
         var measurer = new LoudnessGroupMeasurer(
@@ -89,7 +97,7 @@ public sealed class AnalyseLoudnessNodeTests
 
         await measurer.MeasureAsync(
             [new LoudnessAnalysisGroup(Source, [Track(t, "/a.flac", 200)])],
-            context, CancellationToken.None, progressOffset: 60, progressTotal: 100);
+            context, CancellationToken.None, 60, 100);
 
         // The very first progress reported is the already-done baseline (60/100), so the footer reads "(60%)"
         // the instant the work-set is known, rather than a number-less "Resuming analysis…" until a track lands.
@@ -103,7 +111,10 @@ public sealed class AnalyseLoudnessNodeTests
         var t = TrackId.Generate();
         var pool = MediaPoolId.Generate();
         var label = new LoudnessGroupLabel(pool, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road");
-        var analyser = new FakeAnalyser { ["/a.flac"] = Measure(-6.0, 0.9) };
+        var analyser = new FakeAnalyser
+        {
+            ["/a.flac"] = Measure(-6.0, 0.9)
+        };
         var store = new FakeLoudnessService();
         var bus = new CapturingBus();
         var measurer = new LoudnessGroupMeasurer(
@@ -121,7 +132,10 @@ public sealed class AnalyseLoudnessNodeTests
     [Fact]
     public async Task MeasureAsync_announces_no_started_for_an_unlabelled_group()
     {
-        var analyser = new FakeAnalyser { ["/a.flac"] = Measure(-6.0, 0.9) };
+        var analyser = new FakeAnalyser
+        {
+            ["/a.flac"] = Measure(-6.0, 0.9)
+        };
         var store = new FakeLoudnessService();
         var bus = new CapturingBus();
         var measurer = new LoudnessGroupMeasurer(
@@ -143,7 +157,10 @@ public sealed class AnalyseLoudnessNodeTests
         var label = new LoudnessGroupLabel(pool, "Retro Collections", "Ping_Pong.sid", "18 subsongs", "Ping_Pong.sid");
         // The provider refuses to render the tune (no known length) — every track in the group fails, so the
         // group measures nothing and must surface as a red Failed row carrying the refusal reason.
-        var analyser = new FakeAnalyser { PcmMeasurement = Measure(-3.0, 0.7) };
+        var analyser = new FakeAnalyser
+        {
+            PcmMeasurement = Measure(-3.0, 0.7)
+        };
         var store = new FakeLoudnessService();
         var bus = new CapturingBus();
         var provider = new FakeDecodableSource(
@@ -220,7 +237,10 @@ public sealed class AnalyseLoudnessNodeTests
         // Arrange — the analyser can't decode /bad.flac (returns null).
         var good = TrackId.Generate();
         var bad = TrackId.Generate();
-        var analyser = new FakeAnalyser { ["/good.flac"] = Measure(-4.0, 0.8) }; // /bad.flac absent → null
+        var analyser = new FakeAnalyser
+        {
+            ["/good.flac"] = Measure(-4.0, 0.8)
+        }; // /bad.flac absent → null
         var store = new FakeLoudnessService();
         var node = Build(analyser, store,
             new LoudnessAnalysisGroup(Source, [Track(good, "/good.flac", 180), Track(bad, "/bad.flac", 180)]));
@@ -240,7 +260,10 @@ public sealed class AnalyseLoudnessNodeTests
     [Fact]
     public async Task StartAsync_writes_nothing_when_cancelled()
     {
-        var analyser = new FakeAnalyser { ["/a.flac"] = Measure(-6.0, 0.9) };
+        var analyser = new FakeAnalyser
+        {
+            ["/a.flac"] = Measure(-6.0, 0.9)
+        };
         var store = new FakeLoudnessService();
         var node = Build(analyser, store,
             new LoudnessAnalysisGroup(Source, [Track(TrackId.Generate(), "/a.flac", 200)]));
@@ -283,7 +306,10 @@ public sealed class AnalyseLoudnessNodeTests
         // Arrange — the source has a decodable-source provider (retro), so the node must synthesise PCM. The
         // file path is unknown to the file analyser, so a wrong file-decode would fail instead of storing.
         var t = TrackId.Generate();
-        var analyser = new FakeAnalyser { PcmMeasurement = Measure(-3.0, 0.7) };
+        var analyser = new FakeAnalyser
+        {
+            PcmMeasurement = Measure(-3.0, 0.7)
+        };
         var store = new FakeLoudnessService();
         var provider = new FakeDecodableSource(Source, _ => new PcmStream(44100, 2, new MemoryStream()));
         var node = Build(analyser, store, [provider],
@@ -304,7 +330,10 @@ public sealed class AnalyseLoudnessNodeTests
     {
         // Arrange — the provider refuses to render (e.g. a tune with no known length), throwing.
         var t = TrackId.Generate();
-        var analyser = new FakeAnalyser { PcmMeasurement = Measure(-3.0, 0.7) };
+        var analyser = new FakeAnalyser
+        {
+            PcmMeasurement = Measure(-3.0, 0.7)
+        };
         var store = new FakeLoudnessService();
         var provider = new FakeDecodableSource(
             Source, _ => throw new InvalidOperationException("no known length to render"));
@@ -392,8 +421,8 @@ public sealed class AnalyseLoudnessNodeTests
 
     private sealed class CapturingContext : IWorkflowNodeContext
     {
-        public WorkflowId WorkflowId => default;
         public List<WorkflowNodeProgress> Reports { get; } = [];
+        public WorkflowId WorkflowId => default;
 
         public void ReportProgress(WorkflowNodeProgress progress) => Reports.Add(progress);
     }

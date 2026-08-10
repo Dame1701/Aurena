@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Aurena.Testing;
 using Assistant.Plugin.Events;
+using Aurena.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Assistant.Plugin.Tests;
@@ -20,7 +20,7 @@ public sealed class AssistantSettingsPersistenceTests
         var probe = SettingsPersistenceProbe.From(services);
 
         var (section, json) = probe.Apply(new AssistantSettingsChangedEvent(
-            Enabled: true, "http://localhost:11434", "llama3.1:8b", TrackLimit: 40, HistoryTurns: 6));
+            true, "http://localhost:11434", "llama3.1:8b", 40, 6));
 
         Assert.Equal(AssistantSettings.SectionName, section);
         Assert.True((bool)json["Enabled"]!);

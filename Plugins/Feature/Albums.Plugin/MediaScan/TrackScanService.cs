@@ -11,8 +11,13 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.Logging;
+using TagLib;
+using TagLib.Id3v2;
+using TagLib.Mpeg4;
 using Models = Albums.Plugin.Data.Models;
 using File = TagLib.File;
+using FileTypes = Aurena.Core.FileTypes;
+using Tag = TagLib.Id3v2.Tag;
 
 namespace Albums.Plugin.MediaScan;
 
@@ -321,9 +326,9 @@ internal sealed class TrackScanService(
                 // zero decoding. Failing that, fall back to Apple's Sound Check (iTunNORM) — the only
                 // loudness data an iTunes-ripped library usually carries. Null when neither is present.
                 loudness = LoudnessTags.FromReplayGain(
-                              metadata.Tag.ReplayGainTrackGain, metadata.Tag.ReplayGainTrackPeak,
-                              metadata.Tag.ReplayGainAlbumGain, metadata.Tag.ReplayGainAlbumPeak)
-                          ?? SoundCheck.FromITunNorm(ReadITunNorm(metadata));
+                               metadata.Tag.ReplayGainTrackGain, metadata.Tag.ReplayGainTrackPeak,
+                               metadata.Tag.ReplayGainAlbumGain, metadata.Tag.ReplayGainAlbumPeak)
+                           ?? SoundCheck.FromITunNorm(ReadITunNorm(metadata));
 
                 hasAnyTag = !string.IsNullOrEmpty(tagTitle)
                             || !string.IsNullOrEmpty(metadata.Tag.Album)
@@ -532,7 +537,7 @@ internal sealed class TrackScanService(
     // writes. Returns null when the file carries no iTunNORM.
     private static string? ReadITunNorm(File file)
     {
-        if (file.GetTag(TagLib.TagTypes.Apple) is TagLib.Mpeg4.AppleTag apple)
+        if (file.GetTag(TagTypes.Apple) is AppleTag apple)
         {
             var box = apple.GetDashBox("com.apple.iTunes", "iTunNORM");
             if (!string.IsNullOrWhiteSpace(box))
@@ -541,9 +546,9 @@ internal sealed class TrackScanService(
             }
         }
 
-        if (file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag id3)
+        if (file.GetTag(TagTypes.Id3v2) is Tag id3)
         {
-            foreach (var comment in id3.GetFrames<TagLib.Id3v2.CommentsFrame>())
+            foreach (var comment in id3.GetFrames<CommentsFrame>())
             {
                 if (string.Equals(comment.Description, "iTunNORM", StringComparison.OrdinalIgnoreCase))
                 {
@@ -551,7 +556,7 @@ internal sealed class TrackScanService(
                 }
             }
 
-            var userText = TagLib.Id3v2.UserTextInformationFrame.Get(id3, "iTunNORM", false);
+            var userText = UserTextInformationFrame.Get(id3, "iTunNORM", false);
             if (userText is not null && userText.Text.Length > 0)
             {
                 return string.Join(" ", userText.Text);

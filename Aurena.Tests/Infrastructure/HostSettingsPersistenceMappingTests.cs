@@ -5,7 +5,6 @@
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Hosts.Workflows;
-using Aurena.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Aurena.Tests.Infrastructure;

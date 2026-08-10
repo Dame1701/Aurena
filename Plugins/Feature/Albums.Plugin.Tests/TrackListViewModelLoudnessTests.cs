@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Albums.Plugin.Albums;
 using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -16,13 +15,13 @@ namespace Albums.Plugin.Tests;
 public sealed class TrackListViewModelLoudnessTests
 {
     private static readonly Loudness Sample = new(
-        TrackGainDb: -6.5,
-        AlbumGainDb: -4.2,
-        TrackPeak: 0.98,
-        AlbumPeak: 1.01,
-        IntegratedLufs: -11.5,
-        ReferenceLufs: -18.0,
-        Origin: LoudnessOrigin.DeepAnalysis);
+        -6.5,
+        -4.2,
+        0.98,
+        1.01,
+        -11.5,
+        -18.0,
+        LoudnessOrigin.DeepAnalysis);
 
     [Fact]
     public async Task Opening_an_album_hydrates_each_row_loudness_from_the_service()

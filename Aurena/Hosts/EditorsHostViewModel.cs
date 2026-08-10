@@ -39,8 +39,9 @@ public class EditorsHostViewModel : ViewModelBase
         // The panel is docked on the left, so the glyph points the way it moves: expand opens it rightward,
         // collapse closes it leftward. Fat-line arrows, distinct from the workflow tab's fill/fixed toggle.
         _collapseIcon = this.WhenAnyValue(x => x.IsCollapsed)
-            .Select<bool, IconDescriptor>(c =>
-                c ? PackIconPhosphorIconsKind.ArrowFatLinesRight : PackIconPhosphorIconsKind.ArrowFatLinesLeft)
+            .Select<bool, IconDescriptor>(c => c
+                ? PackIconPhosphorIconsKind.ArrowFatLinesRight
+                : PackIconPhosphorIconsKind.ArrowFatLinesLeft)
             .ToProperty(this, x => x.CollapseIcon);
 
         _selectedEditorMinWidth = this.WhenAnyValue(x => x.SelectedEditor)
@@ -67,13 +68,11 @@ public class EditorsHostViewModel : ViewModelBase
 
         // Plugins (e.g. an empty library tab) can ask the host to surface a specific editor so
         // the user can act on it — bus handlers run off the UI thread, so marshal the selection.
-        _messageBus.Subscribe<OpenEditorRequestedEvent>(e =>
-            OnUi(() => OpenEditorByName(e.EditorName)));
+        _messageBus.Subscribe<OpenEditorRequestedEvent>(e => OnUi(() => OpenEditorByName(e.EditorName)));
 
         // Answer a state request by re-broadcasting the current expand state, so a late-constructed
         // subscriber can learn the collapse state the host restored silently from config at startup.
-        _messageBus.Subscribe<EditorPanelStateRequestedEvent>(_ =>
-            _messageBus.Publish(new EditorPanelExpandedChangedEvent(!IsCollapsed)));
+        _messageBus.Subscribe<EditorPanelStateRequestedEvent>(_ => _messageBus.Publish(new EditorPanelExpandedChangedEvent(!IsCollapsed)));
     }
 
     public EditorViewModel? SelectedEditor

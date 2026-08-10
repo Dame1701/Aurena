@@ -66,7 +66,7 @@ public sealed class SoundCheckTests
     public void FromITunNorm_rejects_malformed_input()
     {
         Assert.Null(SoundCheck.FromITunNorm("not hex at all"));
-        Assert.Null(SoundCheck.FromITunNorm(" 000003E8"));           // only one field
-        Assert.Null(SoundCheck.FromITunNorm(" 00000000 00000000"));  // zero → undefined gain
+        Assert.Null(SoundCheck.FromITunNorm(" 000003E8")); // only one field
+        Assert.Null(SoundCheck.FromITunNorm(" 00000000 00000000")); // zero → undefined gain
     }
 }

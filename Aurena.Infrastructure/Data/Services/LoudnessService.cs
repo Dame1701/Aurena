@@ -111,7 +111,11 @@ internal sealed class LoudnessService(
 
     private static TrackLoudness Row(SourceId sourceId, TrackId trackId, Loudness loudness)
     {
-        var row = new TrackLoudness { SourceId = sourceId, TrackId = trackId };
+        var row = new TrackLoudness
+        {
+            SourceId = sourceId,
+            TrackId = trackId
+        };
         Apply(row, loudness);
         return row;
     }

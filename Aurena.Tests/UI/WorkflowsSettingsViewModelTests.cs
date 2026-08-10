@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Hosts.Workflows;
-using Aurena.Testing;
 
 namespace Aurena.Tests.UI;
 
@@ -62,7 +61,10 @@ public sealed class WorkflowsSettingsViewModelTests
     [Fact]
     public void Construction_DoesNotPersist()
     {
-        _ = CreateViewModel(new WorkflowsSettings { MaxRecent = 42 });
+        _ = CreateViewModel(new WorkflowsSettings
+        {
+            MaxRecent = 42
+        });
 
         Assert.Empty(_bus.Published);
     }

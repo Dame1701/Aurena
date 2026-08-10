@@ -20,8 +20,10 @@ public sealed class WorkflowStatusReporterTests
     private readonly CapturingBus _bus = new();
     private readonly BusWorkflowStatusReporter _reporter;
 
-    public WorkflowStatusReporterTests() =>
+    public WorkflowStatusReporterTests()
+    {
         _reporter = new BusWorkflowStatusReporter(_bus, new WorkflowEngineOptions(), TimeProvider.System);
+    }
 
     [Fact]
     public void Progress_arriving_after_a_terminal_report_is_dropped()
@@ -29,7 +31,7 @@ public sealed class WorkflowStatusReporterTests
         var id = WorkflowId.Generate();
 
         _reporter.Report(Snapshot(id, WorkflowStatus.Completed));
-        _reporter.ReportProgress(Snapshot(id, WorkflowStatus.Running, fraction: 1.0));
+        _reporter.ReportProgress(Snapshot(id, WorkflowStatus.Running, 1.0));
 
         Assert.Equal(
             [WorkflowStatus.Completed],
@@ -45,7 +47,7 @@ public sealed class WorkflowStatusReporterTests
         // workflow so its genuine progress is published again rather than swallowed forever.
         _reporter.Report(Snapshot(id, WorkflowStatus.Faulted));
         _reporter.Report(Snapshot(id, WorkflowStatus.Running));
-        _reporter.ReportProgress(Snapshot(id, WorkflowStatus.Running, fraction: 0.5));
+        _reporter.ReportProgress(Snapshot(id, WorkflowStatus.Running, 0.5));
 
         Assert.Equal(
             [WorkflowStatus.Faulted, WorkflowStatus.Running, WorkflowStatus.Running],

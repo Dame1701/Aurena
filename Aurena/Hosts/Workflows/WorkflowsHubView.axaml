@@ -77,7 +77,8 @@
             <Setter Property="Background" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
         </Style>
-        <Style Selector="workflows|WorkflowNodeCard[SuccessorStarted=True] /template/ Border#PART_InputPill > TextBlock">
+        <Style
+            Selector="workflows|WorkflowNodeCard[SuccessorStarted=True] /template/ Border#PART_InputPill > TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource SectionPanelBackgroundBrush}" />
         </Style>
 

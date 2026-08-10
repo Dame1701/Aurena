@@ -14,7 +14,8 @@
         <StackPanel Spacing="10">
 
             <!--  Master switch — off restores unity gain (playback is never normalised)  -->
-            <common:SettingRow Description="Level tracks to a consistent loudness (ReplayGain / EBU R128) using their analysed gain">
+            <common:SettingRow
+                Description="Level tracks to a consistent loudness (ReplayGain / EBU R128) using their analysed gain">
                 <ToggleSwitch
                     IsChecked="{CompiledBinding LoudnessEnabled,
                                                 Mode=TwoWay}"
