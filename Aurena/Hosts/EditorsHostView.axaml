@@ -62,12 +62,7 @@
                         </ToolTip.Tip>
                         <controls:AppIcon
                             Kind="{CompiledBinding CollapseIcon}"
-                            RenderTransformOrigin="50%,50%"
-                            Size="Large">
-                            <controls:AppIcon.RenderTransform>
-                                <RotateTransform Angle="90" />
-                            </controls:AppIcon.RenderTransform>
-                        </controls:AppIcon>
+                            Size="Large" />
                     </Button>
                     <ItemsControl ItemsSource="{CompiledBinding AvailableEditors}">
                         <ItemsControl.ItemsPanel>

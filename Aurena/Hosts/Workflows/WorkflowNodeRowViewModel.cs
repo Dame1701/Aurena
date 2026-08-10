@@ -49,12 +49,11 @@ internal enum WorkflowNodeDisplayStatus
 /// </summary>
 internal sealed class WorkflowNodeRowViewModel : ReactiveObject
 {
-    public WorkflowNodeRowViewModel(WorkflowNodeDisplay display, bool hasInput, bool hasOutput)
+    public WorkflowNodeRowViewModel(WorkflowNodeDisplay display, bool hasOutput)
     {
         Icon = WorkflowNodeIcons.For(display.IconName);
         Title = display.Label;
         Description = display.Description;
-        HasInput = hasInput;
         HasOutput = hasOutput;
     }
 
@@ -67,12 +66,10 @@ internal sealed class WorkflowNodeRowViewModel : ReactiveObject
     /// <summary>The node's one-line explanation, shown on hover.</summary>
     public string Description { get; }
 
-    /// <summary>Whether the node has a predecessor — draws the inbound port pill. False on the first node.</summary>
-    public bool HasInput { get; }
-
     /// <summary>
-    ///     Whether the node has a successor — draws the outbound port pill and the connector arrow to the
-    ///     next card. False on the last node.
+    ///     Whether the node has a successor — draws the hand-off cluster (OUTPUT → INPUT) and the connector
+    ///     arrow to the next card. False on the last node. The inbound port is drawn by the predecessor's
+    ///     cluster, so no separate <c>HasInput</c> is needed.
     /// </summary>
     public bool HasOutput { get; }
 
@@ -96,16 +93,29 @@ internal sealed class WorkflowNodeRowViewModel : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public void Set(WorkflowNodeDisplayStatus status, string detail, double percent)
+    /// <summary>
+    ///     Whether this node's successor has begun — lights the INPUT port of the hand-off cluster this node
+    ///     draws (which belongs to the next node). The predecessor owns the cluster, so it carries the flag.
+    /// </summary>
+    public bool SuccessorStarted
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public void Set(WorkflowNodeDisplayStatus status, string detail, double percent, bool isResuming, bool successorStarted)
     {
         Status = status;
         Percent = percent;
+        SuccessorStarted = successorStarted;
 
-        // The running node prefers its own advisory line ("File 7 of 40"); everything else names its state.
+        // The running node prefers its own advisory line ("File 7 of 40"), else names its state. The spin-up
+        // (Initialising) node reads "Resuming" on a recovered/retried run and "Initialising" on a fresh one —
+        // the same word the row header shows, chosen by the engine's IsResuming signal, not a progress guess.
         StatusText = status switch
         {
             WorkflowNodeDisplayStatus.Running => string.IsNullOrEmpty(detail) ? "Running" : detail,
-            WorkflowNodeDisplayStatus.Initialising => "Initialising",
+            WorkflowNodeDisplayStatus.Initialising => isResuming ? "Resuming" : "Initialising",
             WorkflowNodeDisplayStatus.Done => "Done",
             WorkflowNodeDisplayStatus.Faulted => "Failed",
             WorkflowNodeDisplayStatus.Cancelled => "Cancelled",

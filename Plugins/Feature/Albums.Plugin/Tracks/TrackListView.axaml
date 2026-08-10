@@ -1,0 +1,494 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Albums.Plugin.Tracks.TrackListView"
+    x:DataType="trackList:TrackListViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:albums="using:Albums.Plugin.Albums"
+    xmlns:behaviors="using:Aurena.UI.Behaviors"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:metadata="using:Albums.Plugin.Metadata"
+    xmlns:trackList="using:Albums.Plugin.Tracks"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Panel>
+        <!--  Concurrency-conflict notice: shown when a save was rejected because the album changed elsewhere.  -->
+        <Border
+            Background="{DynamicResource SemiColorWarningLight}"
+            BorderBrush="{DynamicResource SemiColorWarning}"
+            BorderThickness="1"
+            CornerRadius="4"
+            HorizontalAlignment="Stretch"
+            IsVisible="{CompiledBinding Editor.Persistence.Conflict.Notice,
+                                        Converter={x:Static ObjectConverters.IsNotNull}}"
+            Margin="8"
+            Padding="12,8"
+            VerticalAlignment="Top"
+            ZIndex="100">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <common:AppIcon
+                    Grid.Column="0"
+                    Kind="{icons:Phosphor WarningCircle}"
+                    Size="Medium"
+                    Margin="0,0,8,0"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    Grid.Column="1"
+                    Text="{CompiledBinding Editor.Persistence.Conflict.Notice}"
+                    TextWrapping="Wrap"
+                    VerticalAlignment="Center" />
+                <Button
+                    Background="Transparent"
+                    Command="{CompiledBinding Editor.Persistence.Conflict.DismissCommand}"
+                    Grid.Column="2"
+                    VerticalAlignment="Center">
+                    <common:AppIcon
+                        Kind="{icons:Phosphor X}"
+                        Size="Small" />
+                </Button>
+            </Grid>
+        </Border>
+        <Grid
+            ColumnDefinitions="*"
+            IsVisible="{CompiledBinding !Editor.HasActiveOverlay}"
+            Margin="0,0,0,0"
+            RowDefinitions="Auto, *, Auto, Auto">
+            <common:CollectionHeader Grid.Row="0">
+                <common:CollectionHeader.Artwork>
+                    <Panel>
+                        <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel?.AlbumIdAndService}"
+                                             Stretch="UniformToFill" />
+                        <!--  Pulses twice when a rescan of the open album completes (context-menu feedback).  -->
+                        <common:ArtworkFlash FlashToken="{CompiledBinding CurrentAlbumViewModel?.FlashToken}" />
+                    </Panel>
+                </common:CollectionHeader.Artwork>
+                <common:CollectionHeader.Overlay>
+                    <albums:AlbumContextMenuButton DataContext="{CompiledBinding CurrentAlbumViewModel}"
+                                                   x:Name="ContextMenuButton" />
+                </common:CollectionHeader.Overlay>
+                <common:CollectionHeader.Details>
+                    <Panel>
+                        <StackPanel
+                            HorizontalAlignment="Left"
+                            IsVisible="{CompiledBinding IsEditMode}"
+                            Margin="0,2,0,0"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            VerticalAlignment="Top">
+                            <Button
+                                Command="{CompiledBinding Editor.OpenAlbumSidecarEditorCommand}"
+                                IsEnabled="{CompiledBinding !Editor.Fingerprint.IsRunning}"
+                                Padding="4">
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="Bold" Text="Album Metadata" />
+                                        <TextBlock
+                                            Text="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)" />
+                                    </StackPanel>
+                                </ToolTip.Tip>
+                                <Panel>
+                                    <common:AppIcon
+                                        IsVisible="{CompiledBinding !Editor.EditSession.HasAlbumSidecarChanges}"
+                                        Kind="{icons:Phosphor FileText}"
+                                        Size="Medium" />
+                                    <common:AppIcon
+                                        Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                                        IsVisible="{CompiledBinding Editor.EditSession.HasAlbumSidecarChanges}"
+                                        Kind="{icons:Phosphor FileText}"
+                                        Size="Medium" />
+                                </Panel>
+                            </Button>
+                            <Button
+                                Command="{CompiledBinding Editor.Persistence.SyncFolderNameCommand}"
+                                IsVisible="{CompiledBinding Editor.Persistence.FolderSyncRequired}"
+                                Padding="4">
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="Bold" Text="Sync Folder Name" />
+                                        <TextBlock
+                                            Text="Rename disk album and artist folder to match the current album and artist name. Applied on next save." />
+                                    </StackPanel>
+                                </ToolTip.Tip>
+                                <common:AppIcon
+                                    Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                                    Kind="{icons:Phosphor ArrowSquareOut}"
+                                    Size="Medium" />
+                            </Button>
+                            <common:SpinningIcon
+                                Height="18"
+                                IsSpinning="{CompiledBinding Editor.Fingerprint.IsRunning}"
+                                IsVisible="{CompiledBinding Editor.Fingerprint.IsRunning}"
+                                Kind="{icons:Phosphor ArrowsClockwise}"
+                                Opacity="0.5"
+                                VerticalAlignment="Center"
+                                Width="18" />
+                        </StackPanel>
+                        <Grid
+                            RowDefinitions="Auto,Auto"
+                            VerticalAlignment="Bottom">
+
+                            <!--  View mode: collection name  -->
+                            <TextBlock
+                                FontSize="{DynamicResource TitleTextRegular}"
+                                FontWeight="Bold"
+                                Grid.Row="0"
+                                IsVisible="{CompiledBinding IsNotEditMode}"
+                                Text="{CompiledBinding CollectionName}" />
+
+                            <!--  Edit mode: collection name  -->
+                            <TextBox
+                                FontSize="{DynamicResource TitleTextRegular}"
+                                FontWeight="Bold"
+                                Grid.Row="0"
+                                IsVisible="{CompiledBinding IsEditMode}"
+                                Margin="0,0,0,4"
+                                MinHeight="0"
+                                Padding="8,5"
+                                Text="{CompiledBinding Editor.EditSession.EditCollectionName}" />
+
+                            <!--  View mode: collection artist  -->
+                            <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
+                                <TextBlock
+                                    FontSize="{DynamicResource SubtitleTextRegular}"
+                                    Grid.Column="0"
+                                    IsVisible="{CompiledBinding IsNotEditMode}"
+                                    Text="{CompiledBinding CollectionArtist}" />
+
+                                <!--  Edit mode: collection artist  -->
+                                <TextBox
+                                    FontSize="{DynamicResource SubtitleTextRegular}"
+                                    Grid.Column="0"
+                                    IsVisible="{CompiledBinding IsEditMode}"
+                                    Margin="0"
+                                    MinHeight="0"
+                                    Padding="8,5"
+                                    Text="{CompiledBinding Editor.EditSession.EditCollectionArtist}" />
+
+                                <TextBlock
+                                    FontSize="{DynamicResource SubtitleTextRegular}"
+                                    Grid.Column="1"
+                                    IsVisible="{CompiledBinding IsNotEditMode}"
+                                    Text="{CompiledBinding CollectionYear}" />
+
+                                <!--  Edit mode: collection year  -->
+                                <TextBox
+                                    FontSize="{DynamicResource SubtitleTextRegular}"
+                                    Grid.Column="1"
+                                    IsVisible="{CompiledBinding IsEditMode}"
+                                    Margin="4,0,0,0"
+                                    MinHeight="0"
+                                    Padding="8,5"
+                                    Text="{CompiledBinding Editor.EditSession.EditCollectionYear}" />
+                            </Grid>
+                        </Grid>
+                    </Panel>
+                </common:CollectionHeader.Details>
+            </common:CollectionHeader>
+            <ListBox
+                Classes="track-list"
+                Classes.editMode="{CompiledBinding IsEditMode}"
+                CornerRadius="5"
+                Grid.Row="1"
+                IsTabStop="False"
+                ItemsSource="{CompiledBinding Items}"
+                KeyboardNavigation.TabNavigation="Continue"
+                Margin="0,20,0,0"
+                Opacity="{CompiledBinding TracksOpacity}"
+                SelectedIndex="{CompiledBinding SelectedItemIndex,
+                                                Mode=TwoWay}"
+                SelectedItems="{CompiledBinding SelectedItems}"
+                SelectionMode="Multiple"
+                behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
+                behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedTrackIndex}"
+                x:Name="TrackListBox">
+                <ListBox.Transitions>
+                    <Transitions>
+                        <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                    </Transitions>
+                </ListBox.Transitions>
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem">
+                        <Setter Property="IsTabStop" Value="False" />
+                        <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
+                        <Setter Property="Padding" Value="0" />
+                    </Style>
+                    <!--  Group headers: non-focusable and never highlighted, but kept enabled so the
+                          accent foreground isn't overridden by Semi's disabled-item styling.  -->
+                    <Style Selector="ListBoxItem.group-header">
+                        <Setter Property="Focusable" Value="False" />
+                    </Style>
+                    <Style Selector="ListBoxItem.group-header /template/ ContentPresenter">
+                        <Setter Property="Background" Value="Transparent" />
+                    </Style>
+                    <Style Selector="ListBoxItem.group-header:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="Transparent" />
+                    </Style>
+                    <Style Selector="ListBoxItem.group-header:selected /template/ ContentPresenter">
+                        <Setter Property="Background" Value="Transparent" />
+                    </Style>
+                    <Style Selector="ListBoxItem.group-header:selected:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="Transparent" />
+                    </Style>
+                    <!--  editMode selection/hover suppression is centralised in Aurena.axaml (.track-list.editMode)  -->
+                </ListBox.Styles>
+                <ListBox.DataTemplates>
+                    <DataTemplate DataType="trackList:DiscGroupHeaderViewModel">
+                        <Border Padding="10,18,10,4">
+                            <TextBlock
+                                FontSize="{DynamicResource BodyTextRegular}"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource SemiColorPrimary}"
+                                Text="{CompiledBinding Label}" />
+                        </Border>
+                    </DataTemplate>
+                    <DataTemplate DataType="trackList:TrackViewModel">
+                        <trackList:TrackView />
+                    </DataTemplate>
+                </ListBox.DataTemplates>
+            </ListBox>
+            <!--  Fingerprint progress  -->
+            <Grid
+                ColumnDefinitions="*, Auto"
+                Grid.Row="2"
+                IsVisible="{CompiledBinding Editor.Fingerprint.IsRunning}"
+                Margin="0,8,0,0"
+                RowDefinitions="Auto, Auto">
+                <ProgressBar
+                    Grid.Column="0"
+                    Grid.Row="0"
+                    IsIndeterminate="{CompiledBinding Editor.Fingerprint.IsIndeterminate}"
+                    Maximum="{CompiledBinding Editor.Fingerprint.Total}"
+                    Minimum="0"
+                    Value="{CompiledBinding Editor.Fingerprint.Progress}"
+                    VerticalAlignment="Center" />
+                <Button
+                    Command="{CompiledBinding Editor.Fingerprint.CancelCommand}"
+                    Grid.Column="1"
+                    Grid.Row="0"
+                    Grid.RowSpan="2"
+                    Height="28"
+                    Margin="8,0,0,0"
+                    Padding="0"
+                    VerticalAlignment="Top"
+                    Width="28">
+                    <ToolTip.Tip>
+                        <TextBlock Text="Cancel fingerprinting" />
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Kind="{icons:Phosphor X}"
+                        Size="Medium" />
+                </Button>
+                <TextBlock
+                    FontSize="{DynamicResource LabelTextRegular}"
+                    Grid.Column="0"
+                    Grid.Row="1"
+                    Margin="0,3,0,0"
+                    Classes="muted"
+                    Text="{CompiledBinding Editor.Fingerprint.CurrentTrackName}"
+                    TextAlignment="Center"
+                    TextTrimming="CharacterEllipsis" />
+            </Grid>
+
+            <Grid
+                ColumnDefinitions="Auto,*,Auto"
+                Grid.Row="3"
+                Margin="0,8,0,0">
+                <!--  Left-side buttons  -->
+                <StackPanel
+                    Grid.Column="0"
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    VerticalAlignment="Top">
+                    <!--  Edit button (can edit, view mode)  -->
+                    <Button
+                        Command="{CompiledBinding Editor.EnterCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding ShowEditButton}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Edit" />
+                                <TextBlock Text="Edit track metadata for this collection" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor Pencil}"
+                            Size="Large" />
+                    </Button>
+                    <!--  Renumber button (edit mode only)  -->
+                    <Button
+                        Command="{CompiledBinding RenumberCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Renumber" />
+                                <TextBlock Text="Reassign track numbers sequentially from 1" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor ListNumbers}"
+                            Size="Large" />
+                    </Button>
+                    <!--  Resort button (edit mode)  -->
+                    <Button
+                        Command="{CompiledBinding ResortTracksCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Re-sort Tracks" />
+                                <TextBlock Text="Sort tracks by disc and track number" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor SortAscending}"
+                            Size="Large" />
+                    </Button>
+                    <!--  Fingerprint button (edit mode)  -->
+                    <Button
+                        Command="{CompiledBinding Editor.Fingerprint.RunCommand}"
+                        Height="40"
+                        IsEnabled="{CompiledBinding !Editor.Fingerprint.IsRunning}"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Identify Tracks" />
+                                <TextBlock Text="Fingerprint tracks and match against MusicBrainz" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor Fingerprint}"
+                            Size="Large" />
+                    </Button>
+                </StackPanel>
+                <!--  Right-side buttons  -->
+                <StackPanel
+                    Grid.Column="2"
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    VerticalAlignment="Top">
+                    <!--  Back button (hidden in edit mode)  -->
+                    <Button
+                        Command="{CompiledBinding BackToMainViewCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsNotEditMode}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Back" />
+                                <TextBlock Text="Return to the main library view" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor ArrowUUpLeft}"
+                            Size="Large" />
+                    </Button>
+                    <!--  Write tags from sidecars button (edit mode)  -->
+                    <Button
+                        Command="{CompiledBinding Editor.Persistence.WriteTagsCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        ToolTip.ShowOnDisabled="True"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Write Tags from Sidecars" />
+                                <TextBlock IsVisible="{CompiledBinding !Editor.EditSession.HasPendingSidecarChanges}"
+                                           Text="Overwrite file tags with the current sidecar metadata" />
+                                <TextBlock IsVisible="{CompiledBinding Editor.EditSession.HasPendingSidecarChanges}"
+                                           Text="Review and save pending sidecar changes before writing tags" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor Tag}"
+                            Size="Large" />
+                    </Button>
+                    <!--  Sync filenames button (edit mode) — applies saved metadata to disk, like Write Tags  -->
+                    <Button
+                        Command="{CompiledBinding Editor.Persistence.SyncFilenamesCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        ToolTip.ShowOnDisabled="True"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Sync Filenames" />
+                                <TextBlock IsVisible="{CompiledBinding !Editor.EditSession.HasUnsavedChanges}"
+                                           Text="Rename track files to match their index and name (e.g. 01 - Track Name.flac)" />
+                                <TextBlock IsVisible="{CompiledBinding Editor.EditSession.HasUnsavedChanges}"
+                                           Text="Save pending changes before syncing filenames" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor ArrowsClockwise}"
+                            Size="Large" />
+                    </Button>
+                    <!--  Save button (edit mode)  -->
+                    <Button
+                        Command="{CompiledBinding Editor.Persistence.SaveCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Save Changes" />
+                                <TextBlock Text="Save all edited sidecars and changes made in the metadata editor" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor FloppyDisk}"
+                            Size="Large" />
+                    </Button>
+                    <!--
+                        Exit edit mode button (disabled mid-scan so the user can't leave while a
+                        fingerprint scan is running; re-enabled when it completes or is cancelled).
+                    -->
+                    <Button
+                        Command="{CompiledBinding Editor.ExitEditCommand}"
+                        Height="40"
+                        IsEnabled="{CompiledBinding !Editor.Fingerprint.IsRunning}"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Margin="12,0,0,0"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Exit Edit Mode" />
+                                <TextBlock Text="Exit edit mode, discarding any unsaved changes" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor ArrowUUpLeft}"
+                            Size="Large" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <!--  Track sidecar editor overlay  -->
+        <ContentControl Content="{CompiledBinding Editor.ActiveTrackSidecarEditor}"
+                        IsVisible="{CompiledBinding Editor.ActiveTrackSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ContentControl.DataTemplates>
+                <DataTemplate DataType="metadata:TrackSidecarEditorViewModel">
+                    <metadata:TrackSidecarEditorView />
+                </DataTemplate>
+            </ContentControl.DataTemplates>
+        </ContentControl>
+
+        <!--  Album sidecar editor overlay  -->
+        <ContentControl Content="{CompiledBinding Editor.ActiveAlbumSidecarEditor}"
+                        IsVisible="{CompiledBinding Editor.ActiveAlbumSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ContentControl.DataTemplates>
+                <DataTemplate DataType="metadata:AlbumSidecarEditorViewModel">
+                    <metadata:AlbumSidecarEditorView />
+                </DataTemplate>
+            </ContentControl.DataTemplates>
+        </ContentControl>
+    </Panel>
+</UserControl>

@@ -64,9 +64,15 @@ namespace RetroFormats.Plugin.Data.Migrations
                     b.Property<TimeSpan>("Duration")
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("FileModifiedTicks")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("FilePath")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Index")
                         .HasColumnType("INTEGER");
@@ -87,6 +93,8 @@ namespace RetroFormats.Plugin.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CollectionId");
+
+                    b.HasIndex("MediaPoolId", "FilePath", "SubsongIndex");
 
                     b.ToTable("Ret_RetroTrack", (string)null);
                 });

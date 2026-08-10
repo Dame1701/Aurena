@@ -30,6 +30,9 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
     private readonly IWorkflowEngine _engine;
     private readonly ILogger<WorkflowsHubViewModel> _logger;
 
+    // Held to publish the node-sizing preference on toggle; the base keeps its own copy private.
+    private readonly IMemoryMessageBus _messageBus;
+
     // Rows resolve each node's declared presentation (icon, title, ports) through the registry, so the host
     // never hardcodes a label for a node another plugin owns.
     private readonly IWorkflowNodeRegistry _registry;
@@ -54,11 +57,14 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
     {
         _engine = engine;
         _logger = logger;
+        _messageBus = messageBus;
         _registry = registry;
         _settings = settings;
         _rowActions = new WorkflowRowActions(CancelRowAsync, RetryRowAsync, DeleteRowAsync);
 
         ClearRecentCommand = ReactiveCommand.CreateFromTask(ClearRecentAsync);
+        ToggleNodeSizingCommand = ReactiveCommand.Create(ToggleNodeSizing);
+        NodesFillRow = _settings.NodesFillRow;
 
         SubscribeOnUi<WorkflowStatusChangedEvent>(e => OnStatusChanged(e.Status));
 
@@ -116,10 +122,47 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
     /// <summary>Drives the empty "engine running" state: nothing active and nothing recent.</summary>
     public bool IsIdle => !HasWorkflows && !HasRecentWorkflows;
 
+    /// <summary>
+    ///     How the diagram sizes its node cards: <c>true</c> stretches them to fill the row, <c>false</c> gives
+    ///     each a fixed width (a long chain then scrolls). Bound by the chain panel and toggled from the footer;
+    ///     seeded from the persisted setting and written back on every flip.
+    /// </summary>
+    public bool NodesFillRow
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(NodeSizingIcon));
+            this.RaisePropertyChanged(nameof(NodeSizingTooltip));
+        }
+    }
+
+    /// <summary>The footer toggle's glyph, reflecting the current mode: fill shows "contract", fixed shows "expand".</summary>
+    public IconDescriptor NodeSizingIcon => NodesFillRow
+        ? PackIconPhosphorIconsKind.ArrowsInLineHorizontal
+        : PackIconPhosphorIconsKind.ArrowsOutLineHorizontal;
+
+    /// <summary>The footer toggle's tooltip, naming the mode it switches to.</summary>
+    public string NodeSizingTooltip => NodesFillRow
+        ? "Fixed node width"
+        : "Stretch nodes to fill the row";
+
     public ReactiveCommand<Unit, Unit> ClearRecentCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleNodeSizingCommand { get; }
 
     protected override void ScanForMedia()
     {
+    }
+
+    // Flip the node-sizing mode and persist it. The setting singleton is the authority the next launch reads
+    // from, so it is updated here alongside the bound property; the event carries the change to the database.
+    private void ToggleNodeSizing()
+    {
+        NodesFillRow = !NodesFillRow;
+        _settings.NodesFillRow = NodesFillRow;
+        _messageBus.Publish(new WorkflowsDisplaySettingsChangedEvent(NodesFillRow));
     }
 
     /// <summary>

@@ -30,6 +30,13 @@ internal sealed class WorkflowsSettings
     ///     than a window onto a pile that grows forever behind it.
     /// </summary>
     public int MaxRecent { get; set; } = DefaultMaxRecent;
+
+    /// <summary>
+    ///     How the node cards are sized in a workflow's diagram: <c>true</c> stretches them to fill the row
+    ///     (the connectors absorb the slack), <c>false</c> gives each a fixed width and lets a long chain
+    ///     scroll. Toggled from the tab's footer and persisted, so the choice survives a restart.
+    /// </summary>
+    public bool NodesFillRow { get; set; } = true;
 }
 
 /// <summary>
@@ -38,3 +45,10 @@ internal sealed class WorkflowsSettings
 ///     subscriber, which per the event rules does not make it an integration contract.
 /// </summary>
 internal sealed record WorkflowsSettingsChangedEvent(int MaxRecent) : AppEvent, IDomainEvent;
+
+/// <summary>
+///     Raised when the node-sizing toggle in the tab's footer flips. Domain, not integration: it is a
+///     host-internal display preference, persisted by the generic <c>AddSettingsPersistence&lt;T&gt;</c>
+///     subscriber into the same section as the retention limit.
+/// </summary>
+internal sealed record WorkflowsDisplaySettingsChangedEvent(bool NodesFillRow) : AppEvent, IDomainEvent;

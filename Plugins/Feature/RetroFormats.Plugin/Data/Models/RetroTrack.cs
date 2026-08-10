@@ -68,4 +68,13 @@ internal sealed class RetroTrack : ITrack, IRatableTrack, ILoudnessCapableTrack,
     public TimeSpan Duration { get; set; }
     public string FilePath { get; set; } = string.Empty;
     public int SubsongIndex { get; set; }
+
+    // A cheap signature of the backing file at the last scan, so a re-scan can recognise an unchanged module
+    // and skip re-loading it through the emulator (which is what made a full HVSC re-scan take minutes just to
+    // re-read titles and durations). All of a file's subsongs share the file, so both are denormalised onto
+    // every row. Stored as UTC ticks rather than DateTime so the value round-trips SQLite's TEXT date storage
+    // exactly — sub-tick drift would make every file look changed and defeat the skip. Zero on a legacy row
+    // (pre-signature): it never matches a real file, so such a module is re-parsed once and then recognised.
+    public long FileModifiedTicks { get; set; }
+    public long FileSizeBytes { get; set; }
 }

@@ -36,9 +36,11 @@ public class EditorsHostViewModel : ViewModelBase
 
         CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
 
+        // The panel is docked on the left, so the glyph points the way it moves: expand opens it rightward,
+        // collapse closes it leftward. Fat-line arrows, distinct from the workflow tab's fill/fixed toggle.
         _collapseIcon = this.WhenAnyValue(x => x.IsCollapsed)
             .Select<bool, IconDescriptor>(c =>
-                c ? PackIconPhosphorIconsKind.ArrowsOutLineVertical : PackIconPhosphorIconsKind.ArrowsInLineVertical)
+                c ? PackIconPhosphorIconsKind.ArrowFatLinesRight : PackIconPhosphorIconsKind.ArrowFatLinesLeft)
             .ToProperty(this, x => x.CollapseIcon);
 
         _selectedEditorMinWidth = this.WhenAnyValue(x => x.SelectedEditor)

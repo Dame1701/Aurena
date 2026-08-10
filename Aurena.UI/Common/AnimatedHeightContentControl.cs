@@ -36,6 +36,7 @@ public class AnimatedHeightContentControl : ContentControl
     private CancellationTokenSource? _cts;
     private double _displayedHeight; // height last committed to the screen
     private double _lastNatural = -1; // natural height at the previous measure (-1 = never measured)
+    private double _lastWidth = -1; // available width at the previous measure (-1 = never measured)
     private double _naturalHeight; // most recent unconstrained natural height
 
     public AnimatedHeightContentControl()
@@ -62,8 +63,10 @@ public class AnimatedHeightContentControl : ContentControl
         // this drives the within-content growth animation regardless of the host's constraint.
         var natural = base.MeasureOverride(new Size(availableSize.Width, double.PositiveInfinity));
         var previousNatural = _lastNatural;
+        var previousWidth = _lastWidth;
         _naturalHeight = natural.Height;
         _lastNatural = natural.Height;
+        _lastWidth = availableSize.Width;
 
         // Decide the height to report to the host.
         double reported;
@@ -88,12 +91,19 @@ public class AnimatedHeightContentControl : ContentControl
             _constrained = true;
             reported = availableSize.Height;
         }
-        else if (!_animationPending && IsLoaded && _displayedHeight > 1 &&
-                 previousNatural >= 0 && Math.Abs(_naturalHeight - previousNatural) > 1)
+        else if (WidthStable(availableSize.Width, previousWidth) && !_animationPending && IsLoaded &&
+                 _displayedHeight > 1 && previousNatural >= 0 &&
+                 Math.Abs(_naturalHeight - previousNatural) > 1)
         {
-            // Open, fits, and the content's own natural height changed between measures (e.g.
-            // CBR ↔ VBR toggling rows): animate to it. Compared against the *previous natural*,
-            // never the displayed height, so a constraining host never re-triggers this forever.
+            // Open, fits, width held steady, and the content's own natural height changed between
+            // measures (e.g. CBR ↔ VBR toggling rows): animate to it. Compared against the *previous
+            // natural*, never the displayed height, so a constraining host never re-triggers this
+            // forever. The width guard keeps a *reflow* out of this path: while the available width
+            // is changing (the editor panel sliding open animates its column width, or the window is
+            // being resized), the content simply re-wraps to each width and its per-frame height
+            // deltas must be applied immediately — otherwise every frame launches a fresh 350 ms
+            // animation and they fight, which reads as the panel's height "jumping around" as it
+            // settles. Reflow falls through to the else below and is reported at once.
             _animationPending = true;
             var startH = _displayedHeight;
             _animatedHeight = startH; // pin layout at current height; no visual flash
@@ -138,6 +148,13 @@ public class AnimatedHeightContentControl : ContentControl
 
         return natural.WithHeight(reported);
     }
+
+    // True when this measure's available width matches the previous measure's, so a natural-height
+    // change is a genuine content edit rather than a re-wrap to a new width. A never-measured (-1) or
+    // infinite width counts as unstable, so the very first measure and any unconstrained-width pass
+    // never mistake their height for content growth to animate.
+    private static bool WidthStable(double width, double previousWidth) =>
+        previousWidth >= 0 && !double.IsInfinity(width) && Math.Abs(width - previousWidth) <= 1;
 
     protected override Size ArrangeOverride(Size finalSize)
     {

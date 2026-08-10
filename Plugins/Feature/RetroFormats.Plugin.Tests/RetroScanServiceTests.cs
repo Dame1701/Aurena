@@ -306,6 +306,75 @@ public sealed class RetroScanServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Scan_RemovesEverySubsong_OfAModuleWhoseFileIsGone()
+    {
+        // Arrange — one module (file) with several subsongs, all sharing the one missing path. The prune
+        // groups by file and stats each path once, so every subsong of a gone module must still be removed.
+        var pool = PoolWithDirectory();
+        var collection = new RetroCollection
+        {
+            Name = "C",
+            DirectoryPath = "",
+            MediaPoolId = pool.Id
+        };
+        for (var i = 0; i < 3; i++)
+        {
+            collection.Tracks.Add(new RetroTrack("gone.sid")
+            {
+                Name = $"Subsong {i}",
+                Index = i,
+                SubsongIndex = i,
+                MediaPoolId = pool.Id
+            });
+        }
+
+        await SeedAsync(collection);
+        _mediaPool.GetAllAsync().Returns([pool]);
+
+        // Act
+        await ReconcileAsync(CreateService(), pool.Id);
+
+        // Assert — the whole module is pruned, not just its first subsong.
+        await using var verify = NewContext();
+        Assert.Empty(verify.Tracks);
+    }
+
+    [Fact]
+    public async Task Scan_KeepsEverySubsong_OfAModuleWhoseFileStillExists()
+    {
+        // Arrange — a module with several subsongs sharing one file that IS present on disk. None may be
+        // pruned; the shared existence check must resolve to "exists" for all of them.
+        var pool = PoolWithDirectory();
+        await File.WriteAllTextAsync(Path.Combine(pool.RootPath, "present.sid"), "PSID");
+        var collection = new RetroCollection
+        {
+            Name = "C",
+            DirectoryPath = "",
+            MediaPoolId = pool.Id
+        };
+        for (var i = 0; i < 3; i++)
+        {
+            collection.Tracks.Add(new RetroTrack("present.sid")
+            {
+                Name = $"Subsong {i}",
+                Index = i,
+                SubsongIndex = i,
+                MediaPoolId = pool.Id
+            });
+        }
+
+        await SeedAsync(collection);
+        _mediaPool.GetAllAsync().Returns([pool]);
+
+        // Act
+        await ReconcileAsync(CreateService(), pool.Id);
+
+        // Assert — every subsong survives.
+        await using var verify = NewContext();
+        Assert.Equal(3, verify.Tracks.Count());
+    }
+
+    [Fact]
     public async Task Scan_KeepsTrack_WhosePoolWasRemovedFromConfig()
     {
         // Arrange — a track whose pool id is not among the current pools (the pool was removed, perhaps

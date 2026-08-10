@@ -32,6 +32,17 @@ namespace Aurena.Core.Events;
 /// <param name="TotalItems">Total items in the current node's collection (0 when the node is not item-based).</param>
 /// <param name="Message">Optional short status text from the node ("Copying track 7 of 40").</param>
 /// <param name="Status">The workflow's UI-facing lifecycle state.</param>
+/// <param name="CurrentNodeStarted">
+///     Whether the current node has produced any progress yet. A running node is reported once when the engine
+///     selects it (<c>false</c> — it is spinning up, re-deriving its work set) and again on its first progress
+///     callback (<c>true</c>). Lets the tab draw an explicit "initialising/resuming" phase that resolves either
+///     to Running (work found) or straight to Done (nothing to do) without a first-progress guess. Default
+///     <c>false</c> so the coarse transition reports (queued, terminal) read as "not producing work".
+/// </param>
+/// <param name="IsResuming">
+///     Whether this run continues prior work — a crash recovery or a retry — as opposed to a fresh submission.
+///     Only chooses the word for the spin-up phase ("Resuming" vs "Initialising"); it is not a lifecycle state.
+/// </param>
 public sealed record WorkflowStatusSnapshot(
     WorkflowId Id,
     string Kind,
@@ -42,4 +53,6 @@ public sealed record WorkflowStatusSnapshot(
     int CompletedItems,
     int TotalItems,
     string? Message,
-    WorkflowStatus Status);
+    WorkflowStatus Status,
+    bool CurrentNodeStarted = false,
+    bool IsResuming = false);

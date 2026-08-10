@@ -15,18 +15,70 @@
 
     <UserControl.Styles>
 
-        <!--  Per-row cancel / retry / delete. Chromeless so three of them beside the status badge read as
-              affordances rather than a button bar competing with the row's own content.  -->
+        <!--  Per-row cancel / retry / delete. Small bordered squares beside the header's status and
+              percentage, echoing the redesign's node-card tiles — an affordance set, not a button bar.  -->
         <Style Selector="Button.rowAction">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="4,2" />
-            <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.rowAction:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Background" Value="{DynamicResource SectionPanelBackgroundBrush}" />
             <Setter Property="TextElement.Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+
+        <!--  Section labels ("ACTIVE", "RECENTLY COMPLETED"): small, letter-spaced, muted — the redesign's
+              quiet group headers rather than headings competing with the workflow titles.  -->
+        <Style Selector="TextBlock.column-header">
+            <Setter Property="FontSize" Value="{DynamicResource CaptionTextRegular}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
+            <Setter Property="LetterSpacing" Value="1.4" />
+        </Style>
+
+        <!--  Port pills either side of a hand-off cluster's arrow (OUTPUT / INPUT): tiny rounded chips.  -->
+        <Style Selector="Border.portPill">
+            <Setter Property="Background" Value="{DynamicResource SectionPanelBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.portPill > TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource MicroTextRegular}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
+            <Setter Property="LetterSpacing" Value="0.5" />
+        </Style>
+
+        <!--  A port lights the instant its hand-off is live: a node's OUTPUT when the node completes, and the
+              next node's INPUT once that successor begins — so the connection path fills in as execution flows
+              and a completed workflow shows every hand-off lit. Green (the Done colour) keeps it consistent
+              with "this node finished", inverted — the accent as the fill, the card background as the text — so
+              it reads as a solid chip in both the light and dark palettes. OUTPUT keys straight off the node's
+              own Status=Done; INPUT off the SuccessorStarted flag the predecessor carries for it.  -->
+        <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ Border#PART_OutputPill">
+            <Setter Property="Background" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ Border#PART_OutputPill > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SectionPanelBackgroundBrush}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[SuccessorStarted=True] /template/ Border#PART_InputPill">
+            <Setter Property="Background" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[SuccessorStarted=True] /template/ Border#PART_InputPill > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SectionPanelBackgroundBrush}" />
         </Style>
 
         <!--  ── WorkflowNodeCard ──────────────────────────────────────────────────────────
@@ -38,25 +90,33 @@
         <Style Selector="workflows|WorkflowNodeCard">
             <Setter Property="VerticalAlignment" Value="Top" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <!--  The inbound port pill hangs past the card's left edge; without this the control clips it.  -->
             <Setter Property="ClipToBounds" Value="False" />
             <Setter Property="Template">
                 <ControlTemplate TargetType="workflows:WorkflowNodeCard">
-                    <!--  Unclipped so the port pills can straddle the card's edges into the connector gutter.  -->
-                    <Grid ClipToBounds="False" ColumnDefinitions="Auto,*">
+                    <!--  Body stretches (star) to fill the slot the chain panel gives it; the hand-off cluster
+                          sits in a fixed-width gutter (Auto, sized to GutterWidth) after it.  -->
+                    <Grid ClipToBounds="False" ColumnDefinitions="*,Auto">
 
-                        <!--  The card body. ClipToBounds keeps the progress fill inside the rounded corners.  -->
+                        <!--  Card body. ClipToBounds keeps the state tint and progress fill inside the rounded
+                              corners.  -->
                         <Border
                             Background="{DynamicResource SectionPanelBackgroundBrush}"
                             BorderThickness="1"
                             ClipToBounds="True"
-                            CornerRadius="8"
+                            CornerRadius="12"
                             Grid.Column="0"
-                            MinHeight="70"
-                            Width="{x:Static workflows:WorkflowNodeCard.BodyWidth}"
+                            HorizontalAlignment="Stretch"
+                            MinHeight="92"
                             ToolTip.Tip="{TemplateBinding Description}"
                             x:Name="PART_Border">
                             <Panel>
+
+                                <!--  Static whole-card state wash. Painted under the progress fill, so a running
+                                      node reads as a tinted card that fills up rather than a bare one.  -->
+                                <Border
+                                    HorizontalAlignment="Stretch"
+                                    IsVisible="False"
+                                    x:Name="PART_Tint" />
 
                                 <!--  Progress fill. Scaled horizontally rather than sized, so a progress tick
                                       composites instead of re-running layout.  -->
@@ -66,133 +126,117 @@
                                     RenderTransformOrigin="0%,50%"
                                     x:Name="PART_Fill" />
 
-                                <!--  The pills only just poke into the card (~3px), so a modest side margin
-                                      clears them while giving the content room to breathe.  -->
-                                <StackPanel Margin="8" Spacing="4" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal" Spacing="9">
-                                        <!--  Icon tile: the glyph at 18px (half again over IconSizeSmall's 12)
-                                              in its own rounded frame, echoing the reference node design.  -->
-                                        <Border
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Padding="5"
-                                            VerticalAlignment="Center"
-                                            x:Name="PART_IconFrame">
-                                            <common:AppIcon
-                                                Height="18"
-                                                Kind="{TemplateBinding Icon}"
-                                                Size="Small"
-                                                Width="18"
-                                                x:Name="PART_Icon" />
-                                        </Border>
-                                        <TextBlock
-                                            FontSize="{DynamicResource CaptionTextRegular}"
-                                            FontWeight="SemiBold"
-                                            Text="{TemplateBinding Title}"
-                                            TextTrimming="CharacterEllipsis"
-                                            VerticalAlignment="Center" />
-                                    </StackPanel>
+                                <!--  Stacked: the icon tile, then the title, then the status line beneath.  -->
+                                <StackPanel Margin="14,12" Spacing="8" VerticalAlignment="Top">
+                                    <!--  Icon tile: a filled rounded square tinted by state, the glyph in the
+                                          state colour on top. The tile is its own layer behind the glyph so its
+                                          low-opacity tint does not fade the glyph with it.  -->
+                                    <Panel Height="30" HorizontalAlignment="Left" Width="30">
+                                        <Border CornerRadius="8" x:Name="PART_IconFrame" />
+                                        <common:AppIcon
+                                            Height="15"
+                                            Kind="{TemplateBinding Icon}"
+                                            Size="Small"
+                                            Width="15"
+                                            x:Name="PART_Icon" />
+                                    </Panel>
                                     <TextBlock
-                                        Classes="subtle"
-                                        FontFamily="{DynamicResource AurenaMonoFont}"
-                                        FontSize="{DynamicResource MicroTextRegular}"
-                                        Text="{TemplateBinding StatusText}"
-                                        TextTrimming="CharacterEllipsis"
-                                        ToolTip.Tip="{TemplateBinding StatusText}" />
+                                        FontSize="{DynamicResource CaptionTextRegular}"
+                                        FontWeight="SemiBold"
+                                        Text="{TemplateBinding Title}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <!--  A soft pulsing dot marks the one node actually running.  -->
+                                        <Ellipse
+                                            Height="5"
+                                            IsVisible="False"
+                                            VerticalAlignment="Center"
+                                            Width="5"
+                                            x:Name="PART_StatusDot" />
+                                        <TextBlock
+                                            FontFamily="{DynamicResource AurenaMonoFont}"
+                                            FontSize="{DynamicResource MicroTextRegular}"
+                                            Text="{TemplateBinding StatusText}"
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTip.Tip="{TemplateBinding StatusText}"
+                                            x:Name="PART_StatusText" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Panel>
                         </Border>
 
-                        <!--  Ports, straddling the card's edges. Only drawn when the node named the hand-off. Each
-                              pill sizes to its label (10px padding either side), laid out flush against the card
-                              edge (so it measures and vertically-centres correctly) then slid outward into the
-                              gutter by a RenderTransform, so it only ever pokes ~3px into the card whatever the
-                              label's width.  -->
-                        <Border
-                            Background="{DynamicResource SectionPanelBackgroundBrush}"
-                            BorderBrush="{DynamicResource TertiaryTextBrush}"
-                            BorderThickness="1"
-                            CornerRadius="3"
-                            Grid.Column="0"
-                            HorizontalAlignment="Left"
-                            IsVisible="{TemplateBinding HasInput}"
-                            Padding="10,1"
-                            VerticalAlignment="Center"
-                            x:Name="PART_InputPill">
-                            <Border.RenderTransform>
-                                <TranslateTransform
-                                    X="{CompiledBinding #PART_InputPill.Bounds.Width, Converter={StaticResource PortPillOffset}, ConverterParameter=in}" />
-                            </Border.RenderTransform>
-                            <TextBlock
-                                Classes="subtle"
-                                FontSize="{DynamicResource MicroTextRegular}"
-                                Text="INPUT" />
-                        </Border>
-                        <Border
-                            Background="{DynamicResource SectionPanelBackgroundBrush}"
-                            BorderBrush="{DynamicResource TertiaryTextBrush}"
-                            BorderThickness="1"
-                            CornerRadius="3"
-                            Grid.Column="0"
-                            HorizontalAlignment="Right"
-                            IsVisible="{TemplateBinding HasOutput}"
-                            Padding="10,1"
-                            VerticalAlignment="Center"
-                            x:Name="PART_OutputPill">
-                            <Border.RenderTransform>
-                                <TranslateTransform
-                                    X="{CompiledBinding #PART_OutputPill.Bounds.Width, Converter={StaticResource PortPillOffset}, ConverterParameter=out}" />
-                            </Border.RenderTransform>
-                            <TextBlock
-                                Classes="subtle"
-                                FontSize="{DynamicResource MicroTextRegular}"
-                                Text="OUTPUT" />
-                        </Border>
-
-                        <!--  Connector to the next node, drawn whenever this node has a successor (HasOutput);
-                              the last node has nothing to point at. The rule stretches with the cell, so the
-                              nodes spread evenly across the row instead of bunching at the left. The margins
-                              clear the two pills that hang into this gutter — the left clears this node's wider
-                              outbound "OUTPUT" pill, the right stops the arrowhead against the next node's
-                              narrower inbound "INPUT" pill.  -->
-                        <Grid
+                        <!--  Hand-off cluster in the fixed-width gutter to the next card — this node's OUTPUT,
+                              the connector arrow, then the next node's INPUT as one unit — drawn only when a
+                              successor follows (the last node has none, so the gutter collapses and the body
+                              takes the whole slot). Centred within the gutter.  -->
+                        <Panel
                             Grid.Column="1"
                             IsVisible="{TemplateBinding HasOutput}"
-                            Margin="58,0,47,0"
-                            VerticalAlignment="Center">
-                            <Rectangle
-                                Fill="{DynamicResource TertiaryTextBrush}"
-                                Height="1.5"
-                                HorizontalAlignment="Stretch"
-                                VerticalAlignment="Center" />
-                            <Path
-                                Data="M0,0 L6,4.5 L0,9"
-                                HorizontalAlignment="Right"
-                                Stroke="{DynamicResource TertiaryTextBrush}"
-                                StrokeThickness="1.5"
-                                VerticalAlignment="Center" />
-                        </Grid>
+                            Width="{x:Static workflows:WorkflowNodeCard.GutterWidth}">
+                            <StackPanel
+                                HorizontalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="5"
+                                VerticalAlignment="Center">
+                                <Border Classes="portPill" x:Name="PART_OutputPill">
+                                    <TextBlock Text="OUTPUT" />
+                                </Border>
+                                <Rectangle
+                                    Fill="{DynamicResource DividerForegroundBrush}"
+                                    Height="1"
+                                    VerticalAlignment="Center"
+                                    Width="12" />
+                                <Path
+                                    Data="M0,0 L6,4.5 L0,9"
+                                    Stroke="{DynamicResource TertiaryTextBrush}"
+                                    StrokeThickness="1.5"
+                                    VerticalAlignment="Center" />
+                                <Border Classes="portPill" x:Name="PART_InputPill">
+                                    <TextBlock Text="INPUT" />
+                                </Border>
+                            </StackPanel>
+                        </Panel>
                     </Grid>
                 </ControlTemplate>
             </Setter>
         </Style>
 
-        <!--  Pending is the unstyled base: no fill, default border. Every other state paints itself.  -->
+        <!--  Pending is the base: a muted grey tile, subtle border, and the whole card slightly faded so a
+              not-yet-run node recedes behind the live one. Every other state repaints these parts. The icon
+              tile's tint sits on its own layer (PART_IconFrame) behind the glyph, so its low opacity does not
+              carry through to the glyph.  -->
         <Style Selector="workflows|WorkflowNodeCard /template/ Border#PART_Border">
-            <Setter Property="BorderBrush" Value="{DynamicResource TertiaryTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
         </Style>
         <Style Selector="workflows|WorkflowNodeCard /template/ Border#PART_IconFrame">
-            <Setter Property="BorderBrush" Value="{DynamicResource TertiaryTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TertiaryTextBrush}" />
+            <Setter Property="Opacity" Value="0.15" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard /template/ common|AppIcon#PART_Icon">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard /template/ TextBlock#PART_StatusText">
+            <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Pending]">
+            <Setter Property="Opacity" Value="0.6" />
         </Style>
 
-        <!--  The current node of a queued workflow: spinning up. A lit accent border like a running node, but
-              instead of a steady progress fill it breathes — reads as "active, warming up" rather than
-              "progressing" (Running) or "idle" (Pending). Echoes the app's breathing "work in flight" idiom.  -->
+        <!--  The current node of a queued workflow: spinning up. A lit accent border and tinted tile like a
+              running node, but instead of a steady progress fill it breathes — reads as "active, warming up"
+              rather than "progressing" (Running) or "idle" (Pending). Echoes the app's breathing idiom.  -->
         <Style Selector="workflows|WorkflowNodeCard[Status=Initialising] /template/ Border#PART_Border">
             <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
         </Style>
         <Style Selector="workflows|WorkflowNodeCard[Status=Initialising] /template/ Border#PART_IconFrame">
-            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
+            <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
+            <Setter Property="Opacity" Value="0.18" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Initialising] /template/ common|AppIcon#PART_Icon">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Initialising] /template/ TextBlock#PART_StatusText">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
         </Style>
         <Style Selector="workflows|WorkflowNodeCard[Status=Initialising] /template/ Border#PART_Fill">
             <Setter Property="IsVisible" Value="True" />
@@ -215,51 +259,106 @@
             </Style.Animations>
         </Style>
 
+        <!--  Running: accent border, a faint accent wash across the whole card, and the progress fill growing
+              over it in the accent; the tile and status line pick up the accent too, with a pulsing dot.  -->
         <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ Border#PART_Border">
             <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
         </Style>
-        <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ Border#PART_IconFrame">
-            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
+        <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ Border#PART_Tint">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
+            <Setter Property="Opacity" Value="0.08" />
         </Style>
         <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ Border#PART_Fill">
             <Setter Property="IsVisible" Value="True" />
-            <Setter Property="Background" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
             <Setter Property="Opacity" Value="0.22" />
         </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ Border#PART_IconFrame">
+            <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
+            <Setter Property="Opacity" Value="0.18" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ common|AppIcon#PART_Icon">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ TextBlock#PART_StatusText">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ Ellipse#PART_StatusDot">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Fill" Value="{DynamicResource SemiColorPrimary}" />
+            <Style.Animations>
+                <Animation
+                    Duration="0:0:1.4"
+                    Easing="SineEaseInOut"
+                    IterationCount="Infinite">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0.35" />
+                    </KeyFrame>
+                    <KeyFrame Cue="50%">
+                        <Setter Property="Opacity" Value="1.0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="0.35" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
 
+        <!--  Done: green throughout — border, wash, filled tile and status line.  -->
         <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ Border#PART_Border">
             <Setter Property="BorderBrush" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ Border#PART_Tint">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
+            <Setter Property="Opacity" Value="0.12" />
         </Style>
         <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ Border#PART_Fill">
             <Setter Property="IsVisible" Value="True" />
             <Setter Property="Background" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
-            <Setter Property="Opacity" Value="0.3" />
+            <Setter Property="Opacity" Value="0.18" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ Border#PART_IconFrame">
+            <Setter Property="Background" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
+            <Setter Property="Opacity" Value="0.18" />
         </Style>
         <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ common|AppIcon#PART_Icon">
             <Setter Property="Foreground" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
         </Style>
-        <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ Border#PART_IconFrame">
-            <Setter Property="BorderBrush" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
+        <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ TextBlock#PART_StatusText">
+            <Setter Property="Foreground" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
         </Style>
 
-        <!--  Faulted and Cancelled read the same: this is the node the workflow stopped at.  -->
+        <!--  Faulted and Cancelled read the same: this is the node the workflow stopped at — red throughout.  -->
         <Style
             Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_Border, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_Border">
             <Setter Property="BorderBrush" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
         </Style>
         <Style
+            Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_Tint, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_Tint">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
+            <Setter Property="Opacity" Value="0.12" />
+        </Style>
+        <Style
             Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_Fill, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_Fill">
             <Setter Property="IsVisible" Value="True" />
             <Setter Property="Background" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
-            <Setter Property="Opacity" Value="0.3" />
+            <Setter Property="Opacity" Value="0.18" />
+        </Style>
+        <Style
+            Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_IconFrame, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_IconFrame">
+            <Setter Property="Background" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
+            <Setter Property="Opacity" Value="0.18" />
         </Style>
         <Style
             Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ common|AppIcon#PART_Icon, workflows|WorkflowNodeCard[Status=Cancelled] /template/ common|AppIcon#PART_Icon">
             <Setter Property="Foreground" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
         </Style>
         <Style
-            Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ Border#PART_IconFrame, workflows|WorkflowNodeCard[Status=Cancelled] /template/ Border#PART_IconFrame">
-            <Setter Property="BorderBrush" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
+            Selector="workflows|WorkflowNodeCard[Status=Faulted] /template/ TextBlock#PART_StatusText, workflows|WorkflowNodeCard[Status=Cancelled] /template/ TextBlock#PART_StatusText">
+            <Setter Property="Foreground" Value="{DynamicResource AurenaDangerButtonBackgroundBrush}" />
         </Style>
 
         <!--  Downstream of a failure: faded to read as "never ran", not "still to come".  -->
@@ -270,7 +369,6 @@
     </UserControl.Styles>
 
     <UserControl.Resources>
-        <workflows:PortPillOffsetConverter x:Key="PortPillOffset" />
         <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacity" />
 
         <!--  One row template, shared by the Active and Recently-completed lists: a title line, then the
@@ -279,18 +377,22 @@
         <DataTemplate x:DataType="workflows:WorkflowRowViewModel" x:Key="WorkflowRow">
             <Border
                 Background="{DynamicResource SectionPanelBackgroundBrush}"
-                CornerRadius="8"
+                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderThickness="1"
+                CornerRadius="12"
                 Margin="0,0,0,8"
-                Padding="12,10"
+                Padding="16,14"
                 workflows:SlideIn.Enabled="True"
                 workflows:SlideOut.CompletedCommand="{CompiledBinding ExitCompletedCommand}"
                 workflows:SlideOut.Leaving="{CompiledBinding IsLeaving}">
-                <StackPanel Spacing="10">
+                <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto">
 
-                        <!--  Kind + (finish time) + status badge + overall percentage.  -->
+                        <!--  Kind (accent) on the left; state + (finish time) + overall percentage + actions on
+                              the right.  -->
                         <TextBlock
                             FontSize="{DynamicResource BodyTextRegular}"
+                            FontWeight="SemiBold"
                             Foreground="{DynamicResource SemiColorPrimary}"
                             Grid.Column="0"
                             Text="{CompiledBinding Kind}"
@@ -299,28 +401,15 @@
                         <StackPanel
                             Grid.Column="1"
                             Orientation="Horizontal"
-                            Spacing="6"
+                            Spacing="10"
                             VerticalAlignment="Center">
                             <!--  Order: state, when it got there, how far it got, then the actions. Every child
-                                  centres explicitly — a Border defaults to stretching, which had this badge
-                                  filling the row's height and drawing its label above the text either side of
-                                  it, so nothing here relies on a default alignment.  -->
-                            <!--  The 1px bottom margin is a measured optical correction, not padding: the badge
-                                  and its neighbours have identical 9px cap-heights, but centring a box whose
-                                  padded height rounds against the row's left the label's baseline one pixel
-                                  below theirs. A bottom margin lifts the centred box back onto their line.  -->
-                            <Border
-                                Background="{DynamicResource SectionPanelBackgroundBrush}"
-                                CornerRadius="6"
-                                Margin="0,0,0,2"
-                                Padding="6,1"
-                                VerticalAlignment="Center">
-                                <TextBlock
-                                    Classes="subtle"
-                                    FontSize="{DynamicResource CaptionTextRegular}"
-                                    Text="{CompiledBinding Status}"
-                                    VerticalAlignment="Center" />
-                            </Border>
+                                  centres explicitly so nothing relies on a default alignment.  -->
+                            <TextBlock
+                                Classes="subtle"
+                                FontSize="{DynamicResource CaptionTextRegular}"
+                                Text="{CompiledBinding StatusLabel}"
+                                VerticalAlignment="Center" />
                             <TextBlock
                                 Classes="subtle"
                                 FontFamily="{DynamicResource AurenaMonoFont}"
@@ -328,14 +417,23 @@
                                 IsVisible="{CompiledBinding Finished, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                 Text="{CompiledBinding Finished}"
                                 VerticalAlignment="Center" />
-                            <!--  The panel's uniform spacing does not read as uniform here: the badge's own
-                                  6px right padding widens the gap after it, so the timestamp sits 18px from
-                                  the status but only 10px from the percentage. This margin makes up the
-                                  difference (measured, not guessed) so the three read as evenly spaced.  -->
+                            <!--  Percentage, coloured to signal outcome: accent while it runs, red once it has
+                                  faulted. Two blocks toggled on IsFaulted rather than a converter — the row
+                                  exposes no brush and this keeps it declarative.  -->
                             <TextBlock
                                 FontFamily="{DynamicResource AurenaMonoFont}"
                                 FontSize="{DynamicResource CaptionTextMono}"
-                                Margin="8,0,0,0"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource SemiColorPrimary}"
+                                IsVisible="{CompiledBinding !IsFaulted}"
+                                Text="{CompiledBinding Percent, StringFormat={}{0:0}%}"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                FontFamily="{DynamicResource AurenaMonoFont}"
+                                FontSize="{DynamicResource CaptionTextMono}"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource SemiColorDanger}"
+                                IsVisible="{CompiledBinding IsFaulted}"
                                 Text="{CompiledBinding Percent, StringFormat={}{0:0}%}"
                                 VerticalAlignment="Center" />
 
@@ -367,11 +465,23 @@
                         </StackPanel>
                     </Grid>
 
+                    <!--  Overall completion, shown only while the workflow is still live (queued or running) —
+                          a finished row carries its outcome in the node colours, not a bar. CanCancel is
+                          exactly "still has a run in flight", so it doubles as that liveness test.  -->
+                    <ProgressBar
+                        Background="{DynamicResource DividerForegroundBrush}"
+                        CornerRadius="2"
+                        Foreground="{DynamicResource SemiColorPrimary}"
+                        Height="3"
+                        IsVisible="{CompiledBinding CanCancel}"
+                        Maximum="100"
+                        MinHeight="3"
+                        Value="{CompiledBinding Percent}" />
+
                     <!--  The diagram: the workflow's nodes in execution order, left to right. The chain
                           spreads to fill the row; when there are too many nodes to fit at the minimum gap the
                           panel reports its natural width instead and this scrolls. No outer margin is needed —
-                          the first node has no inbound pill and the last no outbound pill, so nothing hangs
-                          past the ends; only the inter-card gutters carry pills.  -->
+                          nothing hangs past the ends; only the inter-card gutters carry the hand-off clusters.  -->
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                         <!--  Bottom margin keeps the node cards clear of the overlay horizontal scrollbar, which
                               floats along the bottom of the chain when it overflows.  -->
@@ -380,6 +490,8 @@
                                   connectors absorb the slack rather than the cards changing size.  -->
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
+                                    <!--  Sizing mode arrives as the inherited WorkflowChainOptions.StretchToFill
+                                          set on the view root, so the panel needs no binding of its own.  -->
                                     <workflows:WorkflowNodeChainPanel />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
@@ -387,12 +499,12 @@
                                 <DataTemplate x:DataType="workflows:WorkflowNodeRowViewModel">
                                     <workflows:WorkflowNodeCard
                                         Description="{CompiledBinding Description}"
-                                        HasInput="{CompiledBinding HasInput}"
                                         HasOutput="{CompiledBinding HasOutput}"
                                         Icon="{CompiledBinding Icon}"
                                         Percent="{CompiledBinding Percent}"
                                         Status="{CompiledBinding Status}"
                                         StatusText="{CompiledBinding StatusText}"
+                                        SuccessorStarted="{CompiledBinding SuccessorStarted}"
                                         Title="{CompiledBinding Title}" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -403,53 +515,15 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,*,Auto">
-
-        <!--  Header: the live counts (§12.5 ask 1).  -->
-        <Border
-            Background="{DynamicResource SectionPanelBackgroundBrush}"
-            CornerRadius="8"
-            Grid.Row="0"
-            Margin="10,10,10,0"
-            Padding="12,8">
-            <StackPanel Orientation="Horizontal" Spacing="18">
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Classes="subtle" Text="Queued:" VerticalAlignment="Center" />
-                    <TextBlock
-                        FontFamily="{DynamicResource AurenaMonoFont}"
-                        FontSize="{DynamicResource BodyTextMono}"
-                        Text="{CompiledBinding QueuedCount}"
-                        VerticalAlignment="Center" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Classes="subtle" Text="Running:" VerticalAlignment="Center" />
-                    <TextBlock
-                        FontFamily="{DynamicResource AurenaMonoFont}"
-                        FontSize="{DynamicResource BodyTextMono}"
-                        Foreground="{DynamicResource SemiColorPrimary}"
-                        Text="{CompiledBinding RunningCount}"
-                        VerticalAlignment="Center" />
-                </StackPanel>
-                <StackPanel
-                    IsVisible="{CompiledBinding FaultedCount}"
-                    Orientation="Horizontal"
-                    Spacing="5">
-                    <TextBlock Classes="subtle" Text="Faulted:" VerticalAlignment="Center" />
-                    <TextBlock
-                        FontFamily="{DynamicResource AurenaMonoFont}"
-                        FontSize="{DynamicResource BodyTextMono}"
-                        Foreground="{DynamicResource SemiColorDanger}"
-                        Text="{CompiledBinding FaultedCount}"
-                        VerticalAlignment="Center" />
-                </StackPanel>
-            </StackPanel>
-        </Border>
+    <!--  WorkflowChainOptions.StretchToFill (inherited) carries the node-sizing preference down to every chain
+          panel in both lists; bound here where the DataContext is the hub VM.  -->
+    <Grid RowDefinitions="*,Auto" workflows:WorkflowChainOptions.StretchToFill="{CompiledBinding NodesFillRow}">
 
         <!--  Body: the empty "engine running" state, or the Active + Recently-completed lists. The two overlap
               in this Panel and cross-dissolve on Opacity (the house idiom — see MediaPluginsHostView) rather than
               hard-toggling IsVisible, so the first workflow eases in instead of springing. IsHitTestVisible keeps
               the faded-out layer from catching input.  -->
-        <Panel Grid.Row="1" Margin="10,10,10,0">
+        <Panel Grid.Row="0" Margin="10,10,10,10">
 
             <StackPanel
                 HorizontalAlignment="Center"
@@ -492,7 +566,7 @@
                         Opacity="0"
                         Spacing="6"
                         workflows:Accordion.Expanded="{CompiledBinding HasWorkflows}">
-                        <TextBlock Classes="column-header" Text="Active" />
+                        <TextBlock Classes="column-header" Text="ACTIVE" />
                         <ItemsControl
                             ItemTemplate="{StaticResource WorkflowRow}"
                             ItemsSource="{CompiledBinding Workflows}" />
@@ -501,7 +575,7 @@
                     <!--  Recently completed / cancelled / faulted (newest first).  -->
                     <StackPanel IsVisible="{CompiledBinding HasRecentWorkflows}" Spacing="6">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="column-header" Text="Recently completed" VerticalAlignment="Center" />
+                            <TextBlock Classes="column-header" Text="RECENTLY COMPLETED" VerticalAlignment="Center" />
                             <Button
                                 Background="Transparent"
                                 Command="{CompiledBinding ClearRecentCommand}"
@@ -517,6 +591,63 @@
                 </StackPanel>
             </ScrollViewer>
         </Panel>
+
+        <!--
+            Footer divider (full-bleed, matches the Scan / Album / Retro tabs). Holds the workflow-wide
+            chrome: the live Queued / Running counts, plus Faulted when any workflow has failed.
+        -->
+        <Border Classes="footer-bar" Grid.Row="1">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel
+                    Grid.Column="0"
+                    Orientation="Horizontal"
+                    Spacing="18"
+                    VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <TextBlock Classes="subtle" Text="Queued:" VerticalAlignment="Center" />
+                        <TextBlock
+                            FontFamily="{DynamicResource AurenaMonoFont}"
+                            FontSize="{DynamicResource BodyTextMono}"
+                            Text="{CompiledBinding QueuedCount}"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <TextBlock Classes="subtle" Text="Running:" VerticalAlignment="Center" />
+                        <TextBlock
+                            FontFamily="{DynamicResource AurenaMonoFont}"
+                            FontSize="{DynamicResource BodyTextMono}"
+                            Foreground="{DynamicResource SemiColorPrimary}"
+                            Text="{CompiledBinding RunningCount}"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel
+                        IsVisible="{CompiledBinding FaultedCount}"
+                        Orientation="Horizontal"
+                        Spacing="5">
+                        <TextBlock Classes="subtle" Text="Faulted:" VerticalAlignment="Center" />
+                        <TextBlock
+                            FontFamily="{DynamicResource AurenaMonoFont}"
+                            FontSize="{DynamicResource BodyTextMono}"
+                            Foreground="{DynamicResource SemiColorDanger}"
+                            Text="{CompiledBinding FaultedCount}"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!--  Node-sizing toggle: switches the diagram between filling the row and fixed-width cards.
+                      Its glyph reflects the current mode (contract while filling, expand while fixed).  -->
+                <Button
+                    Background="Transparent"
+                    Command="{CompiledBinding ToggleNodeSizingCommand}"
+                    Grid.Column="1"
+                    Height="{StaticResource StandardControlHeight}"
+                    ToolTip.Tip="{CompiledBinding NodeSizingTooltip}"
+                    VerticalAlignment="Center"
+                    Width="{StaticResource StandardControlHeight}">
+                    <common:AppIcon Kind="{CompiledBinding NodeSizingIcon}" Size="Large" />
+                </Button>
+            </Grid>
+        </Border>
 
     </Grid>
 </UserControl>

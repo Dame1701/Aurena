@@ -17,8 +17,18 @@ internal sealed class RetroRepository(RetroContext context)
     public Task<List<RetroCollection>> GetAllCollectionsAsync(CancellationToken ct = default)
         => context.Collections.AsNoTracking().ToListAsync(ct);
 
-    public Task<List<RetroTrack>> GetAllTracksAsync(CancellationToken ct = default)
-        => context.Tracks.ToListAsync(ct);
+    // Tracked fetch of a bounded id set, for staging deletions (the orphan prune). Tracked — unlike the
+    // AsNoTracking GetTracksByIdsAsync used for read-only search hydration — because the caller removes them.
+    public async Task<List<RetroTrack>> GetTracksByIdsTrackedAsync(
+        IReadOnlyCollection<TrackId> ids, CancellationToken ct = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Tracks.Where(t => ids.Contains(t.Id)).ToListAsync(ct);
+    }
 
     // Slim, pool-scoped projection for the deep-loudness enumeration: only the columns grouping needs, only the
     // requested pools, no change tracking. Lets a resume/re-scan read the analysed pools' few thousand rows
@@ -34,6 +44,25 @@ internal sealed class RetroRepository(RetroContext context)
     // and no tracking as the pool-scoped read — just no pool filter.
     public Task<List<RetroLoudnessTrack>> GetAllLoudnessTracksAsync(CancellationToken ct = default)
         => LoudnessTracks(context.Tracks).ToListAsync(ct);
+
+    // One scan signature per distinct module in the given pools, for the walk's skip-unchanged check. All of a
+    // module's subsongs carry identical values, so DISTINCT collapses them to one row per file in SQL rather
+    // than transferring every subsong. No tracking — this only decides whether to re-parse.
+    public async Task<List<RetroFileSignature>> GetFileSignaturesInPoolsAsync(
+        IReadOnlySet<MediaPoolId> pools, CancellationToken ct = default)
+    {
+        if (pools.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Tracks.AsNoTracking()
+            .Where(t => t.MediaPoolId != null && pools.Contains(t.MediaPoolId.Value))
+            .Select(t => new RetroFileSignature(
+                t.MediaPoolId!.Value, t.FilePath, t.FileModifiedTicks, t.FileSizeBytes, t.CollectionId))
+            .Distinct()
+            .ToListAsync(ct);
+    }
 
     private static IQueryable<RetroLoudnessTrack> LoudnessTracks(IQueryable<RetroTrack> tracks)
         => tracks.AsNoTracking()

@@ -24,15 +24,22 @@ namespace Aurena.Hosts.Workflows;
 internal sealed class WorkflowNodeCard : TemplatedControl
 {
     /// <summary>
-    ///     The card body's fixed width. Every card is the same size — the connectors absorb the row's slack —
-    ///     so this is the one place it is defined: the template binds it via <c>x:Static</c> and
-    ///     <see cref="WorkflowNodeChainPanel" /> lays the chain out against it.
+    ///     The narrowest a card body is allowed to get. Cards stretch to fill the row equally (the gutters stay
+    ///     constant), but never shrink below this — a chain too long to fit overflows and the row scrolls
+    ///     instead. <see cref="WorkflowNodeChainPanel" /> lays the chain out against it.
     ///     <para>
     ///         <c>public</c> only because <c>x:Static</c> cannot resolve an internal member; the class itself is
     ///         internal, so nothing escapes the assembly.
     ///     </para>
     /// </summary>
-    public const double BodyWidth = 132d;
+    public const double MinBodyWidth = 132d;
+
+    /// <summary>
+    ///     The fixed width of the gutter after each card that holds its hand-off cluster (OUTPUT → INPUT). Held
+    ///     constant so the cards — not the gaps — absorb the row's slack. The template sizes the cluster column
+    ///     to it via <c>x:Static</c> and <see cref="WorkflowNodeChainPanel" /> reserves it between cards.
+    /// </summary>
+    public const double GutterWidth = 150d;
 
     public static readonly StyledProperty<IconDescriptor> IconProperty =
         AvaloniaProperty.Register<WorkflowNodeCard, IconDescriptor>(nameof(Icon));
@@ -55,16 +62,21 @@ internal sealed class WorkflowNodeCard : TemplatedControl
     public static readonly StyledProperty<string> StatusTextProperty =
         AvaloniaProperty.Register<WorkflowNodeCard, string>(nameof(StatusText), string.Empty);
 
-    /// <summary>Whether to draw the inbound port pill (a node that opens a chain has no input).</summary>
-    public static readonly StyledProperty<bool> HasInputProperty =
-        AvaloniaProperty.Register<WorkflowNodeCard, bool>(nameof(HasInput));
-
     /// <summary>
-    ///     Whether the node has a successor — draws the outbound port pill and the connector to the next
-    ///     card. False on the last node, which has nothing to hand on to.
+    ///     Whether the node has a successor — draws the hand-off cluster (OUTPUT → INPUT) in the gutter to
+    ///     the next card. False on the last node, which has nothing to hand on to. A node's inbound port is
+    ///     drawn by its predecessor's cluster, so there is no separate <c>HasInput</c>.
     /// </summary>
     public static readonly StyledProperty<bool> HasOutputProperty =
         AvaloniaProperty.Register<WorkflowNodeCard, bool>(nameof(HasOutput));
+
+    /// <summary>
+    ///     Whether this node's successor has begun — lights the INPUT port in the hand-off cluster. The cluster
+    ///     draws the <i>next</i> node's inbound port, so that port's lit state is the successor's to declare, not
+    ///     this card's own status. Stays lit once set, so a completed workflow shows every hand-off connected.
+    /// </summary>
+    public static readonly StyledProperty<bool> SuccessorStartedProperty =
+        AvaloniaProperty.Register<WorkflowNodeCard, bool>(nameof(SuccessorStarted));
 
     // Progress is drawn as a horizontal ScaleX on the fill layer rather than a width: a star-column or width
     // binding re-runs layout on every progress tick, where a render transform is composited only. Applied from
@@ -108,16 +120,16 @@ internal sealed class WorkflowNodeCard : TemplatedControl
         set => SetValue(StatusTextProperty, value);
     }
 
-    public bool HasInput
-    {
-        get => GetValue(HasInputProperty);
-        set => SetValue(HasInputProperty, value);
-    }
-
     public bool HasOutput
     {
         get => GetValue(HasOutputProperty);
         set => SetValue(HasOutputProperty, value);
+    }
+
+    public bool SuccessorStarted
+    {
+        get => GetValue(SuccessorStartedProperty);
+        set => SetValue(SuccessorStartedProperty, value);
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)

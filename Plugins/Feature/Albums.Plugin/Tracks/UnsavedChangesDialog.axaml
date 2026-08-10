@@ -1,0 +1,22 @@
+<common:WindowDialog
+    Title="Unsaved Changes"
+    Width="380"
+    x:Class="Albums.Plugin.Tracks.UnsavedChangesDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Spacing="16">
+        <TextBlock Text="You have unsaved changes. Are you sure you want to exit the editor without saving?"
+                   TextWrapping="Wrap" />
+        <StackPanel Classes="dialog-buttons">
+            <Button
+                Content="Exit"
+                Theme="{DynamicResource DialogDefaultButtonTheme}"
+                x:Name="LeaveButton" />
+            <Button
+                Content="Cancel"
+                Theme="{DynamicResource DialogDefaultButtonTheme}"
+                x:Name="StayButton" />
+        </StackPanel>
+    </StackPanel>
+</common:WindowDialog>

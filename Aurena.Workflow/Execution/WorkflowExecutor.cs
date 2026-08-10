@@ -28,7 +28,8 @@ internal sealed class WorkflowExecutor(
     TimeProvider timeProvider,
     ILogger<WorkflowExecutor> logger)
 {
-    public async Task<WorkflowRunState> ExecuteAsync(WorkflowId workflowId, CancellationToken cancellationToken)
+    public async Task<WorkflowRunState> ExecuteAsync(
+        WorkflowId workflowId, bool isResume, CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var services = scope.ServiceProvider;
@@ -49,6 +50,11 @@ internal sealed class WorkflowExecutor(
         var nodes = workflow.Nodes.OrderBy(n => n.NodeIndex).ToList();
         var nodeNames = nodes.Select(n => n.LogicalName).ToImmutableArray();
 
+        // Whether this run continues prior work (a retry or a crash recovery) rather than a fresh submission —
+        // supplied by the enqueuer, since a retry resets the persisted record to look fresh. Only picks the
+        // spin-up phase's word (Resuming vs Initialising), never a lifecycle decision.
+        var resuming = isResume;
+
         try
         {
             workflow.State = WorkflowRunState.Running;
@@ -57,9 +63,11 @@ internal sealed class WorkflowExecutor(
             for (var index = workflow.CurrentNodeIndex; index < nodes.Count; index++)
             {
                 var nodeRecord = nodes[index];
-                // A node starting (index 0, a retry re-entry, or an advance) is a stage change — report it.
-                statusReporter.Report(Snapshot(workflow, nodeNames, index, WorkflowStatus.Running));
-                var terminal = await RunNodeAsync(context, workflow, nodeRecord, nodeNames, services, cancellationToken);
+                // A node starting (index 0, a retry re-entry, or an advance) is a stage change — report it. It
+                // is spinning up (CurrentNodeStarted: false) until its first progress callback flips it Running.
+                statusReporter.Report(Snapshot(workflow, nodeNames, index, WorkflowStatus.Running, resuming: resuming));
+                var terminal = await RunNodeAsync(
+                    context, workflow, nodeRecord, nodeNames, resuming, services, cancellationToken);
                 if (terminal is not null)
                 {
                     statusReporter.Report(Snapshot(workflow, nodeNames, index, ToStatus(terminal.Value)));
@@ -122,6 +130,7 @@ internal sealed class WorkflowExecutor(
         WorkflowRecord workflow,
         WorkflowNodeRecord nodeRecord,
         ImmutableArray<string> nodeNames,
+        bool resuming,
         IServiceProvider services,
         CancellationToken cancellationToken)
     {
@@ -142,8 +151,11 @@ internal sealed class WorkflowExecutor(
 
         var nodeContext = new WorkflowNodeContext(
             workflow.Id,
+            // A progress callback means the node has begun producing work — CurrentNodeStarted: true flips it
+            // from the spin-up phase to genuinely Running.
             progress => statusReporter.ReportProgress(
-                Snapshot(workflow, nodeNames, nodeRecord.NodeIndex, WorkflowStatus.Running, progress)));
+                Snapshot(workflow, nodeNames, nodeRecord.NodeIndex, WorkflowStatus.Running, progress,
+                    currentNodeStarted: true, resuming: resuming)));
 
         nodeRecord.State = WorkflowNodeState.Running;
         await context.SaveChangesAsync(cancellationToken);
@@ -229,9 +241,10 @@ internal sealed class WorkflowExecutor(
 
     private static WorkflowStatusSnapshot Snapshot(
         WorkflowRecord workflow, ImmutableArray<string> nodeNames, int index, WorkflowStatus status,
-        WorkflowNodeProgress progress = default) =>
+        WorkflowNodeProgress progress = default, bool currentNodeStarted = false, bool resuming = false) =>
         WorkflowStatusSnapshots.Create(
-            workflow.Id, workflow.Kind, workflow.Origin, nodeNames, index, status, progress);
+            workflow.Id, workflow.Kind, workflow.Origin, nodeNames, index, status, progress,
+            currentNodeStarted, resuming);
 
     // The executor only reaches here for a node-level terminal (Completed is handled at the loop's end),
     // so a non-Cancelled terminal is a fault.

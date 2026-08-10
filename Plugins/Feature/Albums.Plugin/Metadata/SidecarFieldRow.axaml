@@ -1,0 +1,66 @@
+<UserControl
+    d:DesignHeight="40"
+    d:DesignWidth="700"
+    mc:Ignorable="d"
+    x:Class="Albums.Plugin.Metadata.SidecarFieldRow"
+    x:DataType="metadata:SidecarFieldRowViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:metadata="using:Albums.Plugin.Metadata"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <Style Selector="TextBox.display-only">
+            <Setter Property="Opacity" Value="0.6" />
+        </Style>
+    </UserControl.Styles>
+    <Grid
+        ColumnDefinitions="160,*,37,*"
+        Margin="0,4,0,4"
+        VerticalAlignment="Center">
+        <TextBlock
+            FontSize="{DynamicResource BodyTextRegular}"
+            FontWeight="SemiBold"
+            Classes="muted"
+            Grid.Column="0"
+            Text="{CompiledBinding DisplayName}"
+            VerticalAlignment="Center" />
+        <TextBox
+            FontSize="{DynamicResource BodyTextRegular}"
+            Grid.Column="1"
+            IsReadOnly="True"
+            Margin="10,0,0,0"
+            MinHeight="0"
+            Opacity="0.6"
+            Padding="8,7"
+            Text="{CompiledBinding CurrentValue}"
+            VerticalAlignment="Center" />
+        <Button
+            Command="{CompiledBinding CopyCurrentToProposedCommand}"
+            Grid.Column="2"
+            Height="32"
+            IsVisible="{CompiledBinding !IsReadOnly}"
+            Margin="5,0,0,0"
+            Padding="0"
+            VerticalAlignment="Center"
+            Width="32">
+            <ToolTip.Tip>Copy current value to proposed</ToolTip.Tip>
+            <common:AppIcon
+                Kind="{icons:Phosphor ArrowRight}"
+                Size="Medium" />
+        </Button>
+        <TextBox
+            Classes.display-only="{CompiledBinding IsReadOnly}"
+            FontSize="{DynamicResource BodyTextRegular}"
+            Grid.Column="3"
+            IsReadOnly="{CompiledBinding IsReadOnly}"
+            Margin="5,0,0,0"
+            MinHeight="0"
+            Padding="8,7"
+            Text="{CompiledBinding ProposedValue,
+                                   Mode=TwoWay}"
+            VerticalAlignment="Center" />
+    </Grid>
+</UserControl>

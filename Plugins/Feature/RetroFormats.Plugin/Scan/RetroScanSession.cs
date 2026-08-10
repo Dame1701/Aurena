@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Diagnostics;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
@@ -67,14 +68,18 @@ internal sealed class RetroScanSession(
         // of work already done).
         var removedTrackIds = new List<TrackId>();
         var removedCollectionIds = new List<RetroCollectionId>();
+        var pruneStart = Stopwatch.GetTimestamp();
         if (!ct.IsCancellationRequested)
         {
             removedTrackIds = await RetroScanService.RemoveOrphanedTracksAsync(repository, pools, ct);
             removedCollectionIds = await RetroScanService.RemoveOrphanedCollectionsAsync(repository, state, ct);
         }
 
+        var pruneMs = (long)Stopwatch.GetElapsedTime(pruneStart).TotalMilliseconds;
+        var saveStart = Stopwatch.GetTimestamp();
         state.Context.ChangeTracker.DetectChanges();
         await scope.UnitOfWork.SaveChangesAsync(CancellationToken.None);
+        var saveMs = (long)Stopwatch.GetElapsedTime(saveStart).TotalMilliseconds;
 
         // With the prune committed to the DB, drop the same rows from the search index — the build below
         // only adds, so otherwise a pruned collection/track keeps surfacing in search but no longer
@@ -85,10 +90,21 @@ internal sealed class RetroScanSession(
 
         // Index the newly-scanned collections off the same resumable diff (cheap — only the missing ids
         // are indexed). Skipped on cancellation; the partial work was still saved above.
+        var indexStart = Stopwatch.GetTimestamp();
         if (!ct.IsCancellationRequested)
         {
             await buildIndex(ct);
         }
+
+        var indexMs = (long)Stopwatch.GetElapsedTime(indexStart).TotalMilliseconds;
+
+        // One breakdown of where the scan spent its time, so a slow run can be attributed to a phase rather
+        // than guessed at. Parse = per-file emulator load/duration; Find = per-subsong existing-track lookups;
+        // Flush = the periodic saves during the walk; then the completion prune / final save / index build.
+        logger.LogInformation(
+            "Retro scan timings: files={Files} parse={ParseMs}ms find={FindMs}ms flush={FlushMs}ms " +
+            "prune={PruneMs}ms save={SaveMs}ms index={IndexMs}ms",
+            state.FilesParsed, state.ParseMs, state.FindMs, state.FlushMs, pruneMs, saveMs, indexMs);
 
         messageBus.Publish(new RetroLibraryLoadedEvent());
         messageBus.Publish(new MediaLibraryScanCompletedEvent(MediaLibraryIds.RetroMediaLibraryId, changed, []));

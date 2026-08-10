@@ -1,0 +1,86 @@
+<UserControl
+    d:DesignHeight="600"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Albums.Plugin.Metadata.AlbumSidecarEditorView"
+    x:DataType="metadata:AlbumSidecarEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:metadata="using:Albums.Plugin.Metadata"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!--  Column labels  -->
+        <Grid
+            ColumnDefinitions="160,*,37,*"
+            Grid.Row="0"
+            Margin="0,0,12,8">
+            <TextBlock
+                FontSize="{DynamicResource BodyTextRegular}"
+                FontWeight="SemiBold"
+                Grid.Column="1"
+                Margin="10,0,0,0"
+                Classes="muted"
+                Text="Current" />
+            <TextBlock
+                FontSize="{DynamicResource BodyTextRegular}"
+                FontWeight="SemiBold"
+                Grid.Column="3"
+                Margin="5,0,0,0"
+                Classes="muted"
+                Text="Proposed" />
+        </Grid>
+
+        <!--  Scrollable field list  -->
+        <ScrollViewer Grid.Row="1">
+            <ItemsControl ItemsSource="{CompiledBinding Fields}" Margin="0,4,12,0">
+                <ItemsControl.DataTemplates>
+                    <DataTemplate DataType="metadata:SidecarFieldRowViewModel">
+                        <metadata:SidecarFieldRow />
+                    </DataTemplate>
+                </ItemsControl.DataTemplates>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!--  Footer  -->
+        <StackPanel
+            Grid.Row="2"
+            HorizontalAlignment="Right"
+            Margin="0,12,0,0"
+            Orientation="Horizontal"
+            Spacing="4">
+            <Button
+                Command="{CompiledBinding SaveCommand}"
+                Height="40"
+                IsVisible="{CompiledBinding HasChanges}"
+                Width="40">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Confirm Changes" />
+                        <TextBlock Text="Accept the proposed metadata and return to the track list" />
+                    </StackPanel>
+                </ToolTip.Tip>
+                <common:AppIcon
+                    Kind="{icons:Phosphor CheckCircle}"
+                    Size="Large" />
+            </Button>
+            <Button
+                Command="{CompiledBinding BackCommand}"
+                Height="40"
+                Width="40">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Back" />
+                        <TextBlock Text="Return to track list without saving album sidecar changes" />
+                    </StackPanel>
+                </ToolTip.Tip>
+                <common:AppIcon
+                    Kind="{icons:Phosphor ArrowUUpLeft}"
+                    Size="Large" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>
