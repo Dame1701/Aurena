@@ -27,13 +27,17 @@ public class DoubleClickedBehavior : AvaloniaObject
 
     private static void HandleCommandChanged(Interactive interactElem, AvaloniaPropertyChangedEventArgs args)
     {
+        // Always detach first, then re-attach only when there is a command. The original code only
+        // removed on a null new-value, so a command change from one non-null command to another (e.g.
+        // the list view is reused and its DataContext repointed to another collection's VM) added a
+        // second handler without removing the first — every such change stacked another DoubleTapped
+        // subscription, so one physical double-click fired the play command N times. Handler is a shared
+        // static method, so its delegate identity matches and RemoveHandler finds the existing one.
+        interactElem.RemoveHandler(InputElement.DoubleTappedEvent, Handler);
+
         if (args.NewValue is ICommand)
         {
             interactElem.AddHandler(InputElement.DoubleTappedEvent, Handler);
-        }
-        else
-        {
-            interactElem.RemoveHandler(InputElement.DoubleTappedEvent, Handler);
         }
 
         return;
