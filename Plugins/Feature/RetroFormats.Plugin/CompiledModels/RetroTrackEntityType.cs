@@ -24,9 +24,9 @@ namespace RetroFormats.Plugin.CompiledModels
                 "RetroFormats.Plugin.Data.Models.RetroTrack",
                 typeof(RetroTrack),
                 baseEntityType,
-                propertyCount: 11,
+                propertyCount: 13,
                 foreignKeyCount: 1,
-                unnamedIndexCount: 1,
+                unnamedIndexCount: 2,
                 keyCount: 1);
 
             var id = runtimeEntityType.AddProperty(
@@ -68,11 +68,25 @@ namespace RetroFormats.Plugin.CompiledModels
                 fieldInfo: typeof(RetroTrack).GetField("<Duration>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: new TimeSpan(0, 0, 0, 0, 0));
 
+            var fileModifiedTicks = runtimeEntityType.AddProperty(
+                "FileModifiedTicks",
+                typeof(long),
+                propertyInfo: typeof(RetroTrack).GetProperty("FileModifiedTicks", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(RetroTrack).GetField("<FileModifiedTicks>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: 0L);
+
             var filePath = runtimeEntityType.AddProperty(
                 "FilePath",
                 typeof(string),
                 propertyInfo: typeof(RetroTrack).GetProperty("FilePath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(RetroTrack).GetField("<FilePath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var fileSizeBytes = runtimeEntityType.AddProperty(
+                "FileSizeBytes",
+                typeof(long),
+                propertyInfo: typeof(RetroTrack).GetProperty("FileSizeBytes", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(RetroTrack).GetField("<FileSizeBytes>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: 0L);
 
             var index = runtimeEntityType.AddProperty(
                 "Index",
@@ -115,6 +129,9 @@ namespace RetroFormats.Plugin.CompiledModels
 
             var index0 = runtimeEntityType.AddIndex(
                 new[] { collectionId });
+
+            var index1 = runtimeEntityType.AddIndex(
+                new[] { mediaPoolId, filePath, subsongIndex });
 
             return runtimeEntityType;
         }

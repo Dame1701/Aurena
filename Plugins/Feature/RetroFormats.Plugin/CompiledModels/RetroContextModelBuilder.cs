@@ -11,7 +11,7 @@ namespace RetroFormats.Plugin.CompiledModels
     public partial class RetroContextModel
     {
         private RetroContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("e9ef475d-3ade-43f5-b4df-d18fed08ad6d"), entityTypeCount: 2)
+            : base(skipDetectChanges: false, modelId: new Guid("a6240f3b-168a-4275-8aad-e7ea117faeb5"), entityTypeCount: 2)
         {
         }
 

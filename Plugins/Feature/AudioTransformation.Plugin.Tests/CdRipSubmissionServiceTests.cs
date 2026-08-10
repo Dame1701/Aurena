@@ -145,7 +145,7 @@ public sealed class CdRipSubmissionServiceTests : IDisposable
     private static T Parameters<T>(WorkflowDefinition definition) where T : IWorkflowNodeParameters =>
         definition.Nodes.Select(n => n.Parameters).OfType<T>().Single();
 
-    // Stands in for Album.Plugin's contributor: it records what the submitter asked to ingest and returns no
+    // Stands in for Albums.Plugin's contributor: it records what the submitter asked to ingest and returns no
     // album nodes, since these tests are about what the submitter computes, not what the album half builds.
     private sealed class RecordingIngestionContributor : IAlbumIngestionContributor
     {

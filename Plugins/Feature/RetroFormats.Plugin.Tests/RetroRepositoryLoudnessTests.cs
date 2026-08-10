@@ -77,8 +77,62 @@ public sealed class RetroRepositoryLoudnessTests : IDisposable
         Assert.Empty(rows);
     }
 
+    [Fact]
+    public async Task GetFileSignatures_collapses_a_modules_subsongs_to_one_row_per_file()
+    {
+        // Three subsongs of one module (shared file, ticks, size, collection) plus a second module — the walk
+        // needs one signature per file, not per subsong, so the query must DISTINCT them down.
+        var pool = MediaPoolId.Generate();
+        var collection = RetroCollectionId.Generate();
+        await SeedAsync(
+            SignedTrack("A/Tune.sid", pool, collection, subsong: 0, ticks: 111, size: 4096),
+            SignedTrack("A/Tune.sid", pool, collection, subsong: 1, ticks: 111, size: 4096),
+            SignedTrack("A/Tune.sid", pool, collection, subsong: 2, ticks: 111, size: 4096),
+            SignedTrack("A/Other.sid", pool, collection, subsong: 0, ticks: 222, size: 8192));
+
+        var rows = await LoadSignaturesAsync(new HashSet<MediaPoolId> { pool });
+
+        Assert.Equal(2, rows.Count);
+        var tune = Assert.Single(rows, r => r.FilePath == "A/Tune.sid");
+        Assert.Equal(111, tune.ModifiedTicks);
+        Assert.Equal(4096, tune.SizeBytes);
+        Assert.Equal(collection, tune.CollectionId);
+    }
+
+    [Fact]
+    public async Task GetFileSignatures_returns_only_the_requested_pools()
+    {
+        var poolA = MediaPoolId.Generate();
+        var poolB = MediaPoolId.Generate();
+        await SeedAsync(
+            SignedTrack("A/Tune.sid", poolA, RetroCollectionId.Generate(), subsong: 0, ticks: 1, size: 1),
+            SignedTrack("B/Tune.sid", poolB, RetroCollectionId.Generate(), subsong: 0, ticks: 2, size: 2));
+
+        var rows = await LoadSignaturesAsync(new HashSet<MediaPoolId> { poolA });
+
+        var only = Assert.Single(rows);
+        Assert.Equal("A/Tune.sid", only.FilePath);
+    }
+
     private static RetroTrack Track(string filePath, MediaPoolId pool, double seconds)
         => new(filePath) { MediaPoolId = pool, Duration = TimeSpan.FromSeconds(seconds) };
+
+    private static RetroTrack SignedTrack(
+        string filePath, MediaPoolId pool, RetroCollectionId collection, int subsong, long ticks, long size)
+        => new(filePath)
+        {
+            MediaPoolId = pool,
+            CollectionId = collection,
+            SubsongIndex = subsong,
+            FileModifiedTicks = ticks,
+            FileSizeBytes = size
+        };
+
+    private async Task<List<RetroFileSignature>> LoadSignaturesAsync(IReadOnlySet<MediaPoolId> pools)
+    {
+        await using var context = new RetroContext(_options);
+        return await new RetroRepository(context).GetFileSignaturesInPoolsAsync(pools);
+    }
 
     private async Task SeedAsync(params RetroTrack[] tracks)
     {

@@ -57,6 +57,8 @@ public static class ServiceCollectionExtensions
         services.AddPluginSettings<WorkflowsSettings>(WorkflowsSettings.SectionName);
         services.AddSettingsPersistence<WorkflowsSettingsChangedEvent>(
             WorkflowsSettings.SectionName, (e, s) => s["MaxRecent"] = e.MaxRecent);
+        services.AddSettingsPersistence<WorkflowsDisplaySettingsChangedEvent>(
+            WorkflowsSettings.SectionName, (e, s) => s["NodesFillRow"] = e.NodesFillRow);
         services.AddSingleton<WorkflowsHubViewModel>();
         services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<WorkflowsHubViewModel>());
         services.AddSingleton<WorkflowsSettingsViewModel>();

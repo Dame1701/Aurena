@@ -107,14 +107,14 @@ internal sealed class WorkflowScheduler(
             _heldExclusiveKeys.Add(workflow.ExclusiveKey);
         }
 
-        _ = RunWorkflowAsync(workflow.Id, cts.Token);
+        _ = RunWorkflowAsync(workflow.Id, workflow.IsResume, cts.Token);
     }
 
-    private async Task RunWorkflowAsync(WorkflowId workflowId, CancellationToken cancellationToken)
+    private async Task RunWorkflowAsync(WorkflowId workflowId, bool isResume, CancellationToken cancellationToken)
     {
         try
         {
-            await executor.ExecuteAsync(workflowId, cancellationToken);
+            await executor.ExecuteAsync(workflowId, isResume, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -210,4 +210,9 @@ internal sealed class WorkflowScheduler(
 }
 
 /// <summary>A queued workflow's admission facts — the minimum the scheduler holds in memory per workflow.</summary>
-internal sealed record PendingWorkflow(WorkflowId Id, string? ExclusiveKey, DateTime CreatedAtUtc);
+// IsResume marks this execution as continuing prior work — a retry or a crash recovery — rather than a fresh
+// submission. Transient run metadata (never persisted): it only chooses the spin-up phase's word in the tab
+// ("Resuming" vs "Initialising"). Carried here because by the time the executor runs, the persisted record has
+// been reset to look fresh (retry clears node state), so only the enqueuer still knows.
+internal sealed record PendingWorkflow(
+    WorkflowId Id, string? ExclusiveKey, DateTime CreatedAtUtc, bool IsResume = false);

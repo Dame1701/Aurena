@@ -75,6 +75,19 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    /// <summary>
+    ///     The text shown in the row's status badge. Mostly <see cref="Status" />'s own name, but a workflow the
+    ///     engine has flipped to <see cref="WorkflowStatus.Running" /> whose current node has not yet reported
+    ///     any progress reads as "Resuming": it is spinning that node up (re-deriving its work set — a scan
+    ///     reconcile, a loudness group sweep) before the first progress tick, which is not the "making visible
+    ///     progress" that a bare "Running" implies.
+    /// </summary>
+    public string StatusLabel
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = WorkflowStatus.Queued.ToString();
+
     /// <summary>The clock time this workflow finished, for the recently-completed list; empty while active.</summary>
     public string Finished
     {
@@ -166,6 +179,7 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
             ? 0
             : Math.Clamp((snapshot.CurrentNodeIndex + snapshot.CurrentNodeFraction) / nodeCount * 100d, 0d, 100d);
         Status = snapshot.Status;
+        StatusLabel = StatusLabelFor(snapshot);
         this.RaisePropertyChanged(nameof(IsFaulted));
 
         // Which actions apply is entirely a function of Status, so they re-evaluate whenever it moves — that is
@@ -176,6 +190,19 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
 
         RefreshNodes(snapshot);
     }
+
+    // The header shows the spin-up word ("Resuming" for a recovered/retried run, "Initialising" for a fresh
+    // one) only while the workflow is on its first node and that node has not started producing work yet — the
+    // engine reports CurrentNodeStarted=false between selecting the node and its first progress callback. Once
+    // the first node starts (or the workflow advances past it) the header reads "Running" for the rest of the
+    // run, so it doesn't flicker back to the phase word as each later node spins up. Every other lifecycle
+    // state shows its own name. The spin-up signal is the engine's, not a first-progress guess.
+    private static string StatusLabelFor(WorkflowStatusSnapshot snapshot) =>
+        snapshot.Status == WorkflowStatus.Running
+        && snapshot.CurrentNodeIndex == 0
+        && !snapshot.CurrentNodeStarted
+            ? snapshot.IsResuming ? "Resuming" : "Initialising"
+            : snapshot.Status.ToString();
 
     // Prefer the node's own message (e.g. "track.flac · 45 MB / 120 MB" from a streaming copy); fall back to the
     // item count.
@@ -207,7 +234,11 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
 
         return snapshot.Status switch
         {
-            WorkflowStatus.Running => WorkflowNodeDisplayStatus.Running,
+            // A running node that has not produced any work yet is still spinning up — Initialising, resolving
+            // to Running on its first progress callback (or straight to Done if it had nothing to do).
+            WorkflowStatus.Running => snapshot.CurrentNodeStarted
+                ? WorkflowNodeDisplayStatus.Running
+                : WorkflowNodeDisplayStatus.Initialising,
             WorkflowStatus.Faulted => WorkflowNodeDisplayStatus.Faulted,
             WorkflowStatus.Cancelled => WorkflowNodeDisplayStatus.Cancelled,
             // Queued: the current node is picked out to run and spinning up — Initialising, not the idle
@@ -232,9 +263,9 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
                     ? declared
                     : WorkflowNodeDisplay.Unknown(name);
 
-                // Ports fall out of the node's place in the linear chain — an input pill when something precedes
-                // it, an output pill (and the connector to the next card) when something follows.
-                Nodes.Add(new WorkflowNodeRowViewModel(display, i > 0, i < last));
+                // A node draws its hand-off cluster (and the connector to the next card) when something
+                // follows it; the last node has nothing to hand on to.
+                Nodes.Add(new WorkflowNodeRowViewModel(display, i < last));
             }
         }
 
@@ -252,7 +283,16 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
                 WorkflowNodeDisplayStatus.Faulted or WorkflowNodeDisplayStatus.Cancelled => 100d,
                 _ => 0d
             };
-            Nodes[i].Set(status, detail, percent);
+
+            // The INPUT port this node draws belongs to its successor, so it lights once that successor has
+            // begun (anything past the idle "still to come"/"never ran" states). The last node has no successor.
+            var successorStarted = i + 1 < Nodes.Count && HasStarted(NodeStatusFor(i + 1, snapshot));
+            Nodes[i].Set(status, detail, percent, snapshot.IsResuming, successorStarted);
         }
     }
+
+    // A node has "started" once it is past the idle states — the moment it spins up (Initialising) and onward,
+    // including the terminal states. Pending (still to come) and Skipped (never ran) are the two that have not.
+    private static bool HasStarted(WorkflowNodeDisplayStatus status) =>
+        status is not (WorkflowNodeDisplayStatus.Pending or WorkflowNodeDisplayStatus.Skipped);
 }

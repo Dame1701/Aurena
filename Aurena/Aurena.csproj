@@ -95,6 +95,32 @@
         <RemoveDir Directories="@(_StaleTestPluginDir)"/>
     </Target>
 
+    <!-- Defensively prune staged plugin dirs that no current plugin project produces. PluginManager loads
+         <dir>/<dir>.dll from every subfolder of the Plugins output, so a folder left behind by a RENAMED or
+         removed plugin gets loaded as a second, duplicate plugin — e.g. after Album.Plugin -> Albums.Plugin
+         the old dir lingered and both registered their mp3 engine contributor, crashing startup on a
+         duplicate key. CopyPluginAfterBuild only wipes+recreates the folder for the plugin's CURRENT
+         AssemblyName, so it can never remove a dir under the old name. The host references every plugin it
+         ships, so any staged folder whose name isn't one of those references is stale and is removed. Runs
+         after Build, by which point all referenced plugins have staged. -->
+    <Target Name="PruneRenamedPluginDirsFromPluginsOutput" AfterTargets="Build">
+        <PropertyGroup>
+            <_HostPluginsDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/$(TargetFramework)/Plugins</_HostPluginsDir>
+            <!-- Semicolon-delimited and bracketed so a Contains test matches a whole folder name
+                 (';Albums.Plugin;') and never a substring (guards Album.Plugin vs Albums.Plugin). Built from
+                 every ProjectReference; the extra non-plugin names (Aurena.Core, …) are inert — they can
+                 never equal a staged plugin folder name, which is always a plugin's assembly name. -->
+            <_KnownPluginNames>;@(ProjectReference->'%(Filename)', ';');</_KnownPluginNames>
+        </PropertyGroup>
+        <ItemGroup Condition="Exists('$(_HostPluginsDir)')">
+            <_StagedPluginDir Include="$([System.IO.Directory]::GetDirectories('$(_HostPluginsDir)'))"/>
+            <_UnknownPluginDir Include="@(_StagedPluginDir)"
+                               Condition="!$(_KnownPluginNames.Contains(';%(Filename)%(Extension);'))"/>
+        </ItemGroup>
+        <Message Condition="'@(_UnknownPluginDir)' != ''" Importance="high" Text="Pruning stale plugin dirs (no matching project) from Plugins output: @(_UnknownPluginDir->'%(Filename)%(Extension)')"/>
+        <RemoveDir Directories="@(_UnknownPluginDir)"/>
+    </Target>
+
     <!-- Build plugins as part of the main app build without referencing their output.
          This ensures plugin changes are picked up whenever Aurena is built/run in the IDE.
          UndefineProperties stops a RID/R2R host publish from leaking those global properties into
@@ -102,7 +128,7 @@
          R2R crossgen there fails to resolve Avalonia/Core. Plugins build plain here; R2R for them is
          done separately by CrossgenPluginsForPublish. -->
     <ItemGroup Label="Plugins">
-        <ProjectReference Include="..\Plugins\Feature\Album.Plugin\Album.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Feature\Albums.Plugin\Albums.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Feature\Podcast.Plugin\Podcast.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Feature\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Feature\Jukebox.Plugin\Jukebox.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>

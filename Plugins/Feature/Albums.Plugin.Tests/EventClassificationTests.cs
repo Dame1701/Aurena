@@ -1,0 +1,15 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using System.Reflection;
+using Aurena.Testing;
+
+namespace Albums.Plugin.Tests;
+
+public class EventClassificationTests
+{
+    [Fact]
+    public void Every_AppEvent_is_classified()
+        => EventClassificationAssert.AllClassified(Assembly.Load("Albums.Plugin"));
+}

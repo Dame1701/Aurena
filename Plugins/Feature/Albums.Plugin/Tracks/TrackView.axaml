@@ -1,0 +1,283 @@
+<UserControl
+    Background="Transparent"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Albums.Plugin.Tracks.TrackView"
+    x:DataType="trackList:TrackViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:trackList="using:Albums.Plugin.Tracks"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
+    </UserControl.Resources>
+    <UserControl.ContextMenu>
+        <ContextMenu Opening="OnContextMenuOpening" />
+    </UserControl.ContextMenu>
+    <Panel>
+        <!--  Breathing highlight for the currently-playing track (animates only while playing).  -->
+        <common:PlayingTrackGlow IsActive="{CompiledBinding IsBreathing}" />
+        <Border
+            BorderThickness="0,0,0,1"
+            Margin="0,0,12,0"
+            Padding="0,8,0,8"
+            VerticalAlignment="Stretch">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <!--  View-mode right block: fingerprint, info, rating, duration.  -->
+                    <ColumnDefinition Width="Auto" />
+                    <!--
+                    Edit-only columns: Auto so they collapse in view mode; their wrappers reserve a
+                    fixed width in edit mode to keep the icons aligned across rows.
+                -->
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!--  View mode: track index  -->
+                <TextBlock
+                    FontFamily="{DynamicResource AurenaMonoFont}"
+                    FontSize="{DynamicResource BodyTextMono}"
+                    Grid.Column="0"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Margin="0,0,10,0"
+                    Text="{CompiledBinding Track.Index}"
+                    TextAlignment="Right"
+                    VerticalAlignment="Center"
+                    Width="24" />
+                <!--  Edit mode: disc + track index  -->
+                <StackPanel
+                    Grid.Column="0"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Margin="0,0,6,0"
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    VerticalAlignment="Center">
+                    <common:EditableTextCell
+                        FontSize="{DynamicResource BodyTextRegular}"
+                        NumericOnly="True"
+                        Text="{CompiledBinding EditDiscNumber}"
+                        VerticalAlignment="Center"
+                        Width="40">
+                        <ToolTip.Tip>Disc number</ToolTip.Tip>
+                    </common:EditableTextCell>
+                    <common:EditableTextCell
+                        FontSize="{DynamicResource BodyTextRegular}"
+                        NumericOnly="True"
+                        Text="{CompiledBinding EditIndex}"
+                        VerticalAlignment="Center"
+                        Width="40">
+                        <ToolTip.Tip>Track number</ToolTip.Tip>
+                    </common:EditableTextCell>
+                </StackPanel>
+
+                <Panel Grid.Column="1">
+                    <!--  View mode: track name  -->
+                    <TextBlock
+                        FontSize="{DynamicResource BodyTextRegular}"
+                        IsVisible="{CompiledBinding IsNotEditMode}"
+                        Text="{CompiledBinding Track.Name}"
+                        VerticalAlignment="Center" />
+                    <!--  Edit mode: track name  -->
+                    <common:EditableTextCell
+                        FontSize="{DynamicResource BodyTextRegular}"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Margin="0,0,2,0"
+                        Text="{CompiledBinding EditName}"
+                        VerticalAlignment="Center" />
+                </Panel>
+
+                <!--  View-mode right block: fingerprint, info, rating, duration  -->
+                <StackPanel
+                    Grid.Column="2"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Margin="10,0,0,0"
+                    Orientation="Horizontal"
+                    Spacing="6"
+                    VerticalAlignment="Center">
+                    <!--
+                    Fingerprint indicator in a fixed-width slot so its presence/absence never shifts the
+                    info/rating/duration that follow — they stay aligned across rows.
+                -->
+                    <Panel VerticalAlignment="Center" Width="16">
+                        <common:AppIcon
+                            Foreground="{DynamicResource SemiColorPrimary}"
+                            HorizontalAlignment="Center"
+                            IsVisible="{CompiledBinding IsFingerprinted}"
+                            Kind="{icons:Phosphor Fingerprint}"
+                            Size="ExtraSmall">
+                            <ToolTip.Tip>Track has been identified via MusicBrainz fingerprinting</ToolTip.Tip>
+                        </common:AppIcon>
+                    </Panel>
+                    <!--  Track info button  -->
+                    <Button
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Command="{CompiledBinding ShowInfoCommand}"
+                        IsTabStop="False"
+                        Opacity="0.4"
+                        Padding="0"
+                        VerticalAlignment="Center">
+                        <ToolTip.Tip>Track Info</ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor Info}" />
+                    </Button>
+                    <!--  Loudness (read-only): lit when analysed, gain in the tooltip  -->
+                    <common:LoudnessBadge
+                        IconSize="14"
+                        Loudness="{CompiledBinding Loudness}"
+                        VerticalAlignment="Center" />
+                    <!--  Star rating  -->
+                    <common:StarRatingControl
+                        IconSize="14"
+                        Rating="{CompiledBinding Rating,
+                                             Mode=TwoWay}"
+                        Spacing="4"
+                        VerticalAlignment="Center" />
+                    <!--  Duration  -->
+                    <TextBlock
+                        FontFamily="{DynamicResource AurenaMonoFont}"
+                        FontSize="{DynamicResource BodyTextMono}"
+                        Text="{CompiledBinding Track.Duration,
+                                           Converter={StaticResource TimeSpanToTrackDurationConverter}}"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!--
+                Sidecar editor button (edit mode only, when at least one sidecar exists). The wrapper
+                reserves a fixed slot in edit mode so the column stays aligned across rows; in view
+                mode it is hidden and the Auto column collapses to nothing.
+            -->
+                <Border
+                    Grid.Column="3"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    VerticalAlignment="Center"
+                    Width="32">
+                    <Button
+                        Command="{CompiledBinding OpenTrackSidecarEditorCommand}"
+                        Height="28"
+                        HorizontalAlignment="Right"
+                        IsEnabled="{CompiledBinding !IsScanRunning}"
+                        IsTabStop="False"
+                        IsVisible="{CompiledBinding ShowTrackSidecarEditor}"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        Width="28">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Edit Metadata" />
+                                <TextBlock Text="{CompiledBinding TrackSidecarEditorTooltip}" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <Panel>
+                            <common:AppIcon
+                                IsVisible="{CompiledBinding !HasSidecarChanges}"
+                                Kind="{icons:Phosphor NotePencil}"
+                                Size="Medium" />
+                            <common:AppIcon
+                                Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                                IsVisible="{CompiledBinding HasSidecarChanges}"
+                                Kind="{icons:Phosphor NotePencil}"
+                                Size="Medium" />
+                        </Panel>
+                    </Button>
+                </Border>
+
+                <!--
+                Fingerprint result icon. The panel reserves a fixed slot whenever editing so the
+                column stays aligned across rows; the inner icons show only when a result exists.
+                In view mode the panel is hidden and the Auto column collapses.
+            -->
+                <Panel
+                    Grid.Column="4"
+                    HorizontalAlignment="Center"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Margin="4,0,4,0"
+                    VerticalAlignment="Center"
+                    Width="22">
+                    <common:SpinningIcon
+                        Height="18"
+                        HorizontalAlignment="Center"
+                        IsSpinning="{CompiledBinding IsFingerprintScanning}"
+                        IsVisible="{CompiledBinding IsFingerprintScanning}"
+                        Kind="{icons:Phosphor ArrowsClockwise}"
+                        Opacity="0.5"
+                        VerticalAlignment="Center"
+                        Width="18" />
+                    <common:LazyIcon
+                        Foreground="{DynamicResource AurenaSuccessForegroundBrush}"
+                        HorizontalAlignment="Center"
+                        IsActive="{CompiledBinding ShowFingerprintMatched}"
+                        Kind="{icons:Phosphor CheckCircle}"
+                        Tip="{CompiledBinding FingerprintTooltip}"
+                        VerticalAlignment="Center" />
+                    <common:LazyIcon
+                        Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                        HorizontalAlignment="Center"
+                        IsActive="{CompiledBinding ShowFingerprintLowConfidence}"
+                        Kind="{icons:Phosphor Warning}"
+                        Tip="{CompiledBinding FingerprintTooltip}"
+                        VerticalAlignment="Center" />
+                    <common:LazyIcon
+                        Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                        HorizontalAlignment="Center"
+                        IsActive="{CompiledBinding ShowFingerprintFailed}"
+                        Kind="{icons:Phosphor XCircle}"
+                        Tip="{CompiledBinding FingerprintTooltip}"
+                        VerticalAlignment="Center" />
+                </Panel>
+
+                <!--  Reorder buttons (edit mode only)  -->
+                <StackPanel
+                    Grid.Column="5"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Margin="4,0,8,0"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center">
+                    <Button
+                        Command="{CompiledBinding MoveUpCommand}"
+                        Height="28"
+                        IsEnabled="{CompiledBinding CanMoveUp}"
+                        IsTabStop="False"
+                        Padding="0"
+                        Width="28">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Move Up" />
+                                <TextBlock Text="Move this track one position earlier in the list" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor ArrowCircleUp}"
+                            Size="Medium" />
+                    </Button>
+                    <Button
+                        Command="{CompiledBinding MoveDownCommand}"
+                        Height="28"
+                        IsEnabled="{CompiledBinding CanMoveDown}"
+                        IsTabStop="False"
+                        Margin="4,0,0,0"
+                        Padding="0"
+                        Width="28">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Move Down" />
+                                <TextBlock Text="Move this track one position later in the list" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor ArrowCircleDown}"
+                            Size="Medium" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Panel>
+</UserControl>

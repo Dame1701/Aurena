@@ -43,6 +43,41 @@ public sealed class WorkflowRetryAndDeleteTests
         Assert.Equal(startsBeforeRetry + 1, monitor.TotalStarts);
     }
 
+    // The engine flags a run that continues prior work so the tab can say "Resuming" rather than
+    // "Initialising" during spin-up. A fresh run is not resuming; its retry, which re-enters a node that has
+    // already run, is.
+    [Fact]
+    public async Task FreshRunIsNotResuming_ButItsRetryIs()
+    {
+        var reporter = new RecordingStatusReporter();
+        var monitor = new FakeNodeMonitor
+        {
+            FailuresBeforeSuccess = 1
+        };
+        await using var harness = new WorkflowEngineHarness(
+            monitor,
+            new WorkflowEngineOptions
+            {
+                SlotCount = 1,
+                RetryCeiling = 1,
+                RetryBackoff = _ => TimeSpan.Zero
+            },
+            reporter);
+
+        var id = await harness.SubmitAsync("flaky", null, "a");
+        Assert.Equal(WorkflowRunState.Faulted, await harness.WaitForTerminalAsync(id));
+
+        // Nothing in the fresh run is flagged as resuming.
+        Assert.DoesNotContain(reporter.Snapshots, s => s.Id == id && s.IsResuming);
+
+        Assert.True(await harness.Engine.RetryAsync(id));
+        Assert.Equal(WorkflowRunState.Completed, await harness.WaitForTerminalAsync(id));
+
+        // The retried run re-enters the faulted node, so its running reports carry the resume flag.
+        Assert.Contains(reporter.Snapshots,
+            s => s.Id == id && s.Status == WorkflowStatus.Running && s.IsResuming);
+    }
+
     [Fact]
     public async Task Retry_OfAFaultedWorkflow_CanCarryItAllTheWayToCompleted()
     {

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Aurena.Core;
 using Aurena.Core.Events;
@@ -83,7 +84,14 @@ internal sealed class RetroScanService(
             // lookup for it entirely; pools that already have rows still need find-or-update.
             var poolsWithTracks = await repo.GetPoolIdsWithTracksAsync(ct);
 
-            var state = new RetroScanState(collectionCache, context, scope.UnitOfWork);
+            // One signature per already-scanned module, so the walk can skip re-parsing a file that hasn't
+            // changed. Grouped defensively (all a file's subsongs share the signature, so DISTINCT already
+            // collapses them, but a partially-written row must not throw on a duplicate key).
+            var fileSignatures = (await repo.GetFileSignaturesInPoolsAsync(scannedPoolIds.ToHashSet(), ct))
+                .GroupBy(s => (s.PoolId, s.FilePath))
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var state = new RetroScanState(collectionCache, fileSignatures, context, scope.UnitOfWork);
 
             // Only pools whose root exists on disk are in scope for collection pruning — including one
             // that is now empty (its stale collections must still be pruned). An unmounted/inaccessible
@@ -132,10 +140,12 @@ internal sealed class RetroScanService(
     // detached, so later tracks in the same directory still reference them by id from the cache.
     internal static async Task FlushAsync(RetroScanState state, CancellationToken ct)
     {
+        var flushStart = Stopwatch.GetTimestamp();
         state.FilesSinceFlush = 0;
         state.Context.ChangeTracker.DetectChanges();
         await state.UnitOfWork.SaveChangesAsync(ct);
         state.Context.ChangeTracker.Clear();
+        state.FlushMs += (long)Stopwatch.GetElapsedTime(flushStart).TotalMilliseconds;
     }
 
     // Returns the ids of the tracks it removed, so the caller can drop them from the search index once the
@@ -148,25 +158,48 @@ internal sealed class RetroScanService(
         // ejected drive must not delete a library. Such a track can't be resolved to a path, so it won't
         // play until its pool returns; a future pass may surface these as offline rather than missing.
         var poolLookup = pools.Where(p => Directory.Exists(p.RootPath)).ToDictionary(p => p.Id);
-        var allTracks = await repo.GetAllTracksAsync(ct);
-        var removed = new List<TrackId>();
-
-        foreach (var track in allTracks)
+        if (poolLookup.Count == 0)
         {
-            if (!track.MediaPoolId.HasValue || !poolLookup.TryGetValue(track.MediaPoolId.Value, out var pool))
+            return [];
+        }
+
+        // Find the orphans over a slim, untracked projection of just the on-disk pools rather than the whole
+        // tracked library: a re-scan of a 150k-subsong collection otherwise materialises every track (and pays
+        // DetectChanges over all of them at the save) merely to test each for existence. And because all of a
+        // module's subsongs share one file, each distinct absolute path is stat'd once — roughly one File.Exists
+        // per module, not per subsong — which is what kept a large re-scan sitting for minutes before it moved on.
+        var candidates = await repo.GetLoudnessTracksInPoolsAsync(poolLookup.Keys.ToHashSet(), ct);
+        var existenceByPath = new Dictionary<string, bool>(StringComparer.Ordinal);
+        var orphanIds = new List<TrackId>();
+
+        foreach (var track in candidates)
+        {
+            var pool = poolLookup[track.MediaPoolId!.Value];
+            var absolutePath = Path.GetFullPath(pool.ToAbsolute(track.FilePath));
+            if (!existenceByPath.TryGetValue(absolutePath, out var exists))
             {
-                continue;
+                exists = File.Exists(absolutePath);
+                existenceByPath[absolutePath] = exists;
             }
 
-            var absolutePath = Path.GetFullPath(pool.ToAbsolute(track.FilePath));
-            if (!File.Exists(absolutePath))
+            if (!exists)
             {
-                repo.RemoveTrack(track);
-                removed.Add(track.Id);
+                orphanIds.Add(track.Id);
             }
         }
 
-        return removed;
+        if (orphanIds.Count == 0)
+        {
+            return [];
+        }
+
+        // Track only the orphans to stage their deletion — a handful of rows, not the whole library.
+        foreach (var track in await repo.GetTracksByIdsTrackedAsync(orphanIds, ct))
+        {
+            repo.RemoveTrack(track);
+        }
+
+        return orphanIds;
     }
 
     // Returns the ids of the collections it removed, so the caller can drop them (and their track docs)
@@ -198,6 +231,33 @@ internal sealed class RetroScanService(
         {
             return;
         }
+
+        var relativePath = pool.ToRelative(absolutePath);
+
+        // One stat of the backing file (modified-ticks + size come from the same FileInfo). If it matches the
+        // signature stored at the last scan the module is unchanged, so its titles/subsongs/durations are still
+        // current and there is nothing to re-read — skip the emulator load entirely. The module is still on
+        // disk, so mark its collection touched to keep the orphan prune from dropping it. This is what turns a
+        // full HVSC re-scan from minutes of re-parsing into a cheap stat-and-skip per file.
+        var backingFile = new FileInfo(absolutePath);
+        var modifiedTicks = backingFile.LastWriteTimeUtc.Ticks;
+        var sizeBytes = backingFile.Length;
+        if (state.FileSignatures.TryGetValue((pool.Id, relativePath), out var signature)
+            && signature.ModifiedTicks == modifiedTicks
+            && signature.SizeBytes == sizeBytes)
+        {
+            if (signature.CollectionId is { } unchangedCollectionId)
+            {
+                state.TouchedCollectionIds.Add(unchangedCollectionId);
+            }
+
+            return;
+        }
+
+        // Every new or changed module is loaded and initialised through its emulator agent to read its title,
+        // subsong count and per-subsong durations. Timed so the completion summary can show how much of a slow
+        // scan is this CPU cost versus the DB.
+        var parseStart = Stopwatch.GetTimestamp();
 
         var agent = registry.CreateAgent(absolutePath);
         if (agent is null)
@@ -261,7 +321,9 @@ internal sealed class RetroScanService(
 
         agent.CleanupPlayer();
 
-        var relativePath = pool.ToRelative(absolutePath);
+        state.ParseMs += (long)Stopwatch.GetElapsedTime(parseStart).TotalMilliseconds;
+        state.FilesParsed++;
+
         var dateAdded = File.GetCreationTime(absolutePath);
         var collection = GetOrCreateCollection(repo, pool, relativePath, state);
 
@@ -297,10 +359,15 @@ internal sealed class RetroScanService(
                 : TimeSpan.Zero;
             var name = subsongNames[i];
 
-            // First scan of this pool: nothing to find, so skip the per-subsong SELECT and just add.
-            var existing = state.SkipFindForCurrentPool
-                ? null
-                : await repo.FindTrackAsync(pool.Id, relativePath, i, ct);
+            // First scan of this pool: nothing to find, so skip the per-subsong SELECT and just add. On a
+            // re-scan this SELECT runs once per subsong; timed so the summary shows its share of the cost.
+            RetroTrack? existing = null;
+            if (!state.SkipFindForCurrentPool)
+            {
+                var findStart = Stopwatch.GetTimestamp();
+                existing = await repo.FindTrackAsync(pool.Id, relativePath, i, ct);
+                state.FindMs += (long)Stopwatch.GetElapsedTime(findStart).TotalMilliseconds;
+            }
 
             if (existing is null)
             {
@@ -313,7 +380,9 @@ internal sealed class RetroScanService(
                     MediaPoolId = pool.Id,
                     DateAdded = dateAdded,
                     CollectionId = collection.Id,
-                    Platform = platform
+                    Platform = platform,
+                    FileModifiedTicks = modifiedTicks,
+                    FileSizeBytes = sizeBytes
                 });
                 collectionChanged = true;
             }
@@ -331,6 +400,11 @@ internal sealed class RetroScanService(
                 // Assigned unconditionally so a rescan back-fills the platform onto rows that pre-date it,
                 // without counting as a user-visible collection change.
                 existing.Platform = platform;
+                // Refresh the signature so the next scan recognises this now-current file and skips it. Set on
+                // every subsong (we only reach here because the file was new or changed), back-filling legacy
+                // rows that had no signature.
+                existing.FileModifiedTicks = modifiedTicks;
+                existing.FileSizeBytes = sizeBytes;
             }
         }
 

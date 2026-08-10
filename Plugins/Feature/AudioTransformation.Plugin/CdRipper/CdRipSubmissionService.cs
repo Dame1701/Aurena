@@ -29,7 +29,7 @@ internal interface ICdRipSubmissionService
 /// <summary>
 ///     Assembles a rip workflow: <c>[album claim] → cd-rip → encode → [album completion]</c>. The album halves
 ///     are contributed by whoever owns albums (<see cref="IAlbumIngestionContributor" />), so this plugin never
-///     names an album node's parameters or references <c>Album.Plugin</c> — it describes the album it is about to
+///     names an album node's parameters or references <c>Albums.Plugin</c> — it describes the album it is about to
 ///     produce and slots its own audio-producing nodes between the claim and completion the contributor returns
 ///     (§17.3).
 ///     <para>

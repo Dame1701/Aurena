@@ -103,7 +103,10 @@ internal static class WorkflowStatusSnapshots
         ImmutableArray<string> nodeNames,
         int currentNodeIndex,
         WorkflowStatus status,
-        WorkflowNodeProgress progress = default) =>
+        WorkflowNodeProgress progress = default,
+        bool currentNodeStarted = false,
+        bool isResuming = false) =>
         new(id, kind, origin, nodeNames, currentNodeIndex,
-            progress.Fraction, progress.CompletedItems, progress.TotalItems, progress.Message, status);
+            progress.Fraction, progress.CompletedItems, progress.TotalItems, progress.Message, status,
+            currentNodeStarted, isResuming);
 }

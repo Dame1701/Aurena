@@ -1,0 +1,68 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using Albums.Plugin.Albums;
+using Albums.Plugin.Artwork;
+using Albums.Plugin.Data;
+using Albums.Plugin.Engine;
+using Albums.Plugin.Events;
+using Albums.Plugin.Integrations.Library;
+using Albums.Plugin.MediaScan;
+using Albums.Plugin.Metadata;
+using Albums.Plugin.Search;
+using Albums.Plugin.LoudnessAnalysis;
+using Albums.Plugin.Tools.DurationFix;
+using Albums.Plugin.Tools.MergeAlbum;
+using Albums.Plugin.Tracks;
+using Aurena.Infrastructure.Services;
+using Aurena.Plugins.Abstractions;
+using Aurena.UI;
+using Aurena.UI.Extensions;
+using Avalonia.Controls.Templates;
+using JetBrains.Annotations;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Albums.Plugin;
+
+[UsedImplicitly]
+public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
+{
+    public void RegisterServices(IServiceCollection services)
+    {
+        services.AddSettingsPersistence(persistence =>
+        {
+            persistence.Register<AlbumSortChangedEvent>("Album.Plugin", (e, s) =>
+            {
+                s["SortMode"] = e.SortMode;
+                s["SortDescending"] = e.SortDescending;
+            });
+
+            persistence.Register<MediaScanSettingsChangedEvent>("Album.Plugin:AcoustId", (e, s) =>
+            {
+                s["ApiKey"] = e.ApiKey;
+                s["MinimumConfidence"] = e.MinimumConfidence;
+            });
+        });
+        services.AddEngineServices();
+        services.AddMetadataServices();
+        services.AddDataServices();
+        services.AddArtworkServices();
+        services.AddTrackServices();
+        services.AddAlbumServices();
+        services.AddMediaScanServices();
+        services.AddSearchServices();
+        services.AddDurationFixServices();
+        services.AddMergeAlbumServices();
+        services.AddLoudnessAnalysisServices();
+        services.AddLibrarySource();
+    }
+
+    public void RegisterDataTemplates(DataTemplates globalDataTemplates)
+    {
+        globalDataTemplates.RegisterTemplate(typeof(AlbumsPluginViewModel), typeof(AlbumsPluginView));
+        globalDataTemplates.RegisterTemplate(
+            typeof(MediaScanSettingsViewModel), typeof(MediaScanSettingsView));
+        globalDataTemplates.RegisterTemplate(typeof(TrackListViewModel), typeof(TrackListView));
+    }
+}

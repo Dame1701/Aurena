@@ -1,0 +1,49 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Albums.Plugin.MediaScan.MediaScanSettingsView"
+    x:DataType="editors:MediaScanSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Albums.Plugin.MediaScan"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <common:SectionPanel Title="AcoustId">
+        <StackPanel Spacing="10">
+
+            <!--  AcoustID API key  -->
+            <common:SettingRow Description="Register for free at acoustid.org/login" Title="AcoustID API key">
+                <TextBox
+                    Text="{CompiledBinding ApiKey,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}"
+                    Width="200" />
+            </common:SettingRow>
+
+            <!--  Minimum confidence  -->
+            <common:SettingRow Description="Matches below this threshold are skipped (0.5 – 1.0)"
+                               Title="Minimum confidence">
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+                    <Slider
+                        Maximum="1.0"
+                        Minimum="0.5"
+                        SmallChange="0.05"
+                        TickFrequency="0.05"
+                        Value="{CompiledBinding MinimumConfidence,
+                                                Mode=TwoWay}"
+                        VerticalAlignment="Center"
+                        Width="140" />
+                    <TextBlock
+                        FontSize="{DynamicResource LabelTextRegular}"
+                        Text="{CompiledBinding MinimumConfidence,
+                                               StringFormat={}{0:P0}}"
+                        VerticalAlignment="Center"
+                        Width="36" />
+                </StackPanel>
+            </common:SettingRow>
+        </StackPanel>
+    </common:SectionPanel>
+</UserControl>

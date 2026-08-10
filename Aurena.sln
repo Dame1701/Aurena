@@ -18,7 +18,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Feature", "Feature", "{8F87
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Core", "Core", "{C7B9CFC1-A01D-46D8-BD2A-19EDCBBCF766}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Album.Plugin", "Plugins\Feature\Album.Plugin\Album.Plugin.csproj", "{EB98A1A3-6789-4F78-8350-8E9787E3660B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Albums.Plugin", "Plugins\Feature\Albums.Plugin\Albums.Plugin.csproj", "{EB98A1A3-6789-4F78-8350-8E9787E3660B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Podcast.Plugin", "Plugins\Feature\Podcast.Plugin\Podcast.Plugin.csproj", "{46193D0D-C1DF-4D86-A32F-C899E248E009}"
 EndProject
@@ -86,7 +86,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AudioTransformation.Plugin.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.Testing", "Aurena.Testing\Aurena.Testing.csproj", "{CD4D9E32-8776-41FE-BC08-B68F812DABD6}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Album.Plugin.Tests", "Plugins\Feature\Album.Plugin.Tests\Album.Plugin.Tests.csproj", "{A26B5BC4-2717-4B7F-99C4-C0FC2CD812E5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Albums.Plugin.Tests", "Plugins\Feature\Albums.Plugin.Tests\Albums.Plugin.Tests.csproj", "{A26B5BC4-2717-4B7F-99C4-C0FC2CD812E5}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Podcast.Plugin.Tests", "Plugins\Feature\Podcast.Plugin.Tests\Podcast.Plugin.Tests.csproj", "{18BB4EFA-FD9E-4936-92C9-55AA478335E7}"
 EndProject

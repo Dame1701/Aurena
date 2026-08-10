@@ -78,6 +78,87 @@ public sealed class WorkflowRowViewModelTests
     }
 
     [Fact]
+    public void FreshRunSpinningUpTheFirstNode_ReadsInitialising()
+    {
+        // Running, on the first node, which has not started producing work yet (CurrentNodeStarted: false) —
+        // the spin-up phase. A fresh run (IsResuming: false) reads "Initialising", on the header and the card.
+        var row = new WorkflowRowViewModel(WorkflowId.Generate(), new StubRegistry(), NoActions);
+
+        row.Update(new WorkflowStatusSnapshot(
+            WorkflowId.Generate(), "Demo", null,
+            ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
+            0, 0d, 0, 0, null, WorkflowStatus.Running, CurrentNodeStarted: false, IsResuming: false));
+
+        Assert.Equal("Initialising", row.StatusLabel);
+        Assert.Equal(WorkflowNodeDisplayStatus.Initialising, row.Nodes[0].Status);
+        Assert.Equal("Initialising", row.Nodes[0].StatusText);
+    }
+
+    [Fact]
+    public void ResumedRunSpinningUpTheFirstNode_ReadsResuming()
+    {
+        // Same spin-up phase, but a recovered/retried run (IsResuming: true) reads "Resuming" instead.
+        var row = new WorkflowRowViewModel(WorkflowId.Generate(), new StubRegistry(), NoActions);
+
+        row.Update(new WorkflowStatusSnapshot(
+            WorkflowId.Generate(), "Demo", null,
+            ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
+            0, 0d, 0, 0, null, WorkflowStatus.Running, CurrentNodeStarted: false, IsResuming: true));
+
+        Assert.Equal("Resuming", row.StatusLabel);
+        Assert.Equal("Resuming", row.Nodes[0].StatusText);
+    }
+
+    [Fact]
+    public void NodeThatHasStarted_ReadsRunning_EvenAtZeroPercentWithManyItems()
+    {
+        // Once the node has reported (CurrentNodeStarted: true) it is genuinely running, even at 0% done with
+        // a large item count still to process — this is the "lots of files" case that must never read as
+        // spinning up.
+        var row = new WorkflowRowViewModel(WorkflowId.Generate(), new StubRegistry(), NoActions);
+
+        row.Update(new WorkflowStatusSnapshot(
+            WorkflowId.Generate(), "Demo", null,
+            ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
+            0, 0d, 0, 5000, null, WorkflowStatus.Running, CurrentNodeStarted: true));
+
+        Assert.Equal("Running", row.StatusLabel);
+        Assert.Equal(WorkflowNodeDisplayStatus.Running, row.Nodes[0].Status);
+    }
+
+    [Fact]
+    public void HeaderStaysRunning_OncePastTheFirstNode_EvenWhileALaterNodeSpinsUp()
+    {
+        // Option (b): the header shows the spin-up word only for the first node. A later node spinning up
+        // (Started: false at index > 0) still reads "Running" on the header — though its own card shows the
+        // per-node Initialising phase.
+        var row = new WorkflowRowViewModel(WorkflowId.Generate(), new StubRegistry(), NoActions);
+
+        row.Update(new WorkflowStatusSnapshot(
+            WorkflowId.Generate(), "Demo", null,
+            ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
+            1, 0d, 0, 0, null, WorkflowStatus.Running, CurrentNodeStarted: false));
+
+        Assert.Equal("Running", row.StatusLabel);
+        Assert.Equal(WorkflowNodeDisplayStatus.Initialising, row.Nodes[1].Status);
+    }
+
+    [Fact]
+    public void NonRunningStates_ShowTheirPlainName()
+    {
+        // "Resuming" is only for the pre-progress running phase; every other state shows its own name even
+        // with zero progress (a queued workflow has not started, so it is not "resuming").
+        var row = new WorkflowRowViewModel(WorkflowId.Generate(), new StubRegistry(), NoActions);
+
+        row.Update(new WorkflowStatusSnapshot(
+            WorkflowId.Generate(), "Demo", null,
+            ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
+            0, 0d, 0, 0, null, WorkflowStatus.Queued));
+
+        Assert.Equal("Queued", row.StatusLabel);
+    }
+
+    [Fact]
     public void NodeWhosePluginIsGone_FallsBackToItsPrettifiedName()
     {
         // A recovered workflow can name a node whose plugin has since been removed; the card must still read.
@@ -88,6 +169,8 @@ public sealed class WorkflowRowViewModelTests
         Assert.Equal("Write tags", row.Nodes[0].Title);
     }
 
+    // A genuinely-running snapshot: the current node has started producing work (CurrentNodeStarted: true)
+    // and is halfway through. Tests about the spin-up phase build their own snapshots with Started: false.
     private static WorkflowStatusSnapshot Snapshot(int currentNodeIndex, WorkflowStatus status) =>
         new(
             WorkflowId.Generate(),
@@ -99,7 +182,8 @@ public sealed class WorkflowRowViewModelTests
             0,
             0,
             null,
-            status);
+            status,
+            CurrentNodeStarted: true);
 
     // Every name resolves, so the tests exercise the status projection rather than the fallback.
     private sealed class StubRegistry : IWorkflowNodeRegistry
