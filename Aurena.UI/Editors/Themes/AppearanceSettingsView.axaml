@@ -6,10 +6,11 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel IsExpandable="False" Title="Appearance">
+    <common:SectionPanel DragDrop.AllowDrop="True" IsExpandable="False" Title="Appearance">
         <StackPanel Spacing="12">
             <common:SettingRow Description="Controls the light or dark appearance of the application"
                                Title="Theme mode">
@@ -50,6 +51,18 @@
                 TextWrapping="Wrap" />
 
             <common:SettingRow
+                Description="Install a downloaded skin pack (.skin). You can also drag one onto this panel"
+                Title="Import skin">
+                <Button
+                    Height="{StaticResource StandardControlHeight}"
+                    ToolTip.Tip="Browse for a skin pack (.skin) to import"
+                    Width="{StaticResource StandardControlHeight}"
+                    x:Name="ImportSkinButton">
+                    <common:AppIcon Kind="{icons:Phosphor FolderOpen}" Size="Large" />
+                </Button>
+            </common:SettingRow>
+
+            <common:SettingRow
                 Description="Zoom the interface text and controls together. Auto follows the active skin"
                 Title="UI scale">
                 <ComboBox
@@ -74,7 +87,13 @@
             <common:SettingRow
                 Description="Restore the built-in skins to their original state. Your own skins are kept"
                 Title="Reset built-in skins">
-                <Button Content="Reset" x:Name="ResetSkinsButton" />
+                <Button
+                    Height="{StaticResource StandardControlHeight}"
+                    ToolTip.Tip="Restore the built-in skins"
+                    Width="{StaticResource StandardControlHeight}"
+                    x:Name="ResetSkinsButton">
+                    <common:AppIcon Kind="{icons:Phosphor ArrowCounterClockwise}" Size="Large" />
+                </Button>
             </common:SettingRow>
         </StackPanel>
     </common:SectionPanel>

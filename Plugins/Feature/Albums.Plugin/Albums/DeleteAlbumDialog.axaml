@@ -11,22 +11,24 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Spacing="20">
+    <common:DialogLayout>
+        <common:DialogLayout.Footer>
+            <StackPanel Classes="dialog-buttons">
+                <Button
+                    Click="ConfirmButton_Click"
+                    Content="Confirm"
+                    Theme="{DynamicResource DialogWarningButtonTheme}" />
+                <Button
+                    Click="CancelButton_Click"
+                    Content="Cancel"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            </StackPanel>
+        </common:DialogLayout.Footer>
         <common:MessageDialogContent Severity="Warning" x:Name="Body">
             <CheckBox
                 Content="Delete album files from disk"
                 IsChecked="True"
                 x:Name="DeleteFilesCheckBox" />
         </common:MessageDialogContent>
-        <StackPanel Classes="dialog-buttons">
-            <Button
-                Click="ConfirmButton_Click"
-                Content="Confirm"
-                Theme="{DynamicResource DialogWarningButtonTheme}" />
-            <Button
-                Click="CancelButton_Click"
-                Content="Cancel"
-                Theme="{DynamicResource DialogDefaultButtonTheme}" />
-        </StackPanel>
-    </StackPanel>
+    </common:DialogLayout>
 </common:WindowDialog>

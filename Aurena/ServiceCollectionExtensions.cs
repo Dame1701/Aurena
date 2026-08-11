@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.Remote;
@@ -15,6 +16,7 @@ using Aurena.UI.Common;
 using Aurena.UI.Editors;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena;
 
@@ -26,6 +28,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAccentColourService, AppAccentColourService>();
         services.AddSingleton<IAccentColourResolver, AppAccentColourResolver>();
         services.AddSingleton<ISkinService, SkinService>();
+        services.AddSingleton<ISkinImporter>(sp => new SkinImporter(
+            AurenaPaths.SkinsDirectory,
+            Path.Combine(AurenaPaths.DataDirectory, "skins-import-tmp"),
+            sp.GetRequiredService<ILogger<SkinImporter>>()));
         services.AddSingleton<IThemeTransitionService, ThemeTransitionService>();
     }
 

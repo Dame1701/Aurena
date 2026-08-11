@@ -8,5 +8,6 @@ public enum DialogSeverity
 {
     Info,
     Warning,
-    Error
+    Error,
+    Success
 }

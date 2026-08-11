@@ -1,8 +1,8 @@
 <common:WindowDialog
     CanResize="True"
-    HeightFraction="0.6"
+    HeightFraction="0.85"
     Title="Merge Albums"
-    Width="900"
+    Width="1150"
     x:Class="Albums.Plugin.Tools.MergeAlbum.MergeAlbumDialog"
     x:DataType="local:MergeAlbumViewModel"
     xmlns="https://github.com/avaloniaui"
@@ -15,7 +15,23 @@
     <common:WindowDialog.Resources>
         <valueConverters:NullableNumberToStringConverter x:Key="NumberConverter" />
     </common:WindowDialog.Resources>
-    <Grid RowDefinitions="Auto,12,Auto,*,12,Auto,Auto">
+    <common:DialogLayout>
+        <common:DialogLayout.Footer>
+            <!--  Split action row: primary on the left, cancel on the right.  -->
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button
+                    Command="{CompiledBinding ConfirmCommand}"
+                    Content="Confirm Merge"
+                    Grid.Column="0"
+                    IsDefault="True" />
+                <Button
+                    Command="{CompiledBinding CancelCommand}"
+                    Content="Cancel"
+                    Grid.Column="2"
+                    IsCancel="True" />
+            </Grid>
+        </common:DialogLayout.Footer>
+        <Grid RowDefinitions="Auto,12,Auto,*,12,Auto">
 
         <!--  Album header fields  -->
         <Grid
@@ -193,18 +209,6 @@
                 Value="{CompiledBinding MergeProgress}" />
         </StackPanel>
 
-        <!--  Action buttons  -->
-        <Grid ColumnDefinitions="Auto,*,Auto" Grid.Row="6">
-            <Button
-                Command="{CompiledBinding ConfirmCommand}"
-                Content="Confirm Merge"
-                Grid.Column="0"
-                IsDefault="True" />
-            <Button
-                Command="{CompiledBinding CancelCommand}"
-                Content="Cancel"
-                Grid.Column="2"
-                IsCancel="True" />
         </Grid>
-    </Grid>
+    </common:DialogLayout>
 </common:WindowDialog>

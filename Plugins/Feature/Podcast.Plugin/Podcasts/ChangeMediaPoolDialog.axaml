@@ -9,35 +9,39 @@
     xmlns:plugin="using:Podcast.Plugin.Podcasts"
     xmlns:ui="using:Aurena.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Spacing="12">
-        <TextBlock Text="Choose the media pool to store this podcast's downloads in. Existing downloads will be moved."
-                   TextWrapping="Wrap" />
-        <ComboBox
-            HorizontalAlignment="Stretch"
-            ItemsSource="{CompiledBinding Pools}"
-            SelectedItem="{CompiledBinding SelectedPool}">
-            <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="ui:MediaPoolItem">
-                    <StackPanel Spacing="1">
-                        <TextBlock Text="{CompiledBinding Name}" />
-                        <TextBlock
-                            FontSize="{DynamicResource CaptionTextRegular}"
-                            Classes="muted"
-                            Text="{CompiledBinding RootPath}" />
-                    </StackPanel>
-                </DataTemplate>
-            </ComboBox.ItemTemplate>
-        </ComboBox>
-        <StackPanel Classes="dialog-buttons" Margin="0,4,0,0">
-            <Button
-                Command="{CompiledBinding CancelCommand}"
-                Content="Cancel"
-                Theme="{DynamicResource DialogDefaultButtonTheme}" />
-            <Button
-                Command="{CompiledBinding ConfirmCommand}"
-                Content="Move"
-                IsDefault="True"
-                Theme="{DynamicResource DialogDefaultButtonTheme}" />
+    <common:DialogLayout>
+        <common:DialogLayout.Footer>
+            <StackPanel Classes="dialog-buttons">
+                <Button
+                    Command="{CompiledBinding CancelCommand}"
+                    Content="Cancel"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+                <Button
+                    Command="{CompiledBinding ConfirmCommand}"
+                    Content="Move"
+                    IsDefault="True"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            </StackPanel>
+        </common:DialogLayout.Footer>
+        <StackPanel Spacing="12">
+            <TextBlock Text="Choose the media pool to store this podcast's downloads in. Existing downloads will be moved."
+                       TextWrapping="Wrap" />
+            <ComboBox
+                HorizontalAlignment="Stretch"
+                ItemsSource="{CompiledBinding Pools}"
+                SelectedItem="{CompiledBinding SelectedPool}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="ui:MediaPoolItem">
+                        <StackPanel Spacing="1">
+                            <TextBlock Text="{CompiledBinding Name}" />
+                            <TextBlock
+                                FontSize="{DynamicResource CaptionTextRegular}"
+                                Classes="muted"
+                                Text="{CompiledBinding RootPath}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
         </StackPanel>
-    </StackPanel>
+    </common:DialogLayout>
 </common:WindowDialog>
