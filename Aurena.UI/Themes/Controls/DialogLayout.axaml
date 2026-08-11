@@ -1,0 +1,31 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── DialogLayout ────────────────────────────────────────────────────────────
+          Shared dialog body: Content fills the top, Footer (the buttons) is pinned to the
+          bottom with a fixed gap above it, so every dialog has an identical button area. The
+          gap and the right alignment live here once; a dialog supplies only its content and
+          its buttons. The outer edge inset is added by WindowDialog around the whole thing.  -->
+    <Style Selector="common|DialogLayout">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:DialogLayout">
+                <DockPanel LastChildFill="True">
+                    <!--  Stretched so a full-width footer (a status label + buttons, or a split
+                          primary/cancel) fills the width; a plain right-aligned button row (dialog-buttons)
+                          still self-aligns to the right within it.  -->
+                    <ContentPresenter
+                        Content="{TemplateBinding Footer}"
+                        DockPanel.Dock="Bottom"
+                        HorizontalAlignment="Stretch"
+                        Margin="0,28,0,0" />
+                    <ContentPresenter
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </DockPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

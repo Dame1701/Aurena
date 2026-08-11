@@ -66,6 +66,7 @@ public class MessageDialogContent : ContentControl
         {
             DialogSeverity.Error => (PackIconPhosphorIconsKind.WarningCircle, "AurenaErrorForegroundBrush"),
             DialogSeverity.Warning => (PackIconPhosphorIconsKind.Warning, "AurenaWarningForegroundBrush"),
+            DialogSeverity.Success => (PackIconPhosphorIconsKind.CheckCircle, "AurenaSuccessForegroundBrush"),
             _ => (PackIconPhosphorIconsKind.Info, "AurenaInfoForegroundBrush")
         };
 

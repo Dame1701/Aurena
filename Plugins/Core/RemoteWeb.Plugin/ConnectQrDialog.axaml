@@ -12,48 +12,51 @@
     xmlns:local="using:Aurena.UI.Common"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel HorizontalAlignment="Center" Spacing="16">
-        <TextBlock
-            FontSize="{DynamicResource LabelTextRegular}"
-            HorizontalAlignment="Center"
-            Text="Scan with your phone's camera"
-            TextAlignment="Center" />
+    <local:DialogLayout>
+        <local:DialogLayout.Footer>
+            <StackPanel Classes="dialog-buttons">
+                <Button
+                    Click="CloseButton_Click"
+                    Content="Close"
+                    IsDefault="True"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            </StackPanel>
+        </local:DialogLayout.Footer>
+        <StackPanel HorizontalAlignment="Center" Spacing="16">
+            <TextBlock
+                FontSize="{DynamicResource LabelTextRegular}"
+                HorizontalAlignment="Center"
+                Text="Scan with your phone's camera"
+                TextAlignment="Center" />
 
-        <!--  White backing + quiet zone so the code scans reliably on any theme.  -->
-        <Border
-            Background="White"
-            CornerRadius="8"
-            HorizontalAlignment="Center"
-            Padding="12">
-            <Image
-                Height="240"
-                RenderOptions.BitmapInterpolationMode="None"
-                Width="240"
-                x:Name="QrImage" />
-        </Border>
+            <!--  White backing + quiet zone so the code scans reliably on any theme.  -->
+            <Border
+                Background="White"
+                CornerRadius="8"
+                HorizontalAlignment="Center"
+                Padding="12">
+                <Image
+                    Height="240"
+                    RenderOptions.BitmapInterpolationMode="None"
+                    Width="240"
+                    x:Name="QrImage" />
+            </Border>
 
-        <SelectableTextBlock
-            FontSize="{DynamicResource CaptionTextRegular}"
-            Foreground="{DynamicResource TertiaryTextBrush}"
-            HorizontalAlignment="Center"
-            TextAlignment="Center"
-            TextWrapping="Wrap"
-            x:Name="UrlText" />
+            <SelectableTextBlock
+                FontSize="{DynamicResource CaptionTextRegular}"
+                Foreground="{DynamicResource TertiaryTextBrush}"
+                HorizontalAlignment="Center"
+                TextAlignment="Center"
+                TextWrapping="Wrap"
+                x:Name="UrlText" />
 
-        <TextBlock
-            FontSize="{DynamicResource CaptionTextRegular}"
-            Foreground="{DynamicResource TertiaryTextBrush}"
-            HorizontalAlignment="Center"
-            Text="Remote Web must be enabled and running."
-            TextAlignment="Center"
-            TextWrapping="Wrap" />
-
-        <StackPanel Classes="dialog-buttons">
-            <Button
-                Click="CloseButton_Click"
-                Content="Close"
-                IsDefault="True"
-                Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            <TextBlock
+                FontSize="{DynamicResource CaptionTextRegular}"
+                Foreground="{DynamicResource TertiaryTextBrush}"
+                HorizontalAlignment="Center"
+                Text="Remote Web must be enabled and running."
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
         </StackPanel>
-    </StackPanel>
+    </local:DialogLayout>
 </local:WindowDialog>

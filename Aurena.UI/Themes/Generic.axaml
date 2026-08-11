@@ -10,6 +10,7 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ToggleableSection.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ToggleSwitch.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/MessageDialogContent.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/DialogLayout.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/EmptyState.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/LibraryEmptyState.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/CollectionGrid.axaml" />

@@ -14,6 +14,12 @@ namespace Aurena.UI.Common;
 // drag/resize behaviour that the template's named parts expose.
 public class WindowDialog : Window
 {
+    // Uniform inset from the window edge to the content, for every dialog. Applied to the content element
+    // itself (see OnApplyTemplate) rather than the template's ContentPresenter: whichever Window template is
+    // active hosts the content, and a child's Margin is always honoured — a Padding on our own template's
+    // presenter is swallowed when Semi's Window template (loaded after ours) wins.
+    private const double ContentInset = 18;
+
     // Opt-in proportional height for workspace dialogs (e.g. a merge/edit panel with a scrolling list):
     // set HeightFraction="0.85" instead of a hard-coded Height, and the dialog opens at that fraction of
     // the screen's height, content scrolling inside. Unset (NaN) = normal size-to-content behaviour.
@@ -42,6 +48,7 @@ public class WindowDialog : Window
         // size. When the pre-map pass already applied, this recomputes the same position and does nothing.
         Opened += (_, _) =>
         {
+            ApplyOwnerSizeCap();
             if (ApplyHeightFraction())
             {
                 // Posted, not called inline: a Position set during Opened is discarded on X11, where the
@@ -69,6 +76,13 @@ public class WindowDialog : Window
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
+
+        // Inset the content from the window edge. A dialog that sets its own root Margin (e.g. edge-to-edge
+        // content) opts out — IsSet is only true when a margin was assigned explicitly.
+        if (Content is Control content && !content.IsSet(MarginProperty))
+        {
+            content.Margin = new Thickness(ContentInset);
+        }
 
         var titleBar = e.NameScope.Find<TextBlock>("PART_TitleBar");
         if (titleBar is not null)
@@ -105,9 +119,39 @@ public class WindowDialog : Window
 
         // WorkingArea is physical pixels; convert to DIPs with the screen's own scaling.
         var screenHeight = screen.WorkingArea.Height / screen.Scaling;
+        var target = screenHeight * Math.Min(fraction, 1.0);
+
+        // Never taller than the owner (main) window — the cap ApplyOwnerSizeCap set.
+        if (!double.IsNaN(MaxHeight) && MaxHeight > 0)
+        {
+            target = Math.Min(target, MaxHeight);
+        }
+
         SizeToContent = SizeToContent.Manual;
-        Height = screenHeight * Math.Min(fraction, 1.0);
+        Height = target;
         return true;
+    }
+
+    // Cap the dialog so it never opens larger than the owner (main) window. The owner's bounds are only
+    // populated once it is shown, so this runs from Opened rather than the pre-map pass. Small dialogs are
+    // unaffected; only a large one (e.g. Merge Albums) is clamped down to the app window.
+    private void ApplyOwnerSizeCap()
+    {
+        if (Owner is not Window owner)
+        {
+            return;
+        }
+
+        var size = owner.Bounds.Size;
+        if (size.Width > 0)
+        {
+            MaxWidth = size.Width;
+        }
+
+        if (size.Height > 0)
+        {
+            MaxHeight = size.Height;
+        }
     }
 
     // Only the vertical axis: the width never changes after CenterOwner ran, so the horizontal position it

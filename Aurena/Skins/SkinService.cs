@@ -199,39 +199,63 @@ internal sealed class SkinService : ISkinService, IDisposable
             return;
         }
 
-        var skinFolder = Path.Combine(AurenaPaths.SkinsDirectory, skinName);
-        var path = Path.Combine(skinFolder, ManifestFileName);
-        SkinDefinition? definition = null;
-        try
+        var (outcome, definition, error) = ResolveSkin(AurenaPaths.SkinsDirectory, skinName);
+        switch (outcome)
         {
-            if (File.Exists(path))
-            {
-                definition = JsonSerializer.Deserialize(File.ReadAllText(path), SkinJsonContext.Default.SkinDefinition);
+            case SkinLoadOutcome.Missing:
+                // The skin's folder/manifest is gone (e.g. an imported skin the user deleted on disk). There is
+                // nothing to apply and nothing the user did wrong, so fall back to the built-in Default
+                // appearance rather than stranding them on a broken skin with a manifest error.
+                _logger.LogInformation("Skin '{Skin}' is no longer present; falling back to Default", skinName);
+                LastError = null;
+                ApplyDefinition(app, null, DefaultSkinName, null);
+                return;
+
+            case SkinLoadOutcome.Malformed:
+                // A malformed manifest applies nothing (no half-applied state); the located error lets the
+                // Appearance editor point the author at the exact line/column/path.
+                _logger.LogError("Failed to load skin '{Skin}'; keeping defaults: {Error}", skinName, error!.Message);
+                LastError = error;
+                ApplyDefinition(app, null, skinName, null);
+                return;
+
+            default:
                 LastError = null;
                 WarnOnUnsupportedSchema(skinName, definition);
-            }
-            else
-            {
-                _logger.LogWarning("Skin '{Skin}' not found at {Path}; keeping defaults", skinName, path);
-                LastError = new SkinLoadError(skinName, "This skin has no skin.json manifest.", null, null, null, DateTimeOffset.Now);
-            }
+                ApplyDefinition(app, definition, skinName,
+                    definition is null ? null : Path.Combine(AurenaPaths.SkinsDirectory, skinName));
+                return;
+        }
+    }
+
+    // Reads a skin's manifest from its folder and classifies the result: Loaded with the parsed definition,
+    // Missing when the folder/manifest is absent (the skin was removed on disk — the caller falls back to
+    // Default), or Malformed with a located error when the JSON is invalid. Pure file/JSON work, so it is unit
+    // tested directly against a temp skins folder.
+    internal static (SkinLoadOutcome Outcome, SkinDefinition? Definition, SkinLoadError? Error) ResolveSkin(
+        string skinsDirectory, string skinName)
+    {
+        var path = Path.Combine(skinsDirectory, skinName, ManifestFileName);
+        if (!File.Exists(path))
+        {
+            return (SkinLoadOutcome.Missing, null, null);
+        }
+
+        try
+        {
+            var definition = JsonSerializer.Deserialize(File.ReadAllText(path), SkinJsonContext.Default.SkinDefinition);
+            return (SkinLoadOutcome.Loaded, definition, null);
         }
         catch (JsonException ex)
         {
-            // A malformed manifest applies nothing (no half-applied state); capture where it broke so the
-            // Appearance editor can point the author at the exact line/column/path.
-            _logger.LogError(ex, "Failed to parse skin '{Skin}'; keeping defaults", skinName);
-            LastError = new SkinLoadError(skinName, ex.Message, ex.LineNumber, ex.BytePositionInLine, ex.Path, DateTimeOffset.Now);
-            definition = null;
+            return (SkinLoadOutcome.Malformed, null,
+                new SkinLoadError(skinName, ex.Message, ex.LineNumber, ex.BytePositionInLine, ex.Path, DateTimeOffset.Now));
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to load skin '{Skin}'; keeping defaults", skinName);
-            LastError = new SkinLoadError(skinName, ex.Message, null, null, null, DateTimeOffset.Now);
-            definition = null;
+            return (SkinLoadOutcome.Malformed, null,
+                new SkinLoadError(skinName, ex.Message, null, null, null, DateTimeOffset.Now));
         }
-
-        ApplyDefinition(app, definition, skinName, definition is null ? null : skinFolder);
     }
 
     // Live reload is an authoring aid, off by default and never persisted — a toggle in the Appearance editor
@@ -980,4 +1004,12 @@ internal sealed class SkinService : ISkinService, IDisposable
             }
         }
     }
+}
+
+// How a skin's manifest resolved: applied, absent (fall back to Default), or present but invalid.
+internal enum SkinLoadOutcome
+{
+    Loaded,
+    Missing,
+    Malformed
 }

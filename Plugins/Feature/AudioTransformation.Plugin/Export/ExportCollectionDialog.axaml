@@ -15,7 +15,21 @@
           window, while the button row stays pinned to the bottom edge. A StackPanel hands every child its
           natural height and distributes nothing, which is what left the file list a fixed size on resize.
           The panels space themselves — an expanded SectionPanel already carries a 20px bottom margin.  -->
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+    <common:DialogLayout>
+        <common:DialogLayout.Footer>
+            <StackPanel Classes="dialog-buttons">
+                <Button
+                    Command="{CompiledBinding CancelCommand}"
+                    Content="Cancel"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+                <Button
+                    Command="{CompiledBinding SubmitCommand}"
+                    Content="Export"
+                    IsDefault="True"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            </StackPanel>
+        </common:DialogLayout.Footer>
+        <Grid RowDefinitions="Auto,Auto,Auto,*">
 
         <!--  Nothing to export is stated up front rather than left for the user to infer from a dead button.  -->
         <TextBlock
@@ -149,19 +163,6 @@
             </ScrollViewer>
         </common:SectionPanel>
 
-        <StackPanel
-            Classes="dialog-buttons"
-            Grid.Row="4"
-            Margin="0,16,0,0">
-            <Button
-                Command="{CompiledBinding CancelCommand}"
-                Content="Cancel"
-                Theme="{DynamicResource DialogDefaultButtonTheme}" />
-            <Button
-                Command="{CompiledBinding SubmitCommand}"
-                Content="Export"
-                IsDefault="True"
-                Theme="{DynamicResource DialogDefaultButtonTheme}" />
-        </StackPanel>
-    </Grid>
+        </Grid>
+    </common:DialogLayout>
 </common:WindowDialog>

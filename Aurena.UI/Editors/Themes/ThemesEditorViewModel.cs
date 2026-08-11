@@ -34,6 +34,7 @@ public class ThemesEditorViewModel : EditorViewModel
     private readonly IAccentColourService _accentService;
     private readonly ObservableAsPropertyHelper<IBrush> _customAccentBrush;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ISkinImporter _skinImporter;
     private readonly ISkinService _skinService;
     private readonly IThemeTransitionService _transition;
     private Color _customAccentColour;
@@ -46,12 +47,14 @@ public class ThemesEditorViewModel : EditorViewModel
         IMemoryMessageBus messageBus,
         IAccentColourService accentService,
         ISkinService skinService,
+        ISkinImporter skinImporter,
         IThemeTransitionService transition,
         ThemeSettings themeSettings)
     {
         _messageBus = messageBus;
         _accentService = accentService;
         _skinService = skinService;
+        _skinImporter = skinImporter;
         _transition = transition;
 
         RestorePersistedThemeMode(themeSettings);
@@ -67,7 +70,7 @@ public class ThemesEditorViewModel : EditorViewModel
         // subscription needs no teardown. Both events fire on the UI thread (combo setter or the skin
         // service's UI-marshalled live reload), so a direct raise is safe.
         _skinService.SkinChanged += OnSkinChanged;
-        _skinService.AvailableSkinsChanged += (_, _) => this.RaisePropertyChanged(nameof(AvailableSkins));
+        _skinService.AvailableSkinsChanged += OnAvailableSkinsChanged;
         RefreshSkinError();
         EnforceSupportedMode();
     }
@@ -306,6 +309,45 @@ public class ThemesEditorViewModel : EditorViewModel
         return restored;
     }
 
+    /// <summary>
+    ///     Imports a downloaded <c>.skin</c> pack, then — on success — refreshes the picker and selects the
+    ///     new skin so it applies immediately. Re-importing the active skin (an overwrite) re-applies it in
+    ///     place, since the selection itself hasn't changed. The result is returned so the view can report the
+    ///     outcome; a failed import leaves the current appearance untouched.
+    /// </summary>
+    public async Task<SkinImportResult> ImportSkinAsync(string sourceFilePath)
+    {
+        var result = await _skinImporter.ImportAsync(sourceFilePath);
+        if (!result.Success || result.SkinName is not { } name)
+        {
+            return result;
+        }
+
+        // The import ran on a background thread; marshal the picker refresh + apply onto the UI thread.
+        await RunOnUi(() =>
+        {
+            _skinService.RefreshAvailableSkins();
+            this.RaisePropertyChanged(nameof(AvailableSkins));
+
+            if (string.Equals(_selectedSkin, name, StringComparison.Ordinal))
+            {
+                // Same selection (an overwrite): the setter would no-op, so re-apply the new files by hand.
+                _transition.Run(() =>
+                {
+                    _skinService.Apply(name);
+                    this.RaisePropertyChanged(nameof(CanUseSkinAccent));
+                    AdoptSkinAccent();
+                });
+            }
+            else
+            {
+                SelectedSkin = name;
+            }
+        });
+
+        return result;
+    }
+
     // Applying a skin that carries an accent adopts it, so the user sees the skin as its author intended
     // (re-invoking the setter re-applies even when already in Skin mode, picking up the new skin's accent).
     // A skin with no accent leaves the current mode alone — except Skin mode, which falls back to System
@@ -323,6 +365,20 @@ public class ThemesEditorViewModel : EditorViewModel
         else
         {
             ApplyAccentForMode(_selectedAccentMode);
+        }
+    }
+
+    // The skins folder gained or lost a skin. Refresh the picker, and if the selected skin was the one just
+    // removed on disk, drop back to Default so the combo doesn't point at a vanished entry (mirroring the
+    // service falling the active skin back to Default). Setting SelectedSkin re-applies + persists Default.
+    private void OnAvailableSkinsChanged(object? sender, EventArgs e)
+    {
+        this.RaisePropertyChanged(nameof(AvailableSkins));
+
+        if (!string.Equals(_selectedSkin, DefaultSkinName, StringComparison.Ordinal)
+            && !_skinService.AvailableSkins.Contains(_selectedSkin))
+        {
+            SelectedSkin = DefaultSkinName;
         }
     }
 

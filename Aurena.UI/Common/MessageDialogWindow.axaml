@@ -10,13 +10,15 @@
     xmlns:local="using:Aurena.UI.Common"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Spacing="20">
+    <local:DialogLayout>
+        <local:DialogLayout.Footer>
+            <StackPanel Classes="dialog-buttons">
+                <Button
+                    Click="OkButton_Click"
+                    Content="OK"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            </StackPanel>
+        </local:DialogLayout.Footer>
         <local:MessageDialogContent Severity="Info" x:Name="Body" />
-        <StackPanel Classes="dialog-buttons">
-            <Button
-                Click="OkButton_Click"
-                Content="OK"
-                Theme="{DynamicResource DialogDefaultButtonTheme}" />
-        </StackPanel>
-    </StackPanel>
+    </local:DialogLayout>
 </local:WindowDialog>

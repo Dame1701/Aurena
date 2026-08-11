@@ -22,31 +22,35 @@
             <Setter Property="Foreground" Value="White" />
         </Style>
     </Window.Styles>
-    <StackPanel Spacing="12">
-        <TextBlock
-            FontWeight="SemiBold"
-            Text="Select the correct album, or keep the current values:"
-            TextWrapping="Wrap" />
-        <ComboBox
-            HorizontalAlignment="Stretch"
-            ItemsSource="{CompiledBinding Releases}"
-            SelectedItem="{CompiledBinding SelectedRelease}">
-            <ComboBox.ItemTemplate>
-                <DataTemplate DataType="local:ReleaseCandidateItemViewModel">
-                    <TextBlock Text="{CompiledBinding DisplayText}" />
-                </DataTemplate>
-            </ComboBox.ItemTemplate>
-        </ComboBox>
-        <StackPanel Classes="dialog-buttons" Margin="0,4,0,0">
-            <Button
-                Command="{CompiledBinding CancelCommand}"
-                Content="Cancel"
-                Theme="{DynamicResource DialogDefaultButtonTheme}" />
-            <Button
-                Command="{CompiledBinding ConfirmCommand}"
-                Content="Confirm"
-                IsDefault="True"
-                Theme="{DynamicResource DialogDefaultButtonTheme}" />
+    <common:DialogLayout>
+        <common:DialogLayout.Footer>
+            <StackPanel Classes="dialog-buttons">
+                <Button
+                    Command="{CompiledBinding CancelCommand}"
+                    Content="Cancel"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+                <Button
+                    Command="{CompiledBinding ConfirmCommand}"
+                    Content="Confirm"
+                    IsDefault="True"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            </StackPanel>
+        </common:DialogLayout.Footer>
+        <StackPanel Spacing="12">
+            <TextBlock
+                FontWeight="SemiBold"
+                Text="Select the correct album, or keep the current values:"
+                TextWrapping="Wrap" />
+            <ComboBox
+                HorizontalAlignment="Stretch"
+                ItemsSource="{CompiledBinding Releases}"
+                SelectedItem="{CompiledBinding SelectedRelease}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate DataType="local:ReleaseCandidateItemViewModel">
+                        <TextBlock Text="{CompiledBinding DisplayText}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
         </StackPanel>
-    </StackPanel>
+    </common:DialogLayout>
 </common:WindowDialog>

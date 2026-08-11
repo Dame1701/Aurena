@@ -1,10 +1,9 @@
 <common:WindowDialog
     CanResize="True"
-    Height="600"
+    HeightFraction="0.7"
     MinHeight="360"
-    SizeToContent="Manual"
     Title="Select Albums to Merge"
-    Width="620"
+    Width="860"
     x:Class="Albums.Plugin.Tools.MergeAlbum.AlbumSearchDialog"
     x:DataType="shared:AlbumPickerViewModel"
     xmlns="https://github.com/avaloniaui"
@@ -16,12 +15,33 @@
     <common:WindowDialog.Resources>
         <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
     </common:WindowDialog.Resources>
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <TextBlock
-            FontWeight="SemiBold"
-            Grid.Row="0"
-            Text="Select one or more albums to merge into this one:"
-            TextWrapping="Wrap" />
+    <common:DialogLayout>
+        <common:DialogLayout.Footer>
+            <!--  Status label on the left, actions on the right.  -->
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <TextBlock
+                    Classes="muted"
+                    Grid.Column="0"
+                    Text="{CompiledBinding SelectedCountLabel}"
+                    VerticalAlignment="Center" />
+                <StackPanel
+                    Grid.Column="2"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button Command="{CompiledBinding CancelCommand}" Content="Cancel" />
+                    <Button
+                        Command="{CompiledBinding SelectCommand}"
+                        Content="Select"
+                        IsDefault="True" />
+                </StackPanel>
+            </Grid>
+        </common:DialogLayout.Footer>
+        <Grid RowDefinitions="Auto,Auto,*">
+            <TextBlock
+                FontWeight="SemiBold"
+                Grid.Row="0"
+                Text="Select one or more albums to merge into this one:"
+                TextWrapping="Wrap" />
         <TextBox
             Grid.Row="1"
             Margin="0,12,0,0"
@@ -62,25 +82,6 @@
                     Text="Loading albums…" />
             </StackPanel>
         </Panel>
-        <Grid
-            ColumnDefinitions="Auto,*,Auto"
-            Grid.Row="3"
-            Margin="0,12,0,0">
-            <TextBlock
-                Classes="muted"
-                Grid.Column="0"
-                Text="{CompiledBinding SelectedCountLabel}"
-                VerticalAlignment="Center" />
-            <StackPanel
-                Grid.Column="2"
-                Orientation="Horizontal"
-                Spacing="8">
-                <Button Command="{CompiledBinding CancelCommand}" Content="Cancel" />
-                <Button
-                    Command="{CompiledBinding SelectCommand}"
-                    Content="Select"
-                    IsDefault="True" />
-            </StackPanel>
         </Grid>
-    </Grid>
+    </common:DialogLayout>
 </common:WindowDialog>

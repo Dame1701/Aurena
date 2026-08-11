@@ -39,14 +39,23 @@
         controls live in the SectionPanel.Footer, so they stay at the bottom of the section
         regardless of how many rows are present.  The remaining sections size to their content.
     -->
-    <Grid>
+    <common:DialogLayout>
+        <common:DialogLayout.Footer>
+            <StackPanel Classes="dialog-buttons">
+                <Button Command="{CompiledBinding CancelCommand}" Content="Cancel" />
+                <Button
+                    Command="{CompiledBinding SaveCommand}"
+                    Content="Save"
+                    IsDefault="True" />
+            </StackPanel>
+        </common:DialogLayout.Footer>
+        <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <!--  Rules / Sorting fill and scroll; min heights guarantee ~3 rule rows and ~2 sort rows
                   on top of each section's title + footer chrome, and the 3:2 weights keep Rules larger  -->
             <RowDefinition Height="3*" MinHeight="240" />
             <RowDefinition Height="2*" MinHeight="180" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -348,17 +357,6 @@
             Text="{CompiledBinding ValidationError}"
             TextWrapping="Wrap" />
 
-        <!--  Footer buttons  -->
-        <StackPanel
-            Grid.Row="6"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="10">
-            <Button Command="{CompiledBinding CancelCommand}" Content="Cancel" />
-            <Button
-                Command="{CompiledBinding SaveCommand}"
-                Content="Save"
-                IsDefault="True" />
-        </StackPanel>
-    </Grid>
+        </Grid>
+    </common:DialogLayout>
 </common:WindowDialog>
