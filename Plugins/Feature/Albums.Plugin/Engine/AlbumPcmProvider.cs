@@ -6,6 +6,7 @@ using Aurena.Core;
 using GLib;
 using Gst;
 using Gst.App;
+using Microsoft.Extensions.Logging;
 using Array = System.Array;
 using EventArgs = System.EventArgs;
 using EventHandler = System.EventHandler;
@@ -24,6 +25,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     private readonly Bus _bus;
     private readonly TimeSpan _estimatedDuration;
     private readonly Lock _lock = new();
+    private readonly ILogger _logger;
     private readonly Element _playbin;
     private readonly Queue<byte[]> _samples = new();
     private TimeSpan _effectiveDuration;
@@ -32,9 +34,10 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
     // estimatedDuration is the scan-time estimate from track metadata — used as the timeline
     // ruler only until the decoder prerolls and reports a real, queryable duration.
-    public AlbumPcmProvider(string filePath, TimeSpan estimatedDuration)
+    public AlbumPcmProvider(string filePath, TimeSpan estimatedDuration, ILogger logger)
     {
         _estimatedDuration = estimatedDuration;
+        _logger = logger;
 
         _playbin = ElementFactory.Make("playbin", null)
                    ?? throw new InvalidOperationException("Failed to create GStreamer playbin element");
@@ -223,31 +226,43 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         }
     }
 
+    // Runs on the GLib loop thread as a native→managed signal callback. It must NEVER throw: an
+    // exception unwinding into the native GLib frame can tear down the shared MainLoop, silently
+    // killing all bus dispatch (including the output pipeline's spectrum/VU messages) for the rest
+    // of the session while audio keeps flowing.
     private void OnBusMessage(object? sender, MessageArgs e)
     {
-        switch (e.Message.Type)
+        try
         {
-            case MessageType.StateChanged:
-                if (e.Message.Src == _playbin)
-                {
-                    e.Message.ParseStateChanged(out _, out var newState, out _);
-                    if (newState != GstState.Ready)
+            switch (e.Message.Type)
+            {
+                case MessageType.StateChanged:
+                    if (e.Message.Src == _playbin)
                     {
-                        StateChanged?.Invoke(newState);
+                        e.Message.ParseStateChanged(out _, out var newState, out _);
+                        if (newState != GstState.Ready)
+                        {
+                            StateChanged?.Invoke(newState);
+                        }
                     }
-                }
 
-                break;
+                    break;
 
-            case MessageType.Error:
-                e.Message.ParseError(out var err, out var debug);
-                lock (_lock)
-                {
-                    _hasEnded = true;
-                }
+                case MessageType.Error:
+                    e.Message.ParseError(out var err, out var debug);
+                    lock (_lock)
+                    {
+                        _hasEnded = true;
+                    }
 
-                Error?.Invoke(err?.Message ?? "Unknown error", debug ?? string.Empty);
-                break;
+                    Error?.Invoke(err?.Message ?? "Unknown error", debug ?? string.Empty);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Album PCM provider: bus message handler threw ({Type}) — swallowed to keep the GLib loop alive",
+                e.Message.Type);
         }
     }
 }

@@ -25,6 +25,19 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
         Application.Init();
         logger.LogDebug("GStreamer: Application.Init() complete");
 
+        // Backstop for a managed exception thrown out of a native GLib callback (e.g. a Bus.Message
+        // signal handler). Without a handler here GtkSharp's default unwinds through the native frame
+        // and can tear down MainLoop.Run() on the loop thread — killing ALL bus dispatch (spectrum/VU
+        // levels, pipeline error/warning messages) for the rest of the session while GStreamer's own
+        // streaming threads keep audio flowing, with no trace in the log. Log it and keep the loop
+        // alive; the per-callback try/catch guards are the first line, this is the safety net.
+        ExceptionManager.UnhandledException += args =>
+        {
+            logger.LogError(args.ExceptionObject as Exception,
+                "GStreamer: unhandled managed exception in a native GLib callback — keeping the GLib loop alive");
+            args.ExitApplication = false;
+        };
+
         _glibLoop = new MainLoop();
         new Thread(() => _glibLoop!.Run())
         {

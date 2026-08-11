@@ -40,7 +40,7 @@ KEEP_PLUGINS=(
     audioconvert audioresample volume               # raw-audio plumbing (playsink auto-plugs volume)
     autodetect osxaudio                             # autoaudiosink -> osxaudiosink
     ogg vorbis opus flac wavparse wavenc            # container/codec: ogg/vorbis/opus/flac/wav
-    isomp4 audioparsers id3demux mpg123 lame        # mp4/qt mux+demux, aac/mp3 parsers, id3, mp3 decode/encode
+    isomp4 audioparsers id3demux apetag mpg123 lame # mp4/qt mux+demux, aac/mp3 parsers, id3 + APEv2 tag strip, mp3 decode/encode
     equalizer spectrum                              # DSP elements (equalizer-10bands, spectrum)
     replaygain                                      # rganalysis — deep loudness analysis (ReplayGain / EBU R128)
     soup                                            # souphttpsrc — podcast http(s) streaming
