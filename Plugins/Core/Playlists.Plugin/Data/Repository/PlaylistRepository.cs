@@ -9,16 +9,9 @@ using Playlists.Plugin.Data.Models;
 namespace Playlists.Plugin.Data.Repository;
 
 // Write methods stage; the caller commits via IUnitOfWork<PlaylistContext>.
-internal class PlaylistRepository
+internal class PlaylistRepository(PlaylistContext context)
 {
-    private readonly PlaylistContext _context;
-    private readonly DbSet<Playlist> _dbSet;
-
-    public PlaylistRepository(PlaylistContext context)
-    {
-        _context = context;
-        _dbSet = context.Set<Playlist>();
-    }
+    private readonly DbSet<Playlist> _dbSet = context.Set<Playlist>();
 
     // Returns true when the playlist did not exist and was inserted, false when an existing row was
     // updated — so a caller can tell an add from an update without a second existence query. Stages only;
@@ -46,13 +39,13 @@ internal class PlaylistRepository
             return true;
         }
 
-        _context.Entry(playlistToUpdate).CurrentValues.SetValues(playlist);
+        context.Entry(playlistToUpdate).CurrentValues.SetValues(playlist);
 
         // Optimistic concurrency: compare against the version the caller loaded (carried on the
         // incoming playlist), not the row we just re-read — otherwise a write that landed between
         // our read and save would go undetected. Stamp a fresh version on success and write it back
         // so the caller's in-memory copy stays current.
-        var versionProperty = _context.Entry(playlistToUpdate).Property(p => p.Version);
+        var versionProperty = context.Entry(playlistToUpdate).Property(p => p.Version);
         versionProperty.OriginalValue = playlist.Version;
 
         var newVersion = Guid.NewGuid();
@@ -135,10 +128,10 @@ internal class PlaylistRepository
 
         // Stage the matching join rows for deletion; the TrackId index makes this a seek. Stage only — the
         // caller commits via IUnitOfWork.
-        var tracksToRemove = await _context.Set<PlaylistTrack>()
+        var tracksToRemove = await context.Set<PlaylistTrack>()
             .Where(pt => trackIdStrings.Contains(pt.TrackId))
             .ToListAsync();
-        _context.Set<PlaylistTrack>().RemoveRange(tracksToRemove);
+        context.Set<PlaylistTrack>().RemoveRange(tracksToRemove);
 
         return affectedPlaylists;
     }

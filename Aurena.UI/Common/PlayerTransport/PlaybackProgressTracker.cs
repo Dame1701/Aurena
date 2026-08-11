@@ -20,7 +20,7 @@ namespace Aurena.UI.Common;
 ///         maths are deterministically unit-testable in isolation.
 ///     </para>
 /// </summary>
-internal sealed class PlaybackProgressTracker
+internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSettings, Func<DateTime>? utcNow = null)
 {
     // A position report this far (in UI %) from the just-requested seek target, arriving inside the
     // settle window, is a stale pre-seek leak rather than a confirmation — hold rather than jump to it.
@@ -30,7 +30,7 @@ internal sealed class PlaybackProgressTracker
     // scrub coming back round the bus; ApplyLocalSeek already applied it, so OnSeekRequestedElsewhere ignores it.
     private const float SeekEchoTolerance = 0.01f;
 
-    private readonly Func<DateTime> _utcNow;
+    private readonly Func<DateTime> _utcNow = utcNow ?? (() => DateTime.UtcNow);
 
     // Time-anchored extrapolation: position = _anchorPosition + (now - _anchorTime) * rate
     // This gives frame-rate independent, perfectly smooth playback progress with no lerp lag.
@@ -43,10 +43,10 @@ internal sealed class PlaybackProgressTracker
     // calculation, so extrapolating would run the bar ahead and then snap it back on confirmation.
     private bool _awaitingSeekConfirmation;
 
-    private int _crossfadeDurationSeconds;
+    private int _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
 
     // Crossfade settings — kept in sync via OnCrossfadeSettingsChanged.
-    private bool _crossfadeEnabled;
+    private bool _crossfadeEnabled = crossfadeSettings.Enabled;
 
     // True from the moment crossfade begins until the first position event from
     // the new track arrives. Used to drive the time label via smooth position
@@ -57,13 +57,6 @@ internal sealed class PlaybackProgressTracker
     private DateTime _lastSeekTime = DateTime.MinValue;
     private float _lastSeekUiPosition;
     private bool _pauseSmoothUpdates;
-
-    public PlaybackProgressTracker(CrossfadeSettings crossfadeSettings, Func<DateTime>? utcNow = null)
-    {
-        _crossfadeEnabled = crossfadeSettings.Enabled;
-        _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
-        _utcNow = utcNow ?? (() => DateTime.UtcNow);
-    }
 
     /// <summary>The smooth, extrapolated bar position in UI space (0–100).</summary>
     public float SmoothPosition { get; private set; }

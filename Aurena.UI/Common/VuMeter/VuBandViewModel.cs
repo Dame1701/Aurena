@@ -6,15 +6,10 @@ using ReactiveUI;
 
 namespace Aurena.UI.Common;
 
-internal class VuBandViewModel : ViewModelBase
+internal class VuBandViewModel(string frequencyLabel) : ViewModelBase
 {
 
-    public VuBandViewModel(string frequencyLabel)
-    {
-        FrequencyLabel = frequencyLabel;
-    }
-
-    public string FrequencyLabel { get; }
+    public string FrequencyLabel { get; } = frequencyLabel;
 
     /// <summary>Normalised audio level for this band (0 = silence, 1 = full scale).</summary>
     public float Level

@@ -106,15 +106,10 @@ public class RecyclePool
         return null;
     }
 
-    private class ElementInfo
+    private class ElementInfo(Control element, Panel? owner)
     {
-        public ElementInfo(Control element, Panel? owner)
-        {
-            Element = element;
-            Owner = owner;
-        }
 
-        public Control Element { get; }
-        public Panel? Owner { get; }
+        public Control Element { get; } = element;
+        public Panel? Owner { get; } = owner;
     }
 }

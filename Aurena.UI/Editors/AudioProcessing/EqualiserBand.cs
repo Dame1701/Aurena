@@ -6,28 +6,23 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
-internal class EqualiserBand : ReactiveObject
+internal class EqualiserBand(int bandIndex,
+    string frequencyLabel,
+    string description,
+    Action<int, double> onGainChanged,
+    double initialGain = 0)
+    : ReactiveObject
 {
-    private readonly Action<int, double> _onGainChanged;
-    private double _gain;
+    private double _gain = initialGain;
 
-    public EqualiserBand(int bandIndex, string frequencyLabel, string description, Action<int, double> onGainChanged,
-        double initialGain = 0)
-    {
-        BandIndex = bandIndex;
-        FrequencyLabel = frequencyLabel;
-        Description = description;
-        _onGainChanged = onGainChanged;
-        // Set the backing field directly so seeding the saved curve at startup doesn't fire the change
-        // callback (which would publish events and trigger a persistence write before anything moved).
-        _gain = initialGain;
-    }
+    // Set the backing field directly so seeding the saved curve at startup doesn't fire the change
+    // callback (which would publish events and trigger a persistence write before anything moved).
 
-    public int BandIndex { get; }
+    public int BandIndex { get; } = bandIndex;
 
-    public string FrequencyLabel { get; }
+    public string FrequencyLabel { get; } = frequencyLabel;
 
-    public string Description { get; }
+    public string Description { get; } = description;
 
     public double Gain
     {
@@ -36,7 +31,7 @@ internal class EqualiserBand : ReactiveObject
         {
             this.RaiseAndSetIfChanged(ref _gain, value);
             this.RaisePropertyChanged(nameof(GainLabel));
-            _onGainChanged(BandIndex, value);
+            onGainChanged(BandIndex, value);
         }
     }
 

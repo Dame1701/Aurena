@@ -12,30 +12,19 @@ using Podcast.Plugin.Shared;
 
 namespace Podcast.Plugin.Discovery;
 
-internal sealed class PodcastIndexDirectory : IPodcastDirectory
+internal sealed class PodcastIndexDirectory(IHttpClientFactory httpClientFactory,
+    PodcastSettings settings,
+    IRateLimiterRegistry rateLimiters,
+    ILogger<PodcastIndexDirectory> logger)
+    : IPodcastDirectory
 {
     private const string BaseUrl = "https://api.podcastindex.org/api/1.0";
-
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger<PodcastIndexDirectory> _logger;
-    private readonly IRateLimiterRegistry _rateLimiters;
-    private readonly PodcastSettings _settings;
-
-    public PodcastIndexDirectory(
-        IHttpClientFactory httpClientFactory, PodcastSettings settings, IRateLimiterRegistry rateLimiters,
-        ILogger<PodcastIndexDirectory> logger)
-    {
-        _httpClientFactory = httpClientFactory;
-        _settings = settings;
-        _rateLimiters = rateLimiters;
-        _logger = logger;
-    }
 
     public string Name => "Podcast Index";
 
     public int Priority => 100;
 
-    public bool IsConfigured => _settings.HasPodcastIndexCredentials;
+    public bool IsConfigured => settings.HasPodcastIndexCredentials;
 
     public async Task<IReadOnlyList<PodcastSearchResult>> SearchAsync(
         string term, CancellationToken cancellationToken = default)
@@ -47,10 +36,10 @@ internal sealed class PodcastIndexDirectory : IPodcastDirectory
 
         try
         {
-            var client = _httpClientFactory.CreateClient(PodcastHttpClient.Name);
+            var client = httpClientFactory.CreateClient(PodcastHttpClient.Name);
             var url = $"{BaseUrl}/search/byterm?q={Uri.EscapeDataString(term)}";
 
-            var response = await _rateLimiters.Get(WellKnownRateLimits.PodcastIndex.Key).ExecuteAsync(async ct =>
+            var response = await rateLimiters.Get(WellKnownRateLimits.PodcastIndex.Key).ExecuteAsync(async ct =>
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 AddAuthHeaders(request);
@@ -80,7 +69,7 @@ internal sealed class PodcastIndexDirectory : IPodcastDirectory
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "[Podcast] Podcast Index search failed for '{Term}'", term);
+            logger.LogWarning(ex, "[Podcast] Podcast Index search failed for '{Term}'", term);
             return [];
         }
     }
@@ -88,10 +77,10 @@ internal sealed class PodcastIndexDirectory : IPodcastDirectory
     private void AddAuthHeaders(HttpRequestMessage request)
     {
         var unixTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
-        var hash = ComputeAuthHash(_settings.ApiKey, _settings.ApiSecret, unixTime);
+        var hash = ComputeAuthHash(settings.ApiKey, settings.ApiSecret, unixTime);
 
         request.Headers.TryAddWithoutValidation("X-Auth-Date", unixTime);
-        request.Headers.TryAddWithoutValidation("X-Auth-Key", _settings.ApiKey);
+        request.Headers.TryAddWithoutValidation("X-Auth-Key", settings.ApiKey);
         request.Headers.TryAddWithoutValidation("Authorization", hash);
     }
 

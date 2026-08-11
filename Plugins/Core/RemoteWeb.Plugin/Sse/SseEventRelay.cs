@@ -15,53 +15,43 @@ namespace RemoteWeb.Plugin.Sse;
 ///     Subscribes to the in-app message bus and fans each domain event out to all connected
 ///     SSE clients via the <see cref="SseConnectionManager" />.
 /// </summary>
-internal sealed class SseEventRelay : BackgroundService
+internal sealed class SseEventRelay(SseConnectionManager manager, IMemoryMessageBus messageBus, IAudioPlayService audioService) : BackgroundService
 {
-    private readonly IAudioPlayService _audioService;
-    private readonly SseConnectionManager _manager;
-    private readonly IMemoryMessageBus _messageBus;
-
-    public SseEventRelay(SseConnectionManager manager, IMemoryMessageBus messageBus, IAudioPlayService audioService)
-    {
-        _manager = manager;
-        _messageBus = messageBus;
-        _audioService = audioService;
-    }
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync);
-        _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
-        _messageBus.SubscribeAsync<PlayingCollectionRefreshedEvent>(OnPlayingCollectionRefreshedAsync);
-        _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
-        _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
-        _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
-        _messageBus.SubscribeAsync<ShellModeChangedEvent>(OnShellModeChangedAsync);
-        _messageBus.SubscribeAsync<AccentColourChangedEvent>(OnAccentChangedAsync);
+        messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync);
+        messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
+        messageBus.SubscribeAsync<PlayingCollectionRefreshedEvent>(OnPlayingCollectionRefreshedAsync);
+        messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
+        messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
+        messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
+        messageBus.SubscribeAsync<ShellModeChangedEvent>(OnShellModeChangedAsync);
+        messageBus.SubscribeAsync<AccentColourChangedEvent>(OnAccentChangedAsync);
 
         return Task.CompletedTask;
     }
 
     private Task OnAccentChangedAsync(AccentColourChangedEvent e)
-        => _manager.BroadcastAsync(SseEvents.ThemeChanged,
+        => manager.BroadcastAsync(SseEvents.ThemeChanged,
             JsonSerializer.Serialize(new ThemeStateDto(e.AccentHex),
                 SseJsonContext.Default.ThemeStateDto));
 
     private Task OnShellModeChangedAsync(ShellModeChangedEvent e)
-        => _manager.BroadcastAsync(SseEvents.AppModeChanged,
+        => manager.BroadcastAsync(SseEvents.AppModeChanged,
             JsonSerializer.Serialize(new AppModeChangedDto(e.Mode?.Id ?? "player"),
                 SseJsonContext.Default.AppModeChangedDto));
 
     private Task OnStateChangedAsync(MediaPlayerStateChangedEvent e)
-        => _manager.BroadcastAsync(SseEvents.PlaybackStateChanged,
+        => manager.BroadcastAsync(SseEvents.PlaybackStateChanged,
             JsonSerializer.Serialize(new PlaybackStateChangedDto(e.State.ToString()),
                 SseJsonContext.Default.PlaybackStateChangedDto));
 
     private async Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
     {
         var dto = TrackCollectionMapper.ToTrackChangedDto(
-            await _manager.RefreshAsync(e.TrackCollection), e.NewTrackIndex);
-        await _manager.BroadcastAsync(SseEvents.TrackChanged,
+            await manager.RefreshAsync(e.TrackCollection), e.NewTrackIndex);
+        await manager.BroadcastAsync(SseEvents.TrackChanged,
             JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackChangedDto));
     }
 
@@ -73,25 +63,25 @@ internal sealed class SseEventRelay : BackgroundService
     // initial snapshot. Ignored when the refreshed collection is not the one playing.
     private async Task OnPlayingCollectionRefreshedAsync(PlayingCollectionRefreshedEvent e)
     {
-        if (_audioService.PlayingTrackCollection is not { } playing
+        if (audioService.PlayingTrackCollection is not { } playing
             || playing.CollectionId != e.Collection.CollectionId)
         {
             return;
         }
 
         var dto = TrackCollectionMapper.ToTrackChangedDto(
-            await _manager.RefreshAsync(e.Collection), _audioService.PlayingTrackIndex);
-        await _manager.BroadcastAsync(SseEvents.TrackChanged,
+            await manager.RefreshAsync(e.Collection), audioService.PlayingTrackIndex);
+        await manager.BroadcastAsync(SseEvents.TrackChanged,
             JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackChangedDto));
     }
 
     private Task OnPositionChangedAsync(MediaEngineTrackPositionChangedEvent e)
-        => _manager.BroadcastAsync(SseEvents.PositionChanged,
+        => manager.BroadcastAsync(SseEvents.PositionChanged,
             JsonSerializer.Serialize(new PositionChangedDto(e.Position, e.Duration.TotalSeconds),
                 SseJsonContext.Default.PositionChangedDto));
 
     private Task OnVolumeChangedAsync(VolumeChangedEvent e)
-        => _manager.BroadcastAsync(SseEvents.VolumeChanged,
+        => manager.BroadcastAsync(SseEvents.VolumeChanged,
             JsonSerializer.Serialize(new VolumeStateDto((int)Math.Round(e.Volume * 100), e.IsMuted),
                 SseJsonContext.Default.VolumeStateDto));
 
@@ -102,8 +92,8 @@ internal sealed class SseEventRelay : BackgroundService
             return;
         }
 
-        var dto = TrackCollectionMapper.ToDto(await _manager.RefreshAsync(e.TrackCollection));
-        await _manager.BroadcastAsync(SseEvents.CollectionBrowsed,
+        var dto = TrackCollectionMapper.ToDto(await manager.RefreshAsync(e.TrackCollection));
+        await manager.BroadcastAsync(SseEvents.CollectionBrowsed,
             JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackCollectionDto));
     }
 }

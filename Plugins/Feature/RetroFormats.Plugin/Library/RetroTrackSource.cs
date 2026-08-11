@@ -15,16 +15,8 @@ namespace RetroFormats.Plugin.Library;
 // Resolves a "retro" playlist track back to a playable RetroTrack: loads the row by id and rebases its
 // pool-relative FilePath to an absolute path (the engine plays FilePath directly), mirroring the scan
 // load path. Without this, retro tracks dropped into a playlist would not survive a reload.
-internal sealed class RetroTrackSource : ITrackSource
+internal sealed class RetroTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService) : ITrackSource
 {
-    private readonly IMediaPoolService _mediaPoolService;
-    private readonly IServiceScopeFactory _scopeFactory;
-
-    public RetroTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService)
-    {
-        _scopeFactory = scopeFactory;
-        _mediaPoolService = mediaPoolService;
-    }
 
     public SourceId SourceId => RetroTrack.Source;
 
@@ -35,7 +27,7 @@ internal sealed class RetroTrackSource : ITrackSource
             return null;
         }
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
 
         var track = await context.Set<RetroTrack>()
@@ -47,7 +39,7 @@ internal sealed class RetroTrackSource : ITrackSource
             // The canonical resolver now that RetroTrack is an IFileTrack: it maps the pool itself, and
             // ToAbsolutePath leaves an already-rooted path alone, so the hand-rolled pool lookup and
             // is-it-relative check this replaced are both redundant.
-            track.FilePath = _mediaPoolService.ResolvePath(track);
+            track.FilePath = mediaPoolService.ResolvePath(track);
         }
 
         return track;

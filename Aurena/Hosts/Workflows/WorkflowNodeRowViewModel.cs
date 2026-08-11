@@ -47,31 +47,24 @@ internal enum WorkflowNodeDisplayStatus
 ///     state, the rest are Pending — or Skipped when the workflow failed) — so no per-node engine data is
 ///     needed. UI-thread only, like its parent row.
 /// </summary>
-internal sealed class WorkflowNodeRowViewModel : ReactiveObject
+internal sealed class WorkflowNodeRowViewModel(WorkflowNodeDisplay display, bool hasOutput) : ReactiveObject
 {
-    public WorkflowNodeRowViewModel(WorkflowNodeDisplay display, bool hasOutput)
-    {
-        Icon = WorkflowNodeIcons.For(display.IconName);
-        Title = display.Label;
-        Description = display.Description;
-        HasOutput = hasOutput;
-    }
 
     /// <summary>The glyph declared by the node's registration, resolved for rendering.</summary>
-    public IconDescriptor Icon { get; }
+    public IconDescriptor Icon { get; } = WorkflowNodeIcons.For(display.IconName);
 
     /// <summary>The node's short title ("Write tags").</summary>
-    public string Title { get; }
+    public string Title { get; } = display.Label;
 
     /// <summary>The node's one-line explanation, shown on hover.</summary>
-    public string Description { get; }
+    public string Description { get; } = display.Description;
 
     /// <summary>
     ///     Whether the node has a successor — draws the hand-off cluster (OUTPUT → INPUT) and the connector
     ///     arrow to the next card. False on the last node. The inbound port is drawn by the predecessor's
     ///     cluster, so no separate <c>HasInput</c> is needed.
     /// </summary>
-    public bool HasOutput { get; }
+    public bool HasOutput { get; } = hasOutput;
 
     public WorkflowNodeDisplayStatus Status
     {

@@ -7,20 +7,13 @@ using ReactiveUI;
 namespace Aurena.UI.Editors;
 
 /// <summary>One tickable preset in the Manual-mode multi-select. Ticking blends it into the curve.</summary>
-internal sealed class PresetOption : ReactiveObject
+internal sealed class PresetOption(string name, bool isSelected, Action<PresetOption> onToggled) : ReactiveObject
 {
-    private readonly Action<PresetOption> _onToggled;
-    private bool _isSelected;
+    private bool _isSelected = isSelected;
 
-    public PresetOption(string name, bool isSelected, Action<PresetOption> onToggled)
-    {
-        Name = name;
-        _onToggled = onToggled;
-        // Backing field directly so seeding the saved selection at startup doesn't fire the callback.
-        _isSelected = isSelected;
-    }
+    // Backing field directly so seeding the saved selection at startup doesn't fire the callback.
 
-    public string Name { get; }
+    public string Name { get; } = name;
 
     public bool IsSelected
     {
@@ -28,7 +21,7 @@ internal sealed class PresetOption : ReactiveObject
         set
         {
             this.RaiseAndSetIfChanged(ref _isSelected, value);
-            _onToggled(this);
+            onToggled(this);
         }
     }
 

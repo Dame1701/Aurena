@@ -6,19 +6,13 @@ using System;
 
 namespace Avalonia.Layout;
 
-internal class LayoutContextAdapter : VirtualizingLayoutContext
+internal class LayoutContextAdapter(NonVirtualizingLayoutContext nonVirtualizingContext) : VirtualizingLayoutContext
 {
-    private readonly NonVirtualizingLayoutContext _nonVirtualizingContext;
-
-    public LayoutContextAdapter(NonVirtualizingLayoutContext nonVirtualizingContext)
-    {
-        _nonVirtualizingContext = nonVirtualizingContext;
-    }
 
     protected override object? LayoutStateCore
     {
-        get => _nonVirtualizingContext.LayoutState;
-        set => _nonVirtualizingContext.LayoutState = value;
+        get => nonVirtualizingContext.LayoutState;
+        set => nonVirtualizingContext.LayoutState = value;
     }
 
     protected override Point LayoutOriginCore
@@ -38,13 +32,13 @@ internal class LayoutContextAdapter : VirtualizingLayoutContext
         => new(Size.Infinity);
 
     protected override int ItemCountCore()
-        => _nonVirtualizingContext.Children.Count;
+        => nonVirtualizingContext.Children.Count;
 
     protected override object GetItemAtCore(int index)
-        => _nonVirtualizingContext.Children[index];
+        => nonVirtualizingContext.Children[index];
 
     protected override Layoutable GetOrCreateElementAtCore(int index, ElementRealizationOptions options)
-        => _nonVirtualizingContext.Children[index];
+        => nonVirtualizingContext.Children[index];
 
     protected override void RecycleElementCore(Layoutable element)
     {

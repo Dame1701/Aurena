@@ -8,18 +8,11 @@ using ReactiveUI;
 
 namespace Aurena.UI;
 
-public class LibraryScanActionViewModel : ViewModelBase
+public class LibraryScanActionViewModel(ILibraryScanAction action) : ViewModelBase
 {
-    public LibraryScanActionViewModel(ILibraryScanAction action)
-    {
-        Label = action.Label;
-        ToolTip = action.ToolTip;
-        Icon = action.Icon;
-        Command = ReactiveCommand.CreateFromTask(action.ExecuteAsync);
-    }
 
-    public string Label { get; }
-    public string ToolTip { get; }
-    public IconDescriptor Icon { get; }
-    public ICommand Command { get; }
+    public string Label { get; } = action.Label;
+    public string ToolTip { get; } = action.ToolTip;
+    public IconDescriptor Icon { get; } = action.Icon;
+    public ICommand Command { get; } = ReactiveCommand.CreateFromTask(action.ExecuteAsync);
 }

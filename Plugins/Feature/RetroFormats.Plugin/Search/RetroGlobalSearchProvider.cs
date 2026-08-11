@@ -12,7 +12,7 @@ namespace RetroFormats.Plugin.Search;
 // Contributes retro collection and subsong hits to the host's unified global search. Finds matches through
 // the same fast index the in-app search uses (RetroMediaLibrary), then maps them to GlobalSearchResults; the
 // host merges and ranks across all providers, so this one neither sorts nor scores across sources.
-internal sealed class RetroGlobalSearchProvider : IGlobalSearchProvider
+internal sealed class RetroGlobalSearchProvider(RetroMediaLibrary library) : IGlobalSearchProvider
 {
     // A collection row's badge is a "kind" label (a retro collection has no single file format), so a
     // collection result is badged "Retro" — distinguishing it in the merged list from a subsong row, which
@@ -22,10 +22,6 @@ internal sealed class RetroGlobalSearchProvider : IGlobalSearchProvider
     // The retro tab's identity glyph, shown on a coverless collection tile in global search (as the Retro
     // library grid does for its imageless tiles).
     private static readonly string CollectionIcon = nameof(PackIconPhosphorIconsKind.Cpu);
-    private readonly RetroMediaLibrary _library;
-
-    public RetroGlobalSearchProvider(RetroMediaLibrary library)
-        => _library = library;
 
     public async Task<IReadOnlyList<GlobalSearchResult>> SearchAsync(
         string query, CancellationToken cancellationToken)
@@ -35,7 +31,7 @@ internal sealed class RetroGlobalSearchProvider : IGlobalSearchProvider
             return [];
         }
 
-        var results = await _library.SearchForResultsAsync(query);
+        var results = await library.SearchForResultsAsync(query);
         return Map(results);
     }
 

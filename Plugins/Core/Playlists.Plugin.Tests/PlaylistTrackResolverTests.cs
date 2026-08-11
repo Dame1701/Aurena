@@ -114,16 +114,11 @@ public sealed class PlaylistTrackResolverTests
 
     // A track source that resolves only the ids registered against it, honouring the batched ResolveManyAsync
     // the resolver calls — the same shape PlaylistSourceTests uses.
-    private sealed class FakeSource : ITrackSource
+    private sealed class FakeSource(SourceId sourceId) : ITrackSource
     {
         private readonly Dictionary<string, ITrack> _known = new();
 
-        public FakeSource(SourceId sourceId)
-        {
-            SourceId = sourceId;
-        }
-
-        public SourceId SourceId { get; }
+        public SourceId SourceId { get; } = sourceId;
 
         public Task<ITrack?> ResolveAsync(string trackId) =>
             Task.FromResult(_known.GetValueOrDefault(trackId));

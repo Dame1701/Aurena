@@ -9,14 +9,9 @@ using ReactiveUI;
 
 namespace Albums.Plugin.Tracks;
 
-internal class TrackContextActionViewModel : ViewModelBase
+internal class TrackContextActionViewModel(ITrackContextAction action, ITrack track) : ViewModelBase
 {
-    public TrackContextActionViewModel(ITrackContextAction action, ITrack track)
-    {
-        Label = action.Label;
-        Command = ReactiveCommand.Create(() => action.Execute(track));
-    }
 
-    public string Label { get; }
-    public ICommand Command { get; }
+    public string Label { get; } = action.Label;
+    public ICommand Command { get; } = ReactiveCommand.Create(() => action.Execute(track));
 }

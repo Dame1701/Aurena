@@ -11,7 +11,7 @@ namespace Albums.Plugin.Search;
 // Contributes album and track hits to the host's unified global search. Finds matches through the same fast
 // index the in-app search uses (AlbumLibraryQueryService), then maps them to GlobalSearchResults; the host
 // merges and ranks across all providers, so this one neither sorts nor scores across sources.
-internal sealed class AlbumGlobalSearchProvider : IGlobalSearchProvider
+internal sealed class AlbumGlobalSearchProvider(AlbumLibraryQueryService queryService) : IGlobalSearchProvider
 {
     // A collection row's badge is a "kind" label (an album has no single file format), so an album result
     // is badged "Album" — distinguishing it in the merged list from a track row, which is badged with its
@@ -21,12 +21,6 @@ internal sealed class AlbumGlobalSearchProvider : IGlobalSearchProvider
     // The Albums tab's identity glyph, shown on a coverless album tile in global search when no cached art
     // was resolved for it.
     private static readonly string AlbumIcon = nameof(PackIconPhosphorIconsKind.VinylRecord);
-    private readonly AlbumLibraryQueryService _queryService;
-
-    public AlbumGlobalSearchProvider(AlbumLibraryQueryService queryService)
-    {
-        _queryService = queryService;
-    }
 
     public async Task<IReadOnlyList<GlobalSearchResult>> SearchAsync(
         string query, CancellationToken cancellationToken)
@@ -36,7 +30,7 @@ internal sealed class AlbumGlobalSearchProvider : IGlobalSearchProvider
             return [];
         }
 
-        var results = await _queryService.SearchForResultsAsync(query);
+        var results = await queryService.SearchForResultsAsync(query);
         return Map(results);
     }
 

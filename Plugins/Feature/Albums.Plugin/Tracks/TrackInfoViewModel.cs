@@ -12,25 +12,19 @@ using Task = System.Threading.Tasks.Task;
 
 namespace Albums.Plugin.Tracks;
 
-internal class TrackInfoViewModel : ViewModelBase
+internal class TrackInfoViewModel(TrackViewModel trackVm,
+    string absoluteFilePath,
+    TrackSidecar? sidecar,
+    string albumName,
+    string artistName)
+    : ViewModelBase
 {
-    private readonly string _filePath;
 
-    public TrackInfoViewModel(TrackViewModel trackVm, string absoluteFilePath, TrackSidecar? sidecar, string albumName,
-        string artistName)
-    {
-        _filePath = absoluteFilePath;
-        TrackDisplayName = trackVm.Track.Name ?? "Unknown";
-        AlbumName = albumName;
-        ArtistName = artistName;
-        Sidecar = sidecar;
-    }
+    public string TrackDisplayName { get; } = trackVm.Track.Name ?? "Unknown";
+    public string AlbumName { get; } = albumName;
+    public string ArtistName { get; } = artistName;
 
-    public string TrackDisplayName { get; }
-    public string AlbumName { get; }
-    public string ArtistName { get; }
-
-    public TrackSidecar? Sidecar { get; }
+    public TrackSidecar? Sidecar { get; } = sidecar;
     public bool HasSidecar => Sidecar is not null;
 
     public string SidecarTitle => Sidecar?.Title?.Length > 0 ? Sidecar.Title : "—";
@@ -96,7 +90,7 @@ internal class TrackInfoViewModel : ViewModelBase
     {
         try
         {
-            var result = await Task.Run(() => ProbeFile(_filePath));
+            var result = await Task.Run(() => ProbeFile(absoluteFilePath));
             FileInfo = result;
             InspectionFailed = result is null;
         }

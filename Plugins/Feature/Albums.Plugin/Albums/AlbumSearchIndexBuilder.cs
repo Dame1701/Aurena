@@ -16,21 +16,10 @@ namespace Albums.Plugin.Albums;
 // _scanLock/_isRebuilding/State exclusion that keeps a rebuild and a scan off each other's index stays
 // in AlbumMediaLibrary (RebuildAsync), which calls this after taking the gate. This class only walks
 // ids and indexes the missing ones.
-internal sealed class AlbumSearchIndexBuilder
+internal sealed class AlbumSearchIndexBuilder(ISearchService searchService,
+    IMemoryMessageBus messageBus,
+    ILogger<AlbumSearchIndexBuilder> logger)
 {
-    private readonly ILogger<AlbumSearchIndexBuilder> _logger;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly ISearchService _searchService;
-
-    public AlbumSearchIndexBuilder(
-        ISearchService searchService,
-        IMemoryMessageBus messageBus,
-        ILogger<AlbumSearchIndexBuilder> logger)
-    {
-        _searchService = searchService;
-        _messageBus = messageBus;
-        _logger = logger;
-    }
 
     // Brings the persisted search index in line with the database. Walks the album ids in chunks and
     // indexes only those not already present, so a crash or force-quit mid-build simply resumes next
@@ -42,7 +31,7 @@ internal sealed class AlbumSearchIndexBuilder
     {
         // Immediate feedback before the album-id query so the splash never looks frozen on the
         // previous "Starting…" message. Total == 0 means "preparing".
-        _messageBus.Publish(new LibraryIndexingProgressEvent(0, 0));
+        messageBus.Publish(new LibraryIndexingProgressEvent(0, 0));
 
         var dbIds = await albumRepository.GetAllAlbumIdsAsync();
         if (dbIds.Count == 0)
@@ -53,29 +42,29 @@ internal sealed class AlbumSearchIndexBuilder
         const int indexChunkSize = 500;
         var indexedCount = 0;
         var processed = 0;
-        _messageBus.Publish(new LibraryIndexingProgressEvent(processed, dbIds.Count));
+        messageBus.Publish(new LibraryIndexingProgressEvent(processed, dbIds.Count));
 
         foreach (var chunk in dbIds.Chunk(indexChunkSize))
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var alreadyIndexed = _searchService.GetIndexedAlbumIds(chunk);
+            var alreadyIndexed = searchService.GetIndexedAlbumIds(chunk);
             var toIndex = chunk.Where(id => !alreadyIndexed.Contains(id)).ToList();
 
             if (toIndex.Count > 0)
             {
                 var albums = await albumRepository.GetAlbumsByIdsWithTracksAsync(toIndex);
-                AlbumSearchIndexing.Index(_searchService, albums.Select(Models.AlbumSnapshot.From));
+                AlbumSearchIndexing.Index(searchService, albums.Select(Models.AlbumSnapshot.From));
                 indexedCount += albums.Count;
             }
 
             processed += chunk.Length;
-            _messageBus.Publish(new LibraryIndexingProgressEvent(processed, dbIds.Count));
+            messageBus.Publish(new LibraryIndexingProgressEvent(processed, dbIds.Count));
         }
 
         if (indexedCount > 0)
         {
-            _logger.LogInformation("Search index build complete — {Count} album(s) indexed", indexedCount);
+            logger.LogInformation("Search index build complete — {Count} album(s) indexed", indexedCount);
         }
     }
 }

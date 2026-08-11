@@ -11,14 +11,8 @@ using Podcast.Plugin.Data.Repository;
 
 namespace Podcast.Plugin.Episodes;
 
-internal sealed class PodcastTrackSource : ITrackSource
+internal sealed class PodcastTrackSource(IServiceScopeFactory scopeFactory) : ITrackSource
 {
-    private readonly IServiceScopeFactory _scopeFactory;
-
-    public PodcastTrackSource(IServiceScopeFactory scopeFactory)
-    {
-        _scopeFactory = scopeFactory;
-    }
 
     public SourceId SourceId => PodcastEpisode.Source;
 
@@ -29,7 +23,7 @@ internal sealed class PodcastTrackSource : ITrackSource
             return null;
         }
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<PodcastContext>();
 
         return await context.Set<PodcastEpisode>()

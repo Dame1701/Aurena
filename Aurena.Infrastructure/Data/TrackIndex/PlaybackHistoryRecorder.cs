@@ -18,24 +18,13 @@ namespace Aurena.Infrastructure.Data.TrackIndex;
 // The bus delivers each subscriber's handlers serially, so the read-modify-write below never races itself.
 // The smart-playlist engine reads these counts back by SQL-joining the facet rows — not through this
 // service — so there is no in-memory cache to keep.
-internal sealed class PlaybackHistoryRecorder : IHostedService
+internal sealed class PlaybackHistoryRecorder(IMemoryMessageBus messageBus, IServiceScopeFactory scopeFactory, ILogger<PlaybackHistoryRecorder> logger) : IHostedService
 {
-    private readonly ILogger<PlaybackHistoryRecorder> _logger;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly IServiceScopeFactory _scopeFactory;
     private IDisposable? _subscription;
-
-    public PlaybackHistoryRecorder(
-        IMemoryMessageBus messageBus, IServiceScopeFactory scopeFactory, ILogger<PlaybackHistoryRecorder> logger)
-    {
-        _messageBus = messageBus;
-        _scopeFactory = scopeFactory;
-        _logger = logger;
-    }
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _subscription = _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
+        _subscription = messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
         return Task.CompletedTask;
     }
 
@@ -65,7 +54,7 @@ internal sealed class PlaybackHistoryRecorder : IHostedService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to record play history for {SourceId}/{TrackId}", track.SourceId, track.Id);
+            logger.LogWarning(ex, "Failed to record play history for {SourceId}/{TrackId}", track.SourceId, track.Id);
         }
     }
 
@@ -73,7 +62,7 @@ internal sealed class PlaybackHistoryRecorder : IHostedService
     {
         var now = DateTime.UtcNow;
 
-        using var scope = _scopeFactory.CreateScope();
+        using var scope = scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
         var existing = await context.TrackPlayHistory.FindAsync(sourceId, trackId);
 

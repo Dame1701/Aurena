@@ -7,25 +7,19 @@ using Avalonia.Logging;
 
 namespace Avalonia.Controls;
 
-internal class RepeaterLayoutContext : VirtualizingLayoutContext
+internal class RepeaterLayoutContext(ItemsRepeater owner) : VirtualizingLayoutContext
 {
-    private readonly ItemsRepeater _owner;
-
-    public RepeaterLayoutContext(ItemsRepeater owner)
-    {
-        _owner = owner;
-    }
 
     protected override Point LayoutOriginCore
     {
-        get => _owner.LayoutOrigin;
-        set => _owner.LayoutOrigin = value;
+        get => owner.LayoutOrigin;
+        set => owner.LayoutOrigin = value;
     }
 
     protected override object? LayoutStateCore
     {
-        get => _owner.LayoutState;
-        set => _owner.LayoutState = value;
+        get => owner.LayoutState;
+        set => owner.LayoutState = value;
     }
 
     protected override int RecommendedAnchorIndexCore
@@ -33,10 +27,10 @@ internal class RepeaterLayoutContext : VirtualizingLayoutContext
         get
         {
             var anchorIndex = -1;
-            var anchor = _owner.SuggestedAnchor;
+            var anchor = owner.SuggestedAnchor;
             if (anchor != null)
             {
-                anchorIndex = _owner.GetElementIndex(anchor);
+                anchorIndex = owner.GetElementIndex(anchor);
             }
 
             return anchorIndex;
@@ -44,24 +38,24 @@ internal class RepeaterLayoutContext : VirtualizingLayoutContext
     }
 
     protected override int ItemCountCore()
-        => _owner.ItemsSourceView?.Count ?? 0;
+        => owner.ItemsSourceView?.Count ?? 0;
 
     protected override Layoutable GetOrCreateElementAtCore(int index, ElementRealizationOptions options)
-        => _owner.GetElementImpl(
+        => owner.GetElementImpl(
             index,
             options.HasFlag(ElementRealizationOptions.ForceCreate),
             options.HasFlag(ElementRealizationOptions.SuppressAutoRecycle));
 
     protected override object GetItemAtCore(int index)
-        => _owner.ItemsSourceView!.GetAt(index)!;
+        => owner.ItemsSourceView!.GetAt(index)!;
 
     protected override void RecycleElementCore(Layoutable element)
     {
         Logger.TryGet(LogEventLevel.Verbose, "Repeater")?.Log(this, "RepeaterLayout - RecycleElement: {Index}",
-            _owner.GetElementIndex((Control)element));
-        _owner.ClearElementImpl((Control)element);
+            owner.GetElementIndex((Control)element));
+        owner.ClearElementImpl((Control)element);
     }
 
     protected override Rect RealizationRectCore()
-        => _owner.RealizationWindow;
+        => owner.RealizationWindow;
 }

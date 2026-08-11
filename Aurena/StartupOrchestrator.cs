@@ -35,55 +35,42 @@ internal interface IStartupView
 // (config, logger handoff, theme, splash) has completed: scan plugins, build the provider, start the
 // hosted services, construct the media engine, then hand off to the view to reveal the main window.
 // Runs entirely off the UI thread; everything UI goes through IStartupView.
-internal sealed class StartupOrchestrator
+internal sealed class StartupOrchestrator(ServiceCollection services,
+    DataTemplates dataTemplates,
+    string pluginsPath,
+    IStartupView view)
 {
-    private readonly DataTemplates _dataTemplates;
-    private readonly string _pluginsPath;
-    private readonly ServiceCollection _services;
-    private readonly IStartupView _view;
-
-    public StartupOrchestrator(
-        ServiceCollection services,
-        DataTemplates dataTemplates,
-        string pluginsPath,
-        IStartupView view)
-    {
-        _services = services;
-        _dataTemplates = dataTemplates;
-        _pluginsPath = pluginsPath;
-        _view = view;
-    }
 
     public async Task<IServiceProvider> RunAsync()
     {
         using var pluginLoggerFactory = new SerilogLoggerFactory(Log.Logger);
         var pluginLogger = pluginLoggerFactory.CreateLogger("PluginManager");
 
-        Log.Logger.Debug("Scanning plugins from '{Path}'", _pluginsPath);
+        Log.Logger.Debug("Scanning plugins from '{Path}'", pluginsPath);
 
-        _dataTemplates.RegisterTemplate(typeof(GlobalSearchViewModel), typeof(GlobalSearchView));
-        _dataTemplates.RegisterTemplate(typeof(ScanHubViewModel), typeof(ScanHubView));
-        _dataTemplates.RegisterTemplate(typeof(WorkflowsHubViewModel), typeof(WorkflowsHubView));
-        _dataTemplates.RegisterTemplate(typeof(WorkflowsSettingsViewModel), typeof(WorkflowsSettingsView));
+        dataTemplates.RegisterTemplate(typeof(GlobalSearchViewModel), typeof(GlobalSearchView));
+        dataTemplates.RegisterTemplate(typeof(ScanHubViewModel), typeof(ScanHubView));
+        dataTemplates.RegisterTemplate(typeof(WorkflowsHubViewModel), typeof(WorkflowsHubView));
+        dataTemplates.RegisterTemplate(typeof(WorkflowsSettingsViewModel), typeof(WorkflowsSettingsView));
         // AudioMuse and SMTP are host-owned settings sections whose view-models are internal to Aurena.UI, so
         // Aurena.UI registers their templates itself (mirroring a plugin registering its own).
-        _dataTemplates.RegisterHostSettingsSections();
+        dataTemplates.RegisterHostSettingsSections();
 
         await PluginManager.ScanAndRegister(
-            _pluginsPath,
+            pluginsPath,
             status =>
             {
-                _view.ReportStatus(status);
+                view.ReportStatus(status);
                 return Task.CompletedTask;
             },
-            _services,
-            _dataTemplates,
+            services,
+            dataTemplates,
             pluginLogger);
 
-        _view.ReportStatus("Initialising services...");
+        view.ReportStatus("Initialising services...");
 
         Log.Logger.Debug("Building service provider");
-        var services = _services.BuildServiceProvider();
+        var services1 = services.BuildServiceProvider();
 
         // Show search-index build progress on the splash. The index is built inside a hosted
         // service's StartAsync (below), which is awaited, so the splash stays up until indexing
@@ -94,18 +81,18 @@ internal sealed class StartupOrchestrator
         {
             if (progress.Total == 0)
             {
-                _view.ReportStatus("Preparing search index...");
+                view.ReportStatus("Preparing search index...");
             }
             else
             {
                 var percent = progress.Current * 100 / progress.Total;
-                _view.ReportStatus(
+                view.ReportStatus(
                     $"Indexing library {percent}% ({progress.Current:N0} of {progress.Total:N0})");
             }
         };
-        services.GetRequiredService<IMemoryMessageBus>().Subscribe(indexingProgressHandler);
+        services1.GetRequiredService<IMemoryMessageBus>().Subscribe(indexingProgressHandler);
 
-        var hostedServices = services.GetServices<IHostedService>().ToList();
+        var hostedServices = services1.GetServices<IHostedService>().ToList();
 
         Log.Logger.Debug("Starting {Count} hosted services", hostedServices.Count);
 
@@ -115,7 +102,7 @@ internal sealed class StartupOrchestrator
             Log.Logger.Debug("Starting hosted service: {Name}", serviceName);
             try
             {
-                _view.ReportStatus($"Starting {ToDisplayName(serviceName)}...");
+                view.ReportStatus($"Starting {ToDisplayName(serviceName)}...");
                 await hostedService.StartAsync(CancellationToken.None);
                 Log.Logger.Debug("Hosted service started: {Name}", serviceName);
             }
@@ -135,18 +122,18 @@ internal sealed class StartupOrchestrator
 
         Log.Logger.Debug("All hosted services started");
 
-        _view.ReportStatus("Starting media engine...");
+        view.ReportStatus("Starting media engine...");
 
         // Eagerly construct the media engine on this background thread so that any native
         // initialisation failure (e.g. GStreamer not installed) is caught by the caller's try/catch
         // here rather than crashing the UI thread silently.
         Log.Logger.Debug("Constructing media engine");
-        _ = services.GetRequiredService<IMediaPlayerEngine>();
+        _ = services1.GetRequiredService<IMediaPlayerEngine>();
         Log.Logger.Debug("Media engine ready — opening main window");
 
-        await _view.ShowMainWindowAsync(services);
+        await view.ShowMainWindowAsync(services1);
 
-        return services;
+        return services1;
     }
 
     private static string ToDisplayName(string typeName)

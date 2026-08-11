@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Albums.Plugin.Engine;
 
-internal sealed class AlbumEngineContributor : IEngineContributor
+internal sealed class AlbumEngineContributor(IAudioRuntime runtime, ILoggerFactory loggerFactory) : IEngineContributor
 {
     private static readonly IReadOnlySet<string> SupportedExtensions =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -22,18 +22,8 @@ internal sealed class AlbumEngineContributor : IEngineContributor
             "opus"
         };
 
-    private readonly ILoggerFactory _loggerFactory;
-
-    private readonly IAudioRuntime _runtime;
-
-    public AlbumEngineContributor(IAudioRuntime runtime, ILoggerFactory loggerFactory)
-    {
-        _runtime = runtime;
-        _loggerFactory = loggerFactory;
-    }
-
     public IReadOnlySet<string> Extensions => SupportedExtensions;
 
     public IMediaPlayerEngine CreateEngine()
-        => new AlbumMediaPlayerEngine(_runtime, _loggerFactory.CreateLogger<AlbumMediaPlayerEngine>());
+        => new AlbumMediaPlayerEngine(runtime, loggerFactory.CreateLogger<AlbumMediaPlayerEngine>());
 }

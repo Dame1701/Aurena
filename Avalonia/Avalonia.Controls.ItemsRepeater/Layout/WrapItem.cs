@@ -4,14 +4,10 @@
 // -
 namespace Avalonia.Layout;
 
-internal class WrapItem
+internal class WrapItem(int index)
 {
-    public WrapItem(int index)
-    {
-        Index = index;
-    }
 
-    public int Index { get; }
+    public int Index { get; } = index;
 
     public UvMeasure? Measure { get; internal set; }
 

@@ -226,33 +226,19 @@ public class App : Application
 
     // The splash/window side of startup: marshals status updates to the UI thread and, once services
     // are ready, builds and reveals the main window. The orchestrator drives this through IStartupView.
-    private sealed class SplashStartupView : IStartupView
+    private sealed class SplashStartupView(SplashWindow splash,
+        SplashWindowViewModel? dataContext,
+        IClassicDesktopStyleApplicationLifetime desktop,
+        bool kioskMode,
+        bool screenRecordMode)
+        : IStartupView
     {
-        private readonly SplashWindowViewModel? _dataContext;
-        private readonly IClassicDesktopStyleApplicationLifetime _desktop;
-        private readonly bool _kioskMode;
-        private readonly bool _screenRecordMode;
-        private readonly SplashWindow _splash;
-
-        public SplashStartupView(
-            SplashWindow splash,
-            SplashWindowViewModel? dataContext,
-            IClassicDesktopStyleApplicationLifetime desktop,
-            bool kioskMode,
-            bool screenRecordMode)
-        {
-            _splash = splash;
-            _dataContext = dataContext;
-            _desktop = desktop;
-            _kioskMode = kioskMode;
-            _screenRecordMode = screenRecordMode;
-        }
 
         public void ReportStatus(string status)
         {
-            if (_dataContext is not null)
+            if (dataContext is not null)
             {
-                Dispatcher.UIThread.Post(() => _dataContext.Status = status);
+                Dispatcher.UIThread.Post(() => dataContext.Status = status);
             }
         }
 
@@ -286,9 +272,9 @@ public class App : Application
                         UiScaleService.Apply(currentApp, themeSettings?.UiScale ?? skinService.SkinUiScale);
                     }
 
-                    if (_dataContext is not null)
+                    if (dataContext is not null)
                     {
-                        _dataContext.Status = "Initialising UI...";
+                        dataContext.Status = "Initialising UI...";
                     }
 
                     Log.Logger.Debug("Resolving MainWindowViewModel");
@@ -303,11 +289,11 @@ public class App : Application
                     };
 
                     var restoreMini = false;
-                    if (_kioskMode)
+                    if (kioskMode)
                     {
                         mainWindow.WindowState = WindowState.FullScreen;
                     }
-                    else if (_screenRecordMode)
+                    else if (screenRecordMode)
                     {
                         // Fixed, centred 1920x1080 frame for screen recording — persisted geometry is
                         // deliberately ignored so the capture region is always the same.
@@ -327,7 +313,7 @@ public class App : Application
                             () => mainWindow.FullSize);
                     }
 
-                    _desktop.MainWindow = mainWindow;
+                    desktop.MainWindow = mainWindow;
                     mainWindow.Show();
 
                     // Yield until layout and the first render pass complete
@@ -335,7 +321,7 @@ public class App : Application
 
                     // Restore frame while content is still at Opacity=0 so the snap is invisible.
                     // Kiosk mode stays borderless fullscreen — no frame to restore.
-                    if (!_kioskMode)
+                    if (!kioskMode)
                     {
                         mainWindow.WindowDecorations = WindowDecorations.Full;
                     }
@@ -353,9 +339,9 @@ public class App : Application
                         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                     }
 
-                    await Task.WhenAll(_splash.FadeOutAsync(), mainWindow.FadeInAsync());
+                    await Task.WhenAll(splash.FadeOutAsync(), mainWindow.FadeInAsync());
                     mainWindow.Opacity = 1;
-                    _splash.Close();
+                    splash.Close();
 
                     Log.Logger.Information("Startup complete");
                 }

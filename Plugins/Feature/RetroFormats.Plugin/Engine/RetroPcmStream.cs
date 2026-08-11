@@ -12,14 +12,13 @@ namespace RetroFormats.Plugin.Engine;
 // stall logic the offline renderer uses, but delivered progressively so the encoder can stream a tune as it
 // plays rather than after it is rendered whole. SampleRate/ChannelCount are fixed at construction, so the
 // caller can describe the PCM to the encoder before the first byte is produced.
-internal sealed class RetroPcmStream : Stream
+internal sealed class RetroPcmStream(IRetroPcmSource provider, TimeSpan duration) : Stream
 {
     // Matches the offline renderer: a provider that stays silent this long while still claiming not to have
     // ended has wedged, so fail rather than spin forever.
     private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(10);
 
-    private readonly IRetroPcmSource _provider;
-    private readonly long _targetBytes;
+    private readonly long _targetBytes = PcmTiming.BytesForTime(duration, provider.SampleRate, provider.ChannelCount);
 
     private byte[] _pending = [];
     private int _pendingOffset;
@@ -28,14 +27,8 @@ internal sealed class RetroPcmStream : Stream
     private bool _ended;
     private DateTime _lastData = DateTime.UtcNow;
 
-    public RetroPcmStream(IRetroPcmSource provider, TimeSpan duration)
-    {
-        _provider = provider;
-        _targetBytes = PcmTiming.BytesForTime(duration, provider.SampleRate, provider.ChannelCount);
-    }
-
-    public int SampleRate => _provider.SampleRate;
-    public int ChannelCount => _provider.ChannelCount;
+    public int SampleRate => provider.SampleRate;
+    public int ChannelCount => provider.ChannelCount;
 
     public override bool CanRead => true;
     public override bool CanSeek => false;
@@ -69,7 +62,7 @@ internal sealed class RetroPcmStream : Stream
     {
         if (!_started)
         {
-            _provider.StartRendering();
+            provider.StartRendering();
             _started = true;
         }
 
@@ -108,7 +101,7 @@ internal sealed class RetroPcmStream : Stream
                 return false;
             }
 
-            var (data, hasEnded) = _provider.FillBuffer();
+            var (data, hasEnded) = provider.FillBuffer();
             if (data.Length > 0)
             {
                 _pending = data;
@@ -147,8 +140,8 @@ internal sealed class RetroPcmStream : Stream
     {
         if (disposing)
         {
-            _provider.StopRendering();
-            _provider.Dispose();
+            provider.StopRendering();
+            provider.Dispose();
         }
 
         base.Dispose(disposing);

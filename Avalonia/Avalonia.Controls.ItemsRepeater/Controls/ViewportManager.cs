@@ -10,10 +10,9 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Controls;
 
-internal class ViewportManager
+internal class ViewportManager(ItemsRepeater owner)
 {
     private const double CacheBufferPerSideInflationPixelDelta = 40.0;
-    private readonly ItemsRepeater _owner;
     private bool _effectiveViewportChangedSubscribed;
 
     private bool _ensuredScroller;
@@ -49,18 +48,13 @@ internal class ViewportManager
     private double _verticalCacheBufferPerSide;
     private Rect _visibleWindow;
 
-    public ViewportManager(ItemsRepeater owner)
-    {
-        _owner = owner;
-    }
-
     public Control? SuggestedAnchor
     {
         get
         {
             // The element generated during the ItemsRepeater.MakeAnchor call has precedence over the next tick.
             var suggestedAnchor = MadeAnchor;
-            var owner = _owner;
+            var owner1 = owner;
 
             if (suggestedAnchor == null)
             {
@@ -76,7 +70,7 @@ internal class ViewportManager
 
                     while (parent != null)
                     {
-                        if (parent == owner)
+                        if (parent == owner1)
                         {
                             suggestedAnchor = child;
                             break;
@@ -172,7 +166,7 @@ internal class ViewportManager
         {
             Logger.TryGet(LogEventLevel.Verbose, "Repeater")?.Log(this,
                 "{LayoutId}: Expecting viewport shift of ({Shift})",
-                _owner.Layout?.LayoutId, _expectedViewportShift);
+                owner.Layout?.LayoutId, _expectedViewportShift);
 
             // There are cases where we might be expecting a shift but not get it. We will
             // be waiting for the effective viewport event but if the scroll viewer is not able
@@ -185,7 +179,7 @@ internal class ViewportManager
             // from the layout updated event.
             if (!_layoutUpdatedSubscribed)
             {
-                _owner.LayoutUpdated += OnLayoutUpdated;
+                owner.LayoutUpdated += OnLayoutUpdated;
                 _layoutUpdatedSubscribed = true;
             }
         }
@@ -212,12 +206,12 @@ internal class ViewportManager
 
         if (_managingViewportDisabled && _effectiveViewportChangedSubscribed)
         {
-            _owner.EffectiveViewportChanged -= OnEffectiveViewportChanged;
+            owner.EffectiveViewportChanged -= OnEffectiveViewportChanged;
             _effectiveViewportChangedSubscribed = false;
         }
         else if (!_managingViewportDisabled && !_effectiveViewportChangedSubscribed)
         {
-            _owner.EffectiveViewportChanged += OnEffectiveViewportChanged;
+            owner.EffectiveViewportChanged += OnEffectiveViewportChanged;
             _effectiveViewportChangedSubscribed = true;
         }
     }
@@ -282,7 +276,7 @@ internal class ViewportManager
 
     private void OnLayoutUpdated(object? sender, EventArgs args)
     {
-        _owner.LayoutUpdated -= OnLayoutUpdated;
+        owner.LayoutUpdated -= OnLayoutUpdated;
         _layoutUpdatedSubscribed = false;
         if (_managingViewportDisabled)
         {
@@ -297,7 +291,7 @@ internal class ViewportManager
         {
             Logger.TryGet(LogEventLevel.Verbose, "Repeater")?.Log(this,
                 "{LayoutId}: Layout Updated with pending shift {Shift}- invalidating measure",
-                _owner.Layout?.LayoutId,
+                owner.Layout?.LayoutId,
                 _pendingViewportShift);
 
             // Assume this is never going to come.
@@ -343,7 +337,7 @@ internal class ViewportManager
             // Make sure that only the target child can be the anchor during the bring into view operation.
             if (_scroller is object)
             {
-                foreach (var child in _owner.Children)
+                foreach (var child in owner.Children)
                 {
                     var info = ItemsRepeater.GetVirtualizationInfo(child);
 
@@ -380,7 +374,7 @@ internal class ViewportManager
     {
         var targetChild = descendant;
         var parent = (Control?)descendant.GetVisualParent();
-        while (parent != null && parent != _owner)
+        while (parent != null && parent != owner)
         {
             targetChild = parent;
             parent = (Control?)parent.GetVisualParent();
@@ -402,7 +396,7 @@ internal class ViewportManager
         // Undo the anchor deregistrations done by OnBringIntoViewRequested.
         if (_scroller is object)
         {
-            foreach (var child in _owner.Children)
+            foreach (var child in owner.Children)
             {
                 var info = ItemsRepeater.GetVirtualizationInfo(child);
 
@@ -425,7 +419,7 @@ internal class ViewportManager
     {
         if (_scroller is object)
         {
-            foreach (var child in _owner.Children)
+            foreach (var child in owner.Children)
             {
                 var info = ItemsRepeater.GetVirtualizationInfo(child);
 
@@ -439,7 +433,7 @@ internal class ViewportManager
             _scroller = null;
         }
 
-        _owner.EffectiveViewportChanged -= OnEffectiveViewportChanged;
+        owner.EffectiveViewportChanged -= OnEffectiveViewportChanged;
         _effectiveViewportChangedSubscribed = false;
         _ensuredScroller = false;
     }
@@ -447,7 +441,7 @@ internal class ViewportManager
     private void OnEffectiveViewportChanged(object? sender, EffectiveViewportChangedEventArgs e)
     {
         Logger.TryGet(LogEventLevel.Verbose, "Repeater")?.Log(this,
-            "{LayoutId}: EffectiveViewportChanged event callback", _owner.Layout?.LayoutId);
+            "{LayoutId}: EffectiveViewportChanged event callback", owner.Layout?.LayoutId);
         UpdateViewport(e.EffectiveViewport);
 
         _pendingViewportShift = default;
@@ -462,7 +456,7 @@ internal class ViewportManager
         // see if our request for a pending shift was handled.
         if (_layoutUpdatedSubscribed)
         {
-            _owner.LayoutUpdated -= OnLayoutUpdated;
+            owner.LayoutUpdated -= OnLayoutUpdated;
             _layoutUpdatedSubscribed = false;
         }
     }
@@ -473,7 +467,7 @@ internal class ViewportManager
         {
             ResetScrollers();
 
-            var parent = _owner.GetVisualParent();
+            var parent = owner.GetVisualParent();
             while (parent != null)
             {
                 if (parent is IScrollAnchorProvider scroller)
@@ -487,7 +481,7 @@ internal class ViewportManager
 
             if (!_managingViewportDisabled)
             {
-                _owner.EffectiveViewportChanged += OnEffectiveViewportChanged;
+                owner.EffectiveViewportChanged += OnEffectiveViewportChanged;
                 _effectiveViewportChangedSubscribed = true;
             }
 
@@ -502,7 +496,7 @@ internal class ViewportManager
 
         Logger.TryGet(LogEventLevel.Verbose, "Repeater")?.Log(this,
             "{LayoutId}: Effective Viewport: ({Before})->({After})",
-            _owner.Layout?.LayoutId,
+            owner.Layout?.LayoutId,
             previousVisibleWindow,
             viewport);
 
@@ -510,7 +504,7 @@ internal class ViewportManager
             -currentVisibleWindow.Y <= ItemsRepeater.ClearedElementsArrangePosition.Y)
         {
             Logger.TryGet(LogEventLevel.Verbose, "Repeater")?.Log(this,
-                "{LayoutId}: Viewport is invalid. visible window cleared", _owner.Layout?.LayoutId);
+                "{LayoutId}: Viewport is invalid. visible window cleared", owner.Layout?.LayoutId);
             // We got cleared.
             _visibleWindow = default;
         }
@@ -523,7 +517,7 @@ internal class ViewportManager
         {
             Logger.TryGet(LogEventLevel.Verbose, "Repeater")?.Log(this,
                 "{LayoutId}: Used Viewport: ({Before})->({After})",
-                _owner.Layout?.LayoutId,
+                owner.Layout?.LayoutId,
                 previousVisibleWindow,
                 currentVisibleWindow);
             TryInvalidateMeasure();
@@ -547,18 +541,14 @@ internal class ViewportManager
             // we don't invalidate measure in UpdateViewport if the view is changing to
             // avoid layout cycles.
             Logger.TryGet(LogEventLevel.Verbose, "Repeater")?.Log(this,
-                "{LayoutId}: Invalidating measure due to viewport change", _owner.Layout?.LayoutId);
-            _owner.InvalidateMeasure();
+                "{LayoutId}: Invalidating measure due to viewport change", owner.Layout?.LayoutId);
+            owner.InvalidateMeasure();
         }
     }
 
-    private class ScrollerInfo
+    private class ScrollerInfo(ScrollViewer scroller)
     {
-        public ScrollerInfo(ScrollViewer scroller)
-        {
-            Scroller = scroller;
-        }
 
-        public ScrollViewer Scroller { get; }
+        public ScrollViewer Scroller { get; } = scroller;
     }
 }

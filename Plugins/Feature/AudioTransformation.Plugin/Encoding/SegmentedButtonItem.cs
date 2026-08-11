@@ -12,35 +12,25 @@ namespace AudioTransformation.Plugin.Encoding;
 ///     <see cref="FormatSelectorItemViewModel" /> so the same ToggleRadioButton
 ///     DataTemplate can be reused for any set of options.
 /// </summary>
-internal class SegmentedButtonItem : ReactiveObject
+internal class SegmentedButtonItem(string label, Action onSelected, bool isFirst, bool isLast)
+    : ReactiveObject
 {
-    private readonly Action _onSelected;
 
-    public SegmentedButtonItem(string label, Action onSelected, bool isFirst, bool isLast)
+    public string Label { get; } = label;
+    public CornerRadius CornerRadius { get; } = (isFirst, isLast) switch
     {
-        Label = label;
-        _onSelected = onSelected;
-
-        CornerRadius = (isFirst, isLast) switch
-        {
-            (true, true) => new CornerRadius(5),
-            (true, false) => new CornerRadius(5, 0, 0, 5),
-            (false, true) => new CornerRadius(0, 5, 5, 0),
-            _ => new CornerRadius(0)
-        };
-
-        BorderThickness = (isFirst, isLast) switch
-        {
-            (true, true) => new Thickness(0),
-            (true, false) => new Thickness(0, 0, 0.5, 0),
-            (false, true) => new Thickness(0.5, 0, 0, 0),
-            _ => new Thickness(0.5, 0, 0.5, 0)
-        };
-    }
-
-    public string Label { get; }
-    public CornerRadius CornerRadius { get; }
-    public Thickness BorderThickness { get; }
+        (true, true) => new CornerRadius(5),
+        (true, false) => new CornerRadius(5, 0, 0, 5),
+        (false, true) => new CornerRadius(0, 5, 5, 0),
+        _ => new CornerRadius(0)
+    };
+    public Thickness BorderThickness { get; } = (isFirst, isLast) switch
+    {
+        (true, true) => new Thickness(0),
+        (true, false) => new Thickness(0, 0, 0.5, 0),
+        (false, true) => new Thickness(0.5, 0, 0, 0),
+        _ => new Thickness(0.5, 0, 0.5, 0)
+    };
 
     public bool IsEnabled
     {
@@ -57,7 +47,7 @@ internal class SegmentedButtonItem : ReactiveObject
             this.RaiseAndSetIfChanged(ref field, value);
             if (value && !old)
             {
-                _onSelected();
+                onSelected();
             }
         }
     }

@@ -10,31 +10,22 @@ using Podcast.Plugin.Shared;
 
 namespace Podcast.Plugin.Feeds;
 
-internal sealed class RssPodcastFeedReader : IPodcastFeedReader
+internal sealed class RssPodcastFeedReader(IHttpClientFactory httpClientFactory, ILogger<RssPodcastFeedReader> logger) : IPodcastFeedReader
 {
     private static readonly XNamespace Itunes = "http://www.itunes.com/dtds/podcast-1.0.dtd";
-
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger<RssPodcastFeedReader> _logger;
-
-    public RssPodcastFeedReader(IHttpClientFactory httpClientFactory, ILogger<RssPodcastFeedReader> logger)
-    {
-        _httpClientFactory = httpClientFactory;
-        _logger = logger;
-    }
 
     public async Task<PodcastFeed?> ReadAsync(string feedUrl, CancellationToken cancellationToken = default)
     {
         try
         {
-            var client = _httpClientFactory.CreateClient(PodcastHttpClient.Name);
+            var client = httpClientFactory.CreateClient(PodcastHttpClient.Name);
             await using var stream = await client.GetStreamAsync(feedUrl, cancellationToken);
             var document = await XDocument.LoadAsync(stream, LoadOptions.None, cancellationToken);
 
             var channel = document.Root?.Element("channel");
             if (channel is null)
             {
-                _logger.LogWarning("[Podcast] Feed has no <channel>: {FeedUrl}", feedUrl);
+                logger.LogWarning("[Podcast] Feed has no <channel>: {FeedUrl}", feedUrl);
                 return null;
             }
 
@@ -42,7 +33,7 @@ internal sealed class RssPodcastFeedReader : IPodcastFeedReader
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "[Podcast] Failed to read feed {FeedUrl}", feedUrl);
+            logger.LogWarning(ex, "[Podcast] Failed to read feed {FeedUrl}", feedUrl);
             return null;
         }
     }

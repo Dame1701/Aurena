@@ -6,14 +6,9 @@ using Avalonia.Media.Imaging;
 
 namespace Jukebox.Plugin.Jukebox;
 
-internal sealed class JukeboxQueueItemViewModel
+internal sealed class JukeboxQueueItemViewModel(JukeboxEntry entry, Bitmap? artwork)
 {
-    public JukeboxQueueItemViewModel(JukeboxEntry entry, Bitmap? artwork)
-    {
-        Entry = entry;
-        Artwork = artwork;
-    }
 
-    public JukeboxEntry Entry { get; }
-    public Bitmap? Artwork { get; }
+    public JukeboxEntry Entry { get; } = entry;
+    public Bitmap? Artwork { get; } = artwork;
 }

@@ -10,18 +10,12 @@ namespace Podcast.Plugin.Data.Repository;
 
 // Write methods stage changes on the context but never call SaveChanges; the caller that owns the
 // scope commits via IUnitOfWork<PodcastContext>.
-internal sealed class PodcastRepository : IPodcastRepository
+internal sealed class PodcastRepository(PodcastContext context) : IPodcastRepository
 {
-    private readonly PodcastContext _context;
-
-    public PodcastRepository(PodcastContext context)
-    {
-        _context = context;
-    }
 
     public async Task<IReadOnlyList<PodcastFeed>> GetSubscriptionsAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.Feeds
+        return await context.Feeds
             .AsNoTracking()
             .OrderBy(f => f.Name)
             .ToListAsync(cancellationToken);
@@ -38,7 +32,7 @@ internal sealed class PodcastRepository : IPodcastRepository
 
         var pattern = $"%{term}%";
 
-        var feedRows = await _context.Feeds
+        var feedRows = await context.Feeds
             .AsNoTracking()
             .Where(f => EF.Functions.Like(f.Name, pattern) || EF.Functions.Like(f.Artist, pattern))
             .OrderBy(f => f.Name)
@@ -57,8 +51,8 @@ internal sealed class PodcastRepository : IPodcastRepository
         // Only downloaded episodes (LocalPath set) are actually in the library; join each to its feed for
         // the show name + the collection id to open.
         var episodeRows = await (
-                from e in _context.Episodes.AsNoTracking()
-                join f in _context.Feeds.AsNoTracking() on e.FeedId equals f.CollectionId
+                from e in context.Episodes.AsNoTracking()
+                join f in context.Feeds.AsNoTracking() on e.FeedId equals f.CollectionId
                 where e.LocalPath != null && e.LocalPath != "" && EF.Functions.Like(e.Name, pattern)
                 orderby e.Name
                 select new
@@ -81,7 +75,7 @@ internal sealed class PodcastRepository : IPodcastRepository
 
     public async Task<PodcastFeed?> GetFeedAsync(Guid collectionId, CancellationToken cancellationToken = default)
     {
-        return await _context.Feeds
+        return await context.Feeds
             .AsNoTracking()
             .Include(f => f.Episodes)
             .FirstOrDefaultAsync(f => f.CollectionId == collectionId, cancellationToken);
@@ -89,7 +83,7 @@ internal sealed class PodcastRepository : IPodcastRepository
 
     public async Task<bool> IsSubscribedAsync(string feedUrl, CancellationToken cancellationToken = default)
     {
-        return await _context.Feeds.AnyAsync(f => f.FeedUrl == feedUrl, cancellationToken);
+        return await context.Feeds.AnyAsync(f => f.FeedUrl == feedUrl, cancellationToken);
     }
 
     public Task<PodcastFeed> SubscribeAsync(PodcastFeed feed, CancellationToken cancellationToken = default)
@@ -106,13 +100,13 @@ internal sealed class PodcastRepository : IPodcastRepository
             episode.FeedId = feed.CollectionId;
         }
 
-        _context.Feeds.Add(feed);
+        context.Feeds.Add(feed);
         return Task.FromResult(feed);
     }
 
     public async Task UnsubscribeAsync(Guid collectionId, CancellationToken cancellationToken = default)
     {
-        var feed = await _context.Feeds
+        var feed = await context.Feeds
             .Include(f => f.Episodes)
             .FirstOrDefaultAsync(f => f.CollectionId == collectionId, cancellationToken);
         if (feed is null)
@@ -123,18 +117,18 @@ internal sealed class PodcastRepository : IPodcastRepository
         var episodeGuids = feed.Episodes.Select(e => e.EpisodeGuid).ToList();
         if (episodeGuids.Count > 0)
         {
-            var listenStates = await _context.ListenStates
+            var listenStates = await context.ListenStates
                 .Where(s => episodeGuids.Contains(s.EpisodeGuid))
                 .ToListAsync(cancellationToken);
-            _context.ListenStates.RemoveRange(listenStates);
+            context.ListenStates.RemoveRange(listenStates);
         }
 
-        _context.Feeds.Remove(feed);
+        context.Feeds.Remove(feed);
     }
 
     public async Task<MediaPoolId?> GetFeedPoolAsync(Guid collectionId, CancellationToken cancellationToken = default)
     {
-        return await _context.Feeds
+        return await context.Feeds
             .AsNoTracking()
             .Where(f => f.CollectionId == collectionId)
             .Select(f => f.DownloadPoolId)
@@ -147,7 +141,7 @@ internal sealed class PodcastRepository : IPodcastRepository
         IReadOnlyDictionary<TrackId, string> newLocalPaths,
         CancellationToken cancellationToken = default)
     {
-        var feed = await _context.Feeds
+        var feed = await context.Feeds
             .Include(f => f.Episodes)
             .FirstOrDefaultAsync(f => f.CollectionId == collectionId, cancellationToken);
         if (feed is null)
@@ -169,7 +163,7 @@ internal sealed class PodcastRepository : IPodcastRepository
     public async Task<IReadOnlyList<PodcastEpisode>> SyncEpisodesAsync(
         Guid collectionId, PodcastFeed freshFeed, CancellationToken cancellationToken = default)
     {
-        var feed = await _context.Feeds
+        var feed = await context.Feeds
             .Include(f => f.Episodes)
             .FirstOrDefaultAsync(f => f.CollectionId == collectionId, cancellationToken);
 
@@ -209,7 +203,7 @@ internal sealed class PodcastRepository : IPodcastRepository
     public async Task SetEpisodeLocalPathAsync(
         TrackId episodeId, string localPath, CancellationToken cancellationToken = default)
     {
-        var episode = await _context.Episodes.FirstOrDefaultAsync(e => e.Id == episodeId, cancellationToken);
+        var episode = await context.Episodes.FirstOrDefaultAsync(e => e.Id == episodeId, cancellationToken);
         if (episode is null)
         {
             return;
@@ -221,19 +215,19 @@ internal sealed class PodcastRepository : IPodcastRepository
     public async Task<ListenState?> GetListenStateAsync(string episodeGuid,
         CancellationToken cancellationToken = default)
     {
-        return await _context.ListenStates
+        return await context.ListenStates
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.EpisodeGuid == episodeGuid, cancellationToken);
     }
 
     public async Task SaveListenStateAsync(ListenState state, CancellationToken cancellationToken = default)
     {
-        var existing = await _context.ListenStates
+        var existing = await context.ListenStates
             .FirstOrDefaultAsync(s => s.EpisodeGuid == state.EpisodeGuid, cancellationToken);
 
         if (existing is null)
         {
-            _context.ListenStates.Add(state);
+            context.ListenStates.Add(state);
         }
         else
         {

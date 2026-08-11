@@ -10,23 +10,12 @@ using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Engine;
 
-internal sealed class RetroMediaPlayerEngine : PcmProviderEngineBase
+internal sealed class RetroMediaPlayerEngine(ILogger<RetroMediaPlayerEngine> logger,
+    RetroAgentRegistry registry,
+    RetroFormatsSettings settings) : PcmProviderEngineBase
 {
-    private readonly ILogger<RetroMediaPlayerEngine> _logger;
-    private readonly RetroAgentRegistry _registry;
-    private readonly RetroFormatsSettings _settings;
 
-    public RetroMediaPlayerEngine(
-        ILogger<RetroMediaPlayerEngine> logger,
-        RetroAgentRegistry registry,
-        RetroFormatsSettings settings)
-    {
-        _logger = logger;
-        _registry = registry;
-        _settings = settings;
-    }
-
-    public IReadOnlySet<string> Extensions => _registry.Extensions;
+    public IReadOnlySet<string> Extensions => registry.Extensions;
 
     public override bool IsSeeking => (Provider as RetroPcmProvider)?.IsFastForwarding == true;
 
@@ -34,10 +23,10 @@ internal sealed class RetroMediaPlayerEngine : PcmProviderEngineBase
     {
         DisposeProvider(SetActiveProvider(null, null));
 
-        var agent = _registry.CreateAgent(track.FilePath);
+        var agent = registry.CreateAgent(track.FilePath);
         if (agent is null)
         {
-            _logger.LogWarning("No retro agent found for '{Path}'", track.FilePath);
+            logger.LogWarning("No retro agent found for '{Path}'", track.FilePath);
             UpdateState(PlayerState.NoMedia);
             return;
         }
@@ -46,11 +35,11 @@ internal sealed class RetroMediaPlayerEngine : PcmProviderEngineBase
         try
         {
             host = new RetroPcmProvider(agent, track.FilePath, track.SubsongIndex,
-                stereoSeparation: _settings.StereoSeparation, logger: _logger);
+                stereoSeparation: settings.StereoSeparation, logger: logger);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to load retro track '{Path}'", track.FilePath);
+            logger.LogError(ex, "Failed to load retro track '{Path}'", track.FilePath);
             UpdateState(PlayerState.NoMedia);
             return;
         }
