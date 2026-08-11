@@ -483,37 +483,48 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         }
     }
 
+    // Runs on the GLib loop thread as a native→managed signal callback. It must NEVER throw: an
+    // exception unwinding into the native GLib frame can tear down the shared MainLoop, silently
+    // killing all bus dispatch (spectrum/VU levels, pipeline errors) for the rest of the session.
     private void OnBusMessage(object sender, MessageArgs e)
     {
-        switch (e.Message.Type)
+        try
         {
-            case MessageType.Error:
-                e.Message.ParseError(out _, out var errDebug);
-                _logger.LogError("PCM bridge pipeline error: {Debug}", errDebug ?? string.Empty);
-                RecoverPipeline();
-                return;
+            switch (e.Message.Type)
+            {
+                case MessageType.Error:
+                    e.Message.ParseError(out _, out var errDebug);
+                    _logger.LogError("PCM bridge pipeline error: {Debug}", errDebug ?? string.Empty);
+                    RecoverPipeline();
+                    return;
 
-            case MessageType.Warning:
-                e.Message.ParseWarning(out _, out var warnDebug);
-                _logger.LogWarning("PCM bridge pipeline warning: {Debug}", warnDebug ?? string.Empty);
-                return;
+                case MessageType.Warning:
+                    e.Message.ParseWarning(out _, out var warnDebug);
+                    _logger.LogWarning("PCM bridge pipeline warning: {Debug}", warnDebug ?? string.Empty);
+                    return;
 
-            case MessageType.Eos:
-                _logger.LogWarning("PCM bridge pipeline received unexpected EOS");
-                return;
+                case MessageType.Eos:
+                    _logger.LogWarning("PCM bridge pipeline received unexpected EOS");
+                    return;
 
-            case MessageType.Element:
-                var structure = e.Message.Structure;
-                if (structure?.Name == "spectrum")
-                {
-                    var structStr = structure.ToString() ?? string.Empty;
-                    if (structStr.Length > 0)
+                case MessageType.Element:
+                    var structure = e.Message.Structure;
+                    if (structure?.Name == "spectrum")
                     {
-                        _spectrumProcessor.Process(structStr);
+                        var structStr = structure.ToString() ?? string.Empty;
+                        if (structStr.Length > 0)
+                        {
+                            _spectrumProcessor.Process(structStr);
+                        }
                     }
-                }
 
-                return;
+                    return;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "PCM bridge: bus message handler threw ({Type}) — swallowed to keep the GLib loop alive",
+                e.Message.Type);
         }
     }
 

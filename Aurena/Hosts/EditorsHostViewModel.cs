@@ -29,6 +29,7 @@ public class EditorsHostViewModel : ViewModelBase
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
         IDispatcher dispatcher,
+        ISkinService skinService,
         IEnumerable<EditorViewModel> editors)
         : base(dispatcher)
     {
@@ -36,12 +37,17 @@ public class EditorsHostViewModel : ViewModelBase
 
         CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
 
-        // The panel is docked on the left, so the glyph points the way it moves: expand opens it rightward,
-        // collapse closes it leftward. Fat-line arrows, distinct from the workflow tab's fill/fixed toggle.
+        // The glyph points the way the panel moves. Docked left (the default): expand opens it rightward,
+        // collapse closes it leftward. A skin can dock it right (editorSide: "right"), which mirrors both, so
+        // the arrow direction is flipped — recomputed on a live skin switch. Fat-line arrows, distinct from the
+        // workflow tab's fill/fixed toggle.
+        var editorOnRight = Observable
+            .FromEventPattern(h => skinService.SkinChanged += h, h => skinService.SkinChanged -= h)
+            .Select(_ => skinService.EditorOnRight)
+            .StartWith(skinService.EditorOnRight);
+
         _collapseIcon = this.WhenAnyValue(x => x.IsCollapsed)
-            .Select<bool, IconDescriptor>(c => c
-                ? PackIconPhosphorIconsKind.ArrowFatLinesRight
-                : PackIconPhosphorIconsKind.ArrowFatLinesLeft)
+            .CombineLatest(editorOnRight, CollapseGlyph)
             .ToProperty(this, x => x.CollapseIcon);
 
         _selectedEditorMinWidth = this.WhenAnyValue(x => x.SelectedEditor)
@@ -96,6 +102,13 @@ public class EditorsHostViewModel : ViewModelBase
     public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
 
     public ICommand CollapseCommand { get; }
+
+    // Points the way the panel moves: rightward when a collapsed left-docked panel would expand (or an expanded
+    // right-docked panel would collapse), leftward otherwise. Docking right mirrors the left-docked direction.
+    private static IconDescriptor CollapseGlyph(bool collapsed, bool editorOnRight)
+        => collapsed ^ editorOnRight
+            ? PackIconPhosphorIconsKind.ArrowFatLinesRight
+            : PackIconPhosphorIconsKind.ArrowFatLinesLeft;
 
     private void ToggleCollapsed()
     {
