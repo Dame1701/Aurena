@@ -19,24 +19,14 @@ namespace RemoteWeb.Plugin.Sse;
 ///     current-state snapshot to a newly connected client (the work the old SignalR hub did on
 ///     <c>OnConnectedAsync</c>).
 /// </summary>
-internal sealed class SseConnectionManager : IRemoteBroadcaster
+internal sealed class SseConnectionManager(IAudioPlayService audioService,
+    IEnumerable<ITrackStore> trackStores,
+    IEnumerable<IRemoteApiPlugin> plugins,
+    RemoteWebShellState shellState,
+    IAccentColourResolver accentResolver)
+    : IRemoteBroadcaster
 {
-    private readonly IAccentColourResolver _accentResolver;
-    private readonly IAudioPlayService _audioService;
     private readonly ConcurrentDictionary<Guid, Channel<SseMessage>> _connections = new();
-    private readonly IEnumerable<IRemoteApiPlugin> _plugins;
-    private readonly RemoteWebShellState _shellState;
-    private readonly IEnumerable<ITrackStore> _trackStores;
-
-    public SseConnectionManager(IAudioPlayService audioService, IEnumerable<ITrackStore> trackStores,
-        IEnumerable<IRemoteApiPlugin> plugins, RemoteWebShellState shellState, IAccentColourResolver accentResolver)
-    {
-        _audioService = audioService;
-        _trackStores = trackStores;
-        _plugins = plugins;
-        _shellState = shellState;
-        _accentResolver = accentResolver;
-    }
 
     public Task BroadcastAsync(string eventName, string json)
     {
@@ -75,33 +65,33 @@ internal sealed class SseConnectionManager : IRemoteBroadcaster
 
     public async Task SendSnapshotAsync(IRemoteEventSink sink)
     {
-        var stale = _audioService.PlayingTrackCollection;
+        var stale = audioService.PlayingTrackCollection;
         if (stale is not null)
         {
             var dto = TrackCollectionMapper.ToTrackChangedDto(
-                await RefreshAsync(stale), _audioService.PlayingTrackIndex);
+                await RefreshAsync(stale), audioService.PlayingTrackIndex);
             await sink.SendAsync(SseEvents.TrackChanged,
                 JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackChangedDto));
         }
 
         await sink.SendAsync(SseEvents.PlaybackStateChanged,
-            JsonSerializer.Serialize(new PlaybackStateChangedDto(_audioService.State.ToString()),
+            JsonSerializer.Serialize(new PlaybackStateChangedDto(audioService.State.ToString()),
                 SseJsonContext.Default.PlaybackStateChangedDto));
 
-        var volume = (int)Math.Round(_audioService.Volume * 100);
+        var volume = (int)Math.Round(audioService.Volume * 100);
         await sink.SendAsync(SseEvents.VolumeChanged,
-            JsonSerializer.Serialize(new VolumeStateDto(volume, _audioService.IsMuted),
+            JsonSerializer.Serialize(new VolumeStateDto(volume, audioService.IsMuted),
                 SseJsonContext.Default.VolumeStateDto));
 
         await sink.SendAsync(SseEvents.AppModeChanged,
-            JsonSerializer.Serialize(new AppModeChangedDto(_shellState.CurrentModeId),
+            JsonSerializer.Serialize(new AppModeChangedDto(shellState.CurrentModeId),
                 SseJsonContext.Default.AppModeChangedDto));
 
         await sink.SendAsync(SseEvents.ThemeChanged,
-            JsonSerializer.Serialize(new ThemeStateDto(_accentResolver.GetAccentHex()),
+            JsonSerializer.Serialize(new ThemeStateDto(accentResolver.GetAccentHex()),
                 SseJsonContext.Default.ThemeStateDto));
 
-        foreach (var plugin in _plugins)
+        foreach (var plugin in plugins)
         {
             await plugin.OnClientConnectedAsync(sink);
         }
@@ -111,7 +101,7 @@ internal sealed class SseConnectionManager : IRemoteBroadcaster
     // track list even though the desktop now browses with a track-less summary.
     public async Task<TrackCollection> RefreshAsync(TrackCollection collection)
     {
-        foreach (var store in _trackStores)
+        foreach (var store in trackStores)
         {
             var fresh = await store.GetHydratedItemAsync(collection.CollectionId);
             if (fresh is not null)
@@ -126,18 +116,12 @@ internal sealed class SseConnectionManager : IRemoteBroadcaster
 
 internal sealed record SseConnection(Guid Id, ChannelReader<SseMessage> Reader, IRemoteEventSink Sink);
 
-internal sealed class ChannelEventSink : IRemoteEventSink
+internal sealed class ChannelEventSink(ChannelWriter<SseMessage> writer) : IRemoteEventSink
 {
-    private readonly ChannelWriter<SseMessage> _writer;
-
-    public ChannelEventSink(ChannelWriter<SseMessage> writer)
-    {
-        _writer = writer;
-    }
 
     public Task SendAsync(string eventName, string json)
     {
-        _writer.TryWrite(new SseMessage(eventName, json));
+        writer.TryWrite(new SseMessage(eventName, json));
         return Task.CompletedTask;
     }
 }

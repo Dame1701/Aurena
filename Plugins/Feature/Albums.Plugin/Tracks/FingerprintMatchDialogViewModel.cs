@@ -8,16 +8,10 @@ using ReactiveUI;
 
 namespace Albums.Plugin.Tracks;
 
-internal class FingerprintMatchDialogViewModel : ViewModelBase
+internal class FingerprintMatchDialogViewModel(IReadOnlyList<TrackReleaseChoiceViewModel> tracks) : ViewModelBase
 {
-    public FingerprintMatchDialogViewModel(IReadOnlyList<TrackReleaseChoiceViewModel> tracks)
-    {
-        Tracks = tracks;
-        ConfirmCommand = ReactiveCommand.Create(() => { });
-        CancelCommand = ReactiveCommand.Create(() => { });
-    }
 
-    public IReadOnlyList<TrackReleaseChoiceViewModel> Tracks { get; }
-    public ReactiveCommand<Unit, Unit> ConfirmCommand { get; }
-    public ReactiveCommand<Unit, Unit> CancelCommand { get; }
+    public IReadOnlyList<TrackReleaseChoiceViewModel> Tracks { get; } = tracks;
+    public ReactiveCommand<Unit, Unit> ConfirmCommand { get; } = ReactiveCommand.Create(() => { });
+    public ReactiveCommand<Unit, Unit> CancelCommand { get; } = ReactiveCommand.Create(() => { });
 }

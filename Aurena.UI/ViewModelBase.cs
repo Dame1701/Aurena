@@ -32,16 +32,9 @@ namespace Aurena.UI;
 ///         tests can substitute <c>ImmediateDispatcher</c>.
 ///     </para>
 /// </summary>
-public abstract class ViewModelBase : ReactiveObject, IActivatableViewModel, IDisposable
+public abstract class ViewModelBase(IDispatcher? dispatcher = null, IMemoryMessageBus? messageBus = null) : ReactiveObject, IActivatableViewModel, IDisposable
 {
-    private readonly IDispatcher _dispatcher;
-    private readonly IMemoryMessageBus? _messageBus;
-
-    protected ViewModelBase(IDispatcher? dispatcher = null, IMemoryMessageBus? messageBus = null)
-    {
-        _dispatcher = dispatcher ?? Dispatcher.UIThread;
-        _messageBus = messageBus;
-    }
+    private readonly IDispatcher _dispatcher = dispatcher ?? Dispatcher.UIThread;
 
     /// <summary>
     ///     Disposables torn down on <see cref="Dispose" />. Singletons (container-rooted) never dispose,
@@ -96,7 +89,7 @@ public abstract class ViewModelBase : ReactiveObject, IActivatableViewModel, IDi
     protected void SubscribeOnUi<T>(Action<T> handler)
     {
         RequireBus();
-        Disposables.Add(_messageBus!.Subscribe<T>(e => OnUi(() => handler(e), typeof(T).Name), GetType().Name));
+        Disposables.Add(messageBus!.Subscribe<T>(e => OnUi(() => handler(e), typeof(T).Name), GetType().Name));
     }
 
     /// <summary>
@@ -106,19 +99,19 @@ public abstract class ViewModelBase : ReactiveObject, IActivatableViewModel, IDi
     protected void Subscribe<T>(Action<T> handler)
     {
         RequireBus();
-        Disposables.Add(_messageBus!.Subscribe(handler, GetType().Name));
+        Disposables.Add(messageBus!.Subscribe(handler, GetType().Name));
     }
 
     /// <summary>Async counterpart of <see cref="Subscribe{T}" />; the handler's <c>Task</c> is awaited by the bus.</summary>
     protected void SubscribeAsync<T>(Func<T, Task> handler)
     {
         RequireBus();
-        Disposables.Add(_messageBus!.SubscribeAsync(handler, GetType().Name));
+        Disposables.Add(messageBus!.SubscribeAsync(handler, GetType().Name));
     }
 
     private void RequireBus()
     {
-        if (_messageBus is null)
+        if (messageBus is null)
         {
             throw new InvalidOperationException(
                 $"{GetType().Name} used a bus subscription helper but did not pass an IMemoryMessageBus to base(...).");

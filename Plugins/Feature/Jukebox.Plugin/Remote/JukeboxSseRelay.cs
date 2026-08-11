@@ -14,23 +14,15 @@ namespace Jukebox.Plugin.Remote;
 // server is present): translates the plugin's own JukeboxQueueChangedEvent into an SSE broadcast via the
 // generic IRemoteBroadcaster. This keeps the remote server free of any jukebox knowledge — the queue
 // event and its serialization are owned entirely by the jukebox plugin.
-internal sealed class JukeboxSseRelay : IHostedService
+internal sealed class JukeboxSseRelay(IMemoryMessageBus messageBus, IRemoteBroadcaster broadcaster) : IHostedService
 {
     public const string QueueChangedEventName = "jukebox-queue-changed";
 
-    private readonly IRemoteBroadcaster _broadcaster;
-    private readonly IMemoryMessageBus _messageBus;
     private IDisposable? _subscription;
-
-    public JukeboxSseRelay(IMemoryMessageBus messageBus, IRemoteBroadcaster broadcaster)
-    {
-        _messageBus = messageBus;
-        _broadcaster = broadcaster;
-    }
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _subscription = _messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync);
+        _subscription = messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync);
         return Task.CompletedTask;
     }
 
@@ -42,6 +34,6 @@ internal sealed class JukeboxSseRelay : IHostedService
     }
 
     private Task OnQueueChangedAsync(JukeboxQueueChangedEvent e)
-        => _broadcaster.BroadcastAsync(QueueChangedEventName,
+        => broadcaster.BroadcastAsync(QueueChangedEventName,
             JsonSerializer.Serialize(e.State, JukeboxSseJsonContext.Default.JukeboxState));
 }

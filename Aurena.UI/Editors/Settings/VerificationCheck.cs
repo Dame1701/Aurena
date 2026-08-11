@@ -4,16 +4,10 @@
 // -
 namespace Aurena.UI.Editors;
 
-internal sealed class VerificationCheck
+internal sealed class VerificationCheck(string label, bool passed, string detail)
 {
-    public VerificationCheck(string label, bool passed, string detail)
-    {
-        Label = label;
-        Passed = passed;
-        Detail = detail;
-    }
 
-    public string Label { get; }
-    public bool Passed { get; }
-    public string Detail { get; }
+    public string Label { get; } = label;
+    public bool Passed { get; } = passed;
+    public string Detail { get; } = detail;
 }

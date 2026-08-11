@@ -7,37 +7,25 @@ using System.Collections.Generic;
 
 namespace Avalonia.Layout;
 
-public class VirtualLayoutContextAdapter : NonVirtualizingLayoutContext
+public class VirtualLayoutContextAdapter(VirtualizingLayoutContext virtualizingContext) : NonVirtualizingLayoutContext
 {
-    private readonly VirtualizingLayoutContext _virtualizingContext;
     private ChildrenCollection? _children;
-
-    public VirtualLayoutContextAdapter(VirtualizingLayoutContext virtualizingContext)
-    {
-        _virtualizingContext = virtualizingContext;
-    }
 
     protected override object? LayoutStateCore
     {
-        get => _virtualizingContext.LayoutState;
-        set => _virtualizingContext.LayoutState = value;
+        get => virtualizingContext.LayoutState;
+        set => virtualizingContext.LayoutState = value;
     }
 
     protected override IReadOnlyList<Layoutable> ChildrenCore =>
-        _children ?? (_children = new ChildrenCollection(_virtualizingContext));
+        _children ?? (_children = new ChildrenCollection(virtualizingContext));
 
-    private class ChildrenCollection : IReadOnlyList<Layoutable>
+    private class ChildrenCollection(VirtualizingLayoutContext context) : IReadOnlyList<Layoutable>
     {
-        private readonly VirtualizingLayoutContext _context;
 
-        public ChildrenCollection(VirtualizingLayoutContext context)
-        {
-            _context = context;
-        }
+        public Layoutable this[int index] => context.GetOrCreateElementAt(index);
 
-        public Layoutable this[int index] => _context.GetOrCreateElementAt(index);
-
-        public int Count => _context.ItemCount;
+        public int Count => context.ItemCount;
 
         IEnumerator IEnumerable.GetEnumerator()
             => GetEnumerator();

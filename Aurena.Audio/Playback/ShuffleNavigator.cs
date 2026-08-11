@@ -24,7 +24,7 @@ namespace Aurena.Audio.Playback;
 //
 // Not thread-safe by construction: peeks (preload / previous-enabled checks) and commits can arrive from
 // different threads, so every access takes _lock.
-internal sealed class ShuffleNavigator : ITrackNavigator
+internal sealed class ShuffleNavigator(Random random) : ITrackNavigator
 {
     // Cap on remembered back-history (entries kept behind the cursor). Beyond this the oldest heard tracks
     // are forgotten — far more than any listener walks back, and it bounds _order's growth over a long run.
@@ -32,17 +32,11 @@ internal sealed class ShuffleNavigator : ITrackNavigator
 
     private readonly Lock _lock = new();
     private readonly List<int> _order = [];
-    private readonly Random _random;
 
     // The size of the collection _order was built against — lets a genuine size change be detected even though
     // _order itself grows past the collection size as cycles are appended.
     private int _collectionCount;
     private int _position;
-
-    public ShuffleNavigator(Random random)
-    {
-        _random = random;
-    }
 
     public NextTrackSelection? PeekNext(PlaybackCursor cursor)
     {
@@ -173,7 +167,7 @@ internal sealed class ShuffleNavigator : ITrackNavigator
         _order.Add(cursor.CurrentIndex);
         _order.AddRange(Enumerable.Range(0, count)
             .Where(i => i != cursor.CurrentIndex)
-            .OrderBy(_ => _random.Next()));
+            .OrderBy(_ => random.Next()));
     }
 
     // Appends a fresh shuffled permutation of the whole collection after the current cycle, avoiding an
@@ -181,7 +175,7 @@ internal sealed class ShuffleNavigator : ITrackNavigator
     private void Extend()
     {
         var current = _order[_position];
-        var block = Enumerable.Range(0, _collectionCount).OrderBy(_ => _random.Next()).ToList();
+        var block = Enumerable.Range(0, _collectionCount).OrderBy(_ => random.Next()).ToList();
         if (block[0] == current)
         {
             (block[0], block[1]) = (block[1], block[0]);

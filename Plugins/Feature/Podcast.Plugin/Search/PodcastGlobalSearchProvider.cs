@@ -13,7 +13,7 @@ namespace Podcast.Plugin.Search;
 // you actually have is findable alongside albums and retro. Queries the local podcast library (never the
 // remote directory — that is the Podcasts tab's own discovery search), then maps the hits; the host merges
 // and ranks across all providers, so this one neither sorts nor scores across sources.
-internal sealed class PodcastGlobalSearchProvider : IGlobalSearchProvider
+internal sealed class PodcastGlobalSearchProvider(IServiceScopeFactory scopeFactory) : IGlobalSearchProvider
 {
     // A feed row's badge is a "kind" label (a show has no single file format), matching the "Album"/"Retro"
     // convention; an episode row is badged with its downloaded file's format.
@@ -22,12 +22,6 @@ internal sealed class PodcastGlobalSearchProvider : IGlobalSearchProvider
     // The Podcasts tab's identity glyph, shown on a coverless feed tile in global search — podcast tiles have
     // no cached-art resolver, so this is what a feed without downloaded show art displays.
     private static readonly string FeedIcon = nameof(PackIconPhosphorIconsKind.MicrophoneStage);
-    private readonly IServiceScopeFactory _scopeFactory;
-
-    public PodcastGlobalSearchProvider(IServiceScopeFactory scopeFactory)
-    {
-        _scopeFactory = scopeFactory;
-    }
 
     public async Task<IReadOnlyList<GlobalSearchResult>> SearchAsync(
         string query, CancellationToken cancellationToken)
@@ -37,7 +31,7 @@ internal sealed class PodcastGlobalSearchProvider : IGlobalSearchProvider
             return [];
         }
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
         return Map(await repository.SearchLibraryAsync(query, cancellationToken));
     }

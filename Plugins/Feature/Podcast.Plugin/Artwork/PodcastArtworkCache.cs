@@ -10,18 +10,9 @@ using Podcast.Plugin.Shared;
 
 namespace Podcast.Plugin.Artwork;
 
-internal sealed class PodcastArtworkCache : IPodcastArtworkCache
+internal sealed class PodcastArtworkCache(IHttpClientFactory httpClientFactory, ILogger<PodcastArtworkCache> logger) : IPodcastArtworkCache
 {
-    private readonly string _cacheDirectory;
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger<PodcastArtworkCache> _logger;
-
-    public PodcastArtworkCache(IHttpClientFactory httpClientFactory, ILogger<PodcastArtworkCache> logger)
-    {
-        _httpClientFactory = httpClientFactory;
-        _logger = logger;
-        _cacheDirectory = Path.Combine(AurenaPaths.DataDirectory, "Podcasts", ".artwork");
-    }
+    private readonly string _cacheDirectory = Path.Combine(AurenaPaths.DataDirectory, "Podcasts", ".artwork");
 
     public async Task<string?> GetLocalPathAsync(string? imageUrl, CancellationToken cancellationToken = default)
     {
@@ -39,7 +30,7 @@ internal sealed class PodcastArtworkCache : IPodcastArtworkCache
                 return path;
             }
 
-            var client = _httpClientFactory.CreateClient(PodcastHttpClient.Name);
+            var client = httpClientFactory.CreateClient(PodcastHttpClient.Name);
             await using (var source = await client.GetStreamAsync(imageUrl, cancellationToken))
             await using (var target = File.Create(path))
             {
@@ -50,7 +41,7 @@ internal sealed class PodcastArtworkCache : IPodcastArtworkCache
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "[Podcast] Failed to cache artwork {ImageUrl}", imageUrl);
+            logger.LogWarning(ex, "[Podcast] Failed to cache artwork {ImageUrl}", imageUrl);
             return null;
         }
     }

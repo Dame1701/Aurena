@@ -7,15 +7,9 @@ using System.Collections.Generic;
 
 namespace Avalonia.Layout;
 
-internal class WrapLayoutState
+internal class WrapLayoutState(VirtualizingLayoutContext context)
 {
-    private readonly VirtualizingLayoutContext _context;
     private readonly List<WrapItem> _items = new();
-
-    public WrapLayoutState(VirtualizingLayoutContext context)
-    {
-        _context = context;
-    }
 
     public Orientation Orientation { get; private set; }
 
@@ -94,7 +88,7 @@ internal class WrapLayoutState
         }
 
         var calculateAverage = true;
-        if (_items.Count == _context.ItemCount && _items[_items.Count - 1].Position.HasValue)
+        if (_items.Count == context.ItemCount && _items[_items.Count - 1].Position.HasValue)
         {
             calculateAverage = false;
         }
@@ -128,7 +122,7 @@ internal class WrapLayoutState
         var totalHeight = lastPosition!.Value.V + maxV;
         if (calculateAverage)
         {
-            return totalHeight / itemCount * _context.ItemCount;
+            return totalHeight / itemCount * context.ItemCount;
         }
 
         return totalHeight;
@@ -136,7 +130,7 @@ internal class WrapLayoutState
 
     internal void RecycleElementAt(int index)
     {
-        var element = _context.GetOrCreateElementAt(index);
-        _context.RecycleElement(element);
+        var element = context.GetOrCreateElementAt(index);
+        context.RecycleElement(element);
     }
 }

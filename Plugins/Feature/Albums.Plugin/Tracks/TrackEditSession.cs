@@ -10,16 +10,10 @@ using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Tracks;
 
-internal sealed class TrackEditSession : ReactiveObject, IDisposable
+internal sealed class TrackEditSession(ObservableCollection<TrackViewModel> tracks) : ReactiveObject, IDisposable
 {
-    private readonly ObservableCollection<TrackViewModel> _tracks;
     private List<(string FilePath, string Name, string Index, string DiscNumber)> _originalTrackState = [];
     private CompositeDisposable _trackEditSubscriptions = new();
-
-    public TrackEditSession(ObservableCollection<TrackViewModel> tracks)
-    {
-        _tracks = tracks;
-    }
 
     public bool IsActive
     {
@@ -124,7 +118,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
         }
     }
 
-    public bool HasPendingSidecarChanges => HasAlbumSidecarChanges || _tracks.Any(vm => vm.HasSidecarChanges);
+    public bool HasPendingSidecarChanges => HasAlbumSidecarChanges || tracks.Any(vm => vm.HasSidecarChanges);
 
     public bool HasUnsavedChanges
     {
@@ -150,36 +144,36 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
                 return true;
             }
 
-            if (_tracks.Count != _originalTrackState.Count)
+            if (tracks.Count != _originalTrackState.Count)
             {
                 return true;
             }
 
-            for (var i = 0; i < _tracks.Count; i++)
+            for (var i = 0; i < tracks.Count; i++)
             {
                 var orig = _originalTrackState[i];
-                if (_tracks[i].Track.FilePath != orig.FilePath)
+                if (tracks[i].Track.FilePath != orig.FilePath)
                 {
                     return true;
                 }
 
-                if (_tracks[i].EditName != orig.Name)
+                if (tracks[i].EditName != orig.Name)
                 {
                     return true;
                 }
 
-                if (_tracks[i].EditIndex != orig.Index)
+                if (tracks[i].EditIndex != orig.Index)
                 {
                     return true;
                 }
 
-                if (_tracks[i].EditDiscNumber != orig.DiscNumber)
+                if (tracks[i].EditDiscNumber != orig.DiscNumber)
                 {
                     return true;
                 }
             }
 
-            if (_tracks.Any(vm => vm.ProposedSidecar is not null))
+            if (tracks.Any(vm => vm.ProposedSidecar is not null))
             {
                 return true;
             }
@@ -218,7 +212,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
 
     public void RecaptureTrackState()
     {
-        _originalTrackState = _tracks
+        _originalTrackState = tracks
             .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString(), vm.Track.DiscNumber.ToString()))
             .ToList();
     }
@@ -231,7 +225,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
 
     public void SubscribeAll()
     {
-        foreach (var vm in _tracks)
+        foreach (var vm in tracks)
         {
             SubscribeToTrackEdits(vm);
         }

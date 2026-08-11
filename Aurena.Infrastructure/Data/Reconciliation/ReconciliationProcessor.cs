@@ -15,21 +15,13 @@ namespace Aurena.Infrastructure.Data.Reconciliation;
 // on failure its attempt count and error are recorded so it backs off and eventually parks (kept for
 // diagnostics, no longer attempted). One processor serves every Kind, so a new reconcilable concern only
 // needs a handler registered in DI.
-internal sealed class ReconciliationProcessor : IHostedService, IDisposable
+internal sealed class ReconciliationProcessor(IServiceScopeFactory scopeFactory, ILogger<ReconciliationProcessor> logger) : IHostedService, IDisposable
 {
     private const int MaxAttempts = 5;
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(2);
 
-    private readonly ILogger<ReconciliationProcessor> _logger;
-    private readonly IServiceScopeFactory _scopeFactory;
     private CancellationTokenSource? _cts;
     private Task? _loop;
-
-    public ReconciliationProcessor(IServiceScopeFactory scopeFactory, ILogger<ReconciliationProcessor> logger)
-    {
-        _scopeFactory = scopeFactory;
-        _logger = logger;
-    }
 
     public void Dispose()
     {
@@ -61,7 +53,7 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
     // timer. Handlers are resolved per pass so a plugin that registers one late is still picked up.
     public async Task DrainAsync(CancellationToken cancellationToken = default)
     {
-        using var scope = _scopeFactory.CreateScope();
+        using var scope = scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
         var handlers = scope.ServiceProvider.GetServices<IReconciliationHandler>().ToDictionary(h => h.Kind);
 
@@ -96,13 +88,13 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
                 // warnings that look identical to a failure that will still be retried.
                 if (entry.Attempts >= MaxAttempts)
                 {
-                    _logger.LogError(ex,
+                    logger.LogError(ex,
                         "Retry {Kind}/{TargetId} parked after {Attempts} failed attempts; it will no longer be retried",
                         entry.Kind, entry.TargetId, entry.Attempts);
                 }
                 else
                 {
-                    _logger.LogWarning(ex, "Retry {Kind}/{TargetId} failed (attempt {Attempts})",
+                    logger.LogWarning(ex, "Retry {Kind}/{TargetId} failed (attempt {Attempts})",
                         entry.Kind, entry.TargetId, entry.Attempts);
                 }
             }
@@ -119,7 +111,7 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
     {
         try
         {
-            using var scope = _scopeFactory.CreateScope();
+            using var scope = scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
 
             var parked = await context.PendingReconciliations
@@ -137,14 +129,14 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
                 return;
             }
 
-            _logger.LogWarning(
+            logger.LogWarning(
                 "{Total} retry operation(s) parked after {MaxAttempts} failed attempts and will not be retried: {Breakdown}",
                 parked.Sum(p => p.Count), MaxAttempts,
                 string.Join(", ", parked.Select(p => $"{p.Kind}={p.Count}")));
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to summarise parked retries");
+            logger.LogWarning(ex, "Failed to summarise parked retries");
         }
     }
 
@@ -165,7 +157,7 @@ internal sealed class ReconciliationProcessor : IHostedService, IDisposable
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Retry processor pass failed");
+                logger.LogError(ex, "Retry processor pass failed");
             }
         } while (await SafeWaitAsync(timer, cancellationToken));
     }

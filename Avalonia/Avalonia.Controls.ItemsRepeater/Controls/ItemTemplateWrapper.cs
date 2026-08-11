@@ -6,20 +6,14 @@ using Avalonia.Controls.Templates;
 
 namespace Avalonia.Controls;
 
-internal class ItemTemplateWrapper : IElementFactory
+internal class ItemTemplateWrapper(IDataTemplate dataTemplate) : IElementFactory
 {
-    private readonly IDataTemplate _dataTemplate;
-
-    public ItemTemplateWrapper(IDataTemplate dataTemplate)
-    {
-        _dataTemplate = dataTemplate;
-    }
 
     public Control Build(object? param)
         => GetElement(null, param);
 
     public bool Match(object? data)
-        => _dataTemplate.Match(data);
+        => dataTemplate.Match(data);
 
     public Control GetElement(ElementFactoryGetArgs args)
         => GetElement(args.Parent, args.Data);
@@ -31,7 +25,7 @@ internal class ItemTemplateWrapper : IElementFactory
 
     private Control GetElement(Control? parent, object? data)
     {
-        var selectedTemplate = _dataTemplate;
+        var selectedTemplate = dataTemplate;
         var recyclePool = RecyclePool.GetPoolInstance(selectedTemplate);
         Control? element = null;
 
@@ -55,7 +49,7 @@ internal class ItemTemplateWrapper : IElementFactory
 
     private void RecycleElement(Control? parent, Control element)
     {
-        var selectedTemplate = _dataTemplate;
+        var selectedTemplate = dataTemplate;
         var recyclePool = RecyclePool.GetPoolInstance(selectedTemplate);
         if (recyclePool == null)
         {

@@ -15,43 +15,31 @@ namespace Aurena.UI.Editors;
 ///     <see cref="BorderThickness" /> so the segmented look comes from bindable properties (Avalonia classes
 ///     aren't bindable).
 /// </summary>
-internal sealed class ConcurrencyLevelItemViewModel : ViewModelBase
+internal sealed class ConcurrencyLevelItemViewModel(MediaScanConcurrencyMode mode,
+    string displayName,
+    Action<MediaScanConcurrencyMode> onSelected,
+    bool isFirst,
+    bool isLast)
+    : ViewModelBase
 {
-    private readonly Action<MediaScanConcurrencyMode> _onSelected;
     private bool _isSelected;
 
-    public ConcurrencyLevelItemViewModel(
-        MediaScanConcurrencyMode mode,
-        string displayName,
-        Action<MediaScanConcurrencyMode> onSelected,
-        bool isFirst,
-        bool isLast)
+    public MediaScanConcurrencyMode Mode { get; } = mode;
+    public string DisplayName { get; } = displayName;
+    public CornerRadius CornerRadius { get; } = (isFirst, isLast) switch
     {
-        Mode = mode;
-        DisplayName = displayName;
-        _onSelected = onSelected;
-
-        CornerRadius = (isFirst, isLast) switch
-        {
-            (true, true) => new CornerRadius(5),
-            (true, false) => new CornerRadius(5, 0, 0, 5),
-            (false, true) => new CornerRadius(0, 5, 5, 0),
-            _ => new CornerRadius(0)
-        };
-
-        BorderThickness = (isFirst, isLast) switch
-        {
-            (true, true) => new Thickness(0),
-            (true, false) => new Thickness(0, 0, 0.5, 0),
-            (false, true) => new Thickness(0.5, 0, 0, 0),
-            _ => new Thickness(0.5, 0, 0.5, 0)
-        };
-    }
-
-    public MediaScanConcurrencyMode Mode { get; }
-    public string DisplayName { get; }
-    public CornerRadius CornerRadius { get; }
-    public Thickness BorderThickness { get; }
+        (true, true) => new CornerRadius(5),
+        (true, false) => new CornerRadius(5, 0, 0, 5),
+        (false, true) => new CornerRadius(0, 5, 5, 0),
+        _ => new CornerRadius(0)
+    };
+    public Thickness BorderThickness { get; } = (isFirst, isLast) switch
+    {
+        (true, true) => new Thickness(0),
+        (true, false) => new Thickness(0, 0, 0.5, 0),
+        (false, true) => new Thickness(0.5, 0, 0, 0),
+        _ => new Thickness(0.5, 0, 0.5, 0)
+    };
 
     public bool IsSelected
     {
@@ -64,7 +52,7 @@ internal sealed class ConcurrencyLevelItemViewModel : ViewModelBase
             // the previous one, so guard against re-notifying on that false transition.
             if (value && !old)
             {
-                _onSelected(Mode);
+                onSelected(Mode);
             }
         }
     }

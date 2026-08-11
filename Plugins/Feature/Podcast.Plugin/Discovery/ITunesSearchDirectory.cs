@@ -9,19 +9,10 @@ using Podcast.Plugin.Shared;
 
 namespace Podcast.Plugin.Discovery;
 
-internal sealed class ITunesSearchDirectory : IPodcastDirectory
+internal sealed class ITunesSearchDirectory(IHttpClientFactory httpClientFactory,
+    IRateLimiterRegistry rateLimiters,
+    ILogger<ITunesSearchDirectory> logger) : IPodcastDirectory
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger<ITunesSearchDirectory> _logger;
-    private readonly IRateLimiterRegistry _rateLimiters;
-
-    public ITunesSearchDirectory(IHttpClientFactory httpClientFactory, IRateLimiterRegistry rateLimiters,
-        ILogger<ITunesSearchDirectory> logger)
-    {
-        _httpClientFactory = httpClientFactory;
-        _rateLimiters = rateLimiters;
-        _logger = logger;
-    }
 
     public string Name => "iTunes";
 
@@ -34,10 +25,10 @@ internal sealed class ITunesSearchDirectory : IPodcastDirectory
     {
         try
         {
-            var client = _httpClientFactory.CreateClient(PodcastHttpClient.Name);
+            var client = httpClientFactory.CreateClient(PodcastHttpClient.Name);
             var url = $"https://itunes.apple.com/search?media=podcast&limit=50&term={Uri.EscapeDataString(term)}";
 
-            var response = await _rateLimiters.Get(WellKnownRateLimits.ITunes.Key).ExecuteAsync(async ct =>
+            var response = await rateLimiters.Get(WellKnownRateLimits.ITunes.Key).ExecuteAsync(async ct =>
             {
                 await using var stream = await client.GetStreamAsync(url, ct);
                 return await JsonSerializer.DeserializeAsync(
@@ -61,7 +52,7 @@ internal sealed class ITunesSearchDirectory : IPodcastDirectory
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "[Podcast] iTunes search failed for '{Term}'", term);
+            logger.LogWarning(ex, "[Podcast] iTunes search failed for '{Term}'", term);
             return [];
         }
     }

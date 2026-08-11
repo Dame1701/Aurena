@@ -21,44 +21,29 @@ namespace Albums.Plugin.Tracks;
 // anti-corruption boundary lives here, on the supplier side, so the index never sees an AlbumTrack. A
 // full reconcile on scan-completed backfills existing libraries (idempotent upserts); a failed reconcile
 // batch queues its albums for durable per-album retry rather than aborting the whole library.
-internal sealed class AlbumTrackIndexer : IHostedService
+internal sealed class AlbumTrackIndexer(IMemoryMessageBus messageBus,
+    ITrackIndex index,
+    IReconciliationQueue reconciliationQueue,
+    IServiceScopeFactory scopeFactory,
+    ILogger<AlbumTrackIndexer> logger)
+    : IHostedService
 {
     private const int UpsertBatchSize = 500;
     private static readonly SourceId Source = AlbumFacetMapper.Source;
 
-    private readonly ITrackIndex _index;
-    private readonly ILogger<AlbumTrackIndexer> _logger;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly IReconciliationQueue _reconciliationQueue;
-    private readonly IServiceScopeFactory _scopeFactory;
-
-    public AlbumTrackIndexer(
-        IMemoryMessageBus messageBus,
-        ITrackIndex index,
-        IReconciliationQueue reconciliationQueue,
-        IServiceScopeFactory scopeFactory,
-        ILogger<AlbumTrackIndexer> logger)
-    {
-        _messageBus = messageBus;
-        _index = index;
-        _reconciliationQueue = reconciliationQueue;
-        _scopeFactory = scopeFactory;
-        _logger = logger;
-    }
-
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _messageBus.SubscribeAsync<AlbumAddedEvent>(e => UpsertAsync(e.Album));
-        _messageBus.SubscribeAsync<AlbumUpdatedEvent>(e => UpsertAsync(e.Album));
-        _messageBus.SubscribeAsync<TracksRemovedEvent>(OnTracksRemovedAsync);
-        _messageBus.SubscribeAsync<MediaLibraryScanCompletedEvent>(_ => ReconcileAsync());
-        _messageBus.SubscribeAsync<AlbumIndexBackfillRequestedEvent>(_ => BackfillIfEmptyAsync());
+        messageBus.SubscribeAsync<AlbumAddedEvent>(e => UpsertAsync(e.Album));
+        messageBus.SubscribeAsync<AlbumUpdatedEvent>(e => UpsertAsync(e.Album));
+        messageBus.SubscribeAsync<TracksRemovedEvent>(OnTracksRemovedAsync);
+        messageBus.SubscribeAsync<MediaLibraryScanCompletedEvent>(_ => ReconcileAsync());
+        messageBus.SubscribeAsync<AlbumIndexBackfillRequestedEvent>(_ => BackfillIfEmptyAsync());
 
         // One-time back-fill for a library that pre-dates the index (no scan has happened since the feature
         // shipped, so none of the events above have populated it). Dispatched onto this subscriber's serial
         // queue (not run inline) so host startup isn't blocked, while still serialising against the
         // upsert/remove/reconcile handlers that touch the same index. Skipped once the index is warm.
-        _messageBus.Publish(new AlbumIndexBackfillRequestedEvent());
+        messageBus.Publish(new AlbumIndexBackfillRequestedEvent());
         return Task.CompletedTask;
     }
 
@@ -69,14 +54,14 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            if (await _index.CountAsync(Source) == 0)
+            if (await index.CountAsync(Source) == 0)
             {
                 await ReconcileAsync();
             }
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to back-fill the smart-playlist index on startup");
+            logger.LogWarning(ex, "Failed to back-fill the smart-playlist index on startup");
         }
     }
 
@@ -84,13 +69,13 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            await _index.UpsertAsync(AlbumFacetMapper.ToFacets(album));
+            await index.UpsertAsync(AlbumFacetMapper.ToFacets(album));
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to index album {AlbumId} for smart playlists; queuing for retry",
+            logger.LogWarning(ex, "Failed to index album {AlbumId} for smart playlists; queuing for retry",
                 album.Id);
-            await _reconciliationQueue
+            await reconciliationQueue
                 .EnqueueAsync(AlbumIndexReconciliationHandler.ReconciliationKind, album.Id.ToString(), ex.Message);
         }
     }
@@ -99,11 +84,11 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            await _index.RemoveAsync(Source, e.TrackIds);
+            await index.RemoveAsync(Source, e.TrackIds);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to remove {Count} tracks from the smart-playlist index", e.TrackIds.Length);
+            logger.LogWarning(ex, "Failed to remove {Count} tracks from the smart-playlist index", e.TrackIds.Length);
         }
     }
 
@@ -116,7 +101,7 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            using var scope = _scopeFactory.CreateScope();
+            using var scope = scopeFactory.CreateScope();
             var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
             var batch = new List<TrackFacets>();
@@ -144,7 +129,7 @@ internal sealed class AlbumTrackIndexer : IHostedService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to reconcile the smart-playlist index after a scan");
+            logger.LogWarning(ex, "Failed to reconcile the smart-playlist index after a scan");
         }
     }
 
@@ -152,18 +137,18 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            await _index.UpsertAsync(facets);
+            await index.UpsertAsync(facets);
         }
         catch (Exception ex)
         {
             // The whole batch rolled back, so every album in it may be unindexed. Queue each for durable
             // per-album retry — the good ones succeed on retry and self-remove; only a genuinely bad album
             // keeps failing until it parks at the attempt cap.
-            _logger.LogWarning(ex, "Failed to index a batch of {Count} albums; queuing them for retry",
+            logger.LogWarning(ex, "Failed to index a batch of {Count} albums; queuing them for retry",
                 albums.Count);
             foreach (var album in albums)
             {
-                await _reconciliationQueue
+                await reconciliationQueue
                     .EnqueueAsync(AlbumIndexReconciliationHandler.ReconciliationKind, album.Id.ToString(), ex.Message);
             }
         }

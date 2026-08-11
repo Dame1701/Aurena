@@ -12,14 +12,13 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Controls;
 
-internal sealed class ViewManager
+internal sealed class ViewManager(ItemsRepeater owner)
 {
     private const int FirstRealizedElementIndexDefault = int.MaxValue;
     private const int LastRealizedElementIndexDefault = int.MinValue;
 
-    private readonly ItemsRepeater _owner;
     private readonly List<PinnedElementInfo> _pinnedPool = new();
-    private readonly UniqueIdElementPool _resetPool;
+    private readonly UniqueIdElementPool _resetPool = new(owner);
     private ElementFactoryGetArgs? _elementFactoryGetArgs;
     private ElementFactoryRecycleArgs? _elementFactoryRecycleArgs;
     private bool _eventsSubscribed;
@@ -28,12 +27,6 @@ internal sealed class ViewManager
     private Control? _lastFocusedElement;
     private int _lastRealizedElementIndexHeldByLayout = LastRealizedElementIndexDefault;
 
-    public ViewManager(ItemsRepeater owner)
-    {
-        _owner = owner;
-        _resetPool = new UniqueIdElementPool(owner);
-    }
-
     public Control GetElement(int index, bool forceCreate, bool suppressAutoRecycle)
     {
         var element = forceCreate ? null : GetElementIfAlreadyHeldByLayout(index);
@@ -41,7 +34,7 @@ internal sealed class ViewManager
         {
             // check if this is the anchor made through repeater in preparation 
             // for a bring into view.
-            var madeAnchor = _owner.MadeAnchor;
+            var madeAnchor = owner.MadeAnchor;
             if (madeAnchor != null)
             {
                 var anchorVirtInfo = ItemsRepeater.TryGetVirtualizationInfo(madeAnchor);
@@ -130,7 +123,7 @@ internal sealed class ViewManager
     // Luckily when we create the items, we store whether we were the once setting the DataContext.
     public void ClearElementToElementFactory(Control element)
     {
-        _owner.OnElementClearing(element);
+        owner.OnElementClearing(element);
 
         var virtInfo = ItemsRepeater.GetVirtualizationInfo(element);
         virtInfo.MoveOwnershipToElementFactory();
@@ -141,13 +134,13 @@ internal sealed class ViewManager
             element.SetCurrentValue(Control.DataContextProperty, null);
         }
 
-        if (_owner.ItemTemplateShim != null)
+        if (owner.ItemTemplateShim != null)
         {
             var context = _elementFactoryRecycleArgs ??= new ElementFactoryRecycleArgs();
             context.Element = element;
-            context.Parent = _owner;
+            context.Parent = owner;
 
-            _owner.ItemTemplateShim.RecycleElement(context);
+            owner.ItemTemplateShim.RecycleElement(context);
 
             context.Element = null;
             context.Parent = null;
@@ -155,7 +148,7 @@ internal sealed class ViewManager
         else
         {
             // No ItemTemplate to recycle to, remove the element from the children collection.
-            if (!_owner.Children.Remove(element))
+            if (!owner.Children.Remove(element))
             {
                 throw new InvalidOperationException("ItemsRepeater's child not found in its Children collection.");
             }
@@ -197,7 +190,7 @@ internal sealed class ViewManager
         Control? nextElement = null;
         Control? previousElement = null;
 
-        foreach (var child in _owner.Children)
+        foreach (var child in owner.Children)
         {
             var virtInfo = ItemsRepeater.TryGetVirtualizationInfo(child);
             if (virtInfo?.IsHeldByLayout == true)
@@ -310,7 +303,7 @@ internal sealed class ViewManager
                 if (newIndex <= _lastRealizedElementIndexHeldByLayout)
                 {
                     _lastRealizedElementIndexHeldByLayout += newCount;
-                    foreach (var element in _owner.Children)
+                    foreach (var element in owner.Children)
                     {
                         var virtInfo = ItemsRepeater.GetVirtualizationInfo(element);
                         var dataIndex = virtInfo.Index;
@@ -378,7 +371,7 @@ internal sealed class ViewManager
                 {
                     // countChange > 0 : countChange items were added
                     // countChange < 0 : -countChange  items were removed
-                    foreach (var element in _owner.Children)
+                    foreach (var element in owner.Children)
                     {
                         var virtInfo = ItemsRepeater.GetVirtualizationInfo(element);
                         var dataIndex = virtInfo.Index;
@@ -403,7 +396,7 @@ internal sealed class ViewManager
             {
                 var oldStartIndex = args.OldStartingIndex;
                 var oldCount = args.OldItems!.Count;
-                foreach (var element in _owner.Children)
+                foreach (var element in owner.Children)
                 {
                     var virtInfo = ItemsRepeater.GetVirtualizationInfo(element);
                     var dataIndex = virtInfo.Index;
@@ -414,7 +407,7 @@ internal sealed class ViewManager
                             dataIndex < oldStartIndex + oldCount)
                         {
                             // If we are doing the mapping, remove the element who's data was removed.
-                            _owner.ClearElementImpl(element);
+                            owner.ClearElementImpl(element);
                         }
                         else if (dataIndex >= oldStartIndex + oldCount)
                         {
@@ -436,12 +429,12 @@ internal sealed class ViewManager
 
                     // Walk through all the elements and make sure they are cleared, they will go into
                     // the stable id reset pool.
-                    foreach (var element in _owner.Children)
+                    foreach (var element in owner.Children)
                     {
                         var virtInfo = ItemsRepeater.GetVirtualizationInfo(element);
                         if (virtInfo.IsRealized && virtInfo.AutoRecycleCandidate)
                         {
-                            _owner.ClearElementImpl(element);
+                            owner.ClearElementImpl(element);
                         }
                     }
                 }
@@ -501,7 +494,7 @@ internal sealed class ViewManager
 
         if (cachedFirstLastIndicesInvalid || isRequestedIndexInRealizedRange)
         {
-            foreach (var child in _owner.Children)
+            foreach (var child in owner.Children)
             {
                 var virtInfo = ItemsRepeater.TryGetVirtualizationInfo(child);
                 if (virtInfo?.IsHeldByLayout == true)
@@ -594,16 +587,16 @@ internal sealed class ViewManager
     private Control GetElementFromElementFactory(int index)
     {
         // The view generator is the provider of last resort.
-        var data = _owner.ItemsSourceView!.GetAt(index);
-        var providedElementFactory = _owner.ItemTemplateShim;
+        var data = owner.ItemsSourceView!.GetAt(index);
+        var providedElementFactory = owner.ItemTemplateShim;
 
         IElementFactory GetElementFactory()
         {
             if (providedElementFactory == null)
             {
                 var factory = FuncDataTemplate.Default;
-                _owner.ItemTemplate = factory;
-                return _owner.ItemTemplateShim!;
+                owner.ItemTemplate = factory;
+                return owner.ItemTemplateShim!;
             }
 
             return providedElementFactory;
@@ -625,7 +618,7 @@ internal sealed class ViewManager
             try
             {
                 args.Data = data;
-                args.Parent = _owner;
+                args.Parent = owner;
                 args.Index = index;
                 return elementFactory.GetElement(args);
             }
@@ -654,7 +647,7 @@ internal sealed class ViewManager
             /* uniqueId: */ string.Empty);
 
         // The view generator is the only provider that prepares the element.
-        var repeater = _owner;
+        var repeater = owner;
 
         // Add the element to the children collection here before raising OnElementPrepared so 
         // that handlers can walk up the tree in case they want to find their IndexPath in the 
@@ -704,10 +697,10 @@ internal sealed class ViewManager
     {
         Control? focusedElement = null;
 
-        if (TopLevel.GetTopLevel(_owner)?.FocusManager?.GetFocusedElement() is Visual child)
+        if (TopLevel.GetTopLevel(owner)?.FocusManager?.GetFocusedElement() is Visual child)
         {
             var parent = child.GetVisualParent();
-            var owner = _owner;
+            var owner1 = owner;
 
             // Find out if the focused element belongs to one of our direct
             // children.
@@ -715,7 +708,7 @@ internal sealed class ViewManager
             {
                 if (parent is ItemsRepeater repeater)
                 {
-                    if (repeater == owner &&
+                    if (repeater == owner1 &&
                         child is Control element &&
                         ItemsRepeater.GetVirtualizationInfo(element).IsRealized)
                     {
@@ -757,8 +750,8 @@ internal sealed class ViewManager
     {
         if (!_eventsSubscribed)
         {
-            _owner.GotFocus += OnFocusChanged;
-            _owner.LostFocus += OnFocusChanged;
+            owner.GotFocus += OnFocusChanged;
+            owner.LostFocus += OnFocusChanged;
             _eventsSubscribed = true;
         }
     }
@@ -769,7 +762,7 @@ internal sealed class ViewManager
         if (oldIndex != index)
         {
             virtInfo.UpdateIndex(index);
-            _owner.OnElementIndexChanged(element, oldIndex, index);
+            owner.OnElementIndexChanged(element, oldIndex, index);
         }
     }
 
@@ -779,15 +772,10 @@ internal sealed class ViewManager
         _lastRealizedElementIndexHeldByLayout = LastRealizedElementIndexDefault;
     }
 
-    private struct PinnedElementInfo
+    private struct PinnedElementInfo(Control element)
     {
-        public PinnedElementInfo(Control element)
-        {
-            PinnedElement = element;
-            VirtualizationInfo = ItemsRepeater.GetVirtualizationInfo(element);
-        }
 
-        public Control PinnedElement { get; }
-        public VirtualizationInfo VirtualizationInfo { get; }
+        public Control PinnedElement { get; } = element;
+        public VirtualizationInfo VirtualizationInfo { get; } = ItemsRepeater.GetVirtualizationInfo(element);
     }
 }

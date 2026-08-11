@@ -8,15 +8,10 @@ using System.Collections.Generic;
 
 namespace Avalonia.Controls;
 
-internal class UniqueIdElementPool : IEnumerable<KeyValuePair<string, Control>>
+internal class UniqueIdElementPool(ItemsRepeater owner) : IEnumerable<KeyValuePair<string, Control>>
 {
     private readonly Dictionary<string, Control> _elementMap = new();
-    private readonly ItemsRepeater _owner;
-
-    public UniqueIdElementPool(ItemsRepeater owner)
-    {
-        _owner = owner;
-    }
+    private readonly ItemsRepeater _owner = owner;
 
     public IEnumerator<KeyValuePair<string, Control>> GetEnumerator()
         => _elementMap.GetEnumerator();

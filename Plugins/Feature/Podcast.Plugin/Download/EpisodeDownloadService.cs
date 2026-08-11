@@ -13,24 +13,12 @@ using Podcast.Plugin.Shared;
 
 namespace Podcast.Plugin.Download;
 
-internal sealed class EpisodeDownloadService : IEpisodeDownloadService
+internal sealed class EpisodeDownloadService(IHttpClientFactory httpClientFactory,
+    IServiceScopeFactory scopeFactory,
+    IMediaPoolService mediaPoolService,
+    ILogger<EpisodeDownloadService> logger)
+    : IEpisodeDownloadService
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger<EpisodeDownloadService> _logger;
-    private readonly IMediaPoolService _mediaPoolService;
-    private readonly IServiceScopeFactory _scopeFactory;
-
-    public EpisodeDownloadService(
-        IHttpClientFactory httpClientFactory,
-        IServiceScopeFactory scopeFactory,
-        IMediaPoolService mediaPoolService,
-        ILogger<EpisodeDownloadService> logger)
-    {
-        _httpClientFactory = httpClientFactory;
-        _scopeFactory = scopeFactory;
-        _mediaPoolService = mediaPoolService;
-        _logger = logger;
-    }
 
     public async Task<string?> DownloadAsync(
         PodcastEpisode episode,
@@ -42,14 +30,14 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
             return existing;
         }
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
 
         var poolId = await repository.GetFeedPoolAsync(episode.FeedId, cancellationToken);
         var directory = GetDownloadDirectory(episode.FeedId, poolId);
         if (directory is null)
         {
-            _logger.LogWarning(
+            logger.LogWarning(
                 "[Podcast] Cannot download {Episode}: feed {FeedId} has no resolvable media pool",
                 episode.Name, episode.FeedId);
             return null;
@@ -60,7 +48,7 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
 
         try
         {
-            var client = _httpClientFactory.CreateClient(PodcastHttpClient.Name);
+            var client = httpClientFactory.CreateClient(PodcastHttpClient.Name);
             using var response = await client.GetAsync(
                 episode.EnclosureUrl,
                 HttpCompletionOption.ResponseHeadersRead,
@@ -100,7 +88,7 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
         catch (Exception ex)
         {
             TryDeletePartial(path);
-            _logger.LogWarning(ex, "[Podcast] Download failed for {Episode}", episode.Name);
+            logger.LogWarning(ex, "[Podcast] Download failed for {Episode}", episode.Name);
             return null;
         }
     }
@@ -122,13 +110,13 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "[Podcast] Failed to delete downloads for feed {FeedId}", feedId);
+            logger.LogWarning(ex, "[Podcast] Failed to delete downloads for feed {FeedId}", feedId);
         }
     }
 
     public string? GetDownloadDirectory(Guid feedId, MediaPoolId? poolId)
     {
-        if (poolId is not { } id || _mediaPoolService.GetById(id) is not { } pool)
+        if (poolId is not { } id || mediaPoolService.GetById(id) is not { } pool)
         {
             return null;
         }
@@ -147,7 +135,7 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "[Podcast] Failed to delete partial download {Path}", path);
+            logger.LogWarning(ex, "[Podcast] Failed to delete partial download {Path}", path);
         }
     }
 

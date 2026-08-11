@@ -13,12 +13,8 @@ namespace Podcast.Plugin.Discovery;
 ///     Holds the Podcast Index discovery results shown in the Podcasts tab's own discovery search. The
 ///     plugin view model drives the search and populates this collection.
 /// </summary>
-internal sealed class PodcastSearchResultsViewModel : ViewModelBase
+internal sealed class PodcastSearchResultsViewModel(IDispatcher dispatcher) : ViewModelBase(dispatcher)
 {
-    public PodcastSearchResultsViewModel(IDispatcher dispatcher)
-        : base(dispatcher)
-    {
-    }
 
     public ObservableCollection<PodcastSearchResultViewModel> Results { get; } = [];
 

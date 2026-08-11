@@ -18,8 +18,9 @@ namespace Aurena.UI.Common;
 // the realized range — and THROWS if a source raises INotifyCollectionChanged without IList. The
 // repeater/layout stack only ever reads NewItems/OldItems.Count (never the item objects), so change
 // notifications carry count-sized placeholder lists and never force a VM to be created.
-public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
-    : IList, INotifyCollectionChanged, INotifyPropertyChanged
+public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>(Func<TModel, TViewModel> factory,
+    Func<TModel, TKey> keySelector,
+    Action<TViewModel, TModel>? updateModel = null) : IList, INotifyCollectionChanged, INotifyPropertyChanged
     where TKey : notnull
     where TViewModel : class
 {
@@ -28,26 +29,13 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
     private const int MaxCachedViewModels = 512;
 
     private readonly Dictionary<TKey, CacheEntry> _cache = new();
-    private readonly Func<TModel, TViewModel> _factory;
     private readonly Dictionary<TKey, int> _indexByKey = new();
-    private readonly Func<TModel, TKey> _keySelector;
     private readonly List<TModel> _order = [];
-    private readonly Action<TViewModel, TModel>? _updateModel;
 
     // Reverse lookup so IndexOf(viewModel) can resolve a realized VM back to its key without the
     // caller having to supply a VM->key selector (the model->key selector covers everything else).
     private readonly Dictionary<TViewModel, TKey> _viewModelKeys = new();
     private long _accessSeq;
-
-    public VirtualizingItemsSource(
-        Func<TModel, TViewModel> factory,
-        Func<TModel, TKey> keySelector,
-        Action<TViewModel, TModel>? updateModel = null)
-    {
-        _factory = factory;
-        _keySelector = keySelector;
-        _updateModel = updateModel;
-    }
 
     // The ordered models, exposed so callers can sort/inspect without materializing any VMs.
     public IReadOnlyList<TModel> Items => _order;
@@ -129,7 +117,7 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
 
         foreach (var model in models)
         {
-            var key = _keySelector(model);
+            var key = keySelector(model);
             if (_indexByKey.ContainsKey(key))
             {
                 continue;
@@ -150,7 +138,7 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
         var added = 0;
         foreach (var model in models)
         {
-            var key = _keySelector(model);
+            var key = keySelector(model);
             if (_indexByKey.ContainsKey(key))
             {
                 continue;
@@ -176,13 +164,13 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
     // when the model was newly added, so the caller can re-sort.
     public bool Upsert(TModel model)
     {
-        var key = _keySelector(model);
+        var key = keySelector(model);
         if (_indexByKey.TryGetValue(key, out var index))
         {
             _order[index] = model;
             if (_cache.TryGetValue(key, out var entry))
             {
-                _updateModel?.Invoke(entry.ViewModel, model);
+                updateModel?.Invoke(entry.ViewModel, model);
             }
 
             return false;
@@ -212,7 +200,7 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
 
         for (var i = index; i < _order.Count; i++)
         {
-            _indexByKey[_keySelector(_order[i])] = i;
+            _indexByKey[keySelector(_order[i])] = i;
         }
 
         RaiseRemove(index);
@@ -235,7 +223,7 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
         for (var i = 0; i < newOrder.Count; i++)
         {
             _order.Add(newOrder[i]);
-            _indexByKey[_keySelector(newOrder[i])] = i;
+            _indexByKey[keySelector(newOrder[i])] = i;
         }
 
         RaiseReset();
@@ -246,14 +234,14 @@ public sealed class VirtualizingItemsSource<TModel, TViewModel, TKey>
 
     private TViewModel GetOrCreate(TModel model)
     {
-        var key = _keySelector(model);
+        var key = keySelector(model);
         if (_cache.TryGetValue(key, out var entry))
         {
             entry.LastAccess = ++_accessSeq;
             return entry.ViewModel;
         }
 
-        var viewModel = _factory(model);
+        var viewModel = factory(model);
         _cache[key] = new CacheEntry(viewModel, ++_accessSeq);
         _viewModelKeys[viewModel] = key;
         EvictIfOverCapacity();

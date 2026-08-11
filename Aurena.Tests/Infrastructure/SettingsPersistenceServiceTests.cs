@@ -17,12 +17,7 @@ namespace Aurena.Tests.Infrastructure;
 public sealed class SettingsPersistenceServiceTests : IDisposable
 {
     private readonly SyncBus _bus = new();
-    private readonly string _settingsPath;
-
-    public SettingsPersistenceServiceTests()
-    {
-        _settingsPath = Path.Combine(Path.GetTempPath(), $"aurena-settings-{Guid.NewGuid():N}.json");
-    }
+    private readonly string _settingsPath = Path.Combine(Path.GetTempPath(), $"aurena-settings-{Guid.NewGuid():N}.json");
 
     public void Dispose()
     {

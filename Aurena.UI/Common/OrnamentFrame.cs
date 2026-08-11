@@ -416,15 +416,9 @@ public class OrnamentFrame : Panel
 
     // A hit-transparent visual whose Render is delegated to the frame, letting the frame paint a layer either
     // beneath the content (background) or above it (strokes) — Avalonia renders a control behind its children.
-    private sealed class RenderLayer : Control
+    private sealed class RenderLayer(Action<DrawingContext> render) : Control
     {
-        private readonly Action<DrawingContext> _render;
 
-        public RenderLayer(Action<DrawingContext> render)
-        {
-            _render = render;
-        }
-
-        public override void Render(DrawingContext context) => _render(context);
+        public override void Render(DrawingContext context) => render(context);
     }
 }

@@ -12,19 +12,10 @@ using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Tracks;
 
-internal class AlbumTrackSource : ITrackSource
+internal class AlbumTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService) : ITrackSource
 {
     // SQLite caps host parameters (~999), so a many-id resolve queries in chunks rather than one IN list.
     private const int ResolveChunkSize = 500;
-
-    private readonly IMediaPoolService _mediaPoolService;
-    private readonly IServiceScopeFactory _scopeFactory;
-
-    public AlbumTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService)
-    {
-        _scopeFactory = scopeFactory;
-        _mediaPoolService = mediaPoolService;
-    }
 
     public SourceId SourceId => AlbumFacetMapper.Source;
 
@@ -54,7 +45,7 @@ internal class AlbumTrackSource : ITrackSource
             return [];
         }
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
 
         var resolved = new List<ITrack>(ids.Count);
@@ -84,7 +75,7 @@ internal class AlbumTrackSource : ITrackSource
                 // ITrackStore only resolved albums already in the hydration index).
                 if (!Path.IsPathRooted(track.FilePath))
                 {
-                    track.FilePath = _mediaPoolService.ResolvePath(track);
+                    track.FilePath = mediaPoolService.ResolvePath(track);
                 }
 
                 resolved.Add(track);
