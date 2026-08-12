@@ -4,6 +4,7 @@
 // -
 using Aurena.Core;
 using Aurena.Core.MediaLibrary;
+using Aurena.Core.Playback;
 using Aurena.Core.Streaming;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +29,9 @@ internal static class SubsonicRequest
 
     public static IRatingService Ratings(this HttpContext ctx)
         => ctx.RequestServices.GetRequiredService<IRatingService>();
+
+    public static IRemotePlayQueueStore RemotePlayQueue(this HttpContext ctx)
+        => ctx.RequestServices.GetRequiredService<IRemotePlayQueueStore>();
 
     public static SubsonicSettings Settings(this HttpContext ctx)
         => ctx.RequestServices.GetRequiredService<SubsonicSettings>();

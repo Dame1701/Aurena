@@ -38,12 +38,14 @@ public class PlayerTransportViewModel : ViewModelBase
         IDispatcher dispatcher,
         CrossfadeSettings crossfadeSettings,
         VuMeterViewModel vuMeterViewModel,
-        PlaybackWarningViewModel playbackWarningViewModel)
+        PlaybackWarningViewModel playbackWarningViewModel,
+        PlayQueueViewModel playQueue)
         : base(dispatcher)
     {
         _audioPlayService = audioPlayService;
         VuMeter = vuMeterViewModel;
         PlaybackWarning = playbackWarningViewModel;
+        PlayQueue = playQueue;
 
         _progress = new PlaybackProgressTracker(crossfadeSettings);
         _progress.PositionChanged += () => this.RaisePropertyChanged(nameof(Position));
@@ -70,6 +72,9 @@ public class PlayerTransportViewModel : ViewModelBase
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<ShellModeChangedEvent>(OnShellModeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<EqualiserGainsChangedEvent>(OnEqualiserGainsChanged));
+        // A queue change (including the restore on relaunch) can make the Play button live even with no media.
+        _busSubscriptions.Add(_messageBus.Subscribe<PlayQueueChangedEvent>(
+            _ => OnUi(() => this.RaisePropertyChanged(nameof(CanStartPlayback)))));
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -83,6 +88,9 @@ public class PlayerTransportViewModel : ViewModelBase
 
     /// <summary>The unsupported-track-type warning banner overlaid on the transport.</summary>
     public PlaybackWarningViewModel PlaybackWarning { get; }
+
+    /// <summary>The "Up Next" queue panel behind the transport's queue button.</summary>
+    public PlayQueueViewModel PlayQueue { get; }
 
     // The order axis, two-way bound to the Shuffle toggle. Independent of the loop mode.
     public bool IsShuffle
@@ -122,6 +130,10 @@ public class PlayerTransportViewModel : ViewModelBase
     };
 
     public bool IsEnabled => _audioPlayService.State != PlayerState.NoMedia;
+
+    // The Play button is live whenever there is something to play or resume: media is loaded, or the "Up Next"
+    // queue holds entries to start from (the case after a relaunch restores a queue with no current track).
+    public bool CanStartPlayback => IsEnabled || PlayQueue.HasEntries;
 
     /// <summary>True while the engine is running a slow seek calculation — drives the transport's seeking animation.</summary>
     public bool IsSeeking => _progress.IsSeeking;
@@ -255,7 +267,9 @@ public class PlayerTransportViewModel : ViewModelBase
                 _audioPlayService.Pause();
                 break;
             case PlayerState.NoMedia:
-                break; // nothing loaded — no-op
+                // Nothing loaded — but a queue (e.g. one restored on relaunch) can be started from its head.
+                _messageBus.Publish(new StartPlayQueueRequestedEvent());
+                break;
         }
     }
 
@@ -340,6 +354,7 @@ public class PlayerTransportViewModel : ViewModelBase
             }
 
             this.RaisePropertyChanged(nameof(IsEnabled));
+            this.RaisePropertyChanged(nameof(CanStartPlayback));
             this.RaisePropertyChanged(nameof(IsSkipPreviousEnabled));
             this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
             this.RaisePropertyChanged(nameof(State));

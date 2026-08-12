@@ -1,0 +1,15 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+namespace Aurena.Core.Events;
+
+// The "Up Next" panel's edit gestures. Commands: published from the UI thread and applied on the audio
+// service's serial lane, which owns the queue state — so the panel never mutates that state directly
+// (AURBUS002). The resulting queue is announced back as a PlayQueueChangedEvent notification.
+
+/// <summary>Removes one queued entry (by its stable id) from the "Up Next" queue.</summary>
+public sealed record RemoveFromPlayQueueRequestedEvent(Guid EntryId) : AppEvent, IIntegrationEvent, IAppCommand;
+
+/// <summary>Empties the "Up Next" queue; the active collection then resumes where it would have been.</summary>
+public sealed record ClearPlayQueueRequestedEvent : AppEvent, IIntegrationEvent, IAppCommand;

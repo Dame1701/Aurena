@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.Playback;
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Models;
@@ -26,7 +27,8 @@ public sealed class PlayerTransportPlayModeTests
             _bus, _audio, new ImmediateDispatcher(),
             new CrossfadeSettings(),
             new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
-            new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()));
+            new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()),
+            new PlayQueueViewModel(_bus, new PlayQueueService(_bus), new ImmediateDispatcher()));
     }
 
     [Fact]

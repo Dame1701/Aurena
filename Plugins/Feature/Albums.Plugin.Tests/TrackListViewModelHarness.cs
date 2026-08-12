@@ -11,6 +11,7 @@ using Aurena.Core;
 using Aurena.Infrastructure.Data;
 using Aurena.Testing;
 using Aurena.UI;
+using Aurena.UI.TrackList;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +35,7 @@ internal sealed class TrackListViewModelHarness : IDisposable
     private readonly SqliteConnection _connection;
     private readonly ServiceProvider _provider;
 
-    public TrackListViewModelHarness()
+    public TrackListViewModelHarness(TrackContextActions? contextActions = null)
     {
         _connection = new SqliteConnection("DataSource=:memory:;Foreign Keys=False");
         _connection.Open();
@@ -57,7 +58,7 @@ internal sealed class TrackListViewModelHarness : IDisposable
             Bus,
             Substitute.For<IAudioPlayService>(),
             new ImmediateDispatcher(),
-            [],
+            contextActions ?? new TrackContextActions([]),
             BuildGridItemFactory(scopeFactory),
             MediaPool,
             Substitute.For<ISidecarService>(),

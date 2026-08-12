@@ -29,7 +29,7 @@ namespace Albums.Plugin.Tracks;
 internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 {
     private readonly Func<Models.AlbumSnapshot, AlbumGridItemViewModel> _albumViewModelFactory;
-    private readonly IReadOnlyList<ITrackContextAction> _contextActions;
+    private readonly TrackContextActions _contextActions;
     private readonly ILogger<TrackListViewModel> _logger;
     private readonly ILoudnessService _loudnessService;
     private readonly IMediaPoolService _mediaPoolService;
@@ -48,7 +48,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
-        IEnumerable<ITrackContextAction> contextActions,
+        TrackContextActions contextActions,
         Func<Models.AlbumSnapshot, AlbumGridItemViewModel> albumViewModelFactory,
         IMediaPoolService mediaPoolService,
         ISidecarService sidecarService,
@@ -59,7 +59,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         ILogger<TrackListViewModel> logger)
         : base(messageBus, audioPlayService, dispatcher)
     {
-        _contextActions = contextActions.ToList();
+        _contextActions = contextActions;
         _ratingService = ratingService;
         _loudnessService = loudnessService;
         _logger = logger;
@@ -257,15 +257,14 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     private int GetEffectiveDiscNumber(TrackViewModel vm)
         => Editor.IsActive && int.TryParse(vm.EditDiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
 
-    private TrackViewModel CreateTrackViewModel(Models.AlbumTrack track)
+    // index is the track's position in the shown collection (OrderedTracks), which the row list mirrors —
+    // NOT AlbumTrack.Index, which is the tag track-number (1-based, often non-contiguous). The context
+    // actions (enqueue) must carry the position that indexes the collection, or they'd act on the wrong track.
+    private TrackViewModel CreateTrackViewModel(Models.AlbumTrack track, int index)
     {
-        var actions = _contextActions
-            .Where(a => a.CanExecute(track))
-            .Select(a => new TrackContextActionViewModel(a, track))
-            .ToList();
         var vm = new TrackViewModel(track)
         {
-            ContextActions = actions
+            ContextActions = SelectedTrackCollection is { } album ? _contextActions.Build(track, album, index) : []
         };
         var notLocked = this.WhenAnyValue(x => x.Editor.EditSession.IsLocked, locked => !locked);
         vm.MoveUpCommand = ReactiveCommand.Create(() => MoveTrackUp(vm), notLocked);
@@ -429,7 +428,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             SelectedTrackCollection = hydrated;
             _trackSubscriptions.Clear();
             Tracks.Clear();
-            Tracks.AddRange(hydrated.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
+            Tracks.AddRange(hydrated.OrderedTracks.Cast<Models.AlbumTrack>().Select((track, index) => CreateTrackViewModel(track, index)));
             RebuildItems();
             UpdateCurrentAlbumViewModel();
             ReassertSelection(focusTrackId);
@@ -518,7 +517,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             UpdateCurrentAlbumViewModel();
             _trackSubscriptions.Clear();
             Tracks.Clear();
-            Tracks.AddRange(hydrated.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
+            Tracks.AddRange(hydrated.OrderedTracks.Cast<Models.AlbumTrack>().Select((track, index) => CreateTrackViewModel(track, index)));
             RebuildItems();
             // Clear the selection and bring the playing row (marked by the glow) into view, after the
             // ListBox has processed the new items.

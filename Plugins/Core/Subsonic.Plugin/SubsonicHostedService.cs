@@ -5,6 +5,7 @@
 using Aurena.Core;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Playback;
 using Aurena.Core.Streaming;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -146,6 +147,7 @@ internal sealed class SubsonicHostedService : IHostedService
             new AggregateLibrarySource(_serviceProvider.GetServices<ILibrarySource>().ToList()));
         builder.Services.AddSingleton(_serviceProvider.GetRequiredService<IPlaylistSource>());
         builder.Services.AddSingleton(_serviceProvider.GetRequiredService<IRatingService>());
+        builder.Services.AddSingleton(_serviceProvider.GetRequiredService<IRemotePlayQueueStore>());
         builder.Services.AddSingleton(_settings);
 
         // Optional: only present when the audio-transformation plugin is loaded. Absent ⇒ the stream endpoint

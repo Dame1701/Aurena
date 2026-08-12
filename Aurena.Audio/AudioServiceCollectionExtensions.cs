@@ -5,7 +5,9 @@
 using Aurena.Audio.Engines;
 using Aurena.Audio.GStreamer;
 using Aurena.Audio.Pcm;
+using Aurena.Audio.Playback;
 using Aurena.Core;
+using Aurena.Core.Playback;
 using Aurena.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -50,6 +52,13 @@ public static class AudioServiceCollectionExtensions
         services.AddSingleton<CrossfadeOrchestrator>();
 
         services.AddSingleton<IMediaPlayerEngine, RoutingMediaPlayerEngine>();
+
+        // The "Up Next" queue: one shared instance behind IPlayQueue (the audio service installs it as the
+        // permanent queue decorator; UI/remote enqueue into the same instance from Phase 3 on).
+        services.AddSingleton<PlayQueueService>();
+        services.AddSingleton<IPlayQueue>(sp => sp.GetRequiredService<PlayQueueService>());
+        // Restores the queue on start and persists every change to the shared database (best-effort).
+        services.AddHostedService<PlayQueuePersister>();
 
         services.AddSingleton<IAudioPlayService, AudioPlayService>();
         services.AddSingleton<LoudnessGainCoordinator>();

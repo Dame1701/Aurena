@@ -23,20 +23,24 @@ current code, separating the genuinely-still-missing from the already-closed.
 
 ## 1. Critical gaps — features a user will expect and notice missing
 
-**a) No manual play queue / "Up Next" on the desktop.** Playback is driven entirely by the active
-*collection* + play mode (`TrackPlayMode` = Normal/Shuffle/Repeat, `AudioPlayService` navigators). There
-is no "Play Next" / "Add to Queue" / editable up-next list outside the Jukebox. This is table-stakes in
-MusicBee, foobar2000, Plexamp, and every mainstream player — arguably the single most conspicuous
-everyday-use omission. (Also: `Repeat` is repeat-**all** only; no repeat-one.)
+**a) No manual play queue / "Up Next" on the desktop.** ✅ **Addressed (PR #82, `feature/play-queue`).**
+"Play Next" / "Add to Queue" row actions feed an editable "Up Next" queue that drains before the active
+collection resumes where it would have been (transport panel with remove/clear; survives relaunch). Built as
+a permanent `QueueNavigator` decorator + `PlayQueueService` over the mode navigators. (`Repeat` gained
+repeat-one earlier via the loop-mode reframe, PR #81.) — *original gap below.*
+Playback was driven entirely by the active *collection* + play mode (`TrackPlayMode` = Normal/Shuffle/Repeat,
+`AudioPlayService` navigators). There was no "Play Next" / "Add to Queue" / editable up-next list outside the
+Jukebox — table-stakes in MusicBee, foobar2000, Plexamp, and every mainstream player.
 
 **b) Favourites / "love" don't exist as a concept** — only 1–5 ratings. Consequently the Subsonic
 `star`/`unstar` endpoints are no-op stubs (`WriteOkAsync`, `SubsonicLibraryStateEndpoints.cs:21-22`).
 From a phone you can rate but not favourite.
 
-**c) Subsonic surface still has silent-discard stubs.** `scrobble`, `savePlayQueue`, `getPlayQueue` all
-return OK without persisting (`SubsonicLibraryStateEndpoints.cs:24,28,29`). Effect: mobile play history
-is discarded, and there's no play-queue resume between desktop and phone. The "stream on the go" story is
-advertised but leaks here. Low effort to make real since local play-history already exists.
+**c) Subsonic surface still has silent-discard stubs.** `savePlayQueue`/`getPlayQueue` ✅ **made real
+(PR #82)** — a separate per-client store (`Aud_RemotePlayQueue`) persists the remote client's queue +
+position for cross-device resume, independent of Aurena's local Up Next. `scrobble` remains a no-op stub
+(`SubsonicLibraryStateEndpoints.cs`); mobile play history is still discarded — low effort to make real since
+local play-history already exists.
 
 **d) Playlist import is missing** — export exists (`M3uPlaylistFormatter` is write-only;
 `grep ImportPlaylist/ParseM3u` → zero hits). Collectors expect playlists to move *in* as well as out.
@@ -97,15 +101,15 @@ From the older `CODE_REVIEW.md` backlog: F3 (file-skip trusting length over cont
 | # | Item | Why now | Effort |
 |---|------|---------|--------|
 | 1 | **Screenshots + a downloadable build** | Nothing else matters if no one can see or run it | Low (packaging exists) |
-| 2 | **Manual play queue / "Up Next" + "Play Next"** | Most-noticed everyday-use gap | Medium |
-| 3 | **Make Subsonic `star`/`scrobble`/`savePlayQueue` real + add Favourites** | Fixes the advertised "stream on the go" story; unlocks scrobbling | Low–Medium |
+| 2 | ~~**Manual play queue / "Up Next" + "Play Next"**~~ | ✅ Done — PR #82 | Medium |
+| 3 | **Make Subsonic `star`/`scrobble` real + add Favourites** (`savePlayQueue`/`getPlayQueue` ✅ done, PR #82) | Fixes the advertised "stream on the go" story; unlocks scrobbling | Low–Medium |
 | 4 | **Outbound scrobbling (ListenBrainz/Last.fm)** | Highest-want feature for the target audience | Low |
 | 5 | **Playlist import** + **lyrics** + **internet radio** | Cheap expected-features cluster | Low each |
 | 6 | **Inbound auth hardening** (rate-limit/lockout, kill blank-password off-loopback) | Gate before any public exposure | Medium |
 | 7 | **Casting / network output** | Biggest *differentiator* gap vs Plexamp/Roon | High |
 
 **Bottom line:** the core engine, retro support, EQ, loudness, skinning, and architecture are genuinely
-ahead of the field. What lets the app down day-to-day is a **missing editable play queue** and the
-**half-wired Subsonic/favourites/scrobble surface**; what blocks adoption is **no screenshots or
+ahead of the field. The **editable play queue** is now in (PR #82); what still lets the app down day-to-day is
+the **half-wired Subsonic favourites/scrobble surface**; what blocks adoption is **no screenshots or
 downloads**; and what caps the "play it anywhere" ambition is **casting** and the **inbound-auth security
 gate**.

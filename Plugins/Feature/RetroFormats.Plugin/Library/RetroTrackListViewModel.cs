@@ -29,6 +29,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 {
     private readonly RetroCollectionLoader _collectionLoader;
     private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
+    private readonly TrackContextActions _contextActions;
     private readonly ILogger<RetroTrackListViewModel> _logger;
     private readonly ILoudnessService _loudnessService;
     private readonly IMediaPoolService _mediaPoolService;
@@ -48,12 +49,14 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         IMediaPoolService mediaPoolService,
         IServiceScopeFactory serviceScopeFactory,
         IEnumerable<ICollectionContextAction> collectionActions,
+        TrackContextActions contextActions,
         ILogger<RetroTrackListViewModel> logger,
         IDispatcher dispatcher)
         : base(messageBus, audioPlayService, dispatcher)
     {
         _collectionLoader = collectionLoader;
         _collectionActions = collectionActions.ToList();
+        _contextActions = contextActions;
         _ratingService = ratingService;
         _loudnessService = loudnessService;
         _mediaPoolService = mediaPoolService;
@@ -296,17 +299,21 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
             return;
         }
 
-        var trackCollection = new RetroTrackCollection
-        {
-            CollectionId = (Guid)_collection.Id,
-            Name = RetroCollectionNaming.DisplayName(_collection.CustomName, _collection.Name),
-            SourceCollection = _collection
-        };
-
         // trackIndex is the row's position in _orderedTracks, which is the same canonical order the
         // collection's OrderedTracks now exposes, so it indexes the published snapshot correctly.
-        MessageBus.PublishTrackChange(trackCollection, trackIndex);
+        MessageBus.PublishTrackChange(BuildTrackCollection(_collection), trackIndex);
     }
+
+    // The playable collection wrapping the open source collection, exposing subsongs in the canonical
+    // OrderedTracks order the rows are built against. Shared by playback (PlayAtIndex) and the row context
+    // actions, so an enqueued subsong carries the exact collection + index playback would use.
+    private static RetroTrackCollection BuildTrackCollection(RetroCollection collection)
+        => new()
+        {
+            CollectionId = (Guid)collection.Id,
+            Name = RetroCollectionNaming.DisplayName(collection.CustomName, collection.Name),
+            SourceCollection = collection
+        };
 
     private int TrackIndexToListIndex(int trackIndex)
     {
@@ -369,12 +376,21 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
             // to insert the headers — subsongs of a file are contiguous, so groups stay in order.
             _orderedTracks = RetroTrackOrdering.Ordered(_collection.Tracks);
 
+            // The playable collection the rows index into — the same one PlayAtIndex publishes — so an
+            // enqueued subsong carries the exact collection + ordered index playback would use.
+            var trackCollection = BuildTrackCollection(_collection);
+
+            // The running index tracks each subsong's position in _orderedTracks. Subsongs of a file are
+            // contiguous, so the grouped emission order equals _orderedTracks order — the same position the
+            // play path (ListIndexToTrackIndex) counts to.
+            var trackIndex = 0;
             foreach (var group in _orderedTracks.GroupBy(t => Path.GetFileNameWithoutExtension(t.FilePath)))
             {
                 Items.Add(new RetroFileGroupHeaderViewModel(group.First().DisplayFileName));
                 foreach (var track in group)
                 {
-                    Items.Add(CreateTrackItemViewModel(track));
+                    Items.Add(CreateTrackItemViewModel(track, trackCollection, trackIndex));
+                    trackIndex++;
                 }
             }
         }
@@ -477,9 +493,9 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
             summary, _collectionActions, _collectionLoader.LoadAsync, _mediaPoolService, () => SelectedTrackIds);
     }
 
-    private RetroTrackItemViewModel CreateTrackItemViewModel(RetroTrack track)
+    private RetroTrackItemViewModel CreateTrackItemViewModel(RetroTrack track, TrackCollection collection, int index)
     {
-        var vm = new RetroTrackItemViewModel(track)
+        var vm = new RetroTrackItemViewModel(track, _contextActions.Build(track, collection, index))
         {
             Rating = _ratingService.GetRating(track.SourceId, track.Id),
             Loudness = _loudnessService.GetLoudness(track.SourceId, track.Id)

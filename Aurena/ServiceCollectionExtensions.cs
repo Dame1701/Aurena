@@ -14,6 +14,7 @@ using Aurena.Themes;
 using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.Editors;
+using Aurena.UI.TrackList;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -24,6 +25,7 @@ public static class ServiceCollectionExtensions
 {
     public static void AddUiServices(this IServiceCollection services)
     {
+        services.AddTrackContextActions();
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
         services.AddSingleton<IAccentColourService, AppAccentColourService>();
         services.AddSingleton<IAccentColourResolver, AppAccentColourResolver>();
@@ -38,6 +40,7 @@ public static class ServiceCollectionExtensions
     public static void AddViewModels(this IServiceCollection services)
     {
         services.AddSingleton<MainWindowViewModel>();
+        services.AddSingleton<PlayQueueViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();
         // The mini player. Its IAssistantAgent dependency is optional (default null) — resolved only when
         // the Assistant plugin registered one, otherwise the mini player is transport-only.

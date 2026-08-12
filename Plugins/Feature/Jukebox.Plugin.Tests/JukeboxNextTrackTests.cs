@@ -15,8 +15,9 @@ using NSubstitute;
 namespace Jukebox.Plugin.Tests;
 
 // Pins the jukebox's next-track navigator: the navigator it installs on the audio service carries the queued
-// entry's own position, so a collection holding the same track id twice advances to the entry's real index
-// rather than the first occurrence an id-search would find.
+// entry's own position AND its (frozen) collection, so a collection holding the same track id twice advances
+// to the entry's real index rather than the first occurrence an id-search would find, and a cross-album jump
+// switches to the entry's own collection gaplessly.
 public sealed class JukeboxNextTrackTests
 {
     private readonly IAudioPlayService _audio = Substitute.For<IAudioPlayService>();
@@ -66,9 +67,14 @@ public sealed class JukeboxNextTrackTests
         Assert.NotNull(installed);
         var selection = installed!.PeekNext(default);
 
-        // Assert — it carries the queued entry's own index (2), pointing at the second occurrence.
+        // Assert — it carries the queued entry's own index (2), pointing at the second occurrence, plus the
+        // collection that index addresses (frozen to a snapshot), and the track is that collection's element
+        // at index 2 rather than the first occurrence.
         Assert.NotNull(selection);
         Assert.Equal(2, selection!.Value.Index);
-        Assert.Same(tracks[2], selection.Value.Track);
+        Assert.Equal(dupId, selection.Value.Track.Id);
+        Assert.NotNull(selection.Value.Collection);
+        Assert.Equal(collectionId, selection.Value.Collection!.CollectionId);
+        Assert.Same(selection.Value.Collection.OrderedTracks[2], selection.Value.Track);
     }
 }

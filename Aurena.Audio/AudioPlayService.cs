@@ -49,6 +49,16 @@ internal class AudioPlayService : IAudioPlayService
     // (a reference write is atomic) and read on this instance's serial lane via ActiveNavigator.
     private ITrackNavigator? _overrideNavigator;
 
+    // The permanent "Up Next" queue decorator wrapping the mode navigator. Unlike the Jukebox override it is
+    // always installed; while its backing queue is empty it delegates straight to the mode navigator, so
+    // playback is identical to having no queue. Sits inside ActiveNavigator so a Jukebox clear-override lands
+    // back on the queue-aware path.
+    private readonly QueueNavigator _queueNavigator;
+
+    // The queue's ordered state + context-resume machine. Lane-confined: mutated only from the enqueue handler
+    // and the QueueNavigator's peek/advance, all on this instance's serial lane.
+    private readonly PlayQueueService _playQueue;
+
     // The track that will become current after the next crossfade or provider-based advancement, together
     // with the position it was chosen at (see NextTrackSelection). Lane-confined — only the bus handlers on
     // this instance's serial queue touch it — so it needs no volatility.
@@ -71,6 +81,7 @@ internal class AudioPlayService : IAudioPlayService
         IEnumerable<ITrackSource> trackSources,
         CrossfadeSettings crossfadeSettings,
         PlaybackModeSettings playbackModeSettings,
+        PlayQueueService playQueue,
         ILogger<AudioPlayService> logger,
         Random? random = null)
     {
@@ -80,8 +91,12 @@ internal class AudioPlayService : IAudioPlayService
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _crossfadeSettings = crossfadeSettings;
         _playbackMode = playbackModeSettings;
+        _playQueue = playQueue;
         _random = random ?? new Random((int)DateTime.Now.Ticks);
         _shuffleNavigator = new ShuffleNavigator(_random);
+        // Wrap the mode navigator once. The inner navigator is resolved lazily on every call (via ModeNavigator)
+        // so the queue always decorates the navigator the current play-mode axes select.
+        _queueNavigator = new QueueNavigator(playQueue, () => ModeNavigator);
         // The axes come up restored from the persisted settings (a fresh install defaults to sequential +
         // loop-off). Seed the navigators' wrap/extend flag from the restored loop mode.
         _linearNavigator.Loop = _shuffleNavigator.Loop = _playbackMode.Loop == LoopMode.All;
@@ -105,6 +120,16 @@ internal class AudioPlayService : IAudioPlayService
         // and write that state.
         _messageBus.Subscribe<SkipRequestedEvent>(OnSkipRequested);
         _messageBus.Subscribe<StopRequestedEvent>(OnStopRequested);
+        // Enqueue is a command published from arbitrary threads (track-list menus, remote, assistant). Applying
+        // it here, on this serial lane, keeps the queue state lane-confined — the publishers never touch it.
+        _messageBus.Subscribe<EnqueueTrackRequestedEvent>(OnEnqueueRequested);
+        // The "Up Next" panel's edit gestures, applied on the same lane for the same reason.
+        _messageBus.Subscribe<RemoveFromPlayQueueRequestedEvent>(OnRemoveFromQueueRequested);
+        _messageBus.Subscribe<ClearPlayQueueRequestedEvent>(OnClearQueueRequested);
+        // Restore the persisted queue onto this lane at startup (the persister rebuilt the entries off-lane).
+        _messageBus.Subscribe<RestorePlayQueueRequestedEvent>(OnRestoreQueueRequested);
+        // Start a restored/queued run when nothing is playing (the transport Play button, otherwise inert).
+        _messageBus.Subscribe<StartPlayQueueRequestedEvent>(OnStartQueueRequested);
     }
 
     // The playing collection's ordered tracks. The collection is a TrackCollectionSnapshot whose OrderedTracks
@@ -112,8 +137,9 @@ internal class AudioPlayService : IAudioPlayService
     private IReadOnlyList<ITrack> OrderedTracks => _position?.Collection.OrderedTracks ?? [];
 
     // The strategy that decides the track around the current one: the Jukebox override when one is set,
-    // otherwise the navigator for the active play mode. Read only on the serial lane.
-    private ITrackNavigator ActiveNavigator => _overrideNavigator ?? ModeNavigator;
+    // otherwise the always-installed queue decorator (which itself delegates to the active play mode's
+    // navigator while its queue is empty). Read only on the serial lane.
+    private ITrackNavigator ActiveNavigator => _overrideNavigator ?? _queueNavigator;
 
     // Selected by the two axes: repeat-one short-circuits to the Repeat navigator regardless of order; otherwise
     // the order axis picks Shuffle vs Linear, and those two carry the loop-all/off boundary via their Loop flag.
@@ -280,8 +306,9 @@ internal class AudioPlayService : IAudioPlayService
 
     // Builds a navigator cursor from one position snapshot, so the collection and index it carries are always
     // the coherent pair captured in a single read of _position rather than two independent reads that could tear.
+    // The collection travels on the cursor too so the queue can freeze the context's identity for its resume.
     private static PlaybackCursor CursorOf(PlaybackPosition? position) =>
-        new(position?.Collection.OrderedTracks ?? [], position?.Index ?? 0);
+        new(position?.Collection.OrderedTracks ?? [], position?.Index ?? 0, position?.Collection);
 
     private void LoadTrack(ITrack track)
     {
@@ -341,19 +368,29 @@ internal class AudioPlayService : IAudioPlayService
 
     // Shared logical-advance commit. Caller owns engine load / pre-loading — they differ between a fresh
     // load and a crossfade swap. Adopts the position the producer already chose (carried on the selection),
-    // so nothing is reconstructed here. The range guard only rejects a stale/foreign index — a provider
-    // whose track lives in a different collection than the one currently playing.
+    // so nothing is reconstructed here. A selection may also carry its own collection (a provider/queue entry
+    // drawn from a different collection than the one playing); a null collection means "the collection already
+    // playing", the historical in-collection re-index. The range guard rejects only a stale/foreign index
+    // within the collection the selection actually targets.
     private void CommitAdvanceTo(NextTrackSelection selection)
     {
         var current = _position;
         var from = current?.Index ?? 0;
         _playingTrack = selection.Track;
-        if (current is not null && (uint)selection.Index < (uint)current.Collection.OrderedTracks.Count)
+
+        var target = selection.Collection ?? current?.Collection;
+        if (target is not null && (uint)selection.Index < (uint)target.OrderedTracks.Count)
         {
-            _position = current with
+            var collectionChanged = current is null || target.CollectionId != current.Collection.CollectionId;
+            _position = new PlaybackPosition(target, selection.Index);
+
+            // A cross-collection advance switches the playing set under the navigator, so drop its
+            // collection-scoped state (Shuffle's order + history) and regenerate it against the new set —
+            // exactly as the fresh-load path does in MediaTrackChanged.
+            if (collectionChanged)
             {
-                Index = selection.Index
-            };
+                ActiveNavigator.OnCollectionChanged(CurrentCursor);
+            }
         }
 
         LogIndexTransition(_overrideNavigator is not null ? "provider-advance" : "advance", from, PlayingTrackIndex);
@@ -447,6 +484,12 @@ internal class AudioPlayService : IAudioPlayService
         var collection = collectionChanged ? e.TrackCollection : current!.Collection;
         _playingTrack = track;
         _position = new PlaybackPosition(collection, e.NewTrackIndex);
+
+        // A fresh load is an explicit (re)navigation — the user started a new album/track, or a skip landed
+        // here — so re-base the queue's context to this position: any pending "Up Next" entries now resume
+        // around here, not around wherever playback was when they were queued. The queue's own natural drain
+        // never routes through this handler, so this can't disturb a resume in flight.
+        _playQueue.ResetContext();
 
         // A new collection resets any collection-scoped navigator state (e.g. Shuffle's order + history) so
         // its next pick is drawn from this collection, anchored at the track just started — not from indices
@@ -559,12 +602,72 @@ internal class AudioPlayService : IAudioPlayService
 
         _logger.LogDebug("User skip-{Dir}: track index {From} -> {To}",
             e.Forward ? "next" : "previous", cursor.CurrentIndex, target.Index);
-        _messageBus.PublishTrackChange(PlayingTrackCollection, target.Index);
+        // Honour the collection the selection carries — a manual Next into a cross-collection queue head (or any
+        // provider whose track lives elsewhere) must load that collection, not re-index into the current one.
+        _messageBus.PublishTrackChange(target.Collection ?? PlayingTrackCollection, target.Index);
     }
 
     private void OnStopRequested(StopRequestedEvent e)
     {
         StopInternal();
+    }
+
+    // Applies an "Up Next" enqueue on the serial lane. With something already playing the track joins the queue
+    // and we re-evaluate the prerolled next (the imminent next may now be the queued head). With nothing playing
+    // there is no transition cycle to drive the queue and no context to resume to, so the request simply starts
+    // that track — enqueuing on a stopped player behaves like pressing play, matching mainstream players.
+    private void OnEnqueueRequested(EnqueueTrackRequestedEvent e)
+    {
+        if (PlayingTrackCollection is null)
+        {
+            _logger.LogDebug("Enqueue with nothing playing — starting '{Collection}' at index {Index}",
+                e.Collection.Name, e.Index);
+            _messageBus.PublishTrackChange(e.Collection, e.Index);
+            return;
+        }
+
+        _playQueue.Enqueue(e.Collection, e.Index, e.Position);
+        _logger.LogDebug("Enqueued track index {Index} of '{Collection}' ({Position})",
+            e.Index, e.Collection.Name, e.Position);
+        // The imminent next track may now be the queued head, so re-preload onto this same lane.
+        _messageBus.Publish(new PreloadNextRequestedEvent());
+    }
+
+    // Removes one queued entry on the serial lane, then re-evaluates the prerolled next — removing the head
+    // changes what plays next, so the engine's next slot must be refreshed.
+    private void OnRemoveFromQueueRequested(RemoveFromPlayQueueRequestedEvent e)
+    {
+        _playQueue.Remove(e.EntryId);
+        _messageBus.Publish(new PreloadNextRequestedEvent());
+    }
+
+    // Empties the queue on the serial lane; the frozen context stays, so the prerolled next becomes the
+    // context's own next again.
+    private void OnClearQueueRequested(ClearPlayQueueRequestedEvent e)
+    {
+        _playQueue.Clear();
+        _messageBus.Publish(new PreloadNextRequestedEvent());
+    }
+
+    // Repopulates the queue from persisted entries at startup. Applied on the lane; if a track is already
+    // playing the imminent next may now be the restored head, so re-evaluate the preroll.
+    private void OnRestoreQueueRequested(RestorePlayQueueRequestedEvent e)
+    {
+        _playQueue.Restore(e.Entries.Select(entry => (entry.EntryId, entry.Collection, entry.Index)));
+        _messageBus.Publish(new PreloadNextRequestedEvent());
+    }
+
+    // Starts the queue from its head when nothing is playing — the only way to kick off a queue restored on
+    // relaunch, which has no current track for the normal advance to run from. A no-op when a track is already
+    // playing (the queue will drain naturally after it) or the queue is empty.
+    private void OnStartQueueRequested(StartPlayQueueRequestedEvent e)
+    {
+        if (PlayingTrackCollection is not null || !_playQueue.TryDequeueHead(out var collection, out var index))
+        {
+            return;
+        }
+
+        _messageBus.PublishTrackChange(collection, index);
     }
 
     // Clears the playing state and stops the engine. Must run on the service's serial lane: it writes the same

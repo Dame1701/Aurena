@@ -3,10 +3,10 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
+using Aurena.UI.TrackList;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
@@ -17,15 +17,15 @@ internal class ExtractTracksAction(
 {
     public string Label => "Extract Tracks";
 
-    public bool CanExecute(ITrack track)
+    public bool CanExecute(TrackActionContext context)
     {
-        var path = mediaPoolService.ResolvePath(track);
+        var path = mediaPoolService.ResolvePath(context.Track);
         return !string.IsNullOrEmpty(path) && File.Exists(path);
     }
 
-    public void Execute(ITrack track)
+    public void Execute(TrackActionContext context)
     {
-        splitterViewModel.LoadFile(mediaPoolService.ResolvePath(track));
+        splitterViewModel.LoadFile(mediaPoolService.ResolvePath(context.Track));
         messageBus.Publish(new RequestPluginTabChangeEvent("TrackSplitter"));
     }
 }
