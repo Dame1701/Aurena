@@ -44,7 +44,7 @@ internal sealed class ExportCollectionAction(
             ? selection.Count
             : context.Collection.OrderedTracks.Count;
 
-        var options = await ExportCollectionDialog.ShowAsync(
+        var result = await ExportCollectionDialog.ShowAsync(
             context.Collection.Name,
             exportable,
             total,
@@ -57,16 +57,18 @@ internal sealed class ExportCollectionAction(
             // Open where the last export landed — re-exporting to the same drive is the common case.
             settings.LastDestinationFolder);
 
-        if (options is null)
+        if (result is null)
         {
             return;
         }
 
         // Remember the destination for next time: update the live singleton so a second export this session
         // pre-fills too, and publish so it is written back for the next launch.
-        settings.LastDestinationFolder = options.DestinationRoot;
-        messageBus.Publish(new ExportSettingsChangedEvent(options.DestinationRoot));
+        settings.LastDestinationFolder = result.Options.DestinationRoot;
+        messageBus.Publish(new ExportSettingsChangedEvent(result.Options.DestinationRoot));
 
-        await exportService.ExportAsync(context.Collection, options, context.SelectedTrackIds);
+        // The dialog's surviving rows are the export — the user may have pruned some in the list — so those ids
+        // narrow it, not the original selection the dialog opened with.
+        await exportService.ExportAsync(context.Collection, result.Options, result.TrackIds);
     }
 }

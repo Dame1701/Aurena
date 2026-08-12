@@ -178,11 +178,98 @@ internal sealed class CollectionExportService(
                 new EncodeNodeParameters(
                     files, profile.Id, !contribution.ProducerNodes.IsEmpty));
 
+        // Verify → [produce] → copy/encode, then optionally the playlist manifest, then optionally a zip that
+        // bundles the lot — each added only once the files it depends on are on disk. A produced collection's
+        // playlist still lists the encoded outputs, because BuildFileMappings named the destinations up front
+        // regardless of how each source is obtained.
+        var nodes = new List<WorkflowNodeDefinition> { verify };
+        nodes.AddRange(contribution.ProducerNodes);
+        nodes.Add(node);
+
+        // Settled once: the playlist path both names the file to write and is an entry in the zip below.
+        var playlistPath = options.WritePlaylistFile ? PlaylistPathFor(collection, destination) : null;
+        if (playlistPath is not null)
+        {
+            nodes.Add(BuildPlaylistNode(tracks, files, playlistPath));
+        }
+
+        if (options.BundleAsZip)
+        {
+            nodes.Add(BuildZipNode(collection, files, playlistPath, options.DestinationRoot));
+        }
+
         return await workflowEngine.SubmitAsync(new WorkflowDefinition(
             $"Export — {collection.Name}",
-            [verify, ..contribution.ProducerNodes, node],
+            [..nodes],
             resourceKey));
     }
+
+    // Beside the media, named after the collection: the playlist shares the destination folder so its relative
+    // paths resolve. One place, because the zip below has to name the same file.
+    private static string PlaylistPathFor(TrackCollection collection, string destination) =>
+        Path.Combine(destination, FileUtilities.SanitizeFileName(collection.Name) + ".m3u8");
+
+    /// <summary>
+    ///     Builds the write-playlist node from the same destinations the copy/encode node writes, so the manifest
+    ///     lists exactly the files that land. Paths are relative — just the file name, since the playlist shares
+    ///     the destination folder — which is what makes the exported folder portable to another player.
+    /// </summary>
+    private static WorkflowNodeDefinition BuildPlaylistNode(
+        IReadOnlyList<ITrack> tracks,
+        ImmutableArray<WorkflowFileMapping> files,
+        string playlistPath)
+    {
+        var entries = ImmutableArray.CreateBuilder<PlaylistFileEntry>(tracks.Count);
+        for (var i = 0; i < tracks.Count; i++)
+        {
+            entries.Add(new PlaylistFileEntry(
+                Path.GetFileName(files[i].DestinationPath),
+                (int)Math.Round(tracks[i].Duration.TotalSeconds),
+                PlaylistTitle(tracks[i])));
+        }
+
+        return new WorkflowNodeDefinition(
+            WritePlaylistFileNode.LogicalName,
+            new WritePlaylistFileNodeParameters(playlistPath, entries.ToImmutable()));
+    }
+
+    /// <summary>
+    ///     Builds the zip-bundle node from exactly the files this export produced — each media output, plus the
+    ///     playlist when one was written. Entries are rooted at a folder named after the collection so the archive
+    ///     extracts to a tidy self-contained folder in which the playlist's relative paths still resolve. The zip
+    ///     lands in the destination root beside the loose output (never inside the collection's own subfolder),
+    ///     and is produced <i>alongside</i> the files, not instead of them.
+    /// </summary>
+    private static WorkflowNodeDefinition BuildZipNode(
+        TrackCollection collection,
+        ImmutableArray<WorkflowFileMapping> files,
+        string? playlistPath,
+        string destinationRoot)
+    {
+        var folderName = FileUtilities.SanitizeFileName(collection.Name);
+
+        var artefacts = files.Select(f => f.DestinationPath);
+        if (playlistPath is not null)
+        {
+            artefacts = artefacts.Append(playlistPath);
+        }
+
+        var entries = artefacts
+            // Forward-slashed, folder-rooted archive paths — the zip convention, and what extracts tidily on any OS.
+            .Select(source => new ZipBundleEntry(source, $"{folderName}/{Path.GetFileName(source)}"))
+            .ToImmutableArray();
+
+        return new WorkflowNodeDefinition(
+            ZipBundleNode.LogicalName,
+            new ZipBundleNodeParameters(Path.Combine(destinationRoot, folderName + ".zip"), entries));
+    }
+
+    // "Artist - Title" when the source hydrated an artist (a playlist row carries one; an album track does too),
+    // else just the title — #EXTINF has room for both and other players show whatever is here.
+    private static string PlaylistTitle(ITrack track) =>
+        track is IDescribedTrack { ArtistName.Length: > 0 } described
+            ? $"{described.ArtistName} - {track.Name}"
+            : track.Name;
 
     /// <summary>
     ///     Routes each track to the contributor that must <i>produce</i> it — a retro tune is synthesised

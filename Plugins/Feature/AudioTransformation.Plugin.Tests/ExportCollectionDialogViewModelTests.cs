@@ -192,6 +192,37 @@ public sealed class ExportCollectionDialogViewModelTests
         Assert.False(options.CreateCollectionSubfolder);
     }
 
+    // Writing a portable .m3u8 is the point of the feature, so the box is ticked by default and rides into the
+    // result — a user who wants only the audio can untick it.
+    [Fact]
+    public void TheResult_AsksForThePlaylistFile_ByDefault()
+    {
+        var vm = CreateViewModel();
+        vm.ApplyBrowsedPath("/writable");
+
+        Assert.True(vm.WritePlaylistFile);
+        Assert.True(vm.ToOptions().WritePlaylistFile);
+
+        vm.WritePlaylistFile = false;
+
+        Assert.False(vm.ToOptions().WritePlaylistFile);
+    }
+
+    // Bundling is opt-in: the box starts unticked, and only rides into the result once the user asks for it.
+    [Fact]
+    public void TheResult_DoesNotBundleAsZip_UnlessAsked()
+    {
+        var vm = CreateViewModel();
+        vm.ApplyBrowsedPath("/writable");
+
+        Assert.False(vm.BundleAsZip);
+        Assert.False(vm.ToOptions().BundleAsZip);
+
+        vm.BundleAsZip = true;
+
+        Assert.True(vm.ToOptions().BundleAsZip);
+    }
+
     // The title bar names what is being exported, so the dialog is identifiable over the app.
     [Fact]
     public void TheWindowTitle_NamesTheCollectionAndWhoItIsBy()
@@ -286,6 +317,48 @@ public sealed class ExportCollectionDialogViewModelTests
         Assert.True(vm.HasBlockingReason);
         Assert.Equal("3 tunes have no known length — check the HVSC path.", vm.BlockingReason);
         Assert.False(CanExecuteNow(vm.SubmitCommand));
+    }
+
+    // Pruning a row at the dialog drops it from the preview, and the survivors renumber so the list stays
+    // "01, 02, 03…" contiguous — exactly what will be written.
+    [Fact]
+    public void RemovingAFile_DropsItFromThePreview_AndRenumbersTheRest()
+    {
+        var vm = CreateViewModel(exportableItemCount: 3);
+        vm.SelectedProfile = Flac;
+
+        vm.Files[1].RemoveCommand.Execute().Subscribe(); // drop "Track 2"
+
+        Assert.Equal(["01 - Track 1.flac", "02 - Track 3.flac"], vm.PreviewFileNames);
+    }
+
+    // The surviving rows' ids are what the submitter exports, so a removed row must fall out of them — this is
+    // what makes both the copied media and the written playlist follow the pruning.
+    [Fact]
+    public void RemovingAFile_NarrowsTheTrackIdsHandedBack()
+    {
+        var first = new FakeTrack("First", "/library/a.mp3");
+        var second = new FakeTrack("Second", "/library/b.mp3");
+        var vm = CreateViewModel(exportableTracks: [first, second]);
+
+        vm.Files[0].RemoveCommand.Execute().Subscribe();
+
+        Assert.Equal([second.Id], vm.RemainingTrackIds);
+    }
+
+    // Removing the last row is the same dead-end as an all-un-downloaded podcast: nothing to export, Submit off.
+    [Fact]
+    public void RemovingEveryFile_DisablesExport()
+    {
+        var vm = CreateViewModel(exportableItemCount: 1, totalItemCount: 1);
+        vm.ApplyBrowsedPath("/writable");
+        Assert.True(CanExecuteNow(vm.SubmitCommand));
+
+        vm.Files[0].RemoveCommand.Execute().Subscribe();
+
+        Assert.True(vm.HasNothingToExport);
+        Assert.False(CanExecuteNow(vm.SubmitCommand));
+        Assert.Equal("Files (0 of 1 track)", vm.FilesSectionTitle);
     }
 
     private static ExportCollectionDialogViewModel CreateViewModel(

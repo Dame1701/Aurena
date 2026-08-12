@@ -156,6 +156,12 @@ public class WindowDialog : Window
 
     // Only the vertical axis: the width never changes after CenterOwner ran, so the horizontal position it
     // chose is still correct and recomputing it would only risk drift.
+    //
+    // Centred on the OWNER (the app window), so the dialog reads as belonging to the app and always lands on the
+    // same monitor. This looks right only because the height is capped to the owner first (ApplyOwnerSizeCap +
+    // the Math.Min in ApplyHeightFraction): a dialog that can never be taller than the app window always fits
+    // centred within it, so there is no overflow to push it off. Without that cap a screen-tall dialog centred
+    // on a smaller/low app window drifts down — which is the cap's whole reason for running before this.
     private void CentreVerticallyOnOwner()
     {
         if (WindowStartupLocation != WindowStartupLocation.CenterOwner || Owner is not Window owner)

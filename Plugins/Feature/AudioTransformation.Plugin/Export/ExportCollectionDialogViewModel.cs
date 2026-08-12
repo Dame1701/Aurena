@@ -2,10 +2,12 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Collections.ObjectModel;
 using System.Reactive;
 using AudioTransformation.Plugin.Encoding;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
+using Aurena.Core.TypedIds;
 using Aurena.UI;
 using ReactiveUI;
 
@@ -19,7 +21,6 @@ namespace AudioTransformation.Plugin.Export;
 /// </summary>
 internal sealed class ExportCollectionDialogViewModel : ViewModelBase
 {
-    private readonly IReadOnlyList<ITrack> _exportableTracks;
     private readonly Func<EncodingProfileItem, string> _fileExtensionFor;
     private readonly Func<string, bool> _isDirectoryWritable;
 
@@ -69,7 +70,6 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
     {
         CollectionName = collectionName;
         Attribution = attribution;
-        _exportableTracks = exportableTracks;
         _fileExtensionFor = fileExtensionFor;
         TotalItemCount = totalItemCount;
         Profiles = profiles;
@@ -77,6 +77,11 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
         _isDirectoryWritable = isDirectoryWritable ?? FileUtilities.IsDirectoryWritable;
         AllowsKeepOriginalFormat = allowsKeepOriginalFormat;
         BlockingReason = blockingReason;
+
+        // One row per exportable track, each able to remove itself. Built before the profile is chosen below,
+        // since selecting a profile renumbers and re-extensions these rows.
+        Files = [.. exportableTracks.Select(track => new ExportFileItemViewModel(track, RemoveFile))];
+        ExportableItemCount = Files.Count;
 
         SelectedProfile = profiles.FirstOrDefault();
 
@@ -96,11 +101,12 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
             x => x.SelectedProfile,
             x => x.KeepOriginalFormat,
             x => x.DestinationError,
-            (destination, profile, keepOriginal, error) =>
+            x => x.ExportableItemCount,
+            (destination, profile, keepOriginal, error, count) =>
                 !string.IsNullOrWhiteSpace(destination)
                 && error is null
                 && (keepOriginal || profile is not null)
-                && ExportableItemCount > 0
+                && count > 0
                 && blockingReason is null);
 
         SubmitCommand = ReactiveCommand.Create(() => { }, canSubmit);
@@ -128,29 +134,36 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
 
     public IReadOnlyList<EncodingProfileItem> Profiles { get; }
 
-    public int ExportableItemCount => _exportableTracks.Count;
+    /// <summary>
+    ///     The files the export will write, one row per track, each removable. Editing this list is how the user
+    ///     prunes the export at the point of exporting; the surviving rows' track ids are what
+    ///     <see cref="RemainingTrackIds" /> hands back to the submitter, so the media and the playlist both
+    ///     follow the pruning.
+    /// </summary>
+    public ObservableCollection<ExportFileItemViewModel> Files { get; }
 
     /// <summary>
-    ///     The names the export will actually write, in order — the same rule the submitter applies, so what
-    ///     is listed is what lands. Shown in full rather than truncated: seeing every file is what confirms the
-    ///     whole collection is going, and an empty list is the loudest possible sign that something is wrong.
+    ///     How many files will be exported right now. A settable reactive property rather than a count off the
+    ///     list, because it gates the Submit button and must re-evaluate when a row is removed — down to zero,
+    ///     which disables Submit exactly as an all-un-downloaded podcast does.
     /// </summary>
-    public IReadOnlyList<string> PreviewFileNames
+    public int ExportableItemCount
     {
-        get
-        {
-            var extension = KeepOriginalFormat || SelectedProfile is null
-                ? null
-                : _fileExtensionFor(SelectedProfile);
-
-            return _exportableTracks
-                .Select((track, index) => FileUtilities.FormatTrackFileName(
-                    index + 1,
-                    track.Name,
-                    extension ?? Path.GetExtension(track.FilePath).TrimStart('.')))
-                .ToList();
-        }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    /// <summary>
+    ///     The output file names in order — the same rule the submitter applies, so what is listed is what lands.
+    ///     A projection over <see cref="Files" />, kept for the callers (and tests) that just want the names.
+    /// </summary>
+    public IReadOnlyList<string> PreviewFileNames => Files.Select(item => item.FileName).ToList();
+
+    /// <summary>
+    ///     The surviving rows' track ids, in list order — what the submitter exports. Removing a row drops its id
+    ///     here, so both the copied media and the written playlist reflect the pruning.
+    /// </summary>
+    public IReadOnlyList<TrackId> RemainingTrackIds => Files.Select(item => item.Track.Id).ToList();
 
     public int TotalItemCount { get; }
 
@@ -160,7 +173,7 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(PreviewFileNames));
+            RefreshFileNames();
         }
     }
 
@@ -175,7 +188,7 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(IsProfileSelectionEnabled));
-            this.RaisePropertyChanged(nameof(PreviewFileNames));
+            RefreshFileNames();
         }
     }
 
@@ -225,6 +238,26 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(DestinationPreview));
         }
     } = true;
+
+    /// <summary>
+    ///     Whether to also write an <c>.m3u8</c> playlist beside the exported files. On by default: it is the
+    ///     portable way to hand the collection to another music player, and it costs a single small text file.
+    /// </summary>
+    public bool WritePlaylistFile
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
+
+    /// <summary>
+    ///     Whether to also bundle the export into a single <c>.zip</c> beside the loose files — a convenience for
+    ///     handing it over as one file, not a playable format. Off by default: most exports stay a plain folder.
+    /// </summary>
+    public bool BundleAsZip
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     /// <summary>
     ///     Where the files will actually end up, so the subfolder checkbox explains itself instead of the user
@@ -287,10 +320,45 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
     public ExportCollectionOptions ToOptions() => new(
         DestinationPath,
         KeepOriginalFormat ? null : SelectedProfile?.Id,
-        CreateCollectionSubfolder);
+        CreateCollectionSubfolder,
+        WritePlaylistFile,
+        BundleAsZip);
 
     /// <summary>Called by the view with whatever the platform folder picker returned.</summary>
     public void ApplyBrowsedPath(string path) => DestinationPath = path;
+
+    // Drops a row the user no longer wants. The count gates Submit and feeds the summary/title/empty-state, and
+    // the surviving rows renumber so the preview stays "01, 02, 03…" contiguous — exactly what will be written.
+    private void RemoveFile(ExportFileItemViewModel item)
+    {
+        Files.Remove(item);
+        ExportableItemCount = Files.Count;
+        RefreshFileNames();
+
+        this.RaisePropertyChanged(nameof(ItemSummary));
+        this.RaisePropertyChanged(nameof(FilesSectionTitle));
+        this.RaisePropertyChanged(nameof(HasNothingToExport));
+        this.RaisePropertyChanged(nameof(RemainingTrackIds));
+    }
+
+    // Renumbers and re-extensions every row from its live position and the chosen format — called whenever the
+    // format changes or a row is removed. A produced collection keeps original format's copy path uses the
+    // track's own extension; a re-encode uses the profile's.
+    private void RefreshFileNames()
+    {
+        var extension = KeepOriginalFormat || SelectedProfile is null
+            ? null
+            : _fileExtensionFor(SelectedProfile);
+
+        for (var index = 0; index < Files.Count; index++)
+        {
+            var track = Files[index].Track;
+            Files[index].FileName = FileUtilities.FormatTrackFileName(
+                index + 1, track.Name, extension ?? Path.GetExtension(track.FilePath).TrimStart('.'));
+        }
+
+        this.RaisePropertyChanged(nameof(PreviewFileNames));
+    }
 
     private void ValidateDestination()
     {
