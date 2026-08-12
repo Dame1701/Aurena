@@ -12,6 +12,11 @@
             <!-- Tabular monospace for non-shifting numerics (durations, timecodes, track numbers). Single source of truth. -->
             <FontFamily x:Key="AurenaMonoFont">Assets/IBMPlexMono-Light.ttf#IBM Plex Mono Light</FontFamily>
 
+            <!-- Splash-private face: the splash is a fixed brand asset shown before the skin applies, so it
+                 binds this key (which the skin never overrides — cf. AurenaDefaultFont) rather than the
+                 app default, keeping the wordmark in Inter no matter what font a custom skin sets. -->
+            <FontFamily x:Key="AurenaSplashFont">Assets/Inter.ttf#Inter</FontFamily>
+
             <!--  Typography scale (px). Names map to ROLE, not size — single source of truth for text sizing.
                   Title/Subtitle = detail-view header; Heading = section/dialog/empty-state heading;
                   Body = primary content (the default); Label→Caption→Description = decreasing form text;
