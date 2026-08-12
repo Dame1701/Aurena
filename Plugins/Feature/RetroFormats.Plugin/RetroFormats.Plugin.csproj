@@ -9,6 +9,7 @@
     <ItemGroup>
         <InternalsVisibleTo Include="RetroFormats.Plugin.Tests"/>
         <InternalsVisibleTo Include="Ay.Tests"/>
+        <InternalsVisibleTo Include="Asap.Tests"/>
         <!-- Lets NSubstitute proxy this assembly's internal interfaces (e.g. IRetroRenderer), as every other
              plugin with substituted internals already does. -->
         <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>

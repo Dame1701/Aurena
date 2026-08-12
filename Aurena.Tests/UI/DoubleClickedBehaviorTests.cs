@@ -2,13 +2,10 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System;
 using System.Windows.Input;
 using Aurena.UI.Behaviors;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
-using Xunit;
 
 namespace Aurena.Tests.UI;
 

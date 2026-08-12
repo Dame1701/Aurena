@@ -15,14 +15,14 @@ namespace Aurena.UI.Common;
 
 public class SpinningIcon : ContentControl
 {
+
+    // Style class toggled on the Border to start/stop the spin (see the style built in the ctor).
+    private const string SpinClass = "spin";
     public static readonly StyledProperty<IconDescriptor> KindProperty =
         AvaloniaProperty.Register<SpinningIcon, IconDescriptor>(nameof(Kind));
 
     public static readonly StyledProperty<bool> IsSpinningProperty =
         AvaloniaProperty.Register<SpinningIcon, bool>(nameof(IsSpinning));
-
-    // Style class toggled on the Border to start/stop the spin (see the style built in the ctor).
-    private const string SpinClass = "spin";
 
     private readonly AppIcon _icon;
 
@@ -76,7 +76,10 @@ public class SpinningIcon : ContentControl
 
         _spinBorder.Styles.Add(new Style(x => x.OfType<Border>().Class(SpinClass))
         {
-            Animations = { spinAnimation }
+            Animations =
+            {
+                spinAnimation
+            }
         });
     }
 

@@ -165,6 +165,22 @@ internal sealed class SkinService : ISkinService, IDisposable
         }
     }
 
+    // Live reload is an authoring aid, off by default and never persisted — a toggle in the Appearance editor
+    // turns it on for the session. Only while on do we hold an inotify watch on the skins folder.
+    public void SetLiveReloadEnabled(bool enabled) => _watcher.SetEnabled(enabled);
+
+    /// <summary>
+    ///     Re-applies the active skin's colour overrides on top of a freshly-set accent. "accent"-labelled
+    ///     values resolve to <paramref name="accent" /> so they track the live accent without re-parsing.
+    /// </summary>
+    public void ReapplyOverlay(Color accent)
+    {
+        if (Application.Current is { } app)
+        {
+            _applier.ReapplyOverlay(app, accent);
+        }
+    }
+
     // Applies a resolved definition through the applier, then adopts the layout/appearance state it derived and
     // announces the change. ActiveSkinName is null for the built-in Default (definition is null).
     private void ApplyResolved(Application app, SkinDefinition? definition, string skinName, string? skinFolder)
@@ -224,22 +240,6 @@ internal sealed class SkinService : ISkinService, IDisposable
         }
 
         return Color.TryParse(value, out color);
-    }
-
-    // Live reload is an authoring aid, off by default and never persisted — a toggle in the Appearance editor
-    // turns it on for the session. Only while on do we hold an inotify watch on the skins folder.
-    public void SetLiveReloadEnabled(bool enabled) => _watcher.SetEnabled(enabled);
-
-    /// <summary>
-    ///     Re-applies the active skin's colour overrides on top of a freshly-set accent. "accent"-labelled
-    ///     values resolve to <paramref name="accent" /> so they track the live accent without re-parsing.
-    /// </summary>
-    public void ReapplyOverlay(Color accent)
-    {
-        if (Application.Current is { } app)
-        {
-            _applier.ReapplyOverlay(app, accent);
-        }
     }
 
     private void WarnOnUnsupportedSchema(string skinName, SkinDefinition? definition)

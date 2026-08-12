@@ -99,11 +99,6 @@ internal class AudioPlayService : IAudioPlayService
     // is a frozen, non-reallocating list, so this reads straight through; empty when nothing is playing.
     private IReadOnlyList<ITrack> OrderedTracks => _position?.Collection.OrderedTracks ?? [];
 
-    // Builds a navigator cursor from one position snapshot, so the collection and index it carries are always
-    // the coherent pair captured in a single read of _position rather than two independent reads that could tear.
-    private static PlaybackCursor CursorOf(PlaybackPosition? position) =>
-        new(position?.Collection.OrderedTracks ?? [], position?.Index ?? 0);
-
     // The strategy that decides the track around the current one: the Jukebox override when one is set,
     // otherwise the navigator for the active play mode. Read only on the serial lane.
     private ITrackNavigator ActiveNavigator => _overrideNavigator ?? ModeNavigator;
@@ -249,6 +244,11 @@ internal class AudioPlayService : IAudioPlayService
         _messageBus.Publish(new SkipRequestedEvent(Forward: true));
     }
 
+    // Builds a navigator cursor from one position snapshot, so the collection and index it carries are always
+    // the coherent pair captured in a single read of _position rather than two independent reads that could tear.
+    private static PlaybackCursor CursorOf(PlaybackPosition? position) =>
+        new(position?.Collection.OrderedTracks ?? [], position?.Index ?? 0);
+
     private void LoadTrack(ITrack track)
     {
         _playerEngine.Position = 0;
@@ -316,7 +316,10 @@ internal class AudioPlayService : IAudioPlayService
         _playingTrack = selection.Track;
         if (current is not null && (uint)selection.Index < (uint)current.Collection.OrderedTracks.Count)
         {
-            _position = current with { Index = selection.Index };
+            _position = current with
+            {
+                Index = selection.Index
+            };
         }
 
         LogIndexTransition(_overrideNavigator is not null ? "provider-advance" : "advance", from, PlayingTrackIndex);

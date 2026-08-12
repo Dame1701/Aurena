@@ -130,6 +130,8 @@ ipch/
 *.vsp
 *.vspx
 *.sap
+# …but Asap.Tests' committed Atari SAP chiptune fixtures are not profiler output — keep them tracked.
+!Plugins/Feature/Asap.Tests/TestData/*.sap
 
 # Visual Studio Trace Files
 *.e2e
