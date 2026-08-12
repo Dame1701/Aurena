@@ -79,6 +79,9 @@ internal sealed class WorkflowNodeChainPanel : Panel
     // footer toggle sets it once on the view root and it flows down to every panel.
     private double TargetProgress => WorkflowChainOptions.GetStretchToFill(this) ? 1d : 0d;
 
+    // The minimum span the chain occupies with every card at its floor width — the fixed-mode and overflow width.
+    private double NaturalSpan => Children.Count * MinCardWidth + Math.Max(Children.Count - 1, 0) * Gutter;
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -168,9 +171,6 @@ internal sealed class WorkflowNodeChainPanel : Panel
 
         return finalSize;
     }
-
-    // The minimum span the chain occupies with every card at its floor width — the fixed-mode and overflow width.
-    private double NaturalSpan => Children.Count * MinCardWidth + Math.Max(Children.Count - 1, 0) * Gutter;
 
     // The card width for the current stretch: interpolated between the minimum (fixed) and the fill width that
     // makes the chain span exactly the available width. The fill width is floored at the minimum so a long chain

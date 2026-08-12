@@ -181,7 +181,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Folder Include="Migrations\"/>
         <Folder Include="Skins\Bundled\Aurora\textures\"/>
     </ItemGroup>
 

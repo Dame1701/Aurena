@@ -87,7 +87,7 @@ public sealed class WorkflowRowViewModelTests
         row.Update(new WorkflowStatusSnapshot(
             WorkflowId.Generate(), "Demo", null,
             ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
-            0, 0d, 0, 0, null, WorkflowStatus.Running, false, false));
+            0, 0d, 0, 0, null, WorkflowStatus.Running));
 
         Assert.Equal("Initialising", row.StatusLabel);
         Assert.Equal(WorkflowNodeDisplayStatus.Initialising, row.Nodes[0].Status);
@@ -137,7 +137,7 @@ public sealed class WorkflowRowViewModelTests
         row.Update(new WorkflowStatusSnapshot(
             WorkflowId.Generate(), "Demo", null,
             ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
-            1, 0d, 0, 0, null, WorkflowStatus.Running, false));
+            1, 0d, 0, 0, null, WorkflowStatus.Running));
 
         Assert.Equal("Running", row.StatusLabel);
         Assert.Equal(WorkflowNodeDisplayStatus.Initialising, row.Nodes[1].Status);

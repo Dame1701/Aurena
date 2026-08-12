@@ -88,7 +88,7 @@ public sealed class LoudnessGainMathTests
         // A +6 dB track gain on a track that already peaks at 0 dBFS (peak 1.0) has zero headroom, so
         // clip-prevention caps the gain at 0 dB.
         var gain = LoudnessGainMath.ComputeGainDb(
-            Sample(6, 6, 1.0, 1.0),
+            Sample(6, 6),
             Settings(preventClipping: true), TrackPlayMode.Shuffle);
         Assert.Equal(0.0, gain, 6);
     }
@@ -98,7 +98,7 @@ public sealed class LoudnessGainMathTests
     {
         // Attenuation can never clip, so clip-prevention leaves a negative gain alone.
         var gain = LoudnessGainMath.ComputeGainDb(
-            Sample(-6, -6, 1.0, 1.0),
+            Sample(-6, -6),
             Settings(preventClipping: true), TrackPlayMode.Shuffle);
         Assert.Equal(-6.0, gain, 6);
     }
