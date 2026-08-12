@@ -13,6 +13,7 @@ using Avalonia.Controls.Automation.Peers;
 using Avalonia.Media;
 using Avalonia.Metadata;
 using Avalonia.Threading;
+using Serilog;
 
 namespace Aurena.UI.Common;
 
@@ -215,9 +216,19 @@ public class ArtworkImage : Control, IDisposable
         Task.Run(() => target.AlbumArtworkCacheService.GetArtworkImage(target.AlbumId))
             .ContinueWith(t =>
             {
+                if (t.IsFaulted)
+                {
+                    // A corrupt/missing image is already handled upstream (GetArtworkImage returns null),
+                    // so a fault here is genuinely unexpected. Observe and log it rather than let it vanish
+                    // as an unobserved-task exception.
+                    Log.ForContext<ArtworkImage>()
+                        .Error(t.Exception, "Failed to load album artwork for {AlbumId}", target.AlbumId);
+                    return;
+                }
+
                 if (!t.IsCompletedSuccessfully)
                 {
-                    return;
+                    return; // cancelled — nothing to load or log
                 }
 
                 var image = t.Result;

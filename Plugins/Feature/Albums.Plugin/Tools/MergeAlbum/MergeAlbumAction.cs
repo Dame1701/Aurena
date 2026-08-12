@@ -12,6 +12,7 @@ using Aurena.UI;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Tools.MergeAlbum;
@@ -23,7 +24,8 @@ internal sealed class MergeAlbumAction(
     IMediaPoolService mediaPoolService,
     ISidecarService sidecarService,
     IMergeAlbumService mergeService,
-    IMemoryMessageBus messageBus) : IAlbumContextAction
+    IMemoryMessageBus messageBus,
+    ILogger<MergeAlbumAction> logger) : IAlbumContextAction
 {
     public string Label => "Merge album…";
     public IconDescriptor? IconKind => PackIconPhosphorIconsKind.ArrowsMerge;
@@ -166,7 +168,7 @@ internal sealed class MergeAlbumAction(
                 vm.AlbumName,
                 vm.Artist,
                 vm.Year,
-                progress));
+                progress), logger);
 
         if (newDir is null)
         {
