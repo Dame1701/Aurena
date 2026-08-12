@@ -124,7 +124,8 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
 
     private RetroCollectionViewModel CreateCollectionViewModel(RetroCollectionSummary summary)
     {
-        var vm = new RetroCollectionViewModel(summary, _collectionActions, _collectionLoader.LoadAsync);
+        var vm = new RetroCollectionViewModel(
+            summary, _collectionActions, _collectionLoader.LoadAsync, MediaPoolService);
         // Fire-and-forget: OpenCollectionAsync owns its own error handling.
         vm.SelectCommand.Subscribe(unit => { _ = OpenCollectionAsync(vm); });
         return vm;

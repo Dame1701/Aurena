@@ -31,6 +31,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly ILogger<RetroTrackListViewModel> _logger;
     private readonly ILoudnessService _loudnessService;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly CompositeDisposable _trackSubscriptions = new();
@@ -44,6 +45,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         RetroCollectionLoader collectionLoader,
         IRatingService ratingService,
         ILoudnessService loudnessService,
+        IMediaPoolService mediaPoolService,
         IServiceScopeFactory serviceScopeFactory,
         IEnumerable<ICollectionContextAction> collectionActions,
         ILogger<RetroTrackListViewModel> logger,
@@ -54,6 +56,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         _collectionActions = collectionActions.ToList();
         _ratingService = ratingService;
         _loudnessService = loudnessService;
+        _mediaPoolService = mediaPoolService;
         _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
 
@@ -471,7 +474,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 
         // This is the track list's own header menu, so it acts on whatever rows are selected below it.
         return new RetroCollectionViewModel(
-            summary, _collectionActions, _collectionLoader.LoadAsync, () => SelectedTrackIds);
+            summary, _collectionActions, _collectionLoader.LoadAsync, _mediaPoolService, () => SelectedTrackIds);
     }
 
     private RetroTrackItemViewModel CreateTrackItemViewModel(RetroTrack track)
