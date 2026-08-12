@@ -95,13 +95,14 @@ internal sealed class LoudnessGainCoordinator
             return;
         }
 
-        var mode = _playService.TrackPlayMode;
-        var gainDb = LoudnessGainMath.ComputeGainDb(_currentLoudness, _settings, mode);
+        var shuffle = _playService.Shuffle;
+        var loop = _playService.Loop;
+        var gainDb = LoudnessGainMath.ComputeGainDb(_currentLoudness, _settings, shuffle, loop);
         var gain = LoudnessGainMath.ToLinear(gainDb);
         _bridge.LoudnessGain = gain;
 
         _logger.LogDebug(
-            "[Loudness] '{Track}' gain {GainDb:0.0} dB ({Mode}) -> x{Factor:0.000}",
-            _currentTrackName, gainDb, mode, gain);
+            "[Loudness] '{Track}' gain {GainDb:0.0} dB (shuffle {Shuffle}, loop {Loop}) -> x{Factor:0.000}",
+            _currentTrackName, gainDb, shuffle, loop, gain);
     }
 }

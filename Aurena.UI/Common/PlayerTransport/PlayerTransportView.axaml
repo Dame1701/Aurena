@@ -10,12 +10,10 @@
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mi="using:Material.Icons.Avalonia"
-    xmlns:models="using:Aurena.Core.Models"
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:vuMeter="using:Aurena.UI.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
-        <valueConverters:TrackPlayModeToBoolConverter x:Key="TrackPlayModeToBoolConverter" />
         <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
     </UserControl.Resources>
     <UserControl.Styles>
@@ -270,14 +268,9 @@
                 VerticalAlignment="Center">
                 <ToggleButton
                     Classes="icon"
-                    Command="{CompiledBinding ToggleModeCommand}"
-                    CommandParameter="{x:Static models:TrackPlayMode.Shuffle}"
                     Grid.Column="0"
                     Height="40"
-                    IsChecked="{CompiledBinding TrackPlayMode,
-                                                Converter={StaticResource TrackPlayModeToBoolConverter},
-                                                ConverterParameter={x:Static models:TrackPlayMode.Shuffle},
-                                                Mode=OneWay}"
+                    IsChecked="{CompiledBinding IsShuffle, Mode=TwoWay}"
                     VerticalAlignment="Center"
                     Width="40">
                     <ToolTip.Tip>
@@ -290,24 +283,20 @@
                 </ToggleButton>
                 <ToggleButton
                     Classes="icon"
-                    Command="{CompiledBinding ToggleModeCommand}"
-                    CommandParameter="{x:Static models:TrackPlayMode.Repeat}"
+                    Command="{CompiledBinding CycleLoopCommand}"
                     Grid.Column="1"
                     Height="40"
-                    IsChecked="{CompiledBinding TrackPlayMode,
-                                                Converter={StaticResource TrackPlayModeToBoolConverter},
-                                                ConverterParameter={x:Static models:TrackPlayMode.Repeat},
-                                                Mode=OneWay}"
+                    IsChecked="{CompiledBinding IsLooping, Mode=OneWay}"
                     Margin="4,0,0,0"
                     VerticalAlignment="Center"
                     Width="40">
                     <ToolTip.Tip>
                         <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Repeat" />
-                            <TextBlock Text="Loop the current track or queue" />
+                            <TextBlock FontWeight="Bold" Text="{CompiledBinding LoopTooltipTitle}" />
+                            <TextBlock Text="{CompiledBinding LoopTooltipDescription}" />
                         </StackPanel>
                     </ToolTip.Tip>
-                    <common:AppIcon Kind="{icons:Phosphor Repeat}" Size="Large" />
+                    <common:AppIcon Kind="{CompiledBinding LoopIcon}" Size="Large" />
                 </ToggleButton>
                 <Button
                     Classes="icon"

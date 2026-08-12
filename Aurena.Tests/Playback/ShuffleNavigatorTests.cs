@@ -297,6 +297,63 @@ public class ShuffleNavigatorTests
         Assert.Equal(0, nav.PeekNext(cursor)!.Value.Index);
     }
 
+    // ── Loop off (LoopMode.Off) ──────────────────────────────────────────────
+    // A played-out shuffle order stops instead of extending, so shuffling a set with repeat off plays each
+    // track once and then halts at end-of-collection.
+
+    [Fact]
+    public void LoopOff_PeekNext_AtEndOfCycle_ReturnsNull()
+    {
+        const int count = 4;
+        var nav = new ShuffleNavigator(new Random(5))
+        {
+            Loop = false
+        };
+        var cursor = new PlaybackCursor(Tracks(count), 0);
+        nav.OnCollectionChanged(cursor);
+
+        // Play out the whole cycle: from the start track, count-1 advances reach the last unheard track.
+        for (var i = 0; i < count - 1; i++)
+        {
+            var n = nav.PeekNext(cursor)!.Value;
+            cursor = cursor with
+            {
+                CurrentIndex = n.Index
+            };
+            nav.OnAdvanced(cursor);
+        }
+
+        // The order is exhausted and loop is off — no fresh block, so the peek past the end stops playback.
+        Assert.Null(nav.PeekNext(cursor));
+    }
+
+    [Fact]
+    public void LoopOff_PeekNext_MidCycle_StillAdvances()
+    {
+        var nav = new ShuffleNavigator(new Random(5))
+        {
+            Loop = false
+        };
+        var cursor = new PlaybackCursor(Tracks(4), 0);
+        nav.OnCollectionChanged(cursor);
+
+        // Still tracks left in the cycle — loop-off only bites at the seam, not mid-order.
+        Assert.NotNull(nav.PeekNext(cursor));
+    }
+
+    [Fact]
+    public void LoopOff_SingleTrackCollection_StopsAfterItself()
+    {
+        var nav = new ShuffleNavigator(new Random(1))
+        {
+            Loop = false
+        };
+        var cursor = new PlaybackCursor(Tracks(1), 0);
+        nav.OnCollectionChanged(cursor);
+
+        Assert.Null(nav.PeekNext(cursor));
+    }
+
     [Fact]
     public void SeededOrder_IsReproducible()
     {

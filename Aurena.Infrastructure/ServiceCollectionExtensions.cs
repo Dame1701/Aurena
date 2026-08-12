@@ -70,6 +70,10 @@ public static class ServiceCollectionExtensions
             .GetSection(VolumeSettings.SectionName)
             .Get<VolumeSettings>() ?? new VolumeSettings();
 
+        var playbackModeSettings = configuration
+            .GetSection(PlaybackModeSettings.SectionName)
+            .Get<PlaybackModeSettings>() ?? new PlaybackModeSettings();
+
         services.AddSingleton(mediaEngineSettings);
         services.AddSingleton(crossfadeSettings);
         services.AddSingleton(themeSettings);
@@ -79,6 +83,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(equaliserSettings);
         services.AddSingleton(loudnessSettings);
         services.AddSingleton(volumeSettings);
+        services.AddSingleton(playbackModeSettings);
     }
 
     // Attaches an OpenTelemetry listener + OTLP exporter to the message bus's ActivitySource, so a

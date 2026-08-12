@@ -76,7 +76,7 @@ public class PlayerTransportViewModel : ViewModelBase
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
         BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
         MuteToggleCommand = ReactiveCommand.Create(MuteToggle);
-        ToggleModeCommand = ReactiveCommand.Create<TrackPlayMode>(ToggleMode);
+        CycleLoopCommand = ReactiveCommand.Create(CycleLoop);
     }
 
     public VuMeterViewModel VuMeter { get; }
@@ -84,18 +84,42 @@ public class PlayerTransportViewModel : ViewModelBase
     /// <summary>The unsupported-track-type warning banner overlaid on the transport.</summary>
     public PlaybackWarningViewModel PlaybackWarning { get; }
 
-    public TrackPlayMode TrackPlayMode
+    // The order axis, two-way bound to the Shuffle toggle. Independent of the loop mode.
+    public bool IsShuffle
     {
-        get => _audioPlayService.TrackPlayMode;
+        get => _audioPlayService.Shuffle;
         set
         {
-            _audioPlayService.TrackPlayMode = value;
+            _audioPlayService.Shuffle = value;
             this.RaisePropertyChanged();
-            // The mode decides whether previous is available (Shuffle greys it at the start of its history;
-            // Normal/Repeat always allow it), so the button must refresh when the mode toggles.
+            // Shuffle gates whether previous is available (it greys at the start of its heard history;
+            // sequential always allows it), so the button must refresh when it toggles.
             this.RaisePropertyChanged(nameof(IsSkipPreviousEnabled));
         }
     }
+
+    private LoopMode Loop => _audioPlayService.Loop;
+
+    // The loop axis surfaced for the tri-state repeat button: the glyph (Repeat vs RepeatOnce), whether the
+    // button reads as active (the theme accent-tints a checked toggle's glyph), and the tooltip.
+    public IconDescriptor LoopIcon =>
+        Loop == LoopMode.One ? PackIconPhosphorIconsKind.RepeatOnce : PackIconPhosphorIconsKind.Repeat;
+
+    public bool IsLooping => Loop != LoopMode.Off;
+
+    public string LoopTooltipTitle => Loop switch
+    {
+        LoopMode.All => "Repeat all",
+        LoopMode.One => "Repeat one",
+        _ => "Repeat off"
+    };
+
+    public string LoopTooltipDescription => Loop switch
+    {
+        LoopMode.All => "Loop the whole collection",
+        LoopMode.One => "Loop the current track",
+        _ => "Play through, then stop"
+    };
 
     public bool IsEnabled => _audioPlayService.State != PlayerState.NoMedia;
 
@@ -126,10 +150,10 @@ public class PlayerTransportViewModel : ViewModelBase
 
     public ICommand MuteToggleCommand { get; }
 
-    // Clicking a mode toggle issues this command rather than two-way-binding the toggle's IsChecked.
-    // The toggles display the active mode one-way, so at most one is ever checked — making "both on"
-    // structurally impossible regardless of click order. Clicking the active mode again clears to Normal.
-    public ICommand ToggleModeCommand { get; }
+    // Clicking the repeat button issues this command, cycling the loop mode Off → All → One → Off. The
+    // button's IsChecked is one-way bound to IsLooping, so the toggle reflects the loop state rather than
+    // flipping independently of it.
+    public ICommand CycleLoopCommand { get; }
 
     public bool IsBackButtonVisible => _shellMode?.ShowBackButton ?? true;
 
@@ -258,11 +282,19 @@ public class PlayerTransportViewModel : ViewModelBase
         IsMuted = !IsMuted;
     }
 
-    // Toggling the active mode turns it off (back to Normal); toggling the other mode swaps to it.
-    // Either way exactly one enum value is set, so the two toggles can never both read as checked.
-    private void ToggleMode(TrackPlayMode mode)
+    // Cycle the loop axis Off → All → One → Off, then refresh the button's glyph, active state and tooltip.
+    private void CycleLoop()
     {
-        TrackPlayMode = TrackPlayMode == mode ? TrackPlayMode.Normal : mode;
+        _audioPlayService.Loop = _audioPlayService.Loop switch
+        {
+            LoopMode.Off => LoopMode.All,
+            LoopMode.All => LoopMode.One,
+            _ => LoopMode.Off
+        };
+        this.RaisePropertyChanged(nameof(LoopIcon));
+        this.RaisePropertyChanged(nameof(IsLooping));
+        this.RaisePropertyChanged(nameof(LoopTooltipTitle));
+        this.RaisePropertyChanged(nameof(LoopTooltipDescription));
     }
 
     private void BackToAlbum()

@@ -16,7 +16,7 @@ internal static class LoudnessGainMath
     // tracks carry no measurement, so they take the configured fallback (no peak is known, so clip-
     // prevention can't engage). An analysed track uses its album or track gain (see UseAlbumGain) plus the
     // pre-amp, capped by the stored peak when clip-prevention is on so a boost can't drive it into clipping.
-    internal static double ComputeGainDb(Loudness? loudness, LoudnessSettings settings, TrackPlayMode playMode)
+    internal static double ComputeGainDb(Loudness? loudness, LoudnessSettings settings, bool shuffle, LoopMode loop)
     {
         if (!settings.Enabled)
         {
@@ -28,7 +28,7 @@ internal static class LoudnessGainMath
             return settings.FallbackGainDb;
         }
 
-        var useAlbum = UseAlbumGain(settings.Mode, playMode);
+        var useAlbum = UseAlbumGain(settings.Mode, shuffle, loop);
         var gainDb = (useAlbum ? loudness.AlbumGainDb : loudness.TrackGainDb) + settings.PreAmpDb;
 
         if (settings.PreventClipping)
@@ -40,15 +40,16 @@ internal static class LoudnessGainMath
         return gainDb;
     }
 
-    // Which stored gain applies. Track/Album force the choice; Auto follows play context — sequential
-    // ("Normal") playback keeps album context (album gain, preserving the mastered inter-track balance),
-    // Shuffle/Repeat break it, so each track is levelled independently by its own track gain.
-    internal static bool UseAlbumGain(LoudnessGainMode mode, TrackPlayMode playMode)
+    // Which stored gain applies. Track/Album force the choice; Auto follows play context — sequential playback
+    // (not shuffled) keeps album context (album gain, preserving the mastered inter-track balance) whether it
+    // loops or stops at the end; shuffle and repeat-one break that album order, so each track is levelled
+    // independently by its own track gain.
+    internal static bool UseAlbumGain(LoudnessGainMode mode, bool shuffle, LoopMode loop)
         => mode switch
         {
             LoudnessGainMode.Track => false,
             LoudnessGainMode.Album => true,
-            _ => playMode == TrackPlayMode.Normal
+            _ => !shuffle && loop != LoopMode.One
         };
 
     // The largest gain (dB) that keeps peak × gain within full scale. A non-positive peak (unknown/silent)
