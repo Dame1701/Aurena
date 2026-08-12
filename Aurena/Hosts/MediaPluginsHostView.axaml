@@ -101,13 +101,20 @@
                             BorderBrush="{DynamicResource DividerForegroundBrush}"
                             BorderThickness="1"
                             CornerRadius="9"
+                            GotFocus="OnSearchBoxGotFocus"
                             Height="36"
                             HorizontalAlignment="Stretch"
                             Padding="28,0,26,0"
                             PlaceholderText="Search your library…"
                             Text="{CompiledBinding GlobalSearch.Query}"
                             VerticalAlignment="Center"
-                            VerticalContentAlignment="Center" />
+                            VerticalContentAlignment="Center"
+                            x:Name="SearchBox">
+                            <TextBox.KeyBindings>
+                                <!--  Enter commits the current query to the recent-searches list.  -->
+                                <KeyBinding Command="{CompiledBinding GlobalSearch.CommitSearchCommand}" Gesture="Enter" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
                         <common:AppIcon
                             HorizontalAlignment="Left"
                             Kind="{icons:Phosphor MagnifyingGlass}"
@@ -136,6 +143,87 @@
                                 Kind="{icons:Phosphor X}"
                                 Size="Small" />
                         </Button>
+                        <!--  Recent-searches flyout: opens under the box while it's focused and empty (see
+                              GlobalSearchViewModel.ShowRecentSearches). Light dismiss closes it on an
+                              outside click; clicking a row re-runs that search, the × drops one term, and
+                              Clear empties the list.  -->
+                        <Popup
+                            HorizontalOffset="0"
+                            IsLightDismissEnabled="True"
+                            IsOpen="{CompiledBinding GlobalSearch.ShowRecentSearches, Mode=TwoWay}"
+                            Placement="BottomEdgeAlignedLeft"
+                            PlacementTarget="{CompiledBinding #SearchBox}"
+                            VerticalOffset="4">
+                            <Border
+                                Background="{DynamicResource MainWindowTabsHeaderBackgroundBrush}"
+                                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                                BorderThickness="1"
+                                CornerRadius="9"
+                                Padding="4"
+                                Width="{CompiledBinding #SearchBox.Bounds.Width}">
+                                <StackPanel Spacing="2">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="8,4,4,2">
+                                        <TextBlock
+                                            Classes="muted"
+                                            FontSize="{DynamicResource CaptionTextRegular}"
+                                            Text="Recent searches"
+                                            VerticalAlignment="Center" />
+                                        <Button
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Command="{CompiledBinding GlobalSearch.ClearRecentSearchesCommand}"
+                                            Content="Clear"
+                                            Cursor="Hand"
+                                            Grid.Column="1"
+                                            Padding="6,2"
+                                            VerticalAlignment="Center" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{CompiledBinding GlobalSearch.RecentSearches}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <Button
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Command="{CompiledBinding $parent[ItemsControl].((aurena:MediaPluginsHostViewModel)DataContext).GlobalSearch.SelectRecentCommand}"
+                                                        CommandParameter="{CompiledBinding}"
+                                                        Cursor="Hand"
+                                                        HorizontalAlignment="Stretch"
+                                                        HorizontalContentAlignment="Left"
+                                                        Padding="8,6">
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <common:AppIcon
+                                                                Kind="{icons:Phosphor ClockCounterClockwise}"
+                                                                Opacity="0.6"
+                                                                Size="Small"
+                                                                VerticalAlignment="Center" />
+                                                            <TextBlock
+                                                                Text="{CompiledBinding}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Command="{CompiledBinding $parent[ItemsControl].((aurena:MediaPluginsHostViewModel)DataContext).GlobalSearch.RemoveRecentCommand}"
+                                                        CommandParameter="{CompiledBinding}"
+                                                        Cursor="Hand"
+                                                        Grid.Column="1"
+                                                        Padding="6"
+                                                        ToolTip.Tip="Remove"
+                                                        VerticalAlignment="Center">
+                                                        <common:AppIcon
+                                                            Kind="{icons:Phosphor X}"
+                                                            Size="Small" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
                     </Grid>
                 </Grid>
             </Border>
