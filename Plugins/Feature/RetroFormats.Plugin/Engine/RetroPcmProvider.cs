@@ -20,8 +20,16 @@ namespace RetroFormats.Plugin.Engine;
 internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, IDisposable
 {
     private const int MaxChannels = IChannel.MaxNumberOfChannels;
+
+    // One player tick of audio per rendered chunk — the finest granularity the agents step at, so the render
+    // loop and its batch buffers are sized in whole ticks and a seek/stop discards at most one partial tick.
     private const int TicksPerChunk = 1;
 
+    // Look-ahead cap: the render thread renders chunks ahead of the audio callback and parks once _preBuffer
+    // holds this many (see the RenderLoop gate), so playback keeps flowing across scheduler jitter / a stalled
+    // callback without underrunning. 80 ticks is the balance point — deep enough to ride out those stalls, but
+    // bounded so buffered audio stays small and a seek/stop throws away little already-rendered emulator work
+    // (_preBuffer is cleared on both).
     private const int MaxBufferedChunks = 80;
 
     private static readonly FieldInfo? WorkingPositionField = typeof(ModulePlayerWithPositionDurationAgentBase)
@@ -90,6 +98,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
     ///     no callback to underrun, and several run at once, so it passes <see cref="ThreadPriority.Normal" />
     ///     — a collection export at above-normal priority would preempt the UI thread on every core it uses.
     /// </summary>
+    // Output-format defaults are the CD standard the rest of the pipeline expects: 44100 Hz, 2 channels (stereo),
+    // and stereoSeparation as a 0–100 percent (100 = full separation, the mixer's widest stereo image).
     public RetroPcmProvider(IModulePlayerAgent agent, string filePath, int subsongIndex, int sampleRate = 44100,
         int channelCount = 2, int stereoSeparation = 100,
         ThreadPriority renderPriority = ThreadPriority.AboveNormal, ILogger? logger = null)
