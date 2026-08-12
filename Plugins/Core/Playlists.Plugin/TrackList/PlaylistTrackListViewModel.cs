@@ -22,6 +22,7 @@ namespace Playlists.Plugin.TrackList;
 public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 {
 
+    private readonly TrackContextActions _contextActions;
     private readonly Func<TrackCollectionSnapshot, PlaylistViewModel>? _playlistFactory;
 
     private List<PlaylistTrackItemViewModel> _items = [];
@@ -31,9 +32,11 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
+        TrackContextActions contextActions,
         Func<TrackCollectionSnapshot, PlaylistViewModel>? playlistFactory = null)
         : base(messageBus, audioPlayService, dispatcher)
     {
+        _contextActions = contextActions;
         _playlistFactory = playlistFactory;
 
         // Navigation comes through ShowCollection (called directly by the host); live edits to the
@@ -149,7 +152,8 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
             this.RaisePropertyChanged(nameof(TypeIcon));
-            SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
+            SetItems(playlist.OrderedTracks.Select((t, i) =>
+                new PlaylistTrackItemViewModel(t, i + 1, _contextActions.Build(t, playlist, i))));
             RebuildHeaderMenu(playlist);
         }
 
@@ -261,7 +265,8 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
             this.RaisePropertyChanged(nameof(SelectedTrackCollection));
-            SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
+            SetItems(playlist.OrderedTracks.Select((t, i) =>
+                new PlaylistTrackItemViewModel(t, i + 1, _contextActions.Build(t, playlist, i))));
             RebuildHeaderMenu(playlist);
 
             // The rebuild reset the ListBox selection; clear it and bring the playing row (marked by the

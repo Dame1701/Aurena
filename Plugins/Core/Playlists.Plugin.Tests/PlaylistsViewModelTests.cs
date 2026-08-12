@@ -4,6 +4,7 @@
 // -
 using Aurena.Core;
 using Aurena.Testing;
+using Aurena.UI.TrackList;
 using NSubstitute;
 using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Events;
@@ -25,7 +26,7 @@ public sealed class PlaylistsViewModelTests
     private PlaylistsViewModel CreateViewModel()
     {
         var trackList = new PlaylistTrackListViewModel(
-            _bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher());
+            _bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher(), new TrackContextActions([]));
         var refresher = Substitute.For<ISmartPlaylistRefresher>();
         return new PlaylistsViewModel(
             _bus, trackList, p => new PlaylistViewModel(_bus, refresher, p), new ImmediateDispatcher());

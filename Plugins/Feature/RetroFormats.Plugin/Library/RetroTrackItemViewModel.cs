@@ -13,13 +13,20 @@ using RetroFormats.Plugin.Data.Models;
 
 namespace RetroFormats.Plugin.Library;
 
-internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject, ITrackRowViewModel
+internal sealed class RetroTrackItemViewModel(
+    RetroTrack track, IReadOnlyList<TrackContextActionViewModel> contextActions)
+    : ReactiveObject, ITrackRowViewModel
 {
     private static readonly Regex SubsongSuffix = new(@" \(\d+\)$", RegexOptions.Compiled);
 
     private bool _isEditMode;
 
     public RetroTrack Track { get; } = track;
+
+    // The row's context-menu entries (Play Next / Add to Queue / any contributed action). Empty ⇒ no menu.
+    public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; } = contextActions;
+
+    public bool HasContextActions => ContextActions.Count > 0;
 
     public bool IsEditMode
     {

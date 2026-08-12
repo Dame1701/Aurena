@@ -18,5 +18,12 @@ namespace Aurena.Core.Models;
 ///         playing. A provider whose track lives in a different collection than the one currently playing
 ///         still supplies it; the audio service range-guards it before adopting it.
 ///     </para>
+///     <para>
+///         <see cref="Collection" /> is the collection <see cref="Index" /> indexes into. <c>null</c> — the
+///         common case for every in-collection advance — means "the collection already playing", so the
+///         built-in navigators carry nothing extra. A producer whose next track lives in a <em>different</em>
+///         collection (the Jukebox, or a queued cross-collection entry) carries it here so the audio service
+///         switches collection and index in one gapless step, rather than re-indexing into the old collection.
+///     </para>
 /// </summary>
-public readonly record struct NextTrackSelection(ITrack Track, int Index);
+public readonly record struct NextTrackSelection(ITrack Track, int Index, TrackCollection? Collection = null);

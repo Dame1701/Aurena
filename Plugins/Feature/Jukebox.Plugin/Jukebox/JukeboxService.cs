@@ -485,9 +485,13 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
             var collection = _hydration.Resolve(entry.CollectionId);
             if (collection is not null && entry.TrackIndex < collection.OrderedTracks.Count)
             {
-                // Carry the entry's own index — the position is known here, so the audio service never has
-                // to reconstruct it (which would be ambiguous if the collection holds the same track twice).
-                return new NextTrackSelection(collection.OrderedTracks[entry.TrackIndex], entry.TrackIndex);
+                // Carry the entry's own index AND its collection — a jukebox queue jumps freely between
+                // albums, so the audio service switches to this collection gaplessly rather than re-indexing
+                // into the one still playing. Frozen to a snapshot so the immutable position the service
+                // publishes never carries a live aggregate. Carrying the index (not just the track) keeps a
+                // duplicate track id disambiguated, since the position is known here.
+                var snapshot = TrackCollectionSnapshot.From(collection);
+                return new NextTrackSelection(snapshot.OrderedTracks[entry.TrackIndex], entry.TrackIndex, snapshot);
             }
 
             return null;

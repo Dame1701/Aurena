@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.Immutable;
+using Aurena.Audio.Playback;
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
@@ -29,7 +30,8 @@ public sealed class PlayerTransportEqualiserLabelTests
             _bus, audio, new ImmediateDispatcher(),
             new CrossfadeSettings(),
             new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
-            new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()));
+            new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()),
+            new PlayQueueViewModel(_bus, new PlayQueueService(_bus), new ImmediateDispatcher()));
     }
 
     [Fact]

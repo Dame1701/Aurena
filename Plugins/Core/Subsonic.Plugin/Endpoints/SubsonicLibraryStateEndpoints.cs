@@ -2,9 +2,11 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using static Subsonic.Plugin.SubsonicMappers;
 using static Subsonic.Plugin.SubsonicResponseWriter;
 
 namespace Subsonic.Plugin;
@@ -22,11 +24,10 @@ internal static class SubsonicLibraryStateEndpoints
         SubsonicEndpoints.MapTwin(app, "unstar", WriteOkAsync);
         SubsonicEndpoints.MapTwin(app, "setRating", SetRatingAsync);
         SubsonicEndpoints.MapTwin(app, "scrobble", WriteOkAsync);
-        // Aurena doesn't persist a per-user play queue, but the routes must exist: an unmapped route 404s,
-        // and DSub calls savePlayQueue on every track change — a bare 404 there surfaces as a network error.
-        // Acknowledge the save; report an empty queue on read (a valid "nothing saved" response).
-        SubsonicEndpoints.MapTwin(app, "savePlayQueue", WriteOkAsync);
-        SubsonicEndpoints.MapTwin(app, "getPlayQueue", WriteOkAsync);
+        // The remote client's own play queue, saved server-side for cross-device resume — separate from
+        // Aurena's local "Up Next". DSub calls savePlayQueue on every track change; getPlayQueue restores it.
+        SubsonicEndpoints.MapTwin(app, "savePlayQueue", SavePlayQueueAsync);
+        SubsonicEndpoints.MapTwin(app, "getPlayQueue", GetPlayQueueAsync);
         SubsonicEndpoints.MapTwin(app, "getNowPlaying", GetNowPlayingAsync);
         SubsonicEndpoints.MapTwin(app, "getVideos", GetVideosAsync);
         SubsonicEndpoints.MapTwin(app, "getBookmarks", GetBookmarksAsync);
@@ -63,6 +64,63 @@ internal static class SubsonicLibraryStateEndpoints
         }
 
         await WriteOkAsync(ctx);
+    }
+
+    // Persists the client's current queue (ordered song ids), the playing song and position, keyed by the
+    // Subsonic user. No ids means "clear my queue" — stored as an empty queue. Aurena's own playback is
+    // untouched; this is purely the remote client's resume state.
+    private static async Task SavePlayQueueAsync(HttpContext ctx)
+    {
+        var ids = ctx.Request.Query["id"].Where(id => !string.IsNullOrEmpty(id)).ToArray();
+        long.TryParse(ctx.Request.Query["position"].FirstOrDefault(), out var position);
+
+        await ctx.RemotePlayQueue().SaveAsync(new RemotePlayQueue
+        {
+            Username = ctx.Request.Query["u"].FirstOrDefault() ?? string.Empty,
+            TrackIds = string.Join('\n', ids!),
+            CurrentTrackId = ctx.Request.Query["current"].FirstOrDefault(),
+            PositionMs = position,
+            ChangedBy = ctx.Request.Query["c"].FirstOrDefault() ?? string.Empty,
+            ChangedUtc = DateTime.UtcNow
+        });
+
+        await WriteOkAsync(ctx);
+    }
+
+    // Returns the user's saved queue, resolving each stored song id to a full song. A user who has never saved
+    // one (or saved an empty queue) gets a bare OK — the valid "nothing to restore" response.
+    private static async Task GetPlayQueueAsync(HttpContext ctx)
+    {
+        var username = ctx.Request.Query["u"].FirstOrDefault() ?? string.Empty;
+        var saved = await ctx.RemotePlayQueue().LoadAsync(username);
+        if (saved is null || string.IsNullOrEmpty(saved.TrackIds))
+        {
+            await WriteOkAsync(ctx);
+            return;
+        }
+
+        var library = ctx.Library();
+        var entries = new List<SubsonicSongDto>();
+        foreach (var songId in saved.TrackIds.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (await library.GetSongAsync(songId) is { } song)
+            {
+                entries.Add(MapSong(song));
+            }
+        }
+
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            PlayQueue = new SubsonicPlayQueue
+            {
+                Entry = entries,
+                Current = saved.CurrentTrackId,
+                Position = saved.PositionMs,
+                Username = saved.Username,
+                Changed = saved.ChangedUtc.ToString("o"),
+                ChangedBy = saved.ChangedBy
+            }
+        });
     }
 
     private static Task GetNowPlayingAsync(HttpContext ctx)

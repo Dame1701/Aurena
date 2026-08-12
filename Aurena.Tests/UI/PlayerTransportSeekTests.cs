@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.Playback;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
@@ -25,7 +26,8 @@ public sealed class PlayerTransportSeekTests
             _bus, _audio, new ImmediateDispatcher(),
             new CrossfadeSettings(),
             new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
-            new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()));
+            new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()),
+            new PlayQueueViewModel(_bus, new PlayQueueService(_bus), new ImmediateDispatcher()));
 
     [Fact]
     public void SeekRequestedElsewhere_MovesThePositionBarToTheTarget()

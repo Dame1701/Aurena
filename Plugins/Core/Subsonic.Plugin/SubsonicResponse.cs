@@ -49,9 +49,23 @@ internal sealed record SubsonicResponse
     public SubsonicNowPlaying? NowPlaying { get; init; }
     public SubsonicVideos? Videos { get; init; }
     public SubsonicBookmarks? Bookmarks { get; init; }
+    public SubsonicPlayQueue? PlayQueue { get; init; }
 }
 
 internal sealed record SubsonicError(int Code, string Message);
+
+// The remote client's saved play queue (savePlayQueue/getPlayQueue): the ordered songs, the current song id
+// and playback position (ms), plus who saved it and when — everything a client needs to resume where it left
+// off on another device.
+internal sealed record SubsonicPlayQueue
+{
+    public IReadOnlyList<SubsonicSongDto> Entry { get; init; } = [];
+    public string? Current { get; init; }
+    public long Position { get; init; }
+    public string Username { get; init; } = string.Empty;
+    public string Changed { get; init; } = string.Empty;
+    public string ChangedBy { get; init; } = string.Empty;
+}
 
 internal sealed record SubsonicLicense(bool Valid, string Email);
 

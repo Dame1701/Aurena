@@ -4,6 +4,7 @@
 // -
 using System.Text.Json;
 using Aurena.Core;
+using Aurena.Core.Playback;
 using Aurena.Core.Reconciliation;
 using Aurena.Core.TrackIndex;
 using Aurena.Infrastructure.Data.Reconciliation;
@@ -38,6 +39,8 @@ public static class AurenaDataServiceCollectionExtensions
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
                 .AddSingleton<IRatingService, RatingService>()
                 .AddSingleton<ILoudnessService, LoudnessService>()
+                .AddSingleton<IPlayQueueStore, PlayQueueStore>()
+                .AddSingleton<IRemotePlayQueueStore, RemotePlayQueueStore>()
                 // The track-facet read model: write seam (ITrackIndex) for suppliers, read seam
                 // (ITrackFacetReader) for the smart-playlist engine, and the play-history recorder.
                 .AddSingleton<ITrackIndex, TrackIndexService>()

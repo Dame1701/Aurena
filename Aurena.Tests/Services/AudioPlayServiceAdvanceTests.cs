@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Aurena.Audio;
 using Aurena.Audio.Events;
+using Aurena.Audio.Playback;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
@@ -34,7 +35,7 @@ public class AudioPlayServiceAdvanceTests
     // via PlaybackModeSettings. Tests that exercise a specific loop mode set service.Loop explicitly.
     private AudioPlayService CreateService(Random? random = null)
         => new(_bus, _engine, [
-        ], _crossfade, new PlaybackModeSettings { Loop = LoopMode.All },
+        ], _crossfade, new PlaybackModeSettings { Loop = LoopMode.All }, new PlayQueueService(_bus),
             NullLogger<AudioPlayService>.Instance, random);
 
     // The UI thread reads the playing collection and the playing index together (CanSkipPrevious → the cursor,
@@ -156,7 +157,7 @@ public class AudioPlayServiceAdvanceTests
     {
         // Arrange + Act — the axes come up as they were last left.
         var service = new AudioPlayService(_bus, _engine, [
-        ], _crossfade, new PlaybackModeSettings { Shuffle = true, Loop = LoopMode.One },
+        ], _crossfade, new PlaybackModeSettings { Shuffle = true, Loop = LoopMode.One }, new PlayQueueService(_bus),
             NullLogger<AudioPlayService>.Instance);
 
         // Assert
@@ -170,7 +171,7 @@ public class AudioPlayServiceAdvanceTests
         // Arrange + Act — restoring writes the backing fields directly, so construction must not echo a
         // change event (which would immediately re-persist the just-loaded value).
         _ = new AudioPlayService(_bus, _engine, [
-        ], _crossfade, new PlaybackModeSettings { Shuffle = true, Loop = LoopMode.All },
+        ], _crossfade, new PlaybackModeSettings { Shuffle = true, Loop = LoopMode.All }, new PlayQueueService(_bus),
             NullLogger<AudioPlayService>.Instance);
 
         // Assert
@@ -340,6 +341,35 @@ public class AudioPlayServiceAdvanceTests
         // Assert — 2 → 3 (C), not first-occurrence+1 (1, B).
         Assert.Equal(3, service.PlayingTrackIndex);
         _engine.Received().Load(Same(tracks[3]));
+    }
+
+    [Fact]
+    public void Transition_Provider_CrossCollectionSelection_SwitchesCollectionAndIndexGaplessly()
+    {
+        // Arrange — playing collection A, the override selects a track from a DIFFERENT collection B and
+        // carries B on the selection. Index 2 is valid in A too, so a service that ignored the carried
+        // collection would silently keep playing A at index 2 — the latent cross-album staleness this seam
+        // removes. The advance must switch collection and index in one gapless step.
+        var (collectionA, _) = Collection(3);
+        var (collectionB, tracksB) = Collection(4);
+        var service = CreateService();
+        var navigator = new FakeNavigator(new NextTrackSelection(tracksB[2], 2, collectionB));
+        service.SetNavigatorOverride(navigator);
+
+        _bus.PublishTrackChange(collectionA, 0); // preloads the override selection
+        _bus.Published.Clear();
+        var collectionChangesBefore = navigator.CollectionChangedCount;
+
+        // Act
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert — playback moved to collection B at index 2, and the navigator was told the collection
+        // changed so any collection-scoped state is regenerated against the new set.
+        Assert.Equal(collectionB.CollectionId, service.PlayingTrackCollection!.CollectionId);
+        Assert.Equal(2, service.PlayingTrackIndex);
+        Assert.Equal(tracksB[2].Id, service.GetTrackFromIndex(2)!.Id);
+        Assert.True(PublishedTrackChanged(2));
+        Assert.Equal(collectionChangesBefore + 1, navigator.CollectionChangedCount);
     }
 
     [Fact]
@@ -723,6 +753,175 @@ public class AudioPlayServiceAdvanceTests
         _engine.Received().Load(Same(tracks[2]));
     }
 
+    // ── Play queue ("Up Next") enqueue + drain + context resume ──────────────
+
+    [Fact]
+    public void Enqueue_PlayNext_PlaysQueuedTrackThenResumesContext()
+    {
+        // Arrange — playing C[0] (sequential, loop all). "Play Next" the far track C[2].
+        var (collection, _) = Collection(4);
+        var service = StartPlaying(collection, 0);
+
+        // Act — enqueue, then let the engine transition to the prerolled (queued) track.
+        _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(collection), 2, QueuePosition.Next));
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert — the queued C[2] is now playing.
+        Assert.Equal(2, service.PlayingTrackIndex);
+        Assert.True(PublishedTrackChanged(2));
+
+        // Act — after the queued track, the context resumes at its natural next (C[1], what followed C[0]).
+        _bus.Publish(new TransitionCompletedEvent()); // preload the resume
+        _bus.Publish(new TransitionStartedEvent(0)); // advance onto it
+
+        // Assert
+        Assert.Equal(1, service.PlayingTrackIndex);
+        Assert.True(PublishedTrackChanged(1));
+    }
+
+    [Fact]
+    public void Enqueue_CrossCollection_PlaysQueuedThenResumesOriginalCollection()
+    {
+        // Arrange — playing collection C; queue a track from a different collection D.
+        var (context, _) = Collection(3);
+        var (other, _) = Collection(4);
+        var service = StartPlaying(context, 0);
+
+        // Act — enqueue D[2] and transition onto it.
+        _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(other), 2, QueuePosition.Next));
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert — playing D[2] (collection switched gaplessly).
+        Assert.Equal(other.CollectionId, service.PlayingTrackCollection!.CollectionId);
+        Assert.Equal(2, service.PlayingTrackIndex);
+
+        // Act — resume: back to C at its natural next (C[1]).
+        _bus.Publish(new TransitionCompletedEvent());
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert — switched back to the context collection.
+        Assert.Equal(context.CollectionId, service.PlayingTrackCollection!.CollectionId);
+        Assert.Equal(1, service.PlayingTrackIndex);
+    }
+
+    [Fact]
+    public void Enqueue_NothingPlaying_StartsThatTrack()
+    {
+        // Arrange — nothing playing: with no context to resume and no transition cycle to drive the queue,
+        // enqueuing behaves like pressing play on that track.
+        var (collection, _) = Collection(3);
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(collection), 1, QueuePosition.Next));
+
+        // Assert
+        Assert.Equal(collection.CollectionId, service.PlayingTrackCollection!.CollectionId);
+        Assert.Equal(1, service.PlayingTrackIndex);
+    }
+
+    [Fact]
+    public void Enqueue_ThenStartNewCollection_QueueResumesToNewContextNotOld()
+    {
+        // Arrange — playing album C, queue a track, then the user starts a DIFFERENT album E (a fresh load).
+        // Starting a new context must re-base the queue: after the queued track, playback resumes into E,
+        // not back into the album C that was playing when the track was queued.
+        var (first, _) = Collection(3); // C
+        var (second, _) = Collection(3); // E
+        var service = StartPlaying(first, 0);
+        _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(first), 2, QueuePosition.Next));
+
+        // Act — start the new album E (fresh load re-bases the context).
+        _bus.PublishTrackChange(second, 0);
+
+        // The queued C[2] still plays next…
+        _bus.Publish(new TransitionStartedEvent(0));
+        Assert.Equal(first.CollectionId, service.PlayingTrackCollection!.CollectionId);
+        Assert.Equal(2, service.PlayingTrackIndex);
+
+        // …then the context resumes into E (the new base), at E's natural next (index 1) — not back into C.
+        _bus.Publish(new TransitionCompletedEvent());
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert
+        Assert.Equal(second.CollectionId, service.PlayingTrackCollection!.CollectionId);
+        Assert.Equal(1, service.PlayingTrackIndex);
+    }
+
+    [Fact]
+    public void Enqueue_ManualNext_PlaysQueuedHeadFromItsOwnCollection()
+    {
+        // Arrange — playing collection C; a cross-collection track D[2] is queued. A manual Next must load the
+        // queued head from ITS collection (D), not re-index into C.
+        var (context, _) = Collection(3);
+        var (other, tracks) = Collection(4);
+        var service = StartPlaying(context, 0);
+        _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(other), 2, QueuePosition.Next));
+
+        // Act
+        service.SkipNextTrack();
+
+        // Assert — the queued D[2] is now playing, from collection D.
+        Assert.Equal(other.CollectionId, service.PlayingTrackCollection!.CollectionId);
+        Assert.Equal(2, service.PlayingTrackIndex);
+        _engine.Received().Load(Same(tracks[2]));
+    }
+
+    [Fact]
+    public void StartPlayQueue_WhenStopped_PlaysAndConsumesHead()
+    {
+        // Arrange — nothing playing, a queue entry restored (as on relaunch). There is no current track for
+        // the normal advance to run from, so only an explicit start can kick it off.
+        var (collection, _) = Collection(3);
+        var service = CreateService();
+        _bus.Publish(new RestorePlayQueueRequestedEvent(
+        [
+            new RestoredPlayQueueEntry(Guid.NewGuid(), TrackCollectionSnapshot.From(collection), 1)
+        ]));
+
+        // Act — the transport Play button (nothing loaded) requests a queue start.
+        _bus.Publish(new StartPlayQueueRequestedEvent());
+
+        // Assert — the head is now playing, and it was consumed from the queue.
+        Assert.Equal(collection.CollectionId, service.PlayingTrackCollection!.CollectionId);
+        Assert.Equal(1, service.PlayingTrackIndex);
+        Assert.False(service.PlayingTrackCollection is null);
+    }
+
+    [Fact]
+    public void StartPlayQueue_WhenAlreadyPlaying_IsIgnored()
+    {
+        // Arrange — already playing; a queued entry sits behind the current track.
+        var (playing, _) = Collection(3);
+        var (queued, _) = Collection(4);
+        var service = StartPlaying(playing, 0);
+        _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(queued), 2, QueuePosition.Next));
+        _bus.Published.Clear();
+
+        // Act — a spurious start request must not hijack the current track.
+        _bus.Publish(new StartPlayQueueRequestedEvent());
+
+        // Assert — still on the original track; the queue drains naturally later.
+        Assert.Equal(playing.CollectionId, service.PlayingTrackCollection!.CollectionId);
+        Assert.Equal(0, service.PlayingTrackIndex);
+    }
+
+    [Fact]
+    public void EmptyQueue_TransitionAdvancesExactlyAsBefore()
+    {
+        // Arrange — the golden invariant at the service level: with an empty queue, a natural transition
+        // advances identically to the no-queue behaviour pinned by Transition_Normal_AdvancesToNextIndex.
+        var (collection, _) = Collection();
+        var service = StartPlaying(collection, 0);
+
+        // Act
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert
+        Assert.Equal(1, service.PlayingTrackIndex);
+        Assert.True(PublishedTrackChanged(1));
+    }
+
     // The play boundary freezes every track into an immutable by-value TrackSnapshot, so the engine is handed
     // a copy — never the caller's instance. Assert by Id: the stable identity the snapshot preserves and the
     // one the service itself navigates by (AudioPlayService.IndexOf compares Id).
@@ -745,6 +944,8 @@ public class AudioPlayServiceAdvanceTests
     {
         public int AdvancedCount { get; private set; }
 
+        public int CollectionChangedCount { get; private set; }
+
         public NextTrackSelection? PeekNext(PlaybackCursor cursor) => next;
 
         public NextTrackSelection? PeekPrevious(PlaybackCursor cursor) => null;
@@ -757,8 +958,6 @@ public class AudioPlayServiceAdvanceTests
         {
         }
 
-        public void OnCollectionChanged(PlaybackCursor cursor)
-        {
-        }
+        public void OnCollectionChanged(PlaybackCursor cursor) => CollectionChangedCount++;
     }
 }
