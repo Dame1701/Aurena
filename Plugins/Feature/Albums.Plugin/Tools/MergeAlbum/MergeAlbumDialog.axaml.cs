@@ -6,6 +6,7 @@ using Aurena.UI.Common;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
 
 namespace Albums.Plugin.Tools.MergeAlbum;
 
@@ -18,13 +19,15 @@ internal partial class MergeAlbumDialog : WindowDialog
 
     public static async Task<string?> ShowAsync(
         MergeAlbumViewModel vm,
-        Func<MergeAlbumViewModel, IProgress<MergeProgressReport>, Task<string>> runMerge)
+        Func<MergeAlbumViewModel, IProgress<MergeProgressReport>, Task<string>> runMerge,
+        ILogger logger)
     {
         var dialog = new MergeAlbumDialog
         {
             DataContext = vm
         };
         string? result = null;
+        Exception? failure = null;
 
         vm.ConfirmCommand.Subscribe(unit =>
         {
@@ -38,8 +41,12 @@ internal partial class MergeAlbumDialog : WindowDialog
                 {
                     result = await runMerge(vm, progress);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    // Capture, don't swallow: the merge dialog closes either way, but a failure must be
+                    // logged and surfaced to the user (below) rather than looking identical to a cancel.
+                    failure = ex;
+                    logger.LogError(ex, "Album merge failed");
                 }
 
                 Dispatcher.UIThread.Post(() => dialog.Close());
@@ -63,6 +70,13 @@ internal partial class MergeAlbumDialog : WindowDialog
             await tcs.Task;
         }
 
-        return result;
+        var resolution = MergeResolution.Resolve(result, failure);
+        if (resolution.ShouldShowError && owner is not null)
+        {
+            await MessageDialog.ShowAsync(owner, resolution.ErrorTitle!, resolution.ErrorMessage!,
+                DialogSeverity.Error);
+        }
+
+        return resolution.NewDirectory;
     }
 }

@@ -4,6 +4,7 @@
 // -
 using AudioTransformation.Plugin.Encoding;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
@@ -11,7 +12,8 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 internal class TrackSplitterViewModelDesign : TrackSplitterViewModel
 {
     public TrackSplitterViewModelDesign()
-        : base(new SilenceDetectionService(), new TrackExtractionService(), new TrackPreviewService(),
+        : base(new SilenceDetectionService(), new TrackExtractionService(),
+            new TrackPreviewService(NullLogger<TrackPreviewService>.Instance),
             new NullEncodingProfileService(), Dispatcher.UIThread)
     {
         Segments.VisibleTrackSegments =

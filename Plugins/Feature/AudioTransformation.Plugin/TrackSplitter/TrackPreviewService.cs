@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Gst;
+using Microsoft.Extensions.Logging;
 using Application = Gst.Application;
 using Constants = Gst.Constants;
 using Task = System.Threading.Tasks.Task;
@@ -14,7 +15,7 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 ///     autoaudiosink.  Only one segment plays at a time; starting a new one cancels the
 ///     previous automatically.
 /// </summary>
-internal class TrackPreviewService : IDisposable
+internal class TrackPreviewService(ILogger<TrackPreviewService> logger) : IDisposable
 {
     private readonly Lock _lock = new();
     private Element? _activePipeline; // set while a segment is playing, null otherwise
@@ -49,9 +50,12 @@ internal class TrackPreviewService : IDisposable
             catch (OperationCanceledException)
             {
             }
-            catch
+            catch (Exception ex)
             {
-                /* swallow playback errors — don't crash the app */
+                // Best-effort preview — a failure must not crash the app, but log it so it isn't
+                // lost: a silently-dead preview is otherwise indistinguishable from a successful
+                // one that simply produced no sound.
+                logger.LogError(ex, "Track preview playback failed for {File}", filePath);
             }
             finally
             {
