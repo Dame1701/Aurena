@@ -36,50 +36,52 @@ public sealed class LoudnessGainMathTests
     public void Disabled_IsZeroGain_EvenWhenAnalysed()
     {
         Assert.Equal(0.0,
-            LoudnessGainMath.ComputeGainDb(Sample(-6, -3), Settings(enabled: false), TrackPlayMode.Normal));
+            LoudnessGainMath.ComputeGainDb(Sample(-6, -3), Settings(enabled: false), shuffle: false, LoopMode.All));
     }
 
     [Fact]
     public void Unanalysed_UsesFallbackGain()
     {
         Assert.Equal(4.0,
-            LoudnessGainMath.ComputeGainDb(null, Settings(fallback: 4), TrackPlayMode.Normal));
+            LoudnessGainMath.ComputeGainDb(null, Settings(fallback: 4), shuffle: false, LoopMode.All));
     }
 
-    [Fact]
-    public void Auto_Normal_UsesAlbumGain()
-    {
-        Assert.Equal(-3.0,
-            LoudnessGainMath.ComputeGainDb(Sample(-6, -3), Settings(), TrackPlayMode.Normal));
-    }
-
+    // Auto follows play context. The album gain (−3) is kept only for sequential (not shuffled) playback that
+    // isn't repeat-one — whether it loops the album or stops at the end; shuffle and repeat-one fall to the
+    // track gain (−6). Track gain −6, album gain −3.
     [Theory]
-    [InlineData(TrackPlayMode.Shuffle)]
-    [InlineData(TrackPlayMode.Repeat)]
-    public void Auto_ShuffleOrRepeat_UsesTrackGain(TrackPlayMode mode)
+    [InlineData(false, LoopMode.All, -3.0)] // sequential, loop all  → album
+    [InlineData(false, LoopMode.Off, -3.0)] // sequential, stop      → album (the new state)
+    [InlineData(false, LoopMode.One, -6.0)] // repeat-one            → track
+    [InlineData(true, LoopMode.All, -6.0)] //  shuffle, loop all     → track
+    [InlineData(true, LoopMode.Off, -6.0)] //  shuffle, stop         → track
+    [InlineData(true, LoopMode.One, -6.0)] //  shuffle + repeat-one  → track
+    public void Auto_SelectsAlbumGain_OnlyForSequentialNonRepeatOne(bool shuffle, LoopMode loop, double expected)
     {
-        Assert.Equal(-6.0, LoudnessGainMath.ComputeGainDb(Sample(-6, -3), Settings(), mode));
+        Assert.Equal(expected, LoudnessGainMath.ComputeGainDb(Sample(-6, -3), Settings(), shuffle, loop));
     }
 
     [Fact]
     public void ForcedTrackMode_UsesTrackGain_EvenInSequentialPlayback()
     {
         Assert.Equal(-6.0,
-            LoudnessGainMath.ComputeGainDb(Sample(-6, -3), Settings(mode: LoudnessGainMode.Track), TrackPlayMode.Normal));
+            LoudnessGainMath.ComputeGainDb(
+                Sample(-6, -3), Settings(mode: LoudnessGainMode.Track), shuffle: false, LoopMode.All));
     }
 
     [Fact]
     public void ForcedAlbumMode_UsesAlbumGain_EvenInShuffle()
     {
         Assert.Equal(-3.0,
-            LoudnessGainMath.ComputeGainDb(Sample(-6, -3), Settings(mode: LoudnessGainMode.Album), TrackPlayMode.Shuffle));
+            LoudnessGainMath.ComputeGainDb(
+                Sample(-6, -3), Settings(mode: LoudnessGainMode.Album), shuffle: true, LoopMode.All));
     }
 
     [Fact]
     public void PreAmp_IsAddedToTheGain()
     {
         Assert.Equal(-1.0,
-            LoudnessGainMath.ComputeGainDb(Sample(-6, -3), Settings(preAmp: 2), TrackPlayMode.Normal));
+            LoudnessGainMath.ComputeGainDb(Sample(-6, -3), Settings(preAmp: 2), shuffle: false, LoopMode.All));
     }
 
     [Fact]
@@ -89,7 +91,7 @@ public sealed class LoudnessGainMathTests
         // clip-prevention caps the gain at 0 dB.
         var gain = LoudnessGainMath.ComputeGainDb(
             Sample(6, 6),
-            Settings(preventClipping: true), TrackPlayMode.Shuffle);
+            Settings(preventClipping: true), shuffle: true, LoopMode.All);
         Assert.Equal(0.0, gain, 6);
     }
 
@@ -99,7 +101,7 @@ public sealed class LoudnessGainMathTests
         // Attenuation can never clip, so clip-prevention leaves a negative gain alone.
         var gain = LoudnessGainMath.ComputeGainDb(
             Sample(-6, -6),
-            Settings(preventClipping: true), TrackPlayMode.Shuffle);
+            Settings(preventClipping: true), shuffle: true, LoopMode.All);
         Assert.Equal(-6.0, gain, 6);
     }
 
@@ -109,7 +111,7 @@ public sealed class LoudnessGainMathTests
         // A track peaking at 0.5 (−6 dBFS) has 6 dB of headroom; a +3 dB boost fits and is untouched.
         var gain = LoudnessGainMath.ComputeGainDb(
             Sample(3, 3, 0.5, 0.5),
-            Settings(preventClipping: true), TrackPlayMode.Shuffle);
+            Settings(preventClipping: true), shuffle: true, LoopMode.All);
         Assert.Equal(3.0, gain, 6);
     }
 

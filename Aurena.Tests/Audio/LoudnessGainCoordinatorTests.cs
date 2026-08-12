@@ -34,9 +34,10 @@ public sealed class LoudnessGainCoordinatorTests
         => new(trackGain, albumGain, 1.0, 1.0, -18, -18,
             LoudnessOrigin.DeepAnalysis);
 
-    private void PlayTrack(ITrack track, TrackPlayMode mode)
+    private void PlayTrack(ITrack track, bool shuffle = false, LoopMode loop = LoopMode.All)
     {
-        _playService.TrackPlayMode.Returns(mode);
+        _playService.Shuffle.Returns(shuffle);
+        _playService.Loop.Returns(loop);
         _bus.PublishTrackChange(new TrackCollection
         {
             OrderedTracks = [track]
@@ -52,7 +53,7 @@ public sealed class LoudnessGainCoordinatorTests
         _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(-6.0, -3.0));
 
         // Act — sequential playback keeps album context.
-        PlayTrack(track, TrackPlayMode.Normal);
+        PlayTrack(track);
 
         // Assert
         Assert.Equal(LoudnessGainMath.ToLinear(-3.0), _bridge.LoudnessGain, 5);
@@ -67,7 +68,7 @@ public sealed class LoudnessGainCoordinatorTests
         _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(-6.0, -3.0));
 
         // Act — shuffle breaks album context, so each track is levelled by its own gain.
-        PlayTrack(track, TrackPlayMode.Shuffle);
+        PlayTrack(track, shuffle: true);
 
         // Assert
         Assert.Equal(LoudnessGainMath.ToLinear(-6.0), _bridge.LoudnessGain, 5);
@@ -85,7 +86,7 @@ public sealed class LoudnessGainCoordinatorTests
         _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(-6.0, -3.0));
 
         // Act
-        PlayTrack(track, TrackPlayMode.Normal);
+        PlayTrack(track);
 
         // Assert — no normalisation applied.
         Assert.Equal(1f, _bridge.LoudnessGain);
@@ -103,7 +104,7 @@ public sealed class LoudnessGainCoordinatorTests
         _loudness.GetLoudness(track.SourceId, track.Id).Returns((Loudness?)null);
 
         // Act
-        PlayTrack(track, TrackPlayMode.Normal);
+        PlayTrack(track);
 
         // Assert
         Assert.Equal(LoudnessGainMath.ToLinear(-4.0), _bridge.LoudnessGain, 5);
@@ -116,7 +117,7 @@ public sealed class LoudnessGainCoordinatorTests
         _ = CreateCoordinator();
         var track = new FakeTrack();
         _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(-6.0, -3.0));
-        PlayTrack(track, TrackPlayMode.Normal);
+        PlayTrack(track);
         Assert.Equal(LoudnessGainMath.ToLinear(-3.0), _bridge.LoudnessGain, 5);
 
         // Act — the user disables loudness mid-track, no track change.

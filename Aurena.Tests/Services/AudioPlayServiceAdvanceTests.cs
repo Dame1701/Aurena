@@ -30,9 +30,12 @@ public class AudioPlayServiceAdvanceTests
     private readonly CrossfadeSettings _crossfade = new();
     private readonly IMediaPlayerEngine _engine = Substitute.For<IMediaPlayerEngine>();
 
+    // Tests model the historical "Normal" default (sequential + loop-all); production defaults to loop-off
+    // via PlaybackModeSettings. Tests that exercise a specific loop mode set service.Loop explicitly.
     private AudioPlayService CreateService(Random? random = null)
         => new(_bus, _engine, [
-        ], _crossfade, NullLogger<AudioPlayService>.Instance, random);
+        ], _crossfade, new PlaybackModeSettings { Loop = LoopMode.All },
+            NullLogger<AudioPlayService>.Instance, random);
 
     // The UI thread reads the playing collection and the playing index together (CanSkipPrevious → the cursor,
     // GetTrackFromIndex). Held as two separate volatile fields each stays individually fresh but can tear
@@ -92,15 +95,17 @@ public class AudioPlayServiceAdvanceTests
         return (collection, tracks);
     }
 
-    // Drives the service into "currently playing index N of collection" under the given play mode,
+    // Drives the service into "currently playing index N of collection" under the given play axes,
     // then resets the recorded engine calls / published events so the test asserts only on the
-    // action under test. The mode is set BEFORE playback starts because PreloadNext runs
-    // immediately and is mode-sensitive.
+    // action under test. The axes are set BEFORE playback starts because PreloadNext runs
+    // immediately and is axis-sensitive.
     private AudioPlayService StartPlaying(
-        TrackCollection collection, int index, TrackPlayMode mode = TrackPlayMode.Normal, Random? random = null)
+        TrackCollection collection, int index, bool shuffle = false, LoopMode loop = LoopMode.All,
+        Random? random = null)
     {
         var service = CreateService(random);
-        service.TrackPlayMode = mode;
+        service.Shuffle = shuffle;
+        service.Loop = loop;
         _bus.PublishTrackChange(collection, index);
         _engine.ClearReceivedCalls();
         _bus.Published.Clear();
@@ -142,6 +147,165 @@ public class AudioPlayServiceAdvanceTests
         // Assert
         Assert.Equal(0, service.PlayingTrackIndex);
         Assert.True(PublishedTrackChanged(0));
+    }
+
+    // ── Play-mode persistence (restore + change notification) ────────────────
+
+    [Fact]
+    public void RestoresAxesFromPersistedSettings()
+    {
+        // Arrange + Act — the axes come up as they were last left.
+        var service = new AudioPlayService(_bus, _engine, [
+        ], _crossfade, new PlaybackModeSettings { Shuffle = true, Loop = LoopMode.One },
+            NullLogger<AudioPlayService>.Instance);
+
+        // Assert
+        Assert.True(service.Shuffle);
+        Assert.Equal(LoopMode.One, service.Loop);
+    }
+
+    [Fact]
+    public void RestoringAxes_DoesNotRepublishModeChanged()
+    {
+        // Arrange + Act — restoring writes the backing fields directly, so construction must not echo a
+        // change event (which would immediately re-persist the just-loaded value).
+        _ = new AudioPlayService(_bus, _engine, [
+        ], _crossfade, new PlaybackModeSettings { Shuffle = true, Loop = LoopMode.All },
+            NullLogger<AudioPlayService>.Instance);
+
+        // Assert
+        Assert.Empty(_bus.Published.OfType<PlaybackModeChangedEvent>());
+    }
+
+    [Fact]
+    public void ChangingShuffle_PublishesModeChangedForPersistence()
+    {
+        // Arrange — default axes (sequential, loop-all).
+        var service = CreateService();
+        _bus.Published.Clear();
+
+        // Act
+        service.Shuffle = true;
+
+        // Assert — carries both current axes, so the persisted snapshot is complete.
+        var e = Assert.Single(_bus.Published.OfType<PlaybackModeChangedEvent>());
+        Assert.True(e.Shuffle);
+        Assert.Equal(LoopMode.All, e.Loop);
+    }
+
+    [Fact]
+    public void ChangingLoop_PublishesModeChangedForPersistence()
+    {
+        // Arrange
+        var service = CreateService();
+        _bus.Published.Clear();
+
+        // Act
+        service.Loop = LoopMode.One;
+
+        // Assert
+        var e = Assert.Single(_bus.Published.OfType<PlaybackModeChangedEvent>());
+        Assert.Equal(LoopMode.One, e.Loop);
+        Assert.False(e.Shuffle);
+    }
+
+    // ── Loop axis (LoopMode Off / All / One) ─────────────────────────────────
+
+    [Fact]
+    public void LoopOff_AtLastTrack_StopsAtEndOfCollection()
+    {
+        // Arrange — sequential, loop off, playing the last track. Nothing should be prerolled, so when the
+        // track ends the engine's "nothing queued" signal (PlaybackEndedEvent) stops playback.
+        var (collection, _) = Collection();
+        var service = CreateService();
+        service.Loop = LoopMode.Off;
+        _bus.PublishTrackChange(collection, 2);
+
+        // The peek past the last track is empty, so the engine is handed no next track.
+        _engine.Received().PreloadNextTrack(null);
+        _bus.Published.Clear();
+        _engine.ClearReceivedCalls();
+
+        // Act
+        _bus.Publish(new PlaybackEndedEvent());
+
+        // Assert — playback stopped rather than wrapping to the first track.
+        Assert.Null(service.PlayingTrackCollection);
+        _engine.Received().Stop();
+        Assert.True(PublishedTrackChanged(-1));
+    }
+
+    [Fact]
+    public void LoopOff_MidCollection_StillAdvances()
+    {
+        // Arrange — loop off only bites at the end; mid-collection it advances like Normal.
+        var (collection, _) = Collection();
+        var service = CreateService();
+        service.Loop = LoopMode.Off;
+        _bus.PublishTrackChange(collection, 0);
+        _engine.ClearReceivedCalls();
+        _bus.Published.Clear();
+
+        // Act
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert
+        Assert.Equal(1, service.PlayingTrackIndex);
+        Assert.True(PublishedTrackChanged(1));
+    }
+
+    [Fact]
+    public void LoopAll_AtLastTrack_WrapsToFirst()
+    {
+        // Arrange — the same last-track position, but loop all, set through the new axis rather than the shim.
+        var (collection, _) = Collection();
+        var service = CreateService();
+        service.Loop = LoopMode.All;
+        _bus.PublishTrackChange(collection, 2);
+        _bus.Published.Clear();
+
+        // Act
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert
+        Assert.Equal(0, service.PlayingTrackIndex);
+        Assert.True(PublishedTrackChanged(0));
+    }
+
+    [Fact]
+    public void LoopOne_ViaAxis_StaysOnSameTrack()
+    {
+        // Arrange — repeat-one set directly on the loop axis drives the Repeat navigator regardless of order.
+        var (collection, _) = Collection();
+        var service = CreateService();
+        service.Loop = LoopMode.One;
+        _bus.PublishTrackChange(collection, 1);
+        _bus.Published.Clear();
+
+        // Act
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert — looping is a transition back to the same index, not an advance.
+        Assert.Equal(1, service.PlayingTrackIndex);
+        Assert.True(PublishedTrackChanged(1));
+    }
+
+    [Fact]
+    public void Shuffle_ViaAxis_AdvancesOffCurrentTrack()
+    {
+        // Arrange — the order axis set directly (not via the shim) drives the Shuffle navigator.
+        var (collection, tracks) = Collection();
+        var service = CreateService(new Random(12345));
+        service.Shuffle = true;
+        _bus.PublishTrackChange(collection, 0);
+        _bus.Published.Clear();
+
+        // Act
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert
+        Assert.InRange(service.PlayingTrackIndex, 0, tracks.Length - 1);
+        Assert.NotEqual(0, service.PlayingTrackIndex);
     }
 
     // ── Duplicate track id (same song twice in one collection) ───────────────
@@ -205,7 +369,7 @@ public class AudioPlayServiceAdvanceTests
         // the normal transition path (a crossfade when enabled, otherwise a gapless instant swap).
         var (collection, tracks) = Collection();
         var service = CreateService();
-        service.TrackPlayMode = TrackPlayMode.Repeat;
+        service.Loop = LoopMode.One;
 
         // Act
         _bus.PublishTrackChange(collection, 1);
@@ -219,7 +383,7 @@ public class AudioPlayServiceAdvanceTests
     {
         // Arrange
         var (collection, _) = Collection();
-        var service = StartPlaying(collection, 1, TrackPlayMode.Repeat);
+        var service = StartPlaying(collection, 1, loop: LoopMode.One);
 
         // Act
         _bus.Publish(new TransitionStartedEvent(0));
@@ -234,7 +398,7 @@ public class AudioPlayServiceAdvanceTests
     {
         // Arrange
         var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(12345));
+        var service = StartPlaying(collection, 0, shuffle: true, random: new Random(12345));
 
         // Act
         _bus.Publish(new TransitionStartedEvent(0));
@@ -251,7 +415,7 @@ public class AudioPlayServiceAdvanceTests
     {
         // Arrange
         var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(999));
+        var service = StartPlaying(collection, 0, shuffle: true, random: new Random(999));
 
         // Act — starting on track 0, the next (count - 1) advances should visit every other track exactly
         // once, so the whole collection is heard before any repeat.
@@ -277,7 +441,7 @@ public class AudioPlayServiceAdvanceTests
         // Switching to a shorter one must regenerate against the new size: a stale index past the new
         // collection's end would resolve to no track, preload nothing, and stop playback dead at end-of-track.
         var (large, _) = Collection(8);
-        var service = StartPlaying(large, 0, TrackPlayMode.Shuffle, new Random(2));
+        var service = StartPlaying(large, 0, shuffle: true, random: new Random(2));
 
         var (small, smallTracks) = Collection(2);
         _engine.ClearReceivedCalls();
@@ -323,7 +487,7 @@ public class AudioPlayServiceAdvanceTests
         // Arrange — same shrink, but in shuffle: the order holds indices into the old (larger) set, so
         // without regenerating it the peeked entry is out of range, preloads nothing, and playback stops dead.
         var (full, _) = Collection(8);
-        var service = StartPlaying(full, 0, TrackPlayMode.Shuffle, new Random(2));
+        var service = StartPlaying(full, 0, shuffle: true, random: new Random(2));
 
         var filtered = new TrackCollection
         {
@@ -416,8 +580,7 @@ public class AudioPlayServiceAdvanceTests
         // Arrange
         _crossfade.Enabled = false;
         var (collection, tracks) = Collection();
-        var service = CreateService();
-        service.TrackPlayMode = TrackPlayMode.Normal;
+        var service = CreateService(); // default axes: sequential, loop all
 
         // Act
         _bus.PublishTrackChange(collection, 0);

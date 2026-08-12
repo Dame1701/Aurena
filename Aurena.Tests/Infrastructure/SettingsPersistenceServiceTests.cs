@@ -5,6 +5,7 @@
 using System.Text.Json.Nodes;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
+using Aurena.Core.Models;
 using Aurena.Infrastructure.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -75,6 +76,22 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
         var volume = ReadFile()["Volume"]!.AsObject();
         Assert.Equal(0.42f, (float)volume["Level"]!, 3);
         Assert.True((bool)volume["IsMuted"]!);
+    }
+
+    [Fact]
+    public void PlaybackModeEvent_WritesShuffleAndLoop()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new PlaybackModeChangedEvent(true, LoopMode.One));
+
+        // Assert — the loop enum is stored by name so config binding restores it.
+        var mode = ReadFile()["PlaybackMode"]!.AsObject();
+        Assert.True((bool)mode["Shuffle"]!);
+        Assert.Equal("One", (string)mode["Loop"]!);
     }
 
     [Fact]

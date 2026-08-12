@@ -65,6 +65,38 @@ public class BuiltInNavigatorTests
         Assert.False(new LinearNavigator().HasPrevious(new PlaybackCursor([], 0)));
     }
 
+    // ── Linear, loop off (LoopMode.Off) ──────────────────────────────────────
+    // The ends stop instead of wrapping, so end-of-collection empties the engine's next slot and playback halts.
+
+    [Fact]
+    public void Linear_LoopOff_PeekNext_AtLast_ReturnsNull()
+    {
+        var nav = new LinearNavigator { Loop = false };
+        Assert.Null(nav.PeekNext(new PlaybackCursor(Tracks(4), 3)));
+    }
+
+    [Fact]
+    public void Linear_LoopOff_PeekNext_MidList_StillAdvances()
+    {
+        var nav = new LinearNavigator { Loop = false };
+        Assert.Equal(2, nav.PeekNext(new PlaybackCursor(Tracks(4), 1))!.Value.Index);
+    }
+
+    [Fact]
+    public void Linear_LoopOff_PeekPrevious_AtFirst_ReturnsNull()
+    {
+        var nav = new LinearNavigator { Loop = false };
+        Assert.Null(nav.PeekPrevious(new PlaybackCursor(Tracks(4), 0)));
+    }
+
+    [Fact]
+    public void Linear_LoopOff_HasPrevious_FalseAtFirstTrack()
+    {
+        var nav = new LinearNavigator { Loop = false };
+        Assert.False(nav.HasPrevious(new PlaybackCursor(Tracks(3), 0)));
+        Assert.True(nav.HasPrevious(new PlaybackCursor(Tracks(3), 1)));
+    }
+
     // ── Repeat ───────────────────────────────────────────────────────────────
 
     [Fact]

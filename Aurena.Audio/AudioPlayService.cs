@@ -21,16 +21,23 @@ internal class AudioPlayService : IAudioPlayService
 {
     private readonly CrossfadeSettings _crossfadeSettings;
 
-    // The three built-in navigators, one per TrackPlayMode. Persistent instances (not recreated on each
-    // mode toggle) so Shuffle keeps its heard-order/back-history across a toggle; ModeNavigator picks by the
-    // current mode. Shuffle owns the RNG + its permutation; the others are stateless.
+    // The live play-mode axes. Held on the injected settings object (loaded from persisted config, so it comes
+    // up restored) and mutated in place like the other settings coordinators do — the state lives off this
+    // bus-subscriber so its setters delegate rather than write lane-owned fields (cf. Volume -> the engine).
+    private readonly PlaybackModeSettings _playbackMode;
+
+    // The three built-in navigators, selected by the two play-mode axes (see ModeNavigator): sequential vs
+    // shuffle (order) and the loop mode. Persistent instances (not recreated on each toggle) so Shuffle keeps
+    // its heard-order/back-history across a toggle and Linear/Shuffle carry their loop flag forward. Shuffle
+    // owns the RNG + its permutation; Repeat is stateless.
     private readonly ILogger<AudioPlayService> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPlayerEngine _playerEngine;
 
     private readonly Random _random;
+    private readonly LinearNavigator _linearNavigator = new();
     private readonly ITrackNavigator _repeatNavigator = new RepeatNavigator();
-    private readonly ITrackNavigator _shuffleNavigator;
+    private readonly ShuffleNavigator _shuffleNavigator;
 
     // Sources keyed by SourceId, used to fill in a track's FilePath on demand the instant before the
     // engine loads or prerolls it. An album track already carries a rooted path, so this is a no-op for
@@ -63,6 +70,7 @@ internal class AudioPlayService : IAudioPlayService
         IMediaPlayerEngine playerEngine,
         IEnumerable<ITrackSource> trackSources,
         CrossfadeSettings crossfadeSettings,
+        PlaybackModeSettings playbackModeSettings,
         ILogger<AudioPlayService> logger,
         Random? random = null)
     {
@@ -71,8 +79,12 @@ internal class AudioPlayService : IAudioPlayService
         _playerEngine = playerEngine;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _crossfadeSettings = crossfadeSettings;
+        _playbackMode = playbackModeSettings;
         _random = random ?? new Random((int)DateTime.Now.Ticks);
         _shuffleNavigator = new ShuffleNavigator(_random);
+        // The axes come up restored from the persisted settings (a fresh install defaults to sequential +
+        // loop-off). Seed the navigators' wrap/extend flag from the restored loop mode.
+        _linearNavigator.Loop = _shuffleNavigator.Loop = _playbackMode.Loop == LoopMode.All;
 
         _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged);
         _messageBus.SubscribeAsync<PlayingCollectionRefreshedEvent>(OnPlayingCollectionRefreshed);
@@ -83,7 +95,7 @@ internal class AudioPlayService : IAudioPlayService
         _messageBus.SubscribeAsync<TransitionCompletedEvent>(OnTransitionCompleted);
         _messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
         // Coalesce every out-of-band "recompute the next track" trigger onto this subscriber's serial
-        // queue. UpdateNextTrack() and the TrackPlayMode setter publish PreloadNextRequestedEvent
+        // queue. UpdateNextTrack() and the Shuffle/Loop setters publish PreloadNextRequestedEvent
         // instead of calling PreloadNextAsync fire-and-forget, so the preload can't run concurrently
         // with the handlers above — which also mutate _pendingNextTrack and the engine's preroll slot.
         _messageBus.SubscribeAsync<PreloadNextRequestedEvent>(_ => PreloadNextAsync());
@@ -103,15 +115,12 @@ internal class AudioPlayService : IAudioPlayService
     // otherwise the navigator for the active play mode. Read only on the serial lane.
     private ITrackNavigator ActiveNavigator => _overrideNavigator ?? ModeNavigator;
 
-    private ITrackNavigator ModeNavigator
-    {
-        get => TrackPlayMode switch
-        {
-            TrackPlayMode.Shuffle => _shuffleNavigator,
-            TrackPlayMode.Repeat => _repeatNavigator,
-            _ => field
-        };
-    } = new LinearNavigator();
+    // Selected by the two axes: repeat-one short-circuits to the Repeat navigator regardless of order; otherwise
+    // the order axis picks Shuffle vs Linear, and those two carry the loop-all/off boundary via their Loop flag.
+    private ITrackNavigator ModeNavigator =>
+        Loop == LoopMode.One ? _repeatNavigator
+        : Shuffle ? _shuffleNavigator
+        : _linearNavigator;
 
     // A read-only snapshot of where playback is, handed to the active navigator for every peek/commit.
     private PlaybackCursor CurrentCursor => CursorOf(_position);
@@ -143,25 +152,50 @@ internal class AudioPlayService : IAudioPlayService
         _overrideNavigator = null;
     }
 
-    // Changing the play mode mid-track must re-evaluate the prerolled next track: the engine always
-    // keeps a "next" slot populated for the gapless/crossfade swap, so a stale slot chosen under the
-    // previous mode would otherwise play through. Most visibly, toggling Repeat while a track is
-    // playing has to re-point the prerolled next track at the current track so the engine loops it
-    // instead of advancing. Re-preloading is a no-op when nothing is playing.
-    public TrackPlayMode TrackPlayMode
+    // Changing either play-mode axis mid-track must re-evaluate the prerolled next track: the engine always
+    // keeps a "next" slot populated for the gapless/crossfade swap, so a stale slot chosen under the previous
+    // mode would otherwise play through. Most visibly, switching to repeat-one has to re-point the prerolled
+    // next at the current track so the engine loops it; switching loop off at the last track has to drop the
+    // prerolled wrap-around so playback stops. Re-preloading is a no-op when nothing is playing.
+    public bool Shuffle
     {
-        get;
+        get => _playbackMode.Shuffle;
         set
         {
-            if (field == value)
+            if (_playbackMode.Shuffle == value)
             {
                 return;
             }
 
-            field = value;
+            _playbackMode.Shuffle = value;
             _messageBus.Publish(new PreloadNextRequestedEvent());
+            PublishModeChanged();
         }
     }
+
+    public LoopMode Loop
+    {
+        get => _playbackMode.Loop;
+        set
+        {
+            if (_playbackMode.Loop == value)
+            {
+                return;
+            }
+
+            _playbackMode.Loop = value;
+            // Linear/Shuffle wrap (extend) only in loop-all; repeat-one is handled by ModeNavigator swapping to
+            // the Repeat navigator, so their flag is immaterial there. Persistent instances, so the flag is
+            // pushed onto them rather than recreating them (which would drop Shuffle's heard history).
+            _linearNavigator.Loop = _shuffleNavigator.Loop = value == LoopMode.All;
+            _messageBus.Publish(new PreloadNextRequestedEvent());
+            PublishModeChanged();
+        }
+    }
+
+    // Announces the current axes so the persistence layer writes them back to the settings file. The service
+    // owns the play-mode state, so it is the single publisher — any caller that changes an axis triggers a save.
+    private void PublishModeChanged() => _messageBus.Publish(new PlaybackModeChangedEvent(_playbackMode.Shuffle, _playbackMode.Loop));
 
     // The position of the currently playing track. Authoritative and carried: every advance
     // (MediaTrackChanged, CommitAdvanceTo) and skip sets this to the index its producer chose, so it is
@@ -333,8 +367,8 @@ internal class AudioPlayService : IAudioPlayService
     // any write that somehow escaped the bus's serial lane.
     private void LogIndexTransition(string via, int from, int to) =>
         _logger.LogDebug(
-            "Playing index {From} -> {To} via {Via} (mode {Mode}, collection '{Collection}', thread {Thread})",
-            from, to, via, TrackPlayMode, PlayingTrackCollection?.Name ?? "<none>",
+            "Playing index {From} -> {To} via {Via} (shuffle {Shuffle}, loop {Loop}, collection '{Collection}', thread {Thread})",
+            from, to, via, Shuffle, Loop, PlayingTrackCollection?.Name ?? "<none>",
             Environment.CurrentManagedThreadId);
 
     // Re-locates the playing entry after an in-place refresh by its carried per-entry identity: the ordinal

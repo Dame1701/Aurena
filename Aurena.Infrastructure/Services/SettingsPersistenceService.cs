@@ -95,6 +95,12 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["IsMuted"] = e.IsMuted;
         });
 
+        Register<PlaybackModeChangedEvent>("PlaybackMode", (e, s) =>
+        {
+            s["Shuffle"] = e.Shuffle;
+            s["Loop"] = e.Loop.ToString();
+        });
+
         Register<VuMeterSettingsChangedEvent>("VuMeter", (e, s) =>
         {
             s["PinkNoiseCorrection"] = e.PinkNoiseCorrection;

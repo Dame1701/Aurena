@@ -22,7 +22,17 @@ public interface IAudioPlayService
     /// </summary>
     public bool CanSkipPrevious { get; }
 
-    public TrackPlayMode TrackPlayMode { get; set; }
+    /// <summary>
+    ///     The order axis: false plays the collection sequentially, true shuffles it. Orthogonal to
+    ///     <see cref="Loop" />.
+    /// </summary>
+    public bool Shuffle { get; set; }
+
+    /// <summary>
+    ///     The loop axis: <see cref="LoopMode.Off" /> plays through and stops, <see cref="LoopMode.All" /> loops
+    ///     the whole set, <see cref="LoopMode.One" /> repeats the current track. Orthogonal to <see cref="Shuffle" />.
+    /// </summary>
+    public LoopMode Loop { get; set; }
 
     public PlayerState State { get; }
 

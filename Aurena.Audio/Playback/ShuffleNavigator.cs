@@ -33,6 +33,12 @@ internal sealed class ShuffleNavigator(Random random) : ITrackNavigator
     private readonly Lock _lock = new();
     private readonly List<int> _order = [];
 
+    // When true (LoopMode.All) an exhausted shuffle order is extended with a fresh block so shuffle is endless.
+    // When false (LoopMode.Off) the order is a hard stop — once the materialised order is played out, PeekNext
+    // returns null so the engine's next slot empties and playback stops. Set by the audio service when the loop
+    // mode changes; defaults to endless so a bare navigator behaves as the historical Shuffle mode did.
+    public bool Loop { get; set; } = true;
+
     // The size of the collection _order was built against — lets a genuine size change be detected even though
     // _order itself grows past the collection size as cycles are appended.
     private int _collectionCount;
@@ -48,20 +54,26 @@ internal sealed class ShuffleNavigator(Random random) : ITrackNavigator
                 return null;
             }
 
-            // A single-track collection has only itself to play next — loop it like Repeat would, without
-            // trying to draw a distinct "next" from a one-entry cycle.
+            // A single-track collection has only itself to play next — with loop on, replay it like Repeat
+            // would; with loop off there is nothing after it, so playback stops.
             if (count == 1)
             {
-                return Selection(cursor, 0);
+                return Loop ? Selection(cursor, 0) : null;
             }
 
             EnsureConsistent(cursor);
 
-            // Ran off the end of the materialised order — append a fresh shuffled block so shuffle is
-            // endless, WITHOUT discarding the heard history to its left (that history is what "previous"
-            // walks). The new block never opens on the just-heard track, so there's no repeat at the seam.
+            // Ran off the end of the materialised order. With loop on, append a fresh shuffled block so
+            // shuffle is endless, WITHOUT discarding the heard history to its left (that history is what
+            // "previous" walks); the new block never opens on the just-heard track, so there's no repeat at
+            // the seam. With loop off, the order is a hard stop — nothing after the last unheard track.
             if (_position + 1 >= _order.Count)
             {
+                if (!Loop)
+                {
+                    return null;
+                }
+
                 Extend();
             }
 
