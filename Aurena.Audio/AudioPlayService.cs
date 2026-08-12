@@ -46,9 +46,17 @@ internal class AudioPlayService : IAudioPlayService
     // with the position it was chosen at (see NextTrackSelection). Lane-confined — only the bus handlers on
     // this instance's serial queue touch it — so it needs no volatility.
     private NextTrackSelection? _pendingNext;
-    private volatile ITrack? _playingTrack;
 
-    private volatile int _playingTrackIndex;
+    // The current playing track. Lane-confined — written and read only on this instance's serial queue (it
+    // feeds the refresh-relocation path) — so it needs no volatility.
+    private ITrack? _playingTrack;
+
+    // Where playback is: the playing collection and the index into it, as one immutable unit. Written only on
+    // the serial lane, but read from the UI thread (CanSkipPrevious, PlayingTrackIndex, GetTrackFromIndex), so
+    // it is published through a single volatile reference. Carrying the collection and index together means a
+    // cross-thread reader always observes a coherent pair — two separate volatile fields would each stay fresh
+    // yet tear relative to each other (a new collection seen with a stale index). null means nothing is playing.
+    private volatile PlaybackPosition? _position;
 
     public AudioPlayService(
         IMemoryMessageBus messageBus,
@@ -81,16 +89,20 @@ internal class AudioPlayService : IAudioPlayService
         _messageBus.SubscribeAsync<PreloadNextRequestedEvent>(_ => PreloadNextAsync());
         // Navigation and stop are driven from arbitrary caller threads (transport UI, remote API,
         // assistant, jukebox, album workflows). They publish onto this same serial lane rather than
-        // touching _playingTrack/_playingTrackIndex/PlayingTrackCollection directly, so they can't race
-        // the advance handlers that read and write that state.
+        // touching _position/_playingTrack directly, so they can't race the advance handlers that read
+        // and write that state.
         _messageBus.Subscribe<SkipRequestedEvent>(OnSkipRequested);
         _messageBus.Subscribe<StopRequestedEvent>(OnStopRequested);
     }
 
-    // The playing collection's ordered tracks. PlayingTrackCollection is a TrackCollectionSnapshot whose
-    // OrderedTracks is a frozen, non-reallocating list, so this reads straight through; empty when nothing
-    // is playing.
-    private IReadOnlyList<ITrack> OrderedTracks => PlayingTrackCollection?.OrderedTracks ?? [];
+    // The playing collection's ordered tracks. The collection is a TrackCollectionSnapshot whose OrderedTracks
+    // is a frozen, non-reallocating list, so this reads straight through; empty when nothing is playing.
+    private IReadOnlyList<ITrack> OrderedTracks => _position?.Collection.OrderedTracks ?? [];
+
+    // Builds a navigator cursor from one position snapshot, so the collection and index it carries are always
+    // the coherent pair captured in a single read of _position rather than two independent reads that could tear.
+    private static PlaybackCursor CursorOf(PlaybackPosition? position) =>
+        new(position?.Collection.OrderedTracks ?? [], position?.Index ?? 0);
 
     // The strategy that decides the track around the current one: the Jukebox override when one is set,
     // otherwise the navigator for the active play mode. Read only on the serial lane.
@@ -107,16 +119,24 @@ internal class AudioPlayService : IAudioPlayService
     } = new LinearNavigator();
 
     // A read-only snapshot of where playback is, handed to the active navigator for every peek/commit.
-    private PlaybackCursor CurrentCursor => new(OrderedTracks, _playingTrackIndex);
+    private PlaybackCursor CurrentCursor => CursorOf(_position);
 
     public void UpdateNextTrack()
     {
         _messageBus.Publish(new PreloadNextRequestedEvent());
     }
 
-    // Gates the transport's previous button. A pure navigator query (HasPrevious never mutates), so it's
-    // safe to read off the playback lane from the UI thread.
-    public bool CanSkipPrevious => PlayingTrackCollection is not null && ActiveNavigator.HasPrevious(CurrentCursor);
+    // Gates the transport's previous button. A pure navigator query (HasPrevious never mutates), so it's safe to
+    // read off the playback lane from the UI thread. Snapshots _position once so the null check and the cursor
+    // it builds see the same coherent (collection, index) pair.
+    public bool CanSkipPrevious
+    {
+        get
+        {
+            var position = _position;
+            return position is not null && ActiveNavigator.HasPrevious(CursorOf(position));
+        }
+    }
 
     public void SetNavigatorOverride(ITrackNavigator navigator)
     {
@@ -153,7 +173,7 @@ internal class AudioPlayService : IAudioPlayService
     // never reconstructed from the track — a reconstruction that would be ambiguous when the collection holds
     // the same track id more than once. The only thing that can invalidate it is an in-place collection
     // refresh that moves tracks under us; OnPlayingCollectionRefreshed re-locates it there.
-    public int PlayingTrackIndex => _playingTrackIndex;
+    public int PlayingTrackIndex => _position?.Index ?? 0;
 
     public PlayerState State => _playerEngine.State;
 
@@ -184,7 +204,9 @@ internal class AudioPlayService : IAudioPlayService
         set => _playerEngine.IsMuted = value;
     }
 
-    public TrackCollection? PlayingTrackCollection { get; private set; }
+    // The playing collection, derived from the single published position so it stays coherent with
+    // PlayingTrackIndex. null when nothing is playing.
+    public TrackCollection? PlayingTrackCollection => _position?.Collection;
 
     public ITrack? GetTrackFromIndex(int index)
     {
@@ -289,14 +311,15 @@ internal class AudioPlayService : IAudioPlayService
     // whose track lives in a different collection than the one currently playing.
     private void CommitAdvanceTo(NextTrackSelection selection)
     {
-        var from = _playingTrackIndex;
+        var current = _position;
+        var from = current?.Index ?? 0;
         _playingTrack = selection.Track;
-        if ((uint)selection.Index < (uint)OrderedTracks.Count)
+        if (current is not null && (uint)selection.Index < (uint)current.Collection.OrderedTracks.Count)
         {
-            _playingTrackIndex = selection.Index;
+            _position = current with { Index = selection.Index };
         }
 
-        LogIndexTransition(_overrideNavigator is not null ? "provider-advance" : "advance", from, _playingTrackIndex);
+        LogIndexTransition(_overrideNavigator is not null ? "provider-advance" : "advance", from, PlayingTrackIndex);
         _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
     }
 
@@ -372,23 +395,21 @@ internal class AudioPlayService : IAudioPlayService
             return;
         }
 
-        // MediaTrackChanged and OnTransitionStarted both mutate _playingTrack/_playingTrackIndex,
-        // and rapid selections republish this event. The message bus now serialises every
-        // handler on this instance through one queue, so these can no longer overlap.
-        var collectionChanged = e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId;
-        if (collectionChanged)
-        {
-            // The payload is already an immutable snapshot (the publish helper froze it), so it can be
-            // adopted directly as the shareable playing collection.
-            PlayingTrackCollection = e.TrackCollection;
-        }
+        // MediaTrackChanged and OnTransitionStarted both mutate the position, and rapid selections republish
+        // this event. The message bus now serialises every handler on this instance through one queue, so these
+        // can no longer overlap.
+        var current = _position;
+        var collectionChanged = e.TrackCollection.CollectionId != current?.Collection.CollectionId;
 
-        // The event's index is authoritative — the publisher chose this exact position — so adopt it
-        // directly; nothing is reconstructed. _playingTrack is kept in step for the refresh-relocation path.
-        var from = _playingTrackIndex;
+        // The event's index is authoritative — the publisher chose this exact position — so adopt it directly;
+        // nothing is reconstructed. When the collection id is unchanged the existing (same-id) snapshot is kept;
+        // a new collection adopts the event's payload, which is already an immutable snapshot (the publish helper
+        // froze it). _playingTrack is kept in step for the refresh-relocation path.
+        var from = current?.Index ?? 0;
         var track = e.TrackCollection.OrderedTracks[e.NewTrackIndex];
+        var collection = collectionChanged ? e.TrackCollection : current!.Collection;
         _playingTrack = track;
-        _playingTrackIndex = e.NewTrackIndex;
+        _position = new PlaybackPosition(collection, e.NewTrackIndex);
 
         // A new collection resets any collection-scoped navigator state (e.g. Shuffle's order + history) so
         // its next pick is drawn from this collection, anchored at the track just started — not from indices
@@ -400,8 +421,8 @@ internal class AudioPlayService : IAudioPlayService
             ActiveNavigator.OnCollectionChanged(CurrentCursor);
         }
 
-        _logger.LogDebug("Loading track '{Name}' from collection '{Collection}'", track.Name, PlayingTrackCollection.Name);
-        LogIndexTransition("load", from, _playingTrackIndex);
+        _logger.LogDebug("Loading track '{Name}' from collection '{Collection}'", track.Name, collection.Name);
+        LogIndexTransition("load", from, PlayingTrackIndex);
 
         LoadTrack(await EnsurePlayableAsync(track) ?? track);
 
@@ -419,28 +440,34 @@ internal class AudioPlayService : IAudioPlayService
     // replaced before the engine transitions to it.
     private async Task OnPlayingCollectionRefreshed(PlayingCollectionRefreshedEvent e)
     {
-        if (PlayingTrackCollection is null || e.Collection.CollectionId != PlayingTrackCollection.CollectionId)
+        var current = _position;
+        if (current is null || e.Collection.CollectionId != current.Collection.CollectionId)
         {
             return;
         }
 
-        // Capture the pre-refresh order before adopting the new snapshot: the playing entry's carried identity
-        // (its ordinal occurrence of the track id) is read from it.
-        var previousTracks = OrderedTracks;
-        PlayingTrackCollection = e.Collection;
+        // The pre-refresh order carries the playing entry's identity (its ordinal occurrence of the track id);
+        // the refreshed order is where we relocate it to.
+        var previousTracks = current.Collection.OrderedTracks;
+        var refreshedTracks = e.Collection.OrderedTracks;
 
         // The refresh moved tracks under us (a live filter dropped/restored some), so the carried index may no
         // longer point at the playing track. Re-locate it by carried per-entry identity, not a first-match id
         // scan — the latter jumps to the wrong entry when the collection holds the same track id twice.
+        var index = current.Index;
         if (_playingTrack is not null)
         {
-            var idx = LocatePlayingEntry(previousTracks, _playingTrackIndex, OrderedTracks, _playingTrack.Id);
-            if (idx >= 0 && idx != _playingTrackIndex)
+            var idx = LocatePlayingEntry(previousTracks, current.Index, refreshedTracks, _playingTrack.Id);
+            if (idx >= 0 && idx != current.Index)
             {
-                LogIndexTransition("refresh-relocate", _playingTrackIndex, idx);
-                _playingTrackIndex = idx;
+                LogIndexTransition("refresh-relocate", current.Index, idx);
+                index = idx;
             }
         }
+
+        // Publish the new collection and the relocated index as one swap, so a cross-thread reader never sees
+        // the refreshed collection paired with the pre-refresh index.
+        _position = new PlaybackPosition(e.Collection, index);
 
         // The set changed under us (same id, different contents), so drop navigator state built against the
         // stale set and regenerate against the refreshed one, anchored at the (possibly relocated) track.
@@ -462,9 +489,9 @@ internal class AudioPlayService : IAudioPlayService
         StopInternal();
     }
 
-    // Chooses the skip target on the serial lane, so the read of PlayingTrackIndex (the
-    // _playingTrack/_playingTrackIndex pair) is ordered against every handler that writes it and can't
-    // observe a half-updated advance. Routes through the active navigator so a manual skip obeys the play
+    // Chooses the skip target on the serial lane, so the read of the position (collection + index) is
+    // ordered against every handler that writes it and can't observe a half-updated advance. Routes through
+    // the active navigator so a manual skip obeys the play
     // mode exactly like an auto-advance: Next in Shuffle picks a shuffled track (not index+1), Previous
     // walks the heard order back. Then commits the navigator's move and republishes as a normal track
     // change. A navigator with nothing in that direction (Shuffle at the start of its history, a forward-only
@@ -503,16 +530,14 @@ internal class AudioPlayService : IAudioPlayService
         StopInternal();
     }
 
-    // Clears the playing state and stops the engine. Must run on the service's serial lane: it writes the
-    // same _playingTrack/_playingTrackIndex/PlayingTrackCollection trio the advance handlers write, so it is
-    // reached only through the bus (public Stop() -> StopRequestedEvent) or from another on-lane handler
-    // (OnPlaybackEnded) — never off a caller thread.
+    // Clears the playing state and stops the engine. Must run on the service's serial lane: it writes the same
+    // _position/_playingTrack state the advance handlers write, so it is reached only through the bus (public
+    // Stop() -> StopRequestedEvent) or from another on-lane handler (OnPlaybackEnded) — never off a caller thread.
     private void StopInternal()
     {
-        var from = _playingTrackIndex;
-        PlayingTrackCollection = null;
+        var from = _position?.Index ?? 0;
+        _position = null;
         _playingTrack = null;
-        _playingTrackIndex = 0;
         LogIndexTransition("stop", from, -1);
         _playerEngine.Stop();
         _messageBus.Publish(new TrackChangedEvent(-1));
@@ -555,4 +580,9 @@ internal class AudioPlayService : IAudioPlayService
         _crossfadeSettings.Apply(e.Enabled, e.DurationSeconds);
         await PreloadNextAsync();
     }
+
+    // The cross-thread-shared playing position: the collection and the index into it, held together so they are
+    // published (and observed) as one coherent unit through the single volatile _position reference. Immutable —
+    // an advance/refresh swaps in a new instance rather than mutating fields independently.
+    private sealed record PlaybackPosition(TrackCollection Collection, int Index);
 }

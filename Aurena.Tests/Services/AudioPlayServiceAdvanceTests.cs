@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using Aurena.Audio;
 using Aurena.Audio.Events;
 using Aurena.Core.Abstractions;
@@ -31,6 +33,31 @@ public class AudioPlayServiceAdvanceTests
     private AudioPlayService CreateService(Random? random = null)
         => new(_bus, _engine, [
         ], _crossfade, NullLogger<AudioPlayService>.Instance, random);
+
+    // The UI thread reads the playing collection and the playing index together (CanSkipPrevious → the cursor,
+    // GetTrackFromIndex). Held as two separate volatile fields each stays individually fresh but can tear
+    // relative to the other — a reader observing a new collection with a stale index (or vice versa). They must
+    // instead be published through one volatile reference so a cross-thread read always sees a coherent pair.
+    // This guard fails if the collection and index are ever split back into independent fields.
+    [Fact]
+    public void PlayingPositionIsPublishedAsOneVolatileReference_NotSeparateCollectionAndIndexFields()
+    {
+        var volatileFields = typeof(AudioPlayService)
+            .GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Where(f => f.GetRequiredCustomModifiers().Contains(typeof(IsVolatile)))
+            .ToArray();
+
+        // No standalone volatile index (value type) and no standalone volatile collection field: both live
+        // inside one reference-typed snapshot instead.
+        Assert.DoesNotContain(volatileFields, f => f.FieldType == typeof(int));
+        Assert.DoesNotContain(volatileFields, f => f.FieldType == typeof(TrackCollection));
+
+        // That single volatile reference carries both the collection and the index, so they are swapped as one.
+        var position = Assert.Single(volatileFields, f => !f.FieldType.IsValueType);
+        var carried = position.FieldType.GetProperties().Select(p => p.PropertyType).ToArray();
+        Assert.Contains(typeof(TrackCollection), carried);
+        Assert.Contains(typeof(int), carried);
+    }
 
     private static (TrackCollection Collection, ITrack[] Tracks) Collection(int count = 3)
     {
