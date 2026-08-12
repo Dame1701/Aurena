@@ -13,6 +13,7 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Aurena.Workflow.Abstractions;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using ReactiveUI;
 
@@ -60,7 +61,7 @@ public sealed class UnnamedRipConfirmationTests : IDisposable
             new CdRipperSettings
             {
                 Device = Device
-            }, new ImmediateDispatcher());
+            }, new ImmediateDispatcher(), NullLogger<RipperPluginViewModel>.Instance);
     }
 
     public void Dispose() => _vm.Dispose();

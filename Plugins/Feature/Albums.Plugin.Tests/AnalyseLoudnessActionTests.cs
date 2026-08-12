@@ -2,9 +2,16 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Data.Models;
+using Albums.Plugin.Data.Repository;
 using Albums.Plugin.LoudnessAnalysis;
 using Albums.Plugin.Tracks;
+using Aurena.Core;
 using Aurena.Core.TypedIds;
+using Aurena.Workflow.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
 using AlbumTrack = Albums.Plugin.Data.Models.AlbumTrack;
 
@@ -34,6 +41,56 @@ public sealed class AnalyseLoudnessActionTests
         }
 
         return album;
+    }
+
+    // Execute() launches RunAsync fire-and-forget from a synchronous context-menu invocation, so a fault in it
+    // (here: the repository lookup throws) must be logged rather than vanishing as an unobserved-task exception.
+    [Fact]
+    public async Task Execute_WhenTheWorkFaults_LogsTheFaultInsteadOfSwallowingIt()
+    {
+        var repo = Substitute.For<IAlbumRepository>();
+        repo.GetAlbumByIdAsync(Arg.Any<AlbumId>())
+            .Returns(Task.FromException<AlbumEntity?>(new InvalidOperationException("lookup blew up")));
+        var logger = new RecordingLogger<AnalyseLoudnessAction>();
+        var action = new AnalyseLoudnessAction(
+            ScopeFactoryReturning(repo),
+            Substitute.For<IMediaPoolService>(),
+            Substitute.For<IWorkflowEngine>(),
+            Substitute.For<ILoudnessService>(),
+            logger);
+
+        action.Execute(new AlbumContextInfo(AlbumId.Generate(), "An Album", "An Artist", "path", null));
+
+        var entry = await WaitForErrorAsync(logger);
+        Assert.IsType<InvalidOperationException>(entry.Exception);
+    }
+
+    private static IServiceScopeFactory ScopeFactoryReturning(IAlbumRepository repo)
+    {
+        var provider = Substitute.For<IServiceProvider>();
+        provider.GetService(typeof(IAlbumRepository)).Returns(repo);
+        var scope = Substitute.For<IServiceScope>();
+        scope.ServiceProvider.Returns(provider);
+        var factory = Substitute.For<IServiceScopeFactory>();
+        factory.CreateScope().Returns(scope);
+        return factory;
+    }
+
+    private static async Task<(LogLevel Level, Exception? Exception)> WaitForErrorAsync(RecordingLogger<AnalyseLoudnessAction> logger)
+    {
+        // Fire-and-forget: give the wrapped continuation a moment to observe and record the fault.
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (logger.Entries.FirstOrDefault(e => e.Level == LogLevel.Error) is { Exception: not null } hit)
+            {
+                return hit;
+            }
+
+            await Task.Delay(10);
+        }
+
+        return Assert.Single(logger.Entries, e => e.Level == LogLevel.Error);
     }
 
     [Fact]
@@ -97,5 +154,28 @@ public sealed class AnalyseLoudnessActionTests
 
         Assert.NotNull(parameters);
         Assert.Equal(2, Assert.Single(parameters.Groups).Tracks.Length);
+    }
+
+    private sealed class RecordingLogger<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, Exception? Exception)> Entries { get; } = [];
+
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, exception));
+
+        private sealed class NullScope : IDisposable
+        {
+            public static readonly NullScope Instance = new();
+
+            public void Dispose()
+            {
+            }
+        }
     }
 }

@@ -9,6 +9,7 @@ using Albums.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,7 +36,7 @@ internal sealed class MergeAlbumAction(
 
     public void Execute(Models.AlbumContextInfo album)
     {
-        _ = RunAsync(album);
+        FireAndForget.Run(() => RunAsync(album), logger);
     }
 
     private async Task RunAsync(Models.AlbumContextInfo sourceInfo)

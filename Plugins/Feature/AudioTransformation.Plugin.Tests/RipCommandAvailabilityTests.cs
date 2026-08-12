@@ -12,6 +12,7 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Aurena.Workflow.Abstractions;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using ReactiveUI;
 
@@ -131,7 +132,7 @@ public sealed class RipCommandAvailabilityTests : IDisposable
             {
                 Device = "/dev/sr0"
             },
-            new ImmediateDispatcher());
+            new ImmediateDispatcher(), NullLogger<RipperPluginViewModel>.Instance);
 
         // Activation loads the pool and profile lists; loading the disc gives the tab something to tick.
         _vm.Activator.Activate();

@@ -7,10 +7,12 @@ using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.TypedIds;
+using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Aurena.Workflow.Abstractions;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
 
 namespace Albums.Plugin.LoudnessAnalysis;
@@ -24,7 +26,8 @@ internal sealed class AnalyseLoudnessAction(
     IServiceScopeFactory scopeFactory,
     IMediaPoolService mediaPoolService,
     IWorkflowEngine engine,
-    ILoudnessService loudnessService) : IAlbumContextAction
+    ILoudnessService loudnessService,
+    ILogger<AnalyseLoudnessAction> logger) : IAlbumContextAction
 {
     public string Label => "Analyse loudness";
 
@@ -34,7 +37,7 @@ internal sealed class AnalyseLoudnessAction(
 
     public void Execute(AlbumContextInfo album)
     {
-        _ = RunAsync(album);
+        FireAndForget.Run(() => RunAsync(album), logger);
     }
 
     private async Task RunAsync(AlbumContextInfo albumInfo)

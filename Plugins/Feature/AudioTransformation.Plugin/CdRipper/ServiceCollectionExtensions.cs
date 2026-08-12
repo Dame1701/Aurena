@@ -13,6 +13,7 @@ using Aurena.UI.Editors;
 using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
@@ -56,7 +57,8 @@ internal static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMediaPoolService>(),
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<CdRipperSettings>(),
-                sp.GetRequiredService<IDispatcher>()))
+                sp.GetRequiredService<IDispatcher>(),
+                sp.GetRequiredService<ILogger<RipperPluginViewModel>>()))
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<RipperPluginViewModel>());
 
         services.AddSingleton<CdRipperSettingsEditorViewModel>(sp =>

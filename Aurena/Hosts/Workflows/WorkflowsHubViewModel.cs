@@ -327,7 +327,7 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
         {
             var evicted = RecentWorkflows[^1];
             RecentWorkflows.RemoveAt(RecentWorkflows.Count - 1);
-            _ = _engine.DeleteAsync(evicted.Id);
+            FireAndForget.Run(() => _engine.DeleteAsync(evicted.Id), _logger);
         }
     }
 

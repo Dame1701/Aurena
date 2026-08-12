@@ -17,10 +17,12 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 using Serilog;
@@ -45,6 +47,7 @@ internal class RipperPluginViewModel : MediaPluginViewModel
     private readonly ObservableAsPropertyHelper<bool> _isNoDisc;
     private readonly ObservableAsPropertyHelper<bool> _isNotRipping;
     private readonly ObservableAsPropertyHelper<bool> _isRipping;
+    private readonly ILogger<RipperPluginViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly ICdRipSubmissionService _ripSubmissionService;
@@ -71,7 +74,8 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         CdRipperSettings settings,
-        IDispatcher dispatcher)
+        IDispatcher dispatcher,
+        ILogger<RipperPluginViewModel> logger)
         : base(dispatcher, messageBus)
     {
         _discService = discService;
@@ -81,6 +85,7 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         _encodingProfileService = encodingProfileService;
         _mediaPoolService = mediaPoolService;
         _settings = settings;
+        _logger = logger;
 
         AvailableProfiles = [];
         AvailablePools = [];
@@ -541,7 +546,7 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         }
 
         StatusMessage = "Cancelling…";
-        _ = _workflowEngine.CancelAsync(id);
+        FireAndForget.Run(() => _workflowEngine.CancelAsync(id), _logger);
     }
 
     private void SetTrackEditability(bool editable)
