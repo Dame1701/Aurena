@@ -4,8 +4,10 @@
 
 using System.ComponentModel;
 using Aurena.UI.Common;
+using Aurena.UI.Icons;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI.Avalonia;
 
 namespace RetroFormats.Plugin.Library;
@@ -45,6 +47,25 @@ internal partial class RetroContextMenuButton : ReactiveUserControl<RetroCollect
     private static void Populate(ContextMenu menu, RetroCollectionViewModel vm)
     {
         menu.Items.Clear();
+
+        // A retro-owned entry, always present: it opens this collection's own folder. Contributed actions
+        // (e.g. "Export…") follow, after a separator when there are any.
+        menu.Items.Add(new MenuItem
+        {
+            Header = "Locate in file system",
+            Command = vm.RevealLocationCommand,
+            Icon = new AppIcon
+            {
+                Width = 16,
+                Height = 16,
+                Kind = PackIconPhosphorIconsKind.FolderOpen
+            }
+        });
+        if (vm.ContextActions.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+        }
+
         foreach (var action in vm.ContextActions)
         {
             var item = new MenuItem

@@ -3,6 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
+using System.Windows.Input;
+using Aurena.Core;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
@@ -14,6 +16,7 @@ namespace RetroFormats.Plugin.Library;
 internal sealed class RetroCollectionViewModel : ViewModelBase
 {
     private readonly Func<RetroCollectionId, Task<RetroTrackCollection?>> _hydrate;
+    private readonly IMediaPoolService _mediaPoolService;
 
     private readonly Func<IReadOnlyCollection<TrackId>>? _selectedTrackIds;
 
@@ -26,12 +29,15 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         RetroCollectionSummary summary,
         IReadOnlyList<ICollectionContextAction> collectionActions,
         Func<RetroCollectionId, Task<RetroTrackCollection?>> hydrate,
+        IMediaPoolService mediaPoolService,
         Func<IReadOnlyCollection<TrackId>>? selectedTrackIds = null)
     {
         Summary = summary;
         _hydrate = hydrate;
+        _mediaPoolService = mediaPoolService;
         _selectedTrackIds = selectedTrackIds;
         SelectCommand = ReactiveCommand.Create(() => { });
+        RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
 
         // Whatever another plugin contributes to a collection's menu — "Export…" when AudioTransformation is
         // present, nothing when it is not, which is what makes the entry absent without this plugin naming it.
@@ -51,11 +57,19 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
     public int TrackCount => Summary.TrackCount;
     public ReactiveCommand<Unit, Unit> SelectCommand { get; }
 
+    /// <summary>Opens the collection's folder in the OS file browser — a retro-owned action, always present.</summary>
+    public ICommand RevealLocationCommand { get; }
+
     /// <summary>Contributed menu entries for this collection; empty when no plugin contributes one.</summary>
     public IReadOnlyList<CollectionContextActionViewModel> ContextActions { get; }
 
-    /// <summary>Drives the menu button's visibility — no contributed actions, no button.</summary>
-    public bool HasContextActions => ContextActions.Count > 0;
+    private void RevealLocation()
+    {
+        var path = Summary.MediaPoolId is { } poolId
+            ? _mediaPoolService.Resolve(poolId, Summary.DirectoryPath)
+            : Summary.DirectoryPath;
+        FileUtilities.OpenFolder(path);
+    }
 
     // Loads the collection with its tracks for a contributor. The grid tile holds a track-less summary, so a
     // contributor handed that would find nothing to export. Null when the collection has gone since the menu
