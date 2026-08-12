@@ -1,6 +1,7 @@
 <Window
     Background="Transparent"
     CanResize="False"
+    FontFamily="{DynamicResource AurenaSplashFont}"
     Height="200"
     Opacity="{CompiledBinding Opacity}"
     ShowInTaskbar="False"
@@ -28,9 +29,11 @@
         </Transitions>
     </Window.Transitions>
     <Grid>
+        <!--  Uses splash-private brushes (not the shared palette) so a custom skin applied later in
+              startup can't repaint the splash mid-fade; it still follows the light/dark variant.  -->
         <Border
-            Background="{DynamicResource AurenaWindowDialogBackgroundBrush}"
-            BorderBrush="{DynamicResource AurenaWindowDialogBorderBrush}"
+            Background="{DynamicResource AurenaSplashBackgroundBrush}"
+            BorderBrush="{DynamicResource AurenaSplashBorderBrush}"
             BorderThickness="1"
             CornerRadius="6">
             <Grid>
@@ -38,24 +41,26 @@
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                     <TextBlock
                         FontSize="60"
+                        Foreground="{DynamicResource AurenaSplashForegroundBrush}"
                         Text="Aurena"
                         TextAlignment="Center" />
                     <TextBlock
                         FontSize="13"
-                        Foreground="{DynamicResource SecondaryTextBrush}"
+                        Foreground="{DynamicResource AurenaSplashSecondaryTextBrush}"
                         Margin="0,-5,0,0"
                         Text="Own your music. Play it anywhere."
                         TextAlignment="Center" />
                 </StackPanel>
                 <TextBlock
                     FontSize="8"
+                    Foreground="{DynamicResource AurenaSplashForegroundBrush}"
                     HorizontalAlignment="Center"
                     Margin="0,0,0,12"
                     Text="{CompiledBinding Status}"
                     VerticalAlignment="Bottom" />
                 <TextBlock
                     FontSize="10"
-                    Foreground="{DynamicResource TertiaryTextBrush}"
+                    Foreground="{DynamicResource AurenaSplashTertiaryTextBrush}"
                     HorizontalAlignment="Right"
                     Margin="0,0,12,10"
                     Text="{CompiledBinding Version}"

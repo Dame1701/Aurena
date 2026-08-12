@@ -44,6 +44,17 @@
 
                     <SolidColorBrush Color="#DCDCE1" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
 
+                    <!--  ── Splash ────────────────────────────────────────────────────────
+                          The splash is a fixed brand asset shown before the skin is applied. It binds
+                          its own private brushes (mirroring the dialog colours) rather than the shared
+                          palette so a custom skin can't repaint it mid-fade. Deliberately NOT skin-
+                          overridable — the splash follows only the light/dark variant.  -->
+                    <SolidColorBrush Color="#F4F4F7" x:Key="AurenaSplashBackgroundBrush" />
+                    <SolidColorBrush Color="#E3E3E8" x:Key="AurenaSplashBorderBrush" />
+                    <SolidColorBrush Color="#1C1C22" x:Key="AurenaSplashForegroundBrush" />
+                    <SolidColorBrush Color="#6E6E76" x:Key="AurenaSplashSecondaryTextBrush" />
+                    <SolidColorBrush Color="#8C8C94" x:Key="AurenaSplashTertiaryTextBrush" />
+
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#C0392B" x:Key="AurenaErrorForegroundBrush" />
                     <SolidColorBrush Color="#8A6D00" x:Key="AurenaWarningForegroundBrush" />
@@ -156,6 +167,13 @@
                     <SolidColorBrush Color="#2c3336" x:Key="AurenaWindowDialogBorderBrush" />
 
                     <SolidColorBrush Color="#1f2427" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
+
+                    <!--  ── Splash ── (see the Light variant for why these are splash-private)  -->
+                    <SolidColorBrush Color="#191d1f" x:Key="AurenaSplashBackgroundBrush" />
+                    <SolidColorBrush Color="#2c3336" x:Key="AurenaSplashBorderBrush" />
+                    <SolidColorBrush Color="#eef2f1" x:Key="AurenaSplashForegroundBrush" />
+                    <SolidColorBrush Color="#9aa6a2" x:Key="AurenaSplashSecondaryTextBrush" />
+                    <SolidColorBrush Color="#6b7572" x:Key="AurenaSplashTertiaryTextBrush" />
 
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#CC4444" x:Key="AurenaErrorForegroundBrush" />
