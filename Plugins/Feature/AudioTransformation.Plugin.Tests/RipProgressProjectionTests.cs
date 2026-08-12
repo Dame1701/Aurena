@@ -15,6 +15,7 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Aurena.Workflow.Abstractions;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using ReactiveUI;
 
@@ -31,6 +32,7 @@ public sealed class RipProgressProjectionTests : IDisposable
     private readonly SyncBus _bus = new();
     private readonly IDiscService _discService = Substitute.For<IDiscService>();
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
+    private readonly RecordingLogger _logger = new();
     private readonly ICdRipSubmissionService _submissions = Substitute.For<ICdRipSubmissionService>();
     private readonly RipperPluginViewModel _vm;
     private readonly WorkflowId _workflowId = WorkflowId.Generate();
@@ -84,7 +86,7 @@ public sealed class RipProgressProjectionTests : IDisposable
             new CdRipperSettings
             {
                 Device = Device
-            }, new ImmediateDispatcher());
+            }, new ImmediateDispatcher(), _logger);
     }
 
     public void Dispose() => _vm.Dispose();
@@ -254,5 +256,50 @@ public sealed class RipProgressProjectionTests : IDisposable
         _vm.CancelRipCommand.Execute(null);
 
         await _engine.Received(1).CancelAsync(_workflowId, Arg.Any<CancellationToken>());
+    }
+
+    // Cancel is fire-and-forget from a synchronous command, so a fault from the engine's cancel must be logged
+    // rather than vanishing as an unobserved-task exception.
+    [Fact]
+    public async Task Cancel_WhenTheEngineCancelFaults_LogsInsteadOfSwallowing()
+    {
+        _engine.CancelAsync(Arg.Any<WorkflowId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("cancel blew up")));
+        await StartRipAsync();
+
+        _vm.CancelRipCommand.Execute(null);
+
+        // Fire-and-forget: give the wrapped continuation a moment to observe and record the fault.
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+        while (_logger.Entries.All(e => e.Level != LogLevel.Error) && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
+        var entry = Assert.Single(_logger.Entries, e => e.Level == LogLevel.Error);
+        Assert.IsType<InvalidOperationException>(entry.Exception);
+    }
+
+    private sealed class RecordingLogger : ILogger<RipperPluginViewModel>
+    {
+        public List<(LogLevel Level, Exception? Exception)> Entries { get; } = [];
+
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, exception));
+
+        private sealed class NullScope : IDisposable
+        {
+            public static readonly NullScope Instance = new();
+
+            public void Dispose()
+            {
+            }
+        }
     }
 }

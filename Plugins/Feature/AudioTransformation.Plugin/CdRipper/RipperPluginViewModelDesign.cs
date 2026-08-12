@@ -14,6 +14,7 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
@@ -24,7 +25,8 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
         : base(new NullDiscService(), new NullCdRipSubmissionService(), new NullWorkflowEngine(),
             new NullEncodingProfileService(),
             new NullMediaPoolService(),
-            new NullMessageBus(), new CdRipperSettings(), Dispatcher.UIThread)
+            new NullMessageBus(), new CdRipperSettings(), Dispatcher.UIThread,
+            NullLogger<RipperPluginViewModel>.Instance)
     {
         DiscTitle = "Nevermind";
         DiscArtist = "Nirvana";
