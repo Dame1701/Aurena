@@ -23,8 +23,8 @@ internal partial class ExportCollectionDialog : WindowDialog
         InitializeComponent();
     }
 
-    /// <summary>Shows the dialog and returns the chosen options, or null if the user cancelled.</summary>
-    public static async Task<ExportCollectionOptions?> ShowAsync(
+    /// <summary>Shows the dialog and returns the chosen options plus surviving tracks, or null if cancelled.</summary>
+    public static async Task<ExportDialogResult?> ShowAsync(
         string collectionName,
         IReadOnlyList<ITrack> exportableTracks,
         int totalItemCount,
@@ -45,12 +45,12 @@ internal partial class ExportCollectionDialog : WindowDialog
             DataContext = vm
         };
 
-        ExportCollectionOptions? result = null;
+        ExportDialogResult? result = null;
 
         vm.BrowseRequestedAsync += () => dialog.BrowseForDestinationAsync(vm);
         vm.SubmitCommand.Subscribe(_ =>
         {
-            result = vm.ToOptions();
+            result = new ExportDialogResult(vm.ToOptions(), vm.RemainingTrackIds);
             dialog.Close();
         });
         vm.CancelCommand.Subscribe(_ => dialog.Close());

@@ -534,6 +534,131 @@ public sealed class CollectionExportServiceTests : IDisposable
         Assert.Null(policy.BlockingReason);
     }
 
+    // The playlist manifest goes last, after the copy/encode node has put the audio in place — a player opening
+    // the folder then finds a playlist whose relative paths already resolve.
+    [Fact]
+    public async Task WithThePlaylistOption_AWritePlaylistNodeIsAppendedLast()
+    {
+        var collection = CollectionOf("Rumours", "Dreams", "The Chain");
+
+        await _service.ExportAsync(collection, OptionsWithPlaylist(FlacProfile.Id));
+
+        Assert.Equal(WritePlaylistFileNode.LogicalName, Captured().Nodes[^1].LogicalName);
+    }
+
+    // Beside the files (same folder, so relative paths are bare file names), named after the collection, and
+    // listing exactly the destinations the encode node writes.
+    [Fact]
+    public async Task ThePlaylist_LandsBesideTheFiles_AndListsThemByRelativeName()
+    {
+        var collection = CollectionOf("Rumours", "Dreams", "The Chain");
+
+        await _service.ExportAsync(collection, OptionsWithPlaylist(FlacProfile.Id));
+
+        var parameters = Assert.IsType<WritePlaylistFileNodeParameters>(Captured().Nodes[^1].Parameters);
+        Assert.Equal(Path.Combine("/dest", "Rumours", "Rumours.m3u8"), parameters.PlaylistFilePath);
+        Assert.Equal(
+            new[] { "01 - Dreams.flac", "02 - The Chain.flac" },
+            parameters.Entries.Select(e => e.RelativePath).ToArray());
+        Assert.All(parameters.Entries, e => Assert.Equal(180, e.DurationSeconds));
+    }
+
+    [Fact]
+    public async Task ThePlaylistTitle_IsArtistDashTrack_WhenTheTrackKnowsItsArtist()
+    {
+        var collection = new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            Name = "Mix",
+            OrderedTracks = [DescribedTrackWithFile("Dreams", "Fleetwood Mac")]
+        };
+
+        await _service.ExportAsync(collection, OptionsWithPlaylist(FlacProfile.Id));
+
+        var entries = ((WritePlaylistFileNodeParameters)Captured().Nodes[^1].Parameters).Entries;
+        Assert.Equal("Fleetwood Mac - Dreams", entries[0].Title);
+    }
+
+    [Fact]
+    public async Task ThePlaylistTitle_IsJustTheTrack_WhenNoArtistIsKnown()
+    {
+        var collection = CollectionOf("Mix", "Dreams");
+
+        await _service.ExportAsync(collection, OptionsWithPlaylist(FlacProfile.Id));
+
+        var entries = ((WritePlaylistFileNodeParameters)Captured().Nodes[^1].Parameters).Entries;
+        Assert.Equal("Dreams", entries[0].Title);
+    }
+
+    // The default (existing callers, and an unticked box) adds nothing — export behaves exactly as before.
+    [Fact]
+    public async Task WithoutThePlaylistOption_NoWritePlaylistNodeIsAdded()
+    {
+        var collection = CollectionOf("Rumours", "Dreams");
+
+        await _service.ExportAsync(collection, Options(FlacProfile.Id));
+
+        Assert.DoesNotContain(Captured().Nodes, n => n.LogicalName == WritePlaylistFileNode.LogicalName);
+    }
+
+    // The zip bundles the lot, so it goes dead last — after the media and after the playlist it also archives.
+    [Fact]
+    public async Task WithTheBundleOption_AZipNodeIsAppendedLast()
+    {
+        var collection = CollectionOf("Rumours", "Dreams", "The Chain");
+
+        await _service.ExportAsync(collection, OptionsWithPlaylistAndZip(FlacProfile.Id));
+
+        var nodes = Captured().Nodes;
+        Assert.Equal(ZipBundleNode.LogicalName, nodes[^1].LogicalName);
+        Assert.Equal(WritePlaylistFileNode.LogicalName, nodes[^2].LogicalName);
+    }
+
+    // The zip lands beside the loose output (in the destination root, not inside the collection's own subfolder),
+    // and bundles exactly the exported media plus the playlist, each rooted under a collection-named folder.
+    [Fact]
+    public async Task TheZip_LandsInTheDestinationRoot_AndBundlesTheMediaAndPlaylist()
+    {
+        var collection = CollectionOf("Rumours", "Dreams", "The Chain");
+
+        await _service.ExportAsync(collection, OptionsWithPlaylistAndZip(FlacProfile.Id));
+
+        var parameters = Assert.IsType<ZipBundleNodeParameters>(Captured().Nodes[^1].Parameters);
+        Assert.Equal(Path.Combine("/dest", "Rumours.zip"), parameters.ZipFilePath);
+        Assert.Equal(
+            new[]
+            {
+                "Rumours/01 - Dreams.flac",
+                "Rumours/02 - The Chain.flac",
+                "Rumours/Rumours.m3u8"
+            },
+            parameters.Entries.Select(e => e.EntryName).ToArray());
+    }
+
+    // Without the playlist, the bundle is just the media — no phantom .m3u8 entry.
+    [Fact]
+    public async Task TheZip_OmitsThePlaylist_WhenNoneWasWritten()
+    {
+        var collection = CollectionOf("Rumours", "Dreams");
+
+        await _service.ExportAsync(
+            collection, new ExportCollectionOptions("/dest", FlacProfile.Id, true, WritePlaylistFile: false, BundleAsZip: true));
+
+        var parameters = Assert.IsType<ZipBundleNodeParameters>(Captured().Nodes[^1].Parameters);
+        Assert.DoesNotContain(parameters.Entries, e => e.EntryName.EndsWith(".m3u8"));
+        Assert.Equal(["Rumours/01 - Dreams.flac"], parameters.Entries.Select(e => e.EntryName).ToArray());
+    }
+
+    [Fact]
+    public async Task WithoutTheBundleOption_NoZipNodeIsAdded()
+    {
+        var collection = CollectionOf("Rumours", "Dreams");
+
+        await _service.ExportAsync(collection, OptionsWithPlaylist(FlacProfile.Id));
+
+        Assert.DoesNotContain(Captured().Nodes, n => n.LogicalName == ZipBundleNode.LogicalName);
+    }
+
     private ICollectionExportService CreateService()
     {
         // The implementation is internal to Aurena.UI; InternalsVisibleTo makes it reachable without
@@ -568,6 +693,12 @@ public sealed class CollectionExportServiceTests : IDisposable
     private static ExportCollectionOptions Options(Guid? profileId) =>
         new("/dest", profileId, true);
 
+    private static ExportCollectionOptions OptionsWithPlaylist(Guid? profileId) =>
+        new("/dest", profileId, true, WritePlaylistFile: true);
+
+    private static ExportCollectionOptions OptionsWithPlaylistAndZip(Guid? profileId) =>
+        new("/dest", profileId, true, WritePlaylistFile: true, BundleAsZip: true);
+
     private TrackCollection CollectionOf(string name, params string[] trackNames) =>
         new()
         {
@@ -585,6 +716,15 @@ public sealed class CollectionExportServiceTests : IDisposable
 
     private static ITrack TrackWithoutFile(string name) =>
         new FakeTrack(name, Path.Combine(Path.GetTempPath(), $"aurena-absent-{Guid.NewGuid():N}.mp3"));
+
+    // A track that hydrates its artist, as a source does when it resolves a playlist row — the playlist's
+    // #EXTINF title reads "Artist - Track" for it.
+    private ITrack DescribedTrackWithFile(string name, string artist)
+    {
+        var path = Path.Combine(_library, $"{Guid.NewGuid():N}.mp3");
+        File.WriteAllText(path, "audio");
+        return new FakeDescribedTrack(name, path, artist);
+    }
 
 
     // A track as an album stores one: FilePath relative to its media pool's root.
@@ -680,6 +820,17 @@ public sealed class CollectionExportServiceTests : IDisposable
 
         // Deliberately identical across tracks: export numbers by position in the collection, not by this,
         // because a playlist draws from many albums where track numbers collide.
+        public int Index => 1;
+        public int DiscNumber => 1;
+        public TimeSpan Duration => TimeSpan.FromMinutes(3);
+        public int SubsongIndex => 0;
+    }
+
+    private sealed record FakeDescribedTrack(string Name, string FilePath, string ArtistName) : IDescribedTrack
+    {
+        public TrackId Id { get; } = TrackId.Generate();
+        public SourceId SourceId => default;
+        public string AlbumName => "Album";
         public int Index => 1;
         public int DiscNumber => 1;
         public TimeSpan Duration => TimeSpan.FromMinutes(3);

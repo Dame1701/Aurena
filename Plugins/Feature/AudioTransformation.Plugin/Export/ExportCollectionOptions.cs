@@ -17,7 +17,19 @@ namespace AudioTransformation.Plugin.Export;
 ///     Whether to place the files in a subfolder named after the collection rather than loose in the
 ///     destination. On by default: exporting two albums to one folder otherwise interleaves them.
 /// </param>
+/// <param name="WritePlaylistFile">
+///     Whether to also write an <c>.m3u8</c> playlist beside the exported files — the portable manifest another
+///     music player reads to open the collection as one list, with relative paths so the folder travels intact.
+///     Defaults false so a caller that predates the option is unaffected; the dialog turns it on.
+/// </param>
+/// <param name="BundleAsZip">
+///     Whether to also bundle the exported files (media plus any playlist) into a single <c>.zip</c> beside the
+///     loose output — a transport convenience for handing the export over as one file, not a playable format.
+///     Defaults false; the dialog offers it unticked.
+/// </param>
 internal sealed record ExportCollectionOptions(
     string DestinationRoot,
     Guid? ProfileId,
-    bool CreateCollectionSubfolder);
+    bool CreateCollectionSubfolder,
+    bool WritePlaylistFile = false,
+    bool BundleAsZip = false);
