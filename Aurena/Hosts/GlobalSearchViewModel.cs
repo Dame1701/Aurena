@@ -2,10 +2,12 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Linq;
 using Aurena.Core;
+using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Search;
@@ -14,6 +16,7 @@ using Aurena.Extensibility;
 using Aurena.UI;
 using Aurena.UI.Extensions;
 using Avalonia.Threading;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -34,6 +37,13 @@ public sealed class GlobalSearchViewModel : ViewModelBase
     // single click from a double. Kept as short as reliably covers the gap between a double-click's two
     // presses — any longer just makes a single click feel sluggish.
     private static readonly TimeSpan DoubleClickWindow = TimeSpan.FromMilliseconds(200);
+
+    // How many recent search terms the rolling list keeps, oldest dropping off the bottom.
+    private const int MaxRecentSearches = 20;
+
+    // Shortest (trimmed) query worth remembering — a stray single character isn't a search anyone wants to
+    // return to, but real two-letter terms (e.g. "U2") still count.
+    private const int MinRecentSearchLength = 2;
     private readonly IReadOnlyList<ISearchTileArtworkResolver> _artworkResolvers;
     private readonly ILogger<GlobalSearchViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
@@ -52,6 +62,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         IEnumerable<ITrackStore> trackStores,
         IEnumerable<ISearchTileArtworkResolver> artworkResolvers,
         IMemoryMessageBus messageBus,
+        IConfiguration configuration,
         IDispatcher dispatcher,
         ILogger<GlobalSearchViewModel> logger)
         : base(dispatcher, messageBus)
@@ -67,11 +78,26 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         OpenResultCommand = ReactiveCommand.Create<GlobalSearchResult>(result => _ = OpenAsync(result));
         PlayResultCommand = ReactiveCommand.CreateFromTask<GlobalSearchResult>(PlayAsync);
 
+        // Enter commits the current query to the rolling recent list; a recent term re-runs its search;
+        // the × removes one term and Clear empties the list. Each change persists via the bus.
+        CommitSearchCommand = ReactiveCommand.CreateFromTask(() => RecordSearch(Query));
+        SelectRecentCommand = ReactiveCommand.Create<string>(SelectRecent);
+        RemoveRecentCommand = ReactiveCommand.Create<string>(RemoveRecent);
+        ClearRecentSearchesCommand = ReactiveCommand.Create(ClearRecentSearches);
+
+        SeedRecentSearches(configuration);
+
         this.WhenAnyValue(x => x.Query)
             .Skip(1)
             .Throttle(TimeSpan.FromMilliseconds(300))
             .DistinctUntilChanged()
             .Subscribe(query => _ = RunSearchAsync(query));
+
+        // Typing into the box hides the flyout; it only ever re-opens on a fresh focus (see
+        // NotifySearchBoxFocused), never on its own from a query change.
+        this.WhenAnyValue(x => x.Query)
+            .Where(q => !string.IsNullOrEmpty(q))
+            .Subscribe(_ => ShowRecentSearches = false);
     }
 
     public string Query
@@ -79,6 +105,32 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
+
+    // The rolling list of recently committed search terms, most-recent-first (see WithRecorded). Seeded from
+    // Shell:RecentSearches at startup and re-persisted whenever it changes.
+    public ObservableCollection<string> RecentSearches { get; } = [];
+
+    // Whether the recent-searches flyout is open. Opened by the view when the empty box gains focus (see
+    // NotifySearchBoxFocused); closed by picking a term, by typing, by emptying the list, or by a
+    // light-dismiss click outside the popup (which writes back through the TwoWay IsOpen binding — hence a
+    // public setter).
+    public bool ShowRecentSearches
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    // Enter in the search box records the current query into the recent list.
+    public ReactiveCommand<Unit, Unit> CommitSearchCommand { get; }
+
+    // Clicking a recent term re-runs its search.
+    public ReactiveCommand<string, Unit> SelectRecentCommand { get; }
+
+    // The per-row × removes one term from the recent list.
+    public ReactiveCommand<string, Unit> RemoveRecentCommand { get; }
+
+    // Clears the whole recent list.
+    public ReactiveCommand<Unit, Unit> ClearRecentSearchesCommand { get; }
 
     // Collection-level hits (albums, retro collections, podcast feeds) shown as an artwork grid at the top,
     // and the track / subsong / episode hits shown as the compact list below. The one ranked result set is
@@ -179,6 +231,90 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         HasCollectionResults = false;
     }
 
+    // Records a query at the top of the recent list — used both when the user commits with Enter and when
+    // they open or play a result from the search view (so a search that led somewhere is remembered even
+    // without pressing Enter). Marshalled to the UI thread because it mutates the bound list and the open
+    // path may run on a background navigation task; a no-op (query already at the top) skips the persist.
+    private Task RecordSearch(string query)
+    {
+        if (query.Trim().Length < MinRecentSearchLength)
+        {
+            return Task.CompletedTask;
+        }
+
+        return RunOnUi(() =>
+        {
+            var updated = WithRecorded(RecentSearches, query, MaxRecentSearches);
+            if (!RecentSearches.SequenceEqual(updated))
+            {
+                PublishRecent(updated);
+            }
+        });
+    }
+
+    // Clicking a recent term closes the flyout and re-runs its search (setting Query drives the existing
+    // throttled search subscription).
+    private void SelectRecent(string term)
+    {
+        ShowRecentSearches = false;
+        Query = term;
+    }
+
+    private void RemoveRecent(string term) =>
+        PublishRecent(RecentSearches
+            .Where(t => !string.Equals(t, term, StringComparison.OrdinalIgnoreCase))
+            .ToImmutableArray());
+
+    private void ClearRecentSearches() => PublishRecent([]);
+
+    // The view calls this when the empty search box gains focus: show the flyout if there is anything to
+    // show. (An in-progress query keeps the box in results mode, so there is nothing recent to offer.)
+    public void NotifySearchBoxFocused() =>
+        ShowRecentSearches = string.IsNullOrEmpty(Query) && RecentSearches.Count > 0;
+
+    // Replaces the bound list with the new terms, keeps the flyout open only while it still has terms, and
+    // persists the change through the bus (SettingsPersistenceService writes Shell:RecentSearches).
+    private void PublishRecent(ImmutableArray<string> terms)
+    {
+        RecentSearches.ReplaceWith(terms);
+        ShowRecentSearches = ShowRecentSearches && RecentSearches.Count > 0;
+        _messageBus.Publish(new RecentSearchesChangedEvent(terms));
+    }
+
+    // Reads the persisted recent terms (a JSON array flattened by the config system) back into the list at
+    // startup, preserving their saved most-recent-first order.
+    private void SeedRecentSearches(IConfiguration configuration)
+    {
+        var seeded = configuration.GetSection("Shell:RecentSearches")
+            .GetChildren()
+            .OrderBy(c => int.TryParse(c.Key, out var index) ? index : int.MaxValue)
+            .Select(c => c.Value)
+            .Where(v => !string.IsNullOrWhiteSpace(v));
+
+        foreach (var term in seeded)
+        {
+            RecentSearches.Add(term!);
+        }
+    }
+
+    // Pure rolling-list rule: a blank term is ignored; otherwise the trimmed term goes to the front, any
+    // earlier case-insensitive occurrence is dropped (so it moves up rather than duplicating), and the list
+    // is capped to the newest `cap` terms.
+    internal static ImmutableArray<string> WithRecorded(IEnumerable<string> existing, string term, int cap)
+    {
+        var trimmed = term.Trim();
+        if (trimmed.Length == 0)
+        {
+            return existing.ToImmutableArray();
+        }
+
+        return existing
+            .Where(t => !string.Equals(t, trimmed, StringComparison.OrdinalIgnoreCase))
+            .Prepend(trimmed)
+            .Take(cap)
+            .ToImmutableArray();
+    }
+
     // Single-click. Defers the open by the double-click window so a double-click can pre-empt it (see
     // DoubleClickWindow); if no second click cancels it, opens the result in its owning plugin's detail view.
     internal async Task OpenAsync(GlobalSearchResult result)
@@ -210,9 +346,12 @@ public sealed class GlobalSearchViewModel : ViewModelBase
     }
 
     // Shared open core: re-hydrates the native collection by id through the owning track store, opens it via
-    // the standard in-app path, and — for the play path — starts it playing at the right track.
+    // the standard in-app path, and — for the play path — starts it playing at the right track. Acting on a
+    // result also records the query that surfaced it, so a search the user followed through is remembered
+    // even without pressing Enter.
     private async Task NavigateAsync(GlobalSearchResult result, bool play)
     {
+        var query = Query;
         foreach (var store in _trackStores)
         {
             if (await store.GetHydratedItemAsync(result.CollectionId) is { } collection)
@@ -223,6 +362,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
                     _messageBus.PublishTrackChange(collection, TrackIndexToPlay(collection, result.FocusTrackId));
                 }
 
+                await RecordSearch(query);
                 return;
             }
         }

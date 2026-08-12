@@ -34,7 +34,7 @@ public sealed class MediaPluginsHostViewModelTests
             plugins,
             [store],
             new GlobalSearchViewModel(
-                [], [store], [], bus, new ImmediateDispatcher(),
+                [], [store], [], bus, new ConfigurationBuilder().Build(), new ImmediateDispatcher(),
                 NullLogger<GlobalSearchViewModel>.Instance),
             new ImmediateDispatcher());
 

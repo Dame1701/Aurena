@@ -162,6 +162,17 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["FallbackGainDb"] = e.FallbackGainDb;
         });
 
+        Register<RecentSearchesChangedEvent>("Shell", (e, s) =>
+        {
+            var terms = new JsonArray();
+            foreach (var term in e.Terms)
+            {
+                terms.Add(JsonValue.Create(term));
+            }
+
+            s["RecentSearches"] = terms;
+        });
+
         Register<SelectedPluginChangedEvent>("Shell", (e, s) => s["LastSelectedPluginTab"] = e.PluginName);
         Register<SelectedEditorChangedEvent>("Shell", (e, s) => s["LastSelectedEditorTab"] = e.EditorName);
         Register<EditorPanelExpandedChangedEvent>("Shell", (e, s) => s["EditorPanelExpanded"] = e.IsExpanded);

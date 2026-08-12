@@ -9,6 +9,7 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
 using IconPacks.Avalonia.PhosphorIcons;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.UI;
@@ -212,9 +213,51 @@ public sealed class GlobalSearchViewModelTests
         Assert.NotNull(played);
     }
 
+    [Fact]
+    public async Task Opening_a_result_records_the_active_query_in_recent_searches()
+    {
+        // Arrange — acting on a result should remember the search that surfaced it, even without Enter.
+        var collectionId = Guid.NewGuid();
+        var native = new FakeCollection
+        {
+            CollectionId = collectionId,
+            Name = "Album",
+            OrderedTracks = [Track()]
+        };
+        var vm = CreateViewModel([], new FakeStore(native));
+        vm.Query = "dark side";
+
+        // Act — open (play) a result while that query is active.
+        await vm.PlayAsync(Result("Album", collectionId: collectionId));
+
+        // Assert — the query is now the most-recent entry.
+        Assert.Equal<string>(["dark side"], vm.RecentSearches);
+    }
+
+    [Fact]
+    public async Task A_single_character_query_is_not_recorded()
+    {
+        // Arrange — a stray one-character query isn't a search worth keeping.
+        var collectionId = Guid.NewGuid();
+        var native = new FakeCollection
+        {
+            CollectionId = collectionId,
+            Name = "Album",
+            OrderedTracks = [Track()]
+        };
+        var vm = CreateViewModel([], new FakeStore(native));
+        vm.Query = "a";
+
+        // Act
+        await vm.PlayAsync(Result("Album", collectionId: collectionId));
+
+        // Assert — nothing recorded.
+        Assert.Empty(vm.RecentSearches);
+    }
+
     private GlobalSearchViewModel CreateViewModel(
         IEnumerable<IGlobalSearchProvider> providers, params ITrackStore[] stores)
-        => new(providers, stores, [], _bus, new ImmediateDispatcher(),
+        => new(providers, stores, [], _bus, new ConfigurationBuilder().Build(), new ImmediateDispatcher(),
             NullLogger<GlobalSearchViewModel>.Instance);
 
     private static GlobalSearchResult Result(
