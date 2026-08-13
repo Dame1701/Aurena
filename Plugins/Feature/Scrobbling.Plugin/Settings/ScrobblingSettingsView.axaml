@@ -1,0 +1,164 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Scrobbling.Plugin.ScrobblingSettingsView"
+    x:DataType="plugin:ScrobblingSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:plugin="using:Scrobbling.Plugin"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel Title="Scrobbling">
+        <StackPanel Spacing="14">
+
+            <!--  ── ListenBrainz ─────────────────────────────────────────────────  -->
+            <common:GroupBox Header="ListenBrainz">
+                <StackPanel Spacing="10">
+                    <common:SettingRow Description="Log the tracks you play to your ListenBrainz history">
+                        <ToggleSwitch
+                            IsChecked="{CompiledBinding ListenBrainzEnabled, Mode=TwoWay}"
+                            OffContent="Disabled"
+                            OnContent="Enabled" />
+                    </common:SettingRow>
+
+                    <StackPanel IsEnabled="{CompiledBinding ListenBrainzEnabled}" Spacing="10">
+                        <!--  User token  -->
+                        <common:SettingRow
+                            Description="From your listenbrainz.org profile → Settings. Stored on this machine only."
+                            Title="User token">
+                            <Grid ColumnDefinitions="200,Auto">
+                                <TextBox
+                                    Grid.Column="0"
+                                    PasswordChar="{CompiledBinding TokenChar}"
+                                    PlaceholderText="Paste your ListenBrainz token"
+                                    Text="{CompiledBinding ListenBrainzToken,
+                                                           Mode=TwoWay,
+                                                           UpdateSourceTrigger=LostFocus}" />
+                                <Button
+                                    Command="{CompiledBinding ToggleTokenVisibilityCommand}"
+                                    Grid.Column="1"
+                                    Height="{StaticResource StandardControlHeight}"
+                                    Margin="5,0,0,0"
+                                    Width="{StaticResource StandardControlHeight}">
+                                    <ToolTip.Tip>Show / hide token</ToolTip.Tip>
+                                    <common:AppIcon Kind="{CompiledBinding TokenVisibilityIconKind}" Size="Medium" />
+                                </Button>
+                            </Grid>
+                        </common:SettingRow>
+
+                        <!--  Instance URL (self-hosters)  -->
+                        <common:SettingRow
+                            Description="Leave as the default unless you run your own ListenBrainz instance."
+                            Title="Server">
+                            <TextBox
+                                PlaceholderText="https://api.listenbrainz.org"
+                                Text="{CompiledBinding ListenBrainzApiRoot,
+                                                       Mode=TwoWay,
+                                                       UpdateSourceTrigger=LostFocus}"
+                                Width="200" />
+                        </common:SettingRow>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock
+                                FontSize="{DynamicResource CaptionTextRegular}"
+                                Foreground="{DynamicResource TertiaryTextBrush}"
+                                Grid.Column="0"
+                                Text="Test verifies your token."
+                                TextWrapping="Wrap"
+                                VerticalAlignment="Center" />
+                            <Button
+                                Command="{CompiledBinding TestConnectionCommand}"
+                                Grid.Column="1"
+                                Height="{StaticResource StandardControlHeight}"
+                                HorizontalAlignment="Right"
+                                Width="{StaticResource StandardControlHeight}">
+                                <ToolTip.Tip>Test the ListenBrainz connection</ToolTip.Tip>
+                                <common:AppIcon Kind="{icons:Phosphor WifiHigh}" Size="Medium" />
+                            </Button>
+                        </Grid>
+
+                        <TextBlock
+                            FontSize="{DynamicResource CaptionTextRegular}"
+                            IsVisible="{CompiledBinding ListenBrainzStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Text="{CompiledBinding ListenBrainzStatus}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </StackPanel>
+            </common:GroupBox>
+
+            <!--  ── Last.fm ──────────────────────────────────────────────────────  -->
+            <common:GroupBox Header="Last.fm">
+                <StackPanel Spacing="10">
+                    <common:SettingRow Description="Log the tracks you play to your Last.fm account">
+                        <ToggleSwitch
+                            IsChecked="{CompiledBinding LastFmEnabled, Mode=TwoWay}"
+                            OffContent="Disabled"
+                            OnContent="Enabled" />
+                    </common:SettingRow>
+
+                    <StackPanel IsEnabled="{CompiledBinding LastFmEnabled}" Spacing="10">
+                        <!--  Connect (opens the browser to authorise) — caption left, icon button right, to
+                              match the ListenBrainz Test row. Shown until connected.  -->
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{CompiledBinding !IsLastFmConnected}">
+                            <TextBlock
+                                FontSize="{DynamicResource CaptionTextRegular}"
+                                Foreground="{DynamicResource TertiaryTextBrush}"
+                                Grid.Column="0"
+                                Text="Authorise Aurena in your browser to scrobble to Last.fm."
+                                TextWrapping="Wrap"
+                                VerticalAlignment="Center" />
+                            <Button
+                                Command="{CompiledBinding ConnectLastFmCommand}"
+                                Grid.Column="1"
+                                Height="{StaticResource StandardControlHeight}"
+                                HorizontalAlignment="Right"
+                                IsEnabled="{CompiledBinding !IsLastFmConnecting}"
+                                Width="{StaticResource StandardControlHeight}">
+                                <ToolTip.Tip>Connect to Last.fm</ToolTip.Tip>
+                                <common:AppIcon Kind="{icons:Phosphor SignIn}" Size="Medium" />
+                            </Button>
+                        </Grid>
+
+                        <!--  Disconnect — shown once connected  -->
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{CompiledBinding IsLastFmConnected}">
+                            <TextBlock
+                                FontSize="{DynamicResource CaptionTextRegular}"
+                                Foreground="{DynamicResource TertiaryTextBrush}"
+                                Grid.Column="0"
+                                Text="Signed in to Last.fm."
+                                TextWrapping="Wrap"
+                                VerticalAlignment="Center" />
+                            <Button
+                                Command="{CompiledBinding DisconnectLastFmCommand}"
+                                Grid.Column="1"
+                                Height="{StaticResource StandardControlHeight}"
+                                HorizontalAlignment="Right"
+                                Width="{StaticResource StandardControlHeight}">
+                                <ToolTip.Tip>Disconnect from Last.fm</ToolTip.Tip>
+                                <common:AppIcon Kind="{icons:Phosphor SignOut}" Size="Medium" />
+                            </Button>
+                        </Grid>
+
+                        <TextBlock
+                            FontSize="{DynamicResource CaptionTextRegular}"
+                            IsVisible="{CompiledBinding LastFmStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Text="{CompiledBinding LastFmStatus}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </StackPanel>
+            </common:GroupBox>
+
+            <!--  Shared: last-scrobbled / queue depth, in the accent colour  -->
+            <TextBlock
+                FontSize="{DynamicResource CaptionTextRegular}"
+                Foreground="{DynamicResource SemiColorPrimary}"
+                IsVisible="{CompiledBinding LastScrobbledStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                Text="{CompiledBinding LastScrobbledStatus}"
+                TextWrapping="Wrap" />
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>

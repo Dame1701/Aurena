@@ -1,4 +1,7 @@
-# Aurena — Feature Gap Report
+0sApplication name	Aurena
+API key	567dcd558d35af9fb19f72a545992a68
+Shared secret	abed1f4b0672a01d32422b2051c48586
+Registered to	damiencgreen# Aurena — Feature Gap Report
 
 **Date:** 2026-08-12
 **Author:** Claude (Opus 4.8), at Damien's request
@@ -19,6 +22,19 @@ current code, separating the genuinely-still-missing from the already-closed.
 - **Subsonic transcoding** — on-the-fly (PR #43).
 - **HTTPS for RemoteWeb** — now configurable (`RemoteWebSettings.HttpsEnabled` + certificate
   path/password). Partially closes the TLS gate.
+- **Outbound scrobbling (ListenBrainz + Last.fm)** — shipped (branch `feature/listenbrainz-scrobbling`).
+  Both services scrobble at once, independently, over a durable per-target outbox that survives outages and
+  restarts (eligibility = the standard half-or-4-minutes rule, retro/looping tunes included). Last.fm
+  connects via an in-app browser handshake (loopback listener, no password); the old Subsonic `scrobble`
+  no-op is now real, so desktop and phone plays flow through one stream. Closes the #1 competitive gap in §2
+  and the `scrobble` half of gap 1c. *(Also fixed two latent auto-advance blind spots found on the way:
+  scrobbles and local play-counts now count album tracks that start on their own, not just manually-started
+  ones.)*
+- **Screenshots + downloadable builds** — the showcase page
+  (<https://dame1701.github.io/aurena-showcase/>) now carries the full visual proof (album wall,
+  now-playing, EQ, library grid, metadata editor, retro browser, smart playlists, phone player,
+  podcasts), a 2-minute quickstart video, and v1.0.0.0-beta binaries for Linux (AppImage), macOS
+  (Apple silicon) and Windows (x64) on GitHub Releases. Closes the #1 adoption blocker (gap 1f).
 
 ---
 
@@ -46,11 +62,10 @@ gap below.*
 Favourites / "love" didn't exist as a concept — only 1–5 ratings. Consequently the Subsonic
 `star`/`unstar` endpoints were no-op stubs. From a phone you could rate but not favourite.
 
-**c) Subsonic surface still has silent-discard stubs.** `savePlayQueue`/`getPlayQueue` ✅ **made real
-(PR #82)** — a separate per-client store (`Aud_RemotePlayQueue`) persists the remote client's queue +
-position for cross-device resume, independent of Aurena's local Up Next. `scrobble` remains a no-op stub
-(`SubsonicLibraryStateEndpoints.cs`); mobile play history is still discarded — low effort to make real since
-local play-history already exists.
+**c) Subsonic surface still has silent-discard stubs.** ✅ **Closed.** `savePlayQueue`/`getPlayQueue` made
+real (PR #82); `scrobble` made real (branch `feature/listenbrainz-scrobbling`) — it now publishes a
+`RemotePlaybackScrobbledEvent` that updates local play history *and* feeds outbound scrobbling, so a phone
+play counts and scrobbles the same as a desktop one. No silent-discard stubs remain on this surface.
 
 **d) Playlist import.** ✅ **Done.** Imports an exported `.m3u8` as a *linked* "imported" playlist
 ("link, don't ingest"): rows reference the audio files in place — no copy, no media
@@ -67,14 +82,22 @@ playlists to move *in* as well as out.
 **e) No lyrics** (synced/LRC or fetched) — verified absent (only icon-pack noise). A commonly-expected
 now-playing feature.
 
-**f) Adoption blockers: still no screenshots, still no downloads.** `README.md:43` "_Screenshots coming
-soon._" and `:58` "**Downloads coming soon.**" For a product this feature-rich, *no visual proof and no
-build* remains the biggest real-world adoption blocker — bigger than any single feature.
+**f) Adoption blockers: screenshots + downloads.** ✅ **Addressed.** The showcase page
+(<https://dame1701.github.io/aurena-showcase/>) now provides the visual proof (album wall, now-playing,
+EQ, library grid, metadata editor, retro browser, smart playlists, phone player, podcasts), a 2-minute
+quickstart video, and v1.0.0.0-beta downloads for Linux (AppImage), macOS (Apple silicon) and Windows
+(x64) via GitHub Releases. *Remaining:* the in-repo `README.md:43`/`:58` still say "_Screenshots coming
+soon._" / "**Downloads coming soon.**" — point them at the showcase page and releases. — *original gap
+below.*
+For a product this feature-rich, *no visual proof and no build* was the biggest real-world adoption
+blocker — bigger than any single feature.
 
 ## 2. Competitive gaps — what rivals have that Aurena doesn't
 
-- **Outbound scrobbling (Last.fm / ListenBrainz)** — absent. Exactly what the collector/audiophile
-  audience obsesses over; cheap to add and pairs naturally with fixing (c).
+- ~~**Outbound scrobbling (Last.fm / ListenBrainz)**~~ ✅ **Shipped** (branch
+  `feature/listenbrainz-scrobbling`) — both services at once, durable per-target delivery, retro included,
+  Last.fm browser-connect. The single highest-want item for this audience is done. *(deferred: the live
+  "now playing" ping — cosmetic; the recorded scrobble is the feature.)*
 - **Internet radio** — absent. Small, widely expected (foobar, MusicBee, Kodi all have it).
 - **Casting / network output** (Chromecast, AirPlay, DLNA/UPnP, Sonos) and **multi-room** — absent. The
   Pi appliance does local output only. This is Plexamp/Roon/BubbleUPnP territory and a notable
@@ -118,16 +141,18 @@ From the older `CODE_REVIEW.md` backlog: F3 (file-skip trusting length over cont
 
 | # | Item | Why now | Effort |
 |---|------|---------|--------|
-| 1 | **Screenshots + a downloadable build** | Nothing else matters if no one can see or run it | Low (packaging exists) |
+| 1 | ~~**Screenshots + a downloadable build**~~ | ✅ Done — [showcase page](https://dame1701.github.io/aurena-showcase/) + v1.0.0.0-beta GitHub Releases (only in-repo README links still to update) | Low (packaging exists) |
 | 2 | ~~**Manual play queue / "Up Next" + "Play Next"**~~ | ✅ Done — PR #82 | Medium |
-| 3 | ~~**Add Favourites (server + desktop) + make Subsonic `star` real**~~ ✅ done · **`scrobble`** still a stub (`savePlayQueue`/`getPlayQueue` ✅ done, PR #82) | Fixes the advertised "stream on the go" story; unlocks scrobbling | Low–Medium |
-| 4 | **Outbound scrobbling (ListenBrainz/Last.fm)** | Highest-want feature for the target audience | Low |
+| 3 | ~~**Favourites + Subsonic `star` + `scrobble`**~~ | ✅ Done — favourites (server + desktop); Subsonic `scrobble` now real (`feature/listenbrainz-scrobbling`) | Low–Medium |
+| 4 | ~~**Outbound scrobbling (ListenBrainz/Last.fm)**~~ | ✅ Done — `feature/listenbrainz-scrobbling` (both services, durable, retro) | Low |
 | 5 | ~~**Playlist import**~~ ✅ done + **lyrics** + **internet radio** | Cheap expected-features cluster | Low each |
 | 6 | **Inbound auth hardening** (rate-limit/lockout, kill blank-password off-loopback) | Gate before any public exposure | Medium |
 | 7 | **Casting / network output** | Biggest *differentiator* gap vs Plexamp/Roon | High |
 
 **Bottom line:** the core engine, retro support, EQ, loudness, skinning, and architecture are genuinely
-ahead of the field. The **editable play queue** is now in (PR #82); what still lets the app down day-to-day is
-the **still-stubbed Subsonic `scrobble` surface** (favourites are now wired); what blocks adoption is **no screenshots or
-downloads**; and what caps the "play it anywhere" ambition is **casting** and the **inbound-auth security
-gate**.
+ahead of the field. The **editable play queue**, **screenshots + downloads**, and now **outbound
+scrobbling to ListenBrainz + Last.fm** (with the Subsonic `scrobble` stub finally real) are all in — so the
+collector/audiophile "stream and scrobble anywhere" story is essentially complete. What remains is the
+cheap expected-features cluster (**lyrics**, **internet radio**), and the two big-ticket items: **casting /
+network output** (the differentiator gap vs Plexamp/Roon) and the **inbound-auth security gate** before any
+public exposure.

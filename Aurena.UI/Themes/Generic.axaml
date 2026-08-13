@@ -6,6 +6,7 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/WindowDialog.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/AppIcon.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/SectionPanel.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/GroupBox.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/SettingRow.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ToggleableSection.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ToggleSwitch.axaml" />

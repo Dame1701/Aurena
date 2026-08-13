@@ -12,6 +12,12 @@ internal static class RetroCollectionNaming
     public static string DisplayName(string? customName, string autoName) =>
         customName ?? CleanAutoName(autoName);
 
+    // Retro has no artist entity, so a collection's "artist" is its explicit CustomArtist, falling back to
+    // the collection's display name (a SID pack is effectively self-titled). Shared by the library/browse
+    // path and the playing collection so both surface the same name.
+    public static string ArtistName(string? customArtist, string? customName, string autoName) =>
+        string.IsNullOrWhiteSpace(customArtist) ? DisplayName(customName, autoName) : customArtist;
+
     // The auto-derived directory name with HVSC-style underscores shown as spaces. Used both for
     // display and for the search index, so a folder named "Maniac_Mansion" matches "maniac mansion".
     public static string CleanAutoName(string autoName) => autoName.Replace('_', ' ');
