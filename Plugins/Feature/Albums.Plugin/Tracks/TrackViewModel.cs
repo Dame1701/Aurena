@@ -47,6 +47,14 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ITrackRowViewM
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = track.Rating;
 
+    // The track's favourite ("love") state. Like Rating, the source of truth is the cross-cutting
+    // IFavouriteService (Aud_TrackFavourite); the list VM hydrates this and writes edits back through it.
+    public bool IsFavourite
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     // Read-only loudness for the row badge (Step 3); hydrated from ILoudnessService by the list VM.
     // Null = unanalysed. No two-way write-back — loudness is machine-produced, never edited here.
     public Loudness? Loudness

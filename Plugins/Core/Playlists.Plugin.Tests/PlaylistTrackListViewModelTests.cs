@@ -7,6 +7,7 @@ using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Aurena.UI.TrackList;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Events;
@@ -17,9 +18,12 @@ namespace Playlists.Plugin.Tests;
 public sealed class PlaylistTrackListViewModelTests
 {
     private readonly SyncBus _bus = new();
+    private readonly IFavouriteService _favouriteService = Substitute.For<IFavouriteService>();
+    private readonly IRatingService _ratingService = Substitute.For<IRatingService>();
 
     private PlaylistTrackListViewModel NewViewModel()
-        => new(_bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher(), new TrackContextActions([]));
+        => new(_bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher(), new TrackContextActions([]),
+            _ratingService, _favouriteService, NullLogger<PlaylistTrackListViewModel>.Instance);
 
     private static Playlist PlaylistWithTracks(params TrackId[] trackIds)
     {
@@ -49,6 +53,77 @@ public sealed class PlaylistTrackListViewModelTests
         // Assert — every stored track becomes a row, and the opened snapshot is the selected collection.
         Assert.Equal(3, vm.Items.Count);
         Assert.Same(snapshot, vm.SelectedTrackCollection);
+    }
+
+    [Fact]
+    public void ShowCollection_hydrates_each_rows_favourite_and_rating_from_the_services()
+    {
+        // Arrange — the first track is loved and rated; the second is neither.
+        var loved = TrackId.Generate();
+        var plain = TrackId.Generate();
+        _favouriteService.IsFavourite(SharedTestData.Source, loved).Returns(true);
+        _ratingService.GetRating(SharedTestData.Source, loved).Returns(4);
+        var snapshot = PlaylistSnapshot.From(PlaylistWithTracks(loved, plain));
+        var vm = NewViewModel();
+
+        // Act
+        vm.ShowCollection(snapshot, null);
+
+        // Assert — each row carries the song's own state, read from the cross-cutting services.
+        Assert.True(vm.Items[0].IsFavourite);
+        Assert.Equal(4, vm.Items[0].Rating);
+        Assert.False(vm.Items[1].IsFavourite);
+        Assert.Equal(0, vm.Items[1].Rating);
+    }
+
+    [Fact]
+    public void Toggling_a_rows_favourite_persists_it_through_the_service()
+    {
+        // Arrange
+        var id = TrackId.Generate();
+        var snapshot = PlaylistSnapshot.From(PlaylistWithTracks(id));
+        var vm = NewViewModel();
+        vm.ShowCollection(snapshot, null);
+
+        // Act — the user clicks the heart on the playlist row.
+        vm.Items[0].IsFavourite = true;
+
+        // Assert — it wrote through to the cross-cutting service against the song's own key.
+        _favouriteService.Received(1).SetFavouriteAsync(SharedTestData.Source, id, true);
+    }
+
+    [Fact]
+    public void Toggling_a_rows_rating_persists_it_through_the_service()
+    {
+        // Arrange
+        var id = TrackId.Generate();
+        var snapshot = PlaylistSnapshot.From(PlaylistWithTracks(id));
+        var vm = NewViewModel();
+        vm.ShowCollection(snapshot, null);
+
+        // Act
+        vm.Items[0].Rating = 5;
+
+        // Assert
+        _ratingService.Received(1).SetRatingAsync(SharedTestData.Source, id, 5);
+    }
+
+    [Fact]
+    public void A_favourite_change_from_elsewhere_updates_the_matching_row_live()
+    {
+        // Arrange
+        var id = TrackId.Generate();
+        var snapshot = PlaylistSnapshot.From(PlaylistWithTracks(id, TrackId.Generate()));
+        var vm = NewViewModel();
+        vm.ShowCollection(snapshot, null);
+        Assert.False(vm.Items[0].IsFavourite);
+
+        // Act — a favourite toggled in another view (or a Subsonic client) publishes this.
+        _bus.Publish(new TrackFavouriteChangedEvent(SharedTestData.Source, id, true));
+
+        // Assert — only the matching row reflects it.
+        Assert.True(vm.Items[0].IsFavourite);
+        Assert.False(vm.Items[1].IsFavourite);
     }
 
     [Fact]

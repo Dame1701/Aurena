@@ -5,6 +5,7 @@
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Reconciliation;
+using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Albums.Plugin.Tracks;
@@ -22,6 +23,8 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<AlbumTrackStore>()
             .AddSingleton<ITrackStore>(sp => sp.GetRequiredService<AlbumTrackStore>())
             .AddSingleton<ITrackSource, AlbumTrackSource>()
+            // "Open source" on any track row outside its album (playlist/queue/search) → jumps to the album.
+            .AddSingleton<ITrackContextAction, OpenTrackSourceAction>()
             // Pushes album tracks into the smart-playlist facet index as albums change.
             .AddHostedService<AlbumTrackIndexer>()
             // Retries indexing an album after a failed push/reconcile batch (durable queue).

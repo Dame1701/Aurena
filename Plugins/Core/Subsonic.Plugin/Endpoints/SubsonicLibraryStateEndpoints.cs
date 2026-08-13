@@ -6,22 +6,23 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using static Subsonic.Plugin.SubsonicFormat;
 using static Subsonic.Plugin.SubsonicMappers;
 using static Subsonic.Plugin.SubsonicResponseWriter;
 
 namespace Subsonic.Plugin;
 
 // Per-user library state: favourites, ratings, scrobbles and the now-playing / videos / bookmarks
-// endpoints clients poll. Most are stubbed (Aurena tracks none of them server-side) except setRating,
-// which Aurena does persist.
+// endpoints clients poll. Favourites (star/unstar/getStarred) and setRating are persisted; the rest are
+// stubbed (Aurena tracks none of them server-side).
 internal static class SubsonicLibraryStateEndpoints
 {
     public static void Map(WebApplication app)
     {
         SubsonicEndpoints.MapTwin(app, "getStarred", GetStarredAsync);
         SubsonicEndpoints.MapTwin(app, "getStarred2", GetStarred2Async);
-        SubsonicEndpoints.MapTwin(app, "star", WriteOkAsync);
-        SubsonicEndpoints.MapTwin(app, "unstar", WriteOkAsync);
+        SubsonicEndpoints.MapTwin(app, "star", StarAsync);
+        SubsonicEndpoints.MapTwin(app, "unstar", UnstarAsync);
         SubsonicEndpoints.MapTwin(app, "setRating", SetRatingAsync);
         SubsonicEndpoints.MapTwin(app, "scrobble", WriteOkAsync);
         // The remote client's own play queue, saved server-side for cross-device resume — separate from
@@ -33,17 +34,69 @@ internal static class SubsonicLibraryStateEndpoints
         SubsonicEndpoints.MapTwin(app, "getBookmarks", GetBookmarksAsync);
     }
 
-    private static Task GetStarredAsync(HttpContext ctx)
-        => WriteSubsonicAsync(ctx, Ok() with
+    private static async Task GetStarredAsync(HttpContext ctx)
+        => await WriteSubsonicAsync(ctx, Ok() with
         {
-            Starred = new SubsonicStarred()
+            Starred = new SubsonicStarred { Song = await BuildStarredSongsAsync(ctx) }
         });
 
-    private static Task GetStarred2Async(HttpContext ctx)
-        => WriteSubsonicAsync(ctx, Ok() with
+    private static async Task GetStarred2Async(HttpContext ctx)
+        => await WriteSubsonicAsync(ctx, Ok() with
         {
-            Starred2 = new SubsonicStarred()
+            Starred2 = new SubsonicStarred { Song = await BuildStarredSongsAsync(ctx) }
         });
+
+    // The favourited songs, each stamped with when it was favourited ("starred") and its rating if any.
+    // Aurena favourites only songs, so the artist/album lists stay empty. A favourite whose track no longer
+    // resolves (its source is unloaded or the track was removed) is skipped.
+    private static async Task<IReadOnlyList<SubsonicSongDto>> BuildStarredSongsAsync(HttpContext ctx)
+    {
+        var library = ctx.Library();
+        var ratings = ctx.Ratings();
+        var songs = new List<SubsonicSongDto>();
+
+        foreach (var favourite in ctx.Favourites().GetFavourites())
+        {
+            if (await library.GetSongAsync(favourite.TrackId.ToString()) is not { } song)
+            {
+                continue;
+            }
+
+            var rating = ratings.GetRating(favourite.SourceId, favourite.TrackId);
+            songs.Add(MapSong(song) with
+            {
+                Starred = FormatDate(favourite.AddedUtc),
+                UserRating = rating > 0 ? rating : null
+            });
+        }
+
+        return songs;
+    }
+
+    private static Task StarAsync(HttpContext ctx) => SetFavouritesAsync(ctx, favourite: true);
+
+    private static Task UnstarAsync(HttpContext ctx) => SetFavouritesAsync(ctx, favourite: false);
+
+    // Applies (un)favourite to every song id in the request. Like setRating, the favourite targets songs
+    // and is stored against the source that actually owns the track — so a retro favourite lands on the
+    // retro source and an album favourite on the album source — without this endpoint naming either plugin.
+    // albumId/artistId params are ignored: Aurena has no album/artist favourite concept.
+    private static async Task SetFavouritesAsync(HttpContext ctx, bool favourite)
+    {
+        var library = ctx.Library();
+        var favourites = ctx.Favourites();
+
+        foreach (var id in ctx.Request.Query["id"].Where(id => !string.IsNullOrEmpty(id)))
+        {
+            if (TrackId.TryParse(id!, out var trackId)
+                && await library.FindOwningSourceAsync(id!) is { } sourceId)
+            {
+                await favourites.SetFavouriteAsync(sourceId, trackId, favourite);
+            }
+        }
+
+        await WriteOkAsync(ctx);
+    }
 
     private static async Task SetRatingAsync(HttpContext ctx)
     {

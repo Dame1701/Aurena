@@ -63,6 +63,7 @@ internal sealed class TrackListViewModelHarness : IDisposable
             MediaPool,
             Substitute.For<ISidecarService>(),
             Substitute.For<IRatingService>(),
+            Substitute.For<IFavouriteService>(),
             Loudness,
             Store,
             BuildEditorFactory(),

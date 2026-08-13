@@ -2,9 +2,13 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
+using Aurena.Core.Events;
+using Aurena.Core.Extensions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -12,6 +16,7 @@ using Aurena.UI.Icons;
 using Aurena.UI.TrackList;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
+using Microsoft.Extensions.Logging;
 using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Events;
 using Playlists.Plugin.Shared;
@@ -23,7 +28,11 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 {
 
     private readonly TrackContextActions _contextActions;
+    private readonly IFavouriteService _favouriteService;
+    private readonly ILogger<PlaylistTrackListViewModel> _logger;
     private readonly Func<TrackCollectionSnapshot, PlaylistViewModel>? _playlistFactory;
+    private readonly IRatingService _ratingService;
+    private readonly CompositeDisposable _trackSubscriptions = new();
 
     private List<PlaylistTrackItemViewModel> _items = [];
     private int _selectedTrackIndex;
@@ -33,10 +42,16 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
         TrackContextActions contextActions,
+        IRatingService ratingService,
+        IFavouriteService favouriteService,
+        ILogger<PlaylistTrackListViewModel> logger,
         Func<TrackCollectionSnapshot, PlaylistViewModel>? playlistFactory = null)
         : base(messageBus, audioPlayService, dispatcher)
     {
         _contextActions = contextActions;
+        _ratingService = ratingService;
+        _favouriteService = favouriteService;
+        _logger = logger;
         _playlistFactory = playlistFactory;
 
         // Navigation comes through ShowCollection (called directly by the host); live edits to the
@@ -44,6 +59,12 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
         // collection-change broadcast. Track-change / player-state glow is handled by the base.
         MessageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         MessageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
+
+        // Rating/favourite are the song's, not the row's — a change from any view (or a Subsonic client)
+        // reflects on every matching row. Playlist rows span multiple sources, so match on SourceId+Id
+        // (unlike the album/retro lists, which filter to their single source).
+        MessageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
+        MessageBus.Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
 
         BackToMainViewCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
@@ -167,8 +188,7 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             this.RaisePropertyChanged(nameof(TypeIcon));
             this.RaisePropertyChanged(nameof(IsImportedPlaylist));
             this.RaisePropertyChanged(nameof(LinkedToPath));
-            SetItems(playlist.OrderedTracks.Select((t, i) =>
-                new PlaylistTrackItemViewModel(t, i + 1, _contextActions.Build(t, playlist, i))));
+            SetItems(playlist.OrderedTracks.Select((t, i) => CreateItem(t, playlist, i)));
             RebuildHeaderMenu(playlist);
         }
 
@@ -212,9 +232,63 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 
     private void SetItems(IEnumerable<PlaylistTrackItemViewModel> items)
     {
+        // Drop the previous rows' rating/favourite persist subscriptions before the new rows — built lazily
+        // by CreateItem as this enumerable is materialised — register theirs.
+        _trackSubscriptions.Clear();
         _items = items.ToList();
         this.RaisePropertyChanged(nameof(Items));
     }
+
+    // Builds a row and wires its rating + favourite to the cross-cutting Core services: hydrate the current
+    // value, then persist edits back (the WhenAnyValue write-back and the bus handlers below can't loop —
+    // DistinctUntilChanged swallows a value already equal to the incoming one). Both are the song's state,
+    // so an edit here updates it wherever the track appears (album/retro/other playlists) live via the bus.
+    private PlaylistTrackItemViewModel CreateItem(ITrack track, TrackCollection collection, int index)
+    {
+        var vm = new PlaylistTrackItemViewModel(track, index + 1, _contextActions.Build(track, collection, index))
+        {
+            Rating = _ratingService.GetRating(track.SourceId, track.Id),
+            IsFavourite = _favouriteService.IsFavourite(track.SourceId, track.Id)
+        };
+
+        var persistRating = ReactiveCommand.CreateFromTask<int>(
+            rating => _ratingService.SetRatingAsync(track.SourceId, track.Id, rating));
+        persistRating.ThrownExceptions.Subscribe(ex =>
+            _logger.LogUiOperationFailed("persist track rating", ex));
+        _trackSubscriptions.Add(persistRating);
+        _trackSubscriptions.Add(vm.WhenAnyValue(x => x.Rating)
+            .Skip(1)
+            .DistinctUntilChanged()
+            .InvokeCommand(persistRating));
+
+        var persistFavourite = ReactiveCommand.CreateFromTask<bool>(
+            favourite => _favouriteService.SetFavouriteAsync(track.SourceId, track.Id, favourite));
+        persistFavourite.ThrownExceptions.Subscribe(ex =>
+            _logger.LogUiOperationFailed("persist track favourite", ex));
+        _trackSubscriptions.Add(persistFavourite);
+        _trackSubscriptions.Add(vm.WhenAnyValue(x => x.IsFavourite)
+            .Skip(1)
+            .DistinctUntilChanged()
+            .InvokeCommand(persistFavourite));
+
+        return vm;
+    }
+
+    private void OnTrackRatingChanged(TrackRatingChangedEvent e) => OnUi(() =>
+    {
+        foreach (var item in _items.Where(i => i.Track.SourceId == e.SourceId && i.Track.Id == e.TrackId))
+        {
+            item.Rating = e.Rating;
+        }
+    });
+
+    private void OnTrackFavouriteChanged(TrackFavouriteChangedEvent e) => OnUi(() =>
+    {
+        foreach (var item in _items.Where(i => i.Track.SourceId == e.SourceId && i.Track.Id == e.TrackId))
+        {
+            item.IsFavourite = e.IsFavourite;
+        }
+    });
 
     private void ItemDoubleClicked(int selectedTrackIndex)
     {
@@ -291,8 +365,7 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
             this.RaisePropertyChanged(nameof(SelectedTrackCollection));
-            SetItems(playlist.OrderedTracks.Select((t, i) =>
-                new PlaylistTrackItemViewModel(t, i + 1, _contextActions.Build(t, playlist, i))));
+            SetItems(playlist.OrderedTracks.Select((t, i) => CreateItem(t, playlist, i)));
             RebuildHeaderMenu(playlist);
 
             // The rebuild reset the ListBox selection; clear it and bring the playing row (marked by the

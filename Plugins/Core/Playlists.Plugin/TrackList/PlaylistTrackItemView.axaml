@@ -43,7 +43,7 @@
             MinHeight="48"
             Padding="0,8,0,8"
             VerticalAlignment="Stretch">
-            <Grid ColumnDefinitions="Auto,*,Auto">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                 <TextBlock
                     FontFamily="{DynamicResource AurenaMonoFont}"
                     FontSize="{DynamicResource BodyTextMono}"
@@ -67,10 +67,25 @@
                         Text="{CompiledBinding Subtitle}"
                         TextTrimming="CharacterEllipsis" />
                 </StackPanel>
+                <!--  Favourite + rating: the song's own state (editable here, updates it everywhere).  -->
+                <StackPanel
+                    Grid.Column="2"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center">
+                    <common:FavouriteToggleControl
+                        IconSize="14"
+                        IsFavourite="{CompiledBinding IsFavourite, Mode=TwoWay}"
+                        VerticalAlignment="Center" />
+                    <common:StarRatingControl
+                        IconSize="14"
+                        Rating="{CompiledBinding Rating, Mode=TwoWay}"
+                        Spacing="4"
+                        VerticalAlignment="Center" />
+                </StackPanel>
                 <TextBlock
                     FontFamily="{DynamicResource AurenaMonoFont}"
                     FontSize="{DynamicResource BodyTextMono}"
-                    Grid.Column="2"
+                    Grid.Column="3"
                     Margin="10,0,0,0"
                     Text="{CompiledBinding Track.Duration,
                                            Converter={StaticResource TimeSpanToTrackDurationConverter}}"

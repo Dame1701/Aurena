@@ -1,0 +1,14 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── FavouriteToggleControl ─────────────────────────────────────────────────
+          Unified spacing for the shared favourite (heart) toggle: 4px breathing room
+          either side so it never crowds the neighbouring rating stars or duration. Set
+          here once; don't add a per-instance Margin (a local value would override this).  -->
+    <Style Selector="common|FavouriteToggleControl">
+        <Setter Property="Margin" Value="4,0" />
+    </Style>
+
+</Styles>

@@ -133,6 +133,12 @@ internal sealed record SubsonicSongDto
     public string? Genre { get; init; }
     public string? MusicBrainzId { get; init; }
     public bool IsVideo { get; init; }
+
+    // Per-user library state. Both are omitted when null (JSON WhenWritingNull; XML skips null scalars):
+    // "starred" is the ISO time the track was favourited, present only for a favourited track; "userRating"
+    // is the 1–5 rating, present only when rated. Clients render the filled star / rating from these.
+    public string? Starred { get; init; }
+    public int? UserRating { get; init; }
 }
 
 internal sealed record SubsonicSearchResult2

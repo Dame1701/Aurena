@@ -134,6 +134,12 @@
                         IconSize="14"
                         Loudness="{CompiledBinding Loudness}"
                         VerticalAlignment="Center" />
+                    <!--  Favourite (heart) toggle  -->
+                    <common:FavouriteToggleControl
+                        IconSize="14"
+                        IsFavourite="{CompiledBinding IsFavourite,
+                                                  Mode=TwoWay}"
+                        VerticalAlignment="Center" />
                     <!--  Star rating  -->
                     <common:StarRatingControl
                         IconSize="14"
