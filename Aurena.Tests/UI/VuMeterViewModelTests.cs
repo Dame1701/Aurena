@@ -3,7 +3,9 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.Immutable;
+using System.Reactive.Concurrency;
 using System.Runtime.InteropServices;
+using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.UI.Common;
@@ -85,6 +87,24 @@ public sealed class VuMeterViewModelTests
         // Assert
         Assert.Equal(0.2f, vm.Bands[0].Level);
         Assert.Equal(0.9f, vm.Bands[0].PeakLevel); // peak held; lowering is the decay tick's job
+    }
+
+    [Fact]
+    public void Opacity_FadesOutWhenStopped_ThenBackInWhenPlaying_DrivenByTheTick()
+    {
+        // Arrange — a virtual clock drives the decay/opacity tick deterministically.
+        var scheduler = new HistoricalScheduler();
+        using var vm = new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings(), scheduler);
+
+        // Act/Assert — a non-playing state fades the meter fully out.
+        _bus.Publish(new MediaPlayerStateChangedEvent(PlayerState.Paused));
+        scheduler.AdvanceBy(TimeSpan.FromSeconds(2));
+        Assert.Equal(0.0, vm.Opacity, 3);
+
+        // Playing again must fade it back in — the failure report was that this never recovered.
+        _bus.Publish(new MediaPlayerStateChangedEvent(PlayerState.Playing));
+        scheduler.AdvanceBy(TimeSpan.FromSeconds(2));
+        Assert.True(vm.Opacity > 0.9, $"opacity should climb back while playing, was {vm.Opacity}");
     }
 
     [Fact]

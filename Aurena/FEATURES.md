@@ -13,11 +13,17 @@ Designed for serious listeners and music collectors.
     * Large jumps snap immediately
     * Fine adjustments interpolate smoothly
 * Pipeline-level volume control independent of system mixer
-* Play modes:
+* Play order and looping as two independent axes:
 
-    * Sequential
-    * Shuffle
-    * Repeat
+    * **Shuffle** toggle — sequential or random order
+    * **Repeat** tri-state — off (play through and stop) / all / one
+    * Both persist across restarts
+* Dynamic "Up Next" play queue:
+
+    * Play Next / Add to Queue on any track row (albums, playlists, retro)
+    * Editable queue drains, then resumes the active collection where it left off
+    * Transport flyout with per-item remove, clear, and count badge
+    * Persisted across relaunch; entries re-resolve via the media pool
 * Crossfade between tracks
 
     * Configurable from 0.1–60+ seconds
@@ -27,6 +33,13 @@ Designed for serious listeners and music collectors.
     * ISO-octave bands: 31 Hz – 16 kHz
     * ±12 dB per band
     * Real-time processing
+    * Off / Manual / genre-aware **Auto** modes; blend strategies for multi-genre tracks
+* Loudness / ReplayGain normalisation
+
+    * Per-track and per-album loudness analysis with automatic playback gain (pre-EQ)
+    * Track or album levelling, selected by play mode
+    * Provenance-aware: deep analysis › ReplayGain tags › iTunes Sound Check
+    * Retro/chiptune tracks analysed too
 * VU meter / spectrum display
 
     * Optional pink-noise frequency correction
@@ -78,6 +91,9 @@ Supported via XMP library:
 
 * Hively Tracker (`.ahx`, `.thx`, `.hvl`)
 * TFMX (Amiga)
+* AY-3-8910 chip tunes (`.ay`) — ZX Spectrum / Amstrad CPC, via a bundled Z80 CPU emulator
+* Atari 8-bit POKEY (`.sap`, `.rmt` and related) via the ASAP engine
+* ~46 NostalgicPlayer agents wired in — add a format with one project reference plus one registry line
 
 ---
 
@@ -154,14 +170,36 @@ Supported via XMP library:
 
 ---
 
-# Track Ratings
+# Track Ratings & Favourites
 
 * 0–5 star ratings per track
 * Custom-drawn interactive star control
-* Cross-cutting rating service shared across plugins
+* Favourites ("love") — heart toggle on album, retro, and playlist rows
+* Cross-cutting rating and favourite services shared across plugins
 
     * Wired into both album tracks and retro/chiptune tracks
-* Ratings exposed over the OpenSubsonic API (`getStarred`, `star`, `setRating`)
+    * `(SourceId, TrackId)` keyed, persisted against the owning source
+    * Live phone ⇄ desktop sync over the message bus
+* Ratings and favourites exposed over the OpenSubsonic API (`getStarred`, `star`, `unstar`, `setRating`)
+
+---
+
+# Scrobbling (`Scrobbling.Plugin`)
+
+* Outbound scrobbling to **Last.fm** and **ListenBrainz** — both active at once
+* Eligibility on the standard rule: played ≥ half its length or 4 minutes
+
+    * Wall-clock fallback so looping retro/chiptune tunes still qualify
+* Durable per-target SQLite outbox
+
+    * One row per active destination, drained independently
+    * Exponential backoff + dead-lettering; survives outages and restarts
+    * Original play time (`listened_at`) preserved
+* Providers behind one `IScrobbler` seam:
+
+    * ListenBrainz — token auth, buffered `submit-listens`
+    * Last.fm — signed `track.scrobble`, password-free in-app browser handshake
+* Subsonic `scrobble` endpoint is real — phone and desktop plays flow through one stream
 
 ---
 
@@ -174,6 +212,12 @@ Supported via XMP library:
 * Reorder playlist tracks
 * Remove playlist tracks
 * Play playlists as active collections
+* Mixed-source: combine library and retro/chiptune tracks in one playlist
+* Smart (rule-driven) playlists with live-preview match count and auto-refreshing membership
+* Built-in smart sets: Most Played, Recently Played, Never Played, Highest Rated, Forgotten Favourites, Recently Added
+* Import `.m3u8` as a *linked* playlist (tracks referenced in place, nothing copied)
+* Export a collection as a portable folder: relative-path `.m3u8` + media, optional `.zip` bundle
+* Per-row rating and favourite toggles
 * Persistent SQLite storage
 
 ---
@@ -407,7 +451,9 @@ Supported via XMP library:
     * Ultrasonic
 * Endpoints include browsing (`getArtists`, `getAlbumList`, `getAlbum`, `getGenres`),
   search (`search3`), artwork (`getCoverArt`), playlists (`getPlaylists`), streaming
-  (`stream`), and ratings (`getStarred`, `star`, `setRating`)
+  (`stream`, with on-the-fly transcoding — `format`/`maxBitRate`), ratings and favourites
+  (`getStarred`, `star`, `unstar`, `setRating`), listening (`scrobble`), and cross-device
+  queue resume (`savePlayQueue`, `getPlayQueue`)
 * Powers AudioMuse integration
 
 ## Network Discovery
@@ -430,15 +476,18 @@ Supported via XMP library:
     * Custom picker
 * Material Design icon set
 * Configurable plugin tab order
+* Custom skin packs (`.skin`), importable from anywhere, with live-reload authoring
 * Per-plugin settings panels:
 
     * EQ
     * Crossfade
+    * Loudness / ReplayGain
     * Audio engine
     * Media pools
     * Encoding profiles
     * SID emulation
     * AudioMuse credentials
+    * Scrobbling (Last.fm + ListenBrainz)
     * Jukebox cooldown
     * Remote API
 
@@ -476,19 +525,25 @@ For technically minded evaluators.
 | Category                 | Aurena                                                   |
 |--------------------------|----------------------------------------------------------|
 | Audio engine             | GStreamer                                                |
-| Equalizer                | 10-band graphic, real-time                               |
+| Equalizer                | 10-band graphic, real-time, genre-aware Auto mode        |
+| Loudness normalisation   | Yes; per-track/album ReplayGain-style, provenance-aware  |
 | Crossfade                | Yes, configurable                                        |
+| Play order / repeat      | Independent shuffle + tri-state repeat (off/all/one)     |
+| Play queue               | Yes; dynamic "Up Next", editable, persisted              |
 | Formats                  | MP3, FLAC, OGG, AAC, WAV + 100+ tracker/chiptune formats |
 | Fingerprinting           | Chromaprint + AcoustID/MusicBrainz                       |
 | CD ripping               | Yes (Linux)                                              |
 | Track splitting          | Yes; silence detection + manual editing                  |
 | Encoding output          | FLAC, MP3, AAC, OGG, WAV                                 |
 | AI playlists             | Yes (Ollama, Gemini, OpenAI, Mistral)                    |
-| Remote / streaming       | OpenSubsonic API + Angular web UI                        |
+| AI assistant / MCP       | Yes; local Ollama agent + loopback MCP server            |
+| Remote / streaming       | OpenSubsonic API (+ transcoding) + Angular web UI        |
 | Real-time sync           | Yes (Server-Sent Events)                                 |
+| Scrobbling               | Yes; Last.fm + ListenBrainz, durable outbox              |
 | Jukebox / request queue  | Yes                                                      |
 | Podcasts                 | Yes; discovery, subscriptions, downloads, streaming      |
-| Track ratings            | Yes (0–5 stars, synced over OpenSubsonic)                |
-| Retro formats            | SID/MOD with full emulation options                      |
-| Platform                 | Linux primary; cross-platform capable                    |
+| Playlists                | Manual + smart (rule-driven); import/export `.m3u8`      |
+| Track ratings            | Yes (0–5 stars + favourites, synced over OpenSubsonic)   |
+| Retro formats            | SID / MOD / AY / SAP with full emulation options         |
+| Platform                 | Linux primary; Windows + macOS supported                 |
 | Open plugin architecture | Yes                                                      |
