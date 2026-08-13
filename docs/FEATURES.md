@@ -25,9 +25,11 @@ The part that matters most: how it actually sounds.
 - **High-quality playback engine** — built on GStreamer, with the native runtime bundled on Windows and driven from your system install on Linux/macOS. Plays everything from lossless FLAC to everyday MP3/AAC/OGG without fuss.
 - **Gapless advancement** — live albums, DJ mixes, and concept records run track-to-track with no silence punched into the seams.
 - **Configurable crossfade** — overlap one track into the next over a window you choose (default 3 s), with the outgoing track fading down as the incoming one fades up. Tuned to behave identically across regular albums and retro/chiptune formats.
+- **Independent shuffle & tri-state repeat** — Shuffle (random order) and Repeat are two separate toggles, exactly as every mainstream player treats them, rather than one fused mode. Repeat cycles **off → all → one**: *off* plays through the collection and stops, *all* loops the collection, *one* loops the current track. Both settings persist across restarts.
+- **Dynamic "Up Next" queue** — **Play Next** and **Add to Queue** on any track row (albums, playlists, retro) build an editable queue that plays before returning you to exactly where the active collection left off. A transport flyout lists what's queued with per-item remove, a clear button, and a count badge; the queue survives relaunch (each entry re-resolves through the media pool at play time, so imported and non-library tracks restore too). An empty queue behaves identically to no queue at all.
 - **VU & spectrum metering** — real-time visual feedback on what's leaving the engine, for the people who like to *watch* the music as well as hear it.
 - **Smooth interpolated seek bar** — position updates are interpolated between engine ticks, so scrubbing and progress feel fluid rather than steppy.
-- **Per-track ratings** — rate tracks 1–5; ratings are cached in memory for instant response and persisted in the background.
+- **Per-track ratings & favourites** — rate tracks 1–5 and mark favourites ("love") with a heart toggle; both sit on album, retro, and playlist rows, stay live-synced between desktop and phone, and are cached in memory for instant response and persisted in the background.
 - **A pluggable engine model** — albums, retro formats, and other sources each contribute their own playback engine behind one routing layer, so every source gets the same crossfade, metering, and EQ treatment.
 
 ## 🎛️ Equaliser & audio processing
@@ -53,8 +55,9 @@ Designed for real collections — multi-root, multi-disc, and big.
 - **Album grid & list views** — browse a wall of artwork or a dense list, whichever suits the moment.
 - **Multi-disc support** — box sets and multi-disc releases are modelled properly instead of being flattened into one blob.
 - **Proper artwork management** — dedicated cover-art handling and caching, with folder-synced artwork rather than fragile embedded-only tags.
-- **Fast fuzzy full-text search** — Lucene.NET-backed search across the library, with fuzzy matching so near-misses and typos still find the track.
+- **Fast fuzzy full-text search** — Lucene.NET-backed search across the library, with fuzzy matching so near-misses and typos still find the track. A recent-searches flyout offers your last 20 terms back when you focus the empty box.
 - **Reveal in file manager** — jump straight from a track or podcast file to its location on disk.
+- **Open source** — jump from a track in a playlist, the queue, or search results straight to its owning album or retro collection, focused on that track.
 - **Album tools** — merge albums that scanned as separate releases, and fix incorrect track durations, without leaving the app.
 
 ## 🔎 Metadata, tagging & fingerprinting
@@ -127,6 +130,8 @@ Hand-built or rule-driven — and the rule-driven ones keep themselves current.
 - **Copy any playlist** — duplicate a manual playlist's tracks, or a smart playlist's query, as an editable starting point.
 - **Automatic play history** — play counts and last-played times are recorded as you listen and feed the play-count and last-played rules, with no manual upkeep.
 - **Mixed-source** — combine regular library tracks and retro/chiptune tracks in the same playlist.
+- **Import a playlist** — drop in an `.m3u8` and Aurena adds it as a *linked* "imported" playlist: the tracks are referenced in place, with nothing copied and no library import, and a corner badge plus "Locate in file system" mark where each came from.
+- **Export a playlist** — write any collection out as a portable, self-contained folder another player (foobar2000, VLC, MusicBee, Plex…) can open: a standard extended-M3U (`.m3u8`) with **relative paths** beside the exported media, optionally packaged into a single `.zip` for handover. The export nodes are resumable and idempotent, so re-running skips what's already complete. Prune individual tracks from the export in the dialog before you go.
 - **Exposed remotely** — playlists are available over the web UI and the Subsonic API, not just on the desktop.
 
 > Looking for natural-language, sound-aware generation? See **🤖 AI playlists** above.
@@ -143,13 +148,22 @@ Aurena keeps running on your desktop and serves the rest of your network.
 - **Email/SMTP integration** — configurable SMTP for jukebox-related notifications, with an in-app connection test.
 - **Everything stays on your hardware** — the web UI, jukebox, and Subsonic endpoint all serve from your machine. Your library never leaves your network.
 
+## 📈 Scrobbling & listening history
+
+Send your plays out to the services that track them — reliably, without babysitting.
+
+- **Last.fm and ListenBrainz** — scrobble to both at once, each configured independently. A listen counts on the standard rule (played to at least half its length or four minutes, with a wall-clock fallback so looping retro/chiptune tunes still qualify).
+- **Durable, per-service outbox** — every counted listen is written to a durable SQLite queue with one row per active destination, drained independently with exponential backoff and dead-lettering. A listen is safe the instant it counts and survives outages and restarts; one service being down never blocks or duplicates the other, and the original play time is preserved.
+- **Password-free Last.fm connect** — authorise Last.fm through an in-app browser handshake with a one-shot loopback listener — no password entry and no manual "finish" step.
+- **Desktop and phone in one stream** — plays initiated from Subsonic clients scrobble too, so listens from the phone and the desktop flow through the same pipeline.
+
 ## 🎨 Personalisation & skins
 
 Make it yours — from a one-click accent tweak all the way to a full custom skin.
 
 - **Light & dark themes** — switch the whole app between light and dark.
 - **Custom accent colour** — set the accent colour to taste.
-- **Skins** — Aurena supports full **user skin packs** (`.skin` files) that restyle the whole app, dropped into a `skins` folder in your data directory (seeded with example skins on first run) and picked from the Appearance settings. Every part of a skin is optional — anything a skin doesn't specify keeps the app default. A skin can set:
+- **Skins** — Aurena supports full **user skin packs** (`.skin` files) that restyle the whole app, dropped into a `skins` folder in your data directory (seeded with example skins on first run) or **imported** from anywhere on disk, and picked from the Appearance settings. Every part of a skin is optional — anything a skin doesn't specify keeps the app default. A skin can set:
   - **Colours** — override any palette colour, independently for the light and dark variants.
   - **Surfaces** — repaint or texture individual surfaces (the window backdrop, panels, the tab area, editor and transport frames, cards) with solid colours, **background images** (per-variant, tiled or stretched), and **translucency** so a layer behind shows through.
   - **Fonts** — swap the UI and monospace typefaces, and set a UI zoom multiplier.
@@ -163,7 +177,7 @@ Make it yours — from a one-click accent tweak all the way to a full custom ski
 
 For the technically curious — why it's built the way it is.
 
-- **Modular plugin host** — a small core host loads independent plugins (library/albums, retro formats, CD ripping & encoding, podcasts, jukebox, playlists, the AI assistant, the web/remote server) as separate units sharing one DI container. Features stay cleanly separated; the core stays lean.
+- **Modular plugin host** — a small core host loads independent plugins (library/albums, retro formats, CD ripping & encoding, podcasts, jukebox, playlists, scrobbling, the AI assistant, the web/remote server) as separate units sharing one DI container. Features stay cleanly separated; the core stays lean.
 - **Per-plugin data isolation** — each plugin owns its own EF Core context over a single shared SQLite file, with **compiled models** for fast startup.
 - **Modern stack** — **.NET 10**, **Avalonia** UI with **ReactiveUI**, **EF Core + SQLite**, **GStreamer** audio, **Lucene.NET** search, **TagLibSharp** tagging, **Chromaprint / AcoustID / MusicBrainz** identification, and an **Angular** web client.
 - **Cross-platform:**

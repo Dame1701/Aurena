@@ -2,12 +2,13 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -49,7 +50,8 @@ public class VuMeterViewModel : ViewModelBase
     {
     }
 
-    public VuMeterViewModel(IMemoryMessageBus messageBus, IDispatcher dispatcher, VuMeterSettings settings)
+    public VuMeterViewModel(IMemoryMessageBus messageBus, IDispatcher dispatcher, VuMeterSettings settings,
+        IScheduler? tickScheduler = null)
         : base(dispatcher)
     {
         _pinkNoiseCorrection = settings.PinkNoiseCorrection;
@@ -61,11 +63,15 @@ public class VuMeterViewModel : ViewModelBase
         _busSubscriptions.Add(messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnMediaPlayerStateChanged));
         _busSubscriptions.Add(messageBus.Subscribe<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChanged));
 
-        // ~30 fps tick drives bar decay, peak fall, and opacity fade.
-        _decaySubscription = Observable
-            .Interval(TimeSpan.FromMilliseconds(33))
-            .ObserveOn(AvaloniaScheduler.Instance)
-            .Subscribe(_ => TickDecay());
+        // ~30 fps tick drives bar decay, peak fall, and opacity fade. It is the ONLY writer of Opacity, so
+        // if the tick ever died (a throw out of TickDecay) the meter would freeze — invisible if it stopped
+        // while faded out — with no state change able to revive it. ResilientTicker guards each tick so a
+        // single fault can't tear the sequence down. Scheduler is injectable for deterministic tests.
+        _decaySubscription = ResilientTicker.Start(
+            TimeSpan.FromMilliseconds(33),
+            tickScheduler ?? AvaloniaScheduler.Instance,
+            TickDecay,
+            "VU meter decay");
     }
 
     internal VuBandViewModel[] Bands { get; }
