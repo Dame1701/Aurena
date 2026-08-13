@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
@@ -12,7 +13,9 @@ using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
+using Microsoft.Extensions.Logging;
 using Playlists.Plugin.Events;
+using Playlists.Plugin.Import;
 using Playlists.Plugin.Shared;
 using Playlists.Plugin.TrackList;
 using ReactiveUI;
@@ -21,6 +24,8 @@ namespace Playlists.Plugin.MainView;
 
 public class PlaylistsViewModel : MediaPluginViewModel
 {
+    private readonly IPlaylistImportService _importService;
+    private readonly ILogger<PlaylistsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Func<TrackCollectionSnapshot, PlaylistViewModel> _playlistFactory;
     private readonly PlaylistTrackListViewModel _trackListViewModel;
@@ -28,13 +33,18 @@ public class PlaylistsViewModel : MediaPluginViewModel
     public PlaylistsViewModel(
         IMemoryMessageBus messageBus,
         PlaylistTrackListViewModel trackListViewModel,
+        IPlaylistImportService importService,
+        ILogger<PlaylistsViewModel> logger,
         Func<TrackCollectionSnapshot, PlaylistViewModel> playlistFactory,
         IDispatcher dispatcher)
         : base(dispatcher)
     {
         _messageBus = messageBus;
+        _importService = importService;
+        _logger = logger;
         _playlistFactory = playlistFactory;
         _trackListViewModel = trackListViewModel;
+        ImportPlaylistCommand = ReactiveCommand.CreateFromTask(ImportPlaylistAsync);
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
@@ -45,6 +55,20 @@ public class PlaylistsViewModel : MediaPluginViewModel
             this.RaisePropertyChanged(nameof(PlaylistCountLabel));
         };
     }
+
+    /// <summary>The Import-playlist button on the tab's footer bar. The picker is owned by the view.</summary>
+    public ICommand ImportPlaylistCommand { get; }
+
+    /// <summary>
+    ///     Set by the View to open a file picker for an <c>.m3u8</c> to import, returning the chosen path or
+    ///     null if cancelled. The picker needs a TopLevel, which only the view has.
+    /// </summary>
+    public Func<Task<string?>>? PickPlaylistFile { get; set; }
+
+    /// <summary>
+    ///     Set by the View to surface the import outcome (e.g. "3 files were missing and skipped"). Optional.
+    /// </summary>
+    public Func<string, Task>? ShowImportMessage { get; set; }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Playlist;
 
@@ -74,6 +98,49 @@ public class PlaylistsViewModel : MediaPluginViewModel
 
     protected override void ScanForMedia()
     {
+    }
+
+    // The button path: ask the view for a file, then import it. A cancelled picker is a no-op.
+    private async Task ImportPlaylistAsync()
+    {
+        if (PickPlaylistFile is null)
+        {
+            return;
+        }
+
+        var path = await PickPlaylistFile();
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            await ImportFromFileAsync(path);
+        }
+    }
+
+    /// <summary>
+    ///     Imports an exported <c>.m3u8</c> as a linked playlist — shared by the footer button and a file
+    ///     dropped on the tab. It references the audio files in place (no copy, no media pool); the import
+    ///     service does the parse, link and publish. A shortfall (files that have since moved/gone) is
+    ///     surfaced, not silently dropped.
+    /// </summary>
+    public async Task ImportFromFileAsync(string path)
+    {
+        try
+        {
+            var result = await _importService.ImportAsync(path);
+            if (result.Skipped > 0 && ShowImportMessage is not null)
+            {
+                await ShowImportMessage(
+                    $"Imported '{result.PlaylistName}' with {result.Imported} track(s). " +
+                    $"{result.Skipped} file(s) could not be found and were skipped.");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to import playlist from '{Path}'", path);
+            if (ShowImportMessage is not null)
+            {
+                await ShowImportMessage("The playlist could not be imported — see logs for details.");
+            }
+        }
     }
 
     private void PlaylistsAdded(PlaylistsAddedEvent e) =>

@@ -11,7 +11,7 @@ namespace Playlists.Plugin.CompiledModels
     public partial class PlaylistContextModel
     {
         private PlaylistContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("d5f5e8dd-609c-4051-97ff-8e327f9d7cd2"), entityTypeCount: 2)
+            : base(skipDetectChanges: false, modelId: new Guid("37d38b65-c3b8-44b7-825e-efb92299efdb"), entityTypeCount: 2)
         {
         }
 

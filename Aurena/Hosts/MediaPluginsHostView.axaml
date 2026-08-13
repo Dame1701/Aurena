@@ -154,11 +154,14 @@
                             Placement="BottomEdgeAlignedLeft"
                             PlacementTarget="{CompiledBinding #SearchBox}"
                             VerticalOffset="4">
+                            <!--  A raw Popup (not an Avalonia Flyout), so the global FlyoutPresenter style
+                                  can't reach it — the translucent panel surface is applied here directly to
+                                  match the other flyouts.  -->
                             <Border
-                                Background="{DynamicResource MainWindowTabsHeaderBackgroundBrush}"
+                                Background="{DynamicResource PanelBackgroundTranslucentBrush}"
                                 BorderBrush="{DynamicResource DividerForegroundBrush}"
                                 BorderThickness="1"
-                                CornerRadius="9"
+                                CornerRadius="8"
                                 Padding="4"
                                 Width="{CompiledBinding #SearchBox.Bounds.Width}">
                                 <StackPanel Spacing="2">

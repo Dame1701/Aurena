@@ -25,6 +25,9 @@ namespace Playlists.Plugin.Data.Migrations
                     b.Property<string>("ArtworkPath")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ImportedFromPath")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -59,6 +62,9 @@ namespace Playlists.Plugin.Data.Migrations
 
                     b.Property<int>("Index")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("LinkedFilePath")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()

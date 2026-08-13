@@ -34,6 +34,12 @@
 
                     <SolidColorBrush Color="#DCDCE1" x:Key="MainWindowBackgroundBrush" />
                     <SolidColorBrush Color="#FFFFFF" x:Key="PanelBackgroundBrush" />
+                    <!--  Popup (menu/flyout) surface. COLOUR ONLY — deliberately fully opaque here. The one and
+                          only transparency value is PopupSurfaceOpacity (below): at startup
+                          SkinApplier.SyncPopupSurface rewrites this brush to the live PanelBackgroundBrush colour
+                          at that opacity, so popups follow the active theme/skin. This static value is just the
+                          pre-skin fallback (the built-in Light panel is #FFFFFF).  -->
+                    <SolidColorBrush Color="#FFFFFF" x:Key="PanelBackgroundTranslucentBrush" />
                     <!--  Per-frame shell backgrounds; default to the panel colour so the frames match unless a
                           skin styles them individually (editor / main-tab / transport surfaces).  -->
                     <SolidColorBrush Color="#FFFFFF" x:Key="MainWindowEditorBackgroundBrush" />
@@ -158,6 +164,12 @@
 
                     <SolidColorBrush Color="#0b0c0d" x:Key="MainWindowBackgroundBrush" />
                     <SolidColorBrush Color="#101315" x:Key="PanelBackgroundBrush" />
+                    <!--  Popup (menu/flyout) surface. COLOUR ONLY — deliberately fully opaque here. The one and
+                          only transparency value is PopupSurfaceOpacity: at startup SkinApplier.SyncPopupSurface
+                          rewrites this brush to the live PanelBackgroundBrush colour at that opacity, so popups
+                          follow the active theme/skin. This static value is just the pre-skin fallback for the
+                          built-in Dark panel.  -->
+                    <SolidColorBrush Color="#FF101315" x:Key="PanelBackgroundTranslucentBrush" />
                     <!--  Per-frame shell backgrounds; default to the panel colour so the frames match unless a
                           skin styles them individually (editor / main-tab / transport surfaces).  -->
                     <SolidColorBrush Color="#101315" x:Key="MainWindowEditorBackgroundBrush" />
@@ -253,6 +265,14 @@
 
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+
+            <!--  ── Popup surface opacity ───────────────────────────────────────────────
+                  How see-through the context menus and flyouts are. SkinApplier.SyncPopupSurface reads this
+                  at startup and derives PanelBackgroundTranslucentBrush = the live panel colour at this
+                  alpha, so the popups follow the active skin's panel colour but at this fixed opacity. Tune
+                  here (0 = fully transparent, 1 = fully opaque); one value drives every popup. Variant-
+                  independent, so it sits outside the Light/Dark dictionaries.  -->
+            <x:Double x:Key="PopupSurfaceOpacity">0.85</x:Double>
         </ResourceDictionary>
     </Styles.Resources>
 

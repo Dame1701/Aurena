@@ -43,6 +43,7 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
         // open playlist arrive via PlaylistUpdatedEvent. So this VM no longer needs to observe the
         // collection-change broadcast. Track-change / player-state glow is handled by the base.
         MessageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        MessageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
 
         BackToMainViewCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
@@ -122,7 +123,8 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 
     protected override Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
 
-    // The header glyph mirrors the grid tile: built-in → star, smart → cog, manual → playlist-music.
+    // The header glyph mirrors the grid tile: built-in → star, smart → cog, manual → playlist-music. An
+    // imported playlist keeps the ordinary glyph and is marked by the corner "linked" overlay instead.
     public IconDescriptor TypeIcon => SelectedTrackCollection is PlaylistSnapshot playlist
         ? playlist switch
         {
@@ -131,6 +133,17 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             _ => PackIconPhosphorIconsKind.Playlist
         }
         : PackIconPhosphorIconsKind.Playlist;
+
+    // Marks an imported (linked) playlist — drives the small link overlay on the header artwork, mirroring
+    // the grid tile.
+    public bool IsImportedPlaylist => SelectedTrackCollection is PlaylistSnapshot { IsImported: true };
+
+    public IconDescriptor LinkedOverlayIcon => PackIconPhosphorIconsKind.LinkSimple;
+
+    // The physical location the open playlist is linked to (its imported .m3u8), shown in accent on the
+    // overlay's tooltip after a "Linked to: " prefix. Empty for a library playlist.
+    public string LinkedToPath =>
+        SelectedTrackCollection is PlaylistSnapshot { ImportedFromPath: { } path } ? path : string.Empty;
 
     protected override void ClearSelection() => SelectedTrackIndex = -1;
 
@@ -152,6 +165,8 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
             this.RaisePropertyChanged(nameof(TypeIcon));
+            this.RaisePropertyChanged(nameof(IsImportedPlaylist));
+            this.RaisePropertyChanged(nameof(LinkedToPath));
             SetItems(playlist.OrderedTracks.Select((t, i) =>
                 new PlaylistTrackItemViewModel(t, i + 1, _contextActions.Build(t, playlist, i))));
             RebuildHeaderMenu(playlist);
@@ -249,6 +264,17 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
                     Index = i
                 })
             ])));
+    }
+
+    // The open playlist was deleted (e.g. an imported one removed from its own header menu). Staying on a
+    // detail view for a playlist that no longer exists would leave a stale, empty list, so step back to the
+    // grid.
+    private void PlaylistRemoved(PlaylistRemovedEvent e)
+    {
+        if (SelectedTrackCollection is PlaylistSnapshot playlist && playlist.Id == e.Id)
+        {
+            OnUi(NavigateBackToMediaPanels);
+        }
     }
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)

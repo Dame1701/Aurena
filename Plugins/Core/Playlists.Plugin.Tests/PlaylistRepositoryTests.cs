@@ -61,6 +61,34 @@ public sealed class PlaylistRepositoryTests : IDisposable
     // ── Insert ────────────────────────────────────────────────────────────────
 
     [Fact]
+    public async Task AddOrUpdate_PersistsImportedMarkersOnInsert()
+    {
+        // An imported playlist links external files: its ImportedFromPath and each row's absolute
+        // LinkedFilePath must survive the insert, else IsImported is lost on the next load and the linked
+        // rows can't be resolved back to their files.
+        var playlist = new Playlist("Imported Mix") { ImportedFromPath = "/Users/me/Desktop/Mix.m3u8" };
+        playlist.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, TrackId.Generate().ToString())
+        {
+            Index = 0,
+            LinkedFilePath = "/Users/me/Music/karma.flac"
+        });
+
+        await using (var writeContext = NewContext())
+        {
+            await new PlaylistRepository(writeContext).AddOrUpdateAsync(playlist);
+            await writeContext.SaveChangesAsync();
+        }
+
+        await using var context = NewContext();
+        var loaded = await new PlaylistRepository(context).GetPlaylistByIdAsync(playlist.Id);
+
+        Assert.NotNull(loaded);
+        Assert.True(loaded!.IsImported);
+        Assert.Equal("/Users/me/Desktop/Mix.m3u8", loaded.ImportedFromPath);
+        Assert.Equal("/Users/me/Music/karma.flac", loaded.PlaylistTracks.Single().LinkedFilePath);
+    }
+
+    [Fact]
     public async Task AddOrUpdate_InsertsNewPlaylistWithTracks()
     {
         // Arrange

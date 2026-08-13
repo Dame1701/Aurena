@@ -15,6 +15,7 @@ current code, separating the genuinely-still-missing from the already-closed.
 - **Loudness / ReplayGain** — shipped (PR #49, provenance-aware track/album levelling). The #2 item on
   the old list is done.
 - **Playlist export** — M3U8 sidecar + `.zip` bundling (PRs #32, #81, #79).
+- **Playlist import** — linked "imported" playlists from an `.m3u8`, by reference (no copy). Closes gap 1d.
 - **Subsonic transcoding** — on-the-fly (PR #43).
 - **HTTPS for RemoteWeb** — now configurable (`RemoteWebSettings.HttpsEnabled` + certificate
   path/password). Partially closes the TLS gate.
@@ -42,9 +43,17 @@ position for cross-device resume, independent of Aurena's local Up Next. `scrobb
 (`SubsonicLibraryStateEndpoints.cs`); mobile play history is still discarded — low effort to make real since
 local play-history already exists.
 
-**d) Playlist import is missing** — export exists (`M3uPlaylistFormatter` is write-only;
-`grep ImportPlaylist/ParseM3u` → zero hits). Collectors expect playlists to move *in* as well as out.
-Asymmetric and cheap to close.
+**d) Playlist import.** ✅ **Done.** Imports an exported `.m3u8` as a *linked* "imported" playlist
+("link, don't ingest"): rows reference the audio files in place — no copy, no media
+pool — via a new `ImportedTrackSource : ITrackSource` that resolves each row's absolute `LinkedFilePath`,
+so imports play and export through the same seam as albums/retro. Toolbar button + drag-drop `.m3u8` onto
+the Playlists tab; `M3uPlaylistParser` (read counterpart to `M3uPlaylistFormatter`); a "linked" corner
+badge with a "Linked to: <path>" tooltip and a "Locate in file system" context action; Delete now on all
+user playlists (removes DB rows only, leaves linked files). Persisted via `Playlist.ImportedFromPath` +
+`PlaylistTrack.LinkedFilePath`. Deferred: Subsonic streaming of imported tracks (resolves via
+`ILibrarySource`, which imported rows don't join — desktop-only for now). — *original gap below.*
+Export existed (`M3uPlaylistFormatter` was write-only) but there was no importer. Collectors expect
+playlists to move *in* as well as out.
 
 **e) No lyrics** (synced/LRC or fetched) — verified absent (only icon-pack noise). A commonly-expected
 now-playing feature.
@@ -104,7 +113,7 @@ From the older `CODE_REVIEW.md` backlog: F3 (file-skip trusting length over cont
 | 2 | ~~**Manual play queue / "Up Next" + "Play Next"**~~ | ✅ Done — PR #82 | Medium |
 | 3 | **Make Subsonic `star`/`scrobble` real + add Favourites** (`savePlayQueue`/`getPlayQueue` ✅ done, PR #82) | Fixes the advertised "stream on the go" story; unlocks scrobbling | Low–Medium |
 | 4 | **Outbound scrobbling (ListenBrainz/Last.fm)** | Highest-want feature for the target audience | Low |
-| 5 | **Playlist import** + **lyrics** + **internet radio** | Cheap expected-features cluster | Low each |
+| 5 | ~~**Playlist import**~~ ✅ done + **lyrics** + **internet radio** | Cheap expected-features cluster | Low each |
 | 6 | **Inbound auth hardening** (rate-limit/lockout, kill blank-password off-loopback) | Gate before any public exposure | Medium |
 | 7 | **Casting / network output** | Biggest *differentiator* gap vs Plexamp/Roon | High |
 

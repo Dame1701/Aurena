@@ -48,6 +48,13 @@ public sealed class PlaylistTrack
     // The track's number on its own album (the "(7)" in a "3 (7)" row label); 0 when unknown.
     public int TrackNumber { get; set; }
 
+    // Absolute path of the linked file, and null for every ordinary row. Set only on an imported-playlist
+    // row: those link straight to a file on disk (they have no owning pool/source to resolve against), so
+    // they are the one case that stores its own path. ImportedTrackSource reads this to make the row
+    // playable — see AudioPlayService.EnsurePlayableAsync.
+    // ReSharper disable once EntityFramework.ModelValidation.UnlimitedStringLength
+    public string? LinkedFilePath { get; set; }
+
     // The playable/display view of this row: display straight from the columns above. Its FilePath is
     // always empty, so playback resolves the path lazily through the owning source at the load/preroll
     // boundary (AudioPlayService.EnsurePlayableAsync). One stable instance per row. Transient.
@@ -86,6 +93,7 @@ public sealed class PlaylistTrack
             ArtistName = ArtistName,
             AlbumName = AlbumName,
             DurationTicks = DurationTicks,
-            TrackNumber = TrackNumber
+            TrackNumber = TrackNumber,
+            LinkedFilePath = LinkedFilePath
         };
 }

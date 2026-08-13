@@ -39,7 +39,6 @@
             <!--  Populated in code-behind from the contributed actions; building MenuItems there avoids the
                   nested-MenuItem pitfall a data-templated ContextMenu hits, matching AlbumContextMenuButton.  -->
             <ContextMenu
-                Opacity="0.9"
                 Opening="OnContextMenuOpening"
                 x:Name="RetroContextMenu" />
         </Button.ContextMenu>

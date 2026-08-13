@@ -17,13 +17,17 @@ internal sealed record PlaylistWrite(
     string Name,
     Guid Version,
     string? SmartRules,
-    ImmutableArray<PlaylistTrackSnapshot> Tracks)
+    ImmutableArray<PlaylistTrackSnapshot> Tracks,
+    // The source .m3u8's path for an imported playlist; null for every other kind. Defaulted so the existing
+    // create/save call sites are unaffected.
+    string? ImportedFromPath = null)
 {
     public Playlist ToPlaylist() => new(Name)
     {
         Id = Id,
         Version = Version,
         SmartRules = SmartRules,
+        ImportedFromPath = ImportedFromPath,
         PlaylistTracks = [.. Tracks.Select(t => t.ToPlaylistTrack())]
     };
 }

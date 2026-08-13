@@ -17,9 +17,10 @@
         <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
     </UserControl.Resources>
     <UserControl.Styles>
-        <!--  Themed "Up Next" flyout surface: the panel colour instead of the lighter popup default.  -->
+        <!--  Themed "Up Next" flyout surface: the panel colour (slightly translucent) instead of the
+              lighter popup default.  -->
         <Style Selector="FlyoutPresenter.up-next">
-            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundTranslucentBrush}" />
             <Setter Property="Padding" Value="10" />
             <Setter Property="MinWidth" Value="0" />
         </Style>

@@ -61,6 +61,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
 
+    // The initial load auto-selects the first playlist so the editor isn't empty — but that programmatic
+    // selection must NOT auto-open it in the Playlists tab: on launch the tab should show the grid, not jump
+    // into the top playlist. Set when that auto-selection is made, and consumed (once) by the auto-open
+    // pipeline so exactly that one selection is skipped; every later, user-driven selection opens as normal.
+    private bool _suppressInitialAutoOpen;
+
     private PlaylistViewModel? _selectedPlaylist;
 
     public PlaylistsEditorViewModel(
@@ -167,7 +173,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
             .ObserveOn(uiScheduler)
             .Where(x => x.active
                         && x.playlist is not null
-                        && x.activePlugin == x.playlist.Snapshot.SourcePluginName)
+                        && x.activePlugin == x.playlist.Snapshot.SourcePluginName
+                        && !ConsumeInitialAutoOpenSuppression())
             .Select(x => Observable
                 .FromAsync(() => OpenPlaylistInTabAsync(x.playlist!))
                 .Catch((Exception ex) =>
@@ -203,8 +210,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
     }
 
     // A manual playlist accepts track edits (add/remove/reorder); a smart playlist's tracks come from its
-    // query, so its track list is read-only. Drives the drop target and the per-track delete button.
-    public bool IsSelectedPlaylistEditable => _selectedPlaylist is { IsSmart: false };
+    // query, so its track list is read-only. An imported playlist is read-only too: it mirrors a linked
+    // .m3u8, so its rows aren't added/reordered/removed here. Drives the drop target and the per-track
+    // delete button.
+    public bool IsSelectedPlaylistEditable => _selectedPlaylist is { IsSmart: false, IsImported: false };
 
     public ObservableCollection<TrackItemViewModel> PlaylistTracks { get; } = [];
 
@@ -570,6 +579,20 @@ public class PlaylistsEditorViewModel : EditorViewModel
             new PlaylistWrite(PlaylistId.Generate(), $"{source.Name} (static)", default, null, ClonedRows(source))));
     }
 
+    // True (once) while the initial auto-selection's auto-open should be skipped, resetting the flag as it
+    // reads it. Placed after the active/plugin gate in the Where, so it is only consumed by the emission that
+    // would actually have opened — the launch one — leaving every later user selection to open normally.
+    private bool ConsumeInitialAutoOpenSuppression()
+    {
+        if (!_suppressInitialAutoOpen)
+        {
+            return false;
+        }
+
+        _suppressInitialAutoOpen = false;
+        return true;
+    }
+
     private async Task OpenPlaylistInTabAsync(PlaylistViewModel playlist)
     {
         // Re-run a smart playlist's query so the opened tab reflects the current library, adopting the fresh
@@ -636,9 +659,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
                     .Where(a => Playlists.All(p => p.Snapshot.Id != a.Id))
                     .Select(a => _playlistFactory(a)));
 
-                if (SelectedPlaylist is null)
+                if (SelectedPlaylist is null && Playlists.FirstOrDefault() is { } first)
                 {
-                    SelectedPlaylist = Playlists.FirstOrDefault();
+                    // Programmatic selection so the editor isn't empty — but the tab must stay on the grid on
+                    // launch, so flag this one selection for the auto-open pipeline to skip.
+                    _suppressInitialAutoOpen = true;
+                    SelectedPlaylist = first;
                 }
             }
             catch (Exception exception)

@@ -33,7 +33,7 @@
             </StackPanel>
         </ToolTip.Tip>
         <Button.ContextMenu>
-            <ContextMenu Opacity="0.9" x:Name="PodcastContextMenu">
+            <ContextMenu x:Name="PodcastContextMenu">
                 <MenuItem Command="{CompiledBinding ChangeMediaPoolCommand}" Header="Change media pool">
                     <MenuItem.Icon>
                         <common:AppIcon

@@ -23,7 +23,7 @@ namespace Playlists.Plugin.CompiledModels
                 "Playlists.Plugin.Data.Models.PlaylistTrack",
                 typeof(PlaylistTrack),
                 baseEntityType,
-                propertyCount: 10,
+                propertyCount: 11,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 2,
                 keyCount: 1);
@@ -62,6 +62,13 @@ namespace Playlists.Plugin.CompiledModels
                 propertyInfo: typeof(PlaylistTrack).GetProperty("Index", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(PlaylistTrack).GetField("<Index>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: 0);
+
+            var linkedFilePath = runtimeEntityType.AddProperty(
+                "LinkedFilePath",
+                typeof(string),
+                propertyInfo: typeof(PlaylistTrack).GetProperty("LinkedFilePath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PlaylistTrack).GetField("<LinkedFilePath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
 
             var name = runtimeEntityType.AddProperty(
                 "Name",
