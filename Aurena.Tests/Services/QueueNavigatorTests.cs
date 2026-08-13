@@ -3,10 +3,8 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Audio.Playback;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.Playback;
-using Aurena.Testing;
 
 namespace Aurena.Tests.Services;
 
@@ -19,7 +17,10 @@ public sealed class QueueNavigatorTests
     private readonly RecordingNavigator _inner = new();
     private readonly PlayQueueService _queue;
 
-    public QueueNavigatorTests() => _queue = new PlayQueueService(_bus);
+    public QueueNavigatorTests()
+    {
+        _queue = new PlayQueueService(_bus);
+    }
 
     private QueueNavigator CreateNavigator() => new(_queue, () => _inner);
 

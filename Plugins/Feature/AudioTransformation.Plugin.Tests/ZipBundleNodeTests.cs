@@ -16,7 +16,10 @@ public sealed class ZipBundleNodeTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"aurena-zip-{Guid.NewGuid():N}");
 
-    public ZipBundleNodeTests() => Directory.CreateDirectory(_root);
+    public ZipBundleNodeTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
 
     public void Dispose()
     {
@@ -41,7 +44,11 @@ public sealed class ZipBundleNodeTests : IDisposable
         Assert.Equal(WorkflowOutcome.Succeeded, outcome);
         using var archive = ZipFile.OpenRead(zipPath);
         Assert.Equal(
-            new[] { "Rumours/01 - Dreams.flac", "Rumours/Rumours.m3u8" },
+            new[]
+            {
+                "Rumours/01 - Dreams.flac",
+                "Rumours/Rumours.m3u8"
+            },
             archive.Entries.Select(e => e.FullName).OrderBy(n => n).ToArray());
     }
 

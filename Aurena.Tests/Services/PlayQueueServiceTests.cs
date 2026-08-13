@@ -3,11 +3,9 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Audio.Playback;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.Playback;
-using Aurena.Testing;
 
 namespace Aurena.Tests.Services;
 
@@ -42,7 +40,10 @@ public sealed class PlayQueueServiceTests
     {
         // Arrange — no entries, no frozen context: the golden invariant.
         var c = Collection(3);
-        var linear = new LinearNavigator { Loop = true };
+        var linear = new LinearNavigator
+        {
+            Loop = true
+        };
         var queue = NewQueue();
 
         // Act — the inner navigator's own next (index 1 from 0) comes straight through, carrying no collection.
@@ -63,7 +64,10 @@ public sealed class PlayQueueServiceTests
         // natural next (C[1], what would have followed C[0]) — not C[2]'s neighbour — proving the context
         // stays frozen at index 0 across the queue rather than tracking the queued track.
         var c = Collection(3);
-        var linear = new LinearNavigator { Loop = true };
+        var linear = new LinearNavigator
+        {
+            Loop = true
+        };
         var queue = NewQueue();
         queue.Enqueue(c, 2, QueuePosition.Next);
 
@@ -94,9 +98,12 @@ public sealed class PlayQueueServiceTests
     {
         // Arrange — playing C[0]; queue a track from a DIFFERENT collection D. The head plays from D, then the
         // context resumes to C — the resumed selection must carry C so the advance switches collection back.
-        var c = Collection(3, "C");
+        var c = Collection(3);
         var d = Collection(4, "D");
-        var linear = new LinearNavigator { Loop = true };
+        var linear = new LinearNavigator
+        {
+            Loop = true
+        };
         var queue = NewQueue();
         queue.Enqueue(d, 2, QueuePosition.Next);
 
@@ -120,7 +127,10 @@ public sealed class PlayQueueServiceTests
         // Arrange — playing C[0]; add C[1] then C[2] to the end. They drain head-first, then the context
         // resumes at its own natural next (C[1] after C[0]).
         var c = Collection(4);
-        var linear = new LinearNavigator { Loop = true };
+        var linear = new LinearNavigator
+        {
+            Loop = true
+        };
         var queue = NewQueue();
         queue.Enqueue(c, 1, QueuePosition.End);
         queue.Enqueue(c, 2, QueuePosition.End);
@@ -145,7 +155,10 @@ public sealed class PlayQueueServiceTests
     {
         // Arrange — an End entry (C[3]) already queued; a Next entry (C[1]) must play first.
         var c = Collection(4);
-        var linear = new LinearNavigator { Loop = true };
+        var linear = new LinearNavigator
+        {
+            Loop = true
+        };
         var queue = NewQueue();
         queue.Enqueue(c, 3, QueuePosition.End);
         queue.Enqueue(c, 1, QueuePosition.Next);
@@ -190,12 +203,18 @@ public sealed class PlayQueueServiceTests
     {
         // Arrange — establish what Shuffle would play next from C[0] with no queue at all.
         var c = Collection(6);
-        var reference = new ShuffleNavigator(new Random(4242)) { Loop = true };
+        var reference = new ShuffleNavigator(new Random(4242))
+        {
+            Loop = true
+        };
         var expected = NewQueue().PeekNext(reference, Cursor(c, 0));
         Assert.NotNull(expected);
 
         // A second, identically-seeded shuffle driven through a queue instead: same collection, same context.
-        var shuffle = new ShuffleNavigator(new Random(4242)) { Loop = true };
+        var shuffle = new ShuffleNavigator(new Random(4242))
+        {
+            Loop = true
+        };
         var queue = NewQueue();
         queue.Enqueue(c, 5, QueuePosition.Next);
 
@@ -277,7 +296,10 @@ public sealed class PlayQueueServiceTests
     {
         // Arrange — playing C[0], two entries queued (context frozen on the first head peek).
         var c = Collection(4);
-        var linear = new LinearNavigator { Loop = true };
+        var linear = new LinearNavigator
+        {
+            Loop = true
+        };
         var queue = NewQueue();
         queue.Enqueue(c, 2, QueuePosition.End);
         queue.Enqueue(c, 3, QueuePosition.End);
@@ -301,7 +323,10 @@ public sealed class PlayQueueServiceTests
     {
         // Arrange
         var c = Collection(4);
-        var linear = new LinearNavigator { Loop = true };
+        var linear = new LinearNavigator
+        {
+            Loop = true
+        };
         var queue = NewQueue();
         queue.Enqueue(c, 1, QueuePosition.End);
         queue.Enqueue(c, 2, QueuePosition.End);
@@ -357,8 +382,11 @@ public sealed class PlayQueueServiceTests
     {
         // Arrange — restore one entry, then simulate playback starting on a context collection C.
         var restored = Collection(1, "R");
-        var context = Collection(3, "C");
-        var linear = new LinearNavigator { Loop = true };
+        var context = Collection(3);
+        var linear = new LinearNavigator
+        {
+            Loop = true
+        };
         var queue = NewQueue();
         queue.Restore([(Guid.NewGuid(), restored, 0)]);
 

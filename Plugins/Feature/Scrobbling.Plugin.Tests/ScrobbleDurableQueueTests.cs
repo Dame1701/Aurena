@@ -12,7 +12,6 @@ using Scrobbling.Plugin.Data.Models;
 using Scrobbling.Plugin.Data.Repository;
 using Scrobbling.Plugin.Events;
 using Scrobbling.Plugin.Scrobbling;
-using Scrobbling.Plugin.Settings;
 
 namespace Scrobbling.Plugin.Tests;
 
@@ -21,9 +20,9 @@ namespace Scrobbling.Plugin.Tests;
 public sealed class ScrobbleDurableQueueTests : IDisposable
 {
     private static readonly DateTime Now = new(2026, 8, 13, 12, 0, 0, DateTimeKind.Utc);
+    private readonly FixedTimeProvider _clock = new(Now);
 
     private readonly SqliteConnection _connection;
-    private readonly FixedTimeProvider _clock = new(Now);
     private readonly ServiceProvider _provider;
 
     public ScrobbleDurableQueueTests()
@@ -41,6 +40,8 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
         scope.ServiceProvider.GetRequiredService<ScrobbleContext>().Database.EnsureCreated();
     }
 
+    private IServiceScopeFactory ScopeFactory => _provider.GetRequiredService<IServiceScopeFactory>();
+
     public void Dispose()
     {
         _provider.Dispose();
@@ -49,8 +50,6 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
 
     private static Listen Listen(string track = "Track", DateTime? at = null)
         => new(track, "Artist", "Album", TimeSpan.FromMinutes(5), at ?? Now);
-
-    private IServiceScopeFactory ScopeFactory => _provider.GetRequiredService<IServiceScopeFactory>();
 
     private ScrobbleContext NewContext() => new(
         new DbContextOptionsBuilder<ScrobbleContext>().UseSqlite(_connection).Options);
@@ -70,7 +69,7 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
     public async Task Enqueue_writes_one_row_per_active_destination()
     {
         var queue = new DurableScrobbleQueue(ScopeFactory,
-            [new FakeScrobbler(ScrobbleTargets.ListenBrainz), new FakeScrobbler(ScrobbleTargets.LastFm)]);
+            [new FakeScrobbler(), new FakeScrobbler(ScrobbleTargets.LastFm)]);
 
         await queue.EnqueueAsync(Listen("A"), CancellationToken.None);
 
@@ -83,7 +82,12 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
     public async Task Enqueue_skips_an_inactive_destination()
     {
         var queue = new DurableScrobbleQueue(ScopeFactory,
-            [new FakeScrobbler(ScrobbleTargets.ListenBrainz), new FakeScrobbler(ScrobbleTargets.LastFm) { IsActive = false }]);
+        [
+            new FakeScrobbler(), new FakeScrobbler(ScrobbleTargets.LastFm)
+            {
+                IsActive = false
+            }
+        ]);
 
         await queue.EnqueueAsync(Listen("A"), CancellationToken.None);
 
@@ -96,12 +100,18 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
     public async Task FlushDue_drains_each_destination_independently()
     {
         var queue = new DurableScrobbleQueue(ScopeFactory,
-            [new FakeScrobbler(ScrobbleTargets.ListenBrainz), new FakeScrobbler(ScrobbleTargets.LastFm)]);
+            [new FakeScrobbler(), new FakeScrobbler(ScrobbleTargets.LastFm)]);
         await queue.EnqueueAsync(Listen("A"), CancellationToken.None);
 
         // ListenBrainz accepts; Last.fm is unreachable this pass.
-        var lb = new FakeScrobbler(ScrobbleTargets.ListenBrainz) { SubmitResult = ScrobbleResult.Submitted };
-        var lastFm = new FakeScrobbler(ScrobbleTargets.LastFm) { SubmitResult = ScrobbleResult.TransientFailure };
+        var lb = new FakeScrobbler()
+        {
+            SubmitResult = ScrobbleResult.Submitted
+        };
+        var lastFm = new FakeScrobbler(ScrobbleTargets.LastFm)
+        {
+            SubmitResult = ScrobbleResult.TransientFailure
+        };
         var flush = new ScrobbleFlushService(ScopeFactory, [lb, lastFm], new SyncBus(), _clock,
             NullLogger<ScrobbleFlushService>.Instance);
 
@@ -136,7 +146,10 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
         await queue.EnqueueAsync(Listen("A"), CancellationToken.None);
         await queue.EnqueueAsync(Listen("B"), CancellationToken.None);
 
-        var scrobbler = new FakeScrobbler { SubmitResult = ScrobbleResult.Submitted };
+        var scrobbler = new FakeScrobbler
+        {
+            SubmitResult = ScrobbleResult.Submitted
+        };
         var flushed = await CreateFlush(scrobbler, new SyncBus()).FlushDueAsync(CancellationToken.None);
 
         Assert.Equal(2, flushed);
@@ -151,7 +164,10 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
         await queue.EnqueueAsync(Listen("A"), CancellationToken.None);
         await queue.EnqueueAsync(Listen("B"), CancellationToken.None);
 
-        var scrobbler = new FakeScrobbler { SubmitResult = ScrobbleResult.TransientFailure };
+        var scrobbler = new FakeScrobbler
+        {
+            SubmitResult = ScrobbleResult.TransientFailure
+        };
         var flushed = await CreateFlush(scrobbler, new SyncBus()).FlushDueAsync(CancellationToken.None);
 
         Assert.Equal(0, flushed);
@@ -171,7 +187,10 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
         var queue = Queue();
         await queue.EnqueueAsync(Listen("A"), CancellationToken.None);
 
-        var scrobbler = new FakeScrobbler { SubmitResult = ScrobbleResult.PermanentFailure };
+        var scrobbler = new FakeScrobbler
+        {
+            SubmitResult = ScrobbleResult.PermanentFailure
+        };
         await CreateFlush(scrobbler, new SyncBus()).FlushDueAsync(CancellationToken.None);
 
         await using var reopened = NewContext();
@@ -185,7 +204,7 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
         await queue.EnqueueAsync(Listen("A"), CancellationToken.None);
 
         var scrobbler = new FakeScrobbler();
-        var flushed = await CreateFlush(scrobbler, new SyncBus(), active: false).FlushDueAsync(CancellationToken.None);
+        var flushed = await CreateFlush(scrobbler, new SyncBus(), false).FlushDueAsync(CancellationToken.None);
 
         Assert.Equal(0, flushed);
         Assert.Empty(scrobbler.Submitted);
@@ -230,7 +249,7 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
 
         var bus = new SyncBus();
         // Inactive so the background flush pass doesn't drain the rows we're counting.
-        var flush = CreateFlush(new FakeScrobbler(), bus, active: false);
+        var flush = CreateFlush(new FakeScrobbler(), bus, false);
         await flush.StartAsync(CancellationToken.None);
 
         bus.Publish(new ScrobbleStatusRequestedEvent());
@@ -249,7 +268,10 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
         await queue.EnqueueAsync(Listen("B"), CancellationToken.None);
 
         var bus = new SyncBus();
-        var scrobbler = new FakeScrobbler { SubmitResult = ScrobbleResult.TransientFailure };
+        var scrobbler = new FakeScrobbler
+        {
+            SubmitResult = ScrobbleResult.TransientFailure
+        };
         await CreateFlush(scrobbler, bus).FlushDueAsync(CancellationToken.None);
 
         var status = Assert.IsType<ScrobbleFlushStatusEvent>(bus.Published.Single());

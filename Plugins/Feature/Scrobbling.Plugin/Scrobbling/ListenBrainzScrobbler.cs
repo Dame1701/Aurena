@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using Aurena.Core.Services.RateLimiting;
 using Microsoft.Extensions.Logging;
+using Scrobbling.Plugin.Settings;
 
 namespace Scrobbling.Plugin.Scrobbling;
 
@@ -35,7 +36,7 @@ internal sealed class ListenBrainzScrobbler(
             return ScrobbleResult.PermanentFailure;
         }
 
-        var request = BuildRequest("single", listen, includeTimestamp: true);
+        var request = BuildRequest("single", listen, true);
 
         try
         {
@@ -72,7 +73,7 @@ internal sealed class ListenBrainzScrobbler(
             return;
         }
 
-        var request = BuildRequest("playing_now", listen, includeTimestamp: false);
+        var request = BuildRequest("playing_now", listen, false);
 
         try
         {
@@ -97,7 +98,7 @@ internal sealed class ListenBrainzScrobbler(
             return null;
         }
 
-        var root = string.IsNullOrWhiteSpace(apiRoot) ? Settings.ScrobblingSettings.DefaultApiRoot : apiRoot;
+        var root = string.IsNullOrWhiteSpace(apiRoot) ? ScrobblingSettings.DefaultApiRoot : apiRoot;
 
         try
         {

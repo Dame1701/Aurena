@@ -4,7 +4,6 @@
 // -
 using Aurena.Core.Models;
 using Aurena.Core.Playback;
-using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 

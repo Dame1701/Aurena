@@ -19,7 +19,11 @@ public sealed class RemoteScrobbleRelayTests
 
     private void StartRelay(bool enabled = true, string? token = "tok")
     {
-        var config = new ScrobbleConfigState(new ScrobblingSettings { ListenBrainzEnabled = enabled, ListenBrainzToken = token });
+        var config = new ScrobbleConfigState(new ScrobblingSettings
+        {
+            ListenBrainzEnabled = enabled,
+            ListenBrainzToken = token
+        });
         new RemoteScrobbleRelay(_bus, _queue, config).StartAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 

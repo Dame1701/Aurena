@@ -83,7 +83,10 @@ public partial class PlaylistsView : ReactiveUserControl<PlaylistsViewModel>
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("Playlists") { Patterns = ["*.m3u8", "*.m3u"] }
+                new FilePickerFileType("Playlists")
+                {
+                    Patterns = ["*.m3u8", "*.m3u"]
+                }
             ]
         });
 

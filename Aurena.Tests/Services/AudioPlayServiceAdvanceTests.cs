@@ -35,7 +35,10 @@ public class AudioPlayServiceAdvanceTests
     // via PlaybackModeSettings. Tests that exercise a specific loop mode set service.Loop explicitly.
     private AudioPlayService CreateService(Random? random = null)
         => new(_bus, _engine, [
-        ], _crossfade, new PlaybackModeSettings { Loop = LoopMode.All }, new PlayQueueService(_bus),
+            ], _crossfade, new PlaybackModeSettings
+            {
+                Loop = LoopMode.All
+            }, new PlayQueueService(_bus),
             NullLogger<AudioPlayService>.Instance, random);
 
     // The UI thread reads the playing collection and the playing index together (CanSkipPrevious → the cursor,
@@ -157,7 +160,11 @@ public class AudioPlayServiceAdvanceTests
     {
         // Arrange + Act — the axes come up as they were last left.
         var service = new AudioPlayService(_bus, _engine, [
-        ], _crossfade, new PlaybackModeSettings { Shuffle = true, Loop = LoopMode.One }, new PlayQueueService(_bus),
+            ], _crossfade, new PlaybackModeSettings
+            {
+                Shuffle = true,
+                Loop = LoopMode.One
+            }, new PlayQueueService(_bus),
             NullLogger<AudioPlayService>.Instance);
 
         // Assert
@@ -171,7 +178,11 @@ public class AudioPlayServiceAdvanceTests
         // Arrange + Act — restoring writes the backing fields directly, so construction must not echo a
         // change event (which would immediately re-persist the just-loaded value).
         _ = new AudioPlayService(_bus, _engine, [
-        ], _crossfade, new PlaybackModeSettings { Shuffle = true, Loop = LoopMode.All }, new PlayQueueService(_bus),
+            ], _crossfade, new PlaybackModeSettings
+            {
+                Shuffle = true,
+                Loop = LoopMode.All
+            }, new PlayQueueService(_bus),
             NullLogger<AudioPlayService>.Instance);
 
         // Assert
@@ -350,7 +361,7 @@ public class AudioPlayServiceAdvanceTests
         // carries B on the selection. Index 2 is valid in A too, so a service that ignored the carried
         // collection would silently keep playing A at index 2 — the latent cross-album staleness this seam
         // removes. The advance must switch collection and index in one gapless step.
-        var (collectionA, _) = Collection(3);
+        var (collectionA, _) = Collection();
         var (collectionB, tracksB) = Collection(4);
         var service = CreateService();
         var navigator = new FakeNavigator(new NextTrackSelection(tracksB[2], 2, collectionB));
@@ -428,7 +439,7 @@ public class AudioPlayServiceAdvanceTests
     {
         // Arrange
         var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0, shuffle: true, random: new Random(12345));
+        var service = StartPlaying(collection, 0, true, random: new Random(12345));
 
         // Act
         _bus.Publish(new TransitionStartedEvent(0));
@@ -445,7 +456,7 @@ public class AudioPlayServiceAdvanceTests
     {
         // Arrange
         var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0, shuffle: true, random: new Random(999));
+        var service = StartPlaying(collection, 0, true, random: new Random(999));
 
         // Act — starting on track 0, the next (count - 1) advances should visit every other track exactly
         // once, so the whole collection is heard before any repeat.
@@ -471,7 +482,7 @@ public class AudioPlayServiceAdvanceTests
         // Switching to a shorter one must regenerate against the new size: a stale index past the new
         // collection's end would resolve to no track, preload nothing, and stop playback dead at end-of-track.
         var (large, _) = Collection(8);
-        var service = StartPlaying(large, 0, shuffle: true, random: new Random(2));
+        var service = StartPlaying(large, 0, true, random: new Random(2));
 
         var (small, smallTracks) = Collection(2);
         _engine.ClearReceivedCalls();
@@ -517,7 +528,7 @@ public class AudioPlayServiceAdvanceTests
         // Arrange — same shrink, but in shuffle: the order holds indices into the old (larger) set, so
         // without regenerating it the peeked entry is out of range, preloads nothing, and playback stops dead.
         var (full, _) = Collection(8);
-        var service = StartPlaying(full, 0, shuffle: true, random: new Random(2));
+        var service = StartPlaying(full, 0, true, random: new Random(2));
 
         var filtered = new TrackCollection
         {
@@ -783,7 +794,7 @@ public class AudioPlayServiceAdvanceTests
     public void Enqueue_CrossCollection_PlaysQueuedThenResumesOriginalCollection()
     {
         // Arrange — playing collection C; queue a track from a different collection D.
-        var (context, _) = Collection(3);
+        var (context, _) = Collection();
         var (other, _) = Collection(4);
         var service = StartPlaying(context, 0);
 
@@ -812,7 +823,7 @@ public class AudioPlayServiceAdvanceTests
         // consumers that cache the collection from the (fresh-load-only) MediaEngineTrackChangedEvent then
         // resolved that index against the stale, wrong collection and silently never scrobbled/recorded it.
         // The advance must carry the collection the index points into.
-        var (context, _) = Collection(3);
+        var (context, _) = Collection();
         var (other, _) = Collection(4);
         var service = StartPlaying(context, 0);
         _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(other), 2, QueuePosition.Next));
@@ -832,7 +843,7 @@ public class AudioPlayServiceAdvanceTests
     {
         // A fresh load must also carry the collection, so a consumer never needs the separate
         // MediaEngineTrackChangedEvent to know which collection the index belongs to.
-        var (collection, _) = Collection(3);
+        var (collection, _) = Collection();
         var service = CreateService();
         _bus.Published.Clear();
 
@@ -850,7 +861,7 @@ public class AudioPlayServiceAdvanceTests
     {
         // Arrange — nothing playing: with no context to resume and no transition cycle to drive the queue,
         // enqueuing behaves like pressing play on that track.
-        var (collection, _) = Collection(3);
+        var (collection, _) = Collection();
         var service = CreateService();
 
         // Act
@@ -867,8 +878,8 @@ public class AudioPlayServiceAdvanceTests
         // Arrange — playing album C, queue a track, then the user starts a DIFFERENT album E (a fresh load).
         // Starting a new context must re-base the queue: after the queued track, playback resumes into E,
         // not back into the album C that was playing when the track was queued.
-        var (first, _) = Collection(3); // C
-        var (second, _) = Collection(3); // E
+        var (first, _) = Collection(); // C
+        var (second, _) = Collection(); // E
         var service = StartPlaying(first, 0);
         _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(first), 2, QueuePosition.Next));
 
@@ -894,7 +905,7 @@ public class AudioPlayServiceAdvanceTests
     {
         // Arrange — playing collection C; a cross-collection track D[2] is queued. A manual Next must load the
         // queued head from ITS collection (D), not re-index into C.
-        var (context, _) = Collection(3);
+        var (context, _) = Collection();
         var (other, tracks) = Collection(4);
         var service = StartPlaying(context, 0);
         _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(other), 2, QueuePosition.Next));
@@ -913,7 +924,7 @@ public class AudioPlayServiceAdvanceTests
     {
         // Arrange — nothing playing, a queue entry restored (as on relaunch). There is no current track for
         // the normal advance to run from, so only an explicit start can kick it off.
-        var (collection, _) = Collection(3);
+        var (collection, _) = Collection();
         var service = CreateService();
         _bus.Publish(new RestorePlayQueueRequestedEvent(
         [
@@ -933,7 +944,7 @@ public class AudioPlayServiceAdvanceTests
     public void StartPlayQueue_WhenAlreadyPlaying_IsIgnored()
     {
         // Arrange — already playing; a queued entry sits behind the current track.
-        var (playing, _) = Collection(3);
+        var (playing, _) = Collection();
         var (queued, _) = Collection(4);
         var service = StartPlaying(playing, 0);
         _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(queued), 2, QueuePosition.Next));

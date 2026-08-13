@@ -78,7 +78,10 @@ internal sealed class LastFmConnector(
         {
             if (OperatingSystem.IsWindows())
             {
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(url)
+                {
+                    UseShellExecute = true
+                });
             }
             else if (OperatingSystem.IsMacOS())
             {

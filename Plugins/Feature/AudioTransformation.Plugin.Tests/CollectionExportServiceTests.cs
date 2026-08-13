@@ -558,7 +558,11 @@ public sealed class CollectionExportServiceTests : IDisposable
         var parameters = Assert.IsType<WritePlaylistFileNodeParameters>(Captured().Nodes[^1].Parameters);
         Assert.Equal(Path.Combine("/dest", "Rumours", "Rumours.m3u8"), parameters.PlaylistFilePath);
         Assert.Equal(
-            new[] { "01 - Dreams.flac", "02 - The Chain.flac" },
+            new[]
+            {
+                "01 - Dreams.flac",
+                "02 - The Chain.flac"
+            },
             parameters.Entries.Select(e => e.RelativePath).ToArray());
         Assert.All(parameters.Entries, e => Assert.Equal(180, e.DurationSeconds));
     }
@@ -642,7 +646,7 @@ public sealed class CollectionExportServiceTests : IDisposable
         var collection = CollectionOf("Rumours", "Dreams");
 
         await _service.ExportAsync(
-            collection, new ExportCollectionOptions("/dest", FlacProfile.Id, true, WritePlaylistFile: false, BundleAsZip: true));
+            collection, new ExportCollectionOptions("/dest", FlacProfile.Id, true, false, true));
 
         var parameters = Assert.IsType<ZipBundleNodeParameters>(Captured().Nodes[^1].Parameters);
         Assert.DoesNotContain(parameters.Entries, e => e.EntryName.EndsWith(".m3u8"));
@@ -694,10 +698,10 @@ public sealed class CollectionExportServiceTests : IDisposable
         new("/dest", profileId, true);
 
     private static ExportCollectionOptions OptionsWithPlaylist(Guid? profileId) =>
-        new("/dest", profileId, true, WritePlaylistFile: true);
+        new("/dest", profileId, true, true);
 
     private static ExportCollectionOptions OptionsWithPlaylistAndZip(Guid? profileId) =>
-        new("/dest", profileId, true, WritePlaylistFile: true, BundleAsZip: true);
+        new("/dest", profileId, true, true, true);
 
     private TrackCollection CollectionOf(string name, params string[] trackNames) =>
         new()

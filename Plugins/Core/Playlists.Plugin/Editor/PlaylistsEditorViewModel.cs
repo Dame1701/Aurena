@@ -61,13 +61,13 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
 
+    private PlaylistViewModel? _selectedPlaylist;
+
     // The initial load auto-selects the first playlist so the editor isn't empty — but that programmatic
     // selection must NOT auto-open it in the Playlists tab: on launch the tab should show the grid, not jump
     // into the top playlist. Set when that auto-selection is made, and consumed (once) by the auto-open
     // pipeline so exactly that one selection is skipped; every later, user-driven selection opens as normal.
     private bool _suppressInitialAutoOpen;
-
-    private PlaylistViewModel? _selectedPlaylist;
 
     public PlaylistsEditorViewModel(
         IMemoryMessageBus messageBus,

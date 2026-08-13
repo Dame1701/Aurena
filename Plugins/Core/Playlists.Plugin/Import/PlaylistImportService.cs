@@ -69,10 +69,10 @@ internal sealed class PlaylistImportService(IMemoryMessageBus messageBus) : IPla
         messageBus.Publish(new AddPlaylistEvent(new PlaylistWrite(
             PlaylistId.Generate(),
             name,
-            Version: default,
-            SmartRules: null,
+            default,
+            null,
             rows.ToImmutable(),
-            ImportedFromPath: Path.GetFullPath(m3uPath))));
+            Path.GetFullPath(m3uPath))));
 
         return new PlaylistImportResult(name, rows.Count, skipped);
     }

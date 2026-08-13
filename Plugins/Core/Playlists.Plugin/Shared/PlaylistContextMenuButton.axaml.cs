@@ -55,7 +55,12 @@ internal partial class PlaylistContextMenuButton : ReactiveUserControl<PlaylistV
             {
                 Header = "Locate in file system",
                 Command = vm.RevealLocationCommand,
-                Icon = new AppIcon { Width = 16, Height = 16, Kind = PackIconPhosphorIconsKind.FolderOpen }
+                Icon = new AppIcon
+                {
+                    Width = 16,
+                    Height = 16,
+                    Kind = PackIconPhosphorIconsKind.FolderOpen
+                }
             });
             if (vm.ContextActions.Count > 0)
             {
@@ -96,7 +101,12 @@ internal partial class PlaylistContextMenuButton : ReactiveUserControl<PlaylistV
             var delete = new MenuItem
             {
                 Header = vm.IsImported ? "Delete (keeps linked files)" : "Delete playlist",
-                Icon = new AppIcon { Width = 16, Height = 16, Kind = PackIconPhosphorIconsKind.Trash }
+                Icon = new AppIcon
+                {
+                    Width = 16,
+                    Height = 16,
+                    Kind = PackIconPhosphorIconsKind.Trash
+                }
             };
             delete.Classes.Add("danger"); // themed red — see Themes/Controls/ContextMenu.axaml
             delete.Click += (_, _) => ConfirmDeleteAsync(vm);

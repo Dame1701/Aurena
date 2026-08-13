@@ -31,13 +31,13 @@ internal sealed class FixedTimeProvider(DateTime utcNow) : TimeProvider
 /// <summary>An <see cref="IScrobbler" /> that returns a scripted outcome and records what it was asked to send.</summary>
 internal sealed class FakeScrobbler(string target = ScrobbleTargets.ListenBrainz) : IScrobbler
 {
-    public string Target { get; } = target;
-
-    public bool IsActive { get; set; } = true;
 
     public ScrobbleResult SubmitResult { get; set; } = ScrobbleResult.Submitted;
 
     public List<Listen> Submitted { get; } = [];
+    public string Target { get; } = target;
+
+    public bool IsActive { get; set; } = true;
 
     public Task<ScrobbleResult> SubmitListenAsync(Listen listen, CancellationToken ct)
     {
@@ -68,20 +68,23 @@ internal sealed class FakeHttpMessageHandler(
     }
 
     public static FakeHttpMessageHandler WithStatus(HttpStatusCode status, string body = "")
-        => new((_, _) => new HttpResponseMessage(status) { Content = new StringContent(body) });
+        => new((_, _) => new HttpResponseMessage(status)
+        {
+            Content = new StringContent(body)
+        });
 }
 
 /// <summary>Hands out one <see cref="HttpClient" /> over a fixed handler regardless of the requested name.</summary>
 internal sealed class StubHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
 {
-    public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
+    public HttpClient CreateClient(string name) => new(handler, false);
 }
 
 /// <summary>Runs the action immediately with no pacing, so tests don't wait on real intervals.</summary>
 internal sealed class PassThroughRateLimiters : IRateLimiterRegistry, IRateLimiter
 {
-    public IRateLimiter Get(string key) => this;
 
     public Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> action, CancellationToken ct = default)
         => action(ct);
+    public IRateLimiter Get(string key) => this;
 }

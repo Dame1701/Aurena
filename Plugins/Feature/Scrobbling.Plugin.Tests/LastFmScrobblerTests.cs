@@ -14,11 +14,11 @@ namespace Scrobbling.Plugin.Tests;
 public sealed class LastFmScrobblerTests
 {
     private static readonly Listen SampleListen = new(
-        TrackName: "Song 2",
-        ArtistName: "Blur",
-        ReleaseName: "Blur",
-        Duration: TimeSpan.FromMinutes(2),
-        ListenedAtUtc: new DateTime(2026, 8, 13, 10, 0, 0, DateTimeKind.Utc));
+        "Song 2",
+        "Blur",
+        "Blur",
+        TimeSpan.FromMinutes(2),
+        new DateTime(2026, 8, 13, 10, 0, 0, DateTimeKind.Utc));
 
     private static LastFmScrobbler CreateScrobbler(FakeHttpMessageHandler handler, string? sessionKey = "sk-1")
     {
@@ -85,7 +85,7 @@ public sealed class LastFmScrobblerTests
     public async Task SubmitListenAsync_without_a_session_key_is_permanent_and_sends_nothing()
     {
         var handler = FakeHttpMessageHandler.WithStatus(HttpStatusCode.OK);
-        var scrobbler = CreateScrobbler(handler, sessionKey: null);
+        var scrobbler = CreateScrobbler(handler, null);
 
         var result = await scrobbler.SubmitListenAsync(SampleListen, CancellationToken.None);
 

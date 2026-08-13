@@ -33,16 +33,16 @@ internal sealed class ShuffleNavigator(Random random) : ITrackNavigator
     private readonly Lock _lock = new();
     private readonly List<int> _order = [];
 
+    // The size of the collection _order was built against — lets a genuine size change be detected even though
+    // _order itself grows past the collection size as cycles are appended.
+    private int _collectionCount;
+    private int _position;
+
     // When true (LoopMode.All) an exhausted shuffle order is extended with a fresh block so shuffle is endless.
     // When false (LoopMode.Off) the order is a hard stop — once the materialised order is played out, PeekNext
     // returns null so the engine's next slot empties and playback stops. Set by the audio service when the loop
     // mode changes; defaults to endless so a bare navigator behaves as the historical Shuffle mode did.
     public bool Loop { get; set; } = true;
-
-    // The size of the collection _order was built against — lets a genuine size change be detected even though
-    // _order itself grows past the collection size as cycles are appended.
-    private int _collectionCount;
-    private int _position;
 
     public NextTrackSelection? PeekNext(PlaybackCursor cursor)
     {

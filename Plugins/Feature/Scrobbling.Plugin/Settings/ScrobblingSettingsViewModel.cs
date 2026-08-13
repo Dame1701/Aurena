@@ -22,18 +22,18 @@ namespace Scrobbling.Plugin;
 // combined changed-event so one service's edit never clobbers the other's persisted state.
 internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSection
 {
-    private readonly ListenBrainzScrobbler _listenBrainz;
     private readonly LastFmConnector _lastFmConnector;
+    private readonly ListenBrainzScrobbler _listenBrainz;
     private readonly IMemoryMessageBus _messageBus;
-
-    private bool _listenBrainzEnabled;
-    private string _listenBrainzApiRoot;
-    private string _listenBrainzToken;
     private bool _isTokenVisible;
 
     private bool _lastFmEnabled;
     private string? _lastFmSessionKey;
     private string? _lastFmUsername;
+    private string _listenBrainzApiRoot;
+
+    private bool _listenBrainzEnabled;
+    private string _listenBrainzToken;
 
     public ScrobblingSettingsViewModel(IMemoryMessageBus messageBus, ListenBrainzScrobbler listenBrainz,
         LastFmConnector lastFmConnector, ScrobblingSettings settings)

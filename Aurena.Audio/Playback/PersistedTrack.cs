@@ -13,7 +13,12 @@ namespace Aurena.Audio.Playback;
 // IFileTrack carrying its MediaPoolId so the routing engine resolves its pool-relative FilePath to an absolute
 // path at play time, exactly like a live track (a default pool id leaves an absolute/URL path untouched).
 internal sealed record PersistedTrack(
-    TrackId Id, SourceId SourceId, string Name, TimeSpan Duration, string FilePath, int SubsongIndex,
+    TrackId Id,
+    SourceId SourceId,
+    string Name,
+    TimeSpan Duration,
+    string FilePath,
+    int SubsongIndex,
     MediaPoolId MediaPoolId) : IFileTrack
 {
     public int Index => 0;

@@ -106,7 +106,11 @@ public sealed class FavouriteServiceTests : IDisposable
 
         // Assert
         Assert.Equal(
-            new[] { first, second }.OrderBy(id => id.ToString()),
+            new[]
+            {
+                first,
+                second
+            }.OrderBy(id => id.ToString()),
             favourites.Select(f => f.TrackId).OrderBy(id => id.ToString()));
         Assert.All(favourites, f => Assert.Equal(Source, f.SourceId));
     }

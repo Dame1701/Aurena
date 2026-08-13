@@ -98,7 +98,5 @@ public sealed class PlayQueueStoreTests : IDisposable
 
     [Fact]
     public async Task Load_EmptyWhenNothingSaved()
-    {
-        Assert.Empty(await NewStore().LoadAsync());
-    }
+        => Assert.Empty(await NewStore().LoadAsync());
 }

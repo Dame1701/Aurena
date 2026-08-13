@@ -23,7 +23,7 @@ public sealed class SubsonicScrobbleTests
     [Fact]
     public void BuildEvent_maps_the_song_and_parses_the_listen_time()
     {
-        var e = SubsonicScrobble.BuildEvent(Song(), Source, Track, submission: null, timeMs: "1000");
+        var e = SubsonicScrobble.BuildEvent(Song(), Source, Track, null, "1000");
 
         Assert.NotNull(e);
         Assert.Equal(Source, e!.SourceId);
@@ -37,17 +37,17 @@ public sealed class SubsonicScrobbleTests
 
     [Fact]
     public void BuildEvent_treats_a_missing_submission_flag_as_a_completed_play()
-        => Assert.NotNull(SubsonicScrobble.BuildEvent(Song(), Source, Track, submission: null, timeMs: null));
+        => Assert.NotNull(SubsonicScrobble.BuildEvent(Song(), Source, Track, null, null));
 
     [Fact]
     public void BuildEvent_ignores_a_now_playing_notification()
-        => Assert.Null(SubsonicScrobble.BuildEvent(Song(), Source, Track, submission: "false", timeMs: null));
+        => Assert.Null(SubsonicScrobble.BuildEvent(Song(), Source, Track, "false", null));
 
     [Fact]
     public void BuildEvent_defaults_the_listen_time_to_now_when_absent()
     {
         var before = DateTime.UtcNow;
-        var e = SubsonicScrobble.BuildEvent(Song(), Source, Track, submission: null, timeMs: null);
+        var e = SubsonicScrobble.BuildEvent(Song(), Source, Track, null, null);
         Assert.NotNull(e);
         Assert.InRange(e!.PlayedAtUtc, before, DateTime.UtcNow);
     }
@@ -55,7 +55,7 @@ public sealed class SubsonicScrobbleTests
     [Fact]
     public void BuildEvent_maps_a_blank_album_to_null()
     {
-        var e = SubsonicScrobble.BuildEvent(Song(album: ""), Source, Track, submission: null, timeMs: null);
+        var e = SubsonicScrobble.BuildEvent(Song(album: ""), Source, Track, null, null);
         Assert.NotNull(e);
         Assert.Null(e!.Album);
     }

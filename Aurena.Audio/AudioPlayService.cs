@@ -20,11 +20,7 @@ namespace Aurena.Audio;
 internal class AudioPlayService : IAudioPlayService
 {
     private readonly CrossfadeSettings _crossfadeSettings;
-
-    // The live play-mode axes. Held on the injected settings object (loaded from persisted config, so it comes
-    // up restored) and mutated in place like the other settings coordinators do — the state lives off this
-    // bus-subscriber so its setters delegate rather than write lane-owned fields (cf. Volume -> the engine).
-    private readonly PlaybackModeSettings _playbackMode;
+    private readonly LinearNavigator _linearNavigator = new();
 
     // The three built-in navigators, selected by the two play-mode axes (see ModeNavigator): sequential vs
     // shuffle (order) and the loop mode. Persistent instances (not recreated on each toggle) so Shuffle keeps
@@ -32,10 +28,24 @@ internal class AudioPlayService : IAudioPlayService
     // owns the RNG + its permutation; Repeat is stateless.
     private readonly ILogger<AudioPlayService> _logger;
     private readonly IMemoryMessageBus _messageBus;
+
+    // The live play-mode axes. Held on the injected settings object (loaded from persisted config, so it comes
+    // up restored) and mutated in place like the other settings coordinators do — the state lives off this
+    // bus-subscriber so its setters delegate rather than write lane-owned fields (cf. Volume -> the engine).
+    private readonly PlaybackModeSettings _playbackMode;
     private readonly IMediaPlayerEngine _playerEngine;
 
+    // The queue's ordered state + context-resume machine. Lane-confined: mutated only from the enqueue handler
+    // and the QueueNavigator's peek/advance, all on this instance's serial lane.
+    private readonly PlayQueueService _playQueue;
+
+    // The permanent "Up Next" queue decorator wrapping the mode navigator. Unlike the Jukebox override it is
+    // always installed; while its backing queue is empty it delegates straight to the mode navigator, so
+    // playback is identical to having no queue. Sits inside ActiveNavigator so a Jukebox clear-override lands
+    // back on the queue-aware path.
+    private readonly QueueNavigator _queueNavigator;
+
     private readonly Random _random;
-    private readonly LinearNavigator _linearNavigator = new();
     private readonly ITrackNavigator _repeatNavigator = new RepeatNavigator();
     private readonly ShuffleNavigator _shuffleNavigator;
 
@@ -48,16 +58,6 @@ internal class AudioPlayService : IAudioPlayService
     // documented extensibility seam (docs/playback-collection-boundary.md). Assigned off-lane by the plugin
     // (a reference write is atomic) and read on this instance's serial lane via ActiveNavigator.
     private ITrackNavigator? _overrideNavigator;
-
-    // The permanent "Up Next" queue decorator wrapping the mode navigator. Unlike the Jukebox override it is
-    // always installed; while its backing queue is empty it delegates straight to the mode navigator, so
-    // playback is identical to having no queue. Sits inside ActiveNavigator so a Jukebox clear-override lands
-    // back on the queue-aware path.
-    private readonly QueueNavigator _queueNavigator;
-
-    // The queue's ordered state + context-resume machine. Lane-confined: mutated only from the enqueue handler
-    // and the QueueNavigator's peek/advance, all on this instance's serial lane.
-    private readonly PlayQueueService _playQueue;
 
     // The track that will become current after the next crossfade or provider-based advancement, together
     // with the position it was chosen at (see NextTrackSelection). Lane-confined — only the bus handlers on
@@ -219,10 +219,6 @@ internal class AudioPlayService : IAudioPlayService
         }
     }
 
-    // Announces the current axes so the persistence layer writes them back to the settings file. The service
-    // owns the play-mode state, so it is the single publisher — any caller that changes an axis triggers a save.
-    private void PublishModeChanged() => _messageBus.Publish(new PlaybackModeChangedEvent(_playbackMode.Shuffle, _playbackMode.Loop));
-
     // The position of the currently playing track. Authoritative and carried: every advance
     // (MediaTrackChanged, CommitAdvanceTo) and skip sets this to the index its producer chose, so it is
     // never reconstructed from the track — a reconstruction that would be ambiguous when the collection holds
@@ -303,6 +299,10 @@ internal class AudioPlayService : IAudioPlayService
     {
         _messageBus.Publish(new SkipRequestedEvent(Forward: true));
     }
+
+    // Announces the current axes so the persistence layer writes them back to the settings file. The service
+    // owns the play-mode state, so it is the single publisher — any caller that changes an axis triggers a save.
+    private void PublishModeChanged() => _messageBus.Publish(new PlaybackModeChangedEvent(_playbackMode.Shuffle, _playbackMode.Loop));
 
     // Builds a navigator cursor from one position snapshot, so the collection and index it carries are always
     // the coherent pair captured in a single read of _position rather than two independent reads that could tear.

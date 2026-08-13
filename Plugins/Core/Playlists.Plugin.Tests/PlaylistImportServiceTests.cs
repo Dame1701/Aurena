@@ -23,7 +23,7 @@ public sealed class PlaylistImportServiceTests : IDisposable
         _tempDir = Directory.CreateTempSubdirectory("aurena-import-test").FullName;
     }
 
-    public void Dispose() => Directory.Delete(_tempDir, recursive: true);
+    public void Dispose() => Directory.Delete(_tempDir, true);
 
     private async Task<AddPlaylistEvent?> ImportAsync(string m3uRelativePath)
     {

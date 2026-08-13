@@ -20,6 +20,10 @@ internal sealed class PendingListenEntityConfiguration : IEntityTypeConfiguratio
         builder.Property(p => p.ArtistName).IsRequired();
 
         // The flush loop selects due rows for a target, oldest-first; index the columns it filters/orders on.
-        builder.HasIndex(p => new { p.Target, p.NextAttemptUtc });
+        builder.HasIndex(p => new
+        {
+            p.Target,
+            p.NextAttemptUtc
+        });
     }
 }

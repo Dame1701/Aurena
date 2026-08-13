@@ -11,7 +11,6 @@ namespace Asap.Tests;
 // everywhere, not just on a machine with the full library.
 internal static class Fixtures
 {
-    private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "TestData");
 
     // A mono POKEY tune (channels == 1): the BufferDirect duplication path (sample copied to L and R).
     public const string Mono = "Web_Master.sap";
@@ -24,6 +23,7 @@ internal static class Fixtures
 
     // A native composer format (Raster Music Tracker), driven through the same agent as .sap.
     public const string NativeRmt = "Chicken_Valley.rmt";
+    private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "TestData");
 
     public static string Get(string relative) => Path.Combine(Root, relative);
 
