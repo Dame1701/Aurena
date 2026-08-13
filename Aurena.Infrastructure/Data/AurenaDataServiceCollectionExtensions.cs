@@ -38,6 +38,7 @@ public static class AurenaDataServiceCollectionExtensions
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
                 .AddSingleton<IRatingService, RatingService>()
+                .AddSingleton<IFavouriteService, FavouriteService>()
                 .AddSingleton<ILoudnessService, LoudnessService>()
                 .AddSingleton<IPlayQueueStore, PlayQueueStore>()
                 .AddSingleton<IRemotePlayQueueStore, RemotePlayQueueStore>()
@@ -53,6 +54,7 @@ public static class AurenaDataServiceCollectionExtensions
                 .AddHostedService<MediaPoolServiceInitializer>()
                 .AddHostedService<DefaultMediaPoolSeeder>()
                 .AddHostedService<RatingServiceInitializer>()
+                .AddHostedService<FavouriteServiceInitializer>()
                 .AddHostedService<LoudnessServiceInitializer>();
         }
     }

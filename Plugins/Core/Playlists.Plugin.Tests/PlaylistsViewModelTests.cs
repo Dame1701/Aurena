@@ -28,7 +28,9 @@ public sealed class PlaylistsViewModelTests
     private PlaylistsViewModel CreateViewModel()
     {
         var trackList = new PlaylistTrackListViewModel(
-            _bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher(), new TrackContextActions([]));
+            _bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher(), new TrackContextActions([]),
+            Substitute.For<IRatingService>(), Substitute.For<IFavouriteService>(),
+            NullLogger<PlaylistTrackListViewModel>.Instance);
         var refresher = Substitute.For<ISmartPlaylistRefresher>();
         return new PlaylistsViewModel(
             _bus,

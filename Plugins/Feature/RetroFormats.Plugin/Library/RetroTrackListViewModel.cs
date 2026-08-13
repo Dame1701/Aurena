@@ -30,6 +30,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     private readonly RetroCollectionLoader _collectionLoader;
     private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly TrackContextActions _contextActions;
+    private readonly IFavouriteService _favouriteService;
     private readonly ILogger<RetroTrackListViewModel> _logger;
     private readonly ILoudnessService _loudnessService;
     private readonly IMediaPoolService _mediaPoolService;
@@ -45,6 +46,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         IAudioPlayService audioPlayService,
         RetroCollectionLoader collectionLoader,
         IRatingService ratingService,
+        IFavouriteService favouriteService,
         ILoudnessService loudnessService,
         IMediaPoolService mediaPoolService,
         IServiceScopeFactory serviceScopeFactory,
@@ -58,6 +60,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         _collectionActions = collectionActions.ToList();
         _contextActions = contextActions;
         _ratingService = ratingService;
+        _favouriteService = favouriteService;
         _loudnessService = loudnessService;
         _mediaPoolService = mediaPoolService;
         _serviceScopeFactory = serviceScopeFactory;
@@ -74,6 +77,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 
         // Track-change / player-state glow is handled by the base.
         messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
+        messageBus.Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
         messageBus.Subscribe<TrackLoudnessChangedEvent>(OnTrackLoudnessChanged);
 
         BackCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
@@ -512,6 +516,18 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
             .DistinctUntilChanged()
             .InvokeCommand(persistRating));
 
+        vm.IsFavourite = _favouriteService.IsFavourite(track.SourceId, track.Id);
+        var persistFavourite = ReactiveCommand.CreateFromTask<bool>(
+            favourite => _favouriteService.SetFavouriteAsync(track.SourceId, track.Id, favourite));
+        persistFavourite.ThrownExceptions.Subscribe(ex =>
+            _logger.LogUiOperationFailed("persist track favourite", ex));
+
+        _trackSubscriptions.Add(persistFavourite);
+        _trackSubscriptions.Add(vm.WhenAnyValue(x => x.IsFavourite)
+            .Skip(1)
+            .DistinctUntilChanged()
+            .InvokeCommand(persistFavourite));
+
         return vm;
     }
 
@@ -530,6 +546,28 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
                 {
                     item.Rating = e.Rating;
                     item.Track.Rating = e.Rating;
+                }
+            }
+        });
+    }
+
+    // A favourite changed elsewhere (another view, or a Subsonic client). Reflect it on the matching subsong
+    // row so the heart fills/empties live. The WhenAnyValue write-back is a no-op — DistinctUntilChanged
+    // swallows the already-equal value, so this never echoes back to the service. Filtered to the retro source.
+    private void OnTrackFavouriteChanged(TrackFavouriteChangedEvent e)
+    {
+        if (e.SourceId != RetroTrack.Source)
+        {
+            return;
+        }
+
+        OnUi(() =>
+        {
+            foreach (var item in Items.OfType<RetroTrackItemViewModel>())
+            {
+                if (item.Track.Id == e.TrackId)
+                {
+                    item.IsFavourite = e.IsFavourite;
                 }
             }
         });

@@ -36,6 +36,21 @@ public class PlaylistTrackItemViewModel(
 
     public TrackId TrackId => Track.Id;
 
+    // Rating and favourite are properties of the underlying song (keyed by the track's SourceId+Id in the
+    // cross-cutting Core services), not of this playlist row. The list VM hydrates both and writes edits
+    // back through those services, so a change here updates the song everywhere it appears.
+    public int Rating
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool IsFavourite
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     // True only for the row that is the currently-playing track while playback is active and this is the
     // playing playlist. Drives the breathing row-highlight animation in the view.
     public bool IsBreathing

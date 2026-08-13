@@ -18,6 +18,8 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<RetroCollectionLoader>();
         // Lets remote browse/play resolve a retro collection to its hydrated tracks.
         services.AddSingleton<ITrackStore, RetroTrackStore>();
+        // "Open source" on any subsong row outside its collection (playlist/queue/search) → jumps to it.
+        services.AddSingleton<ITrackContextAction, OpenTrackSourceAction>();
 
         services.AddSingleton<RetroTrackListViewModel>();
         services.AddSingleton<RetroLibraryPluginViewModel>();

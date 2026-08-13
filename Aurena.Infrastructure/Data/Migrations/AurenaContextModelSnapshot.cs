@@ -117,6 +117,22 @@ namespace Aurena.Infrastructure.Data.Migrations
                     b.ToTable("Aud_RemotePlayQueue", (string)null);
                 });
 
+            modelBuilder.Entity("Aurena.Core.Models.TrackFavourite", b =>
+                {
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("AddedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("SourceId", "TrackId");
+
+                    b.ToTable("Aud_TrackFavourite", (string)null);
+                });
+
             modelBuilder.Entity("Aurena.Core.Models.TrackLoudness", b =>
                 {
                     b.Property<Guid>("SourceId")

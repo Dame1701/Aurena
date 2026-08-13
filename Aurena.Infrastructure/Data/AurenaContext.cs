@@ -27,6 +27,8 @@ internal class AurenaContext : DbContext
 
     public DbSet<TrackRating> TrackRatings => Set<TrackRating>();
 
+    public DbSet<TrackFavourite> TrackFavourites => Set<TrackFavourite>();
+
     public DbSet<TrackLoudness> TrackLoudnesses => Set<TrackLoudness>();
 
     public DbSet<PlayQueueEntry> PlayQueueEntries => Set<PlayQueueEntry>();
@@ -61,6 +63,7 @@ internal class AurenaContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new MediaPoolEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackRatingEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new TrackFavouriteEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackLoudnessEntityConfiguration());
         modelBuilder.ApplyConfiguration(new PlayQueueEntryEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RemotePlayQueueEntityConfiguration());

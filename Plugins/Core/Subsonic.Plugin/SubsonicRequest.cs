@@ -30,6 +30,9 @@ internal static class SubsonicRequest
     public static IRatingService Ratings(this HttpContext ctx)
         => ctx.RequestServices.GetRequiredService<IRatingService>();
 
+    public static IFavouriteService Favourites(this HttpContext ctx)
+        => ctx.RequestServices.GetRequiredService<IFavouriteService>();
+
     public static IRemotePlayQueueStore RemotePlayQueue(this HttpContext ctx)
         => ctx.RequestServices.GetRequiredService<IRemotePlayQueueStore>();
 

@@ -31,6 +31,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     private readonly Func<Models.AlbumSnapshot, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly TrackContextActions _contextActions;
     private readonly ILogger<TrackListViewModel> _logger;
+    private readonly IFavouriteService _favouriteService;
     private readonly ILoudnessService _loudnessService;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IRatingService _ratingService;
@@ -53,6 +54,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         IMediaPoolService mediaPoolService,
         ISidecarService sidecarService,
         IRatingService ratingService,
+        IFavouriteService favouriteService,
         ILoudnessService loudnessService,
         AlbumTrackStore trackStore,
         Func<IAlbumEditorHost, AlbumMetadataEditorViewModel> editorFactory,
@@ -61,6 +63,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     {
         _contextActions = contextActions;
         _ratingService = ratingService;
+        _favouriteService = favouriteService;
         _loudnessService = loudnessService;
         _logger = logger;
         _albumViewModelFactory = albumViewModelFactory;
@@ -85,6 +88,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         MessageBus.Subscribe<AlbumRescanCompletedEvent>(OnAlbumRescanCompleted);
         MessageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested);
         MessageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
+        MessageBus.Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
         MessageBus.Subscribe<TrackLoudnessChangedEvent>(OnTrackLoudnessChanged);
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
@@ -296,6 +300,18 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             .DistinctUntilChanged()
             .InvokeCommand(persistRating));
 
+        vm.IsFavourite = _favouriteService.IsFavourite(track.SourceId, track.Id);
+        var persistFavourite =
+            ReactiveCommand.CreateFromTask<bool>(favourite =>
+                _favouriteService.SetFavouriteAsync(track.SourceId, track.Id, favourite));
+        persistFavourite.ThrownExceptions.Subscribe(ex =>
+            _logger.LogUiOperationFailed("persist track favourite", ex));
+        _trackSubscriptions.Add(persistFavourite);
+        _trackSubscriptions.Add(vm.WhenAnyValue(x => x.IsFavourite)
+            .Skip(1)
+            .DistinctUntilChanged()
+            .InvokeCommand(persistFavourite));
+
         return vm;
     }
 
@@ -314,6 +330,28 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
                 {
                     vm.Rating = e.Rating;
                     vm.Track.Rating = e.Rating;
+                }
+            }
+        });
+    }
+
+    // A favourite changed elsewhere (another view, or a Subsonic client). Reflect it on the matching row
+    // so the heart fills/empties live. The WhenAnyValue write-back is a no-op here — the value already
+    // equals the incoming one, so DistinctUntilChanged swallows it (no echo back to the service).
+    private void OnTrackFavouriteChanged(TrackFavouriteChangedEvent e)
+    {
+        if (e.SourceId != AlbumFacetMapper.Source)
+        {
+            return;
+        }
+
+        OnUi(() =>
+        {
+            foreach (var vm in Tracks)
+            {
+                if (vm.Track.Id == e.TrackId)
+                {
+                    vm.IsFavourite = e.IsFavourite;
                 }
             }
         });

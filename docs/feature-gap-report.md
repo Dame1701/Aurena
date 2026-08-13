@@ -33,9 +33,18 @@ Playback was driven entirely by the active *collection* + play mode (`TrackPlayM
 `AudioPlayService` navigators). There was no "Play Next" / "Add to Queue" / editable up-next list outside the
 Jukebox — table-stakes in MusicBee, foobar2000, Plexamp, and every mainstream player.
 
-**b) Favourites / "love" don't exist as a concept** — only 1–5 ratings. Consequently the Subsonic
-`star`/`unstar` endpoints are no-op stubs (`WriteOkAsync`, `SubsonicLibraryStateEndpoints.cs:21-22`).
-From a phone you can rate but not favourite.
+**b) Favourites / "love".** ✅ **Done (server + desktop).** Favourites are now a real cross-cutting concept —
+`IFavouriteService` / `FavouriteService`, keyed by `(SourceId, TrackId)` in `Aud_TrackFavourite`, modelled
+exactly on Ratings (in-memory cache + write-through, `TrackFavouriteChangedEvent`). The Subsonic
+`star`/`unstar` endpoints persist favourites against the track's owning source, `getStarred`/`getStarred2`
+return the favourited songs, and `SubsonicSongDto` now carries `starred`/`userRating`. On the desktop a
+`FavouriteToggleControl` (heart) sits next to the rating stars on album, retro and playlist rows, syncing
+live with the phone via the bus. From a phone or the desktop you can now favourite as well as rate.
+*Deferred:* album/artist-level favourites (Subsonic `star` `albumId`/`artistId` are accepted but ignored),
+and a dedicated Favourites view/filter (would join `IsFavourite` into the smart-playlist index). — *original
+gap below.*
+Favourites / "love" didn't exist as a concept — only 1–5 ratings. Consequently the Subsonic
+`star`/`unstar` endpoints were no-op stubs. From a phone you could rate but not favourite.
 
 **c) Subsonic surface still has silent-discard stubs.** `savePlayQueue`/`getPlayQueue` ✅ **made real
 (PR #82)** — a separate per-client store (`Aud_RemotePlayQueue`) persists the remote client's queue +
@@ -111,7 +120,7 @@ From the older `CODE_REVIEW.md` backlog: F3 (file-skip trusting length over cont
 |---|------|---------|--------|
 | 1 | **Screenshots + a downloadable build** | Nothing else matters if no one can see or run it | Low (packaging exists) |
 | 2 | ~~**Manual play queue / "Up Next" + "Play Next"**~~ | ✅ Done — PR #82 | Medium |
-| 3 | **Make Subsonic `star`/`scrobble` real + add Favourites** (`savePlayQueue`/`getPlayQueue` ✅ done, PR #82) | Fixes the advertised "stream on the go" story; unlocks scrobbling | Low–Medium |
+| 3 | ~~**Add Favourites (server + desktop) + make Subsonic `star` real**~~ ✅ done · **`scrobble`** still a stub (`savePlayQueue`/`getPlayQueue` ✅ done, PR #82) | Fixes the advertised "stream on the go" story; unlocks scrobbling | Low–Medium |
 | 4 | **Outbound scrobbling (ListenBrainz/Last.fm)** | Highest-want feature for the target audience | Low |
 | 5 | ~~**Playlist import**~~ ✅ done + **lyrics** + **internet radio** | Cheap expected-features cluster | Low each |
 | 6 | **Inbound auth hardening** (rate-limit/lockout, kill blank-password off-loopback) | Gate before any public exposure | Medium |
@@ -119,6 +128,6 @@ From the older `CODE_REVIEW.md` backlog: F3 (file-skip trusting length over cont
 
 **Bottom line:** the core engine, retro support, EQ, loudness, skinning, and architecture are genuinely
 ahead of the field. The **editable play queue** is now in (PR #82); what still lets the app down day-to-day is
-the **half-wired Subsonic favourites/scrobble surface**; what blocks adoption is **no screenshots or
+the **still-stubbed Subsonic `scrobble` surface** (favourites are now wired); what blocks adoption is **no screenshots or
 downloads**; and what caps the "play it anywhere" ambition is **casting** and the **inbound-auth security
 gate**.

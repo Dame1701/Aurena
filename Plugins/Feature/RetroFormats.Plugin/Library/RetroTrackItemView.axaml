@@ -93,6 +93,11 @@
                         IconSize="14"
                         Loudness="{CompiledBinding Loudness}"
                         VerticalAlignment="Center" />
+                    <common:FavouriteToggleControl
+                        IconSize="14"
+                        IsFavourite="{CompiledBinding IsFavourite, Mode=TwoWay}"
+                        IsVisible="{CompiledBinding IsNotEditMode}"
+                        VerticalAlignment="Center" />
                     <common:StarRatingControl
                         IconSize="14"
                         IsVisible="{CompiledBinding IsNotEditMode}"

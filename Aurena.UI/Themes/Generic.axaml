@@ -19,6 +19,7 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/PlayingTrackGlow.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ArtworkFlash.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/StarRatingControl.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/FavouriteToggleControl.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/LoudnessBadge.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/NumericStepper.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/Badge.axaml" />
