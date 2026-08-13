@@ -63,9 +63,9 @@ internal sealed record PlaylistTrackSnapshot(
         index,
         name,
         artistName,
-        AlbumName: string.Empty,
+        string.Empty,
         durationTicks,
-        TrackNumber: 0,
+        0,
         filePath);
 
     // Rehydrates a detached PlaylistTrack for the repository. Called on the lane, never shared.

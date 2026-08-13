@@ -81,7 +81,7 @@ public sealed class PlayerTransportPlayModeTests
         _audio.Loop.Returns(loop);
         var vm = CreateViewModel();
 
-        Assert.Equal((Aurena.UI.Icons.IconDescriptor)expected, vm.LoopIcon);
+        Assert.Equal(expected, vm.LoopIcon);
     }
 
     [Fact]

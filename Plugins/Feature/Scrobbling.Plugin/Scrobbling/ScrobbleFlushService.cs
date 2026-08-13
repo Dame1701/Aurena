@@ -32,9 +32,9 @@ internal sealed class ScrobbleFlushService(
 
     private readonly IReadOnlyList<IScrobbler> _scrobblers = scrobblers.ToList();
     private readonly CancellationTokenSource _stopping = new();
+    private DateTime? _lastSuccessUtc;
     private Task? _loop;
     private IDisposable? _statusRequestSubscription;
-    private DateTime? _lastSuccessUtc;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {

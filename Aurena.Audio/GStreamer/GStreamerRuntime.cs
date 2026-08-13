@@ -13,11 +13,11 @@ namespace Aurena.Audio.GStreamer;
 
 public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
 {
-    private MainLoop? _glibLoop;
 
     // Set before Dispose asks the loop to Quit, so the loop thread can tell an expected shutdown from an
     // unexpected exit (the latter is the "VU bars vanish until restart" failure and must be surfaced).
     private volatile bool _disposing;
+    private MainLoop? _glibLoop;
 
     public GStreamerRuntime(ILogger<GStreamerRuntime> logger)
     {

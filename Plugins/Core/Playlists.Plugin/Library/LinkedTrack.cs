@@ -15,7 +15,11 @@ namespace Playlists.Plugin.Library;
 ///     <c>AudioPlayService.EnsurePlayableAsync</c> open it directly.
 /// </summary>
 internal sealed class LinkedTrack(
-    TrackId id, string name, string artistName, TimeSpan duration, string filePath) : IDescribedTrack
+    TrackId id,
+    string name,
+    string artistName,
+    TimeSpan duration,
+    string filePath) : IDescribedTrack
 {
     public TrackId Id => id;
 

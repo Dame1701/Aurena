@@ -26,13 +26,13 @@ namespace Playlists.Plugin.Library;
 /// </summary>
 internal sealed class ImportedTrackSource(IServiceScopeFactory scopeFactory) : ITrackSource
 {
-    // A fixed, well-known id (like AlbumFacetMapper.Source) so imported rows persisted in one session resolve
-    // in the next. Never reuse this GUID for another source.
-    public static readonly SourceId Source = (SourceId)new Guid("b1f3d6c2-2e4a-4d7b-9c1e-5a0f8e3c7d42");
 
     // SQLite caps host parameters (~999), so a many-id resolve queries in chunks rather than one IN list —
     // matching AlbumTrackSource.
     private const int ResolveChunkSize = 500;
+    // A fixed, well-known id (like AlbumFacetMapper.Source) so imported rows persisted in one session resolve
+    // in the next. Never reuse this GUID for another source.
+    public static readonly SourceId Source = (SourceId)new Guid("b1f3d6c2-2e4a-4d7b-9c1e-5a0f8e3c7d42");
 
     public SourceId SourceId => Source;
 
@@ -57,7 +57,14 @@ internal sealed class ImportedTrackSource(IServiceScopeFactory scopeFactory) : I
         {
             var rows = await context.Set<PlaylistTrack>().AsNoTracking()
                 .Where(t => t.SourceId == Source && t.LinkedFilePath != null && chunk.Contains(t.TrackId))
-                .Select(t => new { t.TrackId, t.Name, t.ArtistName, t.DurationTicks, t.LinkedFilePath })
+                .Select(t => new
+                {
+                    t.TrackId,
+                    t.Name,
+                    t.ArtistName,
+                    t.DurationTicks,
+                    t.LinkedFilePath
+                })
                 .ToListAsync();
 
             foreach (var row in rows)

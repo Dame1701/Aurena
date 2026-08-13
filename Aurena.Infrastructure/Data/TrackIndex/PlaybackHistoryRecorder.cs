@@ -4,7 +4,6 @@
 // -
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Models;
 using Aurena.Core.TrackIndex;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;

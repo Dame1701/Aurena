@@ -182,7 +182,10 @@ internal sealed class CollectionExportService(
         // bundles the lot — each added only once the files it depends on are on disk. A produced collection's
         // playlist still lists the encoded outputs, because BuildFileMappings named the destinations up front
         // regardless of how each source is obtained.
-        var nodes = new List<WorkflowNodeDefinition> { verify };
+        var nodes = new List<WorkflowNodeDefinition>
+        {
+            verify
+        };
         nodes.AddRange(contribution.ProducerNodes);
         nodes.Add(node);
 

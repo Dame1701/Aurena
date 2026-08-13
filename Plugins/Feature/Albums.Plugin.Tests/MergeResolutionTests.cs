@@ -14,7 +14,7 @@ public sealed class MergeResolutionTests
     [Fact]
     public void Resolve_WithFailure_SurfacesErrorCarryingTheReason()
     {
-        var resolution = MergeResolution.Resolve(result: null, failure: new IOException("disk full"));
+        var resolution = MergeResolution.Resolve(null, new IOException("disk full"));
 
         Assert.True(resolution.ShouldShowError);
         Assert.Equal("Merge failed", resolution.ErrorTitle);
@@ -25,7 +25,7 @@ public sealed class MergeResolutionTests
     [Fact]
     public void Resolve_WithCancel_StaysSilent()
     {
-        var resolution = MergeResolution.Resolve(result: null, failure: null);
+        var resolution = MergeResolution.Resolve(null, null);
 
         Assert.False(resolution.ShouldShowError);
         Assert.Null(resolution.ErrorMessage);
@@ -35,7 +35,7 @@ public sealed class MergeResolutionTests
     [Fact]
     public void Resolve_WithSuccess_ReturnsDirectorySilently()
     {
-        var resolution = MergeResolution.Resolve(result: "/music/Album_merged", failure: null);
+        var resolution = MergeResolution.Resolve("/music/Album_merged", null);
 
         Assert.False(resolution.ShouldShowError);
         Assert.Null(resolution.ErrorMessage);

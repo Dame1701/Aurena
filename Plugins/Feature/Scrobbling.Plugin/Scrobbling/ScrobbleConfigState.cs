@@ -16,8 +16,10 @@ namespace Scrobbling.Plugin.Scrobbling;
 internal sealed class ScrobbleConfigState
 {
     public ScrobbleConfigState(ScrobblingSettings settings)
-        => Apply(settings.ListenBrainzEnabled, settings.ListenBrainzToken, settings.ListenBrainzApiRoot,
+    {
+        Apply(settings.ListenBrainzEnabled, settings.ListenBrainzToken, settings.ListenBrainzApiRoot,
             settings.LastFmEnabled, settings.LastFmSessionKey, settings.LastFmUsername);
+    }
 
     // ── ListenBrainz ──
     public bool ListenBrainzEnabled { get; private set; }

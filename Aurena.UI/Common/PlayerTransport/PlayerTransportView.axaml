@@ -342,7 +342,8 @@
                                         Margin="4,8"
                                         Text="The queue is empty." />
                                     <ScrollViewer>
-                                        <ItemsControl Classes="track-list" ItemsSource="{CompiledBinding PlayQueue.Entries}">
+                                        <ItemsControl Classes="track-list"
+                                                      ItemsSource="{CompiledBinding PlayQueue.Entries}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="common:PlayQueueItemViewModel">
                                                     <Grid ColumnDefinitions="*,Auto" Margin="4,3">

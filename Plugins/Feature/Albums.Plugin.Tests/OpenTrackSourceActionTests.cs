@@ -23,7 +23,11 @@ public sealed class OpenTrackSourceActionTests
     public void CanExecute_true_for_an_album_track_shown_outside_its_album()
     {
         var track = new AlbumTrack("a.flac");
-        var host = new TrackCollection { CollectionId = Guid.NewGuid(), OrderedTracks = [track] };
+        var host = new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            OrderedTracks = [track]
+        };
 
         Assert.True(NewAction().CanExecute(new TrackActionContext(track, host, 0)));
     }
@@ -32,7 +36,10 @@ public sealed class OpenTrackSourceActionTests
     public void CanExecute_false_when_the_track_is_already_in_its_album()
     {
         var track = new AlbumTrack("a.flac");
-        var album = new Album("Animals", "Pink Floyd", 1977) { OrderedTracks = [track] };
+        var album = new Album("Animals", "Pink Floyd", 1977)
+        {
+            OrderedTracks = [track]
+        };
 
         Assert.False(NewAction().CanExecute(new TrackActionContext(track, album, 0)));
     }
@@ -41,7 +48,11 @@ public sealed class OpenTrackSourceActionTests
     public void CanExecute_false_for_a_non_album_track()
     {
         var track = SharedTestData.Track();
-        var host = new TrackCollection { CollectionId = Guid.NewGuid(), OrderedTracks = [track] };
+        var host = new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            OrderedTracks = [track]
+        };
 
         Assert.False(NewAction().CanExecute(new TrackActionContext(track, host, 0)));
     }

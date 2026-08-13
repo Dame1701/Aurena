@@ -37,13 +37,19 @@ internal static class SubsonicLibraryStateEndpoints
     private static async Task GetStarredAsync(HttpContext ctx)
         => await WriteSubsonicAsync(ctx, Ok() with
         {
-            Starred = new SubsonicStarred { Song = await BuildStarredSongsAsync(ctx) }
+            Starred = new SubsonicStarred
+            {
+                Song = await BuildStarredSongsAsync(ctx)
+            }
         });
 
     private static async Task GetStarred2Async(HttpContext ctx)
         => await WriteSubsonicAsync(ctx, Ok() with
         {
-            Starred2 = new SubsonicStarred { Song = await BuildStarredSongsAsync(ctx) }
+            Starred2 = new SubsonicStarred
+            {
+                Song = await BuildStarredSongsAsync(ctx)
+            }
         });
 
     // The favourited songs, each stamped with when it was favourited ("starred") and its rating if any.
@@ -73,9 +79,9 @@ internal static class SubsonicLibraryStateEndpoints
         return songs;
     }
 
-    private static Task StarAsync(HttpContext ctx) => SetFavouritesAsync(ctx, favourite: true);
+    private static Task StarAsync(HttpContext ctx) => SetFavouritesAsync(ctx, true);
 
-    private static Task UnstarAsync(HttpContext ctx) => SetFavouritesAsync(ctx, favourite: false);
+    private static Task UnstarAsync(HttpContext ctx) => SetFavouritesAsync(ctx, false);
 
     // Applies (un)favourite to every song id in the request. Like setRating, the favourite targets songs
     // and is stored against the source that actually owns the track — so a retro favourite lands on the

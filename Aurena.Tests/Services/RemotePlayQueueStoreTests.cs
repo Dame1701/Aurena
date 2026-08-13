@@ -71,10 +71,21 @@ public sealed class RemotePlayQueueStoreTests : IDisposable
     {
         // Arrange
         var store = NewStore();
-        await store.SaveAsync(new RemotePlayQueue { Username = "dave", TrackIds = "t1\nt2", PositionMs = 1000 });
+        await store.SaveAsync(new RemotePlayQueue
+        {
+            Username = "dave",
+            TrackIds = "t1\nt2",
+            PositionMs = 1000
+        });
 
         // Act — the same user saves a new queue.
-        await store.SaveAsync(new RemotePlayQueue { Username = "dave", TrackIds = "x9", CurrentTrackId = "x9", PositionMs = 5 });
+        await store.SaveAsync(new RemotePlayQueue
+        {
+            Username = "dave",
+            TrackIds = "x9",
+            CurrentTrackId = "x9",
+            PositionMs = 5
+        });
         var loaded = await store.LoadAsync("dave");
 
         // Assert — replaced, not appended.
@@ -85,7 +96,5 @@ public sealed class RemotePlayQueueStoreTests : IDisposable
 
     [Fact]
     public async Task Load_UnknownUser_ReturnsNull()
-    {
-        Assert.Null(await NewStore().LoadAsync("nobody"));
-    }
+        => Assert.Null(await NewStore().LoadAsync("nobody"));
 }

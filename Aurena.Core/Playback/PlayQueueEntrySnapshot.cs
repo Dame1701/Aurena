@@ -11,4 +11,7 @@ namespace Aurena.Core.Playback;
 ///     Deeply immutable — ids, strings and a value-type duration — so it is safe to cross the bus and threads.
 /// </summary>
 public sealed record PlayQueueEntrySnapshot(
-    Guid EntryId, string TrackName, string CollectionName, TimeSpan Duration);
+    Guid EntryId,
+    string TrackName,
+    string CollectionName,
+    TimeSpan Duration);

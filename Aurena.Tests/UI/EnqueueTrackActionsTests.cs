@@ -6,7 +6,6 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.Playback;
-using Aurena.Testing;
 using Aurena.UI;
 using Aurena.UI.TrackList;
 
@@ -34,7 +33,7 @@ public sealed class EnqueueTrackActionsTests
     public void PlayNext_PublishesEnqueueAtFront_WithCollectionAndCarriedIndex()
     {
         // Arrange — the row at index 2, in its collection.
-        var (collection, track) = CollectionWithTrack(2);
+        var (collection, track) = CollectionWithTrack();
         var action = new PlayNextTrackAction(_bus);
 
         // Act
@@ -80,9 +79,9 @@ public sealed class EnqueueTrackActionsTests
     {
         // Arrange — one action accepts the row, one rejects it; the builder keeps only the accepted one and
         // hands it the exact (track, collection, index) the list passed.
-        var (collection, track) = CollectionWithTrack(2);
-        var accepting = new RecordingAction("Yes", canExecute: true);
-        var rejecting = new RecordingAction("No", canExecute: false);
+        var (collection, track) = CollectionWithTrack();
+        var accepting = new RecordingAction("Yes", true);
+        var rejecting = new RecordingAction("No", false);
         var builder = new TrackContextActions([accepting, rejecting]);
 
         // Act

@@ -22,7 +22,11 @@ public sealed class PlaylistViewModelImportedTests
     private PlaylistViewModel CreateViewModel(string? importedFromPath = null, bool isBuiltIn = false)
     {
         var snapshot = PlaylistSnapshot.From(
-            new Playlist("My Mix") { ImportedFromPath = importedFromPath, IsBuiltIn = isBuiltIn });
+            new Playlist("My Mix")
+            {
+                ImportedFromPath = importedFromPath,
+                IsBuiltIn = isBuiltIn
+            });
         return new PlaylistViewModel(_bus, _refresher, snapshot);
     }
 

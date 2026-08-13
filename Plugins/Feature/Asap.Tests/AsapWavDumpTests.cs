@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Diagnostics;
 using RetroFormats.Plugin.Engine;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Settings;
@@ -38,8 +39,10 @@ public sealed class AsapWavDumpTests(ITestOutputHelper output)
         {
             foreach (var rel in new[]
                      {
-                         "Games/Web_Master.sap", "Composers/Sterba_Radek/Toothed.sap",
-                         "Games/Ballistic_Interceptor.sap", "Misc/Chicken_Valley.rmt"
+                         "Games/Web_Master.sap",
+                         "Composers/Sterba_Radek/Toothed.sap",
+                         "Games/Ballistic_Interceptor.sap",
+                         "Misc/Chicken_Valley.rmt"
                      })
             {
                 var abs = Path.Combine(CorpusRoot, rel);
@@ -70,7 +73,7 @@ public sealed class AsapWavDumpTests(ITestOutputHelper output)
 
                 var pcm = new List<byte>(SampleRate * Seconds * 4);
                 long nonZero = 0;
-                var sw = System.Diagnostics.Stopwatch.StartNew();
+                var sw = Stopwatch.StartNew();
 
                 while (sw.Elapsed < TimeSpan.FromSeconds(Seconds + 10) && pcm.Count < SampleRate * Seconds * 4)
                 {

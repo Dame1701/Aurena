@@ -66,7 +66,10 @@ public sealed class PlaylistRepositoryTests : IDisposable
         // An imported playlist links external files: its ImportedFromPath and each row's absolute
         // LinkedFilePath must survive the insert, else IsImported is lost on the next load and the linked
         // rows can't be resolved back to their files.
-        var playlist = new Playlist("Imported Mix") { ImportedFromPath = "/Users/me/Desktop/Mix.m3u8" };
+        var playlist = new Playlist("Imported Mix")
+        {
+            ImportedFromPath = "/Users/me/Desktop/Mix.m3u8"
+        };
         playlist.PlaylistTracks.Add(new PlaylistTrack(SharedTestData.Source, TrackId.Generate().ToString())
         {
             Index = 0,

@@ -15,7 +15,6 @@ using Aurena.Core.Extensions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
-using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.TrackList;
 using Avalonia.Threading;
@@ -30,8 +29,8 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 {
     private readonly Func<Models.AlbumSnapshot, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly TrackContextActions _contextActions;
-    private readonly ILogger<TrackListViewModel> _logger;
     private readonly IFavouriteService _favouriteService;
+    private readonly ILogger<TrackListViewModel> _logger;
     private readonly ILoudnessService _loudnessService;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IRatingService _ratingService;

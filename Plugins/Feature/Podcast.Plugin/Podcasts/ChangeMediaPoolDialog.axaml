@@ -24,8 +24,9 @@
             </StackPanel>
         </common:DialogLayout.Footer>
         <StackPanel Spacing="12">
-            <TextBlock Text="Choose the media pool to store this podcast's downloads in. Existing downloads will be moved."
-                       TextWrapping="Wrap" />
+            <TextBlock
+                Text="Choose the media pool to store this podcast's downloads in. Existing downloads will be moved."
+                TextWrapping="Wrap" />
             <ComboBox
                 HorizontalAlignment="Stretch"
                 ItemsSource="{CompiledBinding Pools}"

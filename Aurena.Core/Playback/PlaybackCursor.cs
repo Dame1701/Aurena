@@ -25,4 +25,6 @@ namespace Aurena.Core.Playback;
 ///     </para>
 /// </summary>
 public readonly record struct PlaybackCursor(
-    IReadOnlyList<ITrack> OrderedTracks, int CurrentIndex, TrackCollection? Collection = null);
+    IReadOnlyList<ITrack> OrderedTracks,
+    int CurrentIndex,
+    TrackCollection? Collection = null);

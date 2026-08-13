@@ -6,7 +6,6 @@ using System.Collections.Immutable;
 using Aurena.Core.Events;
 using Aurena.Core.Playback;
 using Aurena.Core.Shell;
-using Aurena.Testing;
 using Aurena.UI.Common;
 
 namespace Aurena.Tests.UI;

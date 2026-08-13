@@ -111,7 +111,8 @@
                     <ToolTip.Tip>
                         <StackPanel>
                             <TextBlock FontWeight="Bold" Text="Import Playlist" />
-                            <TextBlock Text="Link an .m3u8 in place, or drag one onto this tab — the files are not copied" />
+                            <TextBlock
+                                Text="Link an .m3u8 in place, or drag one onto this tab — the files are not copied" />
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon

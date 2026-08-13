@@ -26,7 +26,11 @@ public sealed class ScrobbleEligibilityTrackerTests
 
     private ScrobbleEligibilityTracker StartTracker(bool enabled = true, string? token = "tok")
     {
-        var config = new ScrobbleConfigState(new ScrobblingSettings { ListenBrainzEnabled = enabled, ListenBrainzToken = token });
+        var config = new ScrobbleConfigState(new ScrobblingSettings
+        {
+            ListenBrainzEnabled = enabled,
+            ListenBrainzToken = token
+        });
         var tracker = new ScrobbleEligibilityTracker(
             _bus, _queue, config, _clock, NullLogger<ScrobbleEligibilityTracker>.Instance);
         tracker.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -34,14 +38,14 @@ public sealed class ScrobbleEligibilityTrackerTests
     }
 
     private static ITrack Track(string name = "Windowlicker", TimeSpan? duration = null)
-        => SharedTestData.Track(name: name, duration: duration ?? SixMinutes);
+        => SharedTestData.Track(name, duration: duration ?? SixMinutes);
 
     // A track becoming current, as AudioPlayService announces it: a TrackChangedEvent carrying the collection
     // the index points into. Fires for a fresh load, a skip and a natural advance alike.
     private void PlayTrack(ITrack track, string artist = "Aphex Twin", string album = "Windowlicker EP")
     {
         var snapshot = TrackCollectionSnapshot.From(
-            SharedTestData.Album(name: album, artist: artist, tracks: [track]));
+            SharedTestData.Album(album, artist, tracks: [track]));
         _bus.Publish(new TrackChangedEvent(0, snapshot));
     }
 
@@ -145,7 +149,7 @@ public sealed class ScrobbleEligibilityTrackerTests
         StartTracker();
         var tune = Track("Commando", TimeSpan.Zero); // a chiptune that reports no duration
 
-        PlayTrack(tune, artist: "Rob Hubbard", album: "Commando");
+        PlayTrack(tune, "Rob Hubbard", "Commando");
 
         // Position ticks carry no real duration for a looping tune; eligibility rides the wall clock.
         _clock.UtcNow = Start.AddMinutes(3);
@@ -171,7 +175,7 @@ public sealed class ScrobbleEligibilityTrackerTests
         var t1 = Track("Track 1");
         var t2 = Track("Track 2");
         var album = TrackCollectionSnapshot.From(
-            SharedTestData.Album(name: "Parklife", artist: "Blur", tracks: [t1, t2]));
+            SharedTestData.Album("Parklife", "Blur", tracks: [t1, t2]));
 
         // Fresh load at track 1.
         _bus.Publish(new TrackChangedEvent(0, album));
@@ -200,9 +204,9 @@ public sealed class ScrobbleEligibilityTrackerTests
         var albumTrack = Track("Album Track");
         var queuedTrack = Track("Queued Track");
         var album = TrackCollectionSnapshot.From(
-            SharedTestData.Album(name: "Album A", artist: "Artist A", tracks: [albumTrack]));
+            SharedTestData.Album("Album A", "Artist A", tracks: [albumTrack]));
         var queued = TrackCollectionSnapshot.From(
-            SharedTestData.Album(name: "Album B", artist: "Artist B", tracks: [queuedTrack]));
+            SharedTestData.Album("Album B", "Artist B", tracks: [queuedTrack]));
 
         // Fresh load of album A.
         _bus.Publish(new TrackChangedEvent(0, album));
@@ -228,7 +232,7 @@ public sealed class ScrobbleEligibilityTrackerTests
         // candidate with a blank artist and it was silently dropped. The track's own artist/album must be used,
         // falling back to the collection.
         StartTracker();
-        var track = DescribedTrack("Windowlicker", artist: "Aphex Twin", album: "Windowlicker EP");
+        var track = DescribedTrack("Windowlicker", "Aphex Twin", "Windowlicker EP");
 
         // A playlist-like collection: it has a name but is not IAttributedCollection, so its artist is blank.
         var collection = TrackCollectionSnapshot.From(new TrackCollection

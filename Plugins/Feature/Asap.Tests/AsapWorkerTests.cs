@@ -27,7 +27,10 @@ public sealed class AsapWorkerTests(ITestOutputHelper output)
     }
 
     public static IEnumerable<object[]> AllFixtures()
-        => Fixtures.All().Select(f => new object[] { Fixtures.Rel(f) });
+        => Fixtures.All().Select(f => new object[]
+        {
+            Fixtures.Rel(f)
+        });
 
     [Theory]
     [MemberData(nameof(AllFixtures))]

@@ -112,7 +112,8 @@
                             x:Name="SearchBox">
                             <TextBox.KeyBindings>
                                 <!--  Enter commits the current query to the recent-searches list.  -->
-                                <KeyBinding Command="{CompiledBinding GlobalSearch.CommitSearchCommand}" Gesture="Enter" />
+                                <KeyBinding Command="{CompiledBinding GlobalSearch.CommitSearchCommand}"
+                                            Gesture="Enter" />
                             </TextBox.KeyBindings>
                         </TextBox>
                         <common:AppIcon

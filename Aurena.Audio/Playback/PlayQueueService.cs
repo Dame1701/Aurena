@@ -25,38 +25,38 @@ namespace Aurena.Audio.Playback;
 // navigator — playback is byte-identical to having no queue.
 internal sealed class PlayQueueService : IPlayQueue
 {
-    private readonly IMemoryMessageBus _messageBus;
 
     // The explicit "play next / add to queue" entries still to drain, head first. Each carries its own frozen
     // collection + index so a cross-collection entry advances gaplessly via the Phase 0 advance seam.
     private readonly List<QueuedTrack> _entries = new();
+    private readonly IMemoryMessageBus _messageBus;
 
     // The collection + index playing when the queue became non-empty, frozen so the context resumes where it
     // would have been. Captured on the first head peek (still on the context track), held while the queue
     // drains, consulted once to resume, then cleared. null ⇒ no queue-induced context (pure passthrough).
     private PlaybackCursor? _context;
 
+    // The current entries as self-contained persistence rows, refreshed alongside _snapshot. Read off-lane by
+    // the persister, so likewise published through one volatile reference.
+    private volatile IReadOnlyList<PlayQueueEntry> _persistRows = ImmutableArray<PlayQueueEntry>.Empty;
+
     // The current entries as an immutable display snapshot, refreshed on every mutation. Written on the serial
     // lane, read from the UI thread (CurrentEntries), so it is published through one volatile reference (the
     // immutable array is boxed once behind this reference — a value-type field could not be volatile).
     private volatile IReadOnlyList<PlayQueueEntrySnapshot> _snapshot = ImmutableArray<PlayQueueEntrySnapshot>.Empty;
-
-    // The current entries as self-contained persistence rows, refreshed alongside _snapshot. Read off-lane by
-    // the persister, so likewise published through one volatile reference.
-    private volatile IReadOnlyList<PlayQueueEntry> _persistRows = ImmutableArray<PlayQueueEntry>.Empty;
 
     public PlayQueueService(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
     }
 
-    public bool HasEntries => _entries.Count > 0;
-
-    public IReadOnlyList<PlayQueueEntrySnapshot> CurrentEntries => _snapshot;
-
     // The current entries as persistence rows (self-contained track data), for the persister to write. Read
     // off the serial lane through the volatile snapshot, so it is coherent without a lock.
     public IReadOnlyList<PlayQueueEntry> PersistRows => _persistRows;
+
+    public bool HasEntries => _entries.Count > 0;
+
+    public IReadOnlyList<PlayQueueEntrySnapshot> CurrentEntries => _snapshot;
 
     // Repopulates the queue from persisted entries at startup (each already rebuilt into a one-track collection
     // carrying its own track). Runs on the serial lane via the audio service; adds without freezing a context
@@ -169,7 +169,12 @@ internal sealed class PlayQueueService : IPlayQueue
             // never set a collection themselves — a null there means "the one already playing", which is wrong
             // here since a queue entry from another collection may be playing).
             var resumed = inner.PeekNext(context);
-            return resumed is { } r ? r with { Collection = context.Collection } : null;
+            return resumed is { } r
+                ? r with
+                {
+                    Collection = context.Collection
+                }
+                : null;
         }
 
         return inner.PeekNext(cursor);

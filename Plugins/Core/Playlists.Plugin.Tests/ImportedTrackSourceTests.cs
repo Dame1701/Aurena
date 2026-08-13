@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.Data.Sqlite;
@@ -48,7 +49,10 @@ public sealed class ImportedTrackSourceTests : IDisposable
     private string SeedImportedRow(string filePath, string name = "Track", string artist = "Artist")
     {
         var trackId = TrackId.Generate().ToString();
-        var playlist = new Playlist("Imported") { ImportedFromPath = "/some/Mix.m3u8" };
+        var playlist = new Playlist("Imported")
+        {
+            ImportedFromPath = "/some/Mix.m3u8"
+        };
         playlist.PlaylistTracks.Add(new PlaylistTrack(ImportedTrackSource.Source, trackId)
         {
             Index = 0,
@@ -82,7 +86,7 @@ public sealed class ImportedTrackSourceTests : IDisposable
         Assert.Equal("Karma Police", track.Name);
         Assert.Equal(trackId, track.Id.ToString());
         Assert.Equal(ImportedTrackSource.Source, track.SourceId);
-        Assert.Equal("Radiohead", ((Aurena.Core.Abstractions.IDescribedTrack)track).ArtistName);
+        Assert.Equal("Radiohead", ((IDescribedTrack)track).ArtistName);
     }
 
     [Fact]

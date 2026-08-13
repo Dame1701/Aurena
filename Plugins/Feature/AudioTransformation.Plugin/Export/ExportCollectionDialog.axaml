@@ -31,202 +31,202 @@
         </common:DialogLayout.Footer>
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
 
-        <!--  Nothing to export is stated up front rather than left for the user to infer from a dead button.  -->
-        <TextBlock
-            Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-            IsVisible="{CompiledBinding HasNothingToExport}"
-            Grid.Row="0"
-            Margin="0,0,0,16"
-            Text="There is nothing here with a file to export."
-            TextWrapping="Wrap" />
+            <!--  Nothing to export is stated up front rather than left for the user to infer from a dead button.  -->
+            <TextBlock
+                Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                IsVisible="{CompiledBinding HasNothingToExport}"
+                Grid.Row="0"
+                Margin="0,0,0,16"
+                Text="There is nothing here with a file to export."
+                TextWrapping="Wrap" />
 
-        <!--  A refusal the owning plugin raised — e.g. a retro tune of unknown length — named here before
+            <!--  A refusal the owning plugin raised — e.g. a retro tune of unknown length — named here before
               submit rather than left to fault the workflow. Mutually exclusive with "nothing to export" (a
               blocking reason is only counted against tracks that do have files), so they share the cell.  -->
-        <TextBlock
-            Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-            IsVisible="{CompiledBinding HasBlockingReason}"
-            Grid.Row="0"
-            Margin="0,0,0,16"
-            Text="{CompiledBinding BlockingReason}"
-            TextWrapping="Wrap" />
+            <TextBlock
+                Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                IsVisible="{CompiledBinding HasBlockingReason}"
+                Grid.Row="0"
+                Margin="0,0,0,16"
+                Text="{CompiledBinding BlockingReason}"
+                TextWrapping="Wrap" />
 
-        <common:SectionPanel
-            Grid.Row="1"
-            IsExpandable="False"
-            Title="Format">
-            <StackPanel Spacing="10">
-                <!--  Hidden entirely for a produced collection (retro): a copy cannot express a subsong, so
+            <common:SectionPanel
+                Grid.Row="1"
+                IsExpandable="False"
+                Title="Format">
+                <StackPanel Spacing="10">
+                    <!--  Hidden entirely for a produced collection (retro): a copy cannot express a subsong, so
                       "keep original format" is not a thing that collection can do.  -->
-                <common:SettingRow
-                    Description="Copy the files as they are, without re-encoding"
-                    IsVisible="{CompiledBinding AllowsKeepOriginalFormat}"
-                    Title="Keep original format">
-                    <ToggleSwitch IsChecked="{CompiledBinding KeepOriginalFormat}" />
-                </common:SettingRow>
+                    <common:SettingRow
+                        Description="Copy the files as they are, without re-encoding"
+                        IsVisible="{CompiledBinding AllowsKeepOriginalFormat}"
+                        Title="Keep original format">
+                        <ToggleSwitch IsChecked="{CompiledBinding KeepOriginalFormat}" />
+                    </common:SettingRow>
 
-                <!--  Greyed as a whole (row title included) when keeping the original format, since the profile
+                    <!--  Greyed as a whole (row title included) when keeping the original format, since the profile
                       no longer means anything then.  -->
-                <common:SettingRow
-                    Description="Transcode the audio into this format"
-                    IsEnabled="{CompiledBinding IsProfileSelectionEnabled}"
-                    Title="Encode to">
-                    <ComboBox
-                        MinWidth="200"
-                        ItemsSource="{CompiledBinding Profiles}"
-                        SelectedItem="{CompiledBinding SelectedProfile}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="encoding:EncodingProfileItem">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="{CompiledBinding Name}" VerticalAlignment="Center" />
-                                    <TextBlock
-                                        Classes="subtle"
-                                        FontSize="{DynamicResource CaptionTextRegular}"
-                                        Text="{CompiledBinding FormatLabel, StringFormat='({0})'}"
-                                        VerticalAlignment="Center" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </common:SettingRow>
-            </StackPanel>
-        </common:SectionPanel>
+                    <common:SettingRow
+                        Description="Transcode the audio into this format"
+                        IsEnabled="{CompiledBinding IsProfileSelectionEnabled}"
+                        Title="Encode to">
+                        <ComboBox
+                            MinWidth="200"
+                            ItemsSource="{CompiledBinding Profiles}"
+                            SelectedItem="{CompiledBinding SelectedProfile}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="encoding:EncodingProfileItem">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{CompiledBinding Name}" VerticalAlignment="Center" />
+                                        <TextBlock
+                                            Classes="subtle"
+                                            FontSize="{DynamicResource CaptionTextRegular}"
+                                            Text="{CompiledBinding FormatLabel, StringFormat='({0})'}"
+                                            VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </common:SettingRow>
+                </StackPanel>
+            </common:SectionPanel>
 
-        <common:SectionPanel
-            Grid.Row="2"
-            IsExpandable="False"
-            Title="Destination">
-            <StackPanel Spacing="10">
-                <!--  Read-only and set only by Browse: a typed path would run the write probe on every
+            <common:SectionPanel
+                Grid.Row="2"
+                IsExpandable="False"
+                Title="Destination">
+                <StackPanel Spacing="10">
+                    <!--  Read-only and set only by Browse: a typed path would run the write probe on every
                       keystroke, and the platform picker is the only thing that knows what a valid location
                       looks like here.  -->
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBox
-                        Grid.Column="0"
-                        Height="{StaticResource StandardControlHeight}"
-                        IsReadOnly="True"
-                        Margin="0,0,8,0"
-                        PlaceholderText="No folder chosen"
-                        Text="{CompiledBinding DestinationPath}"
-                        VerticalContentAlignment="Center" />
-                    <Button
-                        Command="{CompiledBinding BrowseCommand}"
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox
+                            Grid.Column="0"
+                            Height="{StaticResource StandardControlHeight}"
+                            IsReadOnly="True"
+                            Margin="0,0,8,0"
+                            PlaceholderText="No folder chosen"
+                            Text="{CompiledBinding DestinationPath}"
+                            VerticalContentAlignment="Center" />
+                        <Button
+                            Command="{CompiledBinding BrowseCommand}"
+                            FontSize="{DynamicResource CaptionTextRegular}"
+                            Grid.Column="1"
+                            Height="{StaticResource StandardControlHeight}"
+                            Padding="10,0"
+                            VerticalAlignment="Stretch"
+                            VerticalContentAlignment="Center"
+                            Width="{StaticResource StandardControlHeight}">
+                            <common:AppIcon Kind="{icons:Phosphor FolderOpen}" Size="Large" />
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Browse" />
+                                    <TextBlock Text="Choose the folder to export into" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                        </Button>
+                    </Grid>
+                    <TextBlock
+                        Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                        IsVisible="{CompiledBinding DestinationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Text="{CompiledBinding DestinationError}"
+                        TextWrapping="Wrap" />
+
+                    <common:SettingRow
+                        Description="Put the files in a folder named after this collection"
+                        Title="Use a subfolder">
+                        <ToggleSwitch IsChecked="{CompiledBinding CreateCollectionSubfolder}" />
+                    </common:SettingRow>
+                    <TextBlock
+                        Classes="subtle"
                         FontSize="{DynamicResource CaptionTextRegular}"
-                        Grid.Column="1"
-                        Height="{StaticResource StandardControlHeight}"
-                        Padding="10,0"
-                        VerticalAlignment="Stretch"
-                        VerticalContentAlignment="Center"
-                        Width="{StaticResource StandardControlHeight}">
-                        <common:AppIcon Kind="{icons:Phosphor FolderOpen}" Size="Large" />
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Browse" />
-                                <TextBlock Text="Choose the folder to export into" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                    </Button>
-                </Grid>
-                <TextBlock
-                    Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-                    IsVisible="{CompiledBinding DestinationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Text="{CompiledBinding DestinationError}"
-                    TextWrapping="Wrap" />
+                        IsVisible="{CompiledBinding DestinationPreview, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Text="{CompiledBinding DestinationPreview}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </common:SectionPanel>
 
-                <common:SettingRow
-                    Description="Put the files in a folder named after this collection"
-                    Title="Use a subfolder">
-                    <ToggleSwitch IsChecked="{CompiledBinding CreateCollectionSubfolder}" />
-                </common:SettingRow>
-                <TextBlock
-                    Classes="subtle"
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    IsVisible="{CompiledBinding DestinationPreview, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Text="{CompiledBinding DestinationPreview}"
-                    TextWrapping="Wrap" />
-            </StackPanel>
-        </common:SectionPanel>
-
-        <!--  The output extras, lifted out of the Destination card so it stops reading as a pile of checkboxes.  -->
-        <common:SectionPanel
-            Grid.Row="3"
-            IsExpandable="False"
-            Title="Playlist &amp; sharing">
-            <StackPanel Spacing="10">
-                <!--  A standard .m3u8 sidecar so another music player can open the export as one playlist. Its
+            <!--  The output extras, lifted out of the Destination card so it stops reading as a pile of checkboxes.  -->
+            <common:SectionPanel
+                Grid.Row="3"
+                IsExpandable="False"
+                Title="Playlist &amp; sharing">
+                <StackPanel Spacing="10">
+                    <!--  A standard .m3u8 sidecar so another music player can open the export as one playlist. Its
                       relative paths keep the folder self-contained.  -->
-                <common:SettingRow
-                    Description="A standard .m3u8 other music players can open"
-                    Title="Write a playlist file">
-                    <ToggleSwitch IsChecked="{CompiledBinding WritePlaylistFile}" />
-                </common:SettingRow>
+                    <common:SettingRow
+                        Description="A standard .m3u8 other music players can open"
+                        Title="Write a playlist file">
+                        <ToggleSwitch IsChecked="{CompiledBinding WritePlaylistFile}" />
+                    </common:SettingRow>
 
-                <!--  A convenience for handing the export over as a single file — not a format any player reads,
+                    <!--  A convenience for handing the export over as a single file — not a format any player reads,
                       so the recipient extracts it first. Produced beside the loose files, not instead of them.  -->
-                <common:SettingRow
-                    Description="Package everything into one file to share; the recipient extracts it"
-                    Title="Bundle as a .zip">
-                    <ToggleSwitch IsChecked="{CompiledBinding BundleAsZip}" />
-                </common:SettingRow>
-            </StackPanel>
-        </common:SectionPanel>
+                    <common:SettingRow
+                        Description="Package everything into one file to share; the recipient extracts it"
+                        Title="Bundle as a .zip">
+                        <ToggleSwitch IsChecked="{CompiledBinding BundleAsZip}" />
+                    </common:SettingRow>
+                </StackPanel>
+            </common:SectionPanel>
 
-        <!--  Every file, not a truncated sample: seeing the whole list is what confirms the collection is
+            <!--  Every file, not a truncated sample: seeing the whole list is what confirms the collection is
                   going across intact, and an empty list is the loudest possible sign something is wrong.
                   flush: the last panel, so the docked button row supplies the gap beneath it.  -->
-        <common:SectionPanel
-            Classes="flush"
-            Grid.Row="4"
-            IsExpandable="False"
-            Title="{CompiledBinding FilesSectionTitle}">
-            <!--  A ListBox, not an ItemsControl: it inherits the app-wide alternate-row / padding / rounded
+            <common:SectionPanel
+                Classes="flush"
+                Grid.Row="4"
+                IsExpandable="False"
+                Title="{CompiledBinding FilesSectionTitle}">
+                <!--  A ListBox, not an ItemsControl: it inherits the app-wide alternate-row / padding / rounded
                   styling every SectionPanel list gets, and gives each row a home for its own Remove button so
                   the user can drop a file they don't want before exporting.  -->
-            <ListBox
-                Background="Transparent"
-                ItemsSource="{CompiledBinding Files}"
-                SelectionMode="Single">
-                <!--  Tighter rows than the app-wide SectionPanel list default (10,11) — this is a dense preview
+                <ListBox
+                    Background="Transparent"
+                    ItemsSource="{CompiledBinding Files}"
+                    SelectionMode="Single">
+                    <!--  Tighter rows than the app-wide SectionPanel list default (10,11) — this is a dense preview
                       list, not a settings list. A control-level style wins over the application one.  -->
-                <ListBox.Styles>
-                    <Style Selector="ListBoxItem">
-                        <Setter Property="Padding" Value="10,2" />
-                        <Setter Property="MinHeight" Value="0" />
-                    </Style>
-                </ListBox.Styles>
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="export:ExportFileItemViewModel">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock
-                                FontFamily="{DynamicResource AurenaMonoFont}"
-                                FontSize="{DynamicResource CaptionTextMono}"
-                                Grid.Column="0"
-                                Text="{CompiledBinding FileName}"
-                                TextTrimming="CharacterEllipsis"
-                                VerticalAlignment="Center" />
-                            <Button
-                                Background="Transparent"
-                                Command="{CompiledBinding RemoveCommand}"
-                                Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-                                Grid.Column="1"
-                                Height="22"
-                                MinHeight="0"
-                                Padding="0"
-                                VerticalAlignment="Center"
-                                Width="22">
-                                <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Remove" />
-                                        <TextBlock Text="Leave this file out of the export" />
-                                    </StackPanel>
-                                </ToolTip.Tip>
-                                <common:AppIcon Kind="{icons:Phosphor Trash}" Size="Small" />
-                            </Button>
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </common:SectionPanel>
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="Padding" Value="10,2" />
+                            <Setter Property="MinHeight" Value="0" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="export:ExportFileItemViewModel">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock
+                                    FontFamily="{DynamicResource AurenaMonoFont}"
+                                    FontSize="{DynamicResource CaptionTextMono}"
+                                    Grid.Column="0"
+                                    Text="{CompiledBinding FileName}"
+                                    TextTrimming="CharacterEllipsis"
+                                    VerticalAlignment="Center" />
+                                <Button
+                                    Background="Transparent"
+                                    Command="{CompiledBinding RemoveCommand}"
+                                    Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                                    Grid.Column="1"
+                                    Height="22"
+                                    MinHeight="0"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    Width="22">
+                                    <ToolTip.Tip>
+                                        <StackPanel>
+                                            <TextBlock FontWeight="Bold" Text="Remove" />
+                                            <TextBlock Text="Leave this file out of the export" />
+                                        </StackPanel>
+                                    </ToolTip.Tip>
+                                    <common:AppIcon Kind="{icons:Phosphor Trash}" Size="Small" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </common:SectionPanel>
 
         </Grid>
     </common:DialogLayout>

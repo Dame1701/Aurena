@@ -14,11 +14,11 @@ namespace Scrobbling.Plugin.Tests;
 public sealed class ListenBrainzScrobblerTests
 {
     private static readonly Listen SampleListen = new(
-        TrackName: "Windowlicker",
-        ArtistName: "Aphex Twin",
-        ReleaseName: "Windowlicker",
-        Duration: TimeSpan.FromMinutes(6),
-        ListenedAtUtc: new DateTime(2026, 8, 13, 10, 0, 0, DateTimeKind.Utc));
+        "Windowlicker",
+        "Aphex Twin",
+        "Windowlicker",
+        TimeSpan.FromMinutes(6),
+        new DateTime(2026, 8, 13, 10, 0, 0, DateTimeKind.Utc));
 
     private static ListenBrainzScrobbler CreateScrobbler(FakeHttpMessageHandler handler, string? token = "tok-123")
     {
@@ -113,7 +113,7 @@ public sealed class ListenBrainzScrobblerTests
     public async Task ValidateTokenAsync_returns_null_without_a_token()
     {
         var handler = FakeHttpMessageHandler.WithStatus(HttpStatusCode.OK);
-        var scrobbler = CreateScrobbler(handler, token: null);
+        var scrobbler = CreateScrobbler(handler, null);
 
         var user = await scrobbler.ValidateTokenAsync("", "https://api.listenbrainz.org", CancellationToken.None);
 

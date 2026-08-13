@@ -4,10 +4,10 @@
 // -
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Scrobbling.Plugin.Data.Models;
 #if !EF_TOOLING
 using Scrobbling.Plugin.CompiledModels;
 #endif
-using Scrobbling.Plugin.Data.Models;
 
 namespace Scrobbling.Plugin.Data.Repository;
 

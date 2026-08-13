@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Text.Json.Nodes;
 using Aurena.Core.Services.RateLimiting;
 using Aurena.Infrastructure.Services;
 using Aurena.UI.Editors;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 using Scrobbling.Plugin.Data;
 using Scrobbling.Plugin.Events;
 using Scrobbling.Plugin.Scrobbling;
@@ -61,7 +61,7 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<ISettingsSection>(sp => sp.GetRequiredService<ScrobblingSettingsViewModel>());
     }
 
-    private static void SetOrRemove(System.Text.Json.Nodes.JsonObject section, string key, string? value)
+    private static void SetOrRemove(JsonObject section, string key, string? value)
     {
         if (value is not null)
         {

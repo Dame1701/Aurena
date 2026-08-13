@@ -18,9 +18,9 @@ public sealed class ScrobbleEligibilityTests
 
     [Theory]
     [InlineData(179, 360, false)] // 2:59 of a 6:00 track — just short of half
-    [InlineData(180, 360, true)]  // exactly half
+    [InlineData(180, 360, true)] // exactly half
     [InlineData(239, 1200, false)] // 3:59 of a 20:00 track — just short of the 4-minute cap
-    [InlineData(240, 1200, true)]  // exactly the 4-minute cap
+    [InlineData(240, 1200, true)] // exactly the 4-minute cap
     public void IsEligible_honours_the_half_or_four_minute_rule(int elapsedSeconds, int durationSeconds, bool expected)
         => Assert.Equal(expected,
             ScrobbleEligibility.IsEligible(TimeSpan.FromSeconds(elapsedSeconds), TimeSpan.FromSeconds(durationSeconds)));
@@ -38,7 +38,7 @@ public sealed class ScrobbleEligibilityTests
 
     [Theory]
     [InlineData(239, false)] // 3:59 of a looping tune — just short of the 4-minute mark
-    [InlineData(240, true)]  // reaches four minutes played
+    [InlineData(240, true)] // reaches four minutes played
     public void IsEligible_scrobbles_an_unknown_length_track_after_four_minutes(int elapsedSeconds, bool expected)
         => Assert.Equal(expected,
             ScrobbleEligibility.IsEligible(TimeSpan.FromSeconds(elapsedSeconds), TimeSpan.Zero));

@@ -30,6 +30,13 @@ namespace Aurena;
 public sealed class GlobalSearchViewModel : ViewModelBase
 {
 
+    // How many recent search terms the rolling list keeps, oldest dropping off the bottom.
+    private const int MaxRecentSearches = 20;
+
+    // Shortest (trimmed) query worth remembering — a stray single character isn't a search anyone wants to
+    // return to, but real two-letter terms (e.g. "U2") still count.
+    private const int MinRecentSearchLength = 2;
+
     // How long a single click waits before it opens, so a double-click (open + play) can pre-empt it.
     // Opening switches the shell away from the results list (ShowGlobalSearch goes false, unmounting this
     // view), so if the first click opened immediately the double-click's second press would land on the
@@ -37,13 +44,6 @@ public sealed class GlobalSearchViewModel : ViewModelBase
     // single click from a double. Kept as short as reliably covers the gap between a double-click's two
     // presses — any longer just makes a single click feel sluggish.
     private static readonly TimeSpan DoubleClickWindow = TimeSpan.FromMilliseconds(200);
-
-    // How many recent search terms the rolling list keeps, oldest dropping off the bottom.
-    private const int MaxRecentSearches = 20;
-
-    // Shortest (trimmed) query worth remembering — a stray single character isn't a search anyone wants to
-    // return to, but real two-letter terms (e.g. "U2") still count.
-    private const int MinRecentSearchLength = 2;
     private readonly IReadOnlyList<ISearchTileArtworkResolver> _artworkResolvers;
     private readonly ILogger<GlobalSearchViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;

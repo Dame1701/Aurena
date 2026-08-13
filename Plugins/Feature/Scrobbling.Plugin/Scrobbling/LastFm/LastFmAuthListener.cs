@@ -30,6 +30,8 @@ internal sealed class LastFmAuthListener : IDisposable
 
     public string CallbackUrl => $"http://localhost:{Port}/";
 
+    public void Dispose() => _listener.Stop();
+
     /// <summary>
     ///     Waits for the browser redirect and returns the <c>token</c> query value, or null if none arrives
     ///     before the token is cancelled (e.g. the user closed the browser / a timeout elapsed).
@@ -105,6 +107,4 @@ internal sealed class LastFmAuthListener : IDisposable
         await stream.WriteAsync(bytes, ct);
         await stream.FlushAsync(ct);
     }
-
-    public void Dispose() => _listener.Stop();
 }

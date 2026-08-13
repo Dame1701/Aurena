@@ -10,7 +10,9 @@ using ReactiveUI;
 namespace Playlists.Plugin.TrackList;
 
 public class PlaylistTrackItemViewModel(
-    ITrack track, int position, IReadOnlyList<TrackContextActionViewModel> contextActions)
+    ITrack track,
+    int position,
+    IReadOnlyList<TrackContextActionViewModel> contextActions)
     : ReactiveObject, ITrackRowViewModel
 {
     public ITrack Track { get; } = track;
@@ -34,8 +36,6 @@ public class PlaylistTrackItemViewModel(
             }
             .Where(s => !string.IsNullOrWhiteSpace(s)));
 
-    public TrackId TrackId => Track.Id;
-
     // Rating and favourite are properties of the underlying song (keyed by the track's SourceId+Id in the
     // cross-cutting Core services), not of this playlist row. The list VM hydrates both and writes edits
     // back through those services, so a change here updates the song everywhere it appears.
@@ -50,6 +50,8 @@ public class PlaylistTrackItemViewModel(
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    public TrackId TrackId => Track.Id;
 
     // True only for the row that is the currently-playing track while playback is active and this is the
     // playing playlist. Drives the breathing row-highlight animation in the view.

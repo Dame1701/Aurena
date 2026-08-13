@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System.Text;
 using System.Text.Json;
 using AudioTransformation.Plugin.Workflow;
 using Aurena.Core.TypedIds;
@@ -16,7 +15,10 @@ public sealed class WritePlaylistFileNodeTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"aurena-m3u-{Guid.NewGuid():N}");
 
-    public WritePlaylistFileNodeTests() => Directory.CreateDirectory(_root);
+    public WritePlaylistFileNodeTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
 
     public void Dispose()
     {

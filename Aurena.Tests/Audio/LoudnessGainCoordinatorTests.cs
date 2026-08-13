@@ -68,7 +68,7 @@ public sealed class LoudnessGainCoordinatorTests
         _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(-6.0, -3.0));
 
         // Act — shuffle breaks album context, so each track is levelled by its own gain.
-        PlayTrack(track, shuffle: true);
+        PlayTrack(track, true);
 
         // Assert
         Assert.Equal(LoudnessGainMath.ToLinear(-6.0), _bridge.LoudnessGain, 5);
