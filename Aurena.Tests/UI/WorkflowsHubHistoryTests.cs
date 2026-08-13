@@ -153,6 +153,34 @@ public sealed class WorkflowsHubHistoryTests
         await _engine.Received(1).TrimFinishedAsync(5, Arg.Any<CancellationToken>());
     }
 
+    // Switching away from the tab and back must not reset a running row's live progress. This VM is a singleton
+    // whose status subscription is never torn down, so its rows stay current on their own while the tab is
+    // hidden. Re-running the startup catch-up on every re-activation painted the coarse GetActiveAsync snapshot
+    // (no live progress — it is advisory and never persisted) over a row the live stream had already advanced,
+    // blanking its node's fill and detail back to nothing until the next tick — the pause the user saw.
+    [Fact]
+    public async Task ReactivatingTheTab_DoesNotResetARunningRowsLiveProgress()
+    {
+        var id = WorkflowId.Generate();
+        _engine.GetActiveAsync(Arg.Any<CancellationToken>())
+            .Returns([Snapshot(id, WorkflowStatus.Running)]);
+        var hub = CreateHub(maxRecent: 30);
+        await ActivateAsync(hub);
+
+        // A live tick advances the running node halfway through the first of two nodes → 25% overall.
+        _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
+            id, "Demo", null, ImmutableArray.Create("write-tags", "file-copy"),
+            0, 0.5, 7, 40, "File 7 of 40", WorkflowStatus.Running, CurrentNodeStarted: true)));
+        await Task.Yield();
+        Assert.Equal(25d, hub.Workflows.Single(w => w.Id == id).Percent);
+
+        // Switch away and back: the catch-up must not fire again and repaint the coarse (0%) snapshot over it.
+        hub.Activator.Deactivate();
+        await ActivateAsync(hub);
+
+        Assert.Equal(25d, hub.Workflows.Single(w => w.Id == id).Percent);
+    }
+
     private WorkflowsHubViewModel CreateHub(int maxRecent)
     {
         var registry = Substitute.For<IWorkflowNodeRegistry>();

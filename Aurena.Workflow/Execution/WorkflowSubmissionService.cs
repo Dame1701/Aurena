@@ -156,10 +156,12 @@ internal sealed class WorkflowSubmissionService(
             .ToListAsync(cancellationToken);
 
         // A mid-run record reports Running, a not-yet-started one Queued — matching its persisted state. The
-        // snapshot still carries no live fraction/items (the row cannot say how far into its current node the
-        // executor is; progress is advisory and re-derived, §7), and the next status tick fills those in. But the
-        // *state* must be truthful: reporting a running workflow as Queued makes an adopting tab show its running
-        // node as "Initialising" (not started) while the same run's own footer already reads as analysing.
+        // snapshot deliberately carries no live fraction/items and leaves CurrentNodeStarted false: progress is
+        // advisory and never persisted (§7), so the tab genuinely does not know whether the current node has
+        // begun producing work — only that its lifecycle is Running. Reporting it as started would be a guess
+        // that mislabels a node still spinning up as "Running"; leaving it false shows "Initialising" until the
+        // first live progress tick resolves it, which is the truthful reading. The next status tick fills the
+        // rest in.
         return
         [
             .. records.Select(record => WorkflowStatusSnapshots.Create(
