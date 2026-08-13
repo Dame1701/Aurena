@@ -35,4 +35,12 @@ public static class WellKnownRateLimits
     /// <summary>Podcast Index API: generous; a light spacing to avoid bursts.</summary>
     public static readonly RateLimiterRegistration PodcastIndex =
         new("podcastindex", TimeSpan.FromMilliseconds(250));
+
+    /// <summary>ListenBrainz submit API: no hard cap, asks clients to be reasonable; ~1 request/second.</summary>
+    public static readonly RateLimiterRegistration ListenBrainz =
+        new("listenbrainz", TimeSpan.FromMilliseconds(1000));
+
+    /// <summary>Last.fm API: no hard published cap; a light spacing keeps scrobble bursts polite.</summary>
+    public static readonly RateLimiterRegistration LastFm =
+        new("lastfm", TimeSpan.FromMilliseconds(250));
 }

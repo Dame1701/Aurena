@@ -13,8 +13,8 @@ using static Subsonic.Plugin.SubsonicResponseWriter;
 namespace Subsonic.Plugin;
 
 // Per-user library state: favourites, ratings, scrobbles and the now-playing / videos / bookmarks
-// endpoints clients poll. Favourites (star/unstar/getStarred) and setRating are persisted; the rest are
-// stubbed (Aurena tracks none of them server-side).
+// endpoints clients poll. Favourites (star/unstar/getStarred), setRating and scrobble are wired; the
+// now-playing / videos / bookmarks stubs stay empty (Aurena tracks none of them server-side).
 internal static class SubsonicLibraryStateEndpoints
 {
     public static void Map(WebApplication app)
@@ -24,7 +24,7 @@ internal static class SubsonicLibraryStateEndpoints
         SubsonicEndpoints.MapTwin(app, "star", StarAsync);
         SubsonicEndpoints.MapTwin(app, "unstar", UnstarAsync);
         SubsonicEndpoints.MapTwin(app, "setRating", SetRatingAsync);
-        SubsonicEndpoints.MapTwin(app, "scrobble", WriteOkAsync);
+        SubsonicEndpoints.MapTwin(app, "scrobble", ScrobbleAsync);
         // The remote client's own play queue, saved server-side for cross-device resume — separate from
         // Aurena's local "Up Next". DSub calls savePlayQueue on every track change; getPlayQueue restores it.
         SubsonicEndpoints.MapTwin(app, "savePlayQueue", SavePlayQueueAsync);
@@ -93,6 +93,26 @@ internal static class SubsonicLibraryStateEndpoints
             {
                 await favourites.SetFavouriteAsync(sourceId, trackId, favourite);
             }
+        }
+
+        await WriteOkAsync(ctx);
+    }
+
+    // A phone reported a play. Resolve the song and publish it so play history records the play and (if
+    // configured) it scrobbles onward — no longer a silent no-op. A "now playing" ping (submission=false)
+    // or an id that no longer resolves is just acknowledged with OK.
+    private static async Task ScrobbleAsync(HttpContext ctx)
+    {
+        var id = ctx.Request.Query["id"].FirstOrDefault();
+        if (id is not null
+            && TrackId.TryParse(id, out var trackId)
+            && await ctx.Library().FindOwningSourceAsync(id) is { } sourceId
+            && await ctx.Library().GetSongAsync(id) is { } song
+            && SubsonicScrobble.BuildEvent(song, sourceId, trackId,
+                ctx.Request.Query["submission"].FirstOrDefault(),
+                ctx.Request.Query["time"].FirstOrDefault()) is { } scrobbled)
+        {
+            ctx.Bus().Publish(scrobbled);
         }
 
         await WriteOkAsync(ctx);

@@ -440,9 +440,7 @@ internal sealed class RetroLibrarySource(IServiceScopeFactory scopeFactory, IMed
         => ArtistNameOf(collection.CustomArtist, collection.CustomName, collection.Name);
 
     private static string ArtistNameOf(string? customArtist, string? customName, string autoName)
-        => string.IsNullOrWhiteSpace(customArtist)
-            ? RetroCollectionNaming.DisplayName(customName, autoName)
-            : customArtist!;
+        => RetroCollectionNaming.ArtistName(customArtist, customName, autoName);
 
     // Prefer an explicit custom name, then the stored subsong name, then the file-derived label — SID
     // subsongs are themselves unnamed, so the file name is what users actually see and search for.

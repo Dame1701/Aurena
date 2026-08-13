@@ -8,10 +8,17 @@ using RetroFormats.Plugin.Data.Models;
 
 namespace RetroFormats.Plugin.Library;
 
-internal sealed class RetroTrackCollection : TrackCollection
+internal sealed class RetroTrackCollection : TrackCollection, IAttributedCollection
 {
     public override string SourcePluginName => "Retro";
     public RetroCollection? SourceCollection { get; init; }
+
+    // The composer/author, synthesised the same way the library/browse path does — so retro's now-playing
+    // artist (and anything reading the frozen playing snapshot, e.g. scrobbling) matches the browse view
+    // instead of being blank. Empty only when there is no source collection to name.
+    public string Artist => SourceCollection is { } c
+        ? RetroCollectionNaming.ArtistName(c.CustomArtist, c.CustomName, c.Name)
+        : string.Empty;
 
     // The collection's canonical order, defined here (like Album/Playlist/Podcast) so playback, the
     // Remote Web and the in-app track list all read the same sequence rather than each ordering the

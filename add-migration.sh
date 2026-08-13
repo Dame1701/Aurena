@@ -186,6 +186,11 @@ run_migration "PodcastContext" "Plugins/Feature/Podcast.Plugin/Data/Migrations" 
     --context PodcastContext \
     --output-dir Data/Migrations
 
+run_migration "ScrobbleContext" "Plugins/Feature/Scrobbling.Plugin/Data/Migrations" \
+    --project Plugins/Feature/Scrobbling.Plugin \
+    --context ScrobbleContext \
+    --output-dir Data/Migrations
+
 if [ $FAILED -ne 0 ]; then
     echo ""
     echo "One or more migrations failed."

@@ -53,11 +53,14 @@ public sealed class PlaybackHistoryRecorderTests : IDisposable
         recorder.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    private static MediaEngineTrackChangedEvent Played(TrackId id)
+    // A fresh load of a single-track album, sequenced exactly as AudioPlayService does: the heavier
+    // MediaEngineTrackChangedEvent (collection + index) then the TrackChangedEvent that actually records.
+    private void Play(TrackId id)
     {
         var snapshot = TrackCollectionSnapshot.From(
             SharedTestData.Album(tracks: SharedTestData.Track(id: id, sourceId: Source)));
-        return new MediaEngineTrackChangedEvent(snapshot, 0);
+        _bus.Publish(new MediaEngineTrackChangedEvent(snapshot, 0));
+        _bus.Publish(new TrackChangedEvent(0));
     }
 
     private AurenaContext NewContext()
@@ -69,7 +72,7 @@ public sealed class PlaybackHistoryRecorderTests : IDisposable
         var id = TrackId.Generate();
         StartRecorder();
 
-        _bus.Publish(Played(id));
+        Play(id);
 
         await using var ctx = NewContext();
         var row = await ctx.TrackPlayHistory.SingleAsync(x => x.SourceId == Source && x.TrackId == id);
@@ -82,12 +85,31 @@ public sealed class PlaybackHistoryRecorderTests : IDisposable
         var id = TrackId.Generate();
         StartRecorder();
 
-        _bus.Publish(Played(id));
-        _bus.Publish(Played(id));
-        _bus.Publish(Played(id));
+        Play(id);
+        Play(id);
+        Play(id);
 
         await using var ctx = NewContext();
         Assert.Equal(3, (await ctx.TrackPlayHistory.SingleAsync(x => x.TrackId == id)).PlayCount);
+    }
+
+    [Fact]
+    public async Task Records_the_next_album_track_reached_by_natural_advance()
+    {
+        // A track that starts because the previous one ended fires only a TrackChangedEvent — no new
+        // MediaEngineTrackChangedEvent. Recording must still happen, or album playthroughs undercount.
+        var first = TrackId.Generate();
+        var second = TrackId.Generate();
+        var album = TrackCollectionSnapshot.From(SharedTestData.Album(tracks:
+            [SharedTestData.Track(id: first, sourceId: Source), SharedTestData.Track(id: second, sourceId: Source)]));
+        StartRecorder();
+
+        _bus.Publish(new MediaEngineTrackChangedEvent(album, 0));
+        _bus.Publish(new TrackChangedEvent(0));
+        _bus.Publish(new TrackChangedEvent(1)); // natural advance to track 2 — no new load event
+
+        await using var ctx = NewContext();
+        Assert.Equal(1, (await ctx.TrackPlayHistory.SingleAsync(x => x.TrackId == second)).PlayCount);
     }
 
     [Fact]
@@ -98,8 +120,23 @@ public sealed class PlaybackHistoryRecorderTests : IDisposable
         var snapshot = TrackCollectionSnapshot.From(
             SharedTestData.Album(tracks: SharedTestData.Track(sourceId: SourceId.Empty)));
         _bus.Publish(new MediaEngineTrackChangedEvent(snapshot, 0));
+        _bus.Publish(new TrackChangedEvent(0));
 
         await using var ctx = NewContext();
         Assert.False(await ctx.TrackPlayHistory.AnyAsync());
+    }
+
+    [Fact]
+    public async Task Records_a_play_reported_by_a_remote_scrobble()
+    {
+        var id = TrackId.Generate();
+        StartRecorder();
+
+        _bus.Publish(new RemotePlaybackScrobbledEvent(
+            Source, id, "Track", "Artist", "Album", TimeSpan.FromMinutes(4), DateTime.UtcNow));
+
+        await using var ctx = NewContext();
+        var row = await ctx.TrackPlayHistory.SingleAsync(x => x.SourceId == Source && x.TrackId == id);
+        Assert.Equal(1, row.PlayCount);
     }
 }

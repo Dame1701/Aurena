@@ -1,0 +1,47 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── GroupBox ────────────────────────────────────────────────────────────
+          A fieldset: rounded border around the content with the Header label
+          straddling the top border line (top-left). The label's own opaque
+          background (HeaderBackground) breaks the line behind it; the border is
+          inset from the top by ~half the label height so the label centres on it.  -->
+    <Style Selector="common|GroupBox">
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="HeaderBackground" Value="{DynamicResource SectionPanelBackgroundBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:GroupBox">
+                <Grid>
+                    <!--  The bordered box, its top line dropped so the label sits on it  -->
+                    <Border
+                        BorderBrush="{DynamicResource DividerForegroundBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Margin="0,8,0,0">
+                        <ContentPresenter
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Margin="{TemplateBinding Padding}" />
+                    </Border>
+
+                    <!--  Header label — top-left, straddling and cutting the top border line  -->
+                    <Border
+                        Background="{TemplateBinding HeaderBackground}"
+                        HorizontalAlignment="Left"
+                        Margin="12,0,0,0"
+                        Padding="5,0"
+                        VerticalAlignment="Top">
+                        <TextBlock
+                            FontSize="{DynamicResource CaptionTextRegular}"
+                            LetterSpacing="1"
+                            Opacity="0.7"
+                            Text="{TemplateBinding Header}" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>
