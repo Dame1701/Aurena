@@ -24,6 +24,14 @@
             <Setter Property="Padding" Value="10" />
             <Setter Property="MinWidth" Value="0" />
         </Style>
+        <!--  Up Next rows get the same alternating tint as the track lists elsewhere.  -->
+        <Style Selector="ItemsControl.track-list ContentPresenter:nth-child(odd)">
+            <Setter Property="Background" Value="{DynamicResource AurenaTrackRowAlternateBrush}" />
+        </Style>
+        <!--  Inset each row (tint included) 4px from the flyout's left and right edges.  -->
+        <Style Selector="ItemsControl.track-list ContentPresenter">
+            <Setter Property="Margin" Value="4,0" />
+        </Style>
         <Style Selector="Button.icon">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -334,7 +342,7 @@
                                         Margin="4,8"
                                         Text="The queue is empty." />
                                     <ScrollViewer>
-                                        <ItemsControl ItemsSource="{CompiledBinding PlayQueue.Entries}">
+                                        <ItemsControl Classes="track-list" ItemsSource="{CompiledBinding PlayQueue.Entries}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="common:PlayQueueItemViewModel">
                                                     <Grid ColumnDefinitions="*,Auto" Margin="4,3">

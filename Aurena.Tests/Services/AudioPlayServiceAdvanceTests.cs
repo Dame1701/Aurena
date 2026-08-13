@@ -805,6 +805,47 @@ public class AudioPlayServiceAdvanceTests
     }
 
     [Fact]
+    public void Enqueue_CrossCollection_TrackChangedCarriesQueuedCollection()
+    {
+        // The scrobbler / play-history bug: draining a queued track from a DIFFERENT collection advances
+        // through CommitAdvanceTo, which used to publish TrackChangedEvent with only an index. Downstream
+        // consumers that cache the collection from the (fresh-load-only) MediaEngineTrackChangedEvent then
+        // resolved that index against the stale, wrong collection and silently never scrobbled/recorded it.
+        // The advance must carry the collection the index points into.
+        var (context, _) = Collection(3);
+        var (other, _) = Collection(4);
+        var service = StartPlaying(context, 0);
+        _bus.Publish(new EnqueueTrackRequestedEvent(TrackCollectionSnapshot.From(other), 2, QueuePosition.Next));
+        _bus.Published.Clear();
+
+        // Act — transition onto the queued cross-collection head.
+        _bus.Publish(new TransitionStartedEvent(0));
+
+        // Assert — the published TrackChangedEvent carries the queued collection + index as one coherent pair.
+        var e = Assert.Single(_bus.Published.OfType<TrackChangedEvent>());
+        Assert.Equal(2, e.TrackIndex);
+        Assert.Equal(other.CollectionId, e.Collection!.CollectionId);
+    }
+
+    [Fact]
+    public void FreshLoad_TrackChangedCarriesPlayingCollection()
+    {
+        // A fresh load must also carry the collection, so a consumer never needs the separate
+        // MediaEngineTrackChangedEvent to know which collection the index belongs to.
+        var (collection, _) = Collection(3);
+        var service = CreateService();
+        _bus.Published.Clear();
+
+        // Act
+        _bus.PublishTrackChange(collection, 1);
+
+        // Assert
+        var e = Assert.Single(_bus.Published.OfType<TrackChangedEvent>());
+        Assert.Equal(1, e.TrackIndex);
+        Assert.Equal(collection.CollectionId, e.Collection!.CollectionId);
+    }
+
+    [Fact]
     public void Enqueue_NothingPlaying_StartsThatTrack()
     {
         // Arrange — nothing playing: with no context to resume and no transition cycle to drive the queue,

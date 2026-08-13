@@ -3,11 +3,13 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Scrobbling.Plugin.Events;
 
 namespace Scrobbling.Plugin.Scrobbling;
@@ -17,11 +19,11 @@ namespace Scrobbling.Plugin.Scrobbling;
 ///     <see cref="ScrobbleEligibility" />).
 ///     <para>
 ///         A candidate is (re)built on every <see cref="TrackChangedEvent" /> — which fires for <b>both</b> a
-///         fresh load/skip <i>and</i> a natural end-of-track advance — using the collection captured from the
-///         most recent <see cref="MediaEngineTrackChangedEvent" /> (that heavier event fires only on a fresh
-///         load, not on natural advance, so keying off it alone silently skips every auto-advanced track).
-///         The position handler's TrackId cross-check keeps a stale collection from ever scrobbling the wrong
-///         track (e.g. a cross-collection queue advance): a mismatch simply doesn't accrue.
+///         fresh load/skip <i>and</i> a natural end-of-track advance — from the collection the event carries
+///         alongside the index. Resolving the track from that one coherent (collection, index) pair is what
+///         makes a cross-collection natural advance (an Up Next entry from another album) scrobble correctly;
+///         caching the collection from the fresh-load-only <see cref="MediaEngineTrackChangedEvent" /> instead
+///         resolved that advance's index against the wrong, stale collection and silently never scrobbled it.
 ///     </para>
 ///     Because the bus serialises a subscriber instance's handlers onto one lane, the fields below are only
 ///     ever touched by this tracker's own handlers and never race — no lock needed. It only ever enqueues; a
@@ -31,18 +33,17 @@ internal sealed class ScrobbleEligibilityTracker(
     IMemoryMessageBus messageBus,
     IScrobbleQueue queue,
     ScrobbleConfigState config,
-    TimeProvider timeProvider) : IHostedService
+    TimeProvider timeProvider,
+    ILogger<ScrobbleEligibilityTracker> logger) : IHostedService
 {
     private readonly List<IDisposable> _subscriptions = [];
-    private TrackCollectionSnapshot? _collection;
     private Candidate? _current;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        // MediaEngineTrackChangedEvent only tells us which collection is now playing (fresh loads); the
-        // actual "the current track is now index N" signal — which also fires on natural advance — is
-        // TrackChangedEvent, so the candidate is built from that.
-        _subscriptions.Add(messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnCollectionChangedAsync));
+        // TrackChangedEvent is the "the current track is now (collection, index)" signal — it fires on a
+        // fresh load, a skip AND a natural advance, and carries the collection the index points into, so the
+        // candidate is built entirely from it.
         _subscriptions.Add(messageBus.SubscribeAsync<TrackChangedEvent>(OnTrackChangedAsync));
         _subscriptions.Add(messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync));
         _subscriptions.Add(messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync));
@@ -63,21 +64,14 @@ internal sealed class ScrobbleEligibilityTracker(
         return Task.CompletedTask;
     }
 
-    private Task OnCollectionChangedAsync(MediaEngineTrackChangedEvent e)
-    {
-        // Capture the collection now playing. The TrackChangedEvent that AudioPlayService publishes straight
-        // after this (on the same publish order, so it reaches our lane after this handler) builds the
-        // candidate from it.
-        _collection = e.TrackCollection;
-        return Task.CompletedTask;
-    }
-
     private Task OnTrackChangedAsync(TrackChangedEvent e)
     {
-        // Index -1 is "stopped". Otherwise a new track is current — supersede the old candidate. Nothing to
-        // finalise: the position handler already enqueued the previous listen the moment it crossed the
-        // threshold, well before this fires.
-        _current = e.TrackIndex < 0 ? null : BuildCandidate(e.TrackIndex);
+        // Index -1 (or a null collection) is "stopped". Otherwise a new track is current — supersede the old
+        // candidate. Nothing to finalise: the position handler already enqueued the previous listen the moment
+        // it crossed the threshold, well before this fires.
+        _current = e is { TrackIndex: >= 0, Collection: { } collection }
+            ? BuildCandidate(collection, e.TrackIndex)
+            : null;
         return Task.CompletedTask;
     }
 
@@ -133,10 +127,10 @@ internal sealed class ScrobbleEligibilityTracker(
         return Task.CompletedTask;
     }
 
-    private Candidate? BuildCandidate(int trackIndex)
+    private Candidate? BuildCandidate(TrackCollectionSnapshot collection, int trackIndex)
     {
         // Only track while at least one destination can receive — no point accruing listens we can't send.
-        if (!config.AnyActive || _collection is not { } collection)
+        if (!config.AnyActive)
         {
             return null;
         }
@@ -144,17 +138,33 @@ internal sealed class ScrobbleEligibilityTracker(
         var tracks = collection.OrderedTracks;
         if (trackIndex < 0 || trackIndex >= tracks.Count)
         {
+            logger.LogWarning(
+                "Not scrobbling: index {Index} out of range for collection '{Collection}' with {Count} track(s)",
+                trackIndex, collection.Name, tracks.Count);
             return null;
         }
 
         var track = tracks[trackIndex];
         var trackName = track.Name;
-        var artistName = collection.Artist;
 
-        // A scrobble requires a track and artist name; a listen missing either can never be accepted, so
-        // don't even start a candidate for it.
+        // Prefer the track's own artist/album — a playlist or Up Next row carries them per-row via
+        // IDescribedTrack, while its collection has no artist of its own (only an album does). Fall back to
+        // the collection for an album, whose artist/name live at the collection level. Reading only the
+        // collection artist silently dropped every queued/playlist/compilation track whose artist is on the row.
+        var described = track as IDescribedTrack;
+        var artistName = FirstNonBlank(described?.ArtistName, collection.Artist);
+        var releaseName = FirstNonBlank(described?.AlbumName, collection.Name);
+
+        // A scrobble requires a track and artist name; a listen missing either can never be accepted. Log it
+        // (once per candidate, not per position tick) so a silently-unscrobblable track is visible rather than
+        // just "nothing sent".
         if (string.IsNullOrWhiteSpace(trackName) || string.IsNullOrWhiteSpace(artistName))
         {
+            logger.LogWarning(
+                "Not scrobbling '{Track}' from '{Collection}': missing {Missing} (row artist '{RowArtist}', collection artist '{CollectionArtist}')",
+                trackName, collection.Name,
+                string.IsNullOrWhiteSpace(trackName) ? "track name" : "artist",
+                described?.ArtistName ?? "<none>", collection.Artist);
             return null;
         }
 
@@ -163,11 +173,16 @@ internal sealed class ScrobbleEligibilityTracker(
             TrackId = track.Id,
             TrackName = trackName,
             ArtistName = artistName,
-            ReleaseName = string.IsNullOrWhiteSpace(collection.Name) ? null : collection.Name,
+            ReleaseName = string.IsNullOrWhiteSpace(releaseName) ? null : releaseName,
             Duration = track.Duration,
             StartedAtUtc = timeProvider.GetUtcNow().UtcDateTime
         };
     }
+
+    // The track's own value when it has one, else the collection's — the artist/album a playlist or queue row
+    // carries per-row take precedence over the (often blank) collection-level value.
+    private static string FirstNonBlank(string? preferred, string fallback)
+        => string.IsNullOrWhiteSpace(preferred) ? fallback : preferred;
 
     private sealed class Candidate
     {
