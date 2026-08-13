@@ -15,6 +15,10 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
 {
     private MainLoop? _glibLoop;
 
+    // Set before Dispose asks the loop to Quit, so the loop thread can tell an expected shutdown from an
+    // unexpected exit (the latter is the "VU bars vanish until restart" failure and must be surfaced).
+    private volatile bool _disposing;
+
     public GStreamerRuntime(ILogger<GStreamerRuntime> logger)
     {
         PrependBundledRuntimeToPath(logger);
@@ -39,7 +43,22 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
         };
 
         _glibLoop = new MainLoop();
-        new Thread(() => _glibLoop!.Run())
+        new Thread(() =>
+        {
+            _glibLoop!.Run();
+
+            // Run() only returns when the loop stops. We stop it deliberately in Dispose (app shutdown); any
+            // other return means the shared loop has died mid-session — from here on NO bus message is
+            // dispatched (spectrum/VU levels, pipeline error/warning), while GStreamer's own streaming threads
+            // keep audio flowing. That is exactly the "VU bars vanish and only a restart brings them back"
+            // report, and it was previously silent. Surface it loudly so the cause is provable next time.
+            if (!_disposing)
+            {
+                logger.LogError(
+                    "GStreamer: the shared GLib main loop exited unexpectedly — all bus dispatch (spectrum/VU "
+                    + "levels, pipeline errors) is now dead for the rest of this session; a restart is required");
+            }
+        })
         {
             IsBackground = true,
             Name = "GStreamer GLib Loop"
@@ -48,6 +67,7 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
 
     public void Dispose()
     {
+        _disposing = true;
         _glibLoop?.Quit();
         _glibLoop = null;
     }

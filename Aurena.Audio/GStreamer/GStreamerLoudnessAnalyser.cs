@@ -94,12 +94,20 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
                 {
                     // The pump was cancelled as part of teardown — expected.
                 }
+                catch (PcmStreamStalledException ex)
+                {
+                    // Expected: the synthesiser wedged, so the PCM stream stalled. The drain above has already
+                    // decided this measurement (null → the caller records the track Failed, a red Scan row), so
+                    // this is just teardown noise for a broken track — a concise warning, not a stack-traced
+                    // fault. It still MUST be observed here: left unawaited on the pump's pool thread it is an
+                    // unobserved exception that fail-fasts the whole app (see the 2026-08-06 crash).
+                    _logger.LogWarning("Loudness analysis skipped a stalled track ('{Source}'): {Reason}",
+                        "pcm-stream", ex.Message);
+                }
                 catch (Exception ex)
                 {
-                    // The pump faulted as the pipeline was torn down — e.g. the synthesiser wedged and the PCM
-                    // stream threw its stall. The drain above has already decided this measurement, so a pump
-                    // fault now is teardown noise; but it MUST be observed here. Left on the pump's pool thread
-                    // it is an unhandled exception that fail-fasts the whole app (see the 2026-08-06 crash).
+                    // Any other pump fault during teardown is unexpected — keep the full stack. Observing it
+                    // here is what stops it fail-fasting the app off the pump's pool thread.
                     _logger.LogWarning(ex, "Loudness PCM pump faulted during teardown for '{Source}'", "pcm-stream");
                 }
 

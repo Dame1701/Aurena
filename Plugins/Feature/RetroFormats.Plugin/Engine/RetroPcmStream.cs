@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core;
+using Aurena.Core.Streaming;
 
 namespace RetroFormats.Plugin.Engine;
 
@@ -117,7 +118,9 @@ internal sealed class RetroPcmStream(IRetroPcmSource provider, TimeSpan duration
             }
             else if (DateTime.UtcNow - _lastData > StallTimeout)
             {
-                throw new InvalidOperationException(
+                // Expected, per-track: the synthesiser wedged. A typed stall lets the consumer skip this one
+                // track (record it Failed) with a concise warning, rather than treating it as a program fault.
+                throw new PcmStreamStalledException(
                     $"Retro PCM stream stalled with no audio for {StallTimeout.TotalSeconds:0}s.");
             }
             else if (cancellationToken.WaitHandle.WaitOne(5))
