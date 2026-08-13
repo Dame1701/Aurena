@@ -4,6 +4,7 @@
 // -
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -59,6 +60,15 @@ public class PlaylistViewModel : ViewModelBase
 
         PlaylistSelectedCommand = ReactiveCommand.CreateFromTask(PlaylistSelectedAsync);
 
+        // An imported playlist owns a Delete entry (it links external files rather than being edited in the
+        // editor like a library playlist). The remove only deletes the database rows — the linked files are
+        // left in place — so the command carries no file I/O.
+        DeleteCommand = ReactiveCommand.Create(Delete);
+
+        // Opens the folder that holds the imported .m3u8 in the OS file browser — the playlist equivalent of
+        // the "Locate in file system" action albums and retro collections offer.
+        RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
+
         // Built-in (system-generated) playlists are re-seeded on every launch, so renaming one doesn't
         // stick — block the double-click rename for them. Delete is gated the same way in the editor.
         var canRename = this.WhenAnyValue(x => x.IsBuiltIn).Select(b => !b);
@@ -79,8 +89,12 @@ public class PlaylistViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(Name));
             this.RaisePropertyChanged(nameof(IsSmart));
             this.RaisePropertyChanged(nameof(IsBuiltIn));
+            this.RaisePropertyChanged(nameof(IsImported));
+            this.RaisePropertyChanged(nameof(LinkedToPath));
             this.RaisePropertyChanged(nameof(CanEditDefinition));
+            this.RaisePropertyChanged(nameof(CanDelete));
             this.RaisePropertyChanged(nameof(TypeIcon));
+            this.RaisePropertyChanged(nameof(ShowMenuButton));
         }
     }
 
@@ -94,7 +108,22 @@ public class PlaylistViewModel : ViewModelBase
     /// <summary>Drives the menu button's visibility — no contributed actions, no button.</summary>
     public bool HasContextActions => ContextActions.Count > 0;
 
+    // Whether this playlist can be deleted from its context menu — every user-created playlist (manual,
+    // smart, imported) can; the system-generated built-ins (Recently Added, …) cannot, as they are re-seeded
+    // each launch. Mirrors the editor's RemovePlaylistCommand gate.
+    public bool CanDelete => !Snapshot.IsBuiltIn;
+
+    /// <summary>
+    ///     Whether the context-menu button shows at all: whenever there is something to put in it — a
+    ///     contributed action, or the playlist's own Delete entry.
+    /// </summary>
+    public bool ShowMenuButton => HasContextActions || CanDelete;
+
     public ICommand PlaylistSelectedCommand { get; }
+
+    public ICommand DeleteCommand { get; }
+
+    public ICommand RevealLocationCommand { get; }
 
     public ICommand BeginRenameCommand { get; }
 
@@ -120,16 +149,30 @@ public class PlaylistViewModel : ViewModelBase
 
     public bool IsBuiltIn => Snapshot.IsBuiltIn;
 
+    // True for a playlist that links external files imported from an .m3u8, rather than one backed by the
+    // library. Drives the imported pill and the context-menu Delete.
+    public bool IsImported => Snapshot.IsImported;
+
+    // The physical location this playlist is linked to (the imported .m3u8), shown in accent on the linked
+    // overlay's tooltip after a "Linked to: " prefix. Empty for a library playlist.
+    public string LinkedToPath => Snapshot.ImportedFromPath ?? string.Empty;
+
     // Only user-defined smart playlists can have their query edited; built-ins are read-only.
     public bool CanEditDefinition => Snapshot.IsSmart && !Snapshot.IsBuiltIn;
 
-    // The list glyph that distinguishes manual / user-smart / built-in playlists at a glance.
+    // The list glyph that distinguishes manual / user-smart / built-in playlists at a glance. An imported
+    // playlist keeps the ordinary playlist glyph and is instead marked by the small "linked" overlay on its
+    // artwork (see LinkedOverlayIcon / the views), so the corner badge isn't redundant with the big glyph.
     public IconDescriptor TypeIcon => Snapshot switch
     {
         { IsBuiltIn: true } => PackIconPhosphorIconsKind.Star,
         { IsSmart: true } => PackIconPhosphorIconsKind.GearSix,
         _ => PackIconPhosphorIconsKind.Playlist
     };
+
+    // The glyph overlaid on the artwork corner to mark an imported (linked) playlist. Bound by the tile and
+    // the detail header; only shown when IsImported.
+    public IconDescriptor LinkedOverlayIcon => PackIconPhosphorIconsKind.LinkSimple;
 
     private async Task PlaylistSelectedAsync()
     {
@@ -188,5 +231,19 @@ public class PlaylistViewModel : ViewModelBase
     private void CancelRename()
     {
         IsRenaming = false;
+    }
+
+    // Removes the imported playlist. The repository cascade-deletes its rows; nothing touches the linked
+    // files on disk, so the external audio the playlist pointed at is left exactly where it was.
+    private void Delete() => _messageBus.Publish(new RemovePlaylistEvent(Snapshot.Id));
+
+    // Opens the folder containing the imported .m3u8. A no-op if the path is gone (the folder was moved or
+    // the drive unmounted) — locating a file that isn't there has nothing to show.
+    private void RevealLocation()
+    {
+        if (Snapshot.ImportedFromPath is { } path && Path.GetDirectoryName(path) is { Length: > 0 } folder)
+        {
+            FileUtilities.OpenFolder(folder);
+        }
     }
 }

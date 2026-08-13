@@ -8,11 +8,17 @@
     xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Playlists.Plugin.MainView"
     xmlns:shared="using:Playlists.Plugin.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="Auto,*,Auto">
+    <!--  DragDrop.AllowDrop lets a playlist file dropped anywhere on the tab auto-import (handlers in
+          code-behind). x:Name so the handlers can reach the view's own VM.  -->
+    <Grid
+        DragDrop.AllowDrop="True"
+        RowDefinitions="Auto,*,Auto"
+        x:Name="Root">
         <common:CollectionGrid
             Grid.Row="1"
             ItemsSource="{CompiledBinding Playlists}"
@@ -24,12 +30,39 @@
                             <shared:PlaylistContextMenuButton />
                         </common:CollectionTile.Overlay>
                         <common:CollectionTile.Artwork>
-                            <Viewbox Margin="24" Stretch="Uniform">
-                                <common:AppIcon
-                                    Foreground="{DynamicResource AurenaArtworkGlyphBrush}"
-                                    Kind="{CompiledBinding TypeIcon}"
-                                    Size="ExtraLarge" />
-                            </Viewbox>
+                            <Panel>
+                                <Viewbox Margin="24" Stretch="Uniform">
+                                    <common:AppIcon
+                                        Foreground="{DynamicResource AurenaArtworkGlyphBrush}"
+                                        Kind="{CompiledBinding TypeIcon}"
+                                        Size="ExtraLarge" />
+                                </Viewbox>
+                                <!--  Small "linked" mark in the bottom-right corner for a playlist that links
+                                      external files imported from an .m3u8, rather than one backed by the
+                                      library.  -->
+                                <Border
+                                    Background="#66000000"
+                                    CornerRadius="6"
+                                    HorizontalAlignment="Right"
+                                    IsVisible="{CompiledBinding IsImported}"
+                                    Margin="0,0,6,6"
+                                    Padding="3"
+                                    VerticalAlignment="Bottom">
+                                    <ToolTip.Tip>
+                                        <TextBlock x:DataType="shared:PlaylistViewModel">
+                                            <Run Text="Linked to: " />
+                                            <Run
+                                                Foreground="{DynamicResource SemiColorPrimary}"
+                                                Text="{CompiledBinding LinkedToPath}" />
+                                        </TextBlock>
+                                    </ToolTip.Tip>
+                                    <common:AppIcon
+                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                        Height="16"
+                                        Kind="{CompiledBinding LinkedOverlayIcon}"
+                                        Width="16" />
+                                </Border>
+                            </Panel>
                         </common:CollectionTile.Artwork>
                         <!--  Editable caption: the name doubles as an inline rename field  -->
                         <common:CollectionTile.Caption>
@@ -69,6 +102,22 @@
                     Classes="subtle"
                     Text="{CompiledBinding PlaylistCountLabel}"
                     VerticalAlignment="Center" />
+                <Button
+                    Command="{CompiledBinding ImportPlaylistCommand}"
+                    Grid.Column="0"
+                    Height="{StaticResource StandardControlHeight}"
+                    HorizontalAlignment="Left"
+                    Width="{StaticResource StandardControlHeight}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Import Playlist" />
+                            <TextBlock Text="Link an .m3u8 in place, or drag one onto this tab — the files are not copied" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Kind="{icons:Phosphor DownloadSimple}"
+                        Size="Large" />
+                </Button>
                 <common:SortOptionsControl
                     Grid.Column="2"
                     SortDescending="{CompiledBinding SortDescending}"

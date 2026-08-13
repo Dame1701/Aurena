@@ -46,6 +46,15 @@ public sealed class Playlist : TrackCollection, IArtworkCollection
 
     [NotMapped] public bool IsSmart => SmartRules is not null;
 
+    // Non-null marks an imported playlist: one built by referencing an external .m3u8 (this holds that
+    // file's path), whose rows link straight to files on disk rather than to tracks in a media pool. Null
+    // for library-backed playlists. Persisted, like SmartRules — the imported "type" is a flag on this one
+    // class, not a subclass, matching how IsSmart/IsBuiltIn already work.
+    // ReSharper disable once EntityFramework.ModelValidation.UnlimitedStringLength
+    public string? ImportedFromPath { get; set; }
+
+    [NotMapped] public bool IsImported => ImportedFromPath is not null;
+
     public override string Name { get; set; }
 
     public override List<ITrack> OrderedTracks =>

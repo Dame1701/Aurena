@@ -53,6 +53,30 @@
                         Margin="2,2,0,0"
                         VerticalAlignment="Top"
                         x:Name="ArtworkMenuButton" />
+                    <!--  Small "linked" mark in the bottom-right corner for an imported playlist, mirroring
+                          the grid tile.  -->
+                    <Border
+                        Background="#66000000"
+                        CornerRadius="6"
+                        HorizontalAlignment="Right"
+                        IsVisible="{CompiledBinding IsImportedPlaylist}"
+                        Margin="0,0,8,8"
+                        Padding="3"
+                        VerticalAlignment="Bottom">
+                        <ToolTip.Tip>
+                            <TextBlock x:DataType="trackList:PlaylistTrackListViewModel">
+                                <Run Text="Linked to: " />
+                                <Run
+                                    Foreground="{DynamicResource SemiColorPrimary}"
+                                    Text="{CompiledBinding LinkedToPath}" />
+                            </TextBlock>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Foreground="{DynamicResource SemiColorPrimary}"
+                            Height="16"
+                            Kind="{CompiledBinding LinkedOverlayIcon}"
+                            Width="16" />
+                    </Border>
                 </Panel>
             </Border>
             <Panel

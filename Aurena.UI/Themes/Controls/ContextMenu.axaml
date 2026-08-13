@@ -1,0 +1,54 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── Popup menus & flyouts: one shared themed surface ────────────────────────────────────────
+          The single home for how every context menu, menu-flyout and flyout looks, so they all MATCH: the
+          same panel colour at ~75% alpha (a slightly see-through surface), the same divider-toned 1px
+          border and rounded corners. The translucency lives in the brush, not element Opacity — every
+          popup's open animation drives Opacity to 1 and would override an Opacity setter, so opacity and
+          the brush would disagree between menus and flyouts (which is what made them look different).
+          Per-flyout classes (up-next, preset-flyout) set their own Background to the same translucent brush
+          + padding, and inherit this border/corner from here.  -->
+
+    <!--  The one surface everything matches: the opaque panel colour, translucent to 75% via the brush's
+          own alpha (NOT element Opacity — a popup's open animation drives Opacity to 1 and would override an
+          Opacity setter, and it also dims the border/shadow, which is what made the menu and the flyouts
+          disagree). Every popup below points at this same brush + border + corner, so they render
+          identically.  -->
+
+    <!--  Context menus (Button.ContextMenu across the plugins).  -->
+    <Style Selector="ContextMenu">
+        <Setter Property="Background" Value="{DynamicResource PanelBackgroundTranslucentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <!--  Menus opened as a MenuFlyout share the same surface.  -->
+    <Style Selector="MenuFlyoutPresenter">
+        <Setter Property="Background" Value="{DynamicResource PanelBackgroundTranslucentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <!--  Flyouts share the exact same surface as the menus above.  -->
+    <Style Selector="FlyoutPresenter">
+        <Setter Property="Background" Value="{DynamicResource PanelBackgroundTranslucentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <!--  Destructive entries (Delete) read in the app error tone. Add Classes="danger" to the MenuItem;
+          the header text and any icon both pick up the red so it's unmistakable in both themes.  -->
+    <Style Selector="MenuItem.danger">
+        <Setter Property="Foreground" Value="{DynamicResource AurenaErrorForegroundBrush}" />
+    </Style>
+    <Style Selector="MenuItem.danger common|AppIcon">
+        <Setter Property="Foreground" Value="{DynamicResource AurenaErrorForegroundBrush}" />
+    </Style>
+
+</Styles>

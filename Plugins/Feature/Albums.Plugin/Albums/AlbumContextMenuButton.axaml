@@ -34,7 +34,6 @@
         </ToolTip.Tip>
         <Button.ContextMenu>
             <ContextMenu
-                Opacity="0.9"
                 Opening="OnAlbumContextMenuOpening"
                 x:Name="AlbumContextMenu">
                 <MenuItem Command="{CompiledBinding GetArtworkCommand}" Header="Get album artwork">

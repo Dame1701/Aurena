@@ -26,7 +26,7 @@
         Click="Button_OnClick"
         Height="{StaticResource StandardControlHeight}"
         HorizontalContentAlignment="Center"
-        IsVisible="{CompiledBinding HasContextActions}"
+        IsVisible="{CompiledBinding ShowMenuButton}"
         Padding="0"
         VerticalContentAlignment="Center"
         Width="{StaticResource StandardControlHeight}">
@@ -40,7 +40,6 @@
             <!--  Populated in code-behind from the contributed actions; building MenuItems there avoids the
                   nested-MenuItem pitfall a data-templated ContextMenu hits, matching the other plugins.  -->
             <ContextMenu
-                Opacity="0.9"
                 Opening="OnContextMenuOpening"
                 x:Name="PlaylistContextMenu" />
         </Button.ContextMenu>

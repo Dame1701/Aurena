@@ -22,6 +22,7 @@ internal sealed class PlaylistSnapshot : TrackCollectionSnapshot
         Version = source.Version;
         SmartRules = source.SmartRules;
         IsBuiltIn = source.IsBuiltIn;
+        ImportedFromPath = source.ImportedFromPath;
         Rows = [.. source.PlaylistTracks.OrderBy(t => t.Index).Select(PlaylistTrackSnapshot.From)];
     }
 
@@ -37,6 +38,12 @@ internal sealed class PlaylistSnapshot : TrackCollectionSnapshot
 
     public bool IsSmart => SmartRules is not null;
 
+    // The source .m3u8's path for an imported playlist; null otherwise. Drives the imported pill and the
+    // context-menu Delete on the grid tile / detail header.
+    public string? ImportedFromPath { get; }
+
+    public bool IsImported => ImportedFromPath is not null;
+
     // The playlist's rows as immutable values, ordered by Index. Carries the row identity the base
     // OrderedTracks projection drops, so the editor can rebuild a save that preserves each row.
     public ImmutableArray<PlaylistTrackSnapshot> Rows { get; }
@@ -47,7 +54,7 @@ internal sealed class PlaylistSnapshot : TrackCollectionSnapshot
     // the reordered rows; anything omitted is carried over unchanged. Version rides along so the save
     // round-trips the optimistic-concurrency token.
     public PlaylistWrite ToWrite(string? name = null, ImmutableArray<PlaylistTrackSnapshot>? tracks = null)
-        => new(Id, name ?? Name, Version, SmartRules, tracks ?? Rows);
+        => new(Id, name ?? Name, Version, SmartRules, tracks ?? Rows, ImportedFromPath);
 
     // Rehydrates a detached Playlist (e.g. so a smart playlist's query can be re-run off the lane on a
     // private instance). Never shared — the mutable entity does not escape.
@@ -56,6 +63,7 @@ internal sealed class PlaylistSnapshot : TrackCollectionSnapshot
         Id = Id,
         Version = Version,
         SmartRules = SmartRules,
+        ImportedFromPath = ImportedFromPath,
         PlaylistTracks = [.. Rows.Select(r => r.ToPlaylistTrack())]
     };
 }

@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core;
+using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Aurena.UI.TrackList;
@@ -47,6 +48,38 @@ public sealed class PlaylistTrackListViewModelTests
 
         // Assert — every stored track becomes a row, and the opened snapshot is the selected collection.
         Assert.Equal(3, vm.Items.Count);
+        Assert.Same(snapshot, vm.SelectedTrackCollection);
+    }
+
+    [Fact]
+    public void Deleting_the_open_playlist_navigates_back_to_the_grid()
+    {
+        var snapshot = PlaylistSnapshot.From(PlaylistWithTracks(TrackId.Generate()));
+        var vm = NewViewModel();
+        vm.ShowCollection(snapshot, null);
+
+        MediaBrowserViewChangedEvent? navigated = null;
+        _bus.Subscribe<MediaBrowserViewChangedEvent>(e => navigated = e);
+
+        _bus.Publish(new PlaylistRemovedEvent(snapshot.Id));
+
+        Assert.NotNull(navigated);
+        Assert.Equal(MediaBrowserViewType.MediaPanels, navigated!.ViewType);
+    }
+
+    [Fact]
+    public void Deleting_a_different_playlist_leaves_the_open_one_in_place()
+    {
+        var snapshot = PlaylistSnapshot.From(PlaylistWithTracks(TrackId.Generate()));
+        var vm = NewViewModel();
+        vm.ShowCollection(snapshot, null);
+
+        MediaBrowserViewChangedEvent? navigated = null;
+        _bus.Subscribe<MediaBrowserViewChangedEvent>(e => navigated = e);
+
+        _bus.Publish(new PlaylistRemovedEvent(PlaylistId.Generate()));
+
+        Assert.Null(navigated);
         Assert.Same(snapshot, vm.SelectedTrackCollection);
     }
 

@@ -31,6 +31,7 @@ internal class PlaylistRepository(PlaylistContext context)
                 Version = playlist.Version,
                 ArtworkPath = playlist.ArtworkPath,
                 SmartRules = playlist.SmartRules,
+                ImportedFromPath = playlist.ImportedFromPath,
                 PlaylistTracks = playlist.PlaylistTracks
                     .Select(pt => pt.CopyPersistent())
                     .ToList()

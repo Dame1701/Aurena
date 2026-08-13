@@ -4,6 +4,7 @@
 // -
 using System.Reactive.Concurrency;
 using Aurena.Core.Configuration;
+using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -355,6 +356,42 @@ public sealed class PlaylistsEditorViewModelTests
     // Builds an editor wired to a SyncBus + ImmediateDispatcher and the gated refresher, then publishes the
     // requested playlists. Each (name, trackCount) becomes a playlist with that many rows. The track list
     // loads through the refresh-gated pipeline on CurrentThreadScheduler, so everything is synchronous.
+    [Fact]
+    public void Launch_auto_selection_does_not_open_the_top_playlist_but_a_user_selection_does()
+    {
+        var bus = new SyncBus();
+        var refresher = Substitute.For<ISmartPlaylistRefresher>();
+        refresher.RefreshAsync(Arg.Any<TrackCollectionSnapshot>())
+            .Returns(ci => Task.FromResult(ci.Arg<TrackCollectionSnapshot>()));
+        var audioMuse = new AudioMuseClient(new AudioMuseSettings(), bus, NullLogger<AudioMuseClient>.Instance);
+
+        var vm = new PlaylistsEditorViewModel(
+            bus, NullLogger<PlaylistsEditorViewModel>.Instance, audioMuse, [], [],
+            Substitute.For<ISmartPlaylistEditorLauncher>(), refresher,
+            p => new PlaylistViewModel(bus, refresher, p),
+            new ImmediateDispatcher(), CurrentThreadScheduler.Instance);
+
+        // Put the Playlists tab + editor in the active, expanded, front-panel state where auto-open fires.
+        vm.IsSelected = true;
+        bus.Publish(new EditorPanelExpandedChangedEvent(true));
+        bus.Publish(new SelectedPluginChangedEvent("Playlists"));
+
+        var opened = new List<OpenCollectionEvent>();
+        bus.Subscribe<OpenCollectionEvent>(opened.Add);
+
+        // Launch load: the editor auto-selects the first playlist, but the tab must stay on the grid.
+        bus.Publish(new PlaylistsAddedEvent(
+            [PlaylistSnapshot.From(new Playlist("A")), PlaylistSnapshot.From(new Playlist("B"))]));
+
+        Assert.Empty(opened);
+
+        // A genuine, later user selection opens in the tab as normal.
+        vm.SelectedPlaylist = vm.Playlists.Single(p => p.Name == "B");
+
+        Assert.Single(opened);
+        Assert.Equal("B", opened[0].Collection.Name);
+    }
+
     private static EditorHarness CreateEditor(params (string name, int trackCount)[] specs)
     {
         var bus = new SyncBus();

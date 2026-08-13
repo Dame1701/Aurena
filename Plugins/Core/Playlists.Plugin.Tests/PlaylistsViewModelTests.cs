@@ -5,9 +5,11 @@
 using Aurena.Core;
 using Aurena.Testing;
 using Aurena.UI.TrackList;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Playlists.Plugin.Data.Models;
 using Playlists.Plugin.Events;
+using Playlists.Plugin.Import;
 using Playlists.Plugin.MainView;
 using Playlists.Plugin.Services;
 using Playlists.Plugin.Shared;
@@ -29,7 +31,12 @@ public sealed class PlaylistsViewModelTests
             _bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher(), new TrackContextActions([]));
         var refresher = Substitute.For<ISmartPlaylistRefresher>();
         return new PlaylistsViewModel(
-            _bus, trackList, p => new PlaylistViewModel(_bus, refresher, p), new ImmediateDispatcher());
+            _bus,
+            trackList,
+            Substitute.For<IPlaylistImportService>(),
+            NullLogger<PlaylistsViewModel>.Instance,
+            p => new PlaylistViewModel(_bus, refresher, p),
+            new ImmediateDispatcher());
     }
 
     private static PlaylistSnapshot Snapshot(string name)

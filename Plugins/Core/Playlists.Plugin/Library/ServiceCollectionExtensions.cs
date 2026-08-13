@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core.Abstractions;
 using Aurena.Core.MediaLibrary;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,5 +15,8 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<IPlaylistSource, PlaylistSource>()
             // Resolves a playlist's path-less rows back to real, path-bearing tracks for export — the
             // submit-time step that lets a playlist feed the shared collection-export pipeline.
-            .AddSingleton<IPlaylistTrackResolver, PlaylistTrackResolver>();
+            .AddSingleton<IPlaylistTrackResolver, PlaylistTrackResolver>()
+            // Makes imported-playlist rows playable/exportable/streamable: it resolves a linked row back to
+            // its absolute path, the same seam albums and retro use.
+            .AddSingleton<ITrackSource, ImportedTrackSource>();
 }

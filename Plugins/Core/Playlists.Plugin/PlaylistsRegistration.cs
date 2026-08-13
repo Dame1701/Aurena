@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Playlists.Plugin.AudioMuse;
 using Playlists.Plugin.Data;
 using Playlists.Plugin.Editor;
+using Playlists.Plugin.Import;
 using Playlists.Plugin.Library;
 using Playlists.Plugin.MainView;
 using Playlists.Plugin.Remote;
@@ -32,6 +33,7 @@ internal static class PlaylistsRegistration
             .AddPlaylistShared()
             .AddAudioMuse()
             .AddPlaylistSource()
+            .AddPlaylistImport()
             .AddPlaylistRemote();
 
     internal static DataTemplates RegisterPlaylistTemplates(this DataTemplates dataTemplates)

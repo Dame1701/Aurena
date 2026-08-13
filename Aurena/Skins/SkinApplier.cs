@@ -163,6 +163,47 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
             }
         });
         _activeBrushKeys = newBrushKeys;
+
+        SyncPopupSurface(app);
+    }
+
+    // Popup menus and flyouts render on a translucent copy of the panel colour (PanelBackgroundTranslucentBrush,
+    // consumed by Themes/Controls/ContextMenu.axaml). The panel colour is itself overridden per skin above, so
+    // the translucent copy is re-derived here from whatever PanelBackgroundBrush ended up as — otherwise a skin
+    // (e.g. Ember) repaints the panels but the popups keep the pristine grey. The opacity is the tunable
+    // PopupSurfaceOpacity palette resource (not a hardcoded constant), so the see-through level is edited in one
+    // discoverable place; the live panel alpha is scaled by it, so an opaque panel yields exactly that opacity
+    // and an already-faded skin panel stays proportionally see-through.
+    //
+    // The ComboBox dropdown is the same idea but a different surface: its background/border come from Semi's own
+    // ComboBoxPopupBackground / ComboBoxPopupBorderBrush keys (template-local DynamicResources a style can't
+    // override), so we recolour those keys in place — the same live-brush mutation AccentColourService uses for
+    // the Semi accent — to the identical faded panel + divider tones, so a dropdown matches the flyouts.
+    private static void SyncPopupSurface(Application app)
+    {
+        var opacity = app.TryGetResource("PopupSurfaceOpacity", ThemeVariant.Default, out var value)
+                      && value is double configured
+            ? Math.Clamp(configured, 0.0, 1.0)
+            : 0.8;
+
+        foreach (var variant in SkinVariants)
+        {
+            if (app.TryGetResource("PanelBackgroundBrush", variant, out var existing)
+                && existing is SolidColorBrush panel)
+            {
+                var faded = Color.FromArgb(
+                    (byte)Math.Round(panel.Color.A * opacity),
+                    panel.Color.R, panel.Color.G, panel.Color.B);
+                AccentColourService.SetBrush(app, variant, "PanelBackgroundTranslucentBrush", faded);
+                AccentColourService.SetBrush(app, variant, "ComboBoxPopupBackground", faded);
+            }
+
+            if (app.TryGetResource("DividerForegroundBrush", variant, out var dividerValue)
+                && dividerValue is SolidColorBrush divider)
+            {
+                AccentColourService.SetBrush(app, variant, "ComboBoxPopupBorderBrush", divider.Color);
+            }
+        }
     }
 
     private void ApplyVariantColours(

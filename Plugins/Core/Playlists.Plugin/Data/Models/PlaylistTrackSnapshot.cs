@@ -4,6 +4,7 @@
 // -
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
+using Playlists.Plugin.Library;
 
 namespace Playlists.Plugin.Data.Models;
 
@@ -20,7 +21,10 @@ internal sealed record PlaylistTrackSnapshot(
     string ArtistName,
     string AlbumName,
     long DurationTicks,
-    int TrackNumber)
+    int TrackNumber,
+    // Absolute path for an imported-playlist row (see PlaylistTrack.LinkedFilePath); null for every ordinary
+    // row. Defaulted so the many library-track call sites are unaffected.
+    string? LinkedFilePath = null)
 {
     public static PlaylistTrackSnapshot From(PlaylistTrack row) => new(
         row.Id,
@@ -31,7 +35,8 @@ internal sealed record PlaylistTrackSnapshot(
         row.ArtistName,
         row.AlbumName,
         row.DurationTicks,
-        row.TrackNumber);
+        row.TrackNumber,
+        row.LinkedFilePath);
 
     // A new row (fresh identity) describing a just-added track, capturing its display facts — the value
     // equivalent of PlaylistTrack.Describing for building a save straight from a resolved track.
@@ -46,6 +51,23 @@ internal sealed record PlaylistTrackSnapshot(
         track.Duration.Ticks,
         track.Index);
 
+    // A new imported row (fresh identity) linking straight to a file on disk. TrackId is a fresh generic
+    // TrackId so it round-trips through PlaylistRowTrack.Id and ImportedTrackSource can map the row back at
+    // playback; SourceId is the imported source. Display facts come from the .m3u8's #EXTINF (no tag read).
+    // The album/track-number columns stay blank — an imported file carries no album context.
+    public static PlaylistTrackSnapshot Linked(
+        string filePath, int index, string name, string artistName, long durationTicks) => new(
+        PlaylistTrackId.Generate(),
+        ImportedTrackSource.Source,
+        Aurena.Core.TypedIds.TrackId.Generate().ToString(),
+        index,
+        name,
+        artistName,
+        AlbumName: string.Empty,
+        durationTicks,
+        TrackNumber: 0,
+        filePath);
+
     // Rehydrates a detached PlaylistTrack for the repository. Called on the lane, never shared.
     public PlaylistTrack ToPlaylistTrack() => new(SourceId, TrackId)
     {
@@ -55,6 +77,7 @@ internal sealed record PlaylistTrackSnapshot(
         ArtistName = ArtistName,
         AlbumName = AlbumName,
         DurationTicks = DurationTicks,
-        TrackNumber = TrackNumber
+        TrackNumber = TrackNumber,
+        LinkedFilePath = LinkedFilePath
     };
 }

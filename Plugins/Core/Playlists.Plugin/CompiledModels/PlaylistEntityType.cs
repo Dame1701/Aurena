@@ -21,7 +21,7 @@ namespace Playlists.Plugin.CompiledModels
                 "Playlists.Plugin.Data.Models.Playlist",
                 typeof(Playlist),
                 baseEntityType,
-                propertyCount: 5,
+                propertyCount: 6,
                 navigationCount: 1,
                 keyCount: 1);
 
@@ -39,6 +39,13 @@ namespace Playlists.Plugin.CompiledModels
                 typeof(string),
                 propertyInfo: typeof(Playlist).GetProperty("ArtworkPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Playlist).GetField("<ArtworkPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var importedFromPath = runtimeEntityType.AddProperty(
+                "ImportedFromPath",
+                typeof(string),
+                propertyInfo: typeof(Playlist).GetProperty("ImportedFromPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Playlist).GetField("<ImportedFromPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
 
             var name = runtimeEntityType.AddProperty(
