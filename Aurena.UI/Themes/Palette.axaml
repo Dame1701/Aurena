@@ -124,10 +124,11 @@
                           brush is too faint to read on the popup surface.  -->
                     <SolidColorBrush Color="#0B000000" x:Key="AurenaFlyoutRowAlternateBrush" />
 
-                    <!--  ── Tooltip ──────────────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#FCFCFE" x:Key="AurenaToolTipBackgroundBrush" />
+                    <!--  ── Tooltip ──────────────────────────────────────────────────────
+                          Tooltips render on the shared translucent popup surface
+                          (PanelBackgroundTranslucentBrush + DividerForegroundBrush border, see
+                          DialogButtonStyles.axaml); only the text colour is tooltip-specific.  -->
                     <SolidColorBrush Color="#1C1C22" x:Key="AurenaToolTipForegroundBrush" />
-                    <SolidColorBrush Color="#C4C4D0" x:Key="AurenaToolTipBorderBrush" />
 
                     <!--  ── Overlay / scrim (modal backdrops, kiosk overlays) ───────────────
                           Theme-independent: a scrim darkens whatever's behind it and its text
@@ -249,10 +250,10 @@
                           brush is too faint to read on the dark popup surface.  -->
                     <SolidColorBrush Color="#11FFFFFF" x:Key="AurenaFlyoutRowAlternateBrush" />
 
-                    <!--  ── Tooltip ──────────────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#1f2427" x:Key="AurenaToolTipBackgroundBrush" />
+                    <!--  ── Tooltip ──────────────────────────────────────────────────────
+                          Shares the translucent popup surface (see DialogButtonStyles.axaml);
+                          only the text colour is tooltip-specific.  -->
                     <SolidColorBrush Color="#eef2f1" x:Key="AurenaToolTipForegroundBrush" />
-                    <SolidColorBrush Color="#2c3336" x:Key="AurenaToolTipBorderBrush" />
 
                     <!--  ── Overlay / scrim (modal backdrops, kiosk overlays) ───────────────
                           Theme-independent: same values as Light — a scrim darkens whatever's

@@ -10,17 +10,22 @@
         matches: asymmetric 8,8,8,16 margin (extra bottom = inter-row spacing), rounded
         clipped artwork (CornerRadius 5), 0,9,0,0 caption gap, bold title, 12px subtle
         subtitle.  Artwork + Overlay are per-plugin content slots.
+
+        The margin is pulled in by 6px on every side and given back as 6px uniform Button
+        padding, so the artwork stays put (8px from the top/left/right edges, inter-row
+        gap unchanged) while the hover selection rectangle shows 6px around the content.
     -->
     <Style Selector="common|CollectionTile">
-        <Setter Property="Margin" Value="8,8,8,16" />
+        <Setter Property="Margin" Value="2,2,2,10" />
         <Setter Property="Template">
             <ControlTemplate TargetType="common:CollectionTile">
                 <Button
                     Background="Transparent"
                     BorderThickness="0"
                     Command="{TemplateBinding Command}"
+                    CornerRadius="5"
                     HorizontalAlignment="Stretch"
-                    Padding="0">
+                    Padding="6">
                     <Border>
                         <Grid RowDefinitions="Auto,Auto">
                             <Panel
@@ -80,9 +85,22 @@
           AurenaGridArtworkOpacity reveals the skin surface behind the (faded) artwork rather than this box.  -->
     <Style Selector="common|CollectionTile /template/ Border#PART_ArtworkBacking">
         <Setter Property="Background" Value="{DynamicResource ArtworkBackgroundBrush}" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition
+                    Duration="0:0:0.15"
+                    Easing="CubicEaseOut"
+                    Property="Opacity" />
+            </Transitions>
+        </Setter>
     </Style>
     <Style Selector="common|CollectionTile[HasArtwork=True] /template/ Border#PART_ArtworkBacking">
         <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!--  Fade the artwork/icon slightly on hover so the highlight behind it shows through  -->
+    <Style Selector="common|CollectionTile:pointerover /template/ Border#PART_ArtworkBacking">
+        <Setter Property="Opacity" Value="0.80" />
     </Style>
 
     <!--  Overlay (context-menu button) hidden until the tile is hovered  -->

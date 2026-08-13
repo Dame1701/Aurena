@@ -40,12 +40,16 @@
             </Style>
         </ControlTheme>
 
+        <!--  Tooltips share the same translucent themed surface as the context menus and flyouts
+              (PanelBackgroundTranslucentBrush + divider-toned border + rounded corners, see
+              Themes/Controls/ContextMenu.axaml) so every floating popup matches. The text keeps its own
+              per-theme AurenaToolTipForegroundBrush for contrast on the faded panel colour.  -->
         <ControlTheme TargetType="ToolTip" x:Key="{x:Type ToolTip}">
-            <Setter Property="Background" Value="{DynamicResource AurenaToolTipBackgroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundTranslucentBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource AurenaToolTipForegroundBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AurenaToolTipBorderBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="8,5" />
             <Setter Property="Template">
                 <ControlTemplate>
