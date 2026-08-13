@@ -1,0 +1,21 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── Tooltip placement: stop the flicker ─────────────────────────────────────────────────────
+          Avalonia's default ToolTip.Placement is `Pointer`, so the tooltip popup opens directly under the
+          cursor. The popup is a separate top-level (a native child window on macOS), so once it opens under
+          the pointer the pointer is now over the tooltip rather than the control: the control fires
+          PointerExited → tooltip closes → pointer is back over the control → PointerEntered → tooltip
+          reopens … an open/close loop that reads as flicker (worst on macOS, where the hover crosses a
+          window boundary). Anchoring the tooltip to the control's bottom edge instead keeps it clear of the
+          pointer, so that loop can't start.
+
+          Placement is an attached property read from the control that OWNS the tooltip (not from the ToolTip
+          control theme), so it can't be set in the theme — it's set here on every control via `:is(Control)`.
+          It's inert on controls without a ToolTip.Tip, and Avalonia flips the popup above the control
+          automatically when there isn't room below.  -->
+    <Style Selector=":is(Control)">
+        <Setter Property="ToolTip.Placement" Value="Bottom" />
+        <Setter Property="ToolTip.VerticalOffset" Value="4" />
+    </Style>
+
+</Styles>

@@ -27,5 +27,6 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/MediaScanStatusBadge.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/MediaScanPanel.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ContextMenu.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ToolTip.axaml" />
 
 </Styles>
