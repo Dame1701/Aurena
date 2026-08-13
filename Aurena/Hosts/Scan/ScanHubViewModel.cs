@@ -286,6 +286,21 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     {
         await LoadPoolsAsync();
         await AdoptInFlightScanAsync();
+        await RunOnUi(FocusActivelyScanningPool);
+    }
+
+    // On (re)entering the tab while a scan is running, jump the selection to the pool being scanned right now, so
+    // switching in mid-scan lands on the live activity rather than wherever the selection was left — including
+    // when the user had navigated to another pool's tab to browse its results. The actively-scanning flag is kept
+    // current by the pool-started / group-started events even while the tab is hidden, so it names the right pool
+    // here; when nothing is actively scanning (idle, or the brief gap before the first pool starts) the selection
+    // is left untouched.
+    private void FocusActivelyScanningPool()
+    {
+        if (IsScanning && Pools.FirstOrDefault(p => p.IsActivelyScanning) is { } active)
+        {
+            SelectedPool = active;
+        }
     }
 
     private async Task LoadPoolsAsync()

@@ -46,6 +46,12 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
     // Whether the view is currently realised — gates whether a finished row waits for its exit animation.
     private bool _viewAttached;
 
+    // Whether the one-time startup catch-up has run. The tab's status subscription is set up in the constructor
+    // and lives for the whole session (this VM is a singleton, so it is never torn down on a tab switch), which
+    // means the rows stay current on their own once seeded — re-adopting on every re-activation would only be
+    // destructive. Guards InitialiseAsync so it reconciles once, not every time the tab is shown.
+    private bool _caughtUp;
+
     public WorkflowsHubViewModel(
         IMemoryMessageBus messageBus,
         IWorkflowEngine engine,
@@ -166,14 +172,27 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
     }
 
     /// <summary>
-    ///     Load the tab's state back from the engine on activation, so it shows what is actually there rather
-    ///     than only what it happened to watch since launch. Active workflows are adopted <b>first</b> — a
-    ///     recovered scan is then the first thing on screen — before the finished list is rebuilt. Retention is
-    ///     applied as part of that rebuild: the limit may have been lowered while the app was closed, and the
-    ///     list must never show rows that are about to be trimmed away.
+    ///     Load the tab's state back from the engine <b>once</b>, the first time it is realised, so it shows what
+    ///     is actually there rather than only what it happened to watch since launch. Active workflows are adopted
+    ///     <b>first</b> — a recovered scan is then the first thing on screen — before the finished list is rebuilt.
+    ///     Retention is applied as part of that rebuild: the limit may have been lowered while the app was closed,
+    ///     and the list must never show rows that are about to be trimmed away.
+    ///
+    ///     This runs only on the first activation, not on every tab switch. The status subscription that keeps the
+    ///     rows current is set up in the constructor and never torn down (this VM is a singleton), so once the
+    ///     catch-up has seeded the lists the live stream owns them. Re-running it on re-activation would re-read
+    ///     the coarse <see cref="IWorkflowEngine.GetActiveAsync" /> snapshot — which carries no live progress
+    ///     (§7) — over the top of a row the live stream has already advanced, resetting its node's fill and detail
+    ///     to nothing until the next tick: the "it pauses when I switch back" the tab used to show.
     /// </summary>
     protected override async Task InitialiseAsync()
     {
+        if (_caughtUp)
+        {
+            return;
+        }
+
+        _caughtUp = true;
         await AdoptActiveWorkflowsAsync();
         await ApplyRetentionAsync();
     }

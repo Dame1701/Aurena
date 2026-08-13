@@ -129,18 +129,31 @@
 
                                 <!--  Stacked: the icon tile, then the title, then the status line beneath.  -->
                                 <StackPanel Margin="14,12" Spacing="8" VerticalAlignment="Top">
-                                    <!--  Icon tile: a filled rounded square tinted by state, the glyph in the
-                                          state colour on top. The tile is its own layer behind the glyph so its
-                                          low-opacity tint does not fade the glyph with it.  -->
-                                    <Panel Height="30" HorizontalAlignment="Left" Width="30">
-                                        <Border CornerRadius="8" x:Name="PART_IconFrame" />
-                                        <common:AppIcon
-                                            Height="15"
-                                            Kind="{TemplateBinding Icon}"
-                                            Size="Small"
-                                            Width="15"
-                                            x:Name="PART_Icon" />
-                                    </Panel>
+                                    <!--  Icon tile plus, to its right, the node's live completion as a number.
+                                          The tile is a filled rounded square tinted by state, the glyph in the
+                                          state colour on top (its own layer behind the glyph so its low-opacity
+                                          tint does not fade the glyph). The percentage is hidden until a node has
+                                          a real fill — shown for Running (live) and Done (100%), coloured to
+                                          match — so it never reads "0%" on an idle or not-yet-run node.  -->
+                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <Panel Height="30" Width="30">
+                                            <Border CornerRadius="8" x:Name="PART_IconFrame" />
+                                            <common:AppIcon
+                                                Height="15"
+                                                Kind="{TemplateBinding Icon}"
+                                                Size="Small"
+                                                Width="15"
+                                                x:Name="PART_Icon" />
+                                        </Panel>
+                                        <TextBlock
+                                            FontFamily="{DynamicResource AurenaMonoFont}"
+                                            FontSize="{DynamicResource CaptionTextMono}"
+                                            FontWeight="SemiBold"
+                                            IsVisible="False"
+                                            Text="{CompiledBinding Percent, RelativeSource={RelativeSource TemplatedParent}, StringFormat={}{0:0}%}"
+                                            VerticalAlignment="Center"
+                                            x:Name="PART_PercentText" />
+                                    </StackPanel>
                                     <TextBlock
                                         FontSize="{DynamicResource CaptionTextRegular}"
                                         FontWeight="SemiBold"
@@ -259,6 +272,28 @@
                 </Animation>
             </Style.Animations>
         </Style>
+        <!--  The same breathing dot the running node shows, marking the spinning-up node as live too — at this
+              state's calmer 1.6s cadence (matching its fill) so "warming up" reads gentler than "running".  -->
+        <Style Selector="workflows|WorkflowNodeCard[Status=Initialising] /template/ Ellipse#PART_StatusDot">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Fill" Value="{DynamicResource SemiColorPrimary}" />
+            <Style.Animations>
+                <Animation
+                    Duration="0:0:1.6"
+                    Easing="SineEaseInOut"
+                    IterationCount="Infinite">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0.35" />
+                    </KeyFrame>
+                    <KeyFrame Cue="50%">
+                        <Setter Property="Opacity" Value="1.0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="0.35" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
 
         <!--  Running: accent border, a faint accent wash across the whole card, and the progress fill growing
               over it in the accent; the tile and status line pick up the accent too, with a pulsing dot.  -->
@@ -283,6 +318,10 @@
             <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
         </Style>
         <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ TextBlock#PART_StatusText">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ TextBlock#PART_PercentText">
+            <Setter Property="IsVisible" Value="True" />
             <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
         </Style>
         <Style Selector="workflows|WorkflowNodeCard[Status=Running] /template/ Ellipse#PART_StatusDot">
@@ -328,6 +367,10 @@
             <Setter Property="Foreground" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
         </Style>
         <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ TextBlock#PART_StatusText">
+            <Setter Property="Foreground" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Done] /template/ TextBlock#PART_PercentText">
+            <Setter Property="IsVisible" Value="True" />
             <Setter Property="Foreground" Value="{DynamicResource AurenaSuccessForegroundBrush}" />
         </Style>
 

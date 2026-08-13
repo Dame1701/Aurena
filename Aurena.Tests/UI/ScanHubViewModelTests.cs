@@ -688,6 +688,26 @@ public sealed class ScanHubViewModelTests
     }
 
     [Fact]
+    public void Reactivating_DuringAScan_JumpsToTheActivelyScanningPool()
+    {
+        // Switching away from the Scan tab and back mid-scan should land on the pool being scanned, even when
+        // the user had navigated to a different pool's tab to browse its results in the meantime.
+        var vm = CreateViewModel();
+        vm.Activator.Activate();
+        StartScan(vm); // pool A becomes the actively-scanning pool and is selected
+        Assert.Equal(_poolA.Id, vm.SelectedPool!.PoolId);
+
+        // The user clicks over to pool B to look at it while pool A keeps scanning.
+        vm.SelectedPool = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+
+        // Leave the tab and come back: the selection jumps back to the pool still being scanned.
+        vm.Activator.Deactivate();
+        vm.Activator.Activate();
+
+        Assert.Equal(_poolA.Id, vm.SelectedPool!.PoolId);
+    }
+
+    [Fact]
     public void ScanCompleted_SettlesEveryBreathingTab()
     {
         var vm = CreateViewModel();
