@@ -14,9 +14,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.TrackIndex;
 
-// PlaybackHistoryRecorder is the kernel's single play-history write site: on each MediaEngineTrackChangedEvent
-// it records a play (count + last-played) for the now-current track in Idx_TrackPlayHistory. These pin the
-// find-or-insert increment the smart-playlist play-count/last-played facets read back.
+// PlaybackHistoryRecorder is the kernel's single play-history write site: on each TrackChangedEvent it records
+// a play (count + last-played) for the now-current track (resolved from the collection the event carries) in
+// Idx_TrackPlayHistory. These pin the find-or-insert increment the smart-playlist play-count/last-played
+// facets read back.
 public sealed class PlaybackHistoryRecorderTests : IDisposable
 {
     private static readonly SourceId Source = SharedTestData.Source;
@@ -53,14 +54,13 @@ public sealed class PlaybackHistoryRecorderTests : IDisposable
         recorder.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    // A fresh load of a single-track album, sequenced exactly as AudioPlayService does: the heavier
-    // MediaEngineTrackChangedEvent (collection + index) then the TrackChangedEvent that actually records.
+    // A single-track album becoming current, as AudioPlayService announces it: a TrackChangedEvent carrying
+    // the collection the index points into.
     private void Play(TrackId id)
     {
         var snapshot = TrackCollectionSnapshot.From(
             SharedTestData.Album(tracks: SharedTestData.Track(id: id, sourceId: Source)));
-        _bus.Publish(new MediaEngineTrackChangedEvent(snapshot, 0));
-        _bus.Publish(new TrackChangedEvent(0));
+        _bus.Publish(new TrackChangedEvent(0, snapshot));
     }
 
     private AurenaContext NewContext()
@@ -96,20 +96,40 @@ public sealed class PlaybackHistoryRecorderTests : IDisposable
     [Fact]
     public async Task Records_the_next_album_track_reached_by_natural_advance()
     {
-        // A track that starts because the previous one ended fires only a TrackChangedEvent — no new
-        // MediaEngineTrackChangedEvent. Recording must still happen, or album playthroughs undercount.
+        // A track that starts because the previous one ended still fires a TrackChangedEvent, carrying the same
+        // album and the new index. Recording must still happen, or album playthroughs undercount.
         var first = TrackId.Generate();
         var second = TrackId.Generate();
         var album = TrackCollectionSnapshot.From(SharedTestData.Album(tracks:
             [SharedTestData.Track(id: first, sourceId: Source), SharedTestData.Track(id: second, sourceId: Source)]));
         StartRecorder();
 
-        _bus.Publish(new MediaEngineTrackChangedEvent(album, 0));
-        _bus.Publish(new TrackChangedEvent(0));
-        _bus.Publish(new TrackChangedEvent(1)); // natural advance to track 2 — no new load event
+        _bus.Publish(new TrackChangedEvent(0, album));
+        _bus.Publish(new TrackChangedEvent(1, album)); // natural advance to track 2
 
         await using var ctx = NewContext();
         Assert.Equal(1, (await ctx.TrackPlayHistory.SingleAsync(x => x.TrackId == second)).PlayCount);
+    }
+
+    [Fact]
+    public async Task Records_a_queued_track_from_a_different_collection()
+    {
+        // The Up Next bug: a queued track from a DIFFERENT collection drains by natural advance — a
+        // TrackChangedEvent only, carrying that other collection. Resolving its index against the last cached
+        // collection records the wrong track (or nothing); it must record the track the carried collection holds.
+        var albumTrack = TrackId.Generate();
+        var queuedTrack = TrackId.Generate();
+        var album = TrackCollectionSnapshot.From(
+            SharedTestData.Album(tracks: SharedTestData.Track(id: albumTrack, sourceId: Source)));
+        var queued = TrackCollectionSnapshot.From(
+            SharedTestData.Album(tracks: SharedTestData.Track(id: queuedTrack, sourceId: Source)));
+        StartRecorder();
+
+        _bus.Publish(new TrackChangedEvent(0, album));
+        _bus.Publish(new TrackChangedEvent(0, queued)); // cross-collection natural advance
+
+        await using var ctx = NewContext();
+        Assert.Equal(1, (await ctx.TrackPlayHistory.SingleAsync(x => x.TrackId == queuedTrack)).PlayCount);
     }
 
     [Fact]
@@ -119,8 +139,7 @@ public sealed class PlaybackHistoryRecorderTests : IDisposable
 
         var snapshot = TrackCollectionSnapshot.From(
             SharedTestData.Album(tracks: SharedTestData.Track(sourceId: SourceId.Empty)));
-        _bus.Publish(new MediaEngineTrackChangedEvent(snapshot, 0));
-        _bus.Publish(new TrackChangedEvent(0));
+        _bus.Publish(new TrackChangedEvent(0, snapshot));
 
         await using var ctx = NewContext();
         Assert.False(await ctx.TrackPlayHistory.AnyAsync());

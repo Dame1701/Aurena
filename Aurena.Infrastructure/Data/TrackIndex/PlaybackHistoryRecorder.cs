@@ -19,21 +19,21 @@ namespace Aurena.Infrastructure.Data.TrackIndex;
 // same as a local one. The media engine stays ignorant of history; this recorder owns the wiring.
 //
 // The "current track" signal is TrackChangedEvent, which fires for both a fresh load/skip AND a natural
-// end-of-track advance; the heavier MediaEngineTrackChangedEvent fires only on a fresh load, so it is used
-// only to capture which collection is playing. Keying the record off MediaEngineTrackChangedEvent alone
-// (as this once did) silently missed every auto-advanced track — the whole tail of an album playthrough.
+// end-of-track advance, and carries the collection the index points into. Resolving the played track from
+// that one coherent (collection, index) pair is what records an auto-advanced track — and, crucially, a
+// cross-collection natural advance (an Up Next entry from another album): keying off the fresh-load-only
+// MediaEngineTrackChangedEvent's cached collection missed the auto-advanced tail of an album, and recorded
+// the wrong track once a natural advance crossed collections.
 //
-// The bus delivers each subscriber's handlers serially, so the read-modify-write below never races itself
-// and _collection is only ever touched here. The smart-playlist engine reads these counts back by SQL-joining
-// the facet rows — not through this service — so there is no in-memory cache to keep.
+// The bus delivers each subscriber's handlers serially, so the read-modify-write below never races itself.
+// The smart-playlist engine reads these counts back by SQL-joining the facet rows — not through this service —
+// so there is no in-memory cache to keep.
 internal sealed class PlaybackHistoryRecorder(IMemoryMessageBus messageBus, IServiceScopeFactory scopeFactory, ILogger<PlaybackHistoryRecorder> logger) : IHostedService
 {
     private readonly List<IDisposable> _subscriptions = [];
-    private TrackCollectionSnapshot? _collection;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _subscriptions.Add(messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnCollectionChangedAsync));
         _subscriptions.Add(messageBus.SubscribeAsync<TrackChangedEvent>(OnTrackChangedAsync));
         _subscriptions.Add(messageBus.SubscribeAsync<RemotePlaybackScrobbledEvent>(OnRemoteScrobbleAsync));
         return Task.CompletedTask;
@@ -67,18 +67,11 @@ internal sealed class PlaybackHistoryRecorder(IMemoryMessageBus messageBus, ISer
         }
     }
 
-    // Capture the collection now playing. The TrackChangedEvent that follows (on the same publish order, so
-    // it reaches this lane after this handler) records the play against it.
-    private Task OnCollectionChangedAsync(MediaEngineTrackChangedEvent e)
-    {
-        _collection = e.TrackCollection;
-        return Task.CompletedTask;
-    }
-
     private async Task OnTrackChangedAsync(TrackChangedEvent e)
     {
-        // Index -1 is "stopped". Resolve the now-current track against the captured collection.
-        if (e.TrackIndex < 0 || _collection is not { } collection)
+        // Index -1 (or a null collection) is "stopped". Resolve the now-current track against the collection
+        // the event carries.
+        if (e.TrackIndex < 0 || e.Collection is not { } collection)
         {
             return;
         }

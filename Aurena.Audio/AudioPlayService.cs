@@ -394,7 +394,10 @@ internal class AudioPlayService : IAudioPlayService
         }
 
         LogIndexTransition(_overrideNavigator is not null ? "provider-advance" : "advance", from, PlayingTrackIndex);
-        _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
+        // Carry the collection the index now points into — a cross-collection advance (queue drain, provider)
+        // switched it under us, and downstream consumers must resolve the track against this, not a stale cache.
+        _messageBus.Publish(new TrackChangedEvent(
+            PlayingTrackIndex, _position is { } p ? TrackCollectionSnapshot.From(p.Collection) : null));
     }
 
     // Safety-net trace of every change to the playing position: the path that caused it, the old/new index,
@@ -506,7 +509,7 @@ internal class AudioPlayService : IAudioPlayService
 
         LoadTrack(await EnsurePlayableAsync(track) ?? track);
 
-        _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
+        _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex, TrackCollectionSnapshot.From(collection)));
 
         // Pre-load the following track so the engine is ready to transition (fade or instant).
         await PreloadNextAsync();
