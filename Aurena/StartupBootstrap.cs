@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.Diagnostics;
+using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Avalonia;
@@ -31,6 +32,8 @@ internal static class StartupBootstrap
                 File.Copy(defaultSettings, AurenaPaths.SettingsFilePath);
             }
 
+            MigrateEditorTabOrderDividers(AurenaPaths.SettingsFilePath, defaultSettings);
+
             return new ConfigurationBuilder()
                 .SetBasePath(AurenaPaths.DataDirectory)
                 .AddJsonFile("appsettings.json", false, true)
@@ -51,6 +54,74 @@ internal static class StartupBootstrap
             Log.CloseAndFlush();
             throw;
         }
+    }
+
+    // The bottom editor strip gained '|' divider markers in Shell:EditorTabOrder after the strip first shipped,
+    // so a settings file seeded from an older build carries none and renders its icons as one un-split cluster.
+    // Nothing writes this key back at runtime, so such a file would never pick up the grouped layout on its own.
+    // This one-time migration rewrites the stored value from the freshly shipped default when — and only when —
+    // the stored value predates the markers. A targeted text replace keeps the file's formatting and comments
+    // intact (rather than round-tripping the whole JSON). Best-effort: any failure leaves the still-valid old
+    // value in place.
+    private static void MigrateEditorTabOrderDividers(string settingsPath, string defaultSettingsPath)
+    {
+        try
+        {
+            if (!File.Exists(settingsPath) || !File.Exists(defaultSettingsPath))
+            {
+                return;
+            }
+
+            var currentOrder = ReadEditorTabOrder(settingsPath);
+            var defaultOrder = ReadEditorTabOrder(defaultSettingsPath);
+            if (MigrateEditorTabOrderValue(currentOrder, defaultOrder) is not { } migratedOrder)
+            {
+                return;
+            }
+
+            var text = File.ReadAllText(settingsPath);
+            var updated = text.Replace($"\"{currentOrder}\"", $"\"{migratedOrder}\"", StringComparison.Ordinal);
+            if (!string.Equals(updated, text, StringComparison.Ordinal))
+            {
+                File.WriteAllText(settingsPath, updated);
+                Log.Information("Migrated Shell:EditorTabOrder to the divider-aware default layout.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not migrate Shell:EditorTabOrder dividers in '{SettingsPath}'", settingsPath);
+        }
+    }
+
+    // The value to migrate a stored Shell:EditorTabOrder to, or null when it needs no change: a stored value
+    // that already carries '|' markers (a current or hand-marked file), a default with no markers to adopt, a
+    // missing value, or one already equal to the default are all left untouched.
+    internal static string? MigrateEditorTabOrderValue(string? currentOrder, string? defaultOrder)
+    {
+        if (currentOrder is null || defaultOrder is null
+            || currentOrder.Contains('|') || !defaultOrder.Contains('|')
+            || string.Equals(currentOrder, defaultOrder, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return defaultOrder;
+    }
+
+    private static string? ReadEditorTabOrder(string settingsPath)
+    {
+        using var stream = File.OpenRead(settingsPath);
+        using var document = JsonDocument.Parse(stream, new JsonDocumentOptions
+        {
+            CommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true
+        });
+
+        return document.RootElement.TryGetProperty("Shell", out var shell)
+               && shell.TryGetProperty("EditorTabOrder", out var order)
+               && order.ValueKind == JsonValueKind.String
+            ? order.GetString()
+            : null;
     }
 
     // Copies the bundled example skins shipped next to the executable into the user's skins folder. Each

@@ -41,14 +41,6 @@ public abstract class EditorViewModel : ViewModelBase
     /// </summary>
     public virtual bool IsTabEditor => false;
 
-    /// <summary>
-    ///     Which cluster a bottom-of-strip settings editor sits in, for the light spacing between related
-    ///     groups. The enum's declared order is the on-screen cluster order; within a cluster, editors keep
-    ///     their configured tab order. Only consulted for settings editors (<see cref="IsTabEditor" /> is
-    ///     false); the default lands an un-tagged editor in the catch-all last cluster.
-    /// </summary>
-    public virtual EditorGroup EditorGroup => EditorGroup.Services;
-
     public virtual double MinWidth => 660;
 
     public virtual bool Resizable => false;

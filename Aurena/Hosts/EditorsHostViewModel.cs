@@ -19,6 +19,11 @@ namespace Aurena;
 
 public class EditorsHostViewModel : ViewModelBase
 {
+    // The tab-order string is a plain comma-separated list of editor names. A lone '|' entry isn't an editor —
+    // it's a divider marker that opens a new bottom cluster at the next editor (see ParseClusterStarts).
+    private const string ClusterDivider = "|";
+    private const StringSplitOptions TabOrderSplitOptions = StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries;
+
     private readonly ObservableAsPropertyHelper<IconDescriptor> _collapseIcon;
 
     private readonly IMemoryMessageBus _messageBus;
@@ -61,7 +66,8 @@ public class EditorsHostViewModel : ViewModelBase
         var expandedRaw = configuration["Shell:EditorPanelExpanded"];
         IsCollapsed = expandedRaw is not null && bool.TryParse(expandedRaw, out var expanded) && !expanded;
 
-        AvailableEditors = SetupEditors(editors.ToList(), configuration["Shell:EditorTabOrder"]);
+        var editorTabOrder = configuration["Shell:EditorTabOrder"];
+        AvailableEditors = SetupEditors(editors.ToList(), editorTabOrder);
 
         // The strip is split into two groups: editors that are the face of a content tab stay up top in their
         // current order; the standalone settings/config editors are pinned to the bottom (above the collapse
@@ -69,17 +75,12 @@ public class EditorsHostViewModel : ViewModelBase
         // partitions how they're laid out.
         TabEditors = AvailableEditors.Where(e => e.IsTabEditor).ToArray();
 
-        // The bottom (settings) editors are further split into clusters by their declared EditorGroup, rendered
-        // with a small gap between them as a visual aid. Cluster order is the enum's declared order; within a
-        // cluster, editors keep their configured tab order (GroupBy preserves encounter order). The host groups
-        // generically by the declared enum — it never names an individual editor.
-        SettingsEditorGroups = AvailableEditors
-            .Where(e => !e.IsTabEditor)
-            .GroupBy(e => e.EditorGroup)
-            .OrderBy(g => g.Key)
-            // A divider line marks each boundary, so every cluster but the first shows a separator above it.
-            .Select((g, index) => new EditorGroupViewModel(g.ToArray(), showSeparator: index > 0))
-            .ToArray();
+        // The bottom (settings) editors are laid out in spaced clusters. The tab-order string carries a '|'
+        // divider marker between clusters, and the divider lines are drawn from those markers — so the whole
+        // bottom layout (order *and* grouping) lives in one place (appsettings), not split across code.
+        SettingsEditorGroups = BuildSettingsClusters(
+            AvailableEditors.Where(e => !e.IsTabEditor),
+            ParseClusterStarts(editorTabOrder));
 
         var lastEditorName = configuration["Shell:LastSelectedEditorTab"];
         var restoredEditor = !string.IsNullOrEmpty(lastEditorName)
@@ -120,7 +121,7 @@ public class EditorsHostViewModel : ViewModelBase
     public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
 
     // Top group: editors paired with a content tab. Bottom: standalone settings editors, pinned low and split
-    // into spaced clusters by EditorGroup.
+    // into spaced clusters at the '|' divider markers in the tab-order string.
     public IReadOnlyList<EditorViewModel> TabEditors { get; }
     public IReadOnlyList<EditorGroupViewModel> SettingsEditorGroups { get; }
 
@@ -165,7 +166,9 @@ public class EditorsHostViewModel : ViewModelBase
 
         if (editorTabOrder is not null)
         {
-            foreach (var editorName in editorTabOrder.Split(','))
+            // A '|' entry is a divider marker, not an editor name (handled by ParseClusterStarts), so it simply
+            // matches no editor here and is skipped along with any unknown name.
+            foreach (var editorName in editorTabOrder.Split(',', TabOrderSplitOptions))
             {
                 var editorToAdd = editors.FirstOrDefault(mp => mp.EditorName == editorName);
                 if (editorToAdd is null)
@@ -190,6 +193,55 @@ public class EditorsHostViewModel : ViewModelBase
         }
 
         return sortedEditors;
+    }
+
+    // The names that begin a new bottom cluster: the editor immediately following each '|' divider marker in
+    // the tab-order string. A trailing/duplicated marker with no editor after it just adds nothing.
+    private static HashSet<string> ParseClusterStarts(string? editorTabOrder)
+    {
+        var starts = new HashSet<string>(StringComparer.Ordinal);
+        if (editorTabOrder is null)
+        {
+            return starts;
+        }
+
+        var afterDivider = false;
+        foreach (var token in editorTabOrder.Split(',', TabOrderSplitOptions))
+        {
+            if (token == ClusterDivider)
+            {
+                afterDivider = true;
+            }
+            else if (afterDivider)
+            {
+                starts.Add(token);
+                afterDivider = false;
+            }
+        }
+
+        return starts;
+    }
+
+    // Walk the ordered settings editors, opening a fresh cluster at the very first one and at every editor the
+    // tab-order string marked as a cluster start. Editors not named in the string (appended in registration
+    // order) join the current cluster. A divider is drawn above every cluster but the first.
+    private static IReadOnlyList<EditorGroupViewModel> BuildSettingsClusters(
+        IEnumerable<EditorViewModel> settingsEditors, HashSet<string> clusterStarts)
+    {
+        var clusters = new List<List<EditorViewModel>>();
+        foreach (var editor in settingsEditors)
+        {
+            if (clusters.Count == 0 || clusterStarts.Contains(editor.EditorName))
+            {
+                clusters.Add([]);
+            }
+
+            clusters[^1].Add(editor);
+        }
+
+        return clusters
+            .Select((cluster, index) => new EditorGroupViewModel(cluster, showSeparator: index > 0))
+            .ToArray();
     }
 
     private void SelectEditor(EditorViewModel? selectedEditor)
