@@ -6,12 +6,14 @@ using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.Playback;
 using Aurena.Core.Reconciliation;
+using Aurena.Core.Services;
 using Aurena.Core.TrackIndex;
 using Aurena.Infrastructure.Data.Reconciliation;
 using Aurena.Infrastructure.Data.Repository;
 using Aurena.Infrastructure.Data.Services;
 using Aurena.Infrastructure.Data.TrackIndex;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure.Data;
 
@@ -37,6 +39,9 @@ public static class AurenaDataServiceCollectionExtensions
                 .AddSchemaMigrations()
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
+                .AddSingleton<IDatabaseBackupService>(sp => new DatabaseBackupService(
+                    AurenaPaths.DatabasePath, AurenaPaths.BackupsDirectory, AurenaPaths.PendingRestorePath,
+                    sp.GetRequiredService<ILogger<DatabaseBackupService>>()))
                 .AddSingleton<IRatingService, RatingService>()
                 .AddSingleton<IFavouriteService, FavouriteService>()
                 .AddSingleton<ILoudnessService, LoudnessService>()

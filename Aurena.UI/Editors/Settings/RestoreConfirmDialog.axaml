@@ -1,0 +1,44 @@
+<common:WindowDialog
+    MinWidth="440"
+    Title="Restore database"
+    Width="480"
+    x:Class="Aurena.UI.Editors.Settings.RestoreConfirmDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <common:DialogLayout>
+        <common:DialogLayout.Footer>
+            <StackPanel Classes="dialog-buttons">
+                <Button
+                    Content="Cancel"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}"
+                    x:Name="CancelButton" />
+                <Button
+                    Content="Restore"
+                    IsDefault="True"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}"
+                    x:Name="RestoreButton" />
+            </StackPanel>
+        </common:DialogLayout.Footer>
+        <StackPanel Spacing="14">
+            <TextBlock
+                Text="This replaces your current library database with the chosen backup. Your current data will be overwritten."
+                TextWrapping="Wrap" />
+            <TextBlock
+                Classes="subtle"
+                FontFamily="{DynamicResource AurenaMonoFont}"
+                FontSize="{DynamicResource CaptionTextMono}"
+                TextTrimming="CharacterEllipsis"
+                x:Name="FileNameText" />
+            <CheckBox
+                Content="Restart Aurena now to apply the restore"
+                IsChecked="True"
+                x:Name="RestartNowCheck" />
+            <TextBlock
+                Classes="subtle"
+                FontSize="{DynamicResource CaptionTextRegular}"
+                Text="If you don't restart now, the restore is applied the next time Aurena starts."
+                TextWrapping="Wrap" />
+        </StackPanel>
+    </common:DialogLayout>
+</common:WindowDialog>

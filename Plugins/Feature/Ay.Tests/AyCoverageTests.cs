@@ -16,7 +16,7 @@ public sealed class AyCoverageTests(ITestOutputHelper output)
     private const string CorpusRoot = "/Users/damien/Music/AY";
     private const int SampleRate = 44100;
 
-    [Theory]
+    [CorpusRequiredTheory]
     [InlineData("Spectrum/Games")]
     [InlineData("Spectrum/Demos")]
     [InlineData("CPC/Games")]

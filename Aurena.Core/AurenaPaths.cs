@@ -12,6 +12,17 @@ public static class AurenaPaths
     public static string DatabasePath { get; } =
         Path.Combine(DataDirectory, "aurena-datastore.db");
 
+    // Timestamped database snapshots created by the backup service, kept alongside the live database so a
+    // backup and a restore never leave the data folder unless the user explicitly exports one.
+    public static string BackupsDirectory { get; } =
+        Path.Combine(DataDirectory, "backups");
+
+    // A restore that the user has chosen but not yet applied: the picked file is copied here and swapped
+    // over DatabasePath on the next launch, before any DbContext opens (see DatabaseRestore). Sits next to
+    // the database (same volume) so the final swap is an atomic move, not a cross-device copy.
+    public static string PendingRestorePath { get; } =
+        Path.Combine(DataDirectory, "aurena-datastore.pending-restore.db");
+
     // User-editable settings, kept in the shared data folder alongside the database. On first launch
     // it is seeded from the default shipped next to the executable (see App startup).
     public static string SettingsFilePath { get; } =

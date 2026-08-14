@@ -49,8 +49,8 @@ public sealed class AyModuleLoaderTests(ITestOutputHelper output)
         Assert.Contains(modules, x => x.module.Songs.Count > 1);
     }
 
-    // Opt-in: parse the whole local library and report stats. Skips when the corpus is absent.
-    [Fact]
+    // Opt-in: parse the whole local library and report stats. Skips unless AURENA_AY_CORPUS=1.
+    [CorpusRequiredFact]
     public void Corpus_survey()
     {
         if (!Directory.Exists(CorpusRoot))

@@ -41,4 +41,15 @@ public sealed class HostSettingsPersistenceMappingTests
         Assert.Equal(WorkflowsSettings.SectionName, section);
         Assert.Equal(75, (int)json["MaxRecent"]!);
     }
+
+    [Fact]
+    public void BackupEvent_WritesScheduleKeys()
+    {
+        var (section, json) = Probe().Apply(new BackupSettingsChangedEvent(true, 14, 5));
+
+        Assert.Equal(BackupSettings.SectionName, section);
+        Assert.True((bool)json["AutomaticBackupsEnabled"]!);
+        Assert.Equal(14, (int)json["FrequencyDays"]!);
+        Assert.Equal(5, (int)json["RetentionCount"]!);
+    }
 }

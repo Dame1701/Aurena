@@ -17,7 +17,7 @@ public sealed class AyWavDumpTests(ITestOutputHelper output)
     private const int SampleRate = 44100;
     private const int Seconds = 20;
 
-    [Fact]
+    [CorpusRequiredFact]
     public void Dump_representative_files_to_wav()
     {
         if (!Directory.Exists(CorpusRoot))

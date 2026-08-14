@@ -52,7 +52,8 @@ public sealed class SettingsEditorSectionOrderTests
     }
 
     private static SettingsEditorViewModel CreateViewModel(params ISettingsSection[] sections)
-        => new(new IndexingSettingsViewModel(), new MediaScanSettingsViewModel(), sections);
+        => new(new IndexingSettingsViewModel(), new MediaScanSettingsViewModel(), new BackupSettingsViewModel(),
+            sections);
 
     private sealed class FakeSection(SettingsSectionCategory category) : ISettingsSection
     {

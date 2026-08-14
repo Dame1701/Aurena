@@ -12,6 +12,8 @@ internal static class DesignStubs
 {
     internal static readonly IMemoryMessageBus MessageBus = new NullMessageBus();
     internal static readonly IEmailService EmailService = new NullEmailService();
+    internal static readonly IDatabaseBackupService BackupService = new NullBackupService();
+    internal static readonly IAppRestartService RestartService = new NullRestartService();
 
     private sealed class NullMessageBus : IMemoryMessageBus
     {
@@ -37,5 +39,30 @@ internal static class DesignStubs
         public Task<bool> SendAsync(string to, string subject, string body, string? attachmentPath = null,
             CancellationToken ct = default)
             => Task.FromResult(false);
+    }
+
+    private sealed class NullBackupService : IDatabaseBackupService
+    {
+        public Task<BackupFileInfo> CreateBackupAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(new BackupFileInfo(string.Empty, DateTimeOffset.UtcNow, 0));
+
+        public IReadOnlyList<BackupFileInfo> ListBackups() => [];
+
+        public int PruneBackups(int keepCount) => 0;
+
+        public Task ExportBackupAsync(
+            string backupPath, string destinationPath, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public void StageRestore(string backupPath)
+        {
+        }
+    }
+
+    private sealed class NullRestartService : IAppRestartService
+    {
+        public void Restart()
+        {
+        }
     }
 }

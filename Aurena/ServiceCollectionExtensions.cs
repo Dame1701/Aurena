@@ -6,6 +6,8 @@ using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.Remote;
+using Aurena.Core.Services;
+using Aurena.Hosts.Backup;
 using Aurena.Hosts.Scan;
 using Aurena.Hosts.Workflows;
 using Aurena.Infrastructure.Services;
@@ -84,5 +86,21 @@ public static class ServiceCollectionExtensions
                 s["ManualConcurrency"] = e.ManualConcurrency;
             });
         services.AddSingleton<MediaScanSettingsCoordinator>();
+
+        // Automatic database backups: the live settings singleton (kept current by BackupSettingsCoordinator,
+        // eagerly activated at startup) drives AutomaticBackupService's cadence. Restore relaunches the app
+        // through IAppRestartService so the swap runs in a clean process.
+        services.AddPluginSettings<BackupSettings>(BackupSettings.SectionName);
+        services.AddSettingsPersistence<BackupSettingsChangedEvent>(
+            BackupSettings.SectionName,
+            (e, s) =>
+            {
+                s["AutomaticBackupsEnabled"] = e.AutomaticBackupsEnabled;
+                s["FrequencyDays"] = e.FrequencyDays;
+                s["RetentionCount"] = e.RetentionCount;
+            });
+        services.AddSingleton<BackupSettingsCoordinator>();
+        services.AddHostedService<AutomaticBackupService>();
+        services.AddSingleton<IAppRestartService, AppRestartService>();
     }
 }
