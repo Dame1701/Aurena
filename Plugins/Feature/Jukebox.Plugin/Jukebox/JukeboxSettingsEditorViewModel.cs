@@ -34,6 +34,7 @@ internal class JukeboxSettingsEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => GeometryIcons.Jukebox;
     public override string FriendlyName => "Jukebox";
     public override string EditorName => "Jukebox";
+    public override bool IsTabEditor => true;
 
     public bool CooldownEnabled
     {

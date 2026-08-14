@@ -43,6 +43,7 @@ internal class CdRipperSettingsEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => GeometryIcons.CdRip;
     public override string FriendlyName => "CD Ripper";
     public override string EditorName => "CdRipper";
+    public override bool IsTabEditor => true;
 
     public IReadOnlyList<CdDriveInfo> AvailableDrives
     {

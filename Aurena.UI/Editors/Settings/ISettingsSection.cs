@@ -32,15 +32,23 @@ public enum SettingsSectionCategory
 }
 
 /// <summary>
-///     A view-model that contributes an expandable section to the host
-///     <see cref="SettingsEditorViewModel" />. A plugin registers its section view-model
-///     as an <c>ISettingsSection</c> (plus a global DataTemplate mapping it to a view) to
-///     surface its settings inside the shared Settings editor without owning a top-level editor.
+///     A view-model that contributes an expandable section to one of the category-mapped settings editors
+///     (see <see cref="SettingsSectionEditorViewModel" />). A plugin registers its section view-model as an
+///     <c>ISettingsSection</c> (plus a global DataTemplate mapping it to a view) to surface its settings inside
+///     the shared settings editors — routed purely by its <see cref="Category" /> — without owning a top-level
+///     editor of its own.
 /// </summary>
 public interface ISettingsSection
 {
     /// <summary>Which themed group this section sorts into. See <see cref="SettingsSectionCategory" />.</summary>
     SettingsSectionCategory Category { get; }
+
+    /// <summary>
+    ///     Manual rank within the section's <see cref="Category" />: lower sorts higher. Defaults to <c>0</c>,
+    ///     leaving unordered peers to a stable by-type-name fallback; a section overrides this to claim a
+    ///     deliberate slot (e.g. float above its category peers) rather than relying on that incidental order.
+    /// </summary>
+    int OrderInCategory => 0;
 
     /// <summary>
     ///     Called by the Settings editor each time it opens, after construction. Sections that need to

@@ -8,7 +8,7 @@
     xmlns:editors="using:Albums.Plugin.MediaScan"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <common:SectionPanel Title="AcoustId">
+    <common:SectionPanel IsExpandable="False" Title="AcoustId">
         <StackPanel Spacing="10">
 
             <!--  AcoustID API key  -->

@@ -11,7 +11,7 @@
     <Style Selector="common|ToggleableSection">
         <Setter Property="Template">
             <ControlTemplate TargetType="common:ToggleableSection">
-                <common:SectionPanel Title="{TemplateBinding Title}">
+                <common:SectionPanel IsExpandable="False" Title="{TemplateBinding Title}">
                     <StackPanel Spacing="10">
 
                         <!--  Master switch — stays enabled so the feature can always be turned back on.

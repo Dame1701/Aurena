@@ -234,6 +234,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Equalizer;
     public override string FriendlyName => "Audio Processing";
     public override string EditorName => "AudioProcessing";
+    public override EditorGroup EditorGroup => EditorGroup.Presentation;
 
     internal EqualiserBand[] Bands { get; }
 

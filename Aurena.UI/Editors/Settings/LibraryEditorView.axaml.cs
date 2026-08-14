@@ -6,9 +6,9 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Editors;
 
-public partial class SettingsEditorView : ReactiveUserControl<SettingsEditorViewModel>
+public partial class LibraryEditorView : ReactiveUserControl<LibraryEditorViewModel>
 {
-    public SettingsEditorView()
+    public LibraryEditorView()
     {
         InitializeComponent();
     }
