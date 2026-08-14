@@ -32,7 +32,6 @@
                     BorderBrush="{DynamicResource DividerForegroundBrush}"
                     BorderThickness="1"
                     CornerRadius="9"
-                    Height="36"
                     Padding="28,0,26,0"
                     PlaceholderText="Search the podcast directory to subscribe…"
                     Text="{CompiledBinding DiscoveryQuery}"

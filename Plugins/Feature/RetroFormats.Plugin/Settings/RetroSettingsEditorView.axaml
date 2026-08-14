@@ -34,70 +34,6 @@
                 </Transitions>
             </StackPanel.Transitions>
 
-            <!--  SID Emulator  -->
-            <common:SectionPanel IsExpandable="False" Title="SID Emulator">
-                <StackPanel Spacing="10">
-
-                    <!--  SID chip model  -->
-                    <common:SettingRow Description="Affects filter sound character" Title="SID chip model">
-                        <ComboBox
-                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidModelNames}"
-                            SelectedIndex="{CompiledBinding SidModelIndex,
-                                                            Mode=TwoWay}"
-                            Width="200" />
-                    </common:SettingRow>
-
-                    <!--  SID model option  -->
-                    <common:SettingRow Title="SID model override">
-                        <ComboBox
-                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidOptionNames}"
-                            SelectedIndex="{CompiledBinding SidModelOptionIndex,
-                                                            Mode=TwoWay}"
-                            Width="200" />
-                    </common:SettingRow>
-
-                    <!--  CIA model  -->
-                    <common:SettingRow Description="Affects timing accuracy for some tunes" Title="CIA timer model">
-                        <ComboBox
-                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.CiaModelNames}"
-                            SelectedIndex="{CompiledBinding CiaModelIndex,
-                                                            Mode=TwoWay}"
-                            Width="200" />
-                    </common:SettingRow>
-
-                    <!--  Clock speed  -->
-                    <common:SettingRow Description="PAL is correct for most European tunes" Title="Clock speed">
-                        <ComboBox
-                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockSpeedNames}"
-                            SelectedIndex="{CompiledBinding ClockSpeedIndex,
-                                                            Mode=TwoWay}"
-                            Width="200" />
-                    </common:SettingRow>
-
-                    <!--  Clock speed option  -->
-                    <common:SettingRow Title="Clock speed override">
-                        <ComboBox
-                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockOptionNames}"
-                            SelectedIndex="{CompiledBinding ClockSpeedOptionIndex,
-                                                            Mode=TwoWay}"
-                            Width="200" />
-                    </common:SettingRow>
-
-                    <!--  Filter  -->
-                    <common:SettingRow Description="Emulates the SID analogue filter circuit"
-                                       Title="Filter emulation">
-                        <ToggleSwitch IsChecked="{CompiledBinding FilterEnabled, Mode=TwoWay}" />
-                    </common:SettingRow>
-
-                    <!--  DigiBoost  -->
-                    <common:SettingRow Description="Boosts digi-sample volume on the 8580 chip"
-                                       Title="DigiBoost (8580 only)">
-                        <ToggleSwitch IsChecked="{CompiledBinding DigiBoostEnabled, Mode=TwoWay}" />
-                    </common:SettingRow>
-
-                </StackPanel>
-            </common:SectionPanel>
-
             <!--  Audio Options  -->
             <common:SectionPanel IsExpandable="False" Title="Audio">
                 <StackPanel Spacing="10">
@@ -143,7 +79,7 @@
             </common:SectionPanel>
 
             <!--  AY (.ay Spectrum / Amstrad CPC)  -->
-            <common:SectionPanel IsExpandable="False" Title="AY &amp; Atari (chiptune)">
+            <common:SectionPanel IsExpandable="False" Title="AY &amp; Pokey Emulation">
                 <StackPanel Spacing="10">
 
                     <!--  AY volume  -->
@@ -250,6 +186,70 @@
                             Step="5"
                             Value="{CompiledBinding DefaultAsapLengthSeconds,
                                                     Mode=TwoWay}" />
+                    </common:SettingRow>
+
+                </StackPanel>
+            </common:SectionPanel>
+
+            <!--  SID Emulator  -->
+            <common:SectionPanel IsExpandable="False" Title="SID Emulation">
+                <StackPanel Spacing="10">
+
+                    <!--  SID chip model  -->
+                    <common:SettingRow Description="Affects filter sound character" Title="SID chip model">
+                        <ComboBox
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidModelNames}"
+                            SelectedIndex="{CompiledBinding SidModelIndex,
+                                                            Mode=TwoWay}"
+                            Width="200" />
+                    </common:SettingRow>
+
+                    <!--  SID model option  -->
+                    <common:SettingRow Title="SID model override">
+                        <ComboBox
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidOptionNames}"
+                            SelectedIndex="{CompiledBinding SidModelOptionIndex,
+                                                            Mode=TwoWay}"
+                            Width="200" />
+                    </common:SettingRow>
+
+                    <!--  CIA model  -->
+                    <common:SettingRow Description="Affects timing accuracy for some tunes" Title="CIA timer model">
+                        <ComboBox
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.CiaModelNames}"
+                            SelectedIndex="{CompiledBinding CiaModelIndex,
+                                                            Mode=TwoWay}"
+                            Width="200" />
+                    </common:SettingRow>
+
+                    <!--  Clock speed  -->
+                    <common:SettingRow Description="PAL is correct for most European tunes" Title="Clock speed">
+                        <ComboBox
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockSpeedNames}"
+                            SelectedIndex="{CompiledBinding ClockSpeedIndex,
+                                                            Mode=TwoWay}"
+                            Width="200" />
+                    </common:SettingRow>
+
+                    <!--  Clock speed option  -->
+                    <common:SettingRow Title="Clock speed override">
+                        <ComboBox
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockOptionNames}"
+                            SelectedIndex="{CompiledBinding ClockSpeedOptionIndex,
+                                                            Mode=TwoWay}"
+                            Width="200" />
+                    </common:SettingRow>
+
+                    <!--  Filter  -->
+                    <common:SettingRow Description="Emulates the SID analogue filter circuit"
+                                       Title="Filter emulation">
+                        <ToggleSwitch IsChecked="{CompiledBinding FilterEnabled, Mode=TwoWay}" />
+                    </common:SettingRow>
+
+                    <!--  DigiBoost  -->
+                    <common:SettingRow Description="Boosts digi-sample volume on the 8580 chip"
+                                       Title="DigiBoost (8580 only)">
+                        <ToggleSwitch IsChecked="{CompiledBinding DigiBoostEnabled, Mode=TwoWay}" />
                     </common:SettingRow>
 
                 </StackPanel>

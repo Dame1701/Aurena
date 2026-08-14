@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System.Reactive;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
@@ -15,20 +14,17 @@ internal class JukeboxSettingsEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly JukeboxSettings _settings;
+    private bool _cooldownEnabled;
+    private int _cooldownDurationSeconds;
 
     public JukeboxSettingsEditorViewModel(IMemoryMessageBus messageBus, JukeboxSettings settings)
     {
         _messageBus = messageBus;
         _settings = settings;
 
-        CooldownEnabled = settings.CooldownEnabled;
-        CooldownDurationSeconds = settings.CooldownDurationSeconds;
-
-        ApplyCommand = ReactiveCommand.Create(Apply,
-            this.WhenAnyValue(
-                x => x.CooldownEnabled,
-                x => x.CooldownDurationSeconds,
-                (enabled, duration) => !enabled || duration is >= 5 and <= 300));
+        // Reflect the persisted values into the backing fields directly so restore doesn't publish.
+        _cooldownEnabled = settings.CooldownEnabled;
+        _cooldownDurationSeconds = settings.CooldownDurationSeconds;
     }
 
     public override IconDescriptor Icon => GeometryIcons.Jukebox;
@@ -38,22 +34,29 @@ internal class JukeboxSettingsEditorViewModel : EditorViewModel
 
     public bool CooldownEnabled
     {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        get => _cooldownEnabled;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _cooldownEnabled, value);
+            Apply();
+        }
     }
 
     public int CooldownDurationSeconds
     {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        get => _cooldownDurationSeconds;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _cooldownDurationSeconds, value);
+            Apply();
+        }
     }
 
-    public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
-
+    // The stepper clamps the duration to 5–300, so every edit is valid to apply as it lands.
     private void Apply()
     {
-        _settings.CooldownEnabled = CooldownEnabled;
-        _settings.CooldownDurationSeconds = CooldownDurationSeconds;
-        _messageBus.Publish(new JukeboxSettingsChangedEvent(CooldownEnabled, CooldownDurationSeconds));
+        _settings.CooldownEnabled = _cooldownEnabled;
+        _settings.CooldownDurationSeconds = _cooldownDurationSeconds;
+        _messageBus.Publish(new JukeboxSettingsChangedEvent(_cooldownEnabled, _cooldownDurationSeconds));
     }
 }

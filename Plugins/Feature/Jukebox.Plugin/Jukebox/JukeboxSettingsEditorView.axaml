@@ -3,7 +3,6 @@
     x:Class="Jukebox.Plugin.Jukebox.JukeboxSettingsEditorView"
     x:DataType="editors:JukeboxSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Jukebox.Plugin.Jukebox"
@@ -54,20 +53,6 @@
                         Minimum="5"
                         Value="{CompiledBinding CooldownDurationSeconds, Mode=TwoWay}" />
                 </common:SettingRow>
-
-                <!--  Apply  -->
-                <Grid ColumnDefinitions="*,Auto">
-                    <Button
-                        Command="{CompiledBinding ApplyCommand}"
-                        Grid.Column="1"
-                        Height="{StaticResource StandardControlHeight}"
-                        Width="{StaticResource StandardControlHeight}">
-                        <ToolTip.Tip>Apply Jukebox settings</ToolTip.Tip>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor FloppyDisk}"
-                            Size="Medium" />
-                    </Button>
-                </Grid>
 
             </StackPanel>
         </common:SectionPanel>

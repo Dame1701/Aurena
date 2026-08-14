@@ -102,7 +102,6 @@
                             BorderThickness="1"
                             CornerRadius="9"
                             GotFocus="OnSearchBoxGotFocus"
-                            Height="36"
                             HorizontalAlignment="Stretch"
                             Padding="28,0,26,0"
                             PlaceholderText="Search your library…"
