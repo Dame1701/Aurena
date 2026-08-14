@@ -43,6 +43,7 @@
                 <StackPanel Spacing="16">
                     <settings:MediaScanSettingsView DataContext="{CompiledBinding MediaScan}" />
                     <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
+                    <settings:BackupSettingsView DataContext="{CompiledBinding Backup}" />
                 </StackPanel>
             </common:SectionPanel>
             <!--  All other sections (host-owned and plugin), category-sorted by the view-model and each

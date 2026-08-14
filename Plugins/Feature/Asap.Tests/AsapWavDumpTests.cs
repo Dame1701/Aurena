@@ -26,7 +26,7 @@ public sealed class AsapWavDumpTests(ITestOutputHelper output)
         NostalgicPlayerBootstrap.Initialize(new RetroFormatsSettings());
     }
 
-    [Fact]
+    [CorpusRequiredFact]
     public void Dump_fixtures_and_a_local_spread_to_wav()
     {
         var outDir = Path.Combine(Path.GetDirectoryName(CorpusRoot)!, "Sap-wav");

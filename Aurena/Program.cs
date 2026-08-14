@@ -86,7 +86,10 @@ internal sealed class Program
             e.SetObserved();
         };
 
-        if (!TryAcquireSingleInstanceLock())
+        // A relaunch after a staged restore passes --restarted: wait for the outgoing instance to release the
+        // single-instance mutex rather than bowing out, so the handoff completes instead of being seen as a duplicate.
+        var isRestartHandoff = args.Any(arg => string.Equals(arg, "--restarted", StringComparison.OrdinalIgnoreCase));
+        if (!TryAcquireSingleInstanceLock(isRestartHandoff))
         {
             Log.Information("Another instance of Aurena is already running — exiting.");
             Log.CloseAndFlush();
@@ -132,10 +135,33 @@ internal sealed class Program
     // mutex when the process exits or crashes, so the next launch always succeeds — no stale-state
     // cleanup needed. Runs after the macOS GStreamer re-exec so the mutex belongs to the final process
     // image, not the one that is about to be replaced.
-    private static bool TryAcquireSingleInstanceLock()
+    //
+    // A restart handoff (waitForHandoff) is the one case where losing the initial race is expected rather than
+    // a duplicate launch: the outgoing instance still holds the mutex for the moment it takes to shut down, so
+    // instead of bowing out we wait for it to release (or exit), then take over.
+    private static bool TryAcquireSingleInstanceLock(bool waitForHandoff)
     {
         singleInstanceMutex = new Mutex(true, "Aurena.SingleInstance", out var createdNew);
-        return createdNew;
+        if (createdNew)
+        {
+            return true;
+        }
+
+        if (!waitForHandoff)
+        {
+            return false;
+        }
+
+        try
+        {
+            return singleInstanceMutex.WaitOne(TimeSpan.FromSeconds(10));
+        }
+        catch (AbandonedMutexException)
+        {
+            // The outgoing instance exited without an orderly release — ownership passes to us, which is exactly
+            // what the handoff wants.
+            return true;
+        }
     }
 
     // gstreamer-sharp loads its dylibs by leaf name — via .NET P/Invoke AND its own manual dlopen()

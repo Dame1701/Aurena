@@ -89,6 +89,21 @@ public class App : Application
         Log.Logger = configuredLogger;
         StartupBootstrap.TryDeleteBootstrapLog();
 
+        // Apply a restore the user staged on a previous run, before any DbContext opens or cache hydrates —
+        // the file is swapped while nothing holds it, then normal startup loads everything from the restored
+        // database. A failed swap has already rolled back to the original database, so we log and carry on.
+        try
+        {
+            if (DatabaseRestore.ApplyPendingRestore())
+            {
+                Log.Logger.Information("Restored the database from a staged backup");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Logger.Error(ex, "Staged database restore failed; continuing on the existing database");
+        }
+
         // Seed the bundled example skins into the data folder before services (and the skin service) are
         // built, so they appear in the Appearance picker on first launch.
         StartupBootstrap.SeedBundledSkins();
@@ -254,6 +269,8 @@ public class App : Application
                     services.ActivateAudioServices();
                     // Bus subscriber that keeps the live MediaScanSettings current — nothing else pulls it in.
                     _ = services.GetRequiredService<MediaScanSettingsCoordinator>();
+                    // Same pattern for the backup settings the automatic-backup scheduler reads.
+                    _ = services.GetRequiredService<Hosts.Backup.BackupSettingsCoordinator>();
 
                     // Apply the persisted skin before the main window is built, so its colours/fonts and
                     // transport position are already in place — no post-open repaint. Resources are loaded

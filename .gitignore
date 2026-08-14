@@ -267,6 +267,8 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+# Our own source dir — the broad VS "Backup*/" upgrade-folder rule above would otherwise swallow it.
+!Aurena/Hosts/Backup/
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/

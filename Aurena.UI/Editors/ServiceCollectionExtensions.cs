@@ -59,10 +59,18 @@ public static class ServiceCollectionExtensions
             new MediaScanSettingsViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<MediaScanSettings>()));
+        services.AddSingleton<BackupSettingsViewModel>(sp =>
+            new BackupSettingsViewModel(
+                sp.GetRequiredService<IDatabaseBackupService>(),
+                sp.GetRequiredService<IAppRestartService>(),
+                sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<BackupSettings>(),
+                sp.GetRequiredService<IDispatcher>()));
         services.AddSingleton<SettingsEditorViewModel>(sp =>
             new SettingsEditorViewModel(
                 sp.GetRequiredService<IndexingSettingsViewModel>(),
                 sp.GetRequiredService<MediaScanSettingsViewModel>(),
+                sp.GetRequiredService<BackupSettingsViewModel>(),
                 sp.GetServices<ISettingsSection>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
 
