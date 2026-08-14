@@ -106,7 +106,6 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.HardDrive;
     public override string FriendlyName => "Media Pools";
     public override string EditorName => "MediaPools";
-    public override EditorGroup EditorGroup => EditorGroup.Collection;
 
     public override bool Resizable => true;
 

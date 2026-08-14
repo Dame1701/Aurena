@@ -85,8 +85,9 @@
                             Size="Large" />
                     </Button>
                     <!--  Settings / config editors, pinned to the bottom just above the collapse button, with a
-                          gap separating the two. They're split into EditorGroup clusters: the outer list spaces
-                          the clusters apart, the inner list stacks each cluster's icons.  -->
+                          gap separating the two. They're split into clusters at the '|' divider markers in the
+                          tab-order config: the outer list spaces the clusters apart, the inner list stacks
+                          each cluster's icons.  -->
                     <ItemsControl
                         DockPanel.Dock="Bottom"
                         ItemsSource="{CompiledBinding SettingsEditorGroups}"

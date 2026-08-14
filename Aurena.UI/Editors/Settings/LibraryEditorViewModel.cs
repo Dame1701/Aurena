@@ -40,7 +40,6 @@ public sealed class LibraryEditorViewModel : SettingsSectionEditorViewModel
     // Stable key for tab lookup and persisted last-selected-tab — kept as the old "Settings" editor's key so a
     // restored last-tab still resolves after the General Settings split.
     public override string EditorName => "Settings";
-    public override EditorGroup EditorGroup => EditorGroup.Collection;
 
     // The pinned "Library" panel: media scanning + search-index maintenance + database backups, shown first.
     internal IndexingSettingsViewModel Indexing { get; }
