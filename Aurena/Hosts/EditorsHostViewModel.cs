@@ -63,6 +63,24 @@ public class EditorsHostViewModel : ViewModelBase
 
         AvailableEditors = SetupEditors(editors.ToList(), configuration["Shell:EditorTabOrder"]);
 
+        // The strip is split into two groups: editors that are the face of a content tab stay up top in their
+        // current order; the standalone settings/config editors are pinned to the bottom (above the collapse
+        // button). Both reference the same instances, so selection and commands are unaffected — this only
+        // partitions how they're laid out.
+        TabEditors = AvailableEditors.Where(e => e.IsTabEditor).ToArray();
+
+        // The bottom (settings) editors are further split into clusters by their declared EditorGroup, rendered
+        // with a small gap between them as a visual aid. Cluster order is the enum's declared order; within a
+        // cluster, editors keep their configured tab order (GroupBy preserves encounter order). The host groups
+        // generically by the declared enum — it never names an individual editor.
+        SettingsEditorGroups = AvailableEditors
+            .Where(e => !e.IsTabEditor)
+            .GroupBy(e => e.EditorGroup)
+            .OrderBy(g => g.Key)
+            // A divider line marks each boundary, so every cluster but the first shows a separator above it.
+            .Select((g, index) => new EditorGroupViewModel(g.ToArray(), showSeparator: index > 0))
+            .ToArray();
+
         var lastEditorName = configuration["Shell:LastSelectedEditorTab"];
         var restoredEditor = !string.IsNullOrEmpty(lastEditorName)
             ? AvailableEditors.FirstOrDefault(e => e.EditorName == lastEditorName)
@@ -100,6 +118,11 @@ public class EditorsHostViewModel : ViewModelBase
     public IconDescriptor CollapseIcon => _collapseIcon.Value;
 
     public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
+
+    // Top group: editors paired with a content tab. Bottom: standalone settings editors, pinned low and split
+    // into spaced clusters by EditorGroup.
+    public IReadOnlyList<EditorViewModel> TabEditors { get; }
+    public IReadOnlyList<EditorGroupViewModel> SettingsEditorGroups { get; }
 
     public ICommand CollapseCommand { get; }
 

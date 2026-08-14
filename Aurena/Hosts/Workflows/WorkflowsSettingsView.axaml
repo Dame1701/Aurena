@@ -9,7 +9,7 @@
     xmlns:workflows="using:Aurena.Hosts.Workflows"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Title="Workflows">
+    <common:SectionPanel IsExpandable="False" Title="Workflows">
         <StackPanel Spacing="10">
 
             <!--  The description says "kept" rather than "shown" on purpose: this is a retention limit, and

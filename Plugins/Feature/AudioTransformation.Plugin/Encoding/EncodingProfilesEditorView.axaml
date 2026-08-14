@@ -104,6 +104,7 @@
         <!--  Hidden entirely when no profile is selected, so the editor doesn't show a stub
               section; the list above then takes the full height.  -->
         <common:SectionPanel
+            Classes="flush"
             Grid.Row="1"
             IsExpandable="False"
             IsVisible="{CompiledBinding IsEditing}"

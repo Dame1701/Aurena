@@ -192,6 +192,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     public override string EditorName => "Playlists";
 
+    public override bool IsTabEditor => true;
+
     public override bool Resizable => true;
 
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];

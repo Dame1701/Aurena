@@ -78,6 +78,7 @@ public class ThemesEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.CircleHalfTilt;
     public override string FriendlyName => "Themes";
     public override string EditorName => "Themes";
+    public override EditorGroup EditorGroup => EditorGroup.Presentation;
 
     // ── Theme mode ───────────────────────────────────────────────────────
 

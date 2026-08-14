@@ -157,6 +157,10 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
 
     public SettingsSectionCategory Category => SettingsSectionCategory.Connectivity;
 
+    // Sit above the server sections (Remote Web, Subsonic) in Servers & Sharing — scrobbling is the setting a
+    // user reaches for most, so it leads rather than falling to the incidental by-name order.
+    public int OrderInCategory => -1;
+
     public void Initialise()
     {
         // Validate ListenBrainz automatically on open so its "Connected as …" line appears without pressing

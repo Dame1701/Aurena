@@ -53,6 +53,7 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.MicrophoneStage;
     public override string FriendlyName => "Podcasts";
     public override string EditorName => "Podcasts";
+    public override bool IsTabEditor => true;
 
     public string ApiKey
     {

@@ -104,6 +104,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Cpu;
     public override string FriendlyName => "Retro Formats";
     public override string EditorName => "Retro";
+    public override bool IsTabEditor => true;
 
     public int CiaModelIndex
     {

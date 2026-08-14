@@ -54,8 +54,8 @@ internal class EncodingProfilesEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.ArrowsLeftRight;
     public override string FriendlyName => "Encoding Profiles";
     public override string EditorName => "EncodingProfiles";
+    public override EditorGroup EditorGroup => EditorGroup.Collection;
     public override bool Resizable => true;
-    public override double MinWidth => 610;
 
     public IReadOnlyList<IEncodingFormatDescriptor> AvailableFormats { get; }
 

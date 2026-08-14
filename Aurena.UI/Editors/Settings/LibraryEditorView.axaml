@@ -2,8 +2,8 @@
     d:DesignHeight="400"
     d:DesignWidth="520"
     mc:Ignorable="d"
-    x:Class="Aurena.UI.Editors.SettingsEditorView"
-    x:DataType="editors:SettingsEditorViewModel"
+    x:Class="Aurena.UI.Editors.LibraryEditorView"
+    x:DataType="editors:LibraryEditorViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -13,7 +13,7 @@
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.DataContext>
-        <editors:SettingsEditorViewModel />
+        <editors:LibraryEditorViewModel />
     </Design.DataContext>
     <UserControl.Resources>
         <valueConverters:ScrollBarGapConverter x:Key="ScrollBarGapConverter" />
@@ -39,15 +39,15 @@
             </StackPanel.Transitions>
             <!--  "Library" is pinned first — it's the collection itself. Media Scan (concurrency) and Indexing
                   (rebuild) are both library-maintenance, so they share this one panel.  -->
-            <common:SectionPanel Title="Library">
+            <common:SectionPanel IsExpandable="False" Title="Library">
                 <StackPanel Spacing="16">
                     <settings:MediaScanSettingsView DataContext="{CompiledBinding MediaScan}" />
                     <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
                     <settings:BackupSettingsView DataContext="{CompiledBinding Backup}" />
                 </StackPanel>
             </common:SectionPanel>
-            <!--  All other sections (host-owned and plugin), category-sorted by the view-model and each
-                  rendered via its global DataTemplate.  -->
+            <!--  Contributed Library-category sections (e.g. track identification), each rendered via its global
+                  DataTemplate below the pinned panel.  -->
             <ItemsControl ItemsSource="{CompiledBinding Sections}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>

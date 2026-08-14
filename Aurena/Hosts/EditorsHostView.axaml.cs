@@ -132,7 +132,12 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
 
     private void RegisterEditorDataTemplates()
     {
-        DataTemplates.RegisterTemplate(typeof(SettingsEditorViewModel), typeof(SettingsEditorView));
+        DataTemplates.RegisterTemplate(typeof(LibraryEditorViewModel), typeof(LibraryEditorView));
+        // The three category-only editors share one list view type; the cache keys by view-model type, so each
+        // still gets its own stable instance (see DataTemplatesExtensions).
+        DataTemplates.RegisterTemplate(typeof(ConnectivityEditorViewModel), typeof(SettingsSectionListView));
+        DataTemplates.RegisterTemplate(typeof(AiEditorViewModel), typeof(SettingsSectionListView));
+        DataTemplates.RegisterTemplate(typeof(GeneralEditorViewModel), typeof(SettingsSectionListView));
         DataTemplates.RegisterTemplate(typeof(AudioProcessingEditorViewModel), typeof(AudioProcessingEditorView));
         DataTemplates.RegisterTemplate(typeof(MediaPoolsEditorViewModel), typeof(MediaPoolsEditorView));
         DataTemplates.RegisterTemplate(typeof(ThemesEditorViewModel), typeof(ThemesEditorView));

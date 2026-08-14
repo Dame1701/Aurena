@@ -35,7 +35,7 @@
             </StackPanel.Transitions>
 
             <!--  SID Emulator  -->
-            <common:SectionPanel Title="SID Emulator">
+            <common:SectionPanel IsExpandable="False" Title="SID Emulator">
                 <StackPanel Spacing="10">
 
                     <!--  SID chip model  -->
@@ -99,7 +99,7 @@
             </common:SectionPanel>
 
             <!--  Audio Options  -->
-            <common:SectionPanel Title="Audio">
+            <common:SectionPanel IsExpandable="False" Title="Audio">
                 <StackPanel Spacing="10">
 
                     <!--  Mixer  -->
@@ -143,7 +143,7 @@
             </common:SectionPanel>
 
             <!--  AY (.ay Spectrum / Amstrad CPC)  -->
-            <common:SectionPanel Title="AY &amp; Atari (chiptune)">
+            <common:SectionPanel IsExpandable="False" Title="AY &amp; Atari (chiptune)">
                 <StackPanel Spacing="10">
 
                     <!--  AY volume  -->
@@ -256,7 +256,7 @@
             </common:SectionPanel>
 
             <!--  HVSC Catalog  -->
-            <common:SectionPanel Title="HVSC Catalog">
+            <common:SectionPanel IsExpandable="False" Title="HVSC Catalog">
                 <StackPanel Spacing="10">
 
                     <!--  HVSC path (stacked: label/description above a full-width control)  -->

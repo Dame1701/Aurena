@@ -66,13 +66,28 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<BackupSettings>(),
                 sp.GetRequiredService<IDispatcher>()));
-        services.AddSingleton<SettingsEditorViewModel>(sp =>
-            new SettingsEditorViewModel(
+        // The old one-editor "General Settings" is split into four category-mapped editors. Each pulls only its
+        // own sections from the single ISettingsSection collection, so plugins still contribute blindly and the
+        // host never names one. Library additionally carries the pinned scan/index/backup panel.
+        services.AddSingleton<LibraryEditorViewModel>(sp =>
+            new LibraryEditorViewModel(
                 sp.GetRequiredService<IndexingSettingsViewModel>(),
                 sp.GetRequiredService<MediaScanSettingsViewModel>(),
                 sp.GetRequiredService<BackupSettingsViewModel>(),
                 sp.GetServices<ISettingsSection>()));
-        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<LibraryEditorViewModel>());
+
+        services.AddSingleton<ConnectivityEditorViewModel>(sp =>
+            new ConnectivityEditorViewModel(sp.GetServices<ISettingsSection>()));
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<ConnectivityEditorViewModel>());
+
+        services.AddSingleton<AiEditorViewModel>(sp =>
+            new AiEditorViewModel(sp.GetServices<ISettingsSection>()));
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AiEditorViewModel>());
+
+        services.AddSingleton<GeneralEditorViewModel>(sp =>
+            new GeneralEditorViewModel(sp.GetServices<ISettingsSection>()));
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<GeneralEditorViewModel>());
 
         services.AddSingleton<ThemesEditorViewModel>();
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<ThemesEditorViewModel>());

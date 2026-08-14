@@ -13,7 +13,7 @@
         <StackPanel Spacing="12">
 
             <!--  Drive  -->
-            <common:SectionPanel Title="CD Drive">
+            <common:SectionPanel IsExpandable="False" Title="CD Drive">
                 <StackPanel Spacing="10">
 
                     <common:SettingRow Description="Device to use for ripping and playback" Title="Drive">
@@ -41,7 +41,7 @@
             </common:SectionPanel>
 
             <!--  Error Recovery  -->
-            <common:SectionPanel Title="Error Recovery">
+            <common:SectionPanel IsExpandable="False" Title="Error Recovery">
                 <StackPanel Spacing="10">
 
                     <common:SettingRow Description="Error correction mode" Title="Paranoia mode">

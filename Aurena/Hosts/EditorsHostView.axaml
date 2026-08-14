@@ -14,6 +14,25 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
+        <!--  Shared by both editor groups (tab editors up top, settings editors pinned at the bottom).  -->
+        <DataTemplate x:DataType="editors:EditorViewModel" x:Key="EditorIconTemplate">
+            <controls:ToggleRadioButton
+                Background="Transparent"
+                Command="{CompiledBinding SelectCommand}"
+                Height="{StaticResource StandardControlHeight}"
+                HorizontalAlignment="Center"
+                IsChecked="{CompiledBinding IsSelected,
+                                            Mode=TwoWay}"
+                Margin="0,0,0,10"
+                Width="{StaticResource StandardControlHeight}">
+                <controls:AppIcon
+                    Kind="{CompiledBinding Icon}"
+                    Size="Large" />
+                <ToolTip.Tip>
+                    <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
+                </ToolTip.Tip>
+            </controls:ToggleRadioButton>
+        </DataTemplate>
     </UserControl.Resources>
     <controls:OrnamentFrame
         x:Name="RootFrame"
@@ -46,6 +65,7 @@
                     </Transitions>
                 </Border.Transitions>
                 <DockPanel>
+                    <!--  Collapse / expand sits at the very bottom of the strip.  -->
                     <Button
                         Background="Transparent"
                         BorderThickness="0"
@@ -64,32 +84,53 @@
                             Kind="{CompiledBinding CollapseIcon}"
                             Size="Large" />
                     </Button>
-                    <ItemsControl ItemsSource="{CompiledBinding AvailableEditors}">
+                    <!--  Settings / config editors, pinned to the bottom just above the collapse button, with a
+                          gap separating the two. They're split into EditorGroup clusters: the outer list spaces
+                          the clusters apart, the inner list stacks each cluster's icons.  -->
+                    <ItemsControl
+                        DockPanel.Dock="Bottom"
+                        ItemsSource="{CompiledBinding SettingsEditorGroups}"
+                        Margin="0,0,0,24">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Vertical" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="editors:EditorViewModel">
-                                <controls:ToggleRadioButton
-                                    Background="Transparent"
-                                    Command="{CompiledBinding SelectCommand}"
-                                    Height="{StaticResource StandardControlHeight}"
-                                    HorizontalAlignment="Center"
-                                    IsChecked="{CompiledBinding IsSelected,
-                                                            Mode=TwoWay}"
-                                    Margin="0,0,0,10"
-                                    Width="{StaticResource StandardControlHeight}">
-                                    <controls:AppIcon
-                                        Kind="{CompiledBinding Icon}"
-                                        Size="Large" />
-                                    <ToolTip.Tip>
-                                        <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
-                                    </ToolTip.Tip>
-                                </controls:ToggleRadioButton>
+                            <DataTemplate x:DataType="aurena:EditorGroupViewModel">
+                                <StackPanel Orientation="Vertical">
+                                    <!--  Themed divider marking the boundary from the cluster above (all but the
+                                          first). Centred in the gap: the icon above carries a 10px bottom margin,
+                                          so 4 above + 14 below the line balances it to ~14px either side.  -->
+                                    <Border
+                                        Background="{DynamicResource DividerForegroundBrush}"
+                                        Height="1"
+                                        HorizontalAlignment="Stretch"
+                                        IsVisible="{CompiledBinding ShowSeparator}"
+                                        Margin="3,4,3,14" />
+                                    <ItemsControl
+                                        ItemTemplate="{StaticResource EditorIconTemplate}"
+                                        ItemsSource="{CompiledBinding Editors}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Vertical" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <!--  Tab editors keep their place at the top of the strip.  -->
+                    <ItemsControl
+                        ItemTemplate="{StaticResource EditorIconTemplate}"
+                        ItemsSource="{CompiledBinding TabEditors}"
+                        VerticalAlignment="Top">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Vertical" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                     </ItemsControl>
                 </DockPanel>
             </Border>

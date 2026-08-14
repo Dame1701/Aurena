@@ -11,14 +11,14 @@ namespace Aurena.UI.Extensions;
 
 public static class DataTemplatesExtensions
 {
-    // NOTE: ViewCache caches ONE Control instance per view type and reuses it, swapping its
-    // DataContext. That makes every registered template an implicit per-type singleton — correct for
-    // today's callers (top-level plugin/detail views shown one-at-a-time, where reuse preserves scroll
-    // state and avoids rebuilding heavy views on tab switch), but wrong for a per-item or list-cell
-    // view, which would silently share one instance fighting over DataContext. "Register a VM→View
-    // map" and "make it a cached singleton" are two decisions fused here; if a non-singleton view ever
-    // needs registering, split them into an explicit choice (e.g. RegisterSingletonTemplate vs a
-    // fresh-instance overload) rather than relying on this global default.
+    // NOTE: ViewCache reuses ONE Control instance per registered VIEW-MODEL type, swapping its DataContext.
+    // That reuse is correct for top-level plugin/detail/settings views shown one-at-a-time: it preserves
+    // scroll state and avoids rebuilding heavy views on tab switch, and it keeps a view's children (e.g. the
+    // settings sections inside an editor) attached to a stable parent across close/reopen. Keying by
+    // view-model type (not view type) matters when one view type is registered for several view-models — the
+    // shared settings-list view used by more than one category editor — so each editor still gets its own
+    // stable instance instead of them all fighting over a single per-type control (two presenters claiming it
+    // during a cross-fade, or an orphaned parent on reopen).
     private static readonly ConcurrentDictionary<Type, Control> ViewCache = new();
 
     public static DataTemplates RegisterTemplate(this DataTemplates dataTemplates, Type viewModelType,
@@ -27,21 +27,24 @@ public static class DataTemplatesExtensions
     {
         var template = new FuncDataTemplate(viewModelType, (vm, scope) =>
         {
-            var view = ViewCache.GetOrAdd(viewType, _ =>
-            {
-                if (Activator.CreateInstance(viewType) is not Control control)
-                {
-                    throw new Exception($"View: {viewType.FullName} should not be null");
-                }
-
-                return control;
-            });
-
+            var view = ViewCache.GetOrAdd(viewModelType, _ => CreateView(viewType));
             view.DataContext = vm;
             return view;
         });
 
         dataTemplates.Add(template);
         return dataTemplates;
+    }
+
+    private static Control CreateView(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+        Type viewType)
+    {
+        if (Activator.CreateInstance(viewType) is not Control control)
+        {
+            throw new Exception($"View: {viewType.FullName} should not be null");
+        }
+
+        return control;
     }
 }
