@@ -131,7 +131,7 @@
             <StackPanel IsEnabled="{CompiledBinding IsEditing}" Spacing="12">
                 <StackPanel Spacing="12">
                     <!--  Name + Default on one row  -->
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="4">
                             <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Name" />
                             <TextBox
@@ -142,10 +142,14 @@
                         </StackPanel>
                         <StackPanel
                             Grid.Column="1"
+                            HorizontalAlignment="Right"
                             Spacing="4"
                             VerticalAlignment="Bottom">
                             <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Default" />
-                            <ToggleSwitch Height="32" IsChecked="{CompiledBinding EditIsDefault, Mode=TwoWay}" />
+                            <ToggleSwitch
+                                Height="32"
+                                HorizontalAlignment="Right"
+                                IsChecked="{CompiledBinding EditIsDefault, Mode=TwoWay}" />
                         </StackPanel>
                     </Grid>
 

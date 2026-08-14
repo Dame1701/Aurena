@@ -86,9 +86,16 @@
 
     </Styles.Resources>
 
-    <!--  Apply the overridden context flyout to all TextBoxes  -->
+    <!--
+        Apply the overridden context flyout to all TextBoxes, and give them a uniform minimum
+        height that lines their bottom edge up with a StandardControlHeight (35) button beside
+        them — a single-line box needs 36 to sit flush with the button's border. MinHeight (not
+        Height) so multi-line boxes still grow and a compact inline editor can opt out with an
+        explicit MinHeight="0".
+    -->
     <Style Selector="TextBox">
         <Setter Property="ContextFlyout" Value="{StaticResource AurenaTextBoxContextFlyout}" />
+        <Setter Property="MinHeight" Value="36" />
     </Style>
 
     <!--  Right-aligned dialog button row (was repeated HorizontalAlignment/Orientation/Spacing per dialog)  -->
