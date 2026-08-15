@@ -31,11 +31,7 @@ namespace Aurena.Workflow.Abstractions;
 ///         that is a property of the workflow's shape, so a cancel gate stays shape-based.
 ///     </para>
 /// </param>
-public sealed record WorkflowDefinition(
-    string Kind,
-    ImmutableArray<WorkflowNodeDefinition> Nodes,
-    WorkflowResourceKey? ExclusiveKey = null,
-    string? Origin = null);
+public sealed record WorkflowDefinition(string Kind, ImmutableArray<WorkflowNodeDefinition> Nodes, WorkflowResourceKey? ExclusiveKey = null, string? Origin = null);
 
 /// <summary>One node in a <see cref="WorkflowDefinition" />: which node to run, and its typed template.</summary>
 /// <param name="LogicalName">The registry key the node is resolved by ("file-copy", "album-store", …).</param>

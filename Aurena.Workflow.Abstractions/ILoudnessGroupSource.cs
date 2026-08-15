@@ -30,8 +30,7 @@ public interface ILoudnessGroupSource
     ///     deep analysis, plus the total number of analysable tracks the pools hold. Called on the node's
     ///     execution thread. See <see cref="LoudnessGroupSet" /> for why the total is reported.
     /// </summary>
-    Task<LoudnessGroupSet> BuildGroupsAsync(
-        ImmutableArray<MediaPoolId> pools, CancellationToken cancellationToken);
+    Task<LoudnessGroupSet> BuildGroupsAsync(ImmutableArray<MediaPoolId> pools, CancellationToken cancellationToken);
 }
 
 /// <summary>

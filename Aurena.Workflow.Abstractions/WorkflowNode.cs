@@ -36,9 +36,7 @@ public abstract class WorkflowNode<TIdentity, TParameters> : IWorkflowNode, IPar
             $"Parameters for '{GetType().Name}' have not been bound; the engine binds them before StartAsync.");
 
     void IParameterisedWorkflowNode.BindParameters(string parametersJson) =>
-        _parameters = JsonSerializer.Deserialize<TParameters>(parametersJson)
-                      ?? throw new InvalidOperationException(
-                          $"'{parametersJson}' did not deserialise to {typeof(TParameters).Name}.");
+        _parameters = JsonSerializer.Deserialize<TParameters>(parametersJson) ?? throw new InvalidOperationException($"'{parametersJson}' did not deserialise to {typeof(TParameters).Name}.");
 
     /// <inheritdoc />
     public abstract Task<WorkflowOutcome> StartAsync(IWorkflowNodeContext context, CancellationToken cancellationToken);

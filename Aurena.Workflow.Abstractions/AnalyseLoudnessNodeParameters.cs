@@ -13,8 +13,7 @@ namespace Aurena.Workflow.Abstractions;
 ///     or a typed id — the node names no domain concept, so a plugin (album, retro, …) builds one when it
 ///     submits a background-analysis workflow even though the node lives in the engine.
 /// </summary>
-public sealed record AnalyseLoudnessNodeParameters(
-    ImmutableArray<LoudnessAnalysisGroup> Groups) : IWorkflowNodeParameters
+public sealed record AnalyseLoudnessNodeParameters(ImmutableArray<LoudnessAnalysisGroup> Groups) : IWorkflowNodeParameters
 {
     /// <summary>The logical name the engine registers the loudness-analysis node under.</summary>
     public const string NodeName = "analyse-loudness";
@@ -29,22 +28,14 @@ public sealed record AnalyseLoudnessNodeParameters(
 ///     show the analysed group as a found-list row; null when the run has no found-list to feed (the engine
 ///     carries it opaquely and never interprets it).
 /// </summary>
-public sealed record LoudnessAnalysisGroup(
-    SourceId SourceId,
-    ImmutableArray<LoudnessAnalysisTrack> Tracks,
-    LoudnessGroupLabel? Label = null);
+public sealed record LoudnessAnalysisGroup(SourceId SourceId, ImmutableArray<LoudnessAnalysisTrack> Tracks, LoudnessGroupLabel? Label = null);
 
 /// <summary>
 ///     How to present an analysed group in the Scan tab's found list — the media pool it belongs to plus the
 ///     row's source label, title, subtitle and path. Pure display data (generic ids and strings, no domain
 ///     concept): the plugin building the group fills it, the engine passes it through, the host renders it.
 /// </summary>
-public sealed record LoudnessGroupLabel(
-    MediaPoolId PoolId,
-    string Source,
-    string Name,
-    string Subtitle,
-    string RelativePath);
+public sealed record LoudnessGroupLabel(MediaPoolId PoolId, string Source, string Name, string Subtitle, string RelativePath);
 
 /// <summary>
 ///     One track to analyse: its id (the store key), the decodable file to measure, and its duration (the weight
@@ -59,8 +50,7 @@ public sealed record LoudnessAnalysisTrack(TrackId TrackId, string FilePath, Tim
 ///     scan it follows has reconciled the pools, so freshly-scanned tracks are included. Only pool ids cross the
 ///     boundary, so the host can build and submit it without naming any plugin's domain.
 /// </summary>
-public sealed record PoolLoudnessAnalysisNodeParameters(
-    ImmutableArray<MediaPoolId> Pools) : IWorkflowNodeParameters
+public sealed record PoolLoudnessAnalysisNodeParameters(ImmutableArray<MediaPoolId> Pools) : IWorkflowNodeParameters
 {
     /// <summary>The logical name the engine registers the pool-scoped loudness-analysis node under.</summary>
     public const string NodeName = "analyse-pool-loudness";
