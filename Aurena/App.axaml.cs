@@ -274,6 +274,8 @@ public class App : Application
                     _ = services.GetRequiredService<MediaScanSettingsCoordinator>();
                     // Same pattern for the backup settings the automatic-backup scheduler reads.
                     _ = services.GetRequiredService<Hosts.Backup.BackupSettingsCoordinator>();
+                    // And the delete-to-Trash preference the FileRemover reads on every album/podcast delete.
+                    _ = services.GetRequiredService<Hosts.Library.DeletionSettingsCoordinator>();
 
                     // Apply the persisted skin before the main window is built, so its colours/fonts and
                     // transport position are already in place — no post-open repaint. Resources are loaded

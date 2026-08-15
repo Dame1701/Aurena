@@ -1,0 +1,24 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.Settings.DeletionSettingsView"
+    x:DataType="editors:DeletionSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  Rendered inside the host editor's shared "Library" SectionPanel, so this is bare content, not its
+          own panel.  -->
+    <StackPanel Spacing="10">
+
+        <common:SettingRow
+            Description="Send deleted album files and podcast downloads to the Trash (Recycle Bin) so they can be restored, instead of erasing them permanently."
+            Title="Move deleted files to the Trash">
+            <ToggleSwitch IsChecked="{CompiledBinding MoveDeletedFilesToTrash, Mode=TwoWay}" />
+        </common:SettingRow>
+
+    </StackPanel>
+
+</UserControl>

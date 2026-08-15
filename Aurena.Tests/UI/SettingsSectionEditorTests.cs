@@ -85,7 +85,7 @@ public sealed class SettingsSectionEditorTests
 
     private static LibraryEditorViewModel NewLibrary(IEnumerable<ISettingsSection> sections)
         => new(new IndexingSettingsViewModel(), new MediaScanSettingsViewModel(), new BackupSettingsViewModel(),
-            sections);
+            new DeletionSettingsViewModel(), sections);
 
     private static IEnumerable<SettingsSectionCategory> CategoriesOf(SettingsSectionEditorViewModel editor)
         => editor.Sections.Select(s => s.Category);

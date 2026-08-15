@@ -14,7 +14,7 @@ internal interface IEpisodeDownloadService
         IProgress<double>? progress = null,
         CancellationToken cancellationToken = default);
 
-    void DeleteDownloads(Guid feedId, MediaPoolId? poolId);
+    Task DeleteDownloadsAsync(Guid feedId, MediaPoolId? poolId);
 
     // Resolves the on-disk directory a feed's episodes download into, or null when the feed
     // has no (or an unresolvable) pool. Does not create the directory.

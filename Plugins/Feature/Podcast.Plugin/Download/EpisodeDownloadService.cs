@@ -17,6 +17,7 @@ namespace Podcast.Plugin.Download;
 internal sealed class EpisodeDownloadService(IHttpClientFactory httpClientFactory,
     IServiceScopeFactory scopeFactory,
     IMediaPoolService mediaPoolService,
+    IFileRemover fileRemover,
     ILogger<EpisodeDownloadService> logger)
     : IEpisodeDownloadService
 {
@@ -101,7 +102,7 @@ internal sealed class EpisodeDownloadService(IHttpClientFactory httpClientFactor
         }
     }
 
-    public void DeleteDownloads(Guid feedId, MediaPoolId? poolId)
+    public async Task DeleteDownloadsAsync(Guid feedId, MediaPoolId? poolId)
     {
         var directory = GetDownloadDirectory(feedId, poolId);
         if (directory is null)
@@ -111,10 +112,9 @@ internal sealed class EpisodeDownloadService(IHttpClientFactory httpClientFactor
 
         try
         {
-            if (Directory.Exists(directory))
-            {
-                Directory.Delete(directory, true);
-            }
+            // Honours the user's "move deleted files to the Trash" preference; permanent delete when off.
+            // RemoveAsync is a no-op when the directory is absent.
+            await fileRemover.RemoveAsync(directory);
         }
         catch (Exception ex)
         {

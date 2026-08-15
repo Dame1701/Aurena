@@ -26,6 +26,7 @@ namespace Podcast.Plugin.Tests;
 public sealed class EpisodeDownloadServiceTests : IDisposable
 {
     private readonly SqliteConnection _connection;
+    private readonly RecordingFileRemover _fileRemover = new();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _pool;
     private readonly ServiceProvider _provider;
@@ -71,7 +72,7 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(_handler));
         return new EpisodeDownloadService(
             factory, _provider.GetRequiredService<IServiceScopeFactory>(),
-            _mediaPool, NullLogger<EpisodeDownloadService>.Instance);
+            _mediaPool, _fileRemover, NullLogger<EpisodeDownloadService>.Instance);
     }
 
     // Subscribes the given feed (with its episodes) into the in-memory DB so the repository can resolve
@@ -286,19 +287,41 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
     // ── DeleteDownloads ──────────────────────────────────────────────────────────
 
     [Fact]
-    public void DeleteDownloads_RemovesTheFeedDirectory()
+    public async Task DeleteDownloads_RoutesTheFeedDirectoryThroughTheFileRemover()
     {
-        // Arrange
+        // The delete must go through IFileRemover (which honours the "move to Trash" preference), not a raw
+        // Directory.Delete. The fake performs a real delete so we assert both the routing and the removal.
         var feedId = Guid.NewGuid();
         var dir = Path.Combine(_root, "Podcasts", feedId.ToString());
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, "ep.mp3"), "x");
 
-        // Act
-        CreateService().DeleteDownloads(feedId, _pool.Id);
+        await CreateService().DeleteDownloadsAsync(feedId, _pool.Id);
 
-        // Assert
+        Assert.Contains(dir, _fileRemover.Removed);
         Assert.False(Directory.Exists(dir));
+    }
+
+    // Stands in for the real (Infrastructure) FileRemover, which the plugin test project can't see. Records the
+    // path it was asked to remove and performs a real permanent delete, so tests assert both routing and effect.
+    private sealed class RecordingFileRemover : IFileRemover
+    {
+        public List<string> Removed { get; } = [];
+
+        public Task RemoveAsync(string path, CancellationToken cancellationToken = default)
+        {
+            Removed.Add(path);
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, true);
+            }
+            else if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+
+            return Task.CompletedTask;
+        }
     }
 
     // Records progress callbacks synchronously for assertion.

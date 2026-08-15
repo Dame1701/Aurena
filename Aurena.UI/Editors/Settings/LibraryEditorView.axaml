@@ -43,6 +43,7 @@
                 <StackPanel Spacing="16">
                     <settings:MediaScanSettingsView DataContext="{CompiledBinding MediaScan}" />
                     <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
+                    <settings:DeletionSettingsView DataContext="{CompiledBinding Deletion}" />
                     <settings:BackupSettingsView DataContext="{CompiledBinding Backup}" />
                 </StackPanel>
             </common:SectionPanel>

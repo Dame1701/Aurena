@@ -30,6 +30,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
     private readonly IArtworkService _artwork = Substitute.For<IArtworkService>();
     private readonly SyncBus _bus = new();
     private readonly AlbumCache _cache;
+    private readonly IFileRemover _fileRemover = Substitute.For<IFileRemover>();
 
     private readonly AlbumCommandHandler _handler;
     private readonly IMediaPoolService _pools = Substitute.For<IMediaPoolService>();
@@ -54,7 +55,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
 
         _handler = new AlbumCommandHandler(
             _scopeFactory, _bus, _artwork, _search, _scanner,
-            _tagWriter, _pools, _cache, NullLogger<AlbumCommandHandler>.Instance);
+            _tagWriter, _pools, _fileRemover, _cache, NullLogger<AlbumCommandHandler>.Instance);
     }
 
     public void Dispose()
@@ -161,6 +162,26 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         Assert.False(_cache.TryGet(album.Id, out _));
         Assert.Contains(_bus.Published, e => e is AlbumRemovedEvent);
         Assert.DoesNotContain(_bus.Published, e => e is AlbumDeleteFailedEvent);
+    }
+
+    [Fact]
+    public async Task DeleteAlbum_WithDeleteFiles_RoutesTheFolderThroughTheFileRemover()
+    {
+        // The file delete must go through IFileRemover (which honours the "move to Trash" preference), not a
+        // raw Directory.Delete. A real rooted, existing folder so the safety guard passes and a delete is attempted.
+        var albumDir = Path.Combine(_tempRoot, "Rooted Album");
+        Directory.CreateDirectory(albumDir);
+        var album = new Models.Album(AlbumId.Generate(), "Rooted Album")
+        {
+            MediaPool = new MediaPool()
+        };
+        _cache.Cache(Models.AlbumSnapshot.From(album));
+        _repository.DeleteAlbumAsync(album.Id).Returns(new List<TrackId>());
+        _pools.Resolve(album.MediaPoolId, album.DirectoryPath).Returns(albumDir);
+
+        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, true));
+
+        await _fileRemover.Received(1).RemoveAsync(albumDir);
     }
 
     [Fact]

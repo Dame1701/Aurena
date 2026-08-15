@@ -70,6 +70,11 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<BackupSettings>(),
                 sp.GetRequiredService<IDispatcher>()));
+        services.AddSingleton<DeletionSettingsViewModel>(sp =>
+            new DeletionSettingsViewModel(
+                sp.GetRequiredService<DeletionSettings>(),
+                sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<IDispatcher>()));
         // The old one-editor "General Settings" is split into four category-mapped editors. Each pulls only its
         // own sections from the single ISettingsSection collection, so plugins still contribute blindly and the
         // host never names one. Library additionally carries the pinned scan/index/backup panel.
@@ -78,6 +83,7 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IndexingSettingsViewModel>(),
                 sp.GetRequiredService<MediaScanSettingsViewModel>(),
                 sp.GetRequiredService<BackupSettingsViewModel>(),
+                sp.GetRequiredService<DeletionSettingsViewModel>(),
                 sp.GetServices<ISettingsSection>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<LibraryEditorViewModel>());
 
