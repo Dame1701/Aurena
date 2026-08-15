@@ -4,6 +4,7 @@
 // -
 using Aurena.Core;
 using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -181,6 +182,14 @@ public sealed class MediaScanCoordinator(
     {
         ct.ThrowIfCancellationRequested();
 
+        // A folder a plugin has opted out of the scan (a podcast download area, say) is skipped here — files
+        // and subtree alike — so its contents never become spurious library items. Mechanism only: see
+        // MediaScanExclusion. The count pass below prunes the same subtrees so progress still reaches 100%.
+        if (MediaScanExclusion.IsExcluded(directory))
+        {
+            return;
+        }
+
         var files = SafeEnumerate(() => Directory.GetFiles(directory), directory, errors);
         if (files.Length > 0)
         {
@@ -227,39 +236,46 @@ public sealed class MediaScanCoordinator(
     }
 
     // The total counts each file once per consumer that claims it, matching the per-file progress
-    // ticks (a file claimed by two consumers is processed — and ticked — twice). An unreadable pool
-    // root (e.g. a macOS-protected folder, an unmounted share) is recorded and skipped rather than
-    // aborting the count — and so the whole scan — before the walk even starts; the user sees it in
-    // the error banner. Inaccessible *sub*directories are skipped by IgnoreInaccessible here and
-    // reported when the walk reaches them via SafeEnumerate (the duplicate message is de-duped).
+    // ticks (a file claimed by two consumers is processed — and ticked — twice). This mirrors the walk's
+    // own recursion — same per-directory enumeration, same scan-exclusion pruning — so an excluded subtree
+    // is left out of both the total and the walk, and progress still reaches 100%. Inaccessible directories
+    // are recorded and skipped (via SafeEnumerate) rather than aborting the count — and so the whole scan —
+    // and reported again when the walk reaches them (the duplicate message is de-duped).
     private static int CountClaimedFiles(
         IReadOnlyList<MediaPool> pools, IReadOnlyList<IMediaScanConsumer> scanConsumers, List<string> errors)
     {
-        var options = new EnumerationOptions
-        {
-            RecurseSubdirectories = true,
-            IgnoreInaccessible = true
-        };
         var total = 0;
         foreach (var pool in pools)
         {
-            try
+            total += CountClaimedInTree(pool.RootPath, scanConsumers, errors);
+        }
+
+        return total;
+    }
+
+    private static int CountClaimedInTree(
+        string directory, IReadOnlyList<IMediaScanConsumer> scanConsumers, List<string> errors)
+    {
+        if (MediaScanExclusion.IsExcluded(directory))
+        {
+            return 0;
+        }
+
+        var total = 0;
+        foreach (var file in SafeEnumerate(() => Directory.GetFiles(directory), directory, errors))
+        {
+            foreach (var consumer in scanConsumers)
             {
-                foreach (var file in Directory.EnumerateFiles(pool.RootPath, "*", options))
+                if (Claims(consumer, file))
                 {
-                    foreach (var consumer in scanConsumers)
-                    {
-                        if (Claims(consumer, file))
-                        {
-                            total++;
-                        }
-                    }
+                    total++;
                 }
             }
-            catch (Exception ex)
-            {
-                errors.Add($"Could not read '{pool.RootPath}': {ex.Message}");
-            }
+        }
+
+        foreach (var subDirectory in SafeEnumerate(() => Directory.GetDirectories(directory), directory, errors))
+        {
+            total += CountClaimedInTree(subDirectory, scanConsumers, errors);
         }
 
         return total;

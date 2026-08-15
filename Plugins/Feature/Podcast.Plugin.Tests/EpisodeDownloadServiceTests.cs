@@ -4,6 +4,7 @@
 // -
 using System.Net;
 using Aurena.Core;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
@@ -172,6 +173,44 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
         Assert.Equal(1.0, reports[^1], 3);
     }
 
+    [Fact]
+    public async Task Download_DropsScanExclusionMarker_InTheFeedDirectory()
+    {
+        // Arrange
+        var feed = await SubscribeFeedAsync(_pool.Id, Episode(Guid.NewGuid()));
+
+        // Act
+        await CreateService().DownloadAsync(feed.Episodes[0]);
+
+        // Assert — the feed folder carries the marker, so the library scan skips it and its episodes never
+        // become GUID-named albums.
+        var feedDir = Path.Combine(_root, "Podcasts", feed.CollectionId.ToString());
+        Assert.True(File.Exists(Path.Combine(feedDir, MediaScanExclusion.MarkerFileName)));
+    }
+
+    // ── Scan-exclusion backfill ──────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Backfill_MarksExistingDownloadFolders_OfSubscribedFeeds()
+    {
+        // Arrange — a subscribed feed whose download folder already exists but is unmarked, as an install
+        // predating the marker convention would have.
+        var feed = await SubscribeFeedAsync(_pool.Id, Episode(Guid.NewGuid()));
+        var feedDir = Path.Combine(_root, "Podcasts", feed.CollectionId.ToString());
+        Directory.CreateDirectory(feedDir);
+        await File.WriteAllTextAsync(Path.Combine(feedDir, "old-episode.mp3"), "x");
+
+        // Act
+        var backfill = new PodcastScanExclusionBackfill(
+            _provider.GetRequiredService<IServiceScopeFactory>(), CreateService(),
+            NullLogger<PodcastScanExclusionBackfill>.Instance);
+        await backfill.StartAsync(CancellationToken.None);
+
+        // Assert — the pre-existing folder is now marked, so the next scan skips it and the album prune can
+        // clear any albums a past scan created from it.
+        Assert.True(File.Exists(Path.Combine(feedDir, MediaScanExclusion.MarkerFileName)));
+    }
+
     // ── Already downloaded ───────────────────────────────────────────────────────
 
     [Fact]
@@ -203,10 +242,14 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
         // Act
         var path = await CreateService().DownloadAsync(feed.Episodes[0]);
 
-        // Assert — failure yields null and no leftover file in the feed directory.
+        // Assert — failure yields null and no leftover *episode* file in the feed directory (the scan
+        // marker the folder is created with is expected to stay).
         Assert.Null(path);
         var feedDir = Path.Combine(_root, "Podcasts", feed.CollectionId.ToString());
-        Assert.True(!Directory.Exists(feedDir) || Directory.GetFiles(feedDir).Length == 0);
+        var leftover = Directory.Exists(feedDir)
+            ? Directory.GetFiles(feedDir).Where(f => Path.GetFileName(f) != MediaScanExclusion.MarkerFileName)
+            : [];
+        Assert.Empty(leftover);
     }
 
     [Fact]
