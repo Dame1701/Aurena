@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Infrastructure.Security;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.Security;
 
@@ -17,7 +18,7 @@ public sealed class CredentialManagerSecretStoreTests
     [SecretStoreFact]
     public void Round_trips_a_value_through_the_real_os_store()
     {
-        var store = new CredentialManagerSecretStore();
+        var store = new CredentialManagerSecretStore(NullLogger<CredentialManagerSecretStore>.Instance);
         var key = $"test.{Guid.NewGuid():N}";
 
         try

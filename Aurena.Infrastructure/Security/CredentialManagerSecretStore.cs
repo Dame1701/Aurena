@@ -4,6 +4,7 @@
 // -
 using Aurena.Core.Security;
 using GitCredentialManager;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure.Security;
 
@@ -21,7 +22,12 @@ internal sealed class CredentialManagerSecretStore : ISecretStore
     // a second axis.
     private const string Account = "aurena";
 
-    private readonly ICredentialStore _store = CredentialManager.Create(StoreNamespace);
+    private readonly ICredentialStore _store;
+
+    // Linux is the one platform where GCM has no default backing store, so the store is chosen for it
+    // rather than simply constructed. See LinuxCredentialStoreSelector.
+    public CredentialManagerSecretStore(ILogger<CredentialManagerSecretStore> logger)
+        => _store = LinuxCredentialStoreSelector.Create(StoreNamespace, logger);
 
     public string? Get(string key)
         => _store.Get(key, Account)?.Password;

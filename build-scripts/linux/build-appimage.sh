@@ -86,6 +86,12 @@ BINDING_LIBS=(
     libgstsdp-1.0.so.0 libgstwebrtc-1.0.so.0
 )
 
+# Aurena's ISecretStore reaches the desktop keyring through Git Credential Manager, which P/Invokes
+# libsecret by leaf name — nothing links it, so linuxdeploy's dependency walk never finds it. Its other
+# two P/Invoke targets (libglib/libgobject) arrive transitively with GStreamer. A miss is not fatal:
+# LinuxCredentialStoreSelector then falls back to unencrypted plaintext storage, so the app still runs.
+SECRET_LIBS=(libsecret-1.so.0)
+
 # Element factories that MUST resolve against the bundled, trimmed plugin set — the backstop that fails
 # the build if the trim went too far. Mirrors fetch-gstreamer-framework.sh's REQUIRED_ELEMENTS.
 REQUIRED_ELEMENTS=(
@@ -201,10 +207,10 @@ export GSTREAMER_VERSION=1.0
 # Resolve the binding's eagerly-loaded core libs (live in the arch lib dir beside the plugin dir, not
 # in it) and hand each to linuxdeploy as --library so it bundles them + their transitive deps.
 LIB_ARCH_DIR="$(dirname "$GST_PLUGIN_DIR")"
-binding_lib_args=(); missing_binding=()
+extra_lib_args=(); missing_binding=()
 for lib in "${BINDING_LIBS[@]}"; do
     if [[ -e "$LIB_ARCH_DIR/$lib" ]]; then
-        binding_lib_args+=(--library "$LIB_ARCH_DIR/$lib")
+        extra_lib_args+=(--library "$LIB_ARCH_DIR/$lib")
     else
         missing_binding+=("$lib")
     fi
@@ -213,8 +219,17 @@ done
 # element, so the §7 element check won't catch it — fail the build here instead.
 [[ ${#missing_binding[@]} -eq 0 ]] || die "gstreamer-sharp binding libs absent from $LIB_ARCH_DIR: ${missing_binding[*]} — install the owning package (libgstwebrtc → libgstreamer-plugins-bad1.0-0)."
 
+# Same --library mechanism for libsecret, but a miss only degrades secret storage (see SECRET_LIBS).
+for lib in "${SECRET_LIBS[@]}"; do
+    if [[ -e "$LIB_ARCH_DIR/$lib" ]]; then
+        extra_lib_args+=(--library "$LIB_ARCH_DIR/$lib")
+    else
+        warn "$lib absent from $LIB_ARCH_DIR — the AppImage will store secrets in plaintext (apt install libsecret-1-0)."
+    fi
+done
+
 # --- 6. Build the AppImage ------------------------------------------------------------------------
-log "Running linuxdeploy + gstreamer plugin (+${#BINDING_LIBS[@]} binding libs)…"
+log "Running linuxdeploy + gstreamer plugin (+$((${#extra_lib_args[@]} / 2)) extra libs)…"
 mkdir -p "$DIST"
 ( cd "$DIST" && OUTPUT="$APP_NAME-$VERSION-x86_64.AppImage" \
     "$LINUXDEPLOY" \
@@ -222,7 +237,7 @@ mkdir -p "$DIST"
         --executable "$APPHOST" \
         --desktop-file "$APPDIR/usr/share/applications/aurena.desktop" \
         --icon-file "$APPDIR/aurena.png" \
-        "${binding_lib_args[@]}" \
+        "${extra_lib_args[@]}" \
         --plugin gstreamer \
         --output appimage )
 APPIMAGE="$DIST/$APP_NAME-$VERSION-x86_64.AppImage"
@@ -237,6 +252,12 @@ for lib in "${BINDING_LIBS[@]}"; do
     [[ -e "$APPDIR/usr/lib/$lib" ]] || missing_b+=("$lib")
 done
 [[ ${#missing_b[@]} -eq 0 ]] || die "binding libs not bundled into usr/lib: ${missing_b[*]} — linuxdeploy --library did not place them."
+
+# libsecret is a soft dependency (plaintext fallback), so report rather than fail — but do report, or
+# the downgrade to unencrypted secret storage ships silently.
+for lib in "${SECRET_LIBS[@]}"; do
+    [[ -e "$APPDIR/usr/lib/$lib" ]] || warn "$lib not bundled — this AppImage will store secrets in plaintext."
+done
 
 # 7b. Every required element resolves against the bundled, trimmed plugin set — the backstop that
 # fails the build if the trim went too far.
