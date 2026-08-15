@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core.Security;
 using Aurena.Infrastructure.Services;
 using Aurena.UI.Editors;
 using Microsoft.Extensions.Configuration;
@@ -16,21 +17,33 @@ internal static class ServiceCollectionExtensions
     {
         // Bind settings from appsettings.json and persist the plugin's own settings-changed event back to
         // the same section — the generic host persistence pipeline keeps the event a plugin-internal domain
-        // event. The raw snapshot feeds the settings view-model; IOptions feeds the hosted service.
+        // event. The raw snapshot feeds the settings view-model; IOptions feeds the hosted service. Both are
+        // hydrated with the password/API key from the OS credential store, where those secrets now live.
         services
-            .AddPluginSettings<SubsonicSettings>(SubsonicSettings.SectionName)
+            .AddPluginSettings<SubsonicSettings>(SubsonicSettings.SectionName, (s, store) =>
+            {
+                s.Password = store.Get(SubsonicSecretKeys.Password) ?? s.Password;
+                s.ApiKey = store.Get(SubsonicSecretKeys.ApiKey) ?? s.ApiKey;
+            })
             .AddSettingsPersistence<SubsonicServerSettingsChangedEvent>(SubsonicSettings.SectionName, (e, s) =>
             {
+                // Password/ApiKey are secrets → OS credential store (AddSecretPersistence below), not JSON.
                 s["Enabled"] = e.Enabled;
                 s["Port"] = e.Port;
                 s["Username"] = e.Username;
-                s["Password"] = e.Password;
-                s["ApiKey"] = e.ApiKey;
                 s["StreamingProfileId"] = e.StreamingProfileId;
-            });
+            })
+            .AddSecretPersistence<SubsonicServerSettingsChangedEvent>(e =>
+                [(SubsonicSecretKeys.Password, e.Password), (SubsonicSecretKeys.ApiKey, e.ApiKey)]);
+
         services.AddOptions<SubsonicSettings>()
             .Configure<IConfiguration>((settings, configuration) =>
-                configuration.GetSection(SubsonicSettings.SectionName).Bind(settings));
+                configuration.GetSection(SubsonicSettings.SectionName).Bind(settings))
+            .PostConfigure<ISecretStore>((settings, store) =>
+            {
+                settings.Password = store.Get(SubsonicSecretKeys.Password) ?? settings.Password;
+                settings.ApiKey = store.Get(SubsonicSecretKeys.ApiKey) ?? settings.ApiKey;
+            });
 
         services.AddSingleton<SubsonicHostedService>();
         services.AddHostedService(sp => sp.GetRequiredService<SubsonicHostedService>());

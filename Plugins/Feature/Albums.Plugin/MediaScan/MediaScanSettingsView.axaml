@@ -13,11 +13,23 @@
 
             <!--  AcoustID API key  -->
             <common:SettingRow Description="Register for free at acoustid.org/login" Title="AcoustID API key">
-                <TextBox
-                    Text="{CompiledBinding ApiKey,
-                                           Mode=TwoWay,
-                                           UpdateSourceTrigger=LostFocus}"
-                    Width="200" />
+                <Grid ColumnDefinitions="200,Auto">
+                    <TextBox
+                        Grid.Column="0"
+                        PasswordChar="{CompiledBinding ApiKeyChar}"
+                        Text="{CompiledBinding ApiKey,
+                                               Mode=TwoWay,
+                                               UpdateSourceTrigger=LostFocus}" />
+                    <Button
+                        Command="{CompiledBinding ToggleApiKeyVisibilityCommand}"
+                        Grid.Column="1"
+                        Height="{StaticResource StandardControlHeight}"
+                        Margin="6,0,0,0"
+                        Width="{StaticResource StandardControlHeight}">
+                        <ToolTip.Tip>Show / hide API key</ToolTip.Tip>
+                        <common:AppIcon Kind="{CompiledBinding ApiKeyVisibilityIconKind}" Size="Small" />
+                    </Button>
+                </Grid>
             </common:SettingRow>
 
             <!--  Minimum confidence  -->

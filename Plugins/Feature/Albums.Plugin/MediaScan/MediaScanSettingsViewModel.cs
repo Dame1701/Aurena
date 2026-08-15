@@ -2,11 +2,14 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Reactive;
 using Albums.Plugin.Events;
 using Albums.Plugin.Metadata;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
 using Aurena.UI.Editors;
+using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 
 namespace Albums.Plugin.MediaScan;
@@ -18,6 +21,7 @@ internal class MediaScanSettingsViewModel : ViewModelBase, ISettingsSection
     private readonly bool _loaded;
     private readonly IMemoryMessageBus _messageBus;
     private readonly AcoustIdSettings _settings;
+    private bool _isApiKeyVisible;
 
     public MediaScanSettingsViewModel(IMemoryMessageBus messageBus, AcoustIdSettings settings)
     {
@@ -26,6 +30,8 @@ internal class MediaScanSettingsViewModel : ViewModelBase, ISettingsSection
 
         ApiKey = settings.ApiKey;
         MinimumConfidence = settings.MinimumConfidence;
+
+        ToggleApiKeyVisibilityCommand = ReactiveCommand.Create(() => IsApiKeyVisible = !IsApiKeyVisible);
 
         _loaded = true;
     }
@@ -39,6 +45,24 @@ internal class MediaScanSettingsViewModel : ViewModelBase, ISettingsSection
             Persist();
         }
     } = string.Empty;
+
+    public bool IsApiKeyVisible
+    {
+        get => _isApiKeyVisible;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isApiKeyVisible, value);
+            this.RaisePropertyChanged(nameof(ApiKeyChar));
+            this.RaisePropertyChanged(nameof(ApiKeyVisibilityIconKind));
+        }
+    }
+
+    public char ApiKeyChar => _isApiKeyVisible ? '\0' : '•';
+
+    public IconDescriptor ApiKeyVisibilityIconKind =>
+        _isApiKeyVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
+
+    public ReactiveCommand<Unit, bool> ToggleApiKeyVisibilityCommand { get; }
 
     public double MinimumConfidence
     {

@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.ObjectModel;
+using System.Reactive;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -25,6 +26,8 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly PodcastSettings _settings;
+    private bool _isApiKeyVisible;
+    private bool _isApiSecretVisible;
     private bool _suppressPersist = true;
 
     public PodcastSettingsEditorViewModel(
@@ -42,6 +45,9 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
         ApiSecret = settings.ApiSecret;
         RefreshIntervalMinutes = settings.RefreshIntervalMinutes;
         AutoDownload = settings.AutoDownload;
+
+        ToggleApiKeyVisibilityCommand = ReactiveCommand.Create(() => IsApiKeyVisible = !IsApiKeyVisible);
+        ToggleApiSecretVisibilityCommand = ReactiveCommand.Create(() => IsApiSecretVisible = !IsApiSecretVisible);
 
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
 
@@ -74,6 +80,42 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
             Persist();
         }
     } = string.Empty;
+
+    public bool IsApiKeyVisible
+    {
+        get => _isApiKeyVisible;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isApiKeyVisible, value);
+            this.RaisePropertyChanged(nameof(ApiKeyChar));
+            this.RaisePropertyChanged(nameof(ApiKeyVisibilityIconKind));
+        }
+    }
+
+    public char ApiKeyChar => _isApiKeyVisible ? '\0' : '•';
+
+    public IconDescriptor ApiKeyVisibilityIconKind =>
+        _isApiKeyVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
+
+    public bool IsApiSecretVisible
+    {
+        get => _isApiSecretVisible;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isApiSecretVisible, value);
+            this.RaisePropertyChanged(nameof(ApiSecretChar));
+            this.RaisePropertyChanged(nameof(ApiSecretVisibilityIconKind));
+        }
+    }
+
+    public char ApiSecretChar => _isApiSecretVisible ? '\0' : '•';
+
+    public IconDescriptor ApiSecretVisibilityIconKind =>
+        _isApiSecretVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
+
+    public ReactiveCommand<Unit, bool> ToggleApiKeyVisibilityCommand { get; }
+
+    public ReactiveCommand<Unit, bool> ToggleApiSecretVisibilityCommand { get; }
 
     public int RefreshIntervalMinutes
     {

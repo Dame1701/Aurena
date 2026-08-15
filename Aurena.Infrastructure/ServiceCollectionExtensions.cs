@@ -5,9 +5,12 @@
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Equaliser;
+using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Security;
 using Aurena.Core.Services;
 using Aurena.Infrastructure.MessageBus;
+using Aurena.Infrastructure.Security;
 using Aurena.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +33,19 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<ILogger<JsonEqualiserPresetCatalog>>()))
             .AddSingleton<IGenrePresetResolver, GenrePresetResolver>()
             .AddSingleton<IEmailService, SmtpEmailService>();
+
+        // Secrets live in the OS credential store, never in the settings JSON. Under --testmode we swap
+        // in an in-memory store so a dev box is never touched, mirroring the appliance-service fakes.
+        services.AddSingleton<ISecretStore>(sp => sp.GetRequiredService<AppEnvironment>().IsTestMode
+            ? new InMemorySecretStore()
+            : new CredentialManagerSecretStore());
+
+        // The secret-side twin of SettingsPersistenceService: routes secret fields off change events
+        // into the credential store. Like its settings sibling it must be force-resolved at startup so
+        // its bus subscriptions are live (see App.axaml.cs).
+        services
+            .AddSingleton<SecretPersistenceService>()
+            .AddSingleton<ISecretPersistenceService>(sp => sp.GetRequiredService<SecretPersistenceService>());
     }
 
     private static void RegisterConfiguredSettings(IServiceCollection services, IConfiguration configuration)
@@ -54,10 +70,6 @@ public static class ServiceCollectionExtensions
             .GetSection(AudioMuseSettings.SectionName)
             .Get<AudioMuseSettings>() ?? new AudioMuseSettings();
 
-        var smtpSettings = configuration
-            .GetSection(SmtpSettings.SectionName)
-            .Get<SmtpSettings>() ?? new SmtpSettings();
-
         var equaliserSettings = configuration
             .GetSection(EqualiserSettings.SectionName)
             .Get<EqualiserSettings>() ?? new EqualiserSettings();
@@ -79,11 +91,27 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(themeSettings);
         services.AddSingleton(vuMeterSettings);
         services.AddSingleton(audioMuseSettings);
-        services.AddSingleton(smtpSettings);
         services.AddSingleton(equaliserSettings);
         services.AddSingleton(loudnessSettings);
         services.AddSingleton(volumeSettings);
         services.AddSingleton(playbackModeSettings);
+
+        RegisterSmtpSettings(services, configuration);
+    }
+
+    // SMTP carries a secret (the password), so it's wired the secret-backed way rather than as a plain
+    // snapshot: the singleton is hydrated from the credential store at resolve time (falling back to any
+    // value still in config) and the password is routed to the store on change.
+    private static void RegisterSmtpSettings(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton(sp =>
+        {
+            var settings = configuration.GetSection(SmtpSettings.SectionName).Get<SmtpSettings>() ?? new SmtpSettings();
+            settings.Password = sp.GetRequiredService<ISecretStore>().Get(SecretKeys.Smtp.Password) ?? settings.Password;
+            return settings;
+        });
+
+        services.AddSecretPersistence<SmtpSettingsChangedEvent>(e => [(SecretKeys.Smtp.Password, e.Password)]);
     }
 
     // Attaches an OpenTelemetry listener + OTLP exporter to the message bus's ActivitySource, so a

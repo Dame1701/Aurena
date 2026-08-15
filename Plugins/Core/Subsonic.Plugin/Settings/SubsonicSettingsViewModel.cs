@@ -8,6 +8,8 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Streaming;
 using Aurena.UI;
 using Aurena.UI.Editors;
+using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 using Subsonic.Plugin.Events;
 
@@ -32,6 +34,8 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
 
     private string _subsonicApiKey;
     private bool _subsonicEnabled;
+    private bool _isSubsonicApiKeyVisible;
+    private bool _isSubsonicPasswordVisible;
     private string _subsonicPassword;
     private int _subsonicPort;
     private string _subsonicUsername;
@@ -53,6 +57,10 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
 
         ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
         GenerateApiKeyCommand = ReactiveCommand.Create(GenerateApiKey);
+        ToggleSubsonicPasswordVisibilityCommand =
+            ReactiveCommand.Create(() => IsSubsonicPasswordVisible = !IsSubsonicPasswordVisible);
+        ToggleSubsonicApiKeyVisibilityCommand =
+            ReactiveCommand.Create(() => IsSubsonicApiKeyVisible = !IsSubsonicApiKeyVisible);
         LoadStreamingProfilesCommand = ReactiveCommand.CreateFromTask(LoadStreamingProfilesAsync);
 
         messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
@@ -94,6 +102,38 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
         set => this.RaiseAndSetIfChanged(ref _subsonicApiKey, value);
     }
 
+    public bool IsSubsonicPasswordVisible
+    {
+        get => _isSubsonicPasswordVisible;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isSubsonicPasswordVisible, value);
+            this.RaisePropertyChanged(nameof(SubsonicPasswordChar));
+            this.RaisePropertyChanged(nameof(SubsonicPasswordVisibilityIconKind));
+        }
+    }
+
+    public char SubsonicPasswordChar => _isSubsonicPasswordVisible ? '\0' : '•';
+
+    public IconDescriptor SubsonicPasswordVisibilityIconKind =>
+        _isSubsonicPasswordVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
+
+    public bool IsSubsonicApiKeyVisible
+    {
+        get => _isSubsonicApiKeyVisible;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isSubsonicApiKeyVisible, value);
+            this.RaisePropertyChanged(nameof(SubsonicApiKeyChar));
+            this.RaisePropertyChanged(nameof(SubsonicApiKeyVisibilityIconKind));
+        }
+    }
+
+    public char SubsonicApiKeyChar => _isSubsonicApiKeyVisible ? '\0' : '•';
+
+    public IconDescriptor SubsonicApiKeyVisibilityIconKind =>
+        _isSubsonicApiKeyVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
+
     public string SubsonicStatus
     {
         get;
@@ -116,6 +156,10 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
     public ReactiveCommand<Unit, Unit> ApplySubsonicCommand { get; }
 
     public ReactiveCommand<Unit, Unit> GenerateApiKeyCommand { get; }
+
+    public ReactiveCommand<Unit, bool> ToggleSubsonicPasswordVisibilityCommand { get; }
+
+    public ReactiveCommand<Unit, bool> ToggleSubsonicApiKeyVisibilityCommand { get; }
 
     private ReactiveCommand<Unit, Unit> LoadStreamingProfilesCommand { get; }
 

@@ -123,7 +123,8 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["Host"] = e.Host;
             s["Port"] = e.Port;
             s["Username"] = e.Username;
-            s["Password"] = e.Password;
+            // Password is a secret: it goes to the OS credential store via SecretPersistenceService, never
+            // into this JSON. See SecretRegistrationExtensions / SecretKeys.Smtp.Password.
             s["FromName"] = e.FromName;
             s["FromAddress"] = e.FromAddress;
         });

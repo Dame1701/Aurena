@@ -4,6 +4,7 @@
 // -
 using System.Text.Json.Nodes;
 using Aurena.Core.Events;
+using Aurena.Core.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,6 +28,24 @@ public static class SettingsRegistrationExtensions
     {
         return services.AddSingleton(sp =>
             sp.GetRequiredService<IConfiguration>().GetSection(section).Get<TSettings>() ?? new TSettings());
+    }
+
+    /// <summary>
+    ///     As <see cref="AddPluginSettings{TSettings}(IServiceCollection,string)" />, but for a settings type
+    ///     that carries a secret: after binding from config, <paramref name="hydrateSecrets" /> fills the
+    ///     secret field(s) from the OS credential store. Fall back to the bound value (<c>?? settings.Field</c>)
+    ///     so a value still in config — e.g. before the one-time migration runs — is not wiped out.
+    /// </summary>
+    public static IServiceCollection AddPluginSettings<TSettings>(
+        this IServiceCollection services, string section, Action<TSettings, ISecretStore> hydrateSecrets)
+        where TSettings : class, new()
+    {
+        return services.AddSingleton(sp =>
+        {
+            var settings = sp.GetRequiredService<IConfiguration>().GetSection(section).Get<TSettings>() ?? new TSettings();
+            hydrateSecrets(settings, sp.GetRequiredService<ISecretStore>());
+            return settings;
+        });
     }
 
     /// <summary>

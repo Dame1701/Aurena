@@ -152,7 +152,7 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
     }
 
     [Fact]
-    public void SmtpEvent_WritesAllFieldsIntoSmtpSection()
+    public void SmtpEvent_WritesNonSecretFieldsIntoSmtpSection_ButNotThePassword()
     {
         // Arrange
         SeedFile("{}");
@@ -168,9 +168,10 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
         Assert.Equal("smtp.example.com", (string)smtp["Host"]!);
         Assert.Equal(2525, (int)smtp["Port"]!);
         Assert.Equal("user", (string)smtp["Username"]!);
-        Assert.Equal("pass", (string)smtp["Password"]!);
         Assert.Equal("Aurena", (string)smtp["FromName"]!);
         Assert.Equal("from@example.com", (string)smtp["FromAddress"]!);
+        // The password is a secret: it goes to the OS credential store, never the JSON.
+        Assert.False(smtp.ContainsKey("Password"));
     }
 
     [Fact]
