@@ -8,6 +8,7 @@ using Aurena.Core.Events;
 using Aurena.Core.Remote;
 using Aurena.Core.Services;
 using Aurena.Hosts.Backup;
+using Aurena.Hosts.Library;
 using Aurena.Hosts.Scan;
 using Aurena.Hosts.Workflows;
 using Aurena.Infrastructure.Services;
@@ -104,5 +105,12 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<BackupSettingsCoordinator>();
         services.AddHostedService<AutomaticBackupService>();
         services.AddSingleton<IAppRestartService, AppRestartService>();
+
+        // "Move deleted files to the Trash": the live singleton FileRemover reads on every album/podcast delete,
+        // kept current by DeletionSettingsCoordinator (eagerly activated at startup) and persisted on toggle.
+        services.AddPluginSettings<DeletionSettings>(DeletionSettings.SectionName);
+        services.AddSettingsPersistence<DeletionSettingsChangedEvent>(
+            DeletionSettings.SectionName, (e, s) => s["MoveDeletedFilesToTrash"] = e.MoveDeletedFilesToTrash);
+        services.AddSingleton<DeletionSettingsCoordinator>();
     }
 }

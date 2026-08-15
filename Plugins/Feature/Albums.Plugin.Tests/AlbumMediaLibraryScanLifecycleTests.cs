@@ -115,7 +115,8 @@ public sealed class AlbumMediaLibraryScanLifecycleTests
 
         var commands = new AlbumCommandHandler(
             _scopeFactory, _bus, _artwork, _search, _scanner,
-            Substitute.For<IAlbumTagWriter>(), _pools, cache, NullLogger<AlbumCommandHandler>.Instance);
+            Substitute.For<IAlbumTagWriter>(), _pools, Substitute.For<IFileRemover>(), cache,
+            NullLogger<AlbumCommandHandler>.Instance);
         var indexBuilder = new AlbumSearchIndexBuilder(_search, _bus, NullLogger<AlbumSearchIndexBuilder>.Instance);
 
         return new AlbumMediaLibrary(

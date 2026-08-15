@@ -33,6 +33,7 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
     ITrackScanService scanner,
     IAlbumTagWriter tagWriter,
     IMediaPoolService mediaPoolService,
+    IFileRemover fileRemover,
     AlbumCache cache,
     ILogger<AlbumCommandHandler> logger)
 {
@@ -207,7 +208,8 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
         {
             try
             {
-                Directory.Delete(albumDir, true);
+                // Honours the user's "move deleted files to the Trash" preference; permanent delete when off.
+                await fileRemover.RemoveAsync(albumDir);
             }
             catch (Exception ex)
             {

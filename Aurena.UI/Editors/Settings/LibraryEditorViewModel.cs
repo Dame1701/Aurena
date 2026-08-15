@@ -19,6 +19,7 @@ public sealed class LibraryEditorViewModel : SettingsSectionEditorViewModel
         new IndexingSettingsViewModel(),
         new MediaScanSettingsViewModel(),
         new BackupSettingsViewModel(),
+        new DeletionSettingsViewModel(),
         [])
     {
     }
@@ -27,12 +28,14 @@ public sealed class LibraryEditorViewModel : SettingsSectionEditorViewModel
         IndexingSettingsViewModel indexing,
         MediaScanSettingsViewModel mediaScan,
         BackupSettingsViewModel backup,
+        DeletionSettingsViewModel deletion,
         IEnumerable<ISettingsSection> sections)
         : base(sections, SettingsSectionCategory.Library)
     {
         Indexing = indexing;
         MediaScan = mediaScan;
         Backup = backup;
+        Deletion = deletion;
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Books;
@@ -45,4 +48,5 @@ public sealed class LibraryEditorViewModel : SettingsSectionEditorViewModel
     internal IndexingSettingsViewModel Indexing { get; }
     internal MediaScanSettingsViewModel MediaScan { get; }
     internal BackupSettingsViewModel Backup { get; }
+    internal DeletionSettingsViewModel Deletion { get; }
 }

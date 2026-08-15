@@ -324,7 +324,7 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
 
             var downloadService = scope.ServiceProvider.GetRequiredService<IEpisodeDownloadService>();
-            downloadService.DeleteDownloads(feed.CollectionId, feed.DownloadPoolId);
+            await downloadService.DeleteDownloadsAsync(feed.CollectionId, feed.DownloadPoolId);
         }
         catch (Exception ex)
         {

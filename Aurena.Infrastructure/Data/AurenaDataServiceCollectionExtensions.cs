@@ -85,6 +85,28 @@ public static class AurenaDataServiceCollectionExtensions
             {
                 services.AddSingleton<IShareMounter, NullShareMounter>();
             }
+
+            // Deleting user content (album files, podcast downloads) goes through FileRemover, which consults
+            // the user's "move deleted files to the Trash" preference and, when on, hands off to the OS trash.
+            // The trash mechanism is platform-specific, selected like IShareMounter above.
+            if (OperatingSystem.IsMacOS())
+            {
+                services.AddSingleton<ITrashService, MacTrashService>();
+            }
+            else if (OperatingSystem.IsWindows())
+            {
+                services.AddSingleton<ITrashService, WindowsTrashService>();
+            }
+            else if (OperatingSystem.IsLinux())
+            {
+                services.AddSingleton<ITrashService, LinuxTrashService>();
+            }
+            else
+            {
+                services.AddSingleton<ITrashService, NullTrashService>();
+            }
+
+            services.AddSingleton<IFileRemover, FileRemover>();
         }
     }
 }
