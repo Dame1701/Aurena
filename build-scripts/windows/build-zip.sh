@@ -21,14 +21,14 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 CSPROJ="$REPO_ROOT/Aurena/Aurena.csproj"
-PLIST="$REPO_ROOT/Aurena/macOS/Info.plist"   # single source of truth for the version (as macos/linux)
 BUILDS_DIR="$REPO_ROOT/dist/builds"          # every OS's final distributable is collected here
 source "$REPO_ROOT/build-scripts/lib/reveal.sh"
+source "$REPO_ROOT/build-scripts/lib/version.sh"
 
-# Match the csproj's zip name, Aurena-<version>-win-x64.zip — both read the same Info.plist, so they
-# agree without one telling the other.
-VERSION="$(awk '/CFBundleShortVersionString/{getline; gsub(/.*<string>|<\/string>.*/,""); print; exit}' "$PLIST" 2>/dev/null || true)"
-VERSION="${VERSION:-0.0.0}"
+# Match the csproj's zip name, Aurena-<version>-win-x64.zip — the target uses MSBuild's $(Version) and
+# this reads the <Version> it comes from (Directory.Build.props), so they agree without one telling
+# the other.
+VERSION="$(read_version)"
 ZIP_SRC="$REPO_ROOT/Aurena/bin/Release/net10.0/win-x64/Aurena-${VERSION}-win-x64.zip"
 
 log() { printf '\033[1;34m[build-zip]\033[0m %s\n' "$*" >&2; }

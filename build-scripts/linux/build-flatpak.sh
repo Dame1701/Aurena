@@ -15,8 +15,11 @@
 # just copies that prebuilt tree into /app (buildsystem: simple). No .NET SDK is needed in the sandbox.
 #
 # Env: CONFIGURATION (Release), PUBLISH_READY_TO_RUN (true), REUSE_PUBLISH (0),
-#      RUNTIME_VERSION (24.08), OPEN_DIR (1; 0 on headless/CI), INSTALL (0; 1 = also `flatpak install`).
-# Output: io.github.damiencgreen.Aurena-<version>.flatpak, copied into dist/builds/.
+#      RUNTIME_VERSION (24.08), OPEN_DIR (1; 0 on headless/CI), INSTALL (0; 1 = install from the remote),
+#      REMOTE_NAME (aurena).
+# Output: io.github.damiencgreen.Aurena-<version>.flatpak, copied into dist/builds/ — plus the persistent
+#         OSTree repo at dist/linux/flatpak-repo, which the 'aurena' user remote serves (this is what gives
+#         Discover the icon and author; a bundle install cannot).
 
 set -euo pipefail
 
@@ -32,14 +35,19 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 FLATPAK_DIR="$SCRIPT_DIR/flatpak"
 CSPROJ="$REPO_ROOT/Aurena/Aurena.csproj"
 ICON_SRC="$REPO_ROOT/Aurena/Assets/aurena-icon.png"   # 388x386 source; scaled to square PNGs below
-PLIST="$REPO_ROOT/Aurena/macOS/Info.plist"            # single source of truth for the version string
 
 DIST="${OUTPUT_DIR:-$REPO_ROOT/dist/linux}"
 PUBLISH_DIR="$DIST/flatpak-publish"
 WORK_DIR="$DIST/flatpak-build"                        # manifest + staging + builder scratch live here
 STAGING="$WORK_DIR/staging"
+# The OSTree repo deliberately lives OUTSIDE $WORK_DIR, which is wiped on every run: an install has to keep
+# resolving its origin (and pick up later builds as updates), so the repo has to outlive the build that
+# made it. It also carries the AppStream catalogue — see the remote step below.
+REPO="$DIST/flatpak-repo"
+REMOTE="${REMOTE_NAME:-aurena}"                       # user remote pointing at $REPO
 BUILDS_DIR="$REPO_ROOT/dist/builds"                   # every OS's final distributable is collected here
 source "$REPO_ROOT/build-scripts/lib/reveal.sh"
+source "$REPO_ROOT/build-scripts/lib/version.sh"
 
 log()  { printf '\033[1;34m[build-flatpak]\033[0m %s\n' "$*" >&2; }
 warn() { printf '\033[1;33m[build-flatpak] WARN:\033[0m %s\n' "$*" >&2; }
@@ -70,8 +78,9 @@ for ref in "org.freedesktop.Platform//$RUNTIME_VERSION" "org.freedesktop.Sdk//$R
 done
 
 # --- 1. Version ------------------------------------------------------------------------------------
-VERSION="$(awk '/CFBundleShortVersionString/{getline; gsub(/.*<string>|<\/string>.*/,""); print; exit}' "$PLIST" 2>/dev/null || true)"
-VERSION="${VERSION:-0.0.0}"
+# From Directory.Build.props (see lib/version.sh) — the same value the assemblies are stamped with.
+# Names the bundle and fills @VERSION@ in the metainfo <release>, which is what software centres show.
+VERSION="$(read_version)"
 log "Aurena $VERSION ($RID) → Flatpak $APP_ID (runtime $RUNTIME_VERSION)"
 
 # --- 2. Publish the self-contained payload ---------------------------------------------------------
@@ -117,9 +126,9 @@ for size in 128 256; do
 done
 
 # --- 4. Build + export + bundle --------------------------------------------------------------------
-# flatpak-builder builds the manifest into a local OSTree repo; `flatpak build-bundle` then packs that
-# ref into a single distributable .flatpak file (install with `flatpak install --user ./Aurena.flatpak`).
-REPO="$WORK_DIR/repo"
+# flatpak-builder builds the manifest into the OSTree repo (and composes the AppStream catalogue into it
+# from the staged metainfo + icons); `flatpak build-bundle` then packs that ref into a single
+# distributable .flatpak file (install with `flatpak install --user ./Aurena.flatpak`).
 BUILD="$WORK_DIR/build"
 log "Running flatpak-builder (${FB[*]})…"
 ( cd "$WORK_DIR" && "${FB[@]}" --force-clean --disable-rofiles-fuse \
@@ -130,10 +139,29 @@ log "Bundling → $(basename "$OUT")…"
 flatpak build-bundle "$REPO" "$OUT" "$APP_ID"
 [[ -f "$OUT" ]] || die "build-bundle did not produce $OUT."
 
-# --- 5. Optionally install, then collect + report --------------------------------------------------
+# --- 5. Point a user remote at the repo -------------------------------------------------------------
+# Installing the .flatpak bundle gives the app a 'disabled,no-enumerate' origin, which carries no AppStream
+# catalogue — so Discover (and GNOME Software) show a placeholder icon and "Unknown author" however good
+# the metainfo is. A real remote hands them the icon, developer, summary and screenshots flatpak-builder
+# already composed into $REPO. The URL is refreshed every run in case $DIST moved.
+log "Pointing remote '$REMOTE' at $REPO…"
+flatpak remote-add --user --no-gpg-verify --if-not-exists "$REMOTE" "file://$REPO"
+flatpak remote-modify --user --no-gpg-verify --url="file://$REPO" "$REMOTE"
+flatpak update --user --appstream "$REMOTE" >/dev/null 2>&1 || \
+    warn "AppStream refresh for '$REMOTE' failed — Discover may still show a placeholder icon."
+
+# --- 6. Optionally install, then collect + report --------------------------------------------------
 if [[ "${INSTALL:-0}" == "1" ]]; then
-    log "INSTALL=1 — installing the bundle for the current user…"
-    flatpak install -y --user --reinstall "$OUT"
+    # Origin is fixed at install time, so an app installed from the bundle (or an older remote name) has to
+    # go before it can come back from '$REMOTE'. Uninstall keeps ~/.var/app — settings, database, secrets —
+    # because --delete-data is not passed.
+    ORIGIN="$(flatpak info --user -o "$APP_ID" 2>/dev/null || true)"
+    if [[ -n "$ORIGIN" && "$ORIGIN" != "$REMOTE" ]]; then
+        log "Replacing the '$ORIGIN' install with one from '$REMOTE' (app data is kept)…"
+        flatpak uninstall -y --user "$APP_ID"
+    fi
+    log "INSTALL=1 — installing from '$REMOTE' for the current user…"
+    flatpak install -y --user --reinstall "$REMOTE" "$APP_ID"
     log "Installed. Run with: flatpak run $APP_ID"
 fi
 

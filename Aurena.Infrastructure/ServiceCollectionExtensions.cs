@@ -38,7 +38,7 @@ public static class ServiceCollectionExtensions
         // in an in-memory store so a dev box is never touched, mirroring the appliance-service fakes.
         services.AddSingleton<ISecretStore>(sp => sp.GetRequiredService<AppEnvironment>().IsTestMode
             ? new InMemorySecretStore()
-            : new CredentialManagerSecretStore(sp.GetRequiredService<ILogger<CredentialManagerSecretStore>>()));
+            : CredentialManagerSecretStore.Create(sp.GetRequiredService<ILogger<CredentialManagerSecretStore>>()));
 
         // The secret-side twin of SettingsPersistenceService: routes secret fields off change events
         // into the credential store. Like its settings sibling it must be force-resolved at startup so

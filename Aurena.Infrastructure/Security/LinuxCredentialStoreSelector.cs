@@ -28,16 +28,16 @@ internal static class LinuxCredentialStoreSelector
     private const string ProbeKey = "aurena.store-probe";
 
     /// <summary>
-    ///     Builds GCM's credential store, choosing a Linux backing store first.
+    ///     Builds GCM's credential store, choosing a Linux backing store first. Returns <c>null</c> when GCM
+    ///     cannot be built at all — it needs a <c>git</c> on the path before it binds any store, and a
+    ///     Flatpak sandbox (or a Linux box without git installed) has none. The caller is a DI factory, so
+    ///     every failure here must come back as a value; a throw is a dead app.
     /// </summary>
-    public static ICredentialStore Create(string storeNamespace, ILogger logger)
-        => Create(storeNamespace, logger, CredentialManager.Create);
-
-    /// <summary>
+    /// <remarks>
     ///     The store factory is a seam: GCM binds and validates its backing store lazily, so the failure
     ///     modes handled here only surface as a throw from a real machine's keyring — untestable otherwise.
-    /// </summary>
-    internal static ICredentialStore Create(
+    /// </remarks>
+    internal static ICredentialStore? Create(
         string storeNamespace, ILogger logger, Func<string, ICredentialStore> createStore)
     {
         var configured = Environment.GetEnvironmentVariable(StoreVariable);
@@ -49,10 +49,11 @@ internal static class LinuxCredentialStoreSelector
                 Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")),
             libsecretPresent: NativeLibrary.TryLoad("libsecret-1.so.0", out _));
 
-        // Off Linux GCM binds the Keychain / Credential Manager, both of which are always present.
+        // Off Linux GCM binds the Keychain / Credential Manager, both of which are always present — so the
+        // only way this fails is GCM itself failing to build, which TryUse reports rather than throws.
         if (choice is null && !OperatingSystem.IsLinux())
         {
-            return createStore(storeNamespace);
+            return TryUse(storeNamespace, "OS default", createStore, logger, out var osStore) ? osStore : null;
         }
 
         if (choice is not null)
@@ -61,7 +62,7 @@ internal static class LinuxCredentialStoreSelector
         }
 
         // On Linux Choose only declines when the variable already names a store, so one of the two is
-        // always a name. Plaintext needs no probe: it is where a failed probe lands anyway.
+        // always a name.
         var selected = choice ?? configured!;
         if (selected != Plaintext && TryUse(storeNamespace, selected, createStore, logger, out var store))
         {
@@ -72,7 +73,12 @@ internal static class LinuxCredentialStoreSelector
         logger.LogWarning(
             "No usable keyring, so secrets will be stored UNENCRYPTED under ~/.gcm/store. Set {Variable} to override.",
             StoreVariable);
-        return createStore(storeNamespace);
+
+        // Plaintext is a file, so the probe is near-free — and it is the one that catches a GCM that cannot
+        // be built at all (no git on the path), which no choice of backing store can rescue.
+        return TryUse(storeNamespace, Plaintext, createStore, logger, out var plaintextStore)
+            ? plaintextStore
+            : null;
     }
 
     /// <summary>
@@ -84,11 +90,13 @@ internal static class LinuxCredentialStoreSelector
         => !string.IsNullOrWhiteSpace(display) || !string.IsNullOrWhiteSpace(waylandDisplay);
 
     // GCM binds its backing store lazily and validates it on first use, so only a real read proves the
-    // store answers. Two things fail that way: a desktop that ships libsecret with no keyring daemon
-    // behind it, and a GCM_CREDENTIAL_STORE inherited from a shell that set it for *git* — 'secretservice'
-    // on a box now reached over SSH, 'gpg' with no initialised pass store. Both would otherwise throw
-    // during DI construction and take the app down at startup. Falling back downgrades a deliberate
-    // choice to unencrypted storage, hence the warning: a broken store the user picked is still broken.
+    // store answers. Three things fail that way: a desktop that ships libsecret with no keyring daemon
+    // behind it, a GCM_CREDENTIAL_STORE inherited from a shell that set it for *git* — 'secretservice'
+    // on a box now reached over SSH, 'gpg' with no initialised pass store — and no `git` on the path at
+    // all, which fails in the factory itself (GCM builds a CommandContext before any store). All would
+    // otherwise throw during DI construction and take the app down at startup. Falling back downgrades a
+    // deliberate choice to unencrypted storage, hence the warning: a broken store the user picked is
+    // still broken.
     private static bool TryUse(
         string storeNamespace,
         string selected,

@@ -18,8 +18,8 @@
 # .NET 10's own supported floor) — see build-appimage-in-container.sh, which apt-installs the GStreamer
 # plugin set and then execs this script. Run directly only for quick local iteration.
 #
-# Env: CONFIGURATION (Release), PUBLISH_READY_TO_RUN (true), VERSION (read from macOS/Info.plist),
-#      OUTPUT_DIR (dist/linux), OPEN_DIR (1; 0 on headless CI), KEEP_ALL_PLUGINS (0; 1 = skip the trim).
+# Env: CONFIGURATION (Release), PUBLISH_READY_TO_RUN (true), OUTPUT_DIR (dist/linux),
+#      OPEN_DIR (1; 0 on headless CI), KEEP_ALL_PLUGINS (0; 1 = skip the trim).
 # Output: the .AppImage is copied to dist/builds/ (the shared collection folder for every OS's build).
 
 set -euo pipefail
@@ -37,12 +37,12 @@ CSPROJ="$REPO_ROOT/Aurena/Aurena.csproj"
 # -background none -gravity center -extent 388x388 -resize 256x256 build-scripts/linux/aurena.png
 ICON_SRC="$SCRIPT_DIR/aurena.png"
 DESKTOP_SRC="$SCRIPT_DIR/aurena.desktop"
-PLIST="$REPO_ROOT/Aurena/macOS/Info.plist"      # single source of truth for the version string
 
 DIST="${OUTPUT_DIR:-$REPO_ROOT/dist/linux}"
 PUBLISH_DIR="$DIST/publish"
 BUILDS_DIR="$REPO_ROOT/dist/builds"     # every OS's final distributable is collected here
 source "$REPO_ROOT/build-scripts/lib/reveal.sh"
+source "$REPO_ROOT/build-scripts/lib/version.sh"
 APPDIR="$DIST/AppDir"
 CACHE_DIR="${CACHE_DIR:-$HOME/.cache/aurena/appimage}"
 
@@ -106,8 +106,8 @@ REQUIRED_ELEMENTS=(
 )
 
 # --- 1. Resolve version + host GStreamer layout ---------------------------------------------------
-VERSION="$(awk '/CFBundleShortVersionString/{getline; gsub(/.*<string>|<\/string>.*/,""); print; exit}' "$PLIST" 2>/dev/null || true)"
-VERSION="${VERSION:-0.0.0}"
+# From Directory.Build.props (see lib/version.sh) — the same value the assemblies are stamped with.
+VERSION="$(read_version)"
 
 ARCH_TRIPLET="$(gcc -dumpmachine 2>/dev/null || cc -dumpmachine 2>/dev/null || echo x86_64-linux-gnu)"
 GST_PLUGIN_DIR="$(ls -d /usr/lib/$ARCH_TRIPLET/gstreamer-1.0 /usr/lib/gstreamer-1.0 2>/dev/null | head -1 || true)"

@@ -321,20 +321,19 @@
     <!-- Windows only: zip the publish output for distribution.
          Runs after all post-publish targets (plugins, R2R copy-back) via DependsOnTargets,
          mirroring the same ordering pattern as CreateMacAppBundle. The zip is placed one level
-         above PublishDir (beside it), named Aurena-&lt;version&gt;-win-x64.zip (version from Info.plist).
+         above PublishDir (beside it), named Aurena-&lt;version&gt;-win-x64.zip ($(Version), from
+         Directory.Build.props).
          The zip work (with an AV retry loop) lives in build-scripts/windows/zip-publish.ps1 — see that file for why
          a .ps1 rather than an inline command, and why PowerShell rather than a RoslynCodeTaskFactory task. -->
     <Target Name="ZipWindowsPublish" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != ''">
         <PropertyGroup>
             <_PublishDirFull>$([System.IO.Path]::GetFullPath('$(PublishDir)'))</_PublishDirFull>
-            <!-- Version from the single source of truth (macOS/Info.plist), so the zip name matches the
-                 macOS .dmg / Linux .AppImage convention: Aurena-&lt;version&gt;-win-x64.zip. Read here
-                 (not from an MSBuild $(Version)) so a direct `dotnet publish` and the build-zip.sh /
-                 build-all.sh scripts all produce the identical name. -->
-            <_DistPlist>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/macOS/Info.plist'))</_DistPlist>
-            <_DistVersion>$([System.Text.RegularExpressions.Regex]::Match($(_DistPlist), 'CFBundleShortVersionString&lt;/key&gt;\s*&lt;string&gt;([^&lt;]+)').Groups[1].Value)</_DistVersion>
-            <_DistVersion Condition="'$(_DistVersion)' == ''">0.0.0</_DistVersion>
-            <_ZipDestFile>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName('$(_PublishDirFull)')))), '$(AssemblyName)-$(_DistVersion)-$(RuntimeIdentifier).zip'))</_ZipDestFile>
+            <!-- $(Version) is the single source of truth (Directory.Build.props) — the same value that
+                 stamps the assemblies — so the zip name matches the macOS .dmg / Linux .AppImage
+                 convention: Aurena-&lt;version&gt;-win-x64.zip. build-zip.sh / build-all.sh read that
+                 same &lt;Version&gt; (build-scripts/lib/version.sh), so a direct `dotnet publish` and the
+                 scripts all produce the identical name. -->
+            <_ZipDestFile>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName('$(_PublishDirFull)')))), '$(AssemblyName)-$(Version)-$(RuntimeIdentifier).zip'))</_ZipDestFile>
             <_ZipDestDir>$([System.IO.Path]::GetDirectoryName('$(_ZipDestFile)'))</_ZipDestDir>
             <_ZipScript>$(MSBuildProjectDirectory)/../build-scripts/windows/zip-publish.ps1</_ZipScript>
             <!-- PowerShell is `powershell.exe` on Windows but `pwsh` (PowerShell Core) on macOS/Linux,
@@ -365,6 +364,7 @@
             <AppName ParameterType="System.String" Required="true"/>
             <PlistSource ParameterType="System.String" Required="true"/>
             <IconSource ParameterType="System.String" Required="true"/>
+            <Version ParameterType="System.String" Required="true"/>
         </ParameterGroup>
         <Task>
             <Code Type="Fragment" Language="cs"><![CDATA[
@@ -387,7 +387,10 @@
                     else System.IO.File.Move(entry, dest);
                 }
 
-                System.IO.File.Copy(PlistSource, System.IO.Path.Combine(contents, "Info.plist"), true);
+                // The plist carries @VERSION@ rather than a literal, so the bundle Finder/Gatekeeper
+                // read is stamped with the same $(Version) as the assemblies inside it.
+                var plist = System.IO.File.ReadAllText(PlistSource).Replace("@VERSION@", Version);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(contents, "Info.plist"), plist);
                 System.IO.File.Copy(IconSource, System.IO.Path.Combine(resources, System.IO.Path.GetFileName(IconSource)), true);
             ]]></Code>
         </Task>
@@ -399,7 +402,7 @@
          them explicitly: DependsOnTargets guarantees they have all completed before this body runs (they
          already ran via their own AfterTargets, so this just enforces order, not re-execution). -->
     <Target Name="CreateMacAppBundle" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish" Condition="$(RuntimeIdentifier.StartsWith('osx'))">
-        <BundleMacApp PublishDir="$(PublishDir)" AppName="$(AssemblyName)" PlistSource="$(MSBuildProjectDirectory)/macOS/Info.plist" IconSource="$(MSBuildProjectDirectory)/Assets/Aurena.icns"/>
+        <BundleMacApp PublishDir="$(PublishDir)" AppName="$(AssemblyName)" PlistSource="$(MSBuildProjectDirectory)/macOS/Info.plist" IconSource="$(MSBuildProjectDirectory)/Assets/Aurena.icns" Version="$(Version)"/>
         <Message Importance="high" Text="Created macOS app bundle: $(PublishDir)$(AssemblyName).app"/>
         <CallTarget Targets="StageBundledGStreamerFramework"/>
     </Target>
