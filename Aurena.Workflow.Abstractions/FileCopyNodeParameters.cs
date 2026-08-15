@@ -19,10 +19,7 @@ namespace Aurena.Workflow.Abstractions;
 ///     to a network destination); leave null to use the engine default. Per-copy so a local relocation keeps the
 ///     fast path while a network export streams.
 /// </param>
-public sealed record FileCopyNodeParameters(
-    string DescriptorKey,
-    string PayloadJson,
-    long? ResumableCopyThreshold = null) : IWorkflowNodeParameters
+public sealed record FileCopyNodeParameters(string DescriptorKey, string PayloadJson, long? ResumableCopyThreshold = null) : IWorkflowNodeParameters
 {
     /// <summary>The logical name the engine registers the generic copy node under.</summary>
     public const string NodeName = "file-copy";
