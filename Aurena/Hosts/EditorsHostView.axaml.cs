@@ -140,6 +140,10 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
         DataTemplates.RegisterTemplate(typeof(GeneralEditorViewModel), typeof(SettingsSectionListView));
         DataTemplates.RegisterTemplate(typeof(AudioProcessingEditorViewModel), typeof(AudioProcessingEditorView));
         DataTemplates.RegisterTemplate(typeof(MediaPoolsEditorViewModel), typeof(MediaPoolsEditorView));
+        // The media-pool editor's per-kind settings bodies, swapped in by CurrentSettings.
+        DataTemplates.RegisterTemplate(typeof(LocalPoolSettingsViewModel), typeof(LocalPoolSettingsView));
+        DataTemplates.RegisterTemplate(typeof(SmbPoolSettingsViewModel), typeof(SmbPoolSettingsView));
+        DataTemplates.RegisterTemplate(typeof(NfsPoolSettingsViewModel), typeof(NfsPoolSettingsView));
         DataTemplates.RegisterTemplate(typeof(ThemesEditorViewModel), typeof(ThemesEditorView));
     }
 }

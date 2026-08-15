@@ -17,6 +17,11 @@ public static class AurenaPaths
     public static string BackupsDirectory { get; } =
         Path.Combine(DataDirectory, "backups");
 
+    // Where network media-pool shares are mounted — one directory per pool, created on demand by the share
+    // mounter. Kept under the data folder so the app owns and can clean up its own mount points.
+    public static string MountsDirectory { get; } =
+        Path.Combine(DataDirectory, "mounts");
+
     // A restore that the user has chosen but not yet applied: the picked file is copied here and swapped
     // over DatabasePath on the next launch, before any DbContext opens (see DatabaseRestore). Sits next to
     // the database (same volume) so the final swap is an atomic move, not a cross-device copy.

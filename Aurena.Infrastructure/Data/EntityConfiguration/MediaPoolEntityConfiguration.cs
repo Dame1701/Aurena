@@ -20,6 +20,15 @@ internal class MediaPoolEntityConfiguration : IEntityTypeConfiguration<MediaPool
         // the user sets it explicitly).
         builder.Property(x => x.ScanFiles).HasDefaultValue(true);
 
+        // Stored by name so the kind set can grow without renumbering. The column default backfills pre-Kind
+        // rows (all local folders) to LocalFolder, but ValueGeneratedNever keeps EF writing the real value on
+        // insert — without it HasDefaultValue makes Kind store-generated, and a non-default kind (Smb/Nfs)
+        // whose CLR value EF mistakes for the sentinel is silently dropped back to the column default.
+        builder.Property(x => x.Kind)
+            .HasConversion<string>()
+            .HasDefaultValue(PoolKind.LocalFolder)
+            .ValueGeneratedNever();
+
         builder.ToTable("Aud_MediaPool");
     }
 }

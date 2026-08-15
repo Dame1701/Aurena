@@ -22,6 +22,7 @@ namespace Aurena.UI;
 public sealed class MediaScanCoordinator(
     IEnumerable<IMediaScanConsumer> consumers,
     IMediaPoolService mediaPoolService,
+    IPoolStorage poolStorage,
     IMemoryMessageBus messageBus) : IMediaScanCoordinator
 {
     // Guards the _cts handle against the dispose/null in ScanAsync's finally racing Cancel().
@@ -97,10 +98,32 @@ public sealed class MediaScanCoordinator(
 
         try
         {
-            var pools = (await mediaPoolService.GetAllAsync())
+            var candidatePools = (await mediaPoolService.GetAllAsync())
                 .Where(p => poolIds is null || poolIds.Contains(p.Id))
-                .Where(p => Directory.Exists(p.RootPath))
                 .ToList();
+
+            // Partition by reachability, not mere existence. An Online pool is walked; an Offline network
+            // pool is preserved and its scan deferred (it will return with its data intact, so it's no
+            // error); an Invalid pool — a Local Folder whose directory is gone — is the one true error and
+            // is surfaced. This is the offline-vs-broken distinction NAS support turns on.
+            var pools = new List<MediaPool>();
+            foreach (var pool in candidatePools)
+            {
+                switch (poolStorage.ProbeReachability(pool))
+                {
+                    case PoolReachability.Online:
+                        pools.Add(pool);
+                        break;
+                    case PoolReachability.Offline:
+                        Log.Logger.Information(
+                            "Media pool {Pool} is offline; preserving it and deferring its scan", pool.Name);
+                        break;
+                    case PoolReachability.Invalid:
+                        errors.Add(
+                            $"Media pool '{pool.Name}' points at a location that no longer exists: {pool.RootPath}");
+                        break;
+                }
+            }
 
             messageBus.Publish(new MediaScanStartedEvent(CountClaimedFiles(pools, scanConsumers, errors)));
 
@@ -190,7 +213,7 @@ public sealed class MediaScanCoordinator(
             return;
         }
 
-        var files = SafeEnumerate(() => Directory.GetFiles(directory), directory, errors);
+        var files = SafeEnumerate(() => poolStorage.EnumerateFiles(directory), directory, errors);
         if (files.Length > 0)
         {
             foreach (var (consumer, session) in participants)
@@ -228,7 +251,7 @@ public sealed class MediaScanCoordinator(
             }
         }
 
-        foreach (var subDirectory in SafeEnumerate(() => Directory.GetDirectories(directory), directory, errors))
+        foreach (var subDirectory in SafeEnumerate(() => poolStorage.EnumerateDirectories(directory), directory, errors))
         {
             ct.ThrowIfCancellationRequested();
             await ScanTreeAsync(pool, subDirectory, participants, progress, errors, ct);
@@ -241,7 +264,7 @@ public sealed class MediaScanCoordinator(
     // is left out of both the total and the walk, and progress still reaches 100%. Inaccessible directories
     // are recorded and skipped (via SafeEnumerate) rather than aborting the count — and so the whole scan —
     // and reported again when the walk reaches them (the duplicate message is de-duped).
-    private static int CountClaimedFiles(
+    private int CountClaimedFiles(
         IReadOnlyList<MediaPool> pools, IReadOnlyList<IMediaScanConsumer> scanConsumers, List<string> errors)
     {
         var total = 0;
@@ -253,7 +276,7 @@ public sealed class MediaScanCoordinator(
         return total;
     }
 
-    private static int CountClaimedInTree(
+    private int CountClaimedInTree(
         string directory, IReadOnlyList<IMediaScanConsumer> scanConsumers, List<string> errors)
     {
         if (MediaScanExclusion.IsExcluded(directory))
@@ -262,7 +285,7 @@ public sealed class MediaScanCoordinator(
         }
 
         var total = 0;
-        foreach (var file in SafeEnumerate(() => Directory.GetFiles(directory), directory, errors))
+        foreach (var file in SafeEnumerate(() => poolStorage.EnumerateFiles(directory), directory, errors))
         {
             foreach (var consumer in scanConsumers)
             {
@@ -273,7 +296,7 @@ public sealed class MediaScanCoordinator(
             }
         }
 
-        foreach (var subDirectory in SafeEnumerate(() => Directory.GetDirectories(directory), directory, errors))
+        foreach (var subDirectory in SafeEnumerate(() => poolStorage.EnumerateDirectories(directory), directory, errors))
         {
             total += CountClaimedInTree(subDirectory, scanConsumers, errors);
         }

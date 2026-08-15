@@ -28,7 +28,17 @@ public interface IMediaPoolService
 
     Task<MediaPool> AddAsync(string name, string rootPath, bool isDefault);
 
+    // Adds a fully-formed pool — used for network pools, which carry a kind + connection descriptor a plain
+    // name/path can't express. The pool's Id is respected (the editor generates it up front so credentials can
+    // be keyed to it before the row exists).
+    Task<MediaPool> AddAsync(MediaPool pool);
+
     Task UpdateAsync(MediaPool pool);
+
+    // Sets the live location of a network pool to its current mount point (or null when unmounted). Not
+    // persisted — a mount point is transient; the pool's descriptor is its identity. Reads (Resolve / GetById)
+    // then resolve against this location, so scanning and playback work unchanged wherever the share mounts.
+    Task SetRuntimeRootPathAsync(MediaPoolId id, string? rootPath);
 
     Task DeleteAsync(MediaPoolId id);
 

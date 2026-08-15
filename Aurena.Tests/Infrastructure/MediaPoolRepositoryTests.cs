@@ -139,6 +139,77 @@ public sealed class MediaPoolRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task Kind_RoundTrips()
+    {
+        // Arrange — a network kind (SMB) persisted and reloaded must keep its kind, proving the column
+        // stores the enum rather than silently dropping it back to the default.
+        var pool = new MediaPool { Name = "Share", RootPath = "/mnt/share", Kind = PoolKind.Smb };
+        await using (var context = NewContext())
+        {
+            new MediaPoolRepository(context).Add(pool);
+            await context.SaveChangesAsync();
+        }
+
+        // Act
+        await using var read = NewContext();
+        var loaded = await new MediaPoolRepository(read).GetByIdAsync(pool.Id);
+
+        // Assert
+        Assert.Equal(PoolKind.Smb, loaded!.Kind);
+    }
+
+    [Fact]
+    public async Task NetworkDescriptor_RoundTrips()
+    {
+        // Arrange — an SMB pool carries its connection descriptor (host/share/username); the password is
+        // never a column, so it isn't part of this. All three must survive persist + reload.
+        var pool = new MediaPool
+        {
+            Name = "NAS",
+            RootPath = string.Empty,
+            Kind = PoolKind.Smb,
+            Host = "nas.local",
+            ShareOrExport = "music",
+            Username = "damien"
+        };
+        await using (var context = NewContext())
+        {
+            new MediaPoolRepository(context).Add(pool);
+            await context.SaveChangesAsync();
+        }
+
+        // Act
+        await using var read = NewContext();
+        var loaded = await new MediaPoolRepository(read).GetByIdAsync(pool.Id);
+
+        // Assert
+        Assert.Equal("nas.local", loaded!.Host);
+        Assert.Equal("music", loaded.ShareOrExport);
+        Assert.Equal("damien", loaded.Username);
+    }
+
+    [Fact]
+    public async Task Kind_BackfillsToLocalFolder_ForRowsThatPredateTheColumn()
+    {
+        // Arrange — insert a row the way a pre-Kind database would have, omitting the Kind column entirely.
+        // The DEFAULT 'LocalFolder' the migration added must fill it in, so an existing local pool keeps
+        // working after upgrade rather than deserialising to a null/invalid kind.
+        await using (var context = NewContext())
+        {
+            await context.Database.ExecuteSqlRawAsync(
+                "INSERT INTO Aud_MediaPool (Id, Name, RootPath, IsDefault, ScanFiles) " +
+                "VALUES ('11111111-1111-1111-1111-111111111111', 'Legacy', '/legacy', 0, 1)");
+        }
+
+        // Act
+        await using var read = NewContext();
+        var legacy = (await new MediaPoolRepository(read).GetAllAsync()).Single(p => p.Name == "Legacy");
+
+        // Assert
+        Assert.Equal(PoolKind.LocalFolder, legacy.Kind);
+    }
+
+    [Fact]
     public async Task SetDefault_MakesExactlyOnePoolDefault()
     {
         // Arrange

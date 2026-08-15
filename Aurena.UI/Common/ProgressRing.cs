@@ -3,9 +3,11 @@
 // ---------------------------------------------------------
 // -
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Threading;
+using Avalonia.Styling;
 
 namespace Aurena.UI.Common;
 
@@ -38,25 +40,52 @@ public class ProgressRing : Control
         AvaloniaProperty.Register<ProgressRing, IBrush?>(
             nameof(TrackBrush), new SolidColorBrush(Color.FromArgb(60, 128, 128, 128)));
 
-    // Advances the indeterminate arc's rotation; ~60 fps, running only while spinning and on-screen.
-    private readonly DispatcherTimer _spinTimer;
+    // The indeterminate arc's rotation, driven by an infinite Animation on the compositor's frame clock
+    // (vsync-aligned) rather than a fixed-interval UI-thread timer, which beats against the display refresh and
+    // backs up behind other UI work — the stutter the SpinningIcon comment describes. AffectsRender redraws the
+    // arc as the angle interpolates. An infinite animation must be attached through a Style (RunAsync rejects
+    // looping animations), gated by the "spinning" class so it only runs while indeterminate and on-screen.
+    public static readonly StyledProperty<double> SpinAngleProperty =
+        AvaloniaProperty.Register<ProgressRing, double>(nameof(SpinAngle), -Math.PI / 2);
+
+    private const string SpinningClass = "spinning";
     private bool _isAttached;
-    private double _spinAngle = -Math.PI / 2;
 
     static ProgressRing()
     {
         AffectsRender<ProgressRing>(
-            ProgressProperty, ThicknessProperty, ForegroundProperty, TrackBrushProperty, IsIndeterminateProperty);
+            ProgressProperty, ThicknessProperty, ForegroundProperty, TrackBrushProperty, IsIndeterminateProperty,
+            SpinAngleProperty);
         AffectsMeasure<ProgressRing>(DiameterProperty);
     }
 
     public ProgressRing()
     {
-        _spinTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) =>
+        // One steady revolution (~0.85 s, matching the previous 0.12 rad / 16 ms), linear so the rotation is
+        // constant. The class gate below activates it only while spinning.
+        var spin = new Animation
         {
-            _spinAngle += 0.12;
-            InvalidateVisual();
+            Duration = TimeSpan.FromMilliseconds(850),
+            IterationCount = IterationCount.Infinite,
+            Easing = new LinearEasing(),
+            Children =
+            {
+                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(SpinAngleProperty, -Math.PI / 2) } },
+                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(SpinAngleProperty, -Math.PI / 2 + 2 * Math.PI) } }
+            }
+        };
+
+        Styles.Add(new Style(x => x.OfType<ProgressRing>().Class(SpinningClass))
+        {
+            Animations = { spin }
         });
+    }
+
+    // The arc's current start angle. Set only by the spin animation while indeterminate.
+    public double SpinAngle
+    {
+        get => GetValue(SpinAngleProperty);
+        set => SetValue(SpinAngleProperty, value);
     }
 
     public double Progress
@@ -104,14 +133,14 @@ public class ProgressRing : Control
     {
         base.OnAttachedToVisualTree(e);
         _isAttached = true;
-        UpdateSpinTimer();
+        UpdateSpinState();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         _isAttached = false;
-        _spinTimer.Stop();
+        UpdateSpinState();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -119,19 +148,21 @@ public class ProgressRing : Control
         base.OnPropertyChanged(change);
         if (change.Property == IsIndeterminateProperty)
         {
-            UpdateSpinTimer();
+            UpdateSpinState();
         }
     }
 
-    private void UpdateSpinTimer()
+    // Toggle the class that gates the spin animation: it runs only while indeterminate and on-screen, so a
+    // determinate or off-screen (recycled) ring costs nothing.
+    private void UpdateSpinState()
     {
         if (IsIndeterminate && _isAttached)
         {
-            _spinTimer.Start();
+            Classes.Add(SpinningClass);
         }
         else
         {
-            _spinTimer.Stop();
+            Classes.Remove(SpinningClass);
         }
     }
 
@@ -164,7 +195,7 @@ public class ProgressRing : Control
         // Indeterminate: a fixed arc starting at the ever-advancing spin angle, regardless of Progress.
         if (IsIndeterminate)
         {
-            DrawArc(context, pen, center, radius, _spinAngle, IndeterminateSweep);
+            DrawArc(context, pen, center, radius, SpinAngle, IndeterminateSweep);
             return;
         }
 

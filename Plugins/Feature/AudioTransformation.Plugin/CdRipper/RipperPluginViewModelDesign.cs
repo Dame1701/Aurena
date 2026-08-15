@@ -105,7 +105,13 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
         public Task<MediaPool> AddAsync(string name, string rootPath, bool isDefault)
             => throw new NotSupportedException();
 
+        public Task<MediaPool> AddAsync(MediaPool pool)
+            => throw new NotSupportedException();
+
         public Task UpdateAsync(MediaPool pool)
+            => Task.CompletedTask;
+
+        public Task SetRuntimeRootPathAsync(MediaPoolId id, string? rootPath)
             => Task.CompletedTask;
 
         public Task DeleteAsync(MediaPoolId id)

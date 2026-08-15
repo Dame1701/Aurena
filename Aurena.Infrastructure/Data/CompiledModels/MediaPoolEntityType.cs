@@ -20,7 +20,7 @@ namespace Aurena.Infrastructure.Data.CompiledModels
                 "Aurena.Core.Models.MediaPool",
                 typeof(MediaPool),
                 baseEntityType,
-                propertyCount: 6,
+                propertyCount: 10,
                 keyCount: 1);
 
             var id = runtimeEntityType.AddProperty(
@@ -39,12 +39,28 @@ namespace Aurena.Infrastructure.Data.CompiledModels
                 fieldInfo: typeof(MediaPool).GetField("<AnalyseLoudness>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
 
+            var host = runtimeEntityType.AddProperty(
+                "Host",
+                typeof(string),
+                propertyInfo: typeof(MediaPool).GetProperty("Host", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(MediaPool).GetField("<Host>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
             var isDefault = runtimeEntityType.AddProperty(
                 "IsDefault",
                 typeof(bool),
                 propertyInfo: typeof(MediaPool).GetProperty("IsDefault", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(MediaPool).GetField("<IsDefault>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: false);
+
+            var kind = runtimeEntityType.AddProperty(
+                "Kind",
+                typeof(PoolKind),
+                propertyInfo: typeof(MediaPool).GetProperty("Kind", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(MediaPool).GetField("<Kind>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                providerPropertyType: typeof(string));
+            kind.SetSentinelFromProviderValue("LocalFolder");
+            kind.AddAnnotation("Relational:DefaultValue", PoolKind.LocalFolder);
 
             var name = runtimeEntityType.AddProperty(
                 "Name",
@@ -66,6 +82,20 @@ namespace Aurena.Infrastructure.Data.CompiledModels
                 valueGenerated: ValueGenerated.OnAdd,
                 sentinel: true);
             scanFiles.AddAnnotation("Relational:DefaultValue", true);
+
+            var shareOrExport = runtimeEntityType.AddProperty(
+                "ShareOrExport",
+                typeof(string),
+                propertyInfo: typeof(MediaPool).GetProperty("ShareOrExport", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(MediaPool).GetField("<ShareOrExport>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var username = runtimeEntityType.AddProperty(
+                "Username",
+                typeof(string),
+                propertyInfo: typeof(MediaPool).GetProperty("Username", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(MediaPool).GetField("<Username>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
 
             var key = runtimeEntityType.AddKey(
                 new[] { id });

@@ -1,0 +1,95 @@
+<UserControl
+    d:DesignHeight="240"
+    d:DesignWidth="440"
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.SmbPoolSettingsView"
+    x:DataType="editors:SmbPoolSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="10">
+
+        <!--  Server + Share  -->
+        <Grid ColumnDefinitions="*,8,*">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Server" />
+                <TextBox
+                    FontSize="{DynamicResource LabelTextRegular}"
+                    PlaceholderText="nas.local"
+                    Text="{CompiledBinding Host,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Share" />
+                <TextBox
+                    FontSize="{DynamicResource LabelTextRegular}"
+                    PlaceholderText="music"
+                    Text="{CompiledBinding ShareOrExport,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Username  -->
+        <StackPanel Spacing="4">
+            <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Username (optional)" />
+            <TextBox
+                FontSize="{DynamicResource LabelTextRegular}"
+                PlaceholderText="Leave blank for guest access"
+                Text="{CompiledBinding Username,
+                                       Mode=TwoWay,
+                                       UpdateSourceTrigger=LostFocus}" />
+        </StackPanel>
+
+        <!--  Password + reveal toggle  -->
+        <StackPanel Spacing="4">
+            <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Password" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBox
+                    FontSize="{DynamicResource LabelTextRegular}"
+                    Grid.Column="0"
+                    PasswordChar="{CompiledBinding PasswordChar}"
+                    PlaceholderText="Stored in your OS keychain"
+                    Text="{CompiledBinding Password,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}" />
+                <Button
+                    Command="{CompiledBinding TogglePasswordVisibilityCommand}"
+                    Grid.Column="1"
+                    Height="{StaticResource StandardControlHeight}"
+                    Margin="6,0,0,0"
+                    Width="{StaticResource StandardControlHeight}">
+                    <common:AppIcon
+                        Kind="{CompiledBinding PasswordToggleIconKind}"
+                        Size="Small" />
+                </Button>
+            </Grid>
+        </StackPanel>
+
+        <!--  Test connection + status  -->
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock
+                Classes.error="{CompiledBinding TestStatusIsError}"
+                FontSize="{DynamicResource DescriptionTextRegular}"
+                Foreground="{DynamicResource TertiaryTextBrush}"
+                Grid.Column="0"
+                Text="{CompiledBinding TestStatus}"
+                TextWrapping="Wrap"
+                VerticalAlignment="Center" />
+            <Button
+                Command="{CompiledBinding TestConnectionCommand}"
+                Content="Test connection"
+                FontSize="{DynamicResource CaptionTextRegular}"
+                Grid.Column="1"
+                Height="{StaticResource StandardControlHeight}"
+                Padding="10,0" />
+        </Grid>
+
+    </StackPanel>
+</UserControl>
