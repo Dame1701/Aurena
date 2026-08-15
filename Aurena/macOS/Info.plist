@@ -8,10 +8,14 @@
         <string>Aurena</string>
         <key>CFBundleIdentifier</key>
         <string>com.damiencgreen.aurena</string>
+        <!-- @VERSION@ is substituted with $(Version) from Directory.Build.props (the single source of
+             truth for the product version) by the csproj's BundleMacApp task, which copies this file
+             into Aurena.app/Contents. The token — not a literal — is what keeps the .app in step with
+             the assemblies it wraps. -->
         <key>CFBundleVersion</key>
-        <string>1.0.0</string>
+        <string>@VERSION@</string>
         <key>CFBundleShortVersionString</key>
-        <string>1.0.0</string>
+        <string>@VERSION@</string>
         <key>CFBundlePackageType</key>
         <string>APPL</string>
         <key>CFBundleExecutable</key>

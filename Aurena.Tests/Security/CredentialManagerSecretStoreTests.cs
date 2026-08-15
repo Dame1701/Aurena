@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Infrastructure.Security;
+using GitCredentialManager;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.Security;
@@ -15,10 +16,27 @@ namespace Aurena.Tests.Security;
 /// </summary>
 public sealed class CredentialManagerSecretStoreTests
 {
+    // The Flatpak crash: GCM needs a `git` on the path before it will build anything, so inside the
+    // sandbox (and on any Linux box without git installed) construction threw straight out of the DI
+    // factory and startup died at "starting services". No credential store is a reason to run without
+    // persisted secrets — the user re-enters a NAS password — never a reason to refuse to start.
+    [Fact]
+    public void Falls_back_to_an_in_memory_store_when_the_credential_manager_cannot_be_built()
+    {
+        var store = CredentialManagerSecretStore.Create(
+            NullLogger<CredentialManagerSecretStore>.Instance,
+            _ => throw new("Failed to locate 'git' executable on the path."));
+
+        Assert.IsType<InMemorySecretStore>(store);
+
+        store.Set("test.key", "s3cr3t");
+        Assert.Equal("s3cr3t", store.Get("test.key"));
+    }
+
     [SecretStoreFact]
     public void Round_trips_a_value_through_the_real_os_store()
     {
-        var store = new CredentialManagerSecretStore(NullLogger<CredentialManagerSecretStore>.Instance);
+        var store = CredentialManagerSecretStore.Create(NullLogger<CredentialManagerSecretStore>.Instance);
         var key = $"test.{Guid.NewGuid():N}";
 
         try

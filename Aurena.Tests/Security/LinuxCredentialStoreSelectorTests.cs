@@ -104,6 +104,33 @@ public sealed class LinuxCredentialStoreSelectorTests
         }
     }
 
+    // The third door into the startup crash, and the one the Flatpak walked through: GCM builds a
+    // CommandContext before it binds any store, and that ctor hard-requires a `git` on the path ("Failed
+    // to locate 'git' executable on the path."). A sandbox — or any Linux box without git installed — has
+    // none, so the *factory itself* throws and no choice of store can save it. Selecting a store is this
+    // class's job; surviving a GCM that cannot be built at all is the same job, because the caller is a
+    // DI factory and an exception there is a dead app.
+    [Fact]
+    public void Reports_no_store_when_the_credential_manager_cannot_be_constructed()
+    {
+        var previous = Environment.GetEnvironmentVariable(LinuxCredentialStoreSelector.StoreVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(LinuxCredentialStoreSelector.StoreVariable, null);
+
+            Assert.Null(LinuxCredentialStoreSelector.Create("aurena-test", NullLogger.Instance, NoGit));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(LinuxCredentialStoreSelector.StoreVariable, previous);
+        }
+    }
+
+    // Stands in for GCM on a machine with no git: the store is never reached because the context in front
+    // of it cannot be built.
+    private static ICredentialStore NoGit(string storeNamespace)
+        => throw new("Failed to locate 'git' executable on the path.");
+
     // Stands in for GCM, which reads the same variable to decide what it binds: every store but plaintext
     // is unreachable in this session, and — as GCM does — it only says so on the first read.
     private static ICredentialStore CreateStore(string storeNamespace)

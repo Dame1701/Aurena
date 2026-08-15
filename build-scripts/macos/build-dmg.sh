@@ -49,6 +49,7 @@ DIST="$REPO_ROOT/dist/macos"
 PUBLISH_DIR="$DIST/publish"
 BUILDS_DIR="$REPO_ROOT/dist/builds"     # every OS's final distributable is collected here
 source "$REPO_ROOT/build-scripts/lib/reveal.sh"
+source "$REPO_ROOT/build-scripts/lib/version.sh"
 
 log()  { printf '\033[1;34m[build-dmg]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[build-dmg] WARN:\033[0m %s\n' "$*" >&2; }
@@ -75,7 +76,9 @@ dotnet publish "$CSPROJ" \
 
 APP="$PUBLISH_DIR/$APP_NAME.app"
 [[ -d "$APP" ]] || die "Publish did not produce $APP."
-VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist" 2>/dev/null || echo 0.0.0)"
+# From Directory.Build.props (see lib/version.sh) — the same value the assemblies are stamped with,
+# and the one the csproj substituted into the bundle's Info.plist a moment ago.
+VERSION="$(read_version)"
 FW="$APP/Contents/Frameworks/GStreamer.framework"
 
 # --- 3. Bundle hygiene ----------------------------------------------------------------------------

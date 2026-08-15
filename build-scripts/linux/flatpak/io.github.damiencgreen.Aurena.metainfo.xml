@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AppStream metadata for the Aurena Flatpak. The VERSION / DATE tokens (each wrapped in @…@) are
-     substituted by build-scripts/linux/build-flatpak.sh from Aurena/macOS/Info.plist (the single
-     source of truth for the version string). Validate the staged file with appstreamcli. -->
+     substituted by build-scripts/linux/build-flatpak.sh from Directory.Build.props's &lt;Version&gt;
+     (the single source of truth for the version string). Validate the staged file with appstreamcli. -->
 <component type="desktop-application">
   <id>io.github.damiencgreen.Aurena</id>
 
