@@ -50,25 +50,46 @@
                     Grid.Column="0"
                     Text="Password"
                     VerticalAlignment="Center" />
-                <TextBox
-                    Grid.Column="1"
-                    PasswordChar="•"
-                    Text="{CompiledBinding SubsonicPassword,
-                                           Mode=TwoWay}" />
+                <Grid ColumnDefinitions="*,Auto" Grid.Column="1">
+                    <TextBox
+                        Grid.Column="0"
+                        PasswordChar="{CompiledBinding SubsonicPasswordChar}"
+                        Text="{CompiledBinding SubsonicPassword,
+                                               Mode=TwoWay}" />
+                    <Button
+                        Command="{CompiledBinding ToggleSubsonicPasswordVisibilityCommand}"
+                        Grid.Column="1"
+                        Height="{StaticResource StandardControlHeight}"
+                        Margin="6,0,0,0"
+                        Width="{StaticResource StandardControlHeight}">
+                        <ToolTip.Tip>Show / hide password</ToolTip.Tip>
+                        <common:AppIcon Kind="{CompiledBinding SubsonicPasswordVisibilityIconKind}" Size="Medium" />
+                    </Button>
+                </Grid>
             </Grid>
 
             <!--  API key (OpenSubsonic apiKey auth — generate, Apply, then paste into the client)  -->
             <common:SettingRow Description="Optional. Generate, Apply, and use in a supporting client" Title="API key">
-                <Grid ColumnDefinitions="160,Auto">
+                <Grid ColumnDefinitions="160,Auto,Auto">
                     <TextBox
                         Grid.Column="0"
                         IsReadOnly="True"
+                        PasswordChar="{CompiledBinding SubsonicApiKeyChar}"
                         PlaceholderText="Not set"
                         Text="{CompiledBinding SubsonicApiKey,
                                                Mode=TwoWay}" />
                     <Button
-                        Command="{CompiledBinding GenerateApiKeyCommand}"
+                        Command="{CompiledBinding ToggleSubsonicApiKeyVisibilityCommand}"
                         Grid.Column="1"
+                        Height="{StaticResource StandardControlHeight}"
+                        Margin="6,0,0,0"
+                        Width="{StaticResource StandardControlHeight}">
+                        <ToolTip.Tip>Show / hide API key</ToolTip.Tip>
+                        <common:AppIcon Kind="{CompiledBinding SubsonicApiKeyVisibilityIconKind}" Size="Medium" />
+                    </Button>
+                    <Button
+                        Command="{CompiledBinding GenerateApiKeyCommand}"
+                        Grid.Column="2"
                         Height="{StaticResource StandardControlHeight}"
                         Margin="6,0,0,0"
                         Width="{StaticResource StandardControlHeight}">

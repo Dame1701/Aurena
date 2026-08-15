@@ -12,7 +12,8 @@ internal static class ServiceCollectionExtensions
 {
     public static void AddMetadataServices(this IServiceCollection services)
     {
-        services.AddPluginSettings<AcoustIdSettings>(AcoustIdSettings.SectionName);
+        services.AddPluginSettings<AcoustIdSettings>(AcoustIdSettings.SectionName, (s, store) =>
+            s.ApiKey = store.Get(AcoustIdSecretKeys.ApiKey) ?? s.ApiKey);
         services.AddPluginSettings<FingerprintingSettings>(FingerprintingSettings.SectionName);
 
         // Per-host request pacing shared across every caller (metadata + artwork) hitting these APIs.

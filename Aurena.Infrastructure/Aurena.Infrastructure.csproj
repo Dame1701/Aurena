@@ -28,6 +28,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Devlooped.CredentialManager"/>
         <PackageReference Include="JetBrains.Annotations"/>
         <PackageReference Include="Lucene.Net"/>
         <PackageReference Include="Lucene.Net.Analysis.Common"/>

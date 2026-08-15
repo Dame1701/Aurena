@@ -40,10 +40,13 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
 
             persistence.Register<MediaScanSettingsChangedEvent>("Album.Plugin:AcoustId", (e, s) =>
             {
-                s["ApiKey"] = e.ApiKey;
+                // ApiKey is a secret → OS credential store (AddSecretPersistence below), not JSON.
                 s["MinimumConfidence"] = e.MinimumConfidence;
             });
         });
+
+        services.AddSecretPersistence<MediaScanSettingsChangedEvent>(e =>
+            [(AcoustIdSecretKeys.ApiKey, e.ApiKey)]);
         services.AddEngineServices();
         services.AddMetadataServices();
         services.AddDataServices();

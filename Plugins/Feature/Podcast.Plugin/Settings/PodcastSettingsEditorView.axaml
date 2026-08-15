@@ -44,24 +44,49 @@
                     <!--  API key  -->
                     <StackPanel Spacing="4">
                         <TextBlock FontSize="{DynamicResource LabelTextRegular}" Text="API key" />
-                        <TextBox
-                            FontSize="{DynamicResource LabelTextRegular}"
-                            PlaceholderText="API key"
-                            Text="{CompiledBinding ApiKey,
-                                                   Mode=TwoWay,
-                                                   UpdateSourceTrigger=LostFocus}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox
+                                FontSize="{DynamicResource LabelTextRegular}"
+                                Grid.Column="0"
+                                PasswordChar="{CompiledBinding ApiKeyChar}"
+                                PlaceholderText="API key"
+                                Text="{CompiledBinding ApiKey,
+                                                       Mode=TwoWay,
+                                                       UpdateSourceTrigger=LostFocus}" />
+                            <Button
+                                Command="{CompiledBinding ToggleApiKeyVisibilityCommand}"
+                                Grid.Column="1"
+                                Height="{StaticResource StandardControlHeight}"
+                                Margin="6,0,0,0"
+                                Width="{StaticResource StandardControlHeight}">
+                                <ToolTip.Tip>Show / hide API key</ToolTip.Tip>
+                                <common:AppIcon Kind="{CompiledBinding ApiKeyVisibilityIconKind}" Size="Small" />
+                            </Button>
+                        </Grid>
                     </StackPanel>
 
                     <!--  API secret  -->
                     <StackPanel Spacing="4">
                         <TextBlock FontSize="{DynamicResource LabelTextRegular}" Text="API secret" />
-                        <TextBox
-                            FontSize="{DynamicResource LabelTextRegular}"
-                            PasswordChar="•"
-                            PlaceholderText="API secret"
-                            Text="{CompiledBinding ApiSecret,
-                                                   Mode=TwoWay,
-                                                   UpdateSourceTrigger=LostFocus}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox
+                                FontSize="{DynamicResource LabelTextRegular}"
+                                Grid.Column="0"
+                                PasswordChar="{CompiledBinding ApiSecretChar}"
+                                PlaceholderText="API secret"
+                                Text="{CompiledBinding ApiSecret,
+                                                       Mode=TwoWay,
+                                                       UpdateSourceTrigger=LostFocus}" />
+                            <Button
+                                Command="{CompiledBinding ToggleApiSecretVisibilityCommand}"
+                                Grid.Column="1"
+                                Height="{StaticResource StandardControlHeight}"
+                                Margin="6,0,0,0"
+                                Width="{StaticResource StandardControlHeight}">
+                                <ToolTip.Tip>Show / hide API secret</ToolTip.Tip>
+                                <common:AppIcon Kind="{CompiledBinding ApiSecretVisibilityIconKind}" Size="Small" />
+                            </Button>
+                        </Grid>
                     </StackPanel>
 
                 </StackPanel>

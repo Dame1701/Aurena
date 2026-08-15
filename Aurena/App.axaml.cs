@@ -266,6 +266,9 @@ public class App : Application
                     Log.Logger.Debug("Resolving optional services");
                     _ = services.GetService<IAlbumArtworkCacheService>();
                     _ = services.GetRequiredService<ISettingsPersistenceService>();
+                    // Sibling bus subscriber that writes secrets to the OS credential store; rooted here
+                    // for the same reason — so its subscriptions are active before any settings edit.
+                    _ = services.GetRequiredService<ISecretPersistenceService>();
                     services.ActivateAudioServices();
                     // Bus subscriber that keeps the live MediaScanSettings current — nothing else pulls it in.
                     _ = services.GetRequiredService<MediaScanSettingsCoordinator>();
