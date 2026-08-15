@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using GitCredentialManager;
 using Microsoft.Extensions.Logging;
@@ -30,44 +31,84 @@ internal static class LinuxCredentialStoreSelector
     ///     Builds GCM's credential store, choosing a Linux backing store first.
     /// </summary>
     public static ICredentialStore Create(string storeNamespace, ILogger logger)
+        => Create(storeNamespace, logger, CredentialManager.Create);
+
+    /// <summary>
+    ///     The store factory is a seam: GCM binds and validates its backing store lazily, so the failure
+    ///     modes handled here only surface as a throw from a real machine's keyring — untestable otherwise.
+    /// </summary>
+    internal static ICredentialStore Create(
+        string storeNamespace, ILogger logger, Func<string, ICredentialStore> createStore)
     {
+        var configured = Environment.GetEnvironmentVariable(StoreVariable);
         var choice = Choose(
             OperatingSystem.IsLinux(),
-            Environment.GetEnvironmentVariable(StoreVariable),
-            // GCM gates 'secretservice' on DISPLAY specifically, so match that rather than a broader
-            // notion of "graphical" it would reject anyway.
-            graphicalSession: !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")),
+            configured,
+            IsGraphicalSession(
+                Environment.GetEnvironmentVariable("DISPLAY"),
+                Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")),
             libsecretPresent: NativeLibrary.TryLoad("libsecret-1.so.0", out _));
 
-        if (choice is null)
+        // Off Linux GCM binds the Keychain / Credential Manager, both of which are always present.
+        if (choice is null && !OperatingSystem.IsLinux())
         {
-            return CredentialManager.Create(storeNamespace);
+            return createStore(storeNamespace);
         }
 
-        Environment.SetEnvironmentVariable(StoreVariable, choice);
-
-        if (choice == SecretService)
+        if (choice is not null)
         {
-            // GCM binds its backing store lazily on first use, so only a real read proves the Secret
-            // Service is answering — a desktop can ship libsecret with no keyring daemon behind it.
-            try
-            {
-                var store = CredentialManager.Create(storeNamespace);
-                store.Get(ProbeKey, ProbeKey);
-                logger.LogInformation("Secrets are stored in the freedesktop Secret Service (desktop keyring).");
-                return store;
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "The freedesktop Secret Service is present but unusable.");
-                Environment.SetEnvironmentVariable(StoreVariable, Plaintext);
-            }
+            Environment.SetEnvironmentVariable(StoreVariable, choice);
         }
 
+        // On Linux Choose only declines when the variable already names a store, so one of the two is
+        // always a name. Plaintext needs no probe: it is where a failed probe lands anyway.
+        var selected = choice ?? configured!;
+        if (selected != Plaintext && TryUse(storeNamespace, selected, createStore, logger, out var store))
+        {
+            return store;
+        }
+
+        Environment.SetEnvironmentVariable(StoreVariable, Plaintext);
         logger.LogWarning(
-            "No usable desktop keyring, so secrets will be stored UNENCRYPTED under ~/.gcm/store. Set {Variable} to override.",
+            "No usable keyring, so secrets will be stored UNENCRYPTED under ~/.gcm/store. Set {Variable} to override.",
             StoreVariable);
-        return CredentialManager.Create(storeNamespace);
+        return createStore(storeNamespace);
+    }
+
+    /// <summary>
+    ///     Whether this session can reach a desktop keyring, from the two display variables. Mirrors GCM's
+    ///     own <c>PosixSessionManager.IsDesktopSession</c>, which gates 'secretservice' on either being set —
+    ///     a Wayland session with Xwayland off has a working keyring and no <c>DISPLAY</c>.
+    /// </summary>
+    internal static bool IsGraphicalSession(string? display, string? waylandDisplay)
+        => !string.IsNullOrWhiteSpace(display) || !string.IsNullOrWhiteSpace(waylandDisplay);
+
+    // GCM binds its backing store lazily and validates it on first use, so only a real read proves the
+    // store answers. Two things fail that way: a desktop that ships libsecret with no keyring daemon
+    // behind it, and a GCM_CREDENTIAL_STORE inherited from a shell that set it for *git* — 'secretservice'
+    // on a box now reached over SSH, 'gpg' with no initialised pass store. Both would otherwise throw
+    // during DI construction and take the app down at startup. Falling back downgrades a deliberate
+    // choice to unencrypted storage, hence the warning: a broken store the user picked is still broken.
+    private static bool TryUse(
+        string storeNamespace,
+        string selected,
+        Func<string, ICredentialStore> createStore,
+        ILogger logger,
+        [NotNullWhen(true)] out ICredentialStore? store)
+    {
+        try
+        {
+            store = createStore(storeNamespace);
+            store.Get(ProbeKey, ProbeKey);
+            logger.LogInformation("Secrets are stored in the {Store} credential store.", selected);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "The {Store} credential store is unusable in this session.", selected);
+            store = null;
+            return false;
+        }
     }
 
     /// <summary>
@@ -77,7 +118,8 @@ internal static class LinuxCredentialStoreSelector
     internal static string? Choose(bool isLinux, string? configured, bool graphicalSession, bool libsecretPresent)
     {
         // Off Linux GCM already defaults well; and an explicit choice — including 'none' or 'gpg', which
-        // we would never pick — is the user's to keep.
+        // we would never pick — is the user's to keep. Keeping it is not trusting it: Create still probes
+        // the store before handing it out.
         if (!isLinux || !string.IsNullOrWhiteSpace(configured))
         {
             return null;
