@@ -10,10 +10,9 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--  Rendered inside the host editor's shared "Library" SectionPanel, so this is a GroupBox rather than its
-          own panel — enough of a boundary that the backup rows don't read as more of the Library settings above
-          them. A snapshot of the whole library database — restoring one swaps it in on the next launch.  -->
-    <common:GroupBox Header="Backup">
+    <!--  Its own section in the Library editor — a snapshot of the whole library database; restoring one swaps it
+          in on the next launch.  -->
+    <common:SectionPanel IsExpandable="False" Title="Backup">
         <StackPanel Spacing="10">
 
             <common:SettingRow
@@ -153,6 +152,6 @@
                 TextWrapping="Wrap" />
 
         </StackPanel>
-    </common:GroupBox>
+    </common:SectionPanel>
 
 </UserControl>

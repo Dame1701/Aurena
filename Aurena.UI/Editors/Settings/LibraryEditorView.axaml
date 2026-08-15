@@ -37,22 +37,17 @@
                     <ThicknessTransition Duration="0:0:0.25" Easing="CubicEaseOut" Property="Margin" />
                 </Transitions>
             </StackPanel.Transitions>
-            <!--  "Library" is pinned first — it's the collection itself. Media Scan (concurrency) and Indexing
-                  (rebuild) are both library-maintenance, so they share this one panel, split into GroupBoxes so
-                  the blocks don't read as one long list.  -->
-            <common:SectionPanel IsExpandable="False" Title="Library">
-                <StackPanel Spacing="16">
-                    <!--  Grouped here rather than inside either view: the box spans both of them.  -->
-                    <common:GroupBox Header="General">
-                        <StackPanel Spacing="10">
-                            <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
-                            <settings:DeletionSettingsView DataContext="{CompiledBinding Deletion}" />
-                        </StackPanel>
-                    </common:GroupBox>
-                    <settings:MediaScanSettingsView DataContext="{CompiledBinding MediaScan}" />
-                    <settings:BackupSettingsView DataContext="{CompiledBinding Backup}" />
+            <!--  The pinned library-maintenance panels, each its own section: General (indexing rebuild + deletion),
+                  Loudness Analysis (deep-scan concurrency) and Backup. They read as sibling sections rather than
+                  GroupBoxes stacked inside one "Library" panel.  -->
+            <common:SectionPanel IsExpandable="False" Title="General">
+                <StackPanel Spacing="10">
+                    <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
+                    <settings:DeletionSettingsView DataContext="{CompiledBinding Deletion}" />
                 </StackPanel>
             </common:SectionPanel>
+            <settings:MediaScanSettingsView DataContext="{CompiledBinding MediaScan}" />
+            <settings:BackupSettingsView DataContext="{CompiledBinding Backup}" />
             <!--  Contributed Library-category sections (e.g. track identification), each rendered via its global
                   DataTemplate below the pinned panel.  -->
             <ItemsControl ItemsSource="{CompiledBinding Sections}">
