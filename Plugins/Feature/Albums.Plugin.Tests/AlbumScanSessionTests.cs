@@ -8,6 +8,7 @@ using Albums.Plugin.MediaScan;
 using Albums.Plugin.Search;
 using Aurena.Core;
 using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
@@ -92,6 +93,40 @@ public sealed class AlbumScanSessionTests : IDisposable
         await session.CompleteScanAsync(CancellationToken.None);
 
         // Assert — the album is gone and the removal was announced so the cache / grid stay in step.
+        Assert.Null(await LoadAlbumAsync(album.Id));
+        Assert.Equal(album.Id, Assert.Single(_bus.Published.OfType<AlbumRemovedEvent>()).Id);
+    }
+
+    [Fact]
+    public async Task CompleteScan_PrunesAlbumWhoseDirectoryIsScanExcluded_EvenThoughItsFilesExist()
+    {
+        // Arrange — an album whose track file really exists on disk, but whose directory has since been
+        // marked scan-excluded (as a podcast download folder is). The per-track existence check would keep
+        // it; the exclusion must prune it, clearing an album a past scan created before the folder was
+        // opted out.
+        var directory = Path.Combine(_root, "Podcasts", "feed");
+        Directory.CreateDirectory(directory);
+        var file = Path.Combine(directory, "episode.flac");
+        File.WriteAllText(file, "x");
+        File.WriteAllText(Path.Combine(directory, MediaScanExclusion.MarkerFileName), "");
+
+        var album = new AlbumEntity("Some Feed", "Podcast", 2020)
+        {
+            MediaPoolId = _pool.Id,
+            DirectoryPath = _pool.ToRelative(directory)
+        };
+        album.Tracks.Add(new TrackEntity(_pool.ToRelative(file)) { Name = "Episode 1", Index = 1 });
+        await using (var context = new AlbumContext(_options))
+        {
+            await new AlbumRepository(context).AddOrUpdateAsync(album);
+            await context.SaveChangesAsync();
+        }
+
+        // Act — a full, non-cancelled completion runs the orphan prune.
+        await using var session = await BeginSessionAsync();
+        await session.CompleteScanAsync(CancellationToken.None);
+
+        // Assert — pruned despite the file still existing, and the removal announced.
         Assert.Null(await LoadAlbumAsync(album.Id));
         Assert.Equal(album.Id, Assert.Single(_bus.Published.OfType<AlbumRemovedEvent>()).Id);
     }

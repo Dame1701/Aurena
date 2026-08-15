@@ -132,6 +132,28 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task ExcludedDirectory_IsSkippedForBothWalkAndTotal_IncludingItsSubtree()
+    {
+        // Arrange — a normal album directory plus a "Downloads" subtree carrying the scan-exclusion marker.
+        // The marker opts that folder (and everything beneath it) out of the scan, so a plugin that stashes
+        // non-library files inside a pool (podcast episodes, say) never has them turned into spurious items.
+        var pool = PoolWith(("Album", "track.flac"), ("Downloads/Feed", "episode.flac"));
+        File.WriteAllText(
+            Path.Combine(pool.RootPath, "Downloads", MediaScanExclusion.MarkerFileName), "");
+        _mediaPool.GetAllAsync().Returns([pool]);
+
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+
+        // Act
+        await CreateCoordinator(album).ScanAsync();
+
+        // Assert — only the album file was dispatched, and the total counted only it (the marker sat in an
+        // ancestor of episode.flac, proving the whole subtree is pruned, not just the marked directory).
+        Assert.Equal(["track.flac"], album.ConsumedFiles.Select(Path.GetFileName));
+        Assert.Equal(1, _bus.Published.OfType<MediaScanStartedEvent>().Single().Total);
+    }
+
+    [Fact]
     public async Task PublishesAPoolStartedEvent_PerPool_InWalkOrder()
     {
         // Arrange — two pools; the walk visits them in turn, announcing each as it starts so the Scan hub

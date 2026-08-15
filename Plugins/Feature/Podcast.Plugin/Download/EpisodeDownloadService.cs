@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +45,13 @@ internal sealed class EpisodeDownloadService(IHttpClientFactory httpClientFactor
         }
 
         Directory.CreateDirectory(directory);
+
+        // Keep the library scan out of the podcast download area, so episodes never turn into GUID-named
+        // "albums". The marker is an ordinary file in the feed folder, so it travels with the episodes when
+        // a feed is relocated to another pool. Mechanism lives in the engine (MediaScanExclusion); this is
+        // the podcast plugin choosing to apply it to its own folder.
+        MediaScanExclusion.EnsureMarker(directory);
+
         var path = Path.Combine(directory, BuildFileName(episode));
 
         try

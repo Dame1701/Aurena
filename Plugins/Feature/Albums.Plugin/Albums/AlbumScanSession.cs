@@ -178,6 +178,16 @@ internal sealed class AlbumScanSession : IMediaScanSession
                 continue;
             }
 
+            // A folder that has since been opted out of the scan (e.g. a podcast download area that gained
+            // its marker after being scanned once) is pruned even though its files still exist on disk —
+            // the per-track existence check below would otherwise keep it. This clears albums that a past
+            // scan mistakenly created before the folder was excluded.
+            if (MediaScanExclusion.IsExcluded(pool.ToAbsolute(album.DirectoryPath)))
+            {
+                albumsToDelete.Add(album);
+                continue;
+            }
+
             var keep = album.Tracks
                 .Where(t => File.Exists(pool.ToAbsolute(t.FilePath)))
                 .Select(t => t.FilePath)
