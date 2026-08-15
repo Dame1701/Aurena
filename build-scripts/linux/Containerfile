@@ -18,8 +18,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
 #  - GStreamer 1.20 runtime + the trimmed plugin set (gst-inspect-1.0 backs the verify step)
 #  - patchelf/file/desktop-file-utils: linuxdeploy + its gstreamer plugin rewrite rpaths
 #  - libicu70: .NET globalization. -plugins-bad is omitted (its only relevance, fdkaac, is excluded).
+#  - libsecret-1-0: bundled into the AppImage so the credential store can use the desktop keyring
+#    instead of falling back to plaintext (see SECRET_LIBS in build-appimage.sh).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl file patchelf desktop-file-utils xdg-utils libicu70 \
+        ca-certificates curl file patchelf desktop-file-utils xdg-utils libicu70 libsecret-1-0 \
         gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
         gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-alsa \
         libgstreamer-plugins-base1.0-0 libgstreamer-plugins-bad1.0-0 \

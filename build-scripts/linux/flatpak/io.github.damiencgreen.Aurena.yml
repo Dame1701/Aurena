@@ -14,8 +14,8 @@
 # needs it). Instead build-flatpak.sh runs `dotnet publish --self-contained` on the host and stages
 # the result into `staging/app`; the `aurena` module just copies that prebuilt tree into /app. The
 # apphost is a self-contained executable, so the runtime's role is only to provide GStreamer + GL +
-# audio. (The small cdparanoia CD-ripping dependency below IS compiled from source in the sandbox — a
-# C library with no network needs, unlike the .NET restore.)
+# audio. (The small C dependencies below — cdparanoia for CD ripping, libsecret for the keyring — ARE
+# compiled from source in the sandbox; unlike the .NET restore they need no network.)
 app-id: io.github.damiencgreen.Aurena
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
@@ -50,6 +50,11 @@ finish-args:
   - --filesystem=host
   # Desktop notifications (now-playing / errors), if used.
   - --talk-name=org.freedesktop.Notifications
+  # The desktop keyring, which backs ISecretStore (server passwords, API keys). libsecret — built as a
+  # module below, since the freedesktop runtime does not ship it — reaches the host's keyring daemon over
+  # this name. Without the hole LinuxCredentialStoreSelector degrades to unencrypted plaintext storage
+  # inside the sandbox; with it, secrets land in the same host keyring the AppImage and .deb use.
+  - --talk-name=org.freedesktop.secrets
 
 # mp3/aac decode via gst-libav resolves libav* from this extension. The empty /app/lib/ffmpeg mount
 # point is created in the module below; add-ld-path puts it on the loader path.
@@ -104,6 +109,32 @@ modules:
       - /lib/pkgconfig
       - /share
       - '*.la'
+
+  # ── Credential storage ────────────────────────────────────────────────────────────────────────
+  # Git Credential Manager (which backs ISecretStore) talks to the desktop keyring by P/Invoking
+  # libsecret-1.so.0 — and org.freedesktop.Platform 24.08 does NOT ship it (only the GNOME and KDE
+  # runtimes do), so it is built here like libcdio above. glib/gobject, GCM's other two P/Invoke
+  # targets, and libgcrypt, which libsecret encrypts its D-Bus transport with, are all in the runtime.
+  # Dropping this module is survivable — LinuxCredentialStoreSelector falls back to unencrypted
+  # plaintext storage — but then the Flatpak's secrets no longer live in the host keyring.
+  - name: libsecret
+    buildsystem: meson
+    config-opts:
+      - -Dmanpage=false
+      - -Dvapi=false
+      - -Dgtk_doc=false
+      - -Dintrospection=false
+      - -Dbash_completion=disabled
+    sources:
+      - type: archive
+        url: https://download.gnome.org/sources/libsecret/0.21/libsecret-0.21.7.tar.xz
+        sha256: 6b452e4750590a2b5617adc40026f28d2f4903de15f1250e1d1c40bfd68ed55e
+    cleanup:
+      # secret-tool is a CLI for humans; nothing in Aurena shells out to it.
+      - /bin
+      - /include
+      - /lib/pkgconfig
+      - /share
 
   - name: aurena
     buildsystem: simple
