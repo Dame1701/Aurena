@@ -62,8 +62,10 @@
                         <common:ArtworkImage
                             AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel?.AlbumIdAndService}"
                             Stretch="UniformToFill" />
-                        <!--  Pulses twice when a rescan of the open album completes (context-menu feedback).  -->
-                        <common:ArtworkFlash FlashToken="{CompiledBinding CurrentAlbumViewModel?.FlashToken}" />
+                        <!--  Pulses twice when a rescan of the open album completes (context-menu feedback).
+                              With no album open the ?. yields null, which has no int to convert to — TargetNullValue
+                              supplies the inert 0 (the token value that never flashes).  -->
+                        <common:ArtworkFlash FlashToken="{CompiledBinding CurrentAlbumViewModel?.FlashToken, TargetNullValue=0}" />
                     </Panel>
                 </common:CollectionHeader.Artwork>
                 <common:CollectionHeader.Overlay>

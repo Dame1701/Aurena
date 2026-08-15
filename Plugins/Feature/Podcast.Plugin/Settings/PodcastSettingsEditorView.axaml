@@ -113,7 +113,8 @@
                             SelectedItem="{CompiledBinding SelectedPool, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="ui:MediaPoolItem">
-                                    <StackPanel Spacing="1">
+                                    <!--  The two-line item hugs the closed combo box, so give it room to breathe.  -->
+                                    <StackPanel Margin="0,4" Spacing="1">
                                         <TextBlock Text="{CompiledBinding Name}" />
                                         <TextBlock
                                             FontSize="{DynamicResource CaptionTextRegular}"

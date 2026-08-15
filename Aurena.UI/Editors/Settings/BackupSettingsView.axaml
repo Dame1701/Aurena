@@ -10,146 +10,149 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--  Rendered inside the host editor's shared "Library" SectionPanel, so this is bare content, not its
-          own panel. A snapshot of the whole library database — restoring one swaps it in on the next launch.  -->
-    <StackPanel Spacing="10">
+    <!--  Rendered inside the host editor's shared "Library" SectionPanel, so this is a GroupBox rather than its
+          own panel — enough of a boundary that the backup rows don't read as more of the Library settings above
+          them. A snapshot of the whole library database — restoring one swaps it in on the next launch.  -->
+    <common:GroupBox Header="Backup">
+        <StackPanel Spacing="10">
 
-        <common:SettingRow
-            Description="Automatically snapshot the library database on a schedule."
-            Title="Automatic backups">
-            <ToggleSwitch IsChecked="{CompiledBinding AutomaticBackupsEnabled, Mode=TwoWay}" />
-        </common:SettingRow>
+            <common:SettingRow
+                Description="Automatically snapshot the library database on a schedule."
+                Title="Automatic backups">
+                <ToggleSwitch IsChecked="{CompiledBinding AutomaticBackupsEnabled, Mode=TwoWay}" />
+            </common:SettingRow>
 
-        <common:SettingRow
-            Description="How often an automatic backup is taken."
-            IsEnabled="{CompiledBinding AutomaticBackupsEnabled}"
-            Title="Back up every (days)">
-            <common:NumericStepper
-                DecrementToolTip="Back up less often"
-                IncrementToolTip="Back up more often"
-                Maximum="{x:Static editors:BackupSettingsViewModel.MaxFrequencyDays}"
-                Minimum="{x:Static editors:BackupSettingsViewModel.MinFrequencyDays}"
-                Value="{CompiledBinding FrequencyDays, Mode=TwoWay}"
-                ValueWidth="28" />
-        </common:SettingRow>
+            <common:SettingRow
+                Description="How often an automatic backup is taken."
+                IsEnabled="{CompiledBinding AutomaticBackupsEnabled}"
+                Title="Back up every (days)">
+                <common:NumericStepper
+                    DecrementToolTip="Back up less often"
+                    IncrementToolTip="Back up more often"
+                    Maximum="{x:Static editors:BackupSettingsViewModel.MaxFrequencyDays}"
+                    Minimum="{x:Static editors:BackupSettingsViewModel.MinFrequencyDays}"
+                    Value="{CompiledBinding FrequencyDays, Mode=TwoWay}"
+                    ValueWidth="28" />
+            </common:SettingRow>
 
-        <common:SettingRow
-            Description="Older backups are removed after each new one. Zero keeps every backup."
-            Title="Backups to keep">
-            <common:NumericStepper
-                DecrementToolTip="Keep fewer backups"
-                IncrementToolTip="Keep more backups"
-                Maximum="{x:Static editors:BackupSettingsViewModel.MaxRetentionCount}"
-                Minimum="{x:Static editors:BackupSettingsViewModel.MinRetentionCount}"
-                Value="{CompiledBinding RetentionCount, Mode=TwoWay}"
-                ValueWidth="28" />
-        </common:SettingRow>
+            <common:SettingRow
+                Description="Older backups are removed after each new one. Zero keeps every backup."
+                Title="Backups to keep">
+                <common:NumericStepper
+                    DecrementToolTip="Keep fewer backups"
+                    IncrementToolTip="Keep more backups"
+                    Maximum="{x:Static editors:BackupSettingsViewModel.MaxRetentionCount}"
+                    Minimum="{x:Static editors:BackupSettingsViewModel.MinRetentionCount}"
+                    Value="{CompiledBinding RetentionCount, Mode=TwoWay}"
+                    ValueWidth="28" />
+            </common:SettingRow>
 
-        <!--  Manual actions: take a snapshot now, or restore from a file anywhere on disk (not just the list).
-              Icon buttons on the right, mirroring the Indexing "rebuild" row.  -->
-        <common:SettingRow
-            Description="Take a snapshot now, or restore the library from a backup file."
-            Title="Backup administration">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button
-                    Command="{CompiledBinding BackupNowCommand}"
-                    Height="{StaticResource StandardControlHeight}"
-                    VerticalAlignment="Center"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Back up now</ToolTip.Tip>
-                    <common:AppIcon Kind="{icons:Phosphor FloppyDisk}" Size="Medium" />
-                </Button>
-                <Button
-                    Command="{CompiledBinding RestoreFromFileCommand}"
-                    Height="{StaticResource StandardControlHeight}"
-                    VerticalAlignment="Center"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Restore from a file…</ToolTip.Tip>
-                    <common:AppIcon Kind="{icons:Phosphor ClockCounterClockwise}" Size="Medium" />
-                </Button>
-            </StackPanel>
-        </common:SettingRow>
+            <!--  Manual actions: take a snapshot now, or restore from a file anywhere on disk (not just the list).
+                  Icon buttons on the right, mirroring the Indexing "rebuild" row.  -->
+            <common:SettingRow
+                Description="Take a snapshot now, or restore the library from a backup file."
+                Title="Backup administration">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button
+                        Command="{CompiledBinding BackupNowCommand}"
+                        Height="{StaticResource StandardControlHeight}"
+                        VerticalAlignment="Center"
+                        Width="{StaticResource StandardControlHeight}">
+                        <ToolTip.Tip>Back up now</ToolTip.Tip>
+                        <common:AppIcon Kind="{icons:Phosphor FloppyDisk}" Size="Medium" />
+                    </Button>
+                    <Button
+                        Command="{CompiledBinding RestoreFromFileCommand}"
+                        Height="{StaticResource StandardControlHeight}"
+                        VerticalAlignment="Center"
+                        Width="{StaticResource StandardControlHeight}">
+                        <ToolTip.Tip>Restore from a file…</ToolTip.Tip>
+                        <common:AppIcon Kind="{icons:Phosphor ClockCounterClockwise}" Size="Medium" />
+                    </Button>
+                </StackPanel>
+            </common:SettingRow>
 
-        <!--  The snapshots on disk, in their own sub-section. A ListBox (not an ItemsControl) so it inherits the
-              app-wide alternate-row / padding / rounded styling every SectionPanel list gets.  -->
-        <common:GroupBox Header="Saved backups">
-            <Panel>
-                <TextBlock
-                    Classes="subtle"
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    IsVisible="{CompiledBinding !HasBackups}"
-                    Text="No backups yet." />
-                <ListBox
-                    Background="Transparent"
-                    BorderThickness="0"
-                    IsVisible="{CompiledBinding HasBackups}"
-                    ItemsSource="{CompiledBinding Backups}"
-                    SelectionMode="Single">
-                    <!--  Tighter rows than the app-wide SectionPanel list default (10,11) — this is a compact
-                          backups list. A control-level style wins over the application one.  -->
-                    <ListBox.Styles>
-                        <Style Selector="ListBoxItem">
-                            <Setter Property="Padding" Value="10,4" />
-                            <Setter Property="MinHeight" Value="0" />
-                        </Style>
-                    </ListBox.Styles>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="editors:BackupItemViewModel">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock
-                                        FontFamily="{DynamicResource AurenaMonoFont}"
-                                        FontSize="{DynamicResource CaptionTextMono}"
-                                        Text="{CompiledBinding CreatedText}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        Classes="subtle"
-                                        FontSize="{DynamicResource CaptionTextRegular}"
-                                        Text="{CompiledBinding SizeText}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                                    <Button
-                                        Background="Transparent"
-                                        Command="{CompiledBinding RestoreCommand}"
-                                        Height="{StaticResource StandardControlHeight}"
-                                        VerticalAlignment="Center"
-                                        Width="{StaticResource StandardControlHeight}">
-                                        <ToolTip.Tip>Restore this backup</ToolTip.Tip>
-                                        <common:AppIcon Kind="{icons:Phosphor ClockCounterClockwise}" Size="Medium" />
-                                    </Button>
-                                    <Button
-                                        Background="Transparent"
-                                        Command="{CompiledBinding ExportCommand}"
-                                        Height="{StaticResource StandardControlHeight}"
-                                        VerticalAlignment="Center"
-                                        Width="{StaticResource StandardControlHeight}">
-                                        <ToolTip.Tip>Export this backup to a folder</ToolTip.Tip>
-                                        <common:AppIcon Kind="{icons:Phosphor Export}" Size="Medium" />
-                                    </Button>
-                                    <Button
-                                        Background="Transparent"
-                                        Command="{CompiledBinding RevealCommand}"
-                                        Height="{StaticResource StandardControlHeight}"
-                                        VerticalAlignment="Center"
-                                        Width="{StaticResource StandardControlHeight}">
-                                        <ToolTip.Tip>Show in file manager</ToolTip.Tip>
-                                        <common:AppIcon Kind="{icons:Phosphor FolderOpen}" Size="Medium" />
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </Panel>
-        </common:GroupBox>
+            <!--  The snapshots on disk, in their own sub-section. A ListBox (not an ItemsControl) so it inherits the
+                  app-wide alternate-row / padding / rounded styling every SectionPanel list gets.  -->
+            <common:GroupBox Header="Saved backups">
+                <Panel>
+                    <TextBlock
+                        Classes="subtle"
+                        FontSize="{DynamicResource CaptionTextRegular}"
+                        IsVisible="{CompiledBinding !HasBackups}"
+                        Text="No backups yet." />
+                    <ListBox
+                        Background="Transparent"
+                        BorderThickness="0"
+                        IsVisible="{CompiledBinding HasBackups}"
+                        ItemsSource="{CompiledBinding Backups}"
+                        SelectionMode="Single">
+                        <!--  Tighter rows than the app-wide SectionPanel list default (10,11) — this is a compact
+                              backups list. A control-level style wins over the application one.  -->
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Padding" Value="10,4" />
+                                <Setter Property="MinHeight" Value="0" />
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="editors:BackupItemViewModel">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock
+                                            FontFamily="{DynamicResource AurenaMonoFont}"
+                                            FontSize="{DynamicResource CaptionTextMono}"
+                                            Text="{CompiledBinding CreatedText}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Classes="subtle"
+                                            FontSize="{DynamicResource CaptionTextRegular}"
+                                            Text="{CompiledBinding SizeText}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                        <Button
+                                            Background="Transparent"
+                                            Command="{CompiledBinding RestoreCommand}"
+                                            Height="{StaticResource StandardControlHeight}"
+                                            VerticalAlignment="Center"
+                                            Width="{StaticResource StandardControlHeight}">
+                                            <ToolTip.Tip>Restore this backup</ToolTip.Tip>
+                                            <common:AppIcon Kind="{icons:Phosphor ClockCounterClockwise}" Size="Medium" />
+                                        </Button>
+                                        <Button
+                                            Background="Transparent"
+                                            Command="{CompiledBinding ExportCommand}"
+                                            Height="{StaticResource StandardControlHeight}"
+                                            VerticalAlignment="Center"
+                                            Width="{StaticResource StandardControlHeight}">
+                                            <ToolTip.Tip>Export this backup to a folder</ToolTip.Tip>
+                                            <common:AppIcon Kind="{icons:Phosphor Export}" Size="Medium" />
+                                        </Button>
+                                        <Button
+                                            Background="Transparent"
+                                            Command="{CompiledBinding RevealCommand}"
+                                            Height="{StaticResource StandardControlHeight}"
+                                            VerticalAlignment="Center"
+                                            Width="{StaticResource StandardControlHeight}">
+                                            <ToolTip.Tip>Show in file manager</ToolTip.Tip>
+                                            <common:AppIcon Kind="{icons:Phosphor FolderOpen}" Size="Medium" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Panel>
+            </common:GroupBox>
 
-        <TextBlock
-            Classes="subtle"
-            FontSize="{DynamicResource CaptionTextRegular}"
-            IsVisible="{CompiledBinding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-            Text="{CompiledBinding Status}"
-            TextWrapping="Wrap" />
+            <TextBlock
+                Classes="subtle"
+                FontSize="{DynamicResource CaptionTextRegular}"
+                IsVisible="{CompiledBinding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                Text="{CompiledBinding Status}"
+                TextWrapping="Wrap" />
 
-    </StackPanel>
+        </StackPanel>
+    </common:GroupBox>
 
 </UserControl>
