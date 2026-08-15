@@ -1,0 +1,59 @@
+<UserControl
+    d:DesignHeight="160"
+    d:DesignWidth="440"
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.NfsPoolSettingsView"
+    x:DataType="editors:NfsPoolSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="10">
+
+        <!--  Server + Export  -->
+        <Grid ColumnDefinitions="*,8,*">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Server" />
+                <TextBox
+                    FontSize="{DynamicResource LabelTextRegular}"
+                    PlaceholderText="nas.local"
+                    Text="{CompiledBinding Host,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Export" />
+                <TextBox
+                    FontSize="{DynamicResource LabelTextRegular}"
+                    PlaceholderText="/volume1/music"
+                    Text="{CompiledBinding ShareOrExport,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=LostFocus}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Test connection + status  -->
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock
+                Classes.error="{CompiledBinding TestStatusIsError}"
+                FontSize="{DynamicResource DescriptionTextRegular}"
+                Foreground="{DynamicResource TertiaryTextBrush}"
+                Grid.Column="0"
+                Text="{CompiledBinding TestStatus}"
+                TextWrapping="Wrap"
+                VerticalAlignment="Center" />
+            <Button
+                Command="{CompiledBinding TestConnectionCommand}"
+                Content="Test connection"
+                FontSize="{DynamicResource CaptionTextRegular}"
+                Grid.Column="1"
+                Height="{StaticResource StandardControlHeight}"
+                Padding="10,0" />
+        </Grid>
+
+    </StackPanel>
+</UserControl>

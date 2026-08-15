@@ -3,8 +3,11 @@
 // ---------------------------------------------------------
 // -
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Styling;
 using Avalonia.Threading;
 
 namespace Aurena.UI.Common;
@@ -30,6 +33,16 @@ public class AnimatedHeightContentControl : ContentControl
     public static readonly StyledProperty<bool> IsOpenProperty =
         AvaloniaProperty.Register<AnimatedHeightContentControl, bool>(nameof(IsOpen), true);
 
+    // The height the active animation interpolates, one write per render frame. Driving the animation through
+    // an Avalonia Animation on this property runs it on the compositor's frame clock (vsync-aligned) rather
+    // than a UI-thread DispatcherTimer, which beats against the display refresh and backs up behind other UI
+    // work — both of which read as the stepping/stutter a timer-driven size animation shows. Internal only:
+    // it is set solely by our own animation and mirrored into _animatedHeight in OnPropertyChanged.
+    private static readonly StyledProperty<double> AnimatedHeightValueProperty =
+        AvaloniaProperty.Register<AnimatedHeightContentControl, double>("AnimatedHeightValue");
+
+    private bool _animating; // true while our frame-clock animation owns _animatedHeight
+    private double _animationEndHeight; // the height the active animation is interpolating toward
     private double? _animatedHeight; // non-null only while an animation is running
     private bool _animationPending; // a within-content post is queued
     private bool _constrained; // host offered less height than natural — fill it, let content scroll
@@ -188,6 +201,32 @@ public class AnimatedHeightContentControl : ContentControl
     {
         base.OnPropertyChanged(change);
 
+        if (change.Property == AnimatedHeightValueProperty)
+        {
+            // Each animation frame lands here (on the render frame clock); mirror it into the transient clamp
+            // MeasureOverride honours. Guarded by _animating so a stale FillMode-retained value can't move us.
+            if (_animating)
+            {
+                var value = change.GetNewValue<double>();
+                _animatedHeight = value;
+                InvalidateMeasure();
+
+                // Release the clamp only once the interpolation has actually reached the end height — NOT when
+                // RunAsync's Task happens to complete, which can resolve before the laid-out height has caught
+                // up and would snap the panel the rest of the way. The last sub-pixel is imperceptible, so a
+                // small epsilon settles it cleanly.
+                if (Math.Abs(value - _animationEndHeight) < 0.5)
+                {
+                    _animating = false;
+                    _animatedHeight = null;
+                    _displayedHeight = _animationEndHeight;
+                    InvalidateMeasure();
+                }
+            }
+
+            return;
+        }
+
         if (change.Property == IsOpenProperty)
         {
             AnimateOpenState((bool)change.NewValue!);
@@ -245,51 +284,48 @@ public class AnimatedHeightContentControl : ContentControl
 
     private void StartAnimation(double startHeight, double endHeight)
     {
+        // Cancel any in-flight run so two animations never write AnimatedHeightValue in the same frame.
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
-        var token = _cts.Token;
 
         if (Math.Abs(endHeight - startHeight) < 1)
         {
-            // Nothing to animate — release the clamp; MeasureOverride derives the resting
-            // height from IsOpen (natural when open, zero when closed).
+            // Nothing to animate — release the clamp; MeasureOverride derives the resting height from IsOpen
+            // (natural when open, zero when closed).
+            _animating = false;
             _animatedHeight = null;
             _displayedHeight = endHeight;
             InvalidateMeasure();
             return;
         }
 
-        const double durationMs = 350;
-        var startTime = DateTime.UtcNow;
+        // Interpolate the height on the render frame clock (vsync-aligned, so it doesn't step) over 250 ms at a
+        // constant rate (linear). Each interpolated value arrives in OnPropertyChanged, which drives the layout
+        // and releases the clamp when it reaches endHeight — so the settle is tied to the animation actually
+        // finishing, not to RunAsync's Task resolving.
+        _animating = true;
+        _animationEndHeight = endHeight;
 
-        var timer = new DispatcherTimer
+        var animation = new Animation
         {
-            Interval = TimeSpan.FromMilliseconds(16)
-        };
-        timer.Tick += (_, _) =>
-        {
-            if (token.IsCancellationRequested)
+            Duration = TimeSpan.FromMilliseconds(250),
+            Easing = new LinearEasing(),
+            FillMode = FillMode.Forward,
+            Children =
             {
-                timer.Stop();
-                return;
-            }
-
-            var t = Math.Min((DateTime.UtcNow - startTime).TotalMilliseconds / durationMs, 1.0);
-            var cubicEaseOut = 1.0 - Math.Pow(1.0 - t, 3);
-            _animatedHeight = startHeight + (endHeight - startHeight) * cubicEaseOut;
-            InvalidateMeasure();
-
-            if (t >= 1.0)
-            {
-                // Normal completion — release the clamp and let MeasureOverride settle to the
-                // resting height for the current IsOpen state.
-                timer.Stop();
-                _animatedHeight = null;
-                _displayedHeight = endHeight;
-                InvalidateMeasure();
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters = { new Setter(AnimatedHeightValueProperty, startHeight) }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters = { new Setter(AnimatedHeightValueProperty, endHeight) }
+                }
             }
         };
 
-        timer.Start();
+        _ = animation.RunAsync(this, _cts.Token);
     }
 }

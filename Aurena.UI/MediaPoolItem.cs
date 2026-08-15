@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core;
+using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using ReactiveUI;
 
@@ -11,7 +12,17 @@ namespace Aurena.UI;
 public class MediaPoolItem : ReactiveObject, IMediaPoolSortable
 {
     public MediaPoolId Id { get; set; }
+
+    // What the pool points at — a local folder or a network share (SMB/NFS).
+    public PoolKind Kind { get; set; } = PoolKind.LocalFolder;
+
     public string RootPath { get; set; } = string.Empty;
+
+    // Network-share connection details — null for a local pool. The password is never here (it lives in the
+    // OS secret store); see PoolSecretKeys.
+    public string? Host { get; set; }
+    public string? ShareOrExport { get; set; }
+    public string? Username { get; set; }
 
     public bool IsPathValid
     {

@@ -62,7 +62,9 @@ public sealed class PodcastSettingsEditorViewModelTests
         public string Resolve(MediaPoolId mediaPoolId, string relativePath) => throw new NotSupportedException();
         public string ToRelative(MediaPoolId mediaPoolId, string absolutePath) => throw new NotSupportedException();
         public Task<MediaPool> AddAsync(string name, string rootPath, bool isDefault) => throw new NotSupportedException();
+        public Task<MediaPool> AddAsync(MediaPool pool) => throw new NotSupportedException();
         public Task UpdateAsync(MediaPool pool) => throw new NotSupportedException();
+        public Task SetRuntimeRootPathAsync(MediaPoolId id, string? rootPath) => throw new NotSupportedException();
         public Task DeleteAsync(MediaPoolId id) => throw new NotSupportedException();
         public Task SetDefaultAsync(MediaPoolId id) => throw new NotSupportedException();
     }

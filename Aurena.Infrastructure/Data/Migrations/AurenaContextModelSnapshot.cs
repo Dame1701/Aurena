@@ -25,8 +25,16 @@ namespace Aurena.Infrastructure.Data.Migrations
                     b.Property<bool?>("AnalyseLoudness")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Host")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsDefault")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("LocalFolder");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -40,6 +48,12 @@ namespace Aurena.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(true);
+
+                    b.Property<string>("ShareOrExport")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Username")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 

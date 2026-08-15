@@ -4,6 +4,7 @@
 // -
 using System.Text.Json;
 using Aurena.Core;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.Playback;
 using Aurena.Core.Reconciliation;
 using Aurena.Core.Services;
@@ -39,6 +40,7 @@ public static class AurenaDataServiceCollectionExtensions
                 .AddSchemaMigrations()
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
+                .AddSingleton<IPoolStorage, FileSystemPoolStorage>()
                 .AddSingleton<IDatabaseBackupService>(sp => new DatabaseBackupService(
                     AurenaPaths.DatabasePath, AurenaPaths.BackupsDirectory, AurenaPaths.PendingRestorePath,
                     sp.GetRequiredService<ILogger<DatabaseBackupService>>()))
@@ -58,9 +60,31 @@ public static class AurenaDataServiceCollectionExtensions
                 .AddHostedService(sp => sp.GetRequiredService<ReconciliationProcessor>())
                 .AddHostedService<MediaPoolServiceInitializer>()
                 .AddHostedService<DefaultMediaPoolSeeder>()
+                // Runs after the pool cache is primed (above): mounts network pools and sets their live location.
+                .AddHostedService<MediaPoolMountCoordinator>()
                 .AddHostedService<RatingServiceInitializer>()
                 .AddHostedService<FavouriteServiceInitializer>()
                 .AddHostedService<LoudnessServiceInitializer>();
+
+            // Network-share mounting is platform-specific, selected like IDiscService. Each desktop OS has its
+            // own mounter; anything else gets the null (unsupported) impl, so a network pool simply stays
+            // offline there rather than any caller having to branch on platform.
+            if (OperatingSystem.IsMacOS())
+            {
+                services.AddSingleton<IShareMounter, MacShareMounter>();
+            }
+            else if (OperatingSystem.IsWindows())
+            {
+                services.AddSingleton<IShareMounter, WindowsShareMounter>();
+            }
+            else if (OperatingSystem.IsLinux())
+            {
+                services.AddSingleton<IShareMounter, LinuxShareMounter>();
+            }
+            else
+            {
+                services.AddSingleton<IShareMounter, NullShareMounter>();
+            }
         }
     }
 }

@@ -22,6 +22,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
 {
     private readonly SyncBus _bus = new();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly FakePoolStorage _storage = new();
     private readonly List<string> _tempDirs = [];
 
     public void Dispose()
@@ -53,7 +54,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     }
 
     private MediaScanCoordinator CreateCoordinator(params IMediaScanConsumer[] consumers)
-        => new(consumers, _mediaPool, _bus);
+        => new(consumers, _mediaPool, _storage, _bus);
 
     [Fact]
     public async Task DispatchesEachFile_ToTheConsumerWhoseExtensionClaimsIt()
@@ -192,6 +193,51 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task OfflineNetworkPool_IsPreservedAndItsScanDeferred_NotErrored()
+    {
+        // Arrange — two pools that both exist on disk, but one's storage reports Offline (a network share
+        // that's off the LAN right now). The old Directory.Exists filter would have walked it; reachability
+        // must instead defer its scan without treating it as an error, since its data is intact.
+        var online = PoolWith(("Album", "a.flac"));
+        var offline = PoolWith(("Album", "b.flac"));
+        _storage.Reachability[offline.RootPath] = PoolReachability.Offline;
+        _mediaPool.GetAllAsync().Returns([online, offline]);
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+
+        // Act
+        var errors = await CreateCoordinator(album).ScanAsync();
+
+        // Assert — only the online pool was walked, counted and announced; the offline pool is silently
+        // preserved for a later scan (no error), not dropped as broken.
+        Assert.Equal(["a.flac"], album.ConsumedFiles.Select(Path.GetFileName));
+        Assert.Empty(errors);
+        Assert.Equal([online.Id], _bus.Published.OfType<MediaScanPoolStartedEvent>().Select(e => e.PoolId));
+        Assert.Equal(1, _bus.Published.OfType<MediaScanStartedEvent>().Single().Total);
+    }
+
+    [Fact]
+    public async Task InvalidLocalPool_SurfacesAnError_AndIsNotScanned()
+    {
+        // Arrange — two pools that both exist on disk, but one's storage reports Invalid (a Local Folder
+        // whose directory is genuinely gone — not merely offline). This is the one true error state and must
+        // be surfaced rather than silently dropped the way the old filter did.
+        var valid = PoolWith(("Album", "a.flac"));
+        var invalid = PoolWith(("Album", "b.flac"));
+        _storage.Reachability[invalid.RootPath] = PoolReachability.Invalid;
+        _mediaPool.GetAllAsync().Returns([valid, invalid]);
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+
+        // Act
+        var errors = await CreateCoordinator(album).ScanAsync();
+
+        // Assert — the invalid pool produced a single error naming its location and was not scanned, while
+        // the valid pool scanned normally.
+        Assert.Equal(["a.flac"], album.ConsumedFiles.Select(Path.GetFileName));
+        var error = Assert.Single(errors);
+        Assert.Contains(invalid.RootPath, error);
+    }
+
+    [Fact]
     public async Task NoPools_PublishesZeroTotal_AndConsumesNothing()
     {
         // Arrange — no accessible pools.
@@ -312,6 +358,22 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         {
             await Task.Delay(10);
         }
+    }
+
+    // A pool storage whose reachability is scriptable per pool root; roots with no override fall back to the
+    // real filesystem check, so the temp-tree tests above keep exercising the ordinary Online path unchanged.
+    private sealed class FakePoolStorage : IPoolStorage
+    {
+        public Dictionary<string, PoolReachability> Reachability { get; } = [];
+
+        public PoolReachability ProbeReachability(MediaPool pool)
+            => Reachability.TryGetValue(pool.RootPath, out var reachability)
+                ? reachability
+                : Directory.Exists(pool.RootPath) ? PoolReachability.Online : PoolReachability.Invalid;
+
+        public string[] EnumerateFiles(string directory) => Directory.GetFiles(directory);
+
+        public string[] EnumerateDirectories(string directory) => Directory.GetDirectories(directory);
     }
 
     // A scriptable consumer that records how the coordinator fed it. It doubles as its own session

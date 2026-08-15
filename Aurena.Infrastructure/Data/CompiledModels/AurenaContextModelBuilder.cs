@@ -11,7 +11,7 @@ namespace Aurena.Infrastructure.Data.CompiledModels
     public partial class AurenaContextModel
     {
         private AurenaContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("e0e5200e-012f-4ed4-bcf9-c4c198ddab61"), entityTypeCount: 10)
+            : base(skipDetectChanges: false, modelId: new Guid("af5589d0-4283-43f9-ae45-78b166f10fdd"), entityTypeCount: 10)
         {
         }
 
