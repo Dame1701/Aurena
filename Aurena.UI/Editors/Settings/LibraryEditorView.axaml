@@ -38,12 +38,18 @@
                 </Transitions>
             </StackPanel.Transitions>
             <!--  "Library" is pinned first — it's the collection itself. Media Scan (concurrency) and Indexing
-                  (rebuild) are both library-maintenance, so they share this one panel.  -->
+                  (rebuild) are both library-maintenance, so they share this one panel, split into GroupBoxes so
+                  the blocks don't read as one long list.  -->
             <common:SectionPanel IsExpandable="False" Title="Library">
                 <StackPanel Spacing="16">
+                    <!--  Grouped here rather than inside either view: the box spans both of them.  -->
+                    <common:GroupBox Header="General">
+                        <StackPanel Spacing="10">
+                            <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
+                            <settings:DeletionSettingsView DataContext="{CompiledBinding Deletion}" />
+                        </StackPanel>
+                    </common:GroupBox>
                     <settings:MediaScanSettingsView DataContext="{CompiledBinding MediaScan}" />
-                    <settings:IndexingSettingsView DataContext="{CompiledBinding Indexing}" />
-                    <settings:DeletionSettingsView DataContext="{CompiledBinding Deletion}" />
                     <settings:BackupSettingsView DataContext="{CompiledBinding Backup}" />
                 </StackPanel>
             </common:SectionPanel>

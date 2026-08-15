@@ -13,6 +13,7 @@ using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
+using Podcast.Plugin.Shared;
 using ReactiveUI;
 
 namespace Podcast.Plugin.Settings;
@@ -28,6 +29,7 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
     private readonly PodcastSettings _settings;
     private bool _isApiKeyVisible;
     private bool _isApiSecretVisible;
+    private bool _poolChosenByUser;
     private bool _suppressPersist = true;
 
     public PodcastSettingsEditorViewModel(
@@ -45,6 +47,7 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
         ApiSecret = settings.ApiSecret;
         RefreshIntervalMinutes = settings.RefreshIntervalMinutes;
         AutoDownload = settings.AutoDownload;
+        _poolChosenByUser = settings.DefaultPoolId is not null;
 
         ToggleApiKeyVisibilityCommand = ReactiveCommand.Create(() => IsApiKeyVisible = !IsApiKeyVisible);
         ToggleApiSecretVisibilityCommand = ReactiveCommand.Create(() => IsApiSecretVisible = !IsApiSecretVisible);
@@ -135,6 +138,13 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
+
+            // Only the user picking a pool pins it; an auto-selection keeps tracking the app default pool.
+            if (!_suppressPersist)
+            {
+                _poolChosenByUser = true;
+            }
+
             Persist();
         }
     }
@@ -153,8 +163,11 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
     {
         var pools = await _mediaPoolService.GetAllAsync();
 
-        // Preserve the in-flight selection across a live reload; fall back to the saved default.
-        var currentId = SelectedPool?.Id ?? _settings.DefaultPoolId;
+        // A pool the user picked — saved, or chosen since the editor opened — survives a live reload;
+        // otherwise the selection follows whichever pool is marked default, matching where a new
+        // subscription would actually download to.
+        var chosenId = _poolChosenByUser ? SelectedPool?.Id ?? _settings.DefaultPoolId : null;
+        var resolvedId = PodcastPoolSelection.Resolve(pools, chosenId)?.Id;
 
         await RunOnUi(() =>
         {
@@ -168,7 +181,7 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
 
             // Restoring the selection is not a user edit, so don't persist it.
             _suppressPersist = true;
-            SelectedPool = currentId is { } id
+            SelectedPool = resolvedId is { } id
                 ? AvailablePools.FirstOrDefault(p => p.Id == id)
                 : null;
             _suppressPersist = false;
@@ -185,7 +198,9 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
         _settings.ApiKey = ApiKey;
         _settings.ApiSecret = ApiSecret;
         _settings.RefreshIntervalMinutes = RefreshIntervalMinutes;
-        _settings.DefaultMediaPoolId = SelectedPool?.Id.ToString() ?? string.Empty;
+        _settings.DefaultMediaPoolId = _poolChosenByUser && SelectedPool is { } pool
+            ? pool.Id.ToString()
+            : string.Empty;
         _settings.AutoDownload = AutoDownload;
 
         _messageBus.Publish(new PodcastSettingsChangedEvent(

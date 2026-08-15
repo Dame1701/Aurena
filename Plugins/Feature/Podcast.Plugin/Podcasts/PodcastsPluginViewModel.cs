@@ -26,6 +26,7 @@ using Podcast.Plugin.Events;
 using Podcast.Plugin.Feeds;
 using Podcast.Plugin.Relocation;
 using Podcast.Plugin.Settings;
+using Podcast.Plugin.Shared;
 using ReactiveUI;
 
 namespace Podcast.Plugin.Podcasts;
@@ -184,22 +185,11 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
         await RunOnUi(() => IsLibraryLoading = false);
     }
 
-    // The pool new subscriptions adopt: the configured default, else the app default pool,
-    // else the first pool. Null only when no pools exist (the tab is gated in that case).
+    // The pool new subscriptions adopt. Null only when no pools exist (the tab is gated in that case).
     private async Task<MediaPoolId?> ResolveDefaultPoolAsync()
     {
         var pools = await MediaPoolService.GetAllAsync();
-        if (pools.Count == 0)
-        {
-            return null;
-        }
-
-        if (_settings.DefaultPoolId is { } configured && pools.Any(p => p.Id == configured))
-        {
-            return configured;
-        }
-
-        return (pools.FirstOrDefault(p => p.IsDefault) ?? pools[0]).Id;
+        return PodcastPoolSelection.Resolve(pools, _settings.DefaultPoolId)?.Id;
     }
 
     protected override void ScanForMedia()

@@ -18,8 +18,13 @@ public sealed class PodcastSettingsEditorViewModelTests
 {
     private readonly SyncBus _bus = new();
 
-    private PodcastSettingsEditorViewModel CreateViewModel(PodcastSettings? settings = null)
-        => new(_bus, new EmptyPoolService(), new ImmediateDispatcher(), settings ?? new PodcastSettings());
+    private PodcastSettingsEditorViewModel CreateViewModel(
+        PodcastSettings? settings = null,
+        params MediaPool[] pools)
+        => new(_bus, new StubPoolService(pools), new ImmediateDispatcher(), settings ?? new PodcastSettings());
+
+    private static MediaPool Pool(string name, bool isDefault = false)
+        => new() { Name = name, IsDefault = isDefault };
 
     [Fact]
     public void EditingTheApiKey_PersistsImmediately()
@@ -52,11 +57,61 @@ public sealed class PodcastSettingsEditorViewModelTests
         Assert.Empty(_bus.Published);
     }
 
-    // Loads no pools, so opening the editor selects nothing — enough to exercise the reload path without
-    // constructing MediaPool aggregates.
-    private sealed class EmptyPoolService : IMediaPoolService
+    [Fact]
+    public void OpeningWithNoSavedPool_SelectsThePoolMarkedDefault()
     {
-        public Task<IReadOnlyList<MediaPool>> GetAllAsync() => Task.FromResult<IReadOnlyList<MediaPool>>([]);
+        var other = Pool("Other");
+        var preferred = Pool("Preferred", isDefault: true);
+
+        var vm = CreateViewModel(pools: [other, preferred]);
+
+        Assert.Equal(preferred.Id, vm.SelectedPool?.Id);
+    }
+
+    [Fact]
+    public void OpeningWithASavedPool_KeepsTheUsersChoice()
+    {
+        var chosen = Pool("Chosen");
+        var settings = new PodcastSettings
+        {
+            DefaultMediaPoolId = chosen.Id.ToString()
+        };
+
+        var vm = CreateViewModel(settings, chosen, Pool("App default", isDefault: true));
+
+        Assert.Equal(chosen.Id, vm.SelectedPool?.Id);
+    }
+
+    [Fact]
+    public void EditingAnotherField_DoesNotPinTheAutoSelectedPool()
+    {
+        var vm = CreateViewModel(pools: [Pool("Preferred", isDefault: true)]);
+
+        vm.RefreshIntervalMinutes = 30;
+
+        // The pool was never chosen by the user, so it stays unset and keeps following the app default.
+        Assert.Equal(
+            string.Empty,
+            _bus.Published.OfType<PodcastSettingsChangedEvent>().Last().DefaultMediaPoolId);
+    }
+
+    [Fact]
+    public void ChoosingAPool_PersistsIt()
+    {
+        var chosen = Pool("Chosen");
+        var vm = CreateViewModel(pools: [Pool("Preferred", isDefault: true), chosen]);
+
+        vm.SelectedPool = vm.AvailablePools.Single(p => p.Id == chosen.Id);
+
+        Assert.Equal(
+            chosen.Id.ToString(),
+            _bus.Published.OfType<PodcastSettingsChangedEvent>().Last().DefaultMediaPoolId);
+    }
+
+    // Serves a fixed pool list; the rest of IMediaPoolService is unreachable from the settings editor.
+    private sealed class StubPoolService(IReadOnlyList<MediaPool> pools) : IMediaPoolService
+    {
+        public Task<IReadOnlyList<MediaPool>> GetAllAsync() => Task.FromResult(pools);
         public MediaPool? GetById(MediaPoolId id) => null;
         public string ResolvePath(ITrack track) => throw new NotSupportedException();
         public string Resolve(MediaPoolId mediaPoolId, string relativePath) => throw new NotSupportedException();
