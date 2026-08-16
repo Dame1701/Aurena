@@ -94,8 +94,10 @@ internal sealed class LinuxShareMounter(ISecretStore secretStore, ILogger<LinuxS
     internal static (string File, IReadOnlyList<string> Arguments) BuildSmbMount(
         PoolMountDescriptor descriptor, string? password, string mountPoint)
         => ("/bin/mount",
-            ["-t", "cifs", $"//{descriptor.Host}/{descriptor.ShareOrExport}", mountPoint, "-o",
-                BuildCifsOptions(descriptor.Username, password)]);
+        [
+            "-t", "cifs", $"//{descriptor.Host}/{descriptor.ShareOrExport}", mountPoint, "-o",
+            BuildCifsOptions(descriptor.Username, password)
+        ]);
 
     // A guest mount when no username is given, otherwise username[,password].
     internal static string BuildCifsOptions(string? username, string? password)

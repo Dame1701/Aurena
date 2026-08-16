@@ -18,7 +18,7 @@ public sealed class LinuxShareMounterTests
 
     [Fact]
     public void CifsOptions_WithNoUsername_IsGuest()
-        => Assert.Equal("guest", LinuxShareMounter.BuildCifsOptions(username: null, password: null));
+        => Assert.Equal("guest", LinuxShareMounter.BuildCifsOptions(null, null));
 
     [Fact]
     public void CifsOptions_WithCredentials_CarriesUsernameAndPassword()
@@ -27,7 +27,7 @@ public sealed class LinuxShareMounterTests
 
     [Fact]
     public void CifsOptions_WithUsernameOnly_OmitsPassword()
-        => Assert.Equal("username=damien", LinuxShareMounter.BuildCifsOptions("damien", password: null));
+        => Assert.Equal("username=damien", LinuxShareMounter.BuildCifsOptions("damien", null));
 
     [Fact]
     public void SmbMount_UsesMountCifs_WithHostShareTargetAndOptions()

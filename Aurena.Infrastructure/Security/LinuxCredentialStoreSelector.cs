@@ -47,7 +47,7 @@ internal static class LinuxCredentialStoreSelector
             IsGraphicalSession(
                 Environment.GetEnvironmentVariable("DISPLAY"),
                 Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")),
-            libsecretPresent: NativeLibrary.TryLoad("libsecret-1.so.0", out _));
+            NativeLibrary.TryLoad("libsecret-1.so.0", out _));
 
         // Off Linux GCM binds the Keychain / Credential Manager, both of which are always present — so the
         // only way this fails is GCM itself failing to build, which TryUse reports rather than throws.

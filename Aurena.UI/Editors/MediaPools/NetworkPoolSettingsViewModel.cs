@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using System.Reactive;
-using System.Reactive.Linq;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.Security;
 using Aurena.Core.TypedIds;
@@ -19,9 +18,9 @@ namespace Aurena.UI.Editors;
 /// </summary>
 public abstract class NetworkPoolSettingsViewModel : PoolTypeSettingsViewModel
 {
-    private readonly IShareMounter _shareMounter;
-    private readonly ISecretStore _secretStore;
     private readonly ObservableAsPropertyHelper<bool> _isComplete;
+    private readonly ISecretStore _secretStore;
+    private readonly IShareMounter _shareMounter;
 
     protected NetworkPoolSettingsViewModel(IShareMounter shareMounter, ISecretStore secretStore)
     {

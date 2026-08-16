@@ -20,14 +20,14 @@ namespace Aurena.Infrastructure.Data.Services;
 // First read primes the cache once (call GetAllAsync at startup to avoid the blocking path).
 internal sealed class MediaPoolService : IMediaPoolService
 {
+
+    private readonly WriteGatedCache<Dictionary<MediaPoolId, MediaPool>> _cache;
+    private readonly IMemoryMessageBus _messageBus;
     // Runtime mount points for network pools, keyed by pool id — the current location the mounter attached a
     // share at. Overlaid onto RootPath as pools load so a remount (to a different point) needs no data change
     // and never survives as stale persisted state. Declared before _cache so the load delegate can read it.
     private readonly ConcurrentDictionary<MediaPoolId, string> _runtimeRootPaths = new();
-
-    private readonly WriteGatedCache<Dictionary<MediaPoolId, MediaPool>> _cache;
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IMemoryMessageBus _messageBus;
 
     public MediaPoolService(
         IServiceScopeFactory scopeFactory,

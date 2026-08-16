@@ -99,8 +99,8 @@ internal static class StartupBootstrap
     internal static string? MigrateEditorTabOrderValue(string? currentOrder, string? defaultOrder)
     {
         if (currentOrder is null || defaultOrder is null
-            || currentOrder.Contains('|') || !defaultOrder.Contains('|')
-            || string.Equals(currentOrder, defaultOrder, StringComparison.Ordinal))
+                                 || currentOrder.Contains('|') || !defaultOrder.Contains('|')
+                                 || string.Equals(currentOrder, defaultOrder, StringComparison.Ordinal))
         {
             return null;
         }

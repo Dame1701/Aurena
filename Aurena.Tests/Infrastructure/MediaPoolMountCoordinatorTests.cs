@@ -8,7 +8,6 @@ using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data.Services;
-using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 

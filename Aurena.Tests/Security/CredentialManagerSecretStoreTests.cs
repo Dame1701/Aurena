@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Infrastructure.Security;
-using GitCredentialManager;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.Security;
@@ -25,7 +24,7 @@ public sealed class CredentialManagerSecretStoreTests
     {
         var store = CredentialManagerSecretStore.Create(
             NullLogger<CredentialManagerSecretStore>.Instance,
-            _ => throw new("Failed to locate 'git' executable on the path."));
+            _ => throw new Exception("Failed to locate 'git' executable on the path."));
 
         Assert.IsType<InMemorySecretStore>(store);
 

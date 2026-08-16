@@ -24,7 +24,11 @@ public sealed class PodcastSettingsEditorViewModelTests
         => new(_bus, new StubPoolService(pools), new ImmediateDispatcher(), settings ?? new PodcastSettings());
 
     private static MediaPool Pool(string name, bool isDefault = false)
-        => new() { Name = name, IsDefault = isDefault };
+        => new()
+        {
+            Name = name,
+            IsDefault = isDefault
+        };
 
     [Fact]
     public void EditingTheApiKey_PersistsImmediately()
@@ -61,7 +65,7 @@ public sealed class PodcastSettingsEditorViewModelTests
     public void OpeningWithNoSavedPool_SelectsThePoolMarkedDefault()
     {
         var other = Pool("Other");
-        var preferred = Pool("Preferred", isDefault: true);
+        var preferred = Pool("Preferred", true);
 
         var vm = CreateViewModel(pools: [other, preferred]);
 
@@ -77,7 +81,7 @@ public sealed class PodcastSettingsEditorViewModelTests
             DefaultMediaPoolId = chosen.Id.ToString()
         };
 
-        var vm = CreateViewModel(settings, chosen, Pool("App default", isDefault: true));
+        var vm = CreateViewModel(settings, chosen, Pool("App default", true));
 
         Assert.Equal(chosen.Id, vm.SelectedPool?.Id);
     }
@@ -85,7 +89,7 @@ public sealed class PodcastSettingsEditorViewModelTests
     [Fact]
     public void EditingAnotherField_DoesNotPinTheAutoSelectedPool()
     {
-        var vm = CreateViewModel(pools: [Pool("Preferred", isDefault: true)]);
+        var vm = CreateViewModel(pools: [Pool("Preferred", true)]);
 
         vm.RefreshIntervalMinutes = 30;
 
@@ -99,7 +103,7 @@ public sealed class PodcastSettingsEditorViewModelTests
     public void ChoosingAPool_PersistsIt()
     {
         var chosen = Pool("Chosen");
-        var vm = CreateViewModel(pools: [Pool("Preferred", isDefault: true), chosen]);
+        var vm = CreateViewModel(pools: [Pool("Preferred", true), chosen]);
 
         vm.SelectedPool = vm.AvailablePools.Single(p => p.Id == chosen.Id);
 

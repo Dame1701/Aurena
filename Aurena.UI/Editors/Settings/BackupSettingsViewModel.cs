@@ -60,13 +60,6 @@ internal sealed class BackupSettingsViewModel : ViewModelBase
         RefreshBackups();
     }
 
-    // Raised for the view to service with a window (pickers / the confirm dialog); the view calls the plain
-    // methods below once the user has chosen. Null when no view is attached (design time / tests). Reveal needs
-    // no window, so it is handled here directly rather than as an event.
-    public event Func<Task>? RestoreFromFileRequested;
-    public event Func<BackupFileInfo, Task>? RestoreRequested;
-    public event Func<BackupFileInfo, Task>? ExportRequested;
-
     public ObservableCollection<BackupItemViewModel> Backups { get; } = [];
 
     public ReactiveCommand<Unit, Unit> BackupNowCommand { get; }
@@ -132,6 +125,13 @@ internal sealed class BackupSettingsViewModel : ViewModelBase
     } = string.Empty;
 
     public bool HasBackups => Backups.Count > 0;
+
+    // Raised for the view to service with a window (pickers / the confirm dialog); the view calls the plain
+    // methods below once the user has chosen. Null when no view is attached (design time / tests). Reveal needs
+    // no window, so it is handled here directly rather than as an event.
+    public event Func<Task>? RestoreFromFileRequested;
+    public event Func<BackupFileInfo, Task>? RestoreRequested;
+    public event Func<BackupFileInfo, Task>? ExportRequested;
 
     // Reloads the on-disk list into the bound collection. Called after any action that changes what is on disk.
     public void RefreshBackups()

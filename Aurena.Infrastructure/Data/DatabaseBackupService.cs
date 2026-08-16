@@ -95,7 +95,7 @@ internal sealed class DatabaseBackupService(
     public async Task ExportBackupAsync(
         string backupPath, string destinationPath, CancellationToken cancellationToken = default)
     {
-        await Task.Run(() => File.Copy(backupPath, destinationPath, overwrite: true), cancellationToken);
+        await Task.Run(() => File.Copy(backupPath, destinationPath, true), cancellationToken);
         logger.LogInformation("Exported backup {Source} to {Destination}", backupPath, destinationPath);
     }
 
@@ -115,7 +115,7 @@ internal sealed class DatabaseBackupService(
             Directory.CreateDirectory(directory);
         }
 
-        File.Copy(backupPath, pendingRestorePath, overwrite: true);
+        File.Copy(backupPath, pendingRestorePath, true);
         logger.LogInformation("Staged restore from {Source}; will be applied on next launch", backupPath);
     }
 
@@ -127,7 +127,11 @@ internal sealed class DatabaseBackupService(
         try
         {
             using var connection = new SqliteConnection(
-                new SqliteConnectionStringBuilder { DataSource = backupPath, Mode = SqliteOpenMode.ReadOnly }
+                new SqliteConnectionStringBuilder
+                    {
+                        DataSource = backupPath,
+                        Mode = SqliteOpenMode.ReadOnly
+                    }
                     .ToString());
             connection.Open();
 
@@ -158,9 +162,15 @@ internal sealed class DatabaseBackupService(
     private void BackupTo(string destinationPath)
     {
         using var source = new SqliteConnection(
-            new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString());
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = databasePath
+            }.ToString());
         using var destination = new SqliteConnection(
-            new SqliteConnectionStringBuilder { DataSource = destinationPath }.ToString());
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = destinationPath
+            }.ToString());
         source.Open();
         destination.Open();
 

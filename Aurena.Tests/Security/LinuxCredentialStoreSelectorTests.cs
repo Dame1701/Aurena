@@ -30,7 +30,7 @@ public sealed class LinuxCredentialStoreSelectorTests
     public void Prefers_the_secret_service_when_the_desktop_can_back_it()
         => Assert.Equal(
             LinuxCredentialStoreSelector.SecretService,
-            LinuxCredentialStoreSelector.Choose(true, null, graphicalSession: true, libsecretPresent: true));
+            LinuxCredentialStoreSelector.Choose(true, null, true, true));
 
     // A headless box (the Pi appliance) and a desktop with no libsecret both land on plaintext — the
     // deliberate trade: unencrypted at rest beats forgetting every password on restart.
@@ -47,21 +47,21 @@ public sealed class LinuxCredentialStoreSelectorTests
     // Manager for something worse.
     [Fact]
     public void Leaves_gcm_alone_off_linux()
-        => Assert.Null(LinuxCredentialStoreSelector.Choose(false, null, graphicalSession: true, libsecretPresent: true));
+        => Assert.Null(LinuxCredentialStoreSelector.Choose(false, null, true, true));
 
     [Theory]
     [InlineData("gpg")]
     [InlineData("cache")]
     [InlineData("none")]
     public void Leaves_an_explicit_choice_alone(string configured)
-        => Assert.Null(LinuxCredentialStoreSelector.Choose(true, configured, graphicalSession: true, libsecretPresent: true));
+        => Assert.Null(LinuxCredentialStoreSelector.Choose(true, configured, true, true));
 
     // An empty-but-present variable is not a choice — treat it as unset rather than letting GCM throw.
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
     public void Treats_a_blank_variable_as_unset(string configured)
-        => Assert.NotNull(LinuxCredentialStoreSelector.Choose(true, configured, graphicalSession: true, libsecretPresent: true));
+        => Assert.NotNull(LinuxCredentialStoreSelector.Choose(true, configured, true, true));
 
     // GCM's PosixSessionManager.IsDesktopSession accepts DISPLAY *or* WAYLAND_DISPLAY, so a session with
     // Xwayland off (GNOME's Xwayland-less mode, a bare sway/Hyprland) has a working keyring and no
@@ -129,7 +129,7 @@ public sealed class LinuxCredentialStoreSelectorTests
     // Stands in for GCM on a machine with no git: the store is never reached because the context in front
     // of it cannot be built.
     private static ICredentialStore NoGit(string storeNamespace)
-        => throw new("Failed to locate 'git' executable on the path.");
+        => throw new Exception("Failed to locate 'git' executable on the path.");
 
     // Stands in for GCM, which reads the same variable to decide what it binds: every store but plaintext
     // is unreachable in this session, and — as GCM does — it only says so on the first read.

@@ -32,7 +32,7 @@ public sealed class WindowsShareMounterTests
     [Fact]
     public void SmbConnect_GuestConnection_HasNoCredentialArgs()
     {
-        var (_, args) = WindowsShareMounter.BuildSmbConnect(Smb(username: null), password: null);
+        var (_, args) = WindowsShareMounter.BuildSmbConnect(Smb(username: null), null);
 
         Assert.Equal(["use", @"\\nas.local\music"], args);
     }
@@ -40,7 +40,7 @@ public sealed class WindowsShareMounterTests
     [Fact]
     public void SmbConnect_UsernameOnly_OmitsThePassword()
     {
-        var (_, args) = WindowsShareMounter.BuildSmbConnect(Smb("damien"), password: null);
+        var (_, args) = WindowsShareMounter.BuildSmbConnect(Smb("damien"), null);
 
         Assert.Equal(["use", @"\\nas.local\music", "/user:damien"], args);
     }

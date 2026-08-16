@@ -36,7 +36,11 @@ public sealed class FileSystemPoolStorageTests : IDisposable
     [Fact]
     public void ExistingRoot_IsOnline_RegardlessOfKind()
     {
-        var pool = new MediaPool { Kind = PoolKind.Smb, RootPath = NewTempDir() };
+        var pool = new MediaPool
+        {
+            Kind = PoolKind.Smb,
+            RootPath = NewTempDir()
+        };
 
         Assert.Equal(PoolReachability.Online, _storage.ProbeReachability(pool));
     }

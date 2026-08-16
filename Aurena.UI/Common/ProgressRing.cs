@@ -20,6 +20,8 @@ public class ProgressRing : Control
     // A quarter-circle arc reads clearly as "spinning" without looking like a nearly-finished determinate ring.
     private const double IndeterminateSweep = 2 * Math.PI * 0.25;
 
+    private const string SpinningClass = "spinning";
+
     public static readonly StyledProperty<double> ProgressProperty =
         AvaloniaProperty.Register<ProgressRing, double>(nameof(Progress));
 
@@ -47,8 +49,6 @@ public class ProgressRing : Control
     // looping animations), gated by the "spinning" class so it only runs while indeterminate and on-screen.
     public static readonly StyledProperty<double> SpinAngleProperty =
         AvaloniaProperty.Register<ProgressRing, double>(nameof(SpinAngle), -Math.PI / 2);
-
-    private const string SpinningClass = "spinning";
     private bool _isAttached;
 
     static ProgressRing()
@@ -70,14 +70,31 @@ public class ProgressRing : Control
             Easing = new LinearEasing(),
             Children =
             {
-                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(SpinAngleProperty, -Math.PI / 2) } },
-                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(SpinAngleProperty, -Math.PI / 2 + 2 * Math.PI) } }
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters =
+                    {
+                        new Setter(SpinAngleProperty, -Math.PI / 2)
+                    }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters =
+                    {
+                        new Setter(SpinAngleProperty, -Math.PI / 2 + 2 * Math.PI)
+                    }
+                }
             }
         };
 
         Styles.Add(new Style(x => x.OfType<ProgressRing>().Class(SpinningClass))
         {
-            Animations = { spin }
+            Animations =
+            {
+                spin
+            }
         });
     }
 

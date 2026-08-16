@@ -170,7 +170,7 @@ public sealed class WorkflowsHubHistoryTests
         // A live tick advances the running node halfway through the first of two nodes → 25% overall.
         _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
             id, "Demo", null, ImmutableArray.Create("write-tags", "file-copy"),
-            0, 0.5, 7, 40, "File 7 of 40", WorkflowStatus.Running, CurrentNodeStarted: true)));
+            0, 0.5, 7, 40, "File 7 of 40", WorkflowStatus.Running, true)));
         await Task.Yield();
         Assert.Equal(25d, hub.Workflows.Single(w => w.Id == id).Percent);
 

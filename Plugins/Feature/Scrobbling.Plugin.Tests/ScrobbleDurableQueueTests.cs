@@ -104,7 +104,7 @@ public sealed class ScrobbleDurableQueueTests : IDisposable
         await queue.EnqueueAsync(Listen("A"), CancellationToken.None);
 
         // ListenBrainz accepts; Last.fm is unreachable this pass.
-        var lb = new FakeScrobbler()
+        var lb = new FakeScrobbler
         {
             SubmitResult = ScrobbleResult.Submitted
         };

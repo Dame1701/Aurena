@@ -52,7 +52,12 @@ public sealed class SettingsSectionEditorTests
         var editor = new AiEditorViewModel([assistantB, assistantA, ai]);
 
         // Ai sorts before Assistant (enum order); within Assistant, by ordinal type name (A before B).
-        Assert.Equal(new ISettingsSection[] { ai, assistantA, assistantB }, editor.Sections);
+        Assert.Equal(new ISettingsSection[]
+        {
+            ai,
+            assistantA,
+            assistantB
+        }, editor.Sections);
     }
 
     [Fact]
@@ -62,11 +67,16 @@ public sealed class SettingsSectionEditorTests
         // -1, so it leads its category regardless of the incidental by-name fallback.
         var a = new FakeSectionA(SettingsSectionCategory.Connectivity);
         var b = new FakeSectionB(SettingsSectionCategory.Connectivity);
-        var c = new FakeSectionC(SettingsSectionCategory.Connectivity, orderInCategory: -1);
+        var c = new FakeSectionC(SettingsSectionCategory.Connectivity, -1);
 
         var editor = new ConnectivityEditorViewModel([a, b, c]);
 
-        Assert.Equal(new ISettingsSection[] { c, a, b }, editor.Sections);
+        Assert.Equal(new ISettingsSection[]
+        {
+            c,
+            a,
+            b
+        }, editor.Sections);
     }
 
     [Fact]

@@ -14,8 +14,8 @@ internal class JukeboxSettingsEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly JukeboxSettings _settings;
-    private bool _cooldownEnabled;
     private int _cooldownDurationSeconds;
+    private bool _cooldownEnabled;
 
     public JukeboxSettingsEditorViewModel(IMemoryMessageBus messageBus, JukeboxSettings settings)
     {

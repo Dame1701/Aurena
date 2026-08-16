@@ -240,7 +240,7 @@ public class EditorsHostViewModel : ViewModelBase
         }
 
         return clusters
-            .Select((cluster, index) => new EditorGroupViewModel(cluster, showSeparator: index > 0))
+            .Select((cluster, index) => new EditorGroupViewModel(cluster, index > 0))
             .ToArray();
     }
 

@@ -29,7 +29,7 @@ public sealed class MacShareMounterTests
     [Fact]
     public void SmbUrl_WithUsernameButNoPassword_OmitsTheColon()
     {
-        var url = MacShareMounter.BuildSmbUrl(Smb("damien"), password: null);
+        var url = MacShareMounter.BuildSmbUrl(Smb("damien"), null);
 
         Assert.Equal("//damien@nas.local/music", url);
     }
@@ -37,7 +37,7 @@ public sealed class MacShareMounterTests
     [Fact]
     public void SmbUrl_WithNoUsername_IsAnonymous()
     {
-        var url = MacShareMounter.BuildSmbUrl(Smb(username: null), password: null);
+        var url = MacShareMounter.BuildSmbUrl(Smb(username: null), null);
 
         Assert.Equal("//nas.local/music", url);
     }
