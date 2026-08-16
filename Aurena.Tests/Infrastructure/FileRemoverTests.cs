@@ -12,10 +12,13 @@ namespace Aurena.Tests.Infrastructure;
 // with a recording fake trash so no real trash is touched.
 public sealed class FileRemoverTests : IDisposable
 {
-    private readonly RecordingTrashService _trash = new();
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"aurena-fileremover-{Guid.NewGuid():N}");
+    private readonly RecordingTrashService _trash = new();
 
-    public FileRemoverTests() => Directory.CreateDirectory(_root);
+    public FileRemoverTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
 
     public void Dispose()
     {
@@ -30,7 +33,10 @@ public sealed class FileRemoverTests : IDisposable
     {
         var dir = Path.Combine(_root, "album");
         Directory.CreateDirectory(dir);
-        var remover = new FileRemover(new DeletionSettings { MoveDeletedFilesToTrash = true }, _trash);
+        var remover = new FileRemover(new DeletionSettings
+        {
+            MoveDeletedFilesToTrash = true
+        }, _trash);
 
         await remover.RemoveAsync(dir);
 
@@ -44,7 +50,10 @@ public sealed class FileRemoverTests : IDisposable
     {
         var file = Path.Combine(_root, "track.flac");
         await File.WriteAllTextAsync(file, "audio");
-        var remover = new FileRemover(new DeletionSettings { MoveDeletedFilesToTrash = true }, _trash);
+        var remover = new FileRemover(new DeletionSettings
+        {
+            MoveDeletedFilesToTrash = true
+        }, _trash);
 
         await remover.RemoveAsync(file);
 
@@ -57,7 +66,10 @@ public sealed class FileRemoverTests : IDisposable
         var dir = Path.Combine(_root, "album");
         Directory.CreateDirectory(dir);
         await File.WriteAllTextAsync(Path.Combine(dir, "t.flac"), "audio");
-        var remover = new FileRemover(new DeletionSettings { MoveDeletedFilesToTrash = false }, _trash);
+        var remover = new FileRemover(new DeletionSettings
+        {
+            MoveDeletedFilesToTrash = false
+        }, _trash);
 
         await remover.RemoveAsync(dir);
 
@@ -68,7 +80,10 @@ public sealed class FileRemoverTests : IDisposable
     [Fact]
     public async Task MissingPath_IsNoOp_EvenWithTrashPreferenceOn()
     {
-        var remover = new FileRemover(new DeletionSettings { MoveDeletedFilesToTrash = true }, _trash);
+        var remover = new FileRemover(new DeletionSettings
+        {
+            MoveDeletedFilesToTrash = true
+        }, _trash);
 
         await remover.RemoveAsync(Path.Combine(_root, "does-not-exist"));
 

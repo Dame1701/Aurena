@@ -38,7 +38,7 @@ internal static class GitExecutableShim
             Environment.GetEnvironmentVariable(ExecPathVariable),
             IsOnPath(GitProgram, Environment.GetEnvironmentVariable("PATH"), File.Exists),
             shimDirectory,
-            shimPresent: File.Exists(Path.Combine(shimDirectory, GitProgram)));
+            File.Exists(Path.Combine(shimDirectory, GitProgram)));
 
         if (chosen is null)
         {
@@ -78,7 +78,7 @@ internal static class GitExecutableShim
     /// </summary>
     internal static bool IsOnPath(string program, string? path, Func<string, bool> exists)
         => path?
-            .Split(Path.PathSeparator)
-            .Any(directory => !string.IsNullOrWhiteSpace(directory) && exists(Path.Combine(directory, program)))
-        ?? false;
+               .Split(Path.PathSeparator)
+               .Any(directory => !string.IsNullOrWhiteSpace(directory) && exists(Path.Combine(directory, program)))
+           ?? false;
 }

@@ -4,7 +4,6 @@
 // -
 using System.Reactive.Linq;
 using Aurena.Core.MediaLibrary;
-using Aurena.Core.Models;
 using Aurena.Core.Security;
 using Aurena.Core.TypedIds;
 using Aurena.UI.Editors;

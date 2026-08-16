@@ -115,7 +115,11 @@ public sealed class AlbumScanSessionTests : IDisposable
             MediaPoolId = _pool.Id,
             DirectoryPath = _pool.ToRelative(directory)
         };
-        album.Tracks.Add(new TrackEntity(_pool.ToRelative(file)) { Name = "Episode 1", Index = 1 });
+        album.Tracks.Add(new TrackEntity(_pool.ToRelative(file))
+        {
+            Name = "Episode 1",
+            Index = 1
+        });
         await using (var context = new AlbumContext(_options))
         {
             await new AlbumRepository(context).AddOrUpdateAsync(album);

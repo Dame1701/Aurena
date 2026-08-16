@@ -29,7 +29,10 @@ internal sealed class AppRestartService(ILogger<AppRestartService> logger) : IAp
 
         try
         {
-            var startInfo = new ProcessStartInfo(exe) { UseShellExecute = false };
+            var startInfo = new ProcessStartInfo(exe)
+            {
+                UseShellExecute = false
+            };
             foreach (var arg in Environment.GetCommandLineArgs().Skip(1))
             {
                 startInfo.ArgumentList.Add(arg);

@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core.Services;
-using Aurena.UI.Editors;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
@@ -53,7 +52,13 @@ internal partial class BackupSettingsView : UserControl
         {
             Title = "Choose a backup to restore",
             AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("Aurena backup") { Patterns = ["*.db"] }]
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Aurena backup")
+                {
+                    Patterns = ["*.db"]
+                }
+            ]
         });
 
         if (files.Count >= 1)

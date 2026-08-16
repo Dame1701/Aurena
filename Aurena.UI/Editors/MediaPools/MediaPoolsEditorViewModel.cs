@@ -38,16 +38,16 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     private static readonly StringComparison PathComparison =
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    private readonly IMediaPoolService _mediaPoolService;
-    private readonly ISecretStore _secretStore;
-    private readonly ObservableAsPropertyHelper<string> _pathWarningMessage;
-
     // One reused body per kind, kept for the whole editor lifetime so switching type and back doesn't lose
     // typed input, and so the path validation can subscribe to the local one once (no per-swap re-wiring).
     private readonly LocalPoolSettingsViewModel _localSettings;
-    private readonly SmbPoolSettingsViewModel _smbSettings;
+
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly NfsPoolSettingsViewModel _nfsSettings;
+    private readonly ObservableAsPropertyHelper<string> _pathWarningMessage;
+    private readonly ISecretStore _secretStore;
     private readonly ObservableAsPropertyHelper<bool> _showPathWarning;
+    private readonly SmbPoolSettingsViewModel _smbSettings;
     private CancellationTokenSource? _validationCts;
 
     public MediaPoolsEditorViewModel(
@@ -82,14 +82,12 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         // Save gate depends on kind: a local pool needs a name + a path that resolves to an existing directory
         // and doesn't overlap another pool (nesting causes scan duplicates); a network pool needs a name + a
         // complete connection descriptor.
-        var canSave = Observable.CombineLatest(
-            this.WhenAnyValue(x => x.EditName),
-            this.WhenAnyValue(x => x.SelectedKind),
+        var canSave = this.WhenAnyValue(x => x.EditName).CombineLatest(this.WhenAnyValue(x => x.SelectedKind),
             this.WhenAnyValue(x => x.IsEditPathValid),
             this.WhenAnyValue(x => x.OverlappingPoolName),
             networkComplete,
             (name, kind, pathValid, overlap, netComplete) => !string.IsNullOrWhiteSpace(name)
-                && (kind == PoolKind.LocalFolder ? pathValid && overlap is null : netComplete));
+                                                             && (kind == PoolKind.LocalFolder ? pathValid && overlap is null : netComplete));
 
         AddCommand = ReactiveCommand.CreateFromTask(AddPoolAsync);
         SaveCommand = ReactiveCommand.CreateFromTask(SavePoolAsync, canSave);
@@ -258,6 +256,12 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public ICommand BrowseCommand { get; }
     public Func<Task<bool>>? ConfirmDeleteRequested { get; set; }
 
+    // The local body as seen when the selected kind is LocalFolder; null while a network kind is selected.
+    private LocalPoolSettingsViewModel? CurrentLocal => CurrentSettings as LocalPoolSettingsViewModel;
+
+    // The network body for the current kind, or null when a local pool is selected.
+    private NetworkPoolSettingsViewModel? CurrentNetwork => CurrentSettings as NetworkPoolSettingsViewModel;
+
     public override async Task InitialiseAsync()
     {
         await LoadPoolsAsync();
@@ -265,12 +269,6 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
     public event Func<Task>? BrowseRequestedAsync;
     public event Func<string, Task>? ValidationFailedAsync;
-
-    // The local body as seen when the selected kind is LocalFolder; null while a network kind is selected.
-    private LocalPoolSettingsViewModel? CurrentLocal => CurrentSettings as LocalPoolSettingsViewModel;
-
-    // The network body for the current kind, or null when a local pool is selected.
-    private NetworkPoolSettingsViewModel? CurrentNetwork => CurrentSettings as NetworkPoolSettingsViewModel;
 
     // Populate the network bodies from a pool's descriptor so selecting an existing network pool shows its
     // details. The password is never loaded back (it lives in the secret store); a blank password on Save

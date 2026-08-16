@@ -40,10 +40,10 @@ public class AnimatedHeightContentControl : ContentControl
     // it is set solely by our own animation and mirrored into _animatedHeight in OnPropertyChanged.
     private static readonly StyledProperty<double> AnimatedHeightValueProperty =
         AvaloniaProperty.Register<AnimatedHeightContentControl, double>("AnimatedHeightValue");
+    private double? _animatedHeight; // non-null only while an animation is running
 
     private bool _animating; // true while our frame-clock animation owns _animatedHeight
     private double _animationEndHeight; // the height the active animation is interpolating toward
-    private double? _animatedHeight; // non-null only while an animation is running
     private bool _animationPending; // a within-content post is queued
     private bool _constrained; // host offered less height than natural — fill it, let content scroll
     private CancellationTokenSource? _cts;
@@ -316,12 +316,18 @@ public class AnimatedHeightContentControl : ContentControl
                 new KeyFrame
                 {
                     Cue = new Cue(0d),
-                    Setters = { new Setter(AnimatedHeightValueProperty, startHeight) }
+                    Setters =
+                    {
+                        new Setter(AnimatedHeightValueProperty, startHeight)
+                    }
                 },
                 new KeyFrame
                 {
                     Cue = new Cue(1d),
-                    Setters = { new Setter(AnimatedHeightValueProperty, endHeight) }
+                    Setters =
+                    {
+                        new Setter(AnimatedHeightValueProperty, endHeight)
+                    }
                 }
             }
         };

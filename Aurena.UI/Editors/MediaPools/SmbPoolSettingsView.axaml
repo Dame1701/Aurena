@@ -5,7 +5,6 @@
     x:Class="Aurena.UI.Editors.SmbPoolSettingsView"
     x:DataType="editors:SmbPoolSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"

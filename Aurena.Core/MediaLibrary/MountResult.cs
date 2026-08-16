@@ -19,7 +19,15 @@ public sealed record MountResult
     // A human-readable reason, when the mount failed — surfaced to the user (e.g. the editor's Test button).
     public string? Error { get; init; }
 
-    public static MountResult Mounted(string mountPoint) => new() { Success = true, MountPoint = mountPoint };
+    public static MountResult Mounted(string mountPoint) => new()
+    {
+        Success = true,
+        MountPoint = mountPoint
+    };
 
-    public static MountResult Failed(string error) => new() { Success = false, Error = error };
+    public static MountResult Failed(string error) => new()
+    {
+        Success = false,
+        Error = error
+    };
 }

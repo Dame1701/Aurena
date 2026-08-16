@@ -24,7 +24,27 @@ internal sealed class CredentialManagerSecretStore : ISecretStore
 
     private readonly ICredentialStore _store;
 
-    private CredentialManagerSecretStore(ICredentialStore store) => _store = store;
+    private CredentialManagerSecretStore(ICredentialStore store)
+    {
+        _store = store;
+    }
+
+    public string? Get(string key)
+        => _store.Get(key, Account)?.Password;
+
+    public void Set(string key, string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            Delete(key);
+            return;
+        }
+
+        _store.AddOrUpdate(key, Account, value);
+    }
+
+    public void Delete(string key)
+        => _store.Remove(key, Account);
 
     /// <summary>
     ///     The secret store for this machine: GCM's, or an in-memory stand-in when GCM cannot be built.
@@ -59,21 +79,4 @@ internal sealed class CredentialManagerSecretStore : ISecretStore
             LinuxCredentialStoreSelector.StoreVariable);
         return new InMemorySecretStore();
     }
-
-    public string? Get(string key)
-        => _store.Get(key, Account)?.Password;
-
-    public void Set(string key, string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            Delete(key);
-            return;
-        }
-
-        _store.AddOrUpdate(key, Account, value);
-    }
-
-    public void Delete(string key)
-        => _store.Remove(key, Account);
 }

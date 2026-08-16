@@ -143,7 +143,12 @@ public sealed class MediaPoolRepositoryTests : IDisposable
     {
         // Arrange — a network kind (SMB) persisted and reloaded must keep its kind, proving the column
         // stores the enum rather than silently dropping it back to the default.
-        var pool = new MediaPool { Name = "Share", RootPath = "/mnt/share", Kind = PoolKind.Smb };
+        var pool = new MediaPool
+        {
+            Name = "Share",
+            RootPath = "/mnt/share",
+            Kind = PoolKind.Smb
+        };
         await using (var context = NewContext())
         {
             new MediaPoolRepository(context).Add(pool);

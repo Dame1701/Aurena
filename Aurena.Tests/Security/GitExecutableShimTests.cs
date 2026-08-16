@@ -23,13 +23,13 @@ public sealed class GitExecutableShimTests
         => Assert.Equal(
             ShimDirectory,
             GitExecutableShim.Choose(
-                isWindows: false, configuredExecPath: null, gitOnPath: false, ShimDirectory, shimPresent: true));
+                false, null, false, ShimDirectory, true));
 
     // A real git wins: it is the one the user's own tooling uses, and GCM reads its configuration.
     [Fact]
     public void Stands_aside_for_an_installed_git()
         => Assert.Null(GitExecutableShim.Choose(
-            isWindows: false, configuredExecPath: null, gitOnPath: true, ShimDirectory, shimPresent: true));
+            false, null, true, ShimDirectory, true));
 
     // The self-healing case, stated as a property: whatever we did on a git-less run, the run after the
     // user installs git must behave as though we had never been involved. Nothing we set persists beyond
@@ -38,10 +38,10 @@ public sealed class GitExecutableShimTests
     public void Steps_back_out_once_git_is_installed_later()
     {
         Assert.NotNull(GitExecutableShim.Choose(
-            isWindows: false, configuredExecPath: null, gitOnPath: false, ShimDirectory, shimPresent: true));
+            false, null, false, ShimDirectory, true));
 
         Assert.Null(GitExecutableShim.Choose(
-            isWindows: false, configuredExecPath: null, gitOnPath: true, ShimDirectory, shimPresent: true));
+            false, null, true, ShimDirectory, true));
     }
 
     // GIT_EXEC_PATH set by the user is a deliberate choice about their git — never ours to overwrite.
@@ -50,20 +50,20 @@ public sealed class GitExecutableShimTests
     [InlineData("/opt/homebrew/bin")]
     public void Leaves_an_explicit_git_exec_path_alone(string configured)
         => Assert.Null(GitExecutableShim.Choose(
-            isWindows: false, configured, gitOnPath: false, ShimDirectory, shimPresent: true));
+            false, configured, false, ShimDirectory, true));
 
     // Windows ships no git and GCM appends '.exe' to GIT_EXEC_PATH, so a shell-script stand-in can never
     // satisfy it there. Declining keeps the in-memory fallback as the honest Windows answer.
     [Fact]
     public void Declines_on_windows_where_a_script_cannot_stand_in()
         => Assert.Null(GitExecutableShim.Choose(
-            isWindows: true, configuredExecPath: null, gitOnPath: false, ShimDirectory, shimPresent: true));
+            true, null, false, ShimDirectory, true));
 
     // Pointing GCM at a directory with no git in it would trade one failure for a more confusing one.
     [Fact]
     public void Declines_when_the_bundled_git_is_missing_from_the_payload()
         => Assert.Null(GitExecutableShim.Choose(
-            isWindows: false, configuredExecPath: null, gitOnPath: false, ShimDirectory, shimPresent: false));
+            false, null, false, ShimDirectory, false));
 
     [Fact]
     public void Finds_git_on_a_path_that_holds_it()

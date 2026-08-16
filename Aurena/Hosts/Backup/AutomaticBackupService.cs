@@ -37,8 +37,7 @@ internal sealed class AutomaticBackupService(
             do
             {
                 await RunIfDueAsync(stoppingToken);
-            }
-            while (await timer.WaitForNextTickAsync(stoppingToken));
+            } while (await timer.WaitForNextTickAsync(stoppingToken));
         }
         catch (OperationCanceledException)
         {

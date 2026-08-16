@@ -369,7 +369,9 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         public PoolReachability ProbeReachability(MediaPool pool)
             => Reachability.TryGetValue(pool.RootPath, out var reachability)
                 ? reachability
-                : Directory.Exists(pool.RootPath) ? PoolReachability.Online : PoolReachability.Invalid;
+                : Directory.Exists(pool.RootPath)
+                    ? PoolReachability.Online
+                    : PoolReachability.Invalid;
 
         public string[] EnumerateFiles(string directory) => Directory.GetFiles(directory);
 

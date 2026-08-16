@@ -31,7 +31,7 @@ public sealed class DatabaseBackupServiceTests : IDisposable
         SqliteConnection.ClearAllPools();
         try
         {
-            Directory.Delete(_root, recursive: true);
+            Directory.Delete(_root, true);
         }
         catch (IOException)
         {
@@ -109,7 +109,10 @@ public sealed class DatabaseBackupServiceTests : IDisposable
     {
         var foreign = Path.Combine(_root, "other.db");
         using (var connection = new SqliteConnection(
-                   new SqliteConnectionStringBuilder { DataSource = foreign }.ToString()))
+                   new SqliteConnectionStringBuilder
+                   {
+                       DataSource = foreign
+                   }.ToString()))
         {
             connection.Open();
             using var command = connection.CreateCommand();
@@ -140,7 +143,10 @@ public sealed class DatabaseBackupServiceTests : IDisposable
     private static void CreateAurenaDatabase(string path, string probeValue)
     {
         using var connection = new SqliteConnection(
-            new SqliteConnectionStringBuilder { DataSource = path }.ToString());
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = path
+            }.ToString());
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText =
@@ -154,7 +160,11 @@ public sealed class DatabaseBackupServiceTests : IDisposable
     private static string? ReadProbe(string path)
     {
         using var connection = new SqliteConnection(
-            new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly }.ToString());
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Mode = SqliteOpenMode.ReadOnly
+            }.ToString());
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT Value FROM Probe LIMIT 1;";

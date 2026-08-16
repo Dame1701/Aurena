@@ -43,14 +43,14 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
     // Retention limit, editable in Settings. Held rather than read once so a change applies without a restart.
     private readonly WorkflowsSettings _settings;
 
-    // Whether the view is currently realised — gates whether a finished row waits for its exit animation.
-    private bool _viewAttached;
-
     // Whether the one-time startup catch-up has run. The tab's status subscription is set up in the constructor
     // and lives for the whole session (this VM is a singleton, so it is never torn down on a tab switch), which
     // means the rows stay current on their own once seeded — re-adopting on every re-activation would only be
     // destructive. Guards InitialiseAsync so it reconciles once, not every time the tab is shown.
     private bool _caughtUp;
+
+    // Whether the view is currently realised — gates whether a finished row waits for its exit animation.
+    private bool _viewAttached;
 
     public WorkflowsHubViewModel(
         IMemoryMessageBus messageBus,
@@ -177,7 +177,6 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
     ///     <b>first</b> — a recovered scan is then the first thing on screen — before the finished list is rebuilt.
     ///     Retention is applied as part of that rebuild: the limit may have been lowered while the app was closed,
     ///     and the list must never show rows that are about to be trimmed away.
-    ///
     ///     This runs only on the first activation, not on every tab switch. The status subscription that keeps the
     ///     rows current is set up in the constructor and never torn down (this VM is a singleton), so once the
     ///     catch-up has seeded the lists the live stream owns them. Re-running it on re-activation would re-read

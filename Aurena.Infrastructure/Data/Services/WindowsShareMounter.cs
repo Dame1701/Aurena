@@ -88,7 +88,11 @@ internal sealed class WindowsShareMounter(ISecretStore secretStore, ILogger<Wind
     internal static (string File, IReadOnlyList<string> Arguments) BuildSmbConnect(
         PoolMountDescriptor descriptor, string? password)
     {
-        var arguments = new List<string> { "use", UncPath(descriptor) };
+        var arguments = new List<string>
+        {
+            "use",
+            UncPath(descriptor)
+        };
         if (!string.IsNullOrWhiteSpace(descriptor.Username))
         {
             if (!string.IsNullOrEmpty(password))
