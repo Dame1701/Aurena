@@ -38,7 +38,6 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     private readonly Func<DateTime> _clock;
 
     private readonly IMediaPoolService _mediaPoolService;
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IPoolAudioProbe _poolAudioProbe;
 
     // Post-scan follow-on nodes, built by whoever contributes them (the album plugin appends its artwork
@@ -79,7 +78,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         _clock = clock ?? (() => DateTime.UtcNow);
         _postScanContributors = postScanContributors.ToList();
         _mediaPoolService = mediaPoolService;
-        _messageBus = messageBus;
+        var messageBus1 = messageBus;
         _sources = OrderByTabOrder(consumers.ToList(), configuration["Shell:PluginTabOrder"])
             .Select(c => (c.Id, c.Label))
             .ToList();
@@ -90,31 +89,31 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             this.WhenAnyValue(x => x.IsScanning, x => x.HasSelectedPool, (scanning, hasSelected) => !scanning && hasSelected));
         CancelScanCommand = ReactiveCommand.CreateFromTask(CancelScanAsync,
             this.WhenAnyValue(x => x.IsScanning, x => x.IsCancelling, (scanning, cancelling) => scanning && !cancelling));
-        OpenMediaPoolsCommand = ReactiveCommand.Create(() => _messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
+        OpenMediaPoolsCommand = ReactiveCommand.Create(() => messageBus1.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
-        _messageBus.Subscribe<MediaScanStartedEvent>(OnScanStarted);
-        _messageBus.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
-        _messageBus.Subscribe<MediaScanPoolStartedEvent>(OnScanPoolStarted);
-        _messageBus.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
-        _messageBus.Subscribe<LoudnessGroupStartedEvent>(OnGroupStarted);
-        _messageBus.Subscribe<LoudnessGroupAnalysedEvent>(OnGroupAnalysed);
-        _messageBus.Subscribe<LoudnessGroupFailedEvent>(OnGroupFailed);
-        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
+        messageBus1.Subscribe<MediaScanStartedEvent>(OnScanStarted);
+        messageBus1.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
+        messageBus1.Subscribe<MediaScanPoolStartedEvent>(OnScanPoolStarted);
+        messageBus1.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
+        messageBus1.Subscribe<LoudnessGroupStartedEvent>(OnGroupStarted);
+        messageBus1.Subscribe<LoudnessGroupAnalysedEvent>(OnGroupAnalysed);
+        messageBus1.Subscribe<LoudnessGroupFailedEvent>(OnGroupFailed);
+        messageBus1.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
 
         // The scan-pool node publishes the problems its walk hit here (it can't return them the way the old
         // awaited coordinator call did), so the banner still surfaces them.
-        _messageBus.Subscribe<MediaScanCompletedEvent>(OnScanCompleted);
+        messageBus1.Subscribe<MediaScanCompletedEvent>(OnScanCompleted);
 
         // The tab only *observes* its scan workflow: this projection of the engine's status stream drives the
         // scanning/cancelling affordance and holds no execution state beyond the id it is tracking.
         SubscribeOnUi<WorkflowStatusChangedEvent>(e => OnScanWorkflowStatus(e.Status));
 
         // The library empty-state "scan now" prompts navigate here and ask for an immediate scan.
-        _messageBus.Subscribe<StartMediaScanRequestedEvent>(_ => OnUi(StartScanIfIdle));
+        messageBus1.Subscribe<StartMediaScanRequestedEvent>(_ => OnUi(StartScanIfIdle));
     }
 
-    public override IconDescriptor Icon => PackIconPhosphorIconsKind.MagnifyingGlass;
-    public override string FriendlyName => "Scan";
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.Scan;
+    public override string FriendlyName => "Scan Media";
     public override string PluginName => "Scan";
 
     public ObservableCollection<PoolScanTabViewModel> Pools { get; } = [];
