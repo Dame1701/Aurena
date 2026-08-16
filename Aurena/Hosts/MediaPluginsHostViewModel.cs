@@ -20,6 +20,12 @@ namespace Aurena;
 
 public class MediaPluginsHostViewModel : ViewModelBase
 {
+    // The tab-order string is a plain comma-separated list of plugin names. A lone '|' entry isn't a plugin —
+    // it's a divider marker that opens a new cluster at the next plugin (see ParseClusterStarts). Mirrors the
+    // editor strip's grouping, laid out horizontally here so the divider is a vertical line.
+    private const string ClusterDivider = "|";
+    private const StringSplitOptions TabOrderSplitOptions = StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries;
+
     private readonly IMemoryMessageBus _messageBus;
 
     private readonly ObservableAsPropertyHelper<bool> _showGlobalSearch;
@@ -78,7 +84,13 @@ public class MediaPluginsHostViewModel : ViewModelBase
         this.WhenAnyValue(x => x.SelectedMediaPlugin)
             .Subscribe(_ => this.RaisePropertyChanged(nameof(PluginDetailsViewModel)));
 
-        AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["Shell:PluginTabOrder"]);
+        var pluginTabOrder = configuration["Shell:PluginTabOrder"];
+        AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), pluginTabOrder);
+
+        // The strip is laid out in clusters. The tab-order string carries a '|' divider marker between
+        // clusters, and the vertical divider lines are drawn from those markers — so the whole strip layout
+        // (order *and* grouping) lives in one place (appsettings), not split across code.
+        PluginGroups = BuildPluginClusters(AvailablePlugins, ParseClusterStarts(pluginTabOrder));
 
         var lastPluginName = configuration["Shell:LastSelectedPluginTab"];
         var restoredPlugin = !string.IsNullOrEmpty(lastPluginName)
@@ -114,6 +126,10 @@ public class MediaPluginsHostViewModel : ViewModelBase
     } = MediaBrowserViewType.MediaPanels;
 
     public ObservableCollection<MediaPluginViewModel> AvailablePlugins { get; init; }
+
+    // The plugin tabs split into clusters at the '|' divider markers in the tab-order string; a vertical
+    // divider is drawn before every cluster but the first.
+    public IReadOnlyList<PluginGroupViewModel> PluginGroups { get; }
 
     public ICommand ClearSearchCommand { get; }
 
@@ -289,7 +305,9 @@ public class MediaPluginsHostViewModel : ViewModelBase
         var sortedPlugins = new ObservableCollection<MediaPluginViewModel>();
         if (pluginTabOrder is not null)
         {
-            foreach (var pluginName in pluginTabOrder.Split(','))
+            // A '|' entry is a divider marker, not a plugin name (handled by ParseClusterStarts), so it simply
+            // matches no plugin here and is skipped along with any unknown name.
+            foreach (var pluginName in pluginTabOrder.Split(',', TabOrderSplitOptions))
             {
                 var pluginToAdd = plugins.FirstOrDefault(mp => mp.PluginName == pluginName);
                 if (pluginToAdd is null)
@@ -314,6 +332,55 @@ public class MediaPluginsHostViewModel : ViewModelBase
         }
 
         return sortedPlugins;
+    }
+
+    // The names that begin a new cluster: the plugin immediately following each '|' divider marker in the
+    // tab-order string. A trailing/duplicated marker with no plugin after it just adds nothing.
+    private static HashSet<string> ParseClusterStarts(string? pluginTabOrder)
+    {
+        var starts = new HashSet<string>(StringComparer.Ordinal);
+        if (pluginTabOrder is null)
+        {
+            return starts;
+        }
+
+        var afterDivider = false;
+        foreach (var token in pluginTabOrder.Split(',', TabOrderSplitOptions))
+        {
+            if (token == ClusterDivider)
+            {
+                afterDivider = true;
+            }
+            else if (afterDivider)
+            {
+                starts.Add(token);
+                afterDivider = false;
+            }
+        }
+
+        return starts;
+    }
+
+    // Walk the ordered plugins, opening a fresh cluster at the very first one and at every plugin the
+    // tab-order string marked as a cluster start. Plugins not named in the string (appended in registration
+    // order) join the current cluster. A divider is drawn before every cluster but the first.
+    private static IReadOnlyList<PluginGroupViewModel> BuildPluginClusters(
+        IEnumerable<MediaPluginViewModel> plugins, HashSet<string> clusterStarts)
+    {
+        var clusters = new List<List<MediaPluginViewModel>>();
+        foreach (var plugin in plugins)
+        {
+            if (clusters.Count == 0 || clusterStarts.Contains(plugin.PluginName))
+            {
+                clusters.Add([]);
+            }
+
+            clusters[^1].Add(plugin);
+        }
+
+        return clusters
+            .Select((cluster, index) => new PluginGroupViewModel(cluster, index > 0))
+            .ToArray();
     }
 
     // Answers a SelectedPluginRequestedEvent: re-broadcasts the current tab so a late-constructed

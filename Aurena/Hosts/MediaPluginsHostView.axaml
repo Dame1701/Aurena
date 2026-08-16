@@ -15,6 +15,26 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
+        <!--  One plugin-tab icon. Shared across the strip's clusters (see PluginGroups).  -->
+        <DataTemplate x:DataType="ui:MediaPluginViewModel" x:Key="PluginIconTemplate">
+            <common:ToggleRadioButton
+                Background="Transparent"
+                Command="{CompiledBinding SelectCommand}"
+                Height="{StaticResource StandardControlHeight}"
+                HorizontalAlignment="Left"
+                IsChecked="{CompiledBinding IsSelected,
+                                            Mode=TwoWay}"
+                IsVisible="{CompiledBinding IsVisible}"
+                Margin="0,0,10,0"
+                Width="{StaticResource StandardControlHeight}">
+                <common:AppIcon
+                    Kind="{CompiledBinding Icon}"
+                    Size="Large" />
+                <ToolTip.Tip>
+                    <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
+                </ToolTip.Tip>
+            </common:ToggleRadioButton>
+        </DataTemplate>
     </UserControl.Resources>
     <common:OrnamentFrame
         FrameBackground="{DynamicResource MainWindowTabAreaBackgroundBrush}"
@@ -56,10 +76,14 @@
                       the tabs, so the tabs (which sit in the same visible header) would otherwise show
                       alongside/under it. Faded rather than collapsed to match the panel's cross-fade
                       aesthetic; hit-testing off while hidden so a faded tab can't be clicked.  -->
+                    <!--  Tabs are laid out in clusters split at the '|' divider markers in the tab-order config:
+                          the outer list lays the clusters side by side, drawing a vertical divider before every
+                          cluster but the first; the inner list stacks each cluster's icons. Mirrors the editor
+                          strip's grouping, rotated to the horizontal (a vertical divider line).  -->
                     <ItemsControl
                         Grid.Column="0"
                         IsHitTestVisible="{CompiledBinding !ShowGlobalSearch}"
-                        ItemsSource="{CompiledBinding AvailablePlugins}"
+                        ItemsSource="{CompiledBinding PluginGroups}"
                         Opacity="{CompiledBinding !ShowGlobalSearch,
                                               Converter={StaticResource BooleanToOpacityConverter}}">
                         <ItemsControl.Transitions>
@@ -73,24 +97,28 @@
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="ui:MediaPluginViewModel">
-                                <common:ToggleRadioButton
-                                    Background="Transparent"
-                                    Command="{CompiledBinding SelectCommand}"
-                                    Height="{StaticResource StandardControlHeight}"
-                                    HorizontalAlignment="Left"
-                                    IsChecked="{CompiledBinding IsSelected,
-                                                            Mode=TwoWay}"
-                                    IsVisible="{CompiledBinding IsVisible}"
-                                    Margin="0,0,10,0"
-                                    Width="{StaticResource StandardControlHeight}">
-                                    <common:AppIcon
-                                        Kind="{CompiledBinding Icon}"
-                                        Size="Large" />
-                                    <ToolTip.Tip>
-                                        <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
-                                    </ToolTip.Tip>
-                                </common:ToggleRadioButton>
+                            <DataTemplate x:DataType="aurena:PluginGroupViewModel">
+                                <StackPanel Orientation="Horizontal">
+                                    <!--  Themed vertical divider marking the boundary from the cluster to the
+                                          left (all but the first). Centred in the gap: the icon to its left
+                                          carries a 10px right margin, so 4 left + 14 right balances it to ~14px
+                                          either side.  -->
+                                    <Border
+                                        Background="{DynamicResource DividerForegroundBrush}"
+                                        IsVisible="{CompiledBinding ShowSeparator}"
+                                        Margin="4,3,14,3"
+                                        VerticalAlignment="Stretch"
+                                        Width="1" />
+                                    <ItemsControl
+                                        ItemTemplate="{StaticResource PluginIconTemplate}"
+                                        ItemsSource="{CompiledBinding Plugins}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
