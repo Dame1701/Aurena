@@ -96,6 +96,42 @@ bundles GStreamer like the Win/mac artifacts do.
   mounted repo. Running the script natively is fast-iteration only; its floor is the dev box's glibc.
 - **No signing.** Linux has no Gatekeeper equivalent — none of the DMG's sign/notarize complexity.
 
+### Implementation progress — Windows trim
+
+- **`build-scripts/windows/trim-gstreamer.ps1`** brings the Windows bundle into line with macOS/Linux.
+  The `GstSharpBundle.Windows.X64` contentFiles copy the **entire untrimmed** runtime into publish
+  (243 plugins, plus video/graphics libs like `libx264`/`libsrt`), which is why the Windows zip was
+  ~2x the mac/Linux size. The `TrimBundledGStreamer` MSBuild target (in `Aurena.csproj`, last in
+  `ZipWindowsPublish`'s `DependsOnTargets`, so it runs before the zip) invokes the script on the
+  published `gstreamer/win-x64` tree: it (1) deletes every plugin not on the §D allowlist (the Windows
+  projection — mac's `osxaudio` sink swapped for `directsound`/`wasapi`/`wasapi2`), (2) drops dev cruft
+  (headers, mingw `*.a`, pkgconfig, locales), and (3) prunes orphaned `bin\*.dll` via a **PE-import
+  dependency-closure walk** seeded from the kept plugins, the plugin scanner, the binding's P/Invoke
+  libs and the dlopen'd `gioopenssl` TLS module — dropping `libx264`/`libsrt`/the video codec
+  libs while keeping `avcodec`/`avformat`/`avutil` (libav), `orc`, and `libssl`/`libcrypto` (https).
+  Runs under the same PowerShell as the zip (`powershell.exe` on Windows, `pwsh` cross-publishing).
+  Measured on `1.24.3-preview6`: **270.7 MB → 50.5 MB** (28 plugins kept, 215 removed; 83 orphaned
+  bin dlls pruned). Escape hatch: `-p:KeepAllGStreamerPlugins=true` ships the untrimmed runtime.
+- **The Windows binding is not `gstreamer-sharp-netcore`.** `UseBundledWindowsGStreamer` swaps it for
+  `GstSharpBundle`, whose DllImport set is a **superset**: it also P/Invokes `gstrtspserver-1.0-0`.
+  Nothing in the kept plugin graph imports that lib, so seeding the closure with the macOS/Linux
+  `BINDING_LIBS` list pruned it — and the binding's `ObjectManager.Initialize()` resolves *every*
+  DllImport target eagerly on first touch of any wrapped type, so the first trimmed Windows run died
+  with `TypeInitializationException` → `DllNotFoundException: gstrtspserver-1.0-0.dll` at
+  `new Gst.App.AppSrc(...)`, before a single element was looked up. Fixed by seeding from
+  `GstSharpBundle.dll`'s actual DllImport set. When the binding package is bumped, re-derive the list
+  from the assembly rather than assuming parity with mac.
+- **Verification safety net.** Two checks, in order:
+  1. **Binding libs present** — asserted directly after the prune, on every host (no Windows needed),
+     and fails the build if one went missing. `gst-inspect` cannot catch this class: the libs are
+     loaded by the binding before any element lookup happens. Mirrors the macOS script's check.
+  2. **Required elements resolve** — runs `gst-inspect-1.0.exe` against the required element list and
+     fails the build if the trim removed something needed. That exe is a Windows PE, so it only runs
+     on a Windows host; cross-publishing from macOS/Linux skips it with a warning and defers to the
+     first Windows run.
+  **Smoke-tested on Windows hardware:** first run surfaced the `gstrtspserver` prune above; the
+  binding-lib assertion was added so that failure mode is caught at build time from now on.
+
 ### Implementation progress — Linux Flatpak
 
 - **Done — `build-scripts/linux/flatpak/`.** The Flatpak realizes the *depend* strategy above: it does

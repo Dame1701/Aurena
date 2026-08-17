@@ -318,14 +318,36 @@
         <RemoveDir Directories="$(_R2RPluginTempRoot);@(_StaleRidBuildDir)"/>
     </Target>
 
+    <!-- Windows only: trim the bundled GStreamer runtime to the same allowlist macOS/Linux already ship.
+         The GstSharpBundle.Windows.X64 contentFiles copy the ENTIRE untrimmed runtime (243 plugins +
+         video/graphics libs) into publish, which is why the Windows zip was ~2x the mac/Linux size. This
+         runs before ZipWindowsPublish (last in its DependsOnTargets) so the zip captures the trimmed
+         tree. All the work — plugin allowlist, dev-cruft removal, PE-import orphan-lib prune, and (on a
+         Windows host) a gst-inspect verify — lives in build-scripts/windows/trim-gstreamer.ps1, run under
+         the same PowerShell used for the zip (powershell.exe on Windows, pwsh when cross-publishing).
+         Set KeepAllGStreamerPlugins=true to ship the untrimmed runtime (debugging a missing element). -->
+    <Target Name="TrimBundledGStreamer" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(UseBundledWindowsGStreamer)' == 'true' and '$(PublishDir)' != ''">
+        <PropertyGroup>
+            <_GstBundleDir>$([System.IO.Path]::GetFullPath('$(PublishDir)gstreamer/win-x64'))</_GstBundleDir>
+            <_TrimScript>$(MSBuildProjectDirectory)/../build-scripts/windows/trim-gstreamer.ps1</_TrimScript>
+            <_TrimPwshExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">powershell.exe</_TrimPwshExe>
+            <_TrimPwshExe Condition="!$([MSBuild]::IsOSPlatform('Windows'))">pwsh</_TrimPwshExe>
+            <_TrimKeepAll Condition="'$(KeepAllGStreamerPlugins)' == 'true'"> -KeepAll</_TrimKeepAll>
+        </PropertyGroup>
+        <Warning Condition="!Exists('$(_GstBundleDir)')"
+                 Text="TrimBundledGStreamer: no bundled GStreamer at '$(_GstBundleDir)' — skipping (nothing to trim)."/>
+        <Exec Condition="Exists('$(_GstBundleDir)')"
+              Command="$(_TrimPwshExe) -NoProfile -NonInteractive -File &quot;$(_TrimScript)&quot; -GstDir &quot;$(_GstBundleDir)&quot;$(_TrimKeepAll)"/>
+    </Target>
+
     <!-- Windows only: zip the publish output for distribution.
-         Runs after all post-publish targets (plugins, R2R copy-back) via DependsOnTargets,
+         Runs after all post-publish targets (plugins, R2R copy-back, GStreamer trim) via DependsOnTargets,
          mirroring the same ordering pattern as CreateMacAppBundle. The zip is placed one level
          above PublishDir (beside it), named Aurena-&lt;version&gt;-win-x64.zip ($(Version), from
          Directory.Build.props).
          The zip work (with an AV retry loop) lives in build-scripts/windows/zip-publish.ps1 — see that file for why
          a .ps1 rather than an inline command, and why PowerShell rather than a RoslynCodeTaskFactory task. -->
-    <Target Name="ZipWindowsPublish" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != ''">
+    <Target Name="ZipWindowsPublish" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;TrimBundledGStreamer" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != ''">
         <PropertyGroup>
             <_PublishDirFull>$([System.IO.Path]::GetFullPath('$(PublishDir)'))</_PublishDirFull>
             <!-- $(Version) is the single source of truth (Directory.Build.props) — the same value that
