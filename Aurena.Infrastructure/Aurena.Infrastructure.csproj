@@ -27,16 +27,7 @@
         <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
     </ItemGroup>
 
-    <!-- Rides along to every output and publish (including the AppImage/Flatpak payload and the macOS
-         .app, whose bundler moves the whole publish tree into Contents/MacOS). GitExecutableShim resolves
-         it off AppContext.BaseDirectory and hands it to GCM as GIT_EXEC_PATH on a machine with no git —
-         see Security/git-shim/git. The subfolder keeps a file named 'git' out of the app's own directory. -->
     <ItemGroup>
-        <Content Include="Security\git-shim\git" Link="git-shim\git" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Include="Devlooped.CredentialManager"/>
         <PackageReference Include="JetBrains.Annotations"/>
         <PackageReference Include="Lucene.Net"/>
         <PackageReference Include="Lucene.Net.Analysis.Common"/>

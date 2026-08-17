@@ -48,6 +48,12 @@ public static class AurenaPaths
     public static string SkinsDirectory { get; } =
         Path.Combine(DataDirectory, "skins");
 
+    // Last-resort secret storage for a Linux session with no keyring behind org.freedesktop.secrets
+    // (a headless box, a container). Unencrypted, so the store that writes here says so loudly and only
+    // after the Secret Service has been tried — see PlaintextSecretStore.
+    public static string SecretsDirectory { get; } =
+        Path.Combine(DataDirectory, "secrets");
+
     public static string LogDirectory { get; } =
         Path.Combine(DataDirectory, "logs");
 
