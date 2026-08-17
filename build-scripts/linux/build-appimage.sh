@@ -86,10 +86,10 @@ BINDING_LIBS=(
     libgstsdp-1.0.so.0 libgstwebrtc-1.0.so.0
 )
 
-# Aurena's ISecretStore reaches the desktop keyring through Git Credential Manager, which P/Invokes
+# Aurena's ISecretStore reaches the desktop keyring through SecretServiceStore, which P/Invokes
 # libsecret by leaf name — nothing links it, so linuxdeploy's dependency walk never finds it. Its other
 # two P/Invoke targets (libglib/libgobject) arrive transitively with GStreamer. A miss is not fatal:
-# LinuxCredentialStoreSelector then falls back to unencrypted plaintext storage, so the app still runs.
+# OsSecretStore then falls back to unencrypted plaintext storage, so the app still runs.
 SECRET_LIBS=(libsecret-1.so.0)
 
 # Element factories that MUST resolve against the bundled, trimmed plugin set — the backstop that fails

@@ -52,7 +52,7 @@ finish-args:
   - --talk-name=org.freedesktop.Notifications
   # The desktop keyring, which backs ISecretStore (server passwords, API keys). libsecret — built as a
   # module below, since the freedesktop runtime does not ship it — reaches the host's keyring daemon over
-  # this name. Without the hole LinuxCredentialStoreSelector degrades to unencrypted plaintext storage
+  # this name. Without the hole OsSecretStore degrades to unencrypted plaintext storage
   # inside the sandbox; with it, secrets land in the same host keyring the AppImage and .deb use.
   - --talk-name=org.freedesktop.secrets
 
@@ -111,11 +111,11 @@ modules:
       - '*.la'
 
   # ── Credential storage ────────────────────────────────────────────────────────────────────────
-  # Git Credential Manager (which backs ISecretStore) talks to the desktop keyring by P/Invoking
+  # SecretServiceStore (which backs ISecretStore) talks to the desktop keyring by P/Invoking
   # libsecret-1.so.0 — and org.freedesktop.Platform 24.08 does NOT ship it (only the GNOME and KDE
-  # runtimes do), so it is built here like libcdio above. glib/gobject, GCM's other two P/Invoke
+  # runtimes do), so it is built here like libcdio above. glib/gobject, its other two P/Invoke
   # targets, and libgcrypt, which libsecret encrypts its D-Bus transport with, are all in the runtime.
-  # Dropping this module is survivable — LinuxCredentialStoreSelector falls back to unencrypted
+  # Dropping this module is survivable — OsSecretStore falls back to unencrypted
   # plaintext storage — but then the Flatpak's secrets no longer live in the host keyring.
   - name: libsecret
     buildsystem: meson
