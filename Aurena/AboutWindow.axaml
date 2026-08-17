@@ -96,6 +96,32 @@
                         FontSize="{DynamicResource DescriptionTextRegular}"
                         Foreground="{DynamicResource TertiaryTextBrush}"
                         Text="by Thomas Neumann" />
+
+                    <!--
+                        ASAP powers Aurena's Atari 8-bit (POKEY) playback and ships as a NostalgicPlayer
+                        agent, so it's credited directly beneath NostalgicPlayer rather than in the general
+                        list. Its own author and licence differ, so both are shown.
+                    -->
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                        <common:LinkButton
+                            FontSize="{DynamicResource DescriptionTextRegular}"
+                            FontWeight="SemiBold"
+                            Grid.Column="0"
+                            NavigateUri="https://asap.sourceforge.net/"
+                            ToolTip.Tip="https://asap.sourceforge.net/"
+                            Content="ASAP (Atari POKEY)" />
+                        <TextBlock
+                            FontSize="{DynamicResource DescriptionTextRegular}"
+                            Foreground="{DynamicResource TertiaryTextBrush}"
+                            Grid.Column="1"
+                            Margin="12,0,0,0"
+                            Text="GNU GPL v2 or later"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock
+                        FontSize="{DynamicResource DescriptionTextRegular}"
+                        Foreground="{DynamicResource TertiaryTextBrush}"
+                        Text="by Piotr Fusik" />
                 </StackPanel>
 
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">

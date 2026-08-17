@@ -1,7 +1,16 @@
-// ---------------------------------------------------------
-// Copyright (c) 2026 Damien C Green. All rights reserved.
-// ---------------------------------------------------------
-// -
+// asap.cs - Atari 8-bit POKEY chiptune engine (SAP, RMT, TMC, MPT, CMC, DLT, FC, ...).
+//
+// VENDORED, GENERATED SOURCE - DO NOT HAND-EDIT.
+// Produced by the Fusion transpiler (fut 3.2.14) from the ASAP 8.0.0 sources
+// (asap.fu, asap6502.fu, asapinfo.fu, cpu6502.fu, pokey.fu + prebuilt 6502/*.obx),
+//   fut -o asap.cs -I 6502 asap.fu asap6502.fu asapinfo.fu cpu6502.fu pokey.fu -n Sf.Asap
+// To update: regenerate from a newer ASAP release with the matching fut version, do not edit here.
+//
+// ASAP (Another Slight Atari Player) Copyright (C) 2005-2026 Piotr Fusik.
+// Licensed under the GNU General Public License v2 or later (see COPYING in the ASAP sources).
+// Upstream: https://asap.sourceforge.net/  -  https://github.com/pfusik/asap
+//
+// Generated automatically with "fut". Do not edit.
 using System.Text;
 
 namespace Sf.Asap;
