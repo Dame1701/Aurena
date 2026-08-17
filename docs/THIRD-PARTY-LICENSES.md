@@ -9,6 +9,7 @@ original license; this file reproduces the relevant notices.
 | IBM Plex Mono | Monospace/numeric font (`Aurena/Assets/IBMPlexMono-Light.ttf`) | SIL Open Font License 1.1 |
 | Phosphor Icons | Icon path data rendered by `AppIcon` | MIT |
 | IconPacks.Avalonia | Vendored icon enum + path-data source (`Avalonia/IconPacks.Avalonia-main/`) | MIT |
+| Git Credential Manager | OS credential-store interop derived under `Aurena.Infrastructure/Security/` | MIT |
 | Material Design Icons | Remaining play/pause + geometry icons | Apache License 2.0 |
 
 ---
@@ -147,6 +148,40 @@ IconPacks.Avalonia — Copyright (c) MahApps, Jan Karger
 The Phosphor enum and JSON path data vendored under
 `Avalonia/IconPacks.Avalonia-main/` is redistributed under the same MIT terms
 reproduced above for Phosphor Icons.
+
+---
+
+## MIT License — Git Credential Manager
+
+Git Credential Manager — Copyright (c) GitHub, Inc. and contributors
+(https://github.com/git-ecosystem/git-credential-manager)
+
+Aurena reaches the OS credential stores (Windows Credential Manager, the macOS
+Keychain, libsecret) through its own interop, whose native entry points and
+struct layouts are derived from GCM's. The derived files carry a pointer back to
+their upstream original; they are redistributed under the MIT terms below.
+
+```
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
+```
 
 ---
 

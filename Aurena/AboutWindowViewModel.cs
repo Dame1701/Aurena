@@ -36,7 +36,7 @@ internal sealed class AboutWindowViewModel
         new("SixLabors.ImageSharp", "Six Labors Split License", new Uri("https://github.com/SixLabors/ImageSharp")),
         new("MailKit / MimeKit", "MIT License", new Uri("https://github.com/jstedfast/MailKit")),
         new("QRCoder", "MIT License", new Uri("https://github.com/codebude/QRCoder")),
-        new("Devlooped CredentialManager", "MIT License", new Uri("https://github.com/devlooped/CredentialManager")),
+        new("Git Credential Manager", "MIT License", new Uri("https://github.com/git-ecosystem/git-credential-manager")),
         new("RetroSound.Ayumi (AY emulation)", "MIT License", new Uri("https://github.com/skodapilot/RetroSound")),
         new("TagLib#", "GNU LGPL v2.1", new Uri("https://github.com/mono/taglib-sharp")),
         new("GStreamer / gstreamer-sharp", "GNU LGPL v2.1", new Uri("https://gstreamer.freedesktop.org/")),
