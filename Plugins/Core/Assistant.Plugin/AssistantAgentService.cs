@@ -33,6 +33,7 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
         Timeout = TimeSpan.FromMinutes(5)
     };
     private readonly AssistantSettings _settings;
+    private bool _enabled;
     private int _historyTurns;
     private AgentLoop? _loop;
     private McpClient? _mcp;
@@ -46,8 +47,15 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
         // no rebuild — same reason the discovery tools read TrackLimit off this instance.
         _ollama = new OllamaChatClient(_ollamaHttp, () => settings.Endpoint, () => settings.Model);
         _historyTurns = settings.HistoryTurns;
-        messageBus.Subscribe<AssistantSettingsChangedEvent>(e => ApplyHistoryTurns(e.HistoryTurns));
+        _enabled = settings.Enabled;
+        messageBus.Subscribe<AssistantSettingsChangedEvent>(OnSettingsChanged);
     }
+
+    // The master switch's live value, read off the shared settings singleton. Drives whether the host shows
+    // the mini player's AI lane; kept in step via AssistantSettingsChangedEvent.
+    public bool IsEnabled => _settings.Enabled;
+
+    public event EventHandler? EnabledChanged;
 
     // Before the first prompt (no loop yet) there is nothing to show — an empty list, not a null. The
     // shared loop's types are mapped to the Core-level DTOs the host UI binds to, keeping the plugin's
@@ -98,8 +106,20 @@ internal sealed class AssistantAgentService : IAssistantAgent, IAsyncDisposable
         _connectGate.Dispose();
     }
 
-    // Applies a new conversation-memory size, live if a loop already exists. Handler is synchronous (a
-    // single field/property write), so it stays inside the bus's per-subscriber serial queue.
+    // Applies a settings change: the conversation-memory size (live if a loop exists) and, when the master
+    // switch flipped, a notification so the host can show/hide the mini player's AI lane. Synchronous (field
+    // writes + a same-thread event raise), so it stays inside the bus's per-subscriber serial queue.
+    private void OnSettingsChanged(AssistantSettingsChangedEvent e)
+    {
+        ApplyHistoryTurns(e.HistoryTurns);
+        if (e.Enabled != _enabled)
+        {
+            _enabled = e.Enabled;
+            EnabledChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    // Applies a new conversation-memory size, live if a loop already exists.
     private void ApplyHistoryTurns(int turns)
     {
         _historyTurns = turns;

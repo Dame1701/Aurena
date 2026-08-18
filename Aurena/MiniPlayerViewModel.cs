@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.ObjectModel;
+using System.Reactive.Disposables;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
@@ -37,7 +38,18 @@ public sealed class MiniPlayerViewModel : ViewModelBase
         SendCommand = ReactiveCommand.CreateFromTask(SendAsync);
         ToggleInsightCommand = ReactiveCommand.Create(ToggleInsight);
         ClearConversationCommand = ReactiveCommand.Create(ClearConversation);
+
+        // The master switch can be toggled live from the settings editor; when it flips, re-evaluate the AI
+        // lane's visibility. The event arrives off the UI thread (bus lane), so marshal the notify through OnUi.
+        if (_agent is not null)
+        {
+            _agent.EnabledChanged += OnAgentEnabledChanged;
+            Disposables.Add(Disposable.Create(() => _agent.EnabledChanged -= OnAgentEnabledChanged));
+        }
     }
+
+    private void OnAgentEnabledChanged(object? sender, EventArgs e) =>
+        OnUi(() => this.RaisePropertyChanged(nameof(AssistantAvailable)));
 
     public PlayerTransportViewModel Transport { get; }
 
@@ -70,9 +82,10 @@ public sealed class MiniPlayerViewModel : ViewModelBase
 
     public ICommand ClearConversationCommand { get; }
 
-    // Drives the visibility of the whole AI lane (prompt box, send button, feedback). No plugin → no
-    // agent registered → this is false and the mini player shows only the transport.
-    public bool AssistantAvailable => _agent is not null;
+    // Drives the visibility of the whole AI lane (prompt box, send button, feedback). No plugin → no agent
+    // registered, or the agent's master switch (Settings → Assistant (MCP)) is off → this is false and the
+    // mini player shows only the transport, with the window sized to the transport alone (no empty gap).
+    public bool AssistantAvailable => _agent is { IsEnabled: true };
 
     public string Prompt
     {

@@ -14,6 +14,16 @@ namespace Aurena.Core;
 public interface IAssistantAgent
 {
 
+    /// <summary>
+    ///     Whether the assistant is currently switched on (its master switch in Settings → Assistant (MCP)).
+    ///     While false the MCP server is down and prompts are refused, so the host hides the mini player's AI
+    ///     lane rather than offering an input that cannot act. Toggled live from the settings editor.
+    /// </summary>
+    bool IsEnabled { get; }
+
+    /// <summary>Raised when <see cref="IsEnabled" /> changes, so the host can show/hide the AI lane live.</summary>
+    event EventHandler? EnabledChanged;
+
     /// <summary>The tool calls issued to Aurena for the most recent prompt — what the model actually ran.</summary>
     IReadOnlyList<AssistantCommand> LastCommands { get; }
 
