@@ -2,13 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-// The entry points and status codes below are derived from Git Credential Manager
-// (src/shared/Core/Interop/MacOS/Native/SecurityFramework.cs) — Copyright (c) GitHub, Inc. and
-// contributors, MIT License. See docs/THIRD-PARTY-LICENSES.md for the notice.
-//
-// Trimmed to the generic-password calls a single-secret store needs. GCM also drives SecItemCopyMatching
-// to enumerate the keychain, which drags in CoreFoundation dictionaries and their lifetimes; ISecretStore
-// addresses one secret at a time, so find/add/modify/delete is the whole surface.
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 

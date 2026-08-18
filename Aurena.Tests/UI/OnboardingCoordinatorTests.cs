@@ -7,7 +7,6 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Onboarding;
-using Aurena.Testing;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
 
@@ -37,7 +36,10 @@ public sealed class OnboardingCoordinatorTests
             })
             .Build();
         return new OnboardingCoordinator(
-            _bus, _mediaPoolService, new OnboardingSettings { Completed = completed },
+            _bus, _mediaPoolService, new OnboardingSettings
+            {
+                Completed = completed
+            },
             new AppEnvironment(isKiosk, isTestMode), configuration);
     }
 
@@ -45,7 +47,12 @@ public sealed class OnboardingCoordinatorTests
         => _bus.Published.OfType<StartOnboardingRequestedEvent>().Any();
 
     private static MediaPool APool()
-        => new() { Name = "Music", RootPath = "/music", IsDefault = true };
+        => new()
+        {
+            Name = "Music",
+            RootPath = "/music",
+            IsDefault = true
+        };
 
     [Fact]
     public async Task FreshFirstRun_OffersTheTour()

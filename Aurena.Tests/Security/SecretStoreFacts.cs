@@ -31,9 +31,11 @@ internal static class RealSecretStore
 public sealed class WindowsSecretStoreFactAttribute : FactAttribute
 {
     public WindowsSecretStoreFactAttribute()
-        => Skip = OperatingSystem.IsWindows()
+    {
+        Skip = OperatingSystem.IsWindows()
             ? RealSecretStore.SkipUnlessOptedIn()
             : "exercises Windows Credential Manager through advapi32";
+    }
 }
 
 /// <summary>
@@ -42,9 +44,11 @@ public sealed class WindowsSecretStoreFactAttribute : FactAttribute
 public sealed class SecretServiceFactAttribute : FactAttribute
 {
     public SecretServiceFactAttribute()
-        => Skip = OperatingSystem.IsLinux()
+    {
+        Skip = OperatingSystem.IsLinux()
             ? RealSecretStore.SkipUnlessOptedIn()
             : "exercises the freedesktop Secret Service through libsecret";
+    }
 }
 
 /// <summary>
@@ -53,9 +57,11 @@ public sealed class SecretServiceFactAttribute : FactAttribute
 public sealed class MacKeychainFactAttribute : FactAttribute
 {
     public MacKeychainFactAttribute()
-        => Skip = OperatingSystem.IsMacOS()
+    {
+        Skip = OperatingSystem.IsMacOS()
             ? RealSecretStore.SkipUnlessOptedIn()
             : "exercises the macOS keychain through Security.framework";
+    }
 }
 
 /// <summary>

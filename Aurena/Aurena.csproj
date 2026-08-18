@@ -335,7 +335,7 @@
             <_TrimScript>$(MSBuildProjectDirectory)/../build-scripts/windows/trim-gstreamer.ps1</_TrimScript>
             <_TrimPwshExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">powershell.exe</_TrimPwshExe>
             <_TrimPwshExe Condition="!$([MSBuild]::IsOSPlatform('Windows'))">pwsh</_TrimPwshExe>
-            <_TrimKeepAll Condition="'$(KeepAllGStreamerPlugins)' == 'true'"> -KeepAll</_TrimKeepAll>
+            <_TrimKeepAll Condition="'$(KeepAllGStreamerPlugins)' == 'true'">-KeepAll</_TrimKeepAll>
         </PropertyGroup>
         <Warning Condition="!Exists('$(_GstBundleDir)')"
                  Text="TrimBundledGStreamer: no bundled GStreamer at '$(_GstBundleDir)' — skipping (nothing to trim)."/>

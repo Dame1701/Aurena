@@ -5,6 +5,7 @@
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
+using Aurena.Onboarding;
 using Aurena.Themes;
 using Aurena.UI.Extensions;
 using Avalonia;
@@ -51,7 +52,7 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         InitializeComponent();
         // The onboarding overlay renders in this window's ShellOverlays ItemsControl, so its VM→view mapping
         // lives here (mirrors how EditorsHostView registers its editor templates).
-        DataTemplates.RegisterTemplate(typeof(Onboarding.OnboardingOverlayViewModel), typeof(Onboarding.OnboardingOverlayView));
+        DataTemplates.RegisterTemplate(typeof(OnboardingOverlayViewModel), typeof(OnboardingOverlayView));
         DataContextChanged += OnDataContextChanged;
         Resized += OnResized;
     }

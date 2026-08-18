@@ -2,12 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-// The entry points and the CREDENTIALW layout below are derived from Git Credential Manager
-// (src/shared/Core/Interop/Windows/Native/Advapi32.cs) — Copyright (c) GitHub, Inc. and contributors,
-// MIT License. See docs/THIRD-PARTY-LICENSES.md for the notice.
-//
-// Trimmed to the four calls WindowsCredentialStore makes: GCM's CredEnumerate/CredGetSessionTypes and
-// the credential types we never write are gone, because ISecretStore addresses one secret at a time.
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using FILETIME = System.Runtime.InteropServices.ComTypes.FILETIME;

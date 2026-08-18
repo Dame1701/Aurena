@@ -2,13 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-// The SecretSchema layout below is derived from Git Credential Manager
-// (src/shared/Core/Interop/Linux/Native/Libsecret.cs) — Copyright (c) GitHub, Inc. and contributors,
-// MIT License. See docs/THIRD-PARTY-LICENSES.md for the notice.
-//
-// The entry points are not GCM's. GCM drives the low-level secret_service_* API because it enumerates
-// and unlocks collections; ISecretStore addresses one secret at a time, so this uses libsecret's simple
-// password API instead — a third of the interop and no manual GList/SecretItem lifetimes.
 using System.Runtime.InteropServices;
 
 namespace Aurena.Infrastructure.Security.Native;
@@ -41,8 +34,16 @@ internal static class Libsecret
     internal static SecretSchema CreateSchema()
     {
         var attributes = new SecretSchemaAttribute[32];
-        attributes[0] = new SecretSchemaAttribute { name = ServiceAttribute, type = SecretSchemaAttributeType.String };
-        attributes[1] = new SecretSchemaAttribute { name = AccountAttribute, type = SecretSchemaAttributeType.String };
+        attributes[0] = new SecretSchemaAttribute
+        {
+            name = ServiceAttribute,
+            type = SecretSchemaAttributeType.String
+        };
+        attributes[1] = new SecretSchemaAttribute
+        {
+            name = AccountAttribute,
+            type = SecretSchemaAttributeType.String
+        };
 
         return new SecretSchema
         {
