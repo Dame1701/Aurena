@@ -7,7 +7,6 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Onboarding;
-using Aurena.Testing;
 using NSubstitute;
 
 namespace Aurena.Tests.UI;
@@ -30,7 +29,12 @@ public sealed class OnboardingCompletionCoordinatorTests
         => _mediaPoolService.GetAllAsync().Returns(pools);
 
     private static MediaPool APool()
-        => new() { Name = "Music", RootPath = "/music", IsDefault = true };
+        => new()
+        {
+            Name = "Music",
+            RootPath = "/music",
+            IsDefault = true
+        };
 
     [Fact]
     public void FirstPoolAppearing_SetsCompletedAndPublishesOnce()

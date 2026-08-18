@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using Polycode.NostalgicPlayer.Agent.Player.Ay;
-using Xunit;
 using Xunit.Abstractions;
 
 namespace Ay.Tests;

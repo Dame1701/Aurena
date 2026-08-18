@@ -6,7 +6,6 @@ using System.Diagnostics;
 using RetroFormats.Plugin.Engine;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Settings;
-using Xunit;
 using Xunit.Abstractions;
 
 namespace Asap.Tests;

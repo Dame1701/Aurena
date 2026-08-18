@@ -84,13 +84,24 @@ internal sealed class DissolveDrawOperation : ICustomDrawOperation
             SKShaderTileMode.Decal, SKShaderTileMode.Decal, new SKSamplingOptions(SKFilterMode.Nearest));
         var builder = new SKRuntimeShaderBuilder(_effect);
         builder.Uniforms["progress"] = _progress;
-        builder.Uniforms["origin"] = new[] { (float)Bounds.X, (float)Bounds.Y };
-        builder.Uniforms["imgScale"] = new[] { _scale, _scale };
+        builder.Uniforms["origin"] = new[]
+        {
+            (float)Bounds.X,
+            (float)Bounds.Y
+        };
+        builder.Uniforms["imgScale"] = new[]
+        {
+            _scale,
+            _scale
+        };
         builder.Uniforms["blockSize"] = _blockSize;
         builder.Children["src"] = imageShader;
 
         using var shader = builder.Build();
-        using var paint = new SKPaint { Shader = shader };
+        using var paint = new SKPaint
+        {
+            Shader = shader
+        };
         lease.SkCanvas.DrawRect(
             new SKRect((float)Bounds.X, (float)Bounds.Y, (float)Bounds.Right, (float)Bounds.Bottom), paint);
     }

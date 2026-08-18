@@ -19,11 +19,11 @@ namespace Aurena.Onboarding;
 // and size. The caller keeps this covering while the live card is hidden, so there is never a gap to flicker.
 internal sealed class DissolveOverlay : Control
 {
-    public static readonly StyledProperty<double> ProgressProperty =
-        AvaloniaProperty.Register<DissolveOverlay, double>(nameof(Progress));
 
     // Side length (in DIPs) of the squares that dissolve as a unit — chunkier than per-pixel reads better.
     private const double BlockSize = 8;
+    public static readonly StyledProperty<double> ProgressProperty =
+        AvaloniaProperty.Register<DissolveOverlay, double>(nameof(Progress));
 
     private SKImage? _image;
     private Rect _rect;
@@ -71,8 +71,22 @@ internal sealed class DissolveOverlay : Control
             FillMode = FillMode.Forward,
             Children =
             {
-                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(ProgressProperty, Progress) } },
-                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(ProgressProperty, to) } }
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters =
+                    {
+                        new Setter(ProgressProperty, Progress)
+                    }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters =
+                    {
+                        new Setter(ProgressProperty, to)
+                    }
+                }
             }
         };
 

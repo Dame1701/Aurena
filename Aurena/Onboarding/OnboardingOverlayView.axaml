@@ -71,7 +71,8 @@
                             </StackPanel>
 
                             <!--  The card content's data-context is the step, so the button row re-roots to the view-model to bind its commands.  -->
-                            <Grid ColumnDefinitions="Auto,*,Auto" DataContext="{ReflectionBinding $parent[UserControl].DataContext}">
+                            <Grid ColumnDefinitions="Auto,*,Auto"
+                                  DataContext="{ReflectionBinding $parent[UserControl].DataContext}">
                                 <Button
                                     Command="{ReflectionBinding BackCommand}"
                                     Content="Back"

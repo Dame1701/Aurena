@@ -182,7 +182,7 @@ internal sealed class OnboardingOverlayViewModel : ViewModelBase, IShellOverlay
             "Your library is filling up. Enjoy your music.",
             string.Empty,
             OnboardingStepKind.Info,
-            ShowTab: ScanPluginName)); // land back on Scan so the media is visible behind this farewell
+            ScanPluginName)); // land back on Scan so the media is visible behind this farewell
         return builder.ToImmutable();
     }
 
@@ -306,7 +306,11 @@ internal sealed class OnboardingOverlayViewModel : ViewModelBase, IShellOverlay
     // tab forward *without* spotlighting it — the closing step switches to Scan so the user sees media arriving
     // behind a centred farewell card. When null, the tab shown follows AnchorKey.
     private sealed record OnboardingStep(
-        string Title, string Body, string AnchorKey, OnboardingStepKind Kind, string? ShowTab = null);
+        string Title,
+        string Body,
+        string AnchorKey,
+        OnboardingStepKind Kind,
+        string? ShowTab = null);
 }
 
 // The card's bound content — a new instance each step so the view's TransitioningContentControl cross-fades.

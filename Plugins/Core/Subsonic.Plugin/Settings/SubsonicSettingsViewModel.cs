@@ -28,14 +28,14 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
     // row is hidden and no transcoding is offered. Injected as a collection so DI supplies an empty one
     // rather than failing to construct the view-model.
     private readonly IStreamTranscoder? _transcoder;
+    private bool _isSubsonicApiKeyVisible;
+    private bool _isSubsonicPasswordVisible;
 
     // The profile to reselect once the list has loaded (async): seeded from settings, updated on Apply.
     private Guid _pendingProfileId;
 
     private string _subsonicApiKey;
     private bool _subsonicEnabled;
-    private bool _isSubsonicApiKeyVisible;
-    private bool _isSubsonicPasswordVisible;
     private string _subsonicPassword;
     private int _subsonicPort;
     private string _subsonicUsername;

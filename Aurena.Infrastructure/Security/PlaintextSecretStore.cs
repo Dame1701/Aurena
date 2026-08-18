@@ -30,7 +30,9 @@ internal sealed class PlaintextSecretStore : ISecretStore
     ///     real files, and a test has no business writing into the user's own secrets folder.
     /// </summary>
     internal PlaintextSecretStore(string? directory = null)
-        => _directory = directory ?? AurenaPaths.SecretsDirectory;
+    {
+        _directory = directory ?? AurenaPaths.SecretsDirectory;
+    }
 
     public string? Get(string key)
     {

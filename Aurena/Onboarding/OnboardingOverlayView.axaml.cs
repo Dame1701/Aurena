@@ -26,6 +26,12 @@ internal partial class OnboardingOverlayView : UserControl
     private const double CardGap = 14;
     private const double EdgeMargin = 12;
 
+    // How far off-canvas the card is parked while it is captured. RenderTargetBitmap renders a control's own
+    // visual regardless of its canvas position, so capturing off-screen means the card can never flash into
+    // view at a spot the glass isn't covering (the "new panel drawn before the dissolve" artifact) — while the
+    // snapshot still comes out fully opaque.
+    private const double OffscreenPark = -100_000;
+
     // Each half of the out-then-in dissolve.
     private static readonly TimeSpan PhaseDuration = TimeSpan.FromMilliseconds(300);
 
@@ -284,12 +290,6 @@ internal partial class OnboardingOverlayView : UserControl
             double.IsNaN(x) ? 0 : x, double.IsNaN(y) ? 0 : y, desired.Width, desired.Height));
     }
 
-    // How far off-canvas the card is parked while it is captured. RenderTargetBitmap renders a control's own
-    // visual regardless of its canvas position, so capturing off-screen means the card can never flash into
-    // view at a spot the glass isn't covering (the "new panel drawn before the dissolve" artifact) — while the
-    // snapshot still comes out fully opaque.
-    private const double OffscreenPark = -100_000;
-
     private SKImage? CaptureCard(double scale)
     {
         var width = PART_CardHost.Bounds.Width;
@@ -401,7 +401,10 @@ internal partial class OnboardingOverlayView : UserControl
 
         // EvenOdd: the inner rounded rectangle is subtracted from the full-window rectangle, leaving the
         // spotlight clear.
-        var group = new GeometryGroup { FillRule = FillRule.EvenOdd };
+        var group = new GeometryGroup
+        {
+            FillRule = FillRule.EvenOdd
+        };
         group.Children.Add(full);
         group.Children.Add(BuildRoundedRect(hole, 8));
         return group;
@@ -412,7 +415,7 @@ internal partial class OnboardingOverlayView : UserControl
         var rad = Math.Min(radius, Math.Min(r.Width, r.Height) / 2);
         var geometry = new StreamGeometry();
         using var ctx = geometry.Open();
-        ctx.BeginFigure(new Point(r.Left + rad, r.Top), true);
+        ctx.BeginFigure(new Point(r.Left + rad, r.Top));
         ctx.LineTo(new Point(r.Right - rad, r.Top));
         ctx.ArcTo(new Point(r.Right, r.Top + rad), new Size(rad, rad), 0, false, SweepDirection.Clockwise);
         ctx.LineTo(new Point(r.Right, r.Bottom - rad));

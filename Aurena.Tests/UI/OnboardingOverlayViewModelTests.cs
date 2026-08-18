@@ -9,7 +9,6 @@ using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Extensibility;
 using Aurena.Onboarding;
-using Aurena.Testing;
 using NSubstitute;
 using ReactiveUI;
 
@@ -115,7 +114,10 @@ public sealed class OnboardingOverlayViewModelTests
 
         Assert.Equal(7, vm.StepCount); // welcome, pick, scan, workflows, albums(10), retro(20), done
 
-        var titles = new List<string> { vm.CurrentStep!.Title }; // welcome
+        var titles = new List<string>
+        {
+            vm.CurrentStep!.Title
+        }; // welcome
         await Invoke(vm.NextCommand); // → pick
         titles.Add(vm.CurrentStep!.Title);
         await Invoke(vm.ChooseFolderCommand); // creates pool → auto-advance to scan
@@ -129,8 +131,13 @@ public sealed class OnboardingOverlayViewModelTests
         Assert.Equal(
             new[]
             {
-                "Welcome to Aurena", "Point Aurena at your music", "Watch it come in", "Track the work here",
-                "Albums live here", "Retro lives here", "You're all set"
+                "Welcome to Aurena",
+                "Point Aurena at your music",
+                "Watch it come in",
+                "Track the work here",
+                "Albums live here",
+                "Retro lives here",
+                "You're all set"
             },
             titles);
     }
