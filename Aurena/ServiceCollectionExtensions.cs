@@ -12,6 +12,7 @@ using Aurena.Hosts.Library;
 using Aurena.Hosts.Scan;
 using Aurena.Hosts.Workflows;
 using Aurena.Infrastructure.Services;
+using Aurena.Onboarding;
 using Aurena.Skins;
 using Aurena.Themes;
 using Aurena.UI;
@@ -105,6 +106,22 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<BackupSettingsCoordinator>();
         services.AddHostedService<AutomaticBackupService>();
         services.AddSingleton<IAppRestartService, AppRestartService>();
+
+        // First-run onboarding: the live one-shot flag the wizard's trigger reads, kept current by
+        // OnboardingCompletionCoordinator (eagerly activated at startup) and persisted whenever it flips.
+        services.AddPluginSettings<OnboardingSettings>(OnboardingSettings.SectionName);
+        services.AddSettingsPersistence<OnboardingSettingsChangedEvent>(
+            OnboardingSettings.SectionName,
+            (e, s) => s["Completed"] = e.Completed);
+        services.AddSingleton<OnboardingCompletionCoordinator>();
+        // The first-run trigger the shell calls once the main window is shown; it offers the tour only on a
+        // genuine first run (no pools, not kiosk/test/disabled) and publishes StartOnboardingRequestedEvent.
+        services.AddSingleton<OnboardingCoordinator>();
+        // The tour overlay, contributed as a shell overlay (like the kiosk controls) now that its view +
+        // DataTemplate exist. It stays inert until the trigger fires; plugins contribute IOnboardingStep
+        // entries for their own tabs.
+        services.AddSingleton<OnboardingOverlayViewModel>();
+        services.AddSingleton<IShellOverlay>(sp => sp.GetRequiredService<OnboardingOverlayViewModel>());
 
         // "Move deleted files to the Trash": the live singleton FileRemover reads on every album/podcast delete,
         // kept current by DeletionSettingsCoordinator (eagerly activated at startup) and persisted on toggle.

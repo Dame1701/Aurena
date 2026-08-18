@@ -31,6 +31,9 @@
     <ItemGroup>
         <PackageReference Include="Avalonia"/>
         <PackageReference Include="Avalonia.Desktop"/>
+        <!-- Direct refs for the pixel-dissolve transition's custom Skia draw operation (SKRuntimeEffect). -->
+        <PackageReference Include="Avalonia.Skia"/>
+        <PackageReference Include="SkiaSharp"/>
         <PackageReference Include="ReactiveUI.Avalonia"/>
         <PackageReference Include="Semi.Avalonia"/>
         <PackageReference Include="Avalonia.Fonts.Inter"/>
