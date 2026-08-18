@@ -12,6 +12,7 @@ using Aurena.Hosts.Scan;
 using Aurena.Infrastructure;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.Services;
+using Aurena.Onboarding;
 using Aurena.Themes;
 using Aurena.UI;
 using Aurena.UI.Common;
@@ -278,6 +279,9 @@ public class App : Application
                     _ = services.GetRequiredService<BackupSettingsCoordinator>();
                     // And the delete-to-Trash preference the FileRemover reads on every album/podcast delete.
                     _ = services.GetRequiredService<DeletionSettingsCoordinator>();
+                    // And the one-shot onboarding-completion flag the first-run wizard's trigger reads —
+                    // active before the window shows so it catches the first pool the user adds.
+                    _ = services.GetRequiredService<OnboardingCompletionCoordinator>();
 
                     // Apply the persisted skin before the main window is built, so its colours/fonts and
                     // transport position are already in place — no post-open repaint. Resources are loaded
@@ -366,6 +370,10 @@ public class App : Application
                     await Task.WhenAll(splash.FadeOutAsync(), mainWindow.FadeInAsync());
                     mainWindow.Opacity = 1;
                     splash.Close();
+
+                    // Now the window (and its tabs — the tour's spotlight anchors) are shown, offer the
+                    // first-run tour. A no-op unless this is a genuine first run (see OnboardingCoordinator).
+                    await services.GetRequiredService<OnboardingCoordinator>().EvaluateAsync();
 
                     Log.Logger.Information("Startup complete");
                 }

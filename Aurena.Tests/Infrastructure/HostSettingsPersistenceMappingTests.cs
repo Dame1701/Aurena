@@ -52,4 +52,13 @@ public sealed class HostSettingsPersistenceMappingTests
         Assert.Equal(14, (int)json["FrequencyDays"]!);
         Assert.Equal(5, (int)json["RetentionCount"]!);
     }
+
+    [Fact]
+    public void OnboardingEvent_WritesCompletedFlag()
+    {
+        var (section, json) = Probe().Apply(new OnboardingSettingsChangedEvent(true));
+
+        Assert.Equal(OnboardingSettings.SectionName, section);
+        Assert.True((bool)json["Completed"]!);
+    }
 }

@@ -221,8 +221,9 @@ public sealed class MediaPoolServiceTests : IDisposable
     [Fact]
     public async Task Delete_RemovesPoolAndPublishesChange()
     {
-        // Arrange
+        // Arrange — two pools, so removing one is allowed (the last-pool backstop only fires when one remains).
         var service = CreateService();
+        await service.AddAsync("Keep", "/keep", true);
         var pool = await service.AddAsync("Doomed", "/doomed", false);
         _bus.Published.Clear();
 
@@ -232,6 +233,21 @@ public sealed class MediaPoolServiceTests : IDisposable
         // Assert
         Assert.True(PublishedChange());
         Assert.Null(service.GetById(pool.Id));
+    }
+
+    [Fact]
+    public async Task Delete_LastRemainingPool_IsRejected_AndPoolSurvives()
+    {
+        // Arrange — a single pool: deleting it would leave the library with nowhere to live and re-arm the
+        // first-run empty state/wizard, so the service refuses even though the editor UI already guards this.
+        var service = CreateService();
+        var only = await service.AddAsync("Only", "/only", true);
+        _bus.Published.Clear();
+
+        // Act / Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.DeleteAsync(only.Id));
+        Assert.NotNull(service.GetById(only.Id));
+        Assert.False(PublishedChange());
     }
 
     [Fact]

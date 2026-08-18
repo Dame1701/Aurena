@@ -30,6 +30,8 @@ internal static class ServiceCollectionExtensions
             // How a producing workflow (CD rip, import) obtains the nodes that record an album, without
             // referencing this plugin — §17.3. No contributor → nowhere to put a ripped album → no rip.
             .AddSingleton<IAlbumIngestionContributor, AlbumIngestionContributor>()
+            // The Albums tab's step in the first-run tour; absent if this plugin is.
+            .AddSingleton<IOnboardingStep, AlbumsOnboardingStep>()
             .AddTransient<Func<Models.AlbumSnapshot, AlbumGridItemViewModel>>(sp =>
             {
                 var artworkCache = sp.GetRequiredService<IAlbumArtworkCacheService>();

@@ -1,0 +1,119 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Aurena.Onboarding.OnboardingOverlayView"
+    x:DataType="onboarding:OnboardingOverlayViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:onboarding="using:Aurena.Onboarding"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <Style Selector="Border.onboarding-card">
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AurenaOverlayBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="20" />
+            <!--  No BoxShadow: it extends beyond the card bounds, so a captured snapshot clips it and the
+                  live card (full shadow) mismatches at the dissolve handoff, which reads as a flicker.  -->
+        </Style>
+    </UserControl.Styles>
+
+    <!--
+        A full-window Canvas, always in the tree, click-through when inactive. PART_Scrim dims the app with a
+        spotlight hole over the anchored control and fades its own opacity in/out (so the dim eases, while the
+        card dissolves independently). PART_CardHost is the live callout card (dynamically sized, positioned by
+        code-behind); it is hidden while PART_Glass — a full-canvas dissolve layer — materialises it in, erodes
+        it out, or swaps it between steps, so the cards never overlap and can differ in size/position.
+    -->
+    <!--
+        Hidden by default (and whenever the tour is not running) so the empty card never shows when the tour is
+        suppressed. The code-behind makes it visible for the duration of the tour, including the closing
+        dissolve, then hides it again — IsVisible can't just bind to IsActive because the finish dissolve plays
+        after IsActive has already gone false.
+    -->
+    <Canvas IsHitTestVisible="{CompiledBinding IsActive}" IsVisible="False" x:Name="PART_Root">
+        <Path
+            Fill="{DynamicResource AurenaScrimBrush}"
+            IsHitTestVisible="True"
+            Opacity="0"
+            x:Name="PART_Scrim">
+            <Path.Transitions>
+                <Transitions>
+                    <DoubleTransition Duration="0:0:0.3" Property="Opacity" />
+                </Transitions>
+            </Path.Transitions>
+        </Path>
+
+        <ContentControl Content="{CompiledBinding CurrentStep}" x:Name="PART_CardHost">
+            <ContentControl.ContentTemplate>
+                <DataTemplate>
+                    <Border
+                        Classes="onboarding-card"
+                        HorizontalAlignment="Left"
+                        MaxWidth="380"
+                        VerticalAlignment="Top">
+                        <StackPanel Spacing="14">
+                            <StackPanel Spacing="10">
+                                <TextBlock
+                                    FontSize="12"
+                                    Opacity="0.6"
+                                    Text="{ReflectionBinding Progress}" />
+                                <TextBlock
+                                    FontSize="19"
+                                    FontWeight="SemiBold"
+                                    Text="{ReflectionBinding Title}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Opacity="0.85"
+                                    Text="{ReflectionBinding Body}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <!--  The card content's data-context is the step, so the button row re-roots to the view-model to bind its commands.  -->
+                            <Grid ColumnDefinitions="Auto,*,Auto" DataContext="{ReflectionBinding $parent[UserControl].DataContext}">
+                                <Button
+                                    Command="{ReflectionBinding BackCommand}"
+                                    Content="Back"
+                                    Grid.Column="0"
+                                    IsVisible="{ReflectionBinding CanGoBack}" />
+
+                                <StackPanel
+                                    Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    Spacing="8">
+                                    <Button
+                                        Command="{ReflectionBinding SkipCommand}"
+                                        Content="Skip"
+                                        IsVisible="{ReflectionBinding !IsLastStep}" />
+                                    <Button
+                                        Classes="accent"
+                                        Command="{ReflectionBinding ChooseFolderCommand}"
+                                        Content="Choose folder…"
+                                        IsVisible="{ReflectionBinding IsPickFolderStep}" />
+                                    <Button
+                                        Classes="accent"
+                                        Command="{ReflectionBinding NextCommand}"
+                                        Content="Next"
+                                        IsVisible="{ReflectionBinding ShowNext}" />
+                                    <Button
+                                        Classes="accent"
+                                        Command="{ReflectionBinding FinishCommand}"
+                                        Content="Finish"
+                                        IsVisible="{ReflectionBinding IsLastStep}" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
+
+        <!--  The dissolve plays here, above the live card, spanning the whole canvas; inert until a step transition runs it.  -->
+        <onboarding:DissolveOverlay
+            Canvas.Left="0"
+            Canvas.Top="0"
+            IsHitTestVisible="False"
+            x:Name="PART_Glass" />
+    </Canvas>
+</UserControl>

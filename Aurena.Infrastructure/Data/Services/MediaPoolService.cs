@@ -97,6 +97,17 @@ internal sealed class MediaPoolService : IMediaPoolService
 
     public async Task DeleteAsync(MediaPoolId id)
     {
+        // Backstop for the invariant the Media Pools editor enforces in its own UI: never remove the last
+        // pool. A library with zero pools has nowhere to live and would re-arm the first-run empty state /
+        // onboarding wizard. The one production caller already guards this, so throwing here simply makes any
+        // other path fail loudly rather than silently emptying the library. Deleting an already-absent id is
+        // still a harmless no-op (it isn't the last pool being removed).
+        var pools = await _cache.GetAsync();
+        if (pools.Count == 1 && pools.ContainsKey(id))
+        {
+            throw new InvalidOperationException("Cannot delete the last remaining media pool.");
+        }
+
         await WithRepositoryAsync(repo => repo.DeleteAsync(id));
         await ReloadAndAnnounceAsync();
     }

@@ -5,6 +5,7 @@
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Services;
+using Aurena.Extensibility;
 using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +16,8 @@ internal static class ServiceCollectionExtensions
     public static void AddLibraryServices(this IServiceCollection services)
     {
         services.AddSingleton<ITrackSource, RetroTrackSource>();
+        // The Retro tab's step in the first-run tour; absent if this plugin is.
+        services.AddSingleton<IOnboardingStep, RetroOnboardingStep>();
         services.AddSingleton<RetroCollectionLoader>();
         // Lets remote browse/play resolve a retro collection to its hydrated tracks.
         services.AddSingleton<ITrackStore, RetroTrackStore>();
