@@ -1,4 +1,4 @@
-# Trim the bundled Windows GStreamer runtime down to the same allowlist macOS and Linux already ship.
+﻿# Trim the bundled Windows GStreamer runtime down to the same allowlist macOS and Linux already ship.
 #
 # WHY THIS EXISTS
 # Windows is the odd one out. macOS (build-scripts/macos/fetch-gstreamer-framework.sh) and Linux

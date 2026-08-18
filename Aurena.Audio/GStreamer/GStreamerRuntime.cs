@@ -22,6 +22,7 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
     public GStreamerRuntime(ILogger<GStreamerRuntime> logger)
     {
         PrependBundledRuntimeToPath(logger);
+        DisableRegistryForkOnWindows(logger);
         ConfigureProxyResolver(logger);
         LogPreflightDiagnostics(logger);
 
@@ -144,6 +145,25 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
 
         Environment.SetEnvironmentVariable("PATH", bundledBin + Path.PathSeparator + current);
         logger.LogDebug("GStreamer: using bundled runtime at {Path}", bundledBin);
+    }
+
+    // Every fresh unzip resets every plugin file's mtime, so the cached registry looks stale on every
+    // launch and GStreamer forks gst-plugin-scanner.exe to rescan it (a crash-sandbox for the scan, not
+    // needed here since the trimmed plugin set is already gst-inspect-verified at build time). That
+    // scanner is a console-subsystem exe launched from this windowed app, so Windows pops a console
+    // window for it on every startup. GST_REGISTRY_FORK=no makes GStreamer scan in-process instead of
+    // forking, which removes the window entirely. Plain Environment.SetEnvironmentVariable (not g_setenv)
+    // is enough here — unlike Linux's glibc, Windows' CRT getenv shares the same process environment
+    // block that Win32's SetEnvironmentVariableW updates, which is already relied on above for PATH.
+    private static void DisableRegistryForkOnWindows(ILogger logger)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Environment.SetEnvironmentVariable("GST_REGISTRY_FORK", "no");
+        logger.LogDebug("GStreamer: set GST_REGISTRY_FORK=no to scan the plugin registry in-process (avoids a flashing gst-plugin-scanner.exe console window)");
     }
 
     private static void LogPreflightDiagnostics(ILogger logger)

@@ -361,12 +361,19 @@
             <_ZipDestFile>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName('$(_PublishDirFull)')))), '$(AssemblyName)-$(Version)-$(RuntimeIdentifier).zip'))</_ZipDestFile>
             <_ZipDestDir>$([System.IO.Path]::GetDirectoryName('$(_ZipDestFile)'))</_ZipDestDir>
             <_ZipScript>$(MSBuildProjectDirectory)/../build-scripts/windows/zip-publish.ps1</_ZipScript>
+            <!-- $(PublishDir) (from the .pubxml) carries a trailing slash, kept above because
+                 _ZipDestFile's double GetDirectoryName relies on it. But a trailing backslash right
+                 before the closing quote in a quoted command-line argument (…publish-r2r\") escapes
+                 the quote instead of closing it under Windows argv parsing — swallowing every argument
+                 after it (here, -ZipDest) into $PublishDir and leaving zip-publish.ps1's -ZipDest
+                 unbound. Strip it only for the argument passed on the command line. -->
+            <_PublishDirForExec>$(_PublishDirFull.TrimEnd('\'))</_PublishDirForExec>
             <!-- PowerShell is `powershell.exe` on Windows but `pwsh` (PowerShell Core) on macOS/Linux,
                  where this target also runs when cross-publishing for win-x64. -->
             <_PwshExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">powershell.exe</_PwshExe>
             <_PwshExe Condition="!$([MSBuild]::IsOSPlatform('Windows'))">pwsh</_PwshExe>
         </PropertyGroup>
-        <Exec Command="$(_PwshExe) -NoProfile -NonInteractive -File &quot;$(_ZipScript)&quot; -PublishDir &quot;$(_PublishDirFull)&quot; -ZipDest &quot;$(_ZipDestFile)&quot;"/>
+        <Exec Command="$(_PwshExe) -NoProfile -NonInteractive -File &quot;$(_ZipScript)&quot; -PublishDir &quot;$(_PublishDirForExec)&quot; -ZipDest &quot;$(_ZipDestFile)&quot;"/>
         <Message Importance="high" Text="Zipped publish output to: $(_ZipDestFile)"/>
         <!-- Reveal the zip in the host's file manager. Set OpenPublishFolder=false to suppress (e.g. CI).
              One line per host OS (win-x64 is routinely cross-published from macOS/Linux): Windows Explorer
