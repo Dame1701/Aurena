@@ -47,7 +47,7 @@ internal sealed class OnboardingOverlayViewModel : ViewModelBase, IShellOverlay
         var onStep = this.WhenAnyValue(x => x.IsActive);
         NextCommand = ReactiveCommand.Create(GoNext, this.WhenAnyValue(x => x.CanGoNext));
         BackCommand = ReactiveCommand.Create(GoBack, this.WhenAnyValue(x => x.CanGoBack));
-        SkipCommand = ReactiveCommand.Create(Complete, onStep);
+        SkipCommand = ReactiveCommand.CreateFromTask(SkipAsync, onStep);
         FinishCommand = ReactiveCommand.Create(Complete, onStep);
         ChooseFolderCommand = ReactiveCommand.CreateFromTask(ChooseFolderAsync, this.WhenAnyValue(x => x.IsPickFolderStep));
 
@@ -61,6 +61,14 @@ internal sealed class OnboardingOverlayViewModel : ViewModelBase, IShellOverlay
     ///     the same way the Media Pools editor does, and so it is trivially stubbed in tests.
     /// </summary>
     public Func<Task<string?>>? ChooseFolderRequested { get; set; }
+
+    /// <summary>
+    ///     Supplied by the view: asks the user to confirm they meant to skip the tour, returning true to go
+    ///     ahead and false to stay. Kept as a delegate (like <see cref="ChooseFolderRequested" />) so the tour
+    ///     can raise the window's confirmation dialog, and so it is trivially stubbed in tests. When unset, Skip
+    ///     completes without prompting.
+    /// </summary>
+    public Func<Task<bool>>? ConfirmSkipRequested { get; set; }
 
     // Whether the overlay is showing. False until the trigger fires and again once the tour ends, so the
     // view renders nothing (and swallows no input) the rest of the session.
@@ -250,6 +258,18 @@ internal sealed class OnboardingOverlayViewModel : ViewModelBase, IShellOverlay
 
         // Straight on to the scan step now there's something to scan.
         GoNext();
+    }
+
+    // Skip asks for confirmation first (a mis-click on Skip would otherwise dismiss the tour for good). The view
+    // supplies the prompt; with no prompt wired, Skip completes directly.
+    private async Task SkipAsync()
+    {
+        if (ConfirmSkipRequested is { } confirm && !await confirm())
+        {
+            return;
+        }
+
+        Complete();
     }
 
     // Ends the tour (Finish or Skip): records completion so it never shows again — even if the user skipped

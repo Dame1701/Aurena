@@ -173,6 +173,33 @@ public sealed class OnboardingOverlayViewModelTests
     }
 
     [Fact]
+    public async Task Skipping_WhenConfirmationDeclined_KeepsTheTourRunning()
+    {
+        var vm = Create();
+        vm.ConfirmSkipRequested = () => Task.FromResult(false);
+        Start();
+
+        await Invoke(vm.SkipCommand);
+
+        // The user thought better of it — the tour stays on its current step and completion is not recorded.
+        Assert.True(vm.IsActive);
+        Assert.DoesNotContain(_bus.Published, e => e is OnboardingSettingsChangedEvent);
+    }
+
+    [Fact]
+    public async Task Skipping_WhenConfirmationAccepted_RecordsCompletion_AndHidesOverlay()
+    {
+        var vm = Create();
+        vm.ConfirmSkipRequested = () => Task.FromResult(true);
+        Start();
+
+        await Invoke(vm.SkipCommand);
+
+        Assert.False(vm.IsActive);
+        Assert.Contains(_bus.Published, e => e is OnboardingSettingsChangedEvent { Completed: true });
+    }
+
+    [Fact]
     public async Task LastStep_ShowsFinish_WhichCompletes()
     {
         var vm = Create();
