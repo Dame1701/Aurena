@@ -60,8 +60,8 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
 
     // ── Stub services ────────────────────────────────────────────────────────
 
-    // Disc stub: the production NullDiscService (used on platforms without disc support) is exactly this
-    // "no drives, no disc" behaviour, so the designer shares it rather than keeping a second copy.
+    // Disc stub: NullDiscService's "no drives, no disc" behaviour is exactly what the previewer wants,
+    // so the designer shares it rather than keeping a second copy.
 
     private sealed class NullEncodingProfileService : IEncodingProfileService
     {
