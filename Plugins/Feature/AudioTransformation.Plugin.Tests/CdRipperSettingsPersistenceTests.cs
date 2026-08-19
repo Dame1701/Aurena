@@ -13,7 +13,7 @@ namespace AudioTransformation.Plugin.Tests;
 // the plugin registers (the paranoia mode is stored by name).
 public sealed class CdRipperSettingsPersistenceTests
 {
-    [Fact]
+    [LinuxOnlyFact]
     public void SettingsEvent_WritesDeviceAndParanoiaMode()
     {
         var services = new ServiceCollection();

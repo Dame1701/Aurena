@@ -7,10 +7,9 @@ using AudioTransformation.Plugin.Data.Models;
 namespace AudioTransformation.Plugin.CdRipper;
 
 /// <summary>
-///     <see cref="IDiscService" /> for platforms with no disc implementation yet (macOS; Windows until
-///     <c>WindowsDiscService</c> lands). Registered so the seam is always non-null and callers never branch on
-///     platform: the drive list comes back empty, so the UI simply offers no drive to rip from.
-///     The rip methods throw — reaching them means a caller acted on a drive that was never offered.
+///     A no-op <see cref="IDiscService" /> — the drive list comes back empty and the rip methods throw. The
+///     CD-rip feature is now gated to Linux (see <c>AddCdRipperServices</c>), so this is no longer a production
+///     platform fallback; it survives only as the "no drives, no disc" stub for the design-time previewer.
 /// </summary>
 internal sealed class NullDiscService : IDiscService
 {

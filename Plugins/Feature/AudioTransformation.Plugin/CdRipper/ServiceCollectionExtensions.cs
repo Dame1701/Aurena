@@ -21,6 +21,16 @@ internal static class ServiceCollectionExtensions
 {
     public static void AddCdRipperServices(this IServiceCollection services)
     {
+        // CD ripping is a Linux-only feature: LinuxDiscService (libc ioctl + cdparanoia) is the only disc
+        // backend, and Windows/macOS have no equivalent wired up. Per the discovery model (CLAUDE.md), the
+        // whole feature — its tab and its settings editor — is simply not contributed off Linux, so it never
+        // appears rather than showing an empty "no drives" tab. The plugin's other halves (encode / export /
+        // track-splitter) stay cross-platform; only this CD-specific slice is gated.
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
         services.AddPluginSettings<CdRipperSettings>(CdRipperSettings.SectionName);
         services.AddSettingsPersistence<CdRipperSettingsChangedEvent>(CdRipperSettings.SectionName, (e, s) =>
         {
@@ -28,24 +38,15 @@ internal static class ServiceCollectionExtensions
             s["ParanoiaMode"] = e.ParanoiaMode.ToString();
         });
 
-        // Disc reading is platform-specific: only Linux has an implementation (libc ioctl + cdparanoia).
-        // Elsewhere the seam stays non-null and simply reports no drives, so no caller branches on platform.
-        if (OperatingSystem.IsLinux())
+        services.AddHttpClient<IDiscService, LinuxDiscService>(client =>
         {
-            services.AddHttpClient<IDiscService, LinuxDiscService>(client =>
-            {
-                // MusicBrainz requires an informative User-Agent
-                client.DefaultRequestHeaders.UserAgent.ParseAdd(
-                    "Aurena/1.0 (github.com/AurenaMusic/Aurena)");
-            });
+            // MusicBrainz requires an informative User-Agent
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                "Aurena/1.0 (github.com/AurenaMusic/Aurena)");
+        });
 
-            // Share MusicBrainz's 1 req/sec budget with every other caller (e.g. Album metadata/artwork).
-            services.AddRateLimiter(WellKnownRateLimits.MusicBrainz);
-        }
-        else
-        {
-            services.AddSingleton<IDiscService, NullDiscService>();
-        }
+        // Share MusicBrainz's 1 req/sec budget with every other caller (e.g. Album metadata/artwork).
+        services.AddRateLimiter(WellKnownRateLimits.MusicBrainz);
 
         services
             .AddSingleton<ICdRipSubmissionService, CdRipSubmissionService>()
