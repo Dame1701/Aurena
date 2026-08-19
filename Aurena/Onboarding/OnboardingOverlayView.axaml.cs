@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.ComponentModel;
+using Aurena.UI.Common;
 using Aurena.UI.Onboarding;
 using Avalonia;
 using Avalonia.Controls;
@@ -59,6 +60,7 @@ internal partial class OnboardingOverlayView : UserControl
         {
             _boundModel.PropertyChanged -= OnModelPropertyChanged;
             _boundModel.ChooseFolderRequested = null;
+            _boundModel.ConfirmSkipRequested = null;
         }
 
         _boundModel = DataContext as OnboardingOverlayViewModel;
@@ -69,6 +71,7 @@ internal partial class OnboardingOverlayView : UserControl
 
         // The tour reaches the window's picker the same way the Media Pools editor does.
         _boundModel.ChooseFolderRequested = PickFolderAsync;
+        _boundModel.ConfirmSkipRequested = ConfirmSkipAsync;
         _boundModel.PropertyChanged += OnModelPropertyChanged;
         Recompute();
     }
@@ -341,6 +344,13 @@ internal partial class OnboardingOverlayView : UserControl
 
         return folders.Count >= 1 ? folders[0].Path.LocalPath : null;
     }
+
+    // Guard against a mis-click on Skip dismissing the first-run tour for good: confirm before ending it.
+    private Task<bool> ConfirmSkipAsync()
+        => MessageDialog.ShowConfirmAsync(
+            this,
+            "Skip the tour?",
+            "You can always add your music later from Settings, but the guided setup won't show again.");
 
     private void Recompute()
     {
