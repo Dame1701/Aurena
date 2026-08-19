@@ -1,0 +1,67 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── ConnectionChecksList ─────────────────────────────────────────────────
+          The progress bar + aligned pass/fail rows on their own, so both the single-
+          service ConnectionChecksPanel and multi-service sections (Scrobbling) render
+          checks identically. Result detail uses the accent colour.  -->
+    <Style Selector="common|ConnectionChecksList">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:ConnectionChecksList">
+                <StackPanel Spacing="0">
+                    <ProgressBar
+                        IsIndeterminate="True"
+                        IsVisible="{TemplateBinding IsVerifying}"
+                        Margin="0,6,0,0" />
+                    <ItemsControl
+                        Grid.IsSharedSizeScope="True"
+                        ItemsSource="{TemplateBinding Checks}"
+                        Margin="0,4,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="editors:VerificationCheck">
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition SharedSizeGroup="CheckIcon" Width="Auto" />
+                                        <ColumnDefinition SharedSizeGroup="CheckLabel" Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <common:AppIcon
+                                        Foreground="{DynamicResource AurenaSuccessForegroundBrush}"
+                                        Grid.Column="0"
+                                        IsVisible="{CompiledBinding Passed}"
+                                        Kind="{icons:Phosphor CheckCircle}"
+                                        Size="Small" />
+                                    <common:AppIcon
+                                        Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                                        Grid.Column="0"
+                                        IsVisible="{CompiledBinding !Passed}"
+                                        Kind="{icons:Phosphor XCircle}"
+                                        Size="Small" />
+                                    <TextBlock
+                                        FontSize="{DynamicResource CaptionTextRegular}"
+                                        FontWeight="SemiBold"
+                                        Grid.Column="1"
+                                        Margin="6,0,8,0"
+                                        Text="{CompiledBinding Label}"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        FontSize="{DynamicResource CaptionTextRegular}"
+                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                        Grid.Column="2"
+                                        Text="{CompiledBinding Detail}"
+                                        TextWrapping="Wrap"
+                                        VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

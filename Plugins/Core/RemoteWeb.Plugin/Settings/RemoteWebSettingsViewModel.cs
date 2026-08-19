@@ -19,7 +19,7 @@ using RemoteWeb.Plugin.Events;
 
 namespace RemoteWeb.Plugin;
 
-internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
+internal sealed class RemoteWebSettingsViewModel : NetworkedSettingsSectionViewModel
 {
     private readonly IEmailService _emailService;
     private readonly IMemoryMessageBus _messageBus;
@@ -28,16 +28,15 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
     private string _remoteApiCaEmailRecipient = string.Empty;
     private string _remoteApiCertificatePassword = string.Empty;
     private string _remoteApiCertificatePath = string.Empty;
-    private bool _remoteApiEnabled;
     private bool _remoteApiHttpsEnabled;
     private int _remoteApiPort;
 
     public RemoteWebSettingsViewModel(IMemoryMessageBus messageBus, RemoteWebSettings settings,
         IEmailService emailService)
+        : base(settings.Enabled, messageBus: messageBus)
     {
         _messageBus = messageBus;
         _emailService = emailService;
-        _remoteApiEnabled = settings.Enabled;
         _remoteApiPort = settings.Port;
         _remoteApiHttpsEnabled = settings.HttpsEnabled;
         _remoteApiCertificatePath = settings.CertificatePath ?? string.Empty;
@@ -53,7 +52,6 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
             }
         }
 
-        ApplyRemoteWebCommand = ReactiveCommand.Create(ApplyRemoteWeb);
         EmailCaCertificateCommand = ReactiveCommand.CreateFromTask(EmailCaCertificateAsync);
         ToggleCertificatePasswordVisibilityCommand = ReactiveCommand.Create(ToggleCertificatePasswordVisibility);
         ClearCertificateCommand = ReactiveCommand.Create(ClearCertificate);
@@ -61,19 +59,8 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
         GenerateCertCommand = ReactiveCommand.CreateFromTask(GenerateCertAsync);
         ShowConnectCommand = ReactiveCommand.CreateFromTask(ShowConnectAsync);
 
-        messageBus.Subscribe<RemoteWebStateChangedEvent>(OnRemoteWebStateChanged);
-    }
-
-    public bool RemoteWebEnabled
-    {
-        get => _remoteApiEnabled;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _remoteApiEnabled, value);
-            // Toggling off greys out the Apply button with the rest of the section, so persist (and stop
-            // the server) immediately — otherwise the disabled state could never be applied.
-            OnFeatureToggled(value, ApplyRemoteWebCommand);
-        }
+        // Delivery marshalled to the UI thread: the handler rebuilds the checks list, which is UI-bound.
+        SubscribeOnUi<RemoteWebStateChangedEvent>(OnRemoteWebStateChanged);
     }
 
     public int RemoteWebPort
@@ -109,18 +96,6 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
     {
         get => _remoteApiCertificatePassword;
         set => this.RaiseAndSetIfChanged(ref _remoteApiCertificatePassword, value);
-    }
-
-    public string RemoteWebStatus
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
-
-    public bool RemoteWebStatusIsError
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     // True only while the server is actually listening — gates the "connect a device" QR button, which
@@ -179,12 +154,7 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
     public ReactiveCommand<Unit, Unit> ShowConnectCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleCertificatePasswordVisibilityCommand { get; }
 
-    public SettingsSectionCategory Category => SettingsSectionCategory.Connectivity;
-
-    public void Initialise()
-    {
-        _messageBus.Publish(new RemoteWebStateRequestedEvent());
-    }
+    public override SettingsSectionCategory Category => SettingsSectionCategory.Connectivity;
 
     private void ToggleCertificatePasswordVisibility()
     {
@@ -211,15 +181,21 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
         RemoteWebCaCertificatePath = string.Empty;
     }
 
-    private void ApplyRemoteWeb()
-    {
-        _messageBus.Publish(new RemoteWebSettingsChangedEvent(
-            _remoteApiEnabled,
+    // Persist: publish the settings-changed event (which restarts/stops the server). The server then pushes
+    // its state back, rebuilding the checks — Save's verify step also asks for that state explicitly.
+    protected override void Persist()
+        => _messageBus.Publish(new RemoteWebSettingsChangedEvent(
+            IsEnabled,
             _remoteApiPort,
             _remoteApiHttpsEnabled,
             _remoteApiCertificatePath.NullIfBlank(),
             _remoteApiCertificatePassword.NullIfBlank()));
-        RemoteWebStatus = _remoteApiEnabled ? $"Applying on port {_remoteApiPort}…" : "Stopping…";
+
+    // The server is push-based: ask it for its current state and let OnRemoteWebStateChanged rebuild the checks.
+    protected override Task PerformChecksAsync()
+    {
+        _messageBus.Publish(new RemoteWebStateRequestedEvent());
+        return Task.CompletedTask;
     }
 
     private async Task EmailCaCertificateAsync()
@@ -243,13 +219,11 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
             try
             {
                 await _emailService.SendAsync(_remoteApiCaEmailRecipient, subject, body, _remoteApiCaCertificatePath);
-                RemoteWebStatus = $"CA certificate sent to {_remoteApiCaEmailRecipient}";
-                RemoteWebStatusIsError = false;
+                AddCheck("CA certificate", true, $"Sent to {_remoteApiCaEmailRecipient}");
             }
             catch (Exception ex)
             {
-                RemoteWebStatus = $"Send failed: {ex.Message}";
-                RemoteWebStatusIsError = true;
+                AddCheck("CA certificate", false, $"Send failed: {ex.Message}");
             }
 
             return;
@@ -265,16 +239,21 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
             $"mailto:?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}");
     }
 
+    // Delivered on the UI thread (SubscribeOnUi). Rebuild the single server check from the pushed state.
     private void OnRemoteWebStateChanged(RemoteWebStateChangedEvent e)
     {
         IsRemoteWebRunning = e.Running;
-        RemoteWebStatusIsError = e.ErrorMessage is not null;
-        RemoteWebStatus = e switch
+        IsVerifying = false;
+        Checks.Clear();
+        switch (e)
         {
-            { Running: true } => $"Running on port {e.Port}",
-            { ErrorMessage: not null and var msg } => $"Error: {msg}",
-            _ => "Stopped"
-        };
+            case { Running: true }:
+                Checks.Add(new VerificationCheck("Remote Web server", true, $"Running on port {e.Port}"));
+                break;
+            case { ErrorMessage: not null and var msg }:
+                Checks.Add(new VerificationCheck("Remote Web server", false, $"Error: {msg}"));
+                break;
+        }
     }
 
     private async Task BrowseCertAsync()
@@ -328,13 +307,11 @@ internal class RemoteWebSettingsViewModel : ViewModelBase, ISettingsSection
 
             RemoteWebCertificatePath = result.ServerPfxPath;
             RemoteWebCaCertificatePath = result.CaCertPath;
-            RemoteWebStatus = $"Certificates generated in {folderPath}";
-            RemoteWebStatusIsError = false;
+            AddCheck("Certificate", true, $"Generated in {folderPath}");
         }
         catch (Exception ex)
         {
-            RemoteWebStatus = $"Generation failed: {ex.Message}";
-            RemoteWebStatusIsError = true;
+            AddCheck("Certificate", false, $"Generation failed: {ex.Message}");
         }
     }
 

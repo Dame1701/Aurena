@@ -18,7 +18,7 @@ namespace Subsonic.Plugin;
 // A streaming-format choice in the picker. Guid.Empty is the "None" row (serve the original file).
 internal sealed record StreamingProfileOption(Guid Id, string Label);
 
-internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
+internal sealed class SubsonicSettingsViewModel : NetworkedSettingsSectionViewModel
 {
 
     private static readonly StreamingProfileOption NoneOption = new(Guid.Empty, "None (original format)");
@@ -31,21 +31,20 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
     private bool _isSubsonicApiKeyVisible;
     private bool _isSubsonicPasswordVisible;
 
-    // The profile to reselect once the list has loaded (async): seeded from settings, updated on Apply.
+    // The profile to reselect once the list has loaded (async): seeded from settings, updated on Save.
     private Guid _pendingProfileId;
 
     private string _subsonicApiKey;
-    private bool _subsonicEnabled;
     private string _subsonicPassword;
     private int _subsonicPort;
     private string _subsonicUsername;
 
     public SubsonicSettingsViewModel(
         IMemoryMessageBus messageBus, SubsonicSettings settings, IEnumerable<IStreamTranscoder> transcoders)
+        : base(settings.Enabled, messageBus: messageBus)
     {
         _messageBus = messageBus;
         _transcoder = transcoders.FirstOrDefault();
-        _subsonicEnabled = settings.Enabled;
         _subsonicPort = settings.Port;
         _subsonicUsername = settings.Username;
         _subsonicPassword = settings.Password;
@@ -55,7 +54,6 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
         SelectedStreamingProfile = NoneOption;
         _pendingProfileId = settings.StreamingProfileId;
 
-        ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
         GenerateApiKeyCommand = ReactiveCommand.Create(GenerateApiKey);
         ToggleSubsonicPasswordVisibilityCommand =
             ReactiveCommand.Create(() => IsSubsonicPasswordVisible = !IsSubsonicPasswordVisible);
@@ -63,19 +61,8 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
             ReactiveCommand.Create(() => IsSubsonicApiKeyVisible = !IsSubsonicApiKeyVisible);
         LoadStreamingProfilesCommand = ReactiveCommand.CreateFromTask(LoadStreamingProfilesAsync);
 
-        messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
-    }
-
-    public bool SubsonicEnabled
-    {
-        get => _subsonicEnabled;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _subsonicEnabled, value);
-            // Toggling off greys out the Apply button with the rest of the section, so persist (and stop
-            // the server) immediately — otherwise the disabled state could never be applied.
-            OnFeatureToggled(value, ApplySubsonicCommand);
-        }
+        // Delivery marshalled to the UI thread: the handler rebuilds the checks list, which is UI-bound.
+        SubscribeOnUi<SubsonicServerStateChangedEvent>(OnServerStateChanged);
     }
 
     public int SubsonicPort
@@ -134,12 +121,6 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
     public IconDescriptor SubsonicApiKeyVisibilityIconKind =>
         _isSubsonicApiKeyVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
 
-    public string SubsonicStatus
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
-
     // Whether to show the streaming-format row at all — only when a transcoder (the audio-transformation
     // plugin) is present to do the work.
     public bool StreamingSupported => _transcoder is not null;
@@ -153,8 +134,6 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public ReactiveCommand<Unit, Unit> ApplySubsonicCommand { get; }
-
     public ReactiveCommand<Unit, Unit> GenerateApiKeyCommand { get; }
 
     public ReactiveCommand<Unit, bool> ToggleSubsonicPasswordVisibilityCommand { get; }
@@ -163,12 +142,14 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
 
     private ReactiveCommand<Unit, Unit> LoadStreamingProfilesCommand { get; }
 
-    public SettingsSectionCategory Category => SettingsSectionCategory.Connectivity;
+    public override SettingsSectionCategory Category => SettingsSectionCategory.Connectivity;
 
-    public void Initialise()
+    public override void Initialise()
     {
-        _messageBus.Publish(new SubsonicServerStateRequestedEvent());
+        // The profile list is independent of the server, so load it whether enabled or not; the base then
+        // requests current server state (via PerformChecksAsync) while enabled to populate the checks.
         LoadStreamingProfilesCommand.Execute().Subscribe();
+        base.Initialise();
     }
 
     private async Task LoadStreamingProfilesAsync()
@@ -195,31 +176,50 @@ internal class SubsonicSettingsViewModel : ViewModelBase, ISettingsSection
         });
     }
 
-    private void ApplySubsonic()
+    // Persist: publish the settings-changed event (which restarts the server). The running server then pushes
+    // its state back, rebuilding the checks — Save's verify step also asks for that state explicitly.
+    protected override void Persist()
     {
         var profileId = SelectedStreamingProfile?.Id ?? Guid.Empty;
         _pendingProfileId = profileId;
         _messageBus.Publish(new SubsonicServerSettingsChangedEvent(
-            _subsonicEnabled, _subsonicPort, _subsonicUsername, _subsonicPassword, _subsonicApiKey, profileId));
-        SubsonicStatus = _subsonicEnabled ? "Applying…" : "Stopping…";
+            IsEnabled, _subsonicPort, _subsonicUsername, _subsonicPassword, _subsonicApiKey, profileId));
     }
 
-    // Generates a fresh key into the box; the user clicks Apply to persist it and paste it into the
+    // The server is push-based: ask it for its current state and let OnServerStateChanged rebuild the checks.
+    protected override Task PerformChecksAsync()
+    {
+        _messageBus.Publish(new SubsonicServerStateRequestedEvent());
+        return Task.CompletedTask;
+    }
+
+    // Generates a fresh key into the box; the user clicks Save to persist it and paste it into the
     // client. A dashless guid pair gives a 64-hex-char key with no separators clients might choke on.
     private void GenerateApiKey()
     {
         SubsonicApiKey = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
     }
 
+    // Delivered on the UI thread (SubscribeOnUi). Rebuild the single server check from the pushed state.
     private void OnServerStateChanged(SubsonicServerStateChangedEvent e)
     {
-        SubsonicStatus = e.State switch
+        Checks.Clear();
+        switch (e.State)
         {
-            SubsonicServerState.Running => $"Running on port {_subsonicPort}",
-            SubsonicServerState.Stopped => "Stopped",
-            SubsonicServerState.Starting => "Starting…",
-            SubsonicServerState.Failed => $"Failed: {e.ErrorMessage}",
-            _ => string.Empty
-        };
+            case SubsonicServerState.Starting:
+                IsVerifying = true;
+                break;
+            case SubsonicServerState.Running:
+                IsVerifying = false;
+                Checks.Add(new VerificationCheck("Subsonic server", true, $"Running on port {_subsonicPort}"));
+                break;
+            case SubsonicServerState.Failed:
+                IsVerifying = false;
+                Checks.Add(new VerificationCheck("Subsonic server", false, $"Failed: {e.ErrorMessage}"));
+                break;
+            case SubsonicServerState.Stopped:
+                IsVerifying = false;
+                break;
+        }
     }
 }

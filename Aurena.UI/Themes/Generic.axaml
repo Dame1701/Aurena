@@ -9,6 +9,8 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/GroupBox.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/SettingRow.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ToggleableSection.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ConnectionChecksList.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ConnectionChecksPanel.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ToggleSwitch.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/MessageDialogContent.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/DialogLayout.axaml" />

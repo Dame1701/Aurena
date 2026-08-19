@@ -1,0 +1,57 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── ConnectionChecksPanel ────────────────────────────────────────────────
+          The shared footer for every networked settings section: one helper line and
+          Save button (with an optional extra-buttons slot via Content), a progress bar
+          while verifying, and the aligned pass/fail check list. Centralised so AudioMuse,
+          Assistant, Remote Web and Subsonic all read and behave identically.  -->
+    <Style Selector="common|ConnectionChecksPanel">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:ConnectionChecksPanel">
+                <StackPanel Spacing="10">
+
+                    <!--  Helper line + optional extra buttons + Save  -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            FontSize="{DynamicResource CaptionTextRegular}"
+                            Foreground="{DynamicResource TertiaryTextBrush}"
+                            Grid.Column="0"
+                            Text="Save applies your changes and tests the connection."
+                            TextWrapping="Wrap"
+                            VerticalAlignment="Center" />
+                        <StackPanel
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="6">
+                            <ContentPresenter
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                VerticalAlignment="Center" />
+                            <Button
+                                Command="{TemplateBinding SaveCommand}"
+                                Height="{StaticResource StandardControlHeight}"
+                                Width="{StaticResource StandardControlHeight}">
+                                <ToolTip.Tip>Save settings and test the connection</ToolTip.Tip>
+                                <common:AppIcon
+                                    Kind="{icons:Phosphor FloppyDisk}"
+                                    Size="Medium" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!--  Progress + aligned pass/fail check list (shared with multi-service sections)  -->
+                    <common:ConnectionChecksList
+                        Checks="{TemplateBinding Checks}"
+                        IsVerifying="{TemplateBinding IsVerifying}" />
+
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

@@ -13,7 +13,7 @@
     <common:ToggleableSection
         Title="Assistant (MCP)"
         ToggleDescription="Runs the local AI assistant and its in-process MCP server. Nothing starts or connects while this is off."
-        IsFeatureEnabled="{CompiledBinding AssistantEnabled, Mode=TwoWay}">
+        IsFeatureEnabled="{CompiledBinding IsEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 
             <!--  Ollama server  -->
@@ -65,26 +65,11 @@
                     Width="130" />
             </common:SettingRow>
 
-            <!--  Apply + connection status  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    Classes.error="{CompiledBinding ConnectionStatusIsError}"
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    Foreground="{DynamicResource TertiaryTextBrush}"
-                    Grid.Column="0"
-                    Text="{CompiledBinding ConnectionStatus}"
-                    VerticalAlignment="Center" />
-                <Button
-                    Command="{CompiledBinding ApplyCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Save assistant settings</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
-                        Size="Medium" />
-                </Button>
-            </Grid>
+            <!--  Save + connection checks (shared footer)  -->
+            <common:ConnectionChecksPanel
+                Checks="{CompiledBinding Checks}"
+                IsVerifying="{CompiledBinding IsVerifying}"
+                SaveCommand="{CompiledBinding SaveCommand}" />
 
         </StackPanel>
     </common:ToggleableSection>

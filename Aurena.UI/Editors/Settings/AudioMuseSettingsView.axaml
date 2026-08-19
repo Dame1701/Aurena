@@ -13,7 +13,7 @@
     <common:ToggleableSection
         Title="AudioMuse AI"
         ToggleDescription="Turns on the AudioMuse AI playlist generator. Nothing contacts AudioMuse while this is off."
-        IsFeatureEnabled="{CompiledBinding AudioMuseEnabled, Mode=TwoWay}">
+        IsFeatureEnabled="{CompiledBinding IsEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 
             <!--  URL  -->
@@ -82,67 +82,11 @@
                 </Grid>
             </common:SettingRow>
 
-            <!--  Test the connection (settings auto-save)  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    Foreground="{DynamicResource TertiaryTextBrush}"
-                    Grid.Column="0"
-                    Text="Test verifies the connection."
-                    TextWrapping="Wrap"
-                    VerticalAlignment="Center" />
-                <Button
-                    Command="{CompiledBinding VerifyCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    HorizontalAlignment="Right"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Test the AudioMuse connection</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor WifiHigh}"
-                        Size="Medium" />
-                </Button>
-            </Grid>
-
-            <!--  Verification results  -->
-            <ProgressBar
-                IsIndeterminate="True"
-                IsVisible="{CompiledBinding IsVerifying}"
-                Margin="0,6,0,0" />
-            <ItemsControl ItemsSource="{CompiledBinding VerificationChecks}" Margin="0,4,0,0">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="editors:VerificationCheck">
-                        <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,8,0,0">
-                            <common:AppIcon
-                                Foreground="{DynamicResource AurenaSuccessForegroundBrush}"
-                                Grid.Column="0"
-                                IsVisible="{CompiledBinding Passed}"
-                                Kind="{icons:Phosphor CheckCircle}"
-                                Size="Small" />
-                            <common:AppIcon
-                                Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-                                Grid.Column="0"
-                                IsVisible="{CompiledBinding !Passed}"
-                                Kind="{icons:Phosphor XCircle}"
-                                Size="Small" />
-                            <TextBlock
-                                FontSize="{DynamicResource CaptionTextRegular}"
-                                FontWeight="SemiBold"
-                                Grid.Column="1"
-                                Margin="6,0,8,0"
-                                Text="{CompiledBinding Label}"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                FontSize="{DynamicResource CaptionTextRegular}"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Grid.Column="2"
-                                Text="{CompiledBinding Detail}"
-                                TextWrapping="Wrap"
-                                VerticalAlignment="Center" />
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!--  Save + connection checks (shared footer)  -->
+            <common:ConnectionChecksPanel
+                Checks="{CompiledBinding Checks}"
+                IsVerifying="{CompiledBinding IsVerifying}"
+                SaveCommand="{CompiledBinding SaveCommand}" />
 
         </StackPanel>
     </common:ToggleableSection>

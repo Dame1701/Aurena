@@ -3,57 +3,40 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.ObjectModel;
-using System.Reactive;
 using Assistant.Plugin.Events;
 using Aurena.Core.MessageBus;
-using Aurena.UI;
 using Aurena.UI.Editors;
 using ReactiveUI;
 
 namespace Assistant.Plugin;
 
-// Contributes the "Assistant (MCP)" section to the shared Settings editor. On Apply it writes the edited
-// values straight into the shared AssistantSettings singleton (so the discovery tools pick them up live) and
-// publishes AssistantSettingsChangedEvent, which the host persists and the agent service applies to its
-// running conversation. Also probes the Ollama endpoint on open and on Apply so the user sees whether the
-// server they've pointed at is actually reachable — mirroring Remote Web's status line.
-internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSection
+// Contributes the "Assistant (MCP)" section to the shared Settings editor. Built on the shared
+// NetworkedSettingsSectionViewModel so it behaves exactly like the other networked sections: edits are held
+// until Save, and Save both persists and verifies. Persisting writes the values into the shared
+// AssistantSettings singleton (so the discovery tools pick them up live) and publishes
+// AssistantSettingsChangedEvent (which the host persists and the agent service applies to its running
+// conversation); verifying probes the Ollama endpoint and reports the result as connection checks. Checks
+// also run on open/enable so the section shows live status without a Save.
+internal sealed class AssistantSettingsViewModel : NetworkedSettingsSectionViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly OllamaModelCatalog _modelCatalog;
     private readonly AssistantSettings _settings;
-    private bool _enabled;
     private string _endpoint;
     private int _historyTurns;
     private string _model;
     private int _trackLimit;
 
     public AssistantSettingsViewModel(IMemoryMessageBus messageBus, AssistantSettings settings, OllamaModelCatalog modelCatalog)
+        : base(settings.Enabled)
     {
         _messageBus = messageBus;
         _settings = settings;
         _modelCatalog = modelCatalog;
-        _enabled = settings.Enabled;
         _endpoint = settings.Endpoint;
         _model = settings.Model;
         _trackLimit = settings.TrackLimit;
         _historyTurns = settings.HistoryTurns;
-
-        ApplyCommand = ReactiveCommand.CreateFromTask(ApplyAsync);
-        CheckConnectionCommand = ReactiveCommand.CreateFromTask(CheckConnectionAsync);
-    }
-
-    public bool AssistantEnabled
-    {
-        get => _enabled;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _enabled, value);
-            // Persist on toggle-off (the Apply button greys out with the section); probe the server when
-            // switched on so the status line and model suggestions fill in without a manual Apply.
-            OnFeatureToggled(value, ApplyCommand,
-                () => CheckConnectionCommand.Execute().Subscribe());
-        }
     }
 
     public string Endpoint
@@ -80,94 +63,51 @@ internal sealed class AssistantSettingsViewModel : ViewModelBase, ISettingsSecti
         set => this.RaiseAndSetIfChanged(ref _historyTurns, value);
     }
 
-    public string ConnectionStatus
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
-
-    public bool ConnectionStatusIsError
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    // Populated by CheckConnectionAsync from the Ollama server's installed models, so the editor's model box
-    // can suggest what is actually pulled instead of relying on the user to recall an exact tag.
+    // Populated by the check run from the Ollama server's installed models, so the editor's model box can
+    // suggest what is actually pulled instead of relying on the user to recall an exact tag.
     public ObservableCollection<string> AvailableModels { get; } = [];
 
-    public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
-    public ReactiveCommand<Unit, Unit> CheckConnectionCommand { get; }
+    public override SettingsSectionCategory Category => SettingsSectionCategory.Assistant;
 
-    public SettingsSectionCategory Category => SettingsSectionCategory.Assistant;
-
-    // Probe the server as soon as the editor opens so the status reflects reality without a click — but only
-    // while enabled, so a disabled assistant contacts nothing.
-    public void Initialise()
+    protected override void Persist()
     {
-        if (_enabled)
-        {
-            CheckConnectionCommand.Execute().Subscribe();
-        }
-    }
-
-    private async Task ApplyAsync()
-    {
-        _settings.Enabled = _enabled;
+        _settings.Enabled = IsEnabled;
         _settings.Endpoint = _endpoint;
         _settings.Model = _model;
         _settings.TrackLimit = _trackLimit;
         _settings.HistoryTurns = _historyTurns;
-        _messageBus.Publish(new AssistantSettingsChangedEvent(_enabled, _endpoint, _model, _trackLimit, _historyTurns));
-
-        if (!_enabled)
-        {
-            // Disabled: nothing to reach, so clear any stale status/suggestions instead of probing Ollama.
-            OnUi(() =>
-            {
-                ConnectionStatus = string.Empty;
-                ConnectionStatusIsError = false;
-                AvailableModels.Clear();
-            });
-            return;
-        }
-
-        await CheckConnectionAsync();
+        _messageBus.Publish(new AssistantSettingsChangedEvent(IsEnabled, _endpoint, _model, _trackLimit, _historyTurns));
     }
 
-    // Reachability probe against the edited endpoint (not the saved one) so the user sees whether what they
-    // typed works. Listing the installed models both confirms the Ollama HTTP API answers and fills the model
-    // box's suggestions in one round trip.
-    private async Task CheckConnectionAsync()
+    // Probe the Ollama endpoint using the current values. Listing the installed models both confirms the
+    // Ollama HTTP API answers and fills the model box's suggestions in one round trip.
+    protected override async Task PerformChecksAsync()
     {
-        OnUi(() =>
-        {
-            ConnectionStatus = "Checking Ollama server…";
-            ConnectionStatusIsError = false;
-        });
-
         try
         {
             var models = await _modelCatalog.ListModelsAsync(_endpoint);
-            OnUi(() =>
+            await RunOnUi(() =>
             {
                 AvailableModels.Clear();
                 foreach (var model in models)
                 {
                     AvailableModels.Add(model.Name);
                 }
-
-                ConnectionStatus = $"Connected — {models.Count} model(s) available";
-                ConnectionStatusIsError = false;
             });
+
+            AddCheck("Ollama reachable", true, $"{_endpoint} — {models.Count} model(s)");
+
+            var model = _model?.Trim() ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(model))
+            {
+                var loaded = models.Any(m => m.Name == model);
+                AddCheck($"Model '{model}' loaded", loaded,
+                    loaded ? "Found in Ollama" : $"Not found — run: ollama pull {model}");
+            }
         }
         catch (Exception ex)
         {
-            OnUi(() =>
-            {
-                ConnectionStatus = $"Cannot reach server: {ex.Message}";
-                ConnectionStatusIsError = true;
-            });
+            AddCheck("Ollama reachable", false, $"Cannot reach {_endpoint}: {ex.Message}");
         }
     }
 }

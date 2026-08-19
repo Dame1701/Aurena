@@ -60,30 +60,11 @@
                                 Width="200" />
                         </common:SettingRow>
 
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock
-                                FontSize="{DynamicResource CaptionTextRegular}"
-                                Foreground="{DynamicResource TertiaryTextBrush}"
-                                Grid.Column="0"
-                                Text="Test verifies your token."
-                                TextWrapping="Wrap"
-                                VerticalAlignment="Center" />
-                            <Button
-                                Command="{CompiledBinding TestConnectionCommand}"
-                                Grid.Column="1"
-                                Height="{StaticResource StandardControlHeight}"
-                                HorizontalAlignment="Right"
-                                Width="{StaticResource StandardControlHeight}">
-                                <ToolTip.Tip>Test the ListenBrainz connection</ToolTip.Tip>
-                                <common:AppIcon Kind="{icons:Phosphor WifiHigh}" Size="Medium" />
-                            </Button>
-                        </Grid>
-
-                        <TextBlock
-                            FontSize="{DynamicResource CaptionTextRegular}"
-                            IsVisible="{CompiledBinding ListenBrainzStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                            Text="{CompiledBinding ListenBrainzStatus}"
-                            TextWrapping="Wrap" />
+                        <!--  Save + connection checks (shared footer)  -->
+                        <common:ConnectionChecksPanel
+                            Checks="{CompiledBinding ListenBrainzChecks}"
+                            IsVerifying="{CompiledBinding ListenBrainzVerifying}"
+                            SaveCommand="{CompiledBinding SaveListenBrainzCommand}" />
                     </StackPanel>
                 </StackPanel>
             </common:GroupBox>
@@ -141,11 +122,10 @@
                             </Button>
                         </Grid>
 
-                        <TextBlock
-                            FontSize="{DynamicResource CaptionTextRegular}"
-                            IsVisible="{CompiledBinding LastFmStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                            Text="{CompiledBinding LastFmStatus}"
-                            TextWrapping="Wrap" />
+                        <!--  Connection checks (no Save — Last.fm connects over OAuth)  -->
+                        <common:ConnectionChecksList
+                            Checks="{CompiledBinding LastFmChecks}"
+                            IsVerifying="{CompiledBinding IsLastFmConnecting}" />
                     </StackPanel>
                 </StackPanel>
             </common:GroupBox>
