@@ -13,7 +13,7 @@
     <common:ToggleableSection
         Title="Subsonic Server"
         ToggleDescription="Exposes a Navidrome-compatible REST API for OpenSubsonic clients on the local network"
-        IsFeatureEnabled="{CompiledBinding SubsonicEnabled, Mode=TwoWay}">
+        IsFeatureEnabled="{CompiledBinding IsEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 
             <!--  Port  -->
@@ -118,26 +118,11 @@
                 </ComboBox>
             </common:SettingRow>
 
-            <!--  Apply + status  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    Foreground="{DynamicResource TertiaryTextBrush}"
-                    Grid.Column="0"
-                    Text="{CompiledBinding SubsonicStatus}"
-                    VerticalAlignment="Center" />
-                <Button
-                    Command="{CompiledBinding ApplySubsonicCommand}"
-                    Grid.Column="1"
-                    Height="{StaticResource StandardControlHeight}"
-                    HorizontalAlignment="Right"
-                    Width="{StaticResource StandardControlHeight}">
-                    <ToolTip.Tip>Apply Subsonic settings</ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
-                        Size="Medium" />
-                </Button>
-            </Grid>
+            <!--  Save + server status checks (shared footer)  -->
+            <common:ConnectionChecksPanel
+                Checks="{CompiledBinding Checks}"
+                IsVerifying="{CompiledBinding IsVerifying}"
+                SaveCommand="{CompiledBinding SaveCommand}" />
 
         </StackPanel>
     </common:ToggleableSection>

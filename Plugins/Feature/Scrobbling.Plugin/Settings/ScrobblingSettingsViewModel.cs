@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
@@ -18,13 +19,17 @@ using Scrobbling.Plugin.Settings;
 namespace Scrobbling.Plugin;
 
 // One settings section fronting two independent services (ListenBrainz + Last.fm), each shown in its own
-// GroupBox. The section auto-saves: every settings-bearing setter, and each connect/disconnect, publishes the
-// combined changed-event so one service's edit never clobbers the other's persisted state.
+// GroupBox. It reuses the shared networked-section vocabulary — the connection-check list (VerificationCheck /
+// ConnectionChecksList) for status, and ListenBrainz holds its edits until Save (persist-then-verify) like the
+// other sections. Last.fm has no editable fields: it authorises over browser OAuth, so it keeps Connect /
+// Disconnect and just reports its state as a check. The combined changed-event still carries both services'
+// state so one service's edit never clobbers the other's persisted state.
 internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSection
 {
     private readonly LastFmConnector _lastFmConnector;
     private readonly ListenBrainzScrobbler _listenBrainz;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ReactiveCommand<Unit, Unit> _verifyListenBrainzCommand;
     private bool _isTokenVisible;
 
     private bool _lastFmEnabled;
@@ -51,12 +56,11 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
         _lastFmSessionKey = settings.LastFmSessionKey;
         _lastFmUsername = settings.LastFmUsername;
 
-        TestConnectionCommand = ReactiveCommand.CreateFromTask(TestListenBrainzAsync);
+        SaveListenBrainzCommand = ReactiveCommand.CreateFromTask(SaveListenBrainzAsync);
+        _verifyListenBrainzCommand = ReactiveCommand.CreateFromTask(VerifyListenBrainzAsync);
         ToggleTokenVisibilityCommand = ReactiveCommand.Create(() => IsTokenVisible = !IsTokenVisible);
         ConnectLastFmCommand = ReactiveCommand.CreateFromTask(ConnectLastFmAsync);
         DisconnectLastFmCommand = ReactiveCommand.Create(DisconnectLastFm);
-
-        LastFmStatus = _lastFmSessionKey is not null ? $"Connected as {_lastFmUsername}" : string.Empty;
 
         SubscribeOnUi<ScrobbleFlushStatusEvent>(OnFlushStatus);
     }
@@ -69,28 +73,23 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
         set
         {
             this.RaiseAndSetIfChanged(ref _listenBrainzEnabled, value);
-            Persist();
+            // Toggling off greys out the Save button with the rest of the sub-panel, so persist the disabled
+            // state immediately (Save clears the stale checks then); switching on verifies without a Save.
+            OnFeatureToggled(value, SaveListenBrainzCommand,
+                () => _verifyListenBrainzCommand.Execute().Subscribe());
         }
     }
 
     public string ListenBrainzToken
     {
         get => _listenBrainzToken;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _listenBrainzToken, value);
-            Persist();
-        }
+        set => this.RaiseAndSetIfChanged(ref _listenBrainzToken, value);
     }
 
     public string ListenBrainzApiRoot
     {
         get => _listenBrainzApiRoot;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _listenBrainzApiRoot, value);
-            Persist();
-        }
+        set => this.RaiseAndSetIfChanged(ref _listenBrainzApiRoot, value);
     }
 
     public bool IsTokenVisible
@@ -109,11 +108,13 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
     public IconDescriptor TokenVisibilityIconKind =>
         _isTokenVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
 
-    public string ListenBrainzStatus
+    public ObservableCollection<VerificationCheck> ListenBrainzChecks { get; } = [];
+
+    public bool ListenBrainzVerifying
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    }
 
     // ── Last.fm ──
 
@@ -123,17 +124,14 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
         set
         {
             this.RaiseAndSetIfChanged(ref _lastFmEnabled, value);
+            // Last.fm has no editable fields to Save, so the toggle persists immediately.
             Persist();
         }
     }
 
     public bool IsLastFmConnected => !string.IsNullOrWhiteSpace(_lastFmSessionKey);
 
-    public string LastFmStatus
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    public ObservableCollection<VerificationCheck> LastFmChecks { get; } = [];
 
     public bool IsLastFmConnecting
     {
@@ -150,7 +148,7 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
-    public ReactiveCommand<Unit, Unit> TestConnectionCommand { get; }
+    public ReactiveCommand<Unit, Unit> SaveListenBrainzCommand { get; }
     public ReactiveCommand<Unit, bool> ToggleTokenVisibilityCommand { get; }
     public ReactiveCommand<Unit, Unit> ConnectLastFmCommand { get; }
     public ReactiveCommand<Unit, Unit> DisconnectLastFmCommand { get; }
@@ -163,15 +161,24 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
 
     public void Initialise()
     {
-        // Validate ListenBrainz automatically on open so its "Connected as …" line appears without pressing
-        // Test; ask the flush service for the current last-scrobbled time.
+        // Validate ListenBrainz automatically on open so its "Connected as …" check appears without a Save.
         if (_listenBrainzEnabled && !string.IsNullOrWhiteSpace(_listenBrainzToken))
         {
-            TestConnectionCommand.Execute().Subscribe();
+            _verifyListenBrainzCommand.Execute().Subscribe();
         }
         else
         {
-            ListenBrainzStatus = string.Empty;
+            ClearListenBrainzChecks();
+        }
+
+        // Reflect any existing Last.fm session as a check.
+        if (IsLastFmConnected)
+        {
+            SetLastFmCheck(true, $"Connected as {_lastFmUsername}");
+        }
+        else
+        {
+            ClearLastFmChecks();
         }
 
         _messageBus.Publish(new ScrobbleStatusRequestedEvent());
@@ -182,23 +189,46 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
             _listenBrainzEnabled, _listenBrainzToken.NullIfBlank(), NormaliseApiRoot(),
             _lastFmEnabled, _lastFmSessionKey, _lastFmUsername));
 
-    private async Task TestListenBrainzAsync()
+    // ListenBrainz Save: persist the edited token/server, then verify. Disabled or tokenless: nothing to
+    // verify, so clear the checks.
+    private async Task SaveListenBrainzAsync()
     {
-        // Clear the line first, so pressing Test visibly re-checks rather than leaving the old status in place.
-        ListenBrainzStatus = "Checking…";
+        Persist();
+        if (!_listenBrainzEnabled || string.IsNullOrWhiteSpace(_listenBrainzToken))
+        {
+            ClearListenBrainzChecks();
+            return;
+        }
 
-        var user = await _listenBrainz.ValidateTokenAsync(_listenBrainzToken.Trim(), NormaliseApiRoot(),
-            CancellationToken.None);
+        await VerifyListenBrainzAsync();
+    }
 
-        ListenBrainzStatus = user is null
-            ? "Could not validate token — check it and try again."
-            : $"Connected as {user}";
+    private async Task VerifyListenBrainzAsync()
+    {
+        OnUi(() =>
+        {
+            ListenBrainzChecks.Clear();
+            ListenBrainzVerifying = true;
+        });
+
+        try
+        {
+            var user = await _listenBrainz.ValidateTokenAsync(_listenBrainzToken.Trim(), NormaliseApiRoot(),
+                CancellationToken.None);
+
+            SetListenBrainzCheck(user is not null,
+                user is null ? "Could not validate token — check it and try again." : $"Connected as {user}");
+        }
+        finally
+        {
+            OnUi(() => ListenBrainzVerifying = false);
+        }
     }
 
     private async Task ConnectLastFmAsync()
     {
         IsLastFmConnecting = true;
-        LastFmStatus = "Waiting for approval in your browser…";
+        ClearLastFmChecks();
         try
         {
             var session = await _lastFmConnector.ConnectAsync(CancellationToken.None);
@@ -209,12 +239,12 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
                 _lastFmEnabled = true;
                 this.RaisePropertyChanged(nameof(LastFmEnabled));
                 this.RaisePropertyChanged(nameof(IsLastFmConnected));
-                LastFmStatus = $"Connected as {s.Username}";
+                SetLastFmCheck(true, $"Connected as {s.Username}");
                 Persist();
             }
             else
             {
-                LastFmStatus = "Could not connect — try again.";
+                SetLastFmCheck(false, "Could not connect — try again.");
             }
         }
         finally
@@ -228,7 +258,7 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
         _lastFmSessionKey = null;
         _lastFmUsername = null;
         this.RaisePropertyChanged(nameof(IsLastFmConnected));
-        LastFmStatus = string.Empty;
+        ClearLastFmChecks();
         Persist();
     }
 
@@ -241,6 +271,24 @@ internal sealed class ScrobblingSettingsViewModel : ViewModelBase, ISettingsSect
             _ => string.Empty
         };
     }
+
+    private void SetListenBrainzCheck(bool passed, string detail)
+        => OnUi(() =>
+        {
+            ListenBrainzChecks.Clear();
+            ListenBrainzChecks.Add(new VerificationCheck("ListenBrainz", passed, detail));
+        });
+
+    private void ClearListenBrainzChecks() => OnUi(() => ListenBrainzChecks.Clear());
+
+    private void SetLastFmCheck(bool passed, string detail)
+        => OnUi(() =>
+        {
+            LastFmChecks.Clear();
+            LastFmChecks.Add(new VerificationCheck("Last.fm", passed, detail));
+        });
+
+    private void ClearLastFmChecks() => OnUi(() => LastFmChecks.Clear());
 
     private string NormaliseApiRoot()
         => string.IsNullOrWhiteSpace(_listenBrainzApiRoot)

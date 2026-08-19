@@ -13,7 +13,7 @@
     <common:ToggleableSection
         Title="Remote Web"
         ToggleDescription="Exposes a REST API for remote control from phones and tablets on the local network"
-        IsFeatureEnabled="{CompiledBinding RemoteWebEnabled, Mode=TwoWay}">
+        IsFeatureEnabled="{CompiledBinding IsEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 
             <!--  Port  -->
@@ -138,19 +138,12 @@
                 </Button>
             </Grid>
 
-            <!--  Apply + status  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    Classes.error="{CompiledBinding RemoteWebStatusIsError}"
-                    FontSize="{DynamicResource CaptionTextRegular}"
-                    Foreground="{DynamicResource TertiaryTextBrush}"
-                    Grid.Column="0"
-                    Text="{CompiledBinding RemoteWebStatus}"
-                    VerticalAlignment="Center" />
-                <StackPanel
-                    Grid.Column="1"
-                    Orientation="Horizontal"
-                    Spacing="6">
+            <!--  Save + server status checks (shared footer); generate-cert and QR sit beside Save  -->
+            <common:ConnectionChecksPanel
+                Checks="{CompiledBinding Checks}"
+                IsVerifying="{CompiledBinding IsVerifying}"
+                SaveCommand="{CompiledBinding SaveCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
                     <Button
                         Command="{CompiledBinding GenerateCertCommand}"
                         Height="{StaticResource StandardControlHeight}"
@@ -171,17 +164,8 @@
                             Kind="{icons:Phosphor QrCode}"
                             Size="Medium" />
                     </Button>
-                    <Button
-                        Command="{CompiledBinding ApplyRemoteWebCommand}"
-                        Height="{StaticResource StandardControlHeight}"
-                        Width="{StaticResource StandardControlHeight}">
-                        <ToolTip.Tip>Apply Remote Web settings</ToolTip.Tip>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor FloppyDisk}"
-                            Size="Medium" />
-                    </Button>
                 </StackPanel>
-            </Grid>
+            </common:ConnectionChecksPanel>
 
         </StackPanel>
     </common:ToggleableSection>

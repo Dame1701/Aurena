@@ -61,16 +61,26 @@ internal sealed class AssistantMcpService : IHostedService
         await StopServerAsync(ct);
     }
 
-    // Toggling the master switch starts/stops the loopback server without an app restart: stop whatever is
-    // running, then start again only if the assistant is now enabled. The settings editor owns the writes to
-    // the shared AssistantSettings instance, so read the flag off the event rather than mutating it here.
+    // Toggling the master switch starts/stops the loopback server without an app restart. Only the enabled
+    // flag governs the binding — the port is fixed and the Ollama endpoint/model are read fresh per turn — so
+    // act solely on the on/off transition and ignore the section's other auto-saved edits, which now publish
+    // their own events. The settings editor owns the writes to the shared AssistantSettings instance, so read
+    // the flag off the event rather than mutating it here.
     private async Task OnSettingsChangedAsync(AssistantSettingsChangedEvent e)
     {
-        await StopServerAsync(CancellationToken.None);
+        var running = _webApp is not null;
+        if (e.Enabled == running)
+        {
+            return;
+        }
 
         if (e.Enabled)
         {
             await StartServerAsync(CancellationToken.None);
+        }
+        else
+        {
+            await StopServerAsync(CancellationToken.None);
         }
     }
 
