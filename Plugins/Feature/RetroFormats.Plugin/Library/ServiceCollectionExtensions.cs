@@ -18,6 +18,8 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<ITrackSource, RetroTrackSource>();
         // The Retro tab's step in the first-run tour; absent if this plugin is.
         services.AddSingleton<IOnboardingStep, RetroOnboardingStep>();
+        // Reports this slice's subsong count for a pool so the pool-delete confirmation can total it.
+        services.AddSingleton<IPoolContentContributor, RetroPoolContentContributor>();
         services.AddSingleton<RetroCollectionLoader>();
         // Lets remote browse/play resolve a retro collection to its hydrated tracks.
         services.AddSingleton<ITrackStore, RetroTrackStore>();

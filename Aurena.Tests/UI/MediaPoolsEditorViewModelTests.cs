@@ -9,6 +9,8 @@ using Aurena.Core;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.Security;
+using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.UI.Editors;
 using NSubstitute;
 using ReactiveUI;
@@ -24,10 +26,10 @@ public sealed class MediaPoolsEditorViewModelTests
     private readonly IShareMounter _mounter = Substitute.For<IShareMounter>();
     private readonly ISecretStore _secretStore = Substitute.For<ISecretStore>();
 
-    private MediaPoolsEditorViewModel CreateEditor()
+    private MediaPoolsEditorViewModel CreateEditor(params IPoolContentContributor[] contributors)
     {
         _mediaPool.GetAllAsync().Returns([]);
-        return new MediaPoolsEditorViewModel(_mediaPool, _mounter, _secretStore);
+        return new MediaPoolsEditorViewModel(_mediaPool, _mounter, _secretStore, contributors);
     }
 
     [Fact]
@@ -120,6 +122,39 @@ public sealed class MediaPoolsEditorViewModelTests
         smb.ShareOrExport = "music";
 
         Assert.True(editor.SaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task DeletingAPool_TotalsEveryContributorsTrackCount_IntoTheConfirmation()
+    {
+        // The delete confirmation must tell the user what a hard cascade will remove, summed across every
+        // library slice that holds content in the pool — so a delete is never a silent library wipe.
+        var target = new MediaPool { Id = MediaPoolId.Generate(), Name = "Retro", RootPath = "/retro" };
+        var other = new MediaPool { Id = MediaPoolId.Generate(), Name = "Albums", RootPath = "/albums" };
+
+        var albums = Substitute.For<IPoolContentContributor>();
+        albums.CountTracksInPoolAsync(target.Id).Returns(40);
+        var retro = Substitute.For<IPoolContentContributor>();
+        retro.CountTracksInPoolAsync(target.Id).Returns(2);
+
+        var editor = CreateEditor(albums, retro);
+        _mediaPool.GetAllAsync().Returns([target, other]); // after CreateEditor, which resets the stub to empty
+        await editor.InitialiseAsync();
+        editor.SelectedPool = editor.Pools.Single(p => p.Id == target.Id);
+
+        string? shownMessage = null;
+        editor.ConfirmDeleteRequested = message =>
+        {
+            shownMessage = message;
+            return Task.FromResult(false); // decline, so the test asserts the prompt, not the delete
+        };
+
+        await InvokeAsync(editor.DeleteCommand);
+
+        Assert.NotNull(shownMessage);
+        Assert.Contains("42", shownMessage);
+        Assert.Contains("Retro", shownMessage);
+        await _mediaPool.DidNotReceive().DeleteAsync(Arg.Any<MediaPoolId>());
     }
 
     // The editor's commands are ReactiveCommand<Unit, Unit>; awaiting Execute() runs the async body to

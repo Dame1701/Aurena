@@ -22,7 +22,7 @@ internal interface ISearchService : IDisposable
 
     void RemoveTracksFromSearchIndex(IEnumerable<TrackId> trackIds);
 
-    List<(TrackId TrackId, AlbumId CollectionId)> SearchTracks(string searchTerms);
+    List<(TrackId TrackId, AlbumId CollectionId)> SearchTracks(string searchTerms, int max = 20);
 
     IReadOnlySet<AlbumId> GetIndexedAlbumIds(IReadOnlyCollection<AlbumId> candidates);
 }

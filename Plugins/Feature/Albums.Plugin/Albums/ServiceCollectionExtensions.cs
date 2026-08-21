@@ -32,6 +32,8 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<IAlbumIngestionContributor, AlbumIngestionContributor>()
             // The Albums tab's step in the first-run tour; absent if this plugin is.
             .AddSingleton<IOnboardingStep, AlbumsOnboardingStep>()
+            // Reports this slice's track count for a pool so the pool-delete confirmation can total it.
+            .AddSingleton<IPoolContentContributor, AlbumPoolContentContributor>()
             .AddTransient<Func<Models.AlbumSnapshot, AlbumGridItemViewModel>>(sp =>
             {
                 var artworkCache = sp.GetRequiredService<IAlbumArtworkCacheService>();

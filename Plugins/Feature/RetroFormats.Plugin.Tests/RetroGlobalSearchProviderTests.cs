@@ -1,3 +1,4 @@
+using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Events;
@@ -66,6 +67,31 @@ public sealed class RetroGlobalSearchProviderTests
     }
 
     [Fact]
+    public void Map_badges_a_subsong_hit_with_its_machine_so_ay_tunes_are_distinguishable()
+    {
+        // An ".ay" tune reads the same format badge whether it targets an Amstrad or a Spectrum, so the
+        // machine must ride alongside it — otherwise search results can't tell the two apart.
+        var cpc = TrackResult(Summary("Ghosts n Goblins"), "GnG", "ay", ComputerPlatform.AmstradCpc);
+        var spectrum = TrackResult(Summary("Cobra"), "Cobra", "ay", ComputerPlatform.ZxSpectrum);
+
+        var mappedCpc = Assert.Single(RetroGlobalSearchProvider.Map(new RetroSearchResults([], [cpc])));
+        var mappedSpectrum = Assert.Single(RetroGlobalSearchProvider.Map(new RetroSearchResults([], [spectrum])));
+
+        Assert.Equal("Amstrad", mappedCpc.SecondaryBadge);
+        Assert.Equal("Spectrum", mappedSpectrum.SecondaryBadge);
+    }
+
+    [Fact]
+    public void Map_leaves_the_machine_badge_off_when_the_platform_is_unknown()
+    {
+        var track = TrackResult(Summary("Follin"), "Chronos", "sid", ComputerPlatform.Unknown);
+
+        var result = Assert.Single(RetroGlobalSearchProvider.Map(new RetroSearchResults([], [track])));
+
+        Assert.Null(result.SecondaryBadge);
+    }
+
+    [Fact]
     public void Map_returns_collection_hits_before_track_hits()
     {
         // Arrange
@@ -98,12 +124,14 @@ public sealed class RetroGlobalSearchProviderTests
         => new(RetroCollectionId.Generate(), name, null, null, null, string.Empty, null, 3);
 
     private static RetroTrackSearchResult TrackResult(
-        RetroCollectionSummary collection, string trackName, string extension)
+        RetroCollectionSummary collection, string trackName, string extension,
+        ComputerPlatform platform = ComputerPlatform.Unknown)
     {
         var track = new RetroTrack($"{trackName}.{extension}")
         {
             Id = TrackId.Generate(),
-            Name = trackName
+            Name = trackName,
+            Platform = platform
         };
         return new RetroTrackSearchResult(RetroTrackSnapshot.From(track), collection);
     }

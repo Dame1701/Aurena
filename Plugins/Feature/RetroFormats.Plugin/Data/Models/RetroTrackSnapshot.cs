@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 
 namespace RetroFormats.Plugin.Data.Models;
@@ -16,6 +17,7 @@ internal sealed record RetroTrackSnapshot(
     string? CustomName,
     string DisplayFileName,
     string Format,
+    ComputerPlatform Platform,
     int SubsongIndex,
     TimeSpan Duration)
 {
@@ -24,6 +26,7 @@ internal sealed record RetroTrackSnapshot(
         track.CustomName,
         track.DisplayFileName,
         FormatOf(track.FilePath),
+        track.Platform,
         track.SubsongIndex,
         track.Duration);
 

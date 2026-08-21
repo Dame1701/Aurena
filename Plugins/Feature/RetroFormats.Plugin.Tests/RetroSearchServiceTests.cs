@@ -197,6 +197,33 @@ public sealed class RetroSearchServiceTests : IDisposable
         Assert.Contains((track.Id, collection.Id), _search.SearchTracks("Commando"));
     }
 
+    // Regression: the index holds one doc per subsong, so a single many-subsong tune (worse, one copied
+    // across several pools) can exceed the default hit cap. Downstream the library filters those hits by
+    // duration — with only the default cap, a tune's many short subsongs fill it and its few long ones are
+    // dropped before the filter runs, so the tune vanishes from search. The larger cap the library passes
+    // must retrieve them all so the filter has the long ones to keep.
+    [Fact]
+    public void SearchTracks_LargerCap_RetrievesEverySubsongOfAHeavilySubsongedTune()
+    {
+        var collection = new RetroCollection { Name = "CPC" };
+        for (var i = 0; i < 25; i++)
+        {
+            collection.Tracks.Add(new RetroTrack("CPC/Hydrofool.ay")
+            {
+                Name = "Hydrofool",
+                Index = i + 1,
+                SubsongIndex = i,
+                CollectionId = collection.Id
+            });
+        }
+
+        _search.IndexCollection(collection);
+
+        // The default cap truncates the tune's 25 subsongs; the explicit larger pool returns all of them.
+        Assert.Equal(20, _search.SearchTracks("Hydrofool").Count);
+        Assert.Equal(25, _search.SearchTracks("Hydrofool", 500).Count);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

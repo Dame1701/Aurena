@@ -29,6 +29,18 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
     // Summaries stream into the grid in batches; each batch is one UI-thread post + one ItemsRepeater
     // update, so a tiny batch means thousands of posts at HVSC scale. Large enough to slash that churn.
     private const int BatchRetrieveCount = 200;
+
+    // The track index holds one doc per subsong, so a single multi-subsong tune (worse, one copied across
+    // several pools) can produce dozens of hits for one query. Pull a generous pool of candidates so the
+    // min-duration filter below has enough to keep — otherwise a tune whose only long subsong is buried among
+    // many short ones is filtered down to nothing and the tune vanishes from search. The most-relevant
+    // survivors are then capped to a sane display count.
+    private const int TrackSearchCandidateLimit = 500;
+    private const int TrackSearchResultLimit = 50;
+
+    // Keeps a whole-pool TracksRemovedEvent under SQLite's WHERE-IN parameter ceiling: a retro pool can hold
+    // a hundred thousand subsongs, and the playlist cleanup that consumes the event runs a WHERE-IN.
+    private const int TrackRemovalBatchSize = 500;
     private readonly ILogger<RetroMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Lock _scanLock = new();
@@ -55,6 +67,38 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _logger = logger;
 
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
+        _messageBus.SubscribeAsync<MediaPoolRemovedEvent>(OnMediaPoolRemovedAsync);
+    }
+
+    // A media pool was deleted: hard-cascade its collections and subsongs out of the library (DB rows + search
+    // index) so nothing orphaned lingers, then re-stream the grid so the removed collections leave it. The
+    // removed track ids ride TracksRemovedEvent (chunked under SQLite's WHERE-IN ceiling) so playlists drop
+    // any retro tracks they held from the pool.
+    private async Task OnMediaPoolRemovedAsync(MediaPoolRemovedEvent e)
+    {
+        using var scope = _serviceScopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
+
+        var (trackIds, collectionIds) = await repo.GetPoolContentIdsAsync(e.PoolId);
+        if (trackIds.Count == 0 && collectionIds.Count == 0)
+        {
+            return;
+        }
+
+        await repo.RemovePoolAsync(e.PoolId);
+        _scanService.RemoveFromSearchIndex(collectionIds, trackIds);
+
+        foreach (var batch in trackIds.Chunk(TrackRemovalBatchSize))
+        {
+            _messageBus.Publish(new TracksRemovedEvent([..batch]));
+        }
+
+        _logger.LogInformation(
+            "Removed {CollectionCount} collections ({TrackCount} subsongs) after media pool {PoolId} was deleted",
+            collectionIds.Count, trackIds.Count, e.PoolId);
+
+        // Re-stream the grid so the deleted pool's collections leave it (the same load the tab does at startup).
+        _messageBus.Publish(new RetroLibraryLoadedEvent());
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -272,7 +316,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         }
 
         var collectionHits = _searchService.SearchCollections(searchTerms);
-        var trackHits = _searchService.SearchTracks(searchTerms);
+        var trackHits = _searchService.SearchTracks(searchTerms, TrackSearchCandidateLimit);
 
         using var scope = _serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
@@ -309,6 +353,14 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
                 {
                     trackResults.Add(new RetroTrackSearchResult(RetroTrackSnapshot.From(track), summary));
                 }
+            }
+
+            // Keep the most-relevant survivors (trackResults is still in Lucene relevance order here) before
+            // the file grouping below discards that order — so the display cap drops the least-relevant hits,
+            // not whichever files sort last alphabetically.
+            if (trackResults.Count > TrackSearchResultLimit)
+            {
+                trackResults.RemoveRange(TrackSearchResultLimit, trackResults.Count - TrackSearchResultLimit);
             }
 
             // Lucene returns hits in relevance order, which scatters a file's subsongs; group them by

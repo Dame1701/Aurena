@@ -299,10 +299,38 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
             return;
         }
 
+        // Drop entries whose collection (or the track within it) is gone — a collection deleted, or a whole
+        // media pool removed, since the queue was saved. The entry carries a denormalised title, so without
+        // this a phantom would sit in the visible queue until it reached the head and was skipped. Hydrating
+        // here caches each surviving collection, so the play paths resolve it without a second load. An entry
+        // whose collection resolves but whose track index now points past the end (tracks pruned) is dropped
+        // too, matching the play path's own validity test.
+        var live = new List<JukeboxEntry>(restored.Count);
+        foreach (var entry in restored)
+        {
+            // HydrateAsync loads the full track list (the authority on existence and track count), unlike
+            // Resolve, which at restore time would fall back to a possibly track-less store summary.
+            var collection = await _hydration.HydrateAsync(entry.CollectionId);
+            if (collection is null || entry.TrackIndex >= collection.OrderedTracks.Count)
+            {
+                continue;
+            }
+
+            _hydration.Cache(entry.CollectionId, collection);
+            live.Add(entry);
+        }
+
+        if (live.Count != restored.Count)
+        {
+            _logger.LogInformation(
+                "Dropped {Count} jukebox queue entr(y/ies) whose track no longer exists",
+                restored.Count - live.Count);
+        }
+
         lock (_lock)
         {
             _queue.Clear();
-            _queue.AddRange(restored);
+            _queue.AddRange(live);
         }
     }
 

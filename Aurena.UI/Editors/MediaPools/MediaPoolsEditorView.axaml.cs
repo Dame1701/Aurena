@@ -27,8 +27,8 @@ public partial class MediaPoolsEditorView : ReactiveUserControl<MediaPoolsEditor
 
             ViewModel.BrowseRequestedAsync += OnBrowseRequestedAsync;
             ViewModel.ValidationFailedAsync += OnValidationFailedAsync;
-            ViewModel.ConfirmDeleteRequested = async () =>
-                await MessageDialog.ShowConfirmAsync(this, "Delete Media Pool?", "Delete Media Pool?");
+            ViewModel.ConfirmDeleteRequested = async message =>
+                await MessageDialog.ShowConfirmAsync(this, "Delete Media Pool?", message);
 
             Disposable.Create(() =>
             {

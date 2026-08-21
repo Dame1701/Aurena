@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.Immutable;
+using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 
 namespace Aurena.Extensibility;
@@ -28,9 +29,11 @@ public interface IPostScanContributor
 {
     /// <summary>
     ///     The nodes to run after the scan reconciles the library, in execution order. Empty is a legitimate
-    ///     answer (nothing to add this run). The nodes are library-wide, like the scan itself, so they take no
-    ///     per-pool context — a follow-on that needs the scanned pools re-derives its own set at run time, which
-    ///     is also what keeps it idempotent under crash-recovery.
+    ///     answer (nothing to add this run). <paramref name="scannedPoolIds" /> is the pools this run walked —
+    ///     the user's Scan-tab selection — so a follow-on scopes itself to what was actually scanned rather than
+    ///     touching the whole library (a partial scan must not fetch artwork for pools it never walked). The
+    ///     follow-on still re-derives its own set within those pools at run time, which is what keeps it
+    ///     idempotent under retry / crash-recovery.
     /// </summary>
-    ImmutableArray<WorkflowNodeDefinition> BuildPostScanNodes();
+    ImmutableArray<WorkflowNodeDefinition> BuildPostScanNodes(ImmutableArray<MediaPoolId> scannedPoolIds);
 }

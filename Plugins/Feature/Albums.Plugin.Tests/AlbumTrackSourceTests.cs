@@ -127,6 +127,21 @@ public sealed class AlbumTrackSourceTests : IDisposable
     }
 
     [Fact]
+    public async Task FilterExistingAsync_returns_only_the_ids_the_source_still_holds()
+    {
+        // The orphan-metadata sweep relies on this: a mix of a live id and a gone id must come back with
+        // only the live one, so the sweep deletes exactly the metadata whose track no longer exists.
+        var tracks = await SeedAlbumAsync("War Pigs", "Iron Man");
+        var live = tracks[0].Id.ToString();
+        var gone = TrackId.Generate().ToString();
+
+        var existing = await NewSource().FilterExistingAsync([live, gone]);
+
+        Assert.Contains(live, existing);
+        Assert.DoesNotContain(gone, existing);
+    }
+
+    [Fact]
     public async Task ResolveManyAsync_omits_unresolvable_ids()
     {
         var tracks = await SeedAlbumAsync("War Pigs", "Paranoid");

@@ -4,10 +4,12 @@
 // -
 using System.Collections.Immutable;
 using Aurena.Audio.Events;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Playback;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -28,17 +30,20 @@ internal sealed class PlayQueuePersister : IHostedService
     // Coalescing: at most one pending signal, so a burst of changes collapses into one write of the latest state.
     private readonly SemaphoreSlim _signal = new(0, 1);
     private readonly IPlayQueueStore _store;
+    private readonly IReadOnlyDictionary<SourceId, ITrackSource> _trackSources;
     private IDisposable? _subscription;
     private Task? _worker;
 
     public PlayQueuePersister(
         PlayQueueService queue,
         IPlayQueueStore store,
+        IEnumerable<ITrackSource> trackSources,
         IMemoryMessageBus messageBus,
         ILogger<PlayQueuePersister> logger)
     {
         _queue = queue;
         _store = store;
+        _trackSources = trackSources.ToDictionary(s => s.SourceId);
         _messageBus = messageBus;
         _logger = logger;
     }
@@ -88,7 +93,18 @@ internal sealed class PlayQueuePersister : IHostedService
             return;
         }
 
-        var restored = rows.Select(row =>
+        // Drop entries whose track no longer exists in its source — a track (or a whole media pool) deleted
+        // since the queue was saved. The row carries a denormalised name/path, so without this a phantom entry
+        // would restore into "Up Next" and fail only when played. A row whose source isn't loaded this run is
+        // kept: we can't prove it's gone (the same caution the orphan-metadata sweep takes). The store isn't
+        // rewritten here — the queue rebuilds from the filtered set and the next persist cleans the stale rows.
+        var liveRows = await FilterLiveRowsAsync(rows);
+        if (liveRows.Count == 0)
+        {
+            return;
+        }
+
+        var restored = liveRows.Select(row =>
         {
             var track = new PersistedTrack(
                 row.TrackId, row.SourceId, row.TrackName, TimeSpan.FromTicks(row.DurationTicks),
@@ -105,6 +121,35 @@ internal sealed class PlayQueuePersister : IHostedService
         }).ToImmutableArray();
 
         _messageBus.Publish(new RestorePlayQueueRequestedEvent(restored));
+    }
+
+    // Keeps only the rows whose track still exists in its source. Existence is checked once per source over
+    // all its ids (FilterExistingAsync is a cheap id-only query), so a large restored queue costs a handful of
+    // lookups, not one per entry. A row whose source has no registered provider this run is kept unchanged.
+    private async Task<IReadOnlyList<PlayQueueEntry>> FilterLiveRowsAsync(IReadOnlyList<PlayQueueEntry> rows)
+    {
+        var liveBySource = new Dictionary<SourceId, IReadOnlySet<string>>();
+        foreach (var group in rows.GroupBy(r => r.SourceId))
+        {
+            if (_trackSources.TryGetValue(group.Key, out var source))
+            {
+                liveBySource[group.Key] = await source.FilterExistingAsync(
+                    group.Select(r => r.TrackId.ToString()).Distinct().ToList());
+            }
+        }
+
+        // A source not in liveBySource has no provider loaded — keep its rows (can't prove they're orphaned).
+        var kept = rows
+            .Where(r => !liveBySource.TryGetValue(r.SourceId, out var live) || live.Contains(r.TrackId.ToString()))
+            .ToList();
+
+        if (kept.Count != rows.Count)
+        {
+            _logger.LogInformation(
+                "Dropped {Count} play-queue entr(y/ies) whose track no longer exists", rows.Count - kept.Count);
+        }
+
+        return kept;
     }
 
     // Signals the worker that state changed. Non-blocking and safe to call from any thread — it never touches

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Collections.Immutable;
 using System.Text.Json;
 using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Events;
@@ -46,16 +47,21 @@ internal sealed class ArtworkService : IArtworkService
         _sidecarService = sidecarService;
     }
 
-    public async Task RetrieveAllArtwork(IProgress<ArtworkScanProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+    public async Task RetrieveAllArtwork(ImmutableArray<MediaPoolId> poolIds,
+        IProgress<ArtworkScanProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         using var scope = _scopeFactory.CreateScope();
         var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
         var poolMap = await BuildPoolMapAsync();
 
+        // Empty (or default) means library-wide — the Album tab's manual sweep. A library scan passes the pools
+        // it walked, so a partial scan only fetches art for those and never touches pools it never scanned.
+        var poolFilter = poolIds.IsDefaultOrEmpty ? null : poolIds.ToHashSet();
+
         var allAlbums = await albumRepository.GetAllAlbumsAsync();
         var pending = allAlbums
+            .Where(a => poolFilter is null || poolFilter.Contains(a.MediaPoolId))
             .Select(a => (album: a, poolRoot: ResolvePoolRootPath(a, poolMap)))
             .Where(x => x.poolRoot is not null &&
                         !File.Exists(FileTypes.GetArtworkStorePath(x.poolRoot!, x.album.Id)))

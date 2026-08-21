@@ -37,6 +37,9 @@
         <!-- Contracts only (Abstractions depends on Core alone, so no cycle) — lets the shared export dialog
              and its submitter live in one place instead of once per collection-owning plugin. §12.6 -->
         <ProjectReference Include="..\Aurena.Workflow.Abstractions\Aurena.Workflow.Abstractions.csproj"/>
+        <!-- Contribution contracts (Extensibility depends on Core + Workflow.Abstractions alone, so no cycle) —
+             the Media Pools editor consumes IPoolContentContributor to total a pool's tracks before deleting it. -->
+        <ProjectReference Include="..\Aurena.Extensibility\Aurena.Extensibility.csproj"/>
         <ProjectReference Include="..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
         <ProjectReference Include="..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
         <ProjectReference Include="..\Avalonia\IconPacks.Phosphor.Bridge\IconPacks.Phosphor.Bridge.csproj"/>

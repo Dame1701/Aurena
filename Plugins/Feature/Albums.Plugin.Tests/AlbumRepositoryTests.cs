@@ -318,6 +318,29 @@ public sealed class AlbumRepositoryTests : IDisposable
         Assert.Empty(await new AlbumRepository(context).GetAlbumsInPoolsWithTracksAsync([]));
     }
 
+    // The media-pool delete confirmation totals a pool's tracks (CountTracksInPoolAsync) and its cascade
+    // deletes that pool's albums (GetAlbumIdsInPoolAsync) — both must see only the requested pool.
+    [Fact]
+    public async Task CountTracks_And_AlbumIds_InPool_SeeOnlyThatPool()
+    {
+        var poolA = MediaPoolId.Generate();
+        var poolB = MediaPoolId.Generate();
+        var inA = Album("In A");
+        inA.MediaPoolId = poolA;
+        inA.Tracks.Add(new TrackEntity("In A/01.flac") { Name = "One", Index = 1 });
+        inA.Tracks.Add(new TrackEntity("In A/02.flac") { Name = "Two", Index = 2 });
+        var inB = Album("In B");
+        inB.MediaPoolId = poolB;
+        inB.Tracks.Add(new TrackEntity("In B/01.flac") { Name = "Solo", Index = 1 });
+        await SeedAsync(inA, inB);
+
+        await using var context = NewContext();
+        var repo = new AlbumRepository(context);
+
+        Assert.Equal(2, await repo.CountTracksInPoolAsync(poolA));
+        Assert.Equal(inA.Id, Assert.Single(await repo.GetAlbumIdsInPoolAsync(poolA)));
+    }
+
     // ── Stale-track removal ──────────────────────────────────────────────────────
 
     [Fact]
