@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.Platforms;
 using Aurena.Extensibility;
 using IconPacks.Avalonia.PhosphorIcons;
 using RetroFormats.Plugin.Data.Models;
@@ -62,6 +63,11 @@ internal sealed class RetroGlobalSearchProvider(RetroMediaLibrary library) : IGl
                 Title = $"{track.CustomName ?? track.DisplayFileName} ({track.SubsongIndex + 1})",
                 Subtitle = RetroCollectionNaming.DisplayName(result.Collection.CustomName, result.Collection.Name),
                 Format = track.Format,
+                // The machine, when known — ".ay" alone can't tell an Amstrad tune from a Spectrum one, so
+                // carry the same platform pill the retro track list shows (null for formats with one machine).
+                SecondaryBadge = track.Platform != ComputerPlatform.Unknown
+                    ? ComputerPlatformAliases.ShortName(track.Platform)
+                    : null,
                 CollectionId = (Guid)result.Collection.Id,
                 FocusTrackId = track.Id,
             });

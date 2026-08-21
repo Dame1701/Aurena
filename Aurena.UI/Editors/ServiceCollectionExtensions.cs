@@ -9,6 +9,7 @@ using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Security;
 using Aurena.Core.Services;
+using Aurena.Extensibility;
 using Aurena.UI.Common;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,7 +36,8 @@ public static class ServiceCollectionExtensions
             new MediaPoolsEditorViewModel(
                 sp.GetRequiredService<IMediaPoolService>(),
                 sp.GetRequiredService<IShareMounter>(),
-                sp.GetRequiredService<ISecretStore>()));
+                sp.GetRequiredService<ISecretStore>(),
+                sp.GetRequiredService<IEnumerable<IPoolContentContributor>>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
 
         services.AddSingleton<OllamaModelCatalog>();

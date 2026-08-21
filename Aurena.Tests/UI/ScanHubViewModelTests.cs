@@ -259,7 +259,7 @@ public sealed class ScanHubViewModelTests
         // A plugin contributes its post-scan work (the album artwork sweep). The host never names it — it
         // just appends whatever contributors return after the scan node.
         var contributor = Substitute.For<IPostScanContributor>();
-        contributor.BuildPostScanNodes().Returns(
+        contributor.BuildPostScanNodes(Arg.Any<ImmutableArray<MediaPoolId>>()).Returns(
             ImmutableArray.Create(new WorkflowNodeDefinition("artwork-scan", new FakeParameters())));
         var vm = CreateViewModel(contributors: contributor);
 
@@ -272,6 +272,22 @@ public sealed class ScanHubViewModelTests
                 d.Nodes[0].LogicalName == ScanPoolNodeParameters.NodeName &&
                 d.Nodes[1].LogicalName == "artwork-scan"),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Start_ScopesContributedFollowOnNodes_ToOnlyTheScannedPools()
+    {
+        // Pool B sits out this run (its file scan is off), so the follow-on artwork sweep must be handed only
+        // Pool A — a partial scan must never fetch art for a pool it never walked.
+        _poolB.ScanFiles = false;
+        var contributor = Substitute.For<IPostScanContributor>();
+        contributor.BuildPostScanNodes(Arg.Any<ImmutableArray<MediaPoolId>>()).Returns(ImmutableArray<WorkflowNodeDefinition>.Empty);
+        var vm = CreateViewModel(contributors: contributor);
+
+        StartScan(vm);
+
+        contributor.Received(1).BuildPostScanNodes(
+            Arg.Is<ImmutableArray<MediaPoolId>>(ids => ids.Length == 1 && ids[0] == _poolA.Id));
     }
 
     [Fact]

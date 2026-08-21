@@ -28,4 +28,12 @@ public interface ITrackSource
 
         return resolved;
     }
+
+    // Of the given ids, which this source still holds — a cheap existence check for the orphaned-metadata
+    // consistency sweep, which must test a whole library's worth of ids (loudness has one row per track)
+    // without hydrating the live ones. The default resolves them (so any source works unmodified); a
+    // database-backed source should override with a single id-only query.
+    async Task<IReadOnlySet<string>> FilterExistingAsync(
+        IReadOnlyList<string> trackIds, CancellationToken cancellationToken = default)
+        => (await ResolveManyAsync(trackIds)).Select(t => t.Id.ToString()).ToHashSet();
 }

@@ -2,8 +2,10 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Collections.Immutable;
 using System.Text.Json;
 using Albums.Plugin.Artwork;
+using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using NSubstitute;
 
@@ -17,11 +19,11 @@ public sealed class ArtworkScanNodeTests
 {
     private readonly IArtworkService _artwork = Substitute.For<IArtworkService>();
 
-    private ArtworkScanNode CreateBoundNode()
+    private ArtworkScanNode CreateBoundNode(ArtworkScanNodeParameters? parameters = null)
     {
         var node = new ArtworkScanNode(_artwork);
         ((IParameterisedWorkflowNode)node).BindParameters(
-            JsonSerializer.Serialize(new ArtworkScanNodeParameters()));
+            JsonSerializer.Serialize(parameters ?? new ArtworkScanNodeParameters()));
         return node;
     }
 
@@ -35,7 +37,23 @@ public sealed class ArtworkScanNodeTests
         // Assert — the sweep ran once, with a progress sink wired so the Workflows tab gets per-album ticks.
         Assert.Equal(WorkflowOutcome.Succeeded, outcome);
         await _artwork.Received(1).RetrieveAllArtwork(
+            Arg.Any<ImmutableArray<MediaPoolId>>(),
             Arg.Is<IProgress<ArtworkScanProgress>?>(p => p != null), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task StartAsync_ScopesTheSweep_ToTheParametersPools()
+    {
+        // A partial library scan passes only the pools it walked; the node must forward that filter so the
+        // sweep never fetches art for pools this run never scanned.
+        var pools = ImmutableArray.Create(MediaPoolId.Generate(), MediaPoolId.Generate());
+
+        await CreateBoundNode(new ArtworkScanNodeParameters(pools)).StartAsync(
+            Substitute.For<IWorkflowNodeContext>(), CancellationToken.None);
+
+        await _artwork.Received(1).RetrieveAllArtwork(
+            Arg.Is<ImmutableArray<MediaPoolId>>(ids => ids.SequenceEqual(pools)),
+            Arg.Any<IProgress<ArtworkScanProgress>?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

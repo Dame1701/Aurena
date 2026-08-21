@@ -384,7 +384,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             nodes.Add(new WorkflowNodeDefinition(ScanPoolNodeParameters.NodeName, new ScanPoolNodeParameters(scanPools)));
             foreach (var contributor in _postScanContributors)
             {
-                nodes.AddRange(contributor.BuildPostScanNodes());
+                nodes.AddRange(contributor.BuildPostScanNodes(scanPools));
             }
         }
 

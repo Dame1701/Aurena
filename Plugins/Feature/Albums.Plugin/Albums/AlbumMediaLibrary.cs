@@ -69,6 +69,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
 
         _messageBus.SubscribeAsync<RescanAlbumRequestEvent>(_commands.RescanAlbumAsync);
         _messageBus.SubscribeAsync<DeleteAlbumRequestEvent>(_commands.DeleteAlbumAsync);
+        _messageBus.SubscribeAsync<MediaPoolRemovedEvent>(_commands.RemovePoolAsync);
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(_commands.OnAlbumRipCompletedAsync);
         _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(_commands.OnAlbumMergeCompletedAsync);
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(_commands.SaveTagsAsync);

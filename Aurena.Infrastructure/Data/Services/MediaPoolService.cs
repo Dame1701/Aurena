@@ -109,6 +109,11 @@ internal sealed class MediaPoolService : IMediaPoolService
         }
 
         await WithRepositoryAsync(repo => repo.DeleteAsync(id));
+
+        // Announce the specific removal first, so each library slice can hard-cascade its pool-scoped content
+        // (tracks/collections + search index) out of the database on its own bus lane. Then the general
+        // "pools changed" notification for the UI that only gates on pool availability.
+        _messageBus.Publish(new MediaPoolRemovedEvent(id));
         await ReloadAndAnnounceAsync();
     }
 

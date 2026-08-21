@@ -84,4 +84,40 @@ internal class AlbumTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolSer
 
         return resolved;
     }
+
+    // Id-only existence check for the metadata sweep — no album/artist join, no path resolution, no track
+    // hydration, so testing a large loudness table's ids stays a few chunked COUNT-style queries.
+    public async Task<IReadOnlySet<string>> FilterExistingAsync(
+        IReadOnlyList<string> trackIds, CancellationToken cancellationToken = default)
+    {
+        var ids = new List<TrackId>(trackIds.Count);
+        foreach (var raw in trackIds)
+        {
+            if (TrackId.TryParse(raw, out var id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        if (ids.Count == 0)
+        {
+            return new HashSet<string>();
+        }
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
+
+        var existing = new HashSet<string>(ids.Count);
+        foreach (var chunk in ids.Chunk(ResolveChunkSize))
+        {
+            var found = await context.Set<Models.AlbumTrack>().AsNoTracking()
+                .Where(t => chunk.Contains(t.Id)).Select(t => t.Id).ToListAsync(cancellationToken);
+            foreach (var id in found)
+            {
+                existing.Add(id.ToString());
+            }
+        }
+
+        return existing;
+    }
 }

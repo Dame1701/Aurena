@@ -96,11 +96,19 @@
                                         Text="{CompiledBinding Subtitle}"
                                         TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <common:Badge
+                                <StackPanel
                                     Grid.Column="1"
                                     Margin="12,0,0,0"
-                                    Text="{CompiledBinding Format}"
-                                    VerticalAlignment="Center" />
+                                    Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                                    <common:Badge
+                                        IsVisible="{CompiledBinding SecondaryBadge,
+                                                                Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                        Text="{CompiledBinding SecondaryBadge}"
+                                        VerticalAlignment="Center" />
+                                    <common:Badge Text="{CompiledBinding Format}" VerticalAlignment="Center" />
+                                </StackPanel>
                             </Grid>
                         </Button>
                     </DataTemplate>

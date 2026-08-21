@@ -58,6 +58,10 @@ public static class AurenaDataServiceCollectionExtensions
                 .AddSingleton<IReconciliationQueue, ReconciliationQueue>()
                 .AddSingleton<ReconciliationProcessor>()
                 .AddHostedService(sp => sp.GetRequiredService<ReconciliationProcessor>())
+                // Sweeps host-owned per-track metadata (ratings/favourites/loudness) whose track is gone,
+                // enqueued on every track removal and drained by the processor above (retry + recovery).
+                .AddSingleton<IReconciliationHandler, OrphanTrackMetadataReconciliationHandler>()
+                .AddHostedService<OrphanMetadataSweepTrigger>()
                 .AddHostedService<MediaPoolServiceInitializer>()
                 .AddHostedService<DefaultMediaPoolSeeder>()
                 // Runs after the pool cache is primed (above): mounts network pools and sets their live location.

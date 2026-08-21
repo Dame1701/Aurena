@@ -114,6 +114,64 @@ public sealed class RetroRepositoryLoudnessTests : IDisposable
         Assert.Equal("A/Tune.sid", only.FilePath);
     }
 
+    // Deleting a media pool must hard-cascade its content out of the database — the whole point is that no
+    // orphaned rows (pointing at a pool that no longer exists) linger. Both tracks and collections go, and
+    // only the removed pool's; another pool's rows are untouched.
+    [Fact]
+    public async Task RemovePool_hard_deletes_only_that_pools_tracks_and_collections()
+    {
+        var poolA = MediaPoolId.Generate();
+        var poolB = MediaPoolId.Generate();
+        var collectionA = RetroCollectionId.Generate();
+        var collectionB = RetroCollectionId.Generate();
+        await SeedCollectionsAsync(Collection(collectionA, poolA), Collection(collectionB, poolB));
+        await SeedAsync(
+            Track("A/One.sid", poolA, 90),
+            Track("A/Two.sid", poolA, 90),
+            Track("B/Three.sid", poolB, 90));
+
+        await using (var context = new RetroContext(_options))
+        {
+            var repo = new RetroRepository(context);
+
+            // The ids handed to the search-index prune first, then the rows removed.
+            var (trackIds, collectionIds) = await repo.GetPoolContentIdsAsync(poolA);
+            Assert.Equal(2, trackIds.Count);
+            Assert.Equal(collectionA, Assert.Single(collectionIds));
+
+            await repo.RemovePoolAsync(poolA);
+        }
+
+        await using var verify = new RetroContext(_options);
+        Assert.Empty(await verify.Tracks.Where(t => t.MediaPoolId == poolA).ToListAsync());
+        Assert.Empty(await verify.Collections.Where(c => c.MediaPoolId == poolA).ToListAsync());
+        // Pool B is untouched.
+        Assert.Single(await verify.Tracks.Where(t => t.MediaPoolId == poolB).ToListAsync());
+        Assert.Single(await verify.Collections.Where(c => c.MediaPoolId == poolB).ToListAsync());
+    }
+
+    [Fact]
+    public async Task CountTracksInPool_counts_only_the_requested_pool()
+    {
+        var poolA = MediaPoolId.Generate();
+        var poolB = MediaPoolId.Generate();
+        await SeedAsync(
+            Track("A/One.sid", poolA, 1), Track("A/Two.sid", poolA, 1), Track("B/Three.sid", poolB, 1));
+
+        await using var context = new RetroContext(_options);
+        Assert.Equal(2, await new RetroRepository(context).CountTracksInPoolAsync(poolA));
+    }
+
+    private static RetroCollection Collection(RetroCollectionId id, MediaPoolId pool)
+        => new() { Id = id, MediaPoolId = pool, Name = "Disk", DirectoryPath = "Disk" };
+
+    private async Task SeedCollectionsAsync(params RetroCollection[] collections)
+    {
+        await using var context = new RetroContext(_options);
+        context.Collections.AddRange(collections);
+        await context.SaveChangesAsync();
+    }
+
     private static RetroTrack Track(string filePath, MediaPoolId pool, double seconds)
         => new(filePath) { MediaPoolId = pool, Duration = TimeSpan.FromSeconds(seconds) };
 

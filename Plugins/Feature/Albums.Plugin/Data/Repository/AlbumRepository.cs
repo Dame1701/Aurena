@@ -19,6 +19,8 @@ internal interface IAlbumRepository
     Task<List<AlbumId>> GetAllAlbumIdsAsync();
     Task<List<Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids);
     Task<List<Album>> GetAlbumsInPoolsWithTracksAsync(IReadOnlyCollection<MediaPoolId> poolIds);
+    Task<int> CountTracksInPoolAsync(MediaPoolId poolId);
+    Task<List<AlbumId>> GetAlbumIdsInPoolAsync(MediaPoolId poolId);
     Task<List<AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids);
     Task<List<Album>> GetAllAlbumsAsync();
     IAsyncEnumerable<Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
@@ -165,6 +167,16 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         albums.ForEach(SyncArtistName);
         return albums;
     }
+
+    // How many tracks live in a pool — the count the media-pool delete confirmation shows before a hard
+    // cascade. A COUNT on the server, no rows materialised.
+    public Task<int> CountTracksInPoolAsync(MediaPoolId poolId)
+        => _dbSet.Where(a => a.MediaPoolId == poolId).SelectMany(a => a.Tracks).CountAsync();
+
+    // The albums in a pool, ids only — the set a pool removal deletes one by one (reusing DeleteAlbumAsync so
+    // each album's genre-index rows and track ids are handled the same way a single delete does).
+    public async Task<List<AlbumId>> GetAlbumIdsInPoolAsync(MediaPoolId poolId)
+        => await _dbSet.Where(a => a.MediaPoolId == poolId).Select(a => a.Id).ToListAsync();
 
     public async IAsyncEnumerable<Album> GetAllAlbumSummariesAsyncEnumerable(
         AlbumSortMode mode, bool descending)

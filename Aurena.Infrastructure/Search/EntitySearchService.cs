@@ -50,9 +50,12 @@ public abstract class EntitySearchService<TCollectionId, TTrackId>(string indexR
             .ToList();
     }
 
-    public List<(TTrackId TrackId, TCollectionId CollectionId)> SearchTracks(string searchTerms)
+    // max caps how many hits Lucene returns. Retro passes a larger pool than the default because it indexes
+    // one doc per subsong and then filters the hits by duration downstream — too small a pool lets a tune's
+    // short subsongs fill the cap and starve out its few long ones before the filter runs.
+    public List<(TTrackId TrackId, TCollectionId CollectionId)> SearchTracks(string searchTerms, int max = 20)
     {
-        return TrackIndex.Search(searchTerms, config.TrackSearchFields)
+        return TrackIndex.Search(searchTerms, config.TrackSearchFields, max)
             .Select(doc => (
                 config.ParseTrackId(doc[config.TrackIdField]),
                 config.ParseCollectionId(doc[config.CollectionIdField])))

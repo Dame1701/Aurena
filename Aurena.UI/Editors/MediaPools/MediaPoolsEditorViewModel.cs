@@ -12,6 +12,7 @@ using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.Security;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
@@ -43,6 +44,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     private readonly LocalPoolSettingsViewModel _localSettings;
 
     private readonly IMediaPoolService _mediaPoolService;
+    private readonly IReadOnlyList<IPoolContentContributor> _poolContentContributors;
     private readonly NfsPoolSettingsViewModel _nfsSettings;
     private readonly ObservableAsPropertyHelper<string> _pathWarningMessage;
     private readonly ISecretStore _secretStore;
@@ -51,10 +53,12 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     private CancellationTokenSource? _validationCts;
 
     public MediaPoolsEditorViewModel(
-        IMediaPoolService mediaPoolService, IShareMounter shareMounter, ISecretStore secretStore)
+        IMediaPoolService mediaPoolService, IShareMounter shareMounter, ISecretStore secretStore,
+        IEnumerable<IPoolContentContributor> poolContentContributors)
     {
         _mediaPoolService = mediaPoolService;
         _secretStore = secretStore;
+        _poolContentContributors = poolContentContributors.ToList();
 
         Pools = [];
 
@@ -254,7 +258,9 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public ICommand SaveCommand { get; }
     public ICommand DeleteCommand { get; }
     public ICommand BrowseCommand { get; }
-    public Func<Task<bool>>? ConfirmDeleteRequested { get; set; }
+    // The view supplies the confirm dialog; the VM passes the message (it names the track count a hard cascade
+    // will remove, which only the VM can total across the pool-content contributors).
+    public Func<string, Task<bool>>? ConfirmDeleteRequested { get; set; }
 
     // The local body as seen when the selected kind is LocalFolder; null while a network kind is selected.
     private LocalPoolSettingsViewModel? CurrentLocal => CurrentSettings as LocalPoolSettingsViewModel;
@@ -471,7 +477,8 @@ public class MediaPoolsEditorViewModel : EditorViewModel
             return;
         }
 
-        if (ConfirmDeleteRequested is not null && !await ConfirmDeleteRequested())
+        if (ConfirmDeleteRequested is not null &&
+            !await ConfirmDeleteRequested(await BuildDeleteConfirmationMessageAsync(SelectedPool)))
         {
             return;
         }
@@ -484,6 +491,24 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         Pools.Remove(SelectedPool);
         await EnforceDefaultAsync();
         SelectedPool = Pools.FirstOrDefault();
+    }
+
+    // Totals how many library tracks the pool holds across every content contributor, and composes the delete
+    // confirmation so the user sees what a hard cascade will remove before committing to it. A count of zero
+    // (or no contributor) still confirms — the pool row itself is going — just without the number.
+    private async Task<string> BuildDeleteConfirmationMessageAsync(MediaPoolItem pool)
+    {
+        var total = 0;
+        foreach (var contributor in _poolContentContributors)
+        {
+            total += await contributor.CountTracksInPoolAsync(pool.Id);
+        }
+
+        var name = string.IsNullOrWhiteSpace(pool.Name) ? "this media pool" : $"'{pool.Name}'";
+        return total == 0
+            ? $"Delete {name}? This removes the pool from your library."
+            : $"Delete {name}? This permanently removes {total:N0} track{(total == 1 ? "" : "s")} " +
+              "from your library and cannot be undone. (Your files on disk are not deleted.)";
     }
 
     public void ApplyBrowsedPath(string path)

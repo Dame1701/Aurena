@@ -220,6 +220,56 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
         }
     }
 
+    // Keep a whole-pool TracksRemovedEvent under SQLite's WHERE-IN parameter ceiling (see RemovePoolAsync).
+    private const int TrackRemovalBatchSize = 500;
+
+    // A media pool was deleted: hard-cascade its albums out of the library so no orphaned rows (pointing at a
+    // pool that no longer exists) linger. DB-only — the pool's files are never touched here, deletion removes
+    // library entries alone. Reuses DeleteAlbumAsync per album so genre-index rows and track ids are handled
+    // exactly as a single delete does; the per-album AlbumRemovedEvent drops its grid tile, and one
+    // TracksRemovedEvent lets playlists and the track index drop the gone tracks.
+    public async Task RemovePoolAsync(MediaPoolRemovedEvent e)
+    {
+        var albumIds = await WithRepositoryAsync((repo, _) => repo.GetAlbumIdsInPoolAsync(e.PoolId));
+        if (albumIds.Count == 0)
+        {
+            return;
+        }
+
+        var removedTrackIds = await WithRepositoryAsync(async (repo, unitOfWork) =>
+        {
+            var trackIds = new List<TrackId>();
+            foreach (var albumId in albumIds)
+            {
+                trackIds.AddRange(await repo.DeleteAlbumAsync(albumId));
+            }
+
+            await unitOfWork.SaveChangesAsync();
+            return trackIds;
+        });
+
+        foreach (var albumId in albumIds)
+        {
+            cache.Remove(albumId);
+            messageBus.Publish(new AlbumRemovedEvent(albumId));
+        }
+
+        searchService.RemoveAlbumsFromSearchIndex(albumIds);
+        searchService.RemoveTracksFromSearchIndex(removedTrackIds);
+
+        // Chunk the removed-tracks notification: a whole-pool purge can carry far more ids than a single album
+        // delete ever did, and the playlist cleanup that consumes it runs a WHERE-IN that a huge id set would
+        // overflow (SQLite's parameter limit).
+        foreach (var batch in removedTrackIds.Chunk(TrackRemovalBatchSize))
+        {
+            messageBus.Publish(new TracksRemovedEvent([..batch]));
+        }
+
+        logger.LogInformation(
+            "Removed {AlbumCount} albums ({TrackCount} tracks) after media pool {PoolId} was deleted",
+            albumIds.Count, removedTrackIds.Count, e.PoolId);
+    }
+
     private void LogScanErrors(IReadOnlyCollection<string> errors, string context)
     {
         if (errors.Count > 0)

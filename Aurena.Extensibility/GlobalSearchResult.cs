@@ -23,6 +23,11 @@ public sealed record GlobalSearchResult
     // Short badge shown beside the title to make the kind clear (e.g. "FLAC", "MP3", "SID").
     public required string Format { get; init; }
 
+    // An optional second badge shown beside Format, for a qualifier the format alone can't convey — e.g. the
+    // source machine of a chiptune ("Amstrad" / "Spectrum"), since ".ay" reads the same for both. Null (the
+    // default) shows only the Format badge, as album / podcast rows do.
+    public string? SecondaryBadge { get; init; }
+
     // The collection to open. The host re-hydrates it via ITrackStore, so a plain Guid is enough — no
     // plugin-specific id type crosses the boundary.
     public required Guid CollectionId { get; init; }

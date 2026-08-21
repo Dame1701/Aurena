@@ -259,4 +259,30 @@ internal sealed class RetroRepository(RetroContext context)
     {
         context.Collections.RemoveRange(collections);
     }
+
+    // How many tracks a pool holds — the count the media-pool delete confirmation totals. A server COUNT.
+    public Task<int> CountTracksInPoolAsync(MediaPoolId poolId, CancellationToken ct = default)
+        => context.Tracks.CountAsync(t => t.MediaPoolId == poolId, ct);
+
+    // The track + collection ids a pool holds, so the caller can drop them from the search index after
+    // RemovePoolAsync deletes their rows.
+    public async Task<(List<TrackId> TrackIds, List<RetroCollectionId> CollectionIds)> GetPoolContentIdsAsync(
+        MediaPoolId poolId, CancellationToken ct = default)
+    {
+        var trackIds = await context.Tracks
+            .Where(t => t.MediaPoolId == poolId).Select(t => t.Id).ToListAsync(ct);
+        var collectionIds = await context.Collections
+            .Where(c => c.MediaPoolId == poolId).Select(c => c.Id).ToListAsync(ct);
+        return (trackIds, collectionIds);
+    }
+
+    // Hard-deletes every track and collection in a pool in two set-based statements — a pool can hold a
+    // hundred thousand subsongs, so this deliberately breaks the repo's stage-only convention: materialising
+    // and change-tracking that many rows just to remove them is untenable, and a whole-pool purge has no
+    // per-row logic to unit-test around. Tracks first, then their (now-childless) collections.
+    public async Task RemovePoolAsync(MediaPoolId poolId, CancellationToken ct = default)
+    {
+        await context.Tracks.Where(t => t.MediaPoolId == poolId).ExecuteDeleteAsync(ct);
+        await context.Collections.Where(c => c.MediaPoolId == poolId).ExecuteDeleteAsync(ct);
+    }
 }
