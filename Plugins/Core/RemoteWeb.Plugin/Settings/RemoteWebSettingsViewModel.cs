@@ -9,7 +9,6 @@ using System.Reactive.Linq;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
-using Aurena.UI;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;

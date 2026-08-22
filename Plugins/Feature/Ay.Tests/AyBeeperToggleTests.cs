@@ -36,15 +36,15 @@ public class AyBeeperToggleTests
     public void A_handful_of_speaker_clicks_is_not_beeper_music()
     {
         var song = new AySong(
-            Name: "clicks",
-            SongLength: 0,
-            FadeLength: 0,
-            StackAddress: 0xFF00,
-            InitAddress: 0x8000,
-            InterruptAddress: 0,
-            HiReg: 0,
-            LoReg: 0,
-            Blocks: [new AyMemoryBlock(0x8000, FiveClicks)]);
+            "clicks",
+            0,
+            0,
+            0xFF00,
+            0x8000,
+            0,
+            0,
+            0,
+            [new AyMemoryBlock(0x8000, FiveClicks)]);
 
         using var driver = new AyReplayDriver(song, 44_100);
         for (var frame = 0; frame < 50; frame++)

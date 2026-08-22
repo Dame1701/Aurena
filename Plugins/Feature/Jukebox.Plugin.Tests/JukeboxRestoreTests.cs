@@ -4,7 +4,6 @@
 // -
 using Aurena.Core;
 using Aurena.Core.Models;
-using Aurena.Core.Playback;
 using Aurena.Infrastructure.Data;
 using Aurena.Testing;
 using Jukebox.Plugin.Data.Repository;
@@ -54,12 +53,12 @@ public sealed class JukeboxRestoreTests : IDisposable
     {
         var liveCollection = Guid.NewGuid();
         var goneCollection = Guid.NewGuid();
-        HasCollection(liveCollection, trackCount: 3);
+        HasCollection(liveCollection, 3);
         HasNoCollection(goneCollection); // deleted: the store resolves it nowhere
 
         await SeedQueueAsync(
-            Entry("keep", liveCollection, trackIndex: 1),
-            Entry("drop-collection-gone", goneCollection, trackIndex: 0));
+            Entry("keep", liveCollection, 1),
+            Entry("drop-collection-gone", goneCollection, 0));
 
         var service = NewService();
         await service.StartAsync(CancellationToken.None);
@@ -78,11 +77,11 @@ public sealed class JukeboxRestoreTests : IDisposable
     {
         // The collection survives but has been trimmed to two tracks; an entry pointing at index 5 is stale.
         var collection = Guid.NewGuid();
-        HasCollection(collection, trackCount: 2);
+        HasCollection(collection, 2);
 
         await SeedQueueAsync(
-            Entry("keep", collection, trackIndex: 0),
-            Entry("drop-index-gone", collection, trackIndex: 5));
+            Entry("keep", collection, 0),
+            Entry("drop-index-gone", collection, 5));
 
         var service = NewService();
         await service.StartAsync(CancellationToken.None);
@@ -120,7 +119,10 @@ public sealed class JukeboxRestoreTests : IDisposable
     private JukeboxService NewService()
         => new(new SyncBus(), Substitute.For<IAudioPlayService>(), [_store],
             _provider.GetRequiredService<IServiceScopeFactory>(),
-            new JukeboxSettings { CooldownEnabled = false }, NullLogger<JukeboxService>.Instance);
+            new JukeboxSettings
+            {
+                CooldownEnabled = false
+            }, NullLogger<JukeboxService>.Instance);
 
     private async Task SeedQueueAsync(params JukeboxEntry[] entries)
     {

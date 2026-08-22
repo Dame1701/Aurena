@@ -65,12 +65,6 @@ internal sealed class AyReplayDriver : IDisposable
     private readonly PlaybackTiming _timing; // whole-frame timing (fast path)
     private bool _beeperLevel;
 
-    // The last speaker-bit level seen by the OUT trap, used only to recognise a *genuine* speaker toggle for
-    // BeeperToggleCount — the ULA port 0xFE also carries the border colour (bits 0-2), so an AY tune that
-    // merely sets the border must not be mistaken for a beeper tune. Separate from _beeperLevel (the render
-    // path's carried level) so detection and rendering don't tread on each other.
-    private bool _speakerBitLevel;
-
     private AyYmChipEmulator? _chip;
     private Machine _chipMachine = Machine.Unknown;
     // Port A starts in output mode: with no firmware ROM in the .ay environment, rips assume the boot-time
@@ -84,6 +78,12 @@ internal sealed class AyReplayDriver : IDisposable
     private float _dcPrevOut;
     private bool _envelopeShapeWritten;
     private byte _selectedRegister;
+
+    // The last speaker-bit level seen by the OUT trap, used only to recognise a *genuine* speaker toggle for
+    // BeeperToggleCount — the ULA port 0xFE also carries the border colour (bits 0-2), so an AY tune that
+    // merely sets the border must not be mistaken for a beeper tune. Separate from _beeperLevel (the render
+    // path's carried level) so detection and rendering don't tread on each other.
+    private bool _speakerBitLevel;
 
     /// <param name="ayVolume">
     ///     AY chip level, 1.0 = unity. The Spectrum's fixed beeper/AY balance was a known

@@ -4,7 +4,6 @@
 // -
 using Aurena.Audio.Playback;
 using Aurena.Core;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
 using Aurena.UI.Common;
 using NSubstitute;

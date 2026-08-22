@@ -6,7 +6,6 @@ using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Streaming;
-using Aurena.UI;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;

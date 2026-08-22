@@ -21,14 +21,14 @@ public interface IAssistantAgent
     /// </summary>
     bool IsEnabled { get; }
 
-    /// <summary>Raised when <see cref="IsEnabled" /> changes, so the host can show/hide the AI lane live.</summary>
-    event EventHandler? EnabledChanged;
-
     /// <summary>The tool calls issued to Aurena for the most recent prompt — what the model actually ran.</summary>
     IReadOnlyList<AssistantCommand> LastCommands { get; }
 
     /// <summary>The remembered user/assistant conversation, oldest first.</summary>
     IReadOnlyList<AssistantMessage> History { get; }
+
+    /// <summary>Raised when <see cref="IsEnabled" /> changes, so the host can show/hide the AI lane live.</summary>
+    event EventHandler? EnabledChanged;
     /// <summary>
     ///     Runs one request to completion: sends the prompt to the model, executes whatever tools it
     ///     calls, and returns the assistant's final reply. Intermediate steps (e.g. which tool ran) are

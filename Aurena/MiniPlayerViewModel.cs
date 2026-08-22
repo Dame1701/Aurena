@@ -48,9 +48,6 @@ public sealed class MiniPlayerViewModel : ViewModelBase
         }
     }
 
-    private void OnAgentEnabledChanged(object? sender, EventArgs e) =>
-        OnUi(() => this.RaisePropertyChanged(nameof(AssistantAvailable)));
-
     public PlayerTransportViewModel Transport { get; }
 
     // The "under the covers" panel: the tool calls the model issued for the last prompt, and the retained
@@ -115,6 +112,9 @@ public sealed class MiniPlayerViewModel : ViewModelBase
     }
 
     public ICommand SendCommand { get; }
+
+    private void OnAgentEnabledChanged(object? sender, EventArgs e) =>
+        OnUi(() => this.RaisePropertyChanged(nameof(AssistantAvailable)));
 
     private async Task SendAsync()
     {

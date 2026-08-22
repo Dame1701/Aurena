@@ -38,6 +38,9 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
     ILogger<AlbumCommandHandler> logger)
 {
 
+    // Keep a whole-pool TracksRemovedEvent under SQLite's WHERE-IN parameter ceiling (see RemovePoolAsync).
+    private const int TrackRemovalBatchSize = 500;
+
     public void OnAlbumAdded(AlbumAddedEvent e)
     {
         cache.Cache(e.Album);
@@ -219,9 +222,6 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
             }
         }
     }
-
-    // Keep a whole-pool TracksRemovedEvent under SQLite's WHERE-IN parameter ceiling (see RemovePoolAsync).
-    private const int TrackRemovalBatchSize = 500;
 
     // A media pool was deleted: hard-cascade its albums out of the library so no orphaned rows (pointing at a
     // pool that no longer exists) linger. DB-only — the pool's files are never touched here, deletion removes
