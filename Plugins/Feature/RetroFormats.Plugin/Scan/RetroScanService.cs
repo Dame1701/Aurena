@@ -329,12 +329,16 @@ internal sealed class RetroScanService(
 
         // The target machine is a property of the file, so resolve it once for all its subsongs. Fixed for
         // every format bar .ay, whose Spectrum-vs-CPC split lives only in the replay code — for those, run a
-        // bounded replay to detect it (the file is tiny; only .ay pays this, once, here at scan).
+        // bounded replay to detect it (the file is tiny; only .ay pays this, once, here at scan). The same
+        // replay also tells us, per subsong, which are beeper rather than AY (one .ay can hold both), badged
+        // "BEEPER" instead of "AY".
         var platform = registry.PlatformForExtension(absolutePath);
+        AyDetectionResult? ayDetection = null;
         if (platform == ComputerPlatform.Unknown &&
             Path.GetExtension(absolutePath).Equals(".ay", StringComparison.OrdinalIgnoreCase))
         {
-            platform = AyMachineDetector.Detect(await File.ReadAllBytesAsync(absolutePath, ct)) switch
+            ayDetection = AyMachineDetector.Detect(await File.ReadAllBytesAsync(absolutePath, ct));
+            platform = ayDetection.Machine switch
             {
                 AyTargetMachine.Cpc => ComputerPlatform.AmstradCpc,
                 // Spectrum, or a valid .ay we couldn't classify — default to the far more common Spectrum.
@@ -359,6 +363,9 @@ internal sealed class RetroScanService(
                 : TimeSpan.Zero;
             var name = subsongNames[i];
 
+            // Per-subsong: one .ay can mix AY and beeper tunes, and each subsong is its own row/badge.
+            var isBeeper = ayDetection?.IsBeeper(i) ?? false;
+
             // First scan of this pool: nothing to find, so skip the per-subsong SELECT and just add. On a
             // re-scan this SELECT runs once per subsong; timed so the summary shows its share of the cost.
             RetroTrack? existing = null;
@@ -381,6 +388,7 @@ internal sealed class RetroScanService(
                     DateAdded = dateAdded,
                     CollectionId = collection.Id,
                     Platform = platform,
+                    IsBeeper = isBeeper,
                     FileModifiedTicks = modifiedTicks,
                     FileSizeBytes = sizeBytes
                 });
@@ -400,6 +408,7 @@ internal sealed class RetroScanService(
                 // Assigned unconditionally so a rescan back-fills the platform onto rows that pre-date it,
                 // without counting as a user-visible collection change.
                 existing.Platform = platform;
+                existing.IsBeeper = isBeeper;
                 // Refresh the signature so the next scan recognises this now-current file and skips it. Set on
                 // every subsong (we only reach here because the file was new or changed), back-filling legacy
                 // rows that had no signature.

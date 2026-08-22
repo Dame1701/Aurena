@@ -77,6 +77,9 @@ namespace RetroFormats.Plugin.Data.Migrations
                     b.Property<int>("Index")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsBeeper")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("MediaPoolId")
                         .HasColumnType("TEXT");
 

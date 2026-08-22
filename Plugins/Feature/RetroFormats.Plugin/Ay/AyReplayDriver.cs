@@ -65,6 +65,12 @@ internal sealed class AyReplayDriver : IDisposable
     private readonly PlaybackTiming _timing; // whole-frame timing (fast path)
     private bool _beeperLevel;
 
+    // The last speaker-bit level seen by the OUT trap, used only to recognise a *genuine* speaker toggle for
+    // BeeperToggleCount — the ULA port 0xFE also carries the border colour (bits 0-2), so an AY tune that
+    // merely sets the border must not be mistaken for a beeper tune. Separate from _beeperLevel (the render
+    // path's carried level) so detection and rendering don't tread on each other.
+    private bool _speakerBitLevel;
+
     private AyYmChipEmulator? _chip;
     private Machine _chipMachine = Machine.Unknown;
     // Port A starts in output mode: with no firmware ROM in the .ay environment, rips assume the boot-time
@@ -137,6 +143,14 @@ internal sealed class AyReplayDriver : IDisposable
     /// </summary>
     public bool Faulted { get; private set; }
 
+    // Sound-source signals, accumulated across every frame the driver runs (never cleared per frame, only at
+    // Reset). They let the scan-time detector tell an AY-chip tune from a pure ZX Spectrum 1-bit *beeper*
+    // tune: both are ".ay" files, but a beeper tune never writes an AY sound register — it drives the ULA
+    // speaker at audio rate. SawAyWrite is decisive for "not beeper"; BeeperToggleCount must clear a threshold
+    // so a stray click/border-poke isn't mistaken for beeper *music* (see AyMachineDetector).
+    internal bool SawAyWrite { get; private set; }
+    internal int BeeperToggleCount { get; private set; }
+
     /// <summary>The machine the replay code was detected as targeting (Spectrum vs CPC), for diagnostics.</summary>
     internal string DetectedMachine => TargetMachine.ToString();
 
@@ -176,6 +190,9 @@ internal sealed class AyReplayDriver : IDisposable
         _cpcPsgFunction = 0;
         _beeperTransitions.Clear();
         _beeperLevel = false;
+        _speakerBitLevel = false;
+        SawAyWrite = false;
+        BeeperToggleCount = 0;
         _dcPrevIn = 0f;
         _dcPrevOut = 0f;
         Array.Clear(_registers);
@@ -495,7 +512,17 @@ internal sealed class AyReplayDriver : IDisposable
         // odd (0xFD) so never collide.
         if (TargetMachine != Machine.Cpc && (addr & 0xFF) == 0xFE)
         {
-            _beeperTransitions.Add((_cpu.TStates, (value & 0x10) != 0));
+            var speakerLevel = (value & 0x10) != 0;
+            _beeperTransitions.Add((_cpu.TStates, speakerLevel));
+
+            // Count only actual changes of the speaker bit: a static write (e.g. setting only the border) is
+            // not beeper activity. Beeper *music* toggles the speaker at audio rate, so a high count is what
+            // separates it from an incidental click — the detector applies the threshold.
+            if (speakerLevel != _speakerBitLevel)
+            {
+                BeeperToggleCount++;
+                _speakerBitLevel = speakerLevel;
+            }
         }
 
         if (TargetMachine == Machine.Unknown)
@@ -643,6 +670,7 @@ internal sealed class AyReplayDriver : IDisposable
             _envelopeShapeWritten = true; // rewriting R13 restarts the envelope even with the same value
         }
 
+        SawAyWrite = true; // a real AY sound-register write — this tune drives the chip, not just the beeper
         _ayWrites.Add((_cpu.TStates, register, value));
     }
 
