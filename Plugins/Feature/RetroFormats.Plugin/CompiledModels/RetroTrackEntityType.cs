@@ -24,7 +24,7 @@ namespace RetroFormats.Plugin.CompiledModels
                 "RetroFormats.Plugin.Data.Models.RetroTrack",
                 typeof(RetroTrack),
                 baseEntityType,
-                propertyCount: 13,
+                propertyCount: 14,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 2,
                 keyCount: 1);
@@ -94,6 +94,13 @@ namespace RetroFormats.Plugin.CompiledModels
                 propertyInfo: typeof(RetroTrack).GetProperty("Index", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(RetroTrack).GetField("<Index>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: 0);
+
+            var isBeeper = runtimeEntityType.AddProperty(
+                "IsBeeper",
+                typeof(bool),
+                propertyInfo: typeof(RetroTrack).GetProperty("IsBeeper", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(RetroTrack).GetField("<IsBeeper>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: false);
 
             var mediaPoolId = runtimeEntityType.AddProperty(
                 "MediaPoolId",

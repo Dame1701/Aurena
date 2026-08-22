@@ -75,7 +75,11 @@ internal sealed class RetroTrackItemViewModel(
 
     public string PlatformBadge => ComputerPlatformAliases.ShortName(Track.Platform).ToUpperInvariant();
 
-    public string FormatBadge => Path.GetExtension(Track.FilePath).TrimStart('.').ToUpperInvariant();
+    // A pure Spectrum beeper tune is a .ay file that doesn't use the AY chip, so it reads "BEEPER" rather
+    // than the misleading "AY" — the machine pill still says SPECTRUM beside it.
+    public string FormatBadge => Track.IsBeeper
+        ? "BEEPER"
+        : Path.GetExtension(Track.FilePath).TrimStart('.').ToUpperInvariant();
 
     public string EditName
     {

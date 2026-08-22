@@ -47,6 +47,12 @@ internal sealed class RetroTrack : ITrack, IRatableTrack, ILoudnessCapableTrack,
     // computer — "HydroFool on the Amstrad" resolves to the CPC version rather than the C64 one.
     public ComputerPlatform Platform { get; set; }
 
+    // A pure ZX Spectrum 1-bit *beeper* tune — a .ay file whose replay code only toggles the ULA speaker and
+    // never drives the AY chip. Orthogonal to Platform (which stays ZxSpectrum): it distinguishes beeper music
+    // from AY music so the UI can badge it "BEEPER" rather than "AY". Determined once at scan (AyMachineDetector),
+    // shared by all subsongs of a file, so denormalised onto each row like Platform. Only ever true for .ay.
+    public bool IsBeeper { get; set; }
+
     // The file name (no extension) with HVSC-style underscores shown as spaces. This is the meaningful,
     // searchable label for a subsong — SID subsongs themselves are unnamed, so the file name is the name
     // users actually see (the accent-coloured group header) and search for. Not mapped (get-only).
