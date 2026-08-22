@@ -44,9 +44,9 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     private readonly LocalPoolSettingsViewModel _localSettings;
 
     private readonly IMediaPoolService _mediaPoolService;
-    private readonly IReadOnlyList<IPoolContentContributor> _poolContentContributors;
     private readonly NfsPoolSettingsViewModel _nfsSettings;
     private readonly ObservableAsPropertyHelper<string> _pathWarningMessage;
+    private readonly IReadOnlyList<IPoolContentContributor> _poolContentContributors;
     private readonly ISecretStore _secretStore;
     private readonly ObservableAsPropertyHelper<bool> _showPathWarning;
     private readonly SmbPoolSettingsViewModel _smbSettings;

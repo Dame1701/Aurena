@@ -87,7 +87,11 @@ public sealed class OrphanTrackMetadataReconciliationHandlerTests : IDisposable
         var a = TrackId.Generate();
         var b = TrackId.Generate();
         await SeedAsync(Rating(AlbumSource, a), Loudness(RetroSource, b));
-        var sources = new ITrackSource[] { new FakeSource(AlbumSource, a), new FakeSource(RetroSource, b) };
+        var sources = new ITrackSource[]
+        {
+            new FakeSource(AlbumSource, a),
+            new FakeSource(RetroSource, b)
+        };
 
         await RunSweepAsync(sources);
         await RunSweepAsync(sources); // second pass must change nothing
@@ -123,16 +127,39 @@ public sealed class OrphanTrackMetadataReconciliationHandlerTests : IDisposable
     }
 
     private static TrackRating Rating(SourceId source, TrackId track)
-        => new() { SourceId = source, TrackId = track, Rating = 4, UpdatedUtc = DateTime.UtcNow };
+        => new()
+        {
+            SourceId = source,
+            TrackId = track,
+            Rating = 4,
+            UpdatedUtc = DateTime.UtcNow
+        };
 
     private static TrackFavourite Favourite(SourceId source, TrackId track)
-        => new() { SourceId = source, TrackId = track, AddedUtc = DateTime.UtcNow };
+        => new()
+        {
+            SourceId = source,
+            TrackId = track,
+            AddedUtc = DateTime.UtcNow
+        };
 
     private static TrackLoudness Loudness(SourceId source, TrackId track)
-        => new() { SourceId = source, TrackId = track, TrackGainDb = -3, AlbumGainDb = -2 };
+        => new()
+        {
+            SourceId = source,
+            TrackId = track,
+            TrackGainDb = -3,
+            AlbumGainDb = -2
+        };
 
     private static TrackPlayHistoryRow PlayHistory(SourceId source, TrackId track)
-        => new() { SourceId = source, TrackId = track, PlayCount = 3, LastPlayedUtc = DateTime.UtcNow };
+        => new()
+        {
+            SourceId = source,
+            TrackId = track,
+            PlayCount = 3,
+            LastPlayedUtc = DateTime.UtcNow
+        };
 
     // Stands in for a plugin's ITrackSource: it "holds" a fixed set of ids and reports existence over them.
     private sealed class FakeSource(SourceId sourceId, params TrackId[] held) : ITrackSource

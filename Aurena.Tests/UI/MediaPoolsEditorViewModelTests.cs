@@ -129,8 +129,18 @@ public sealed class MediaPoolsEditorViewModelTests
     {
         // The delete confirmation must tell the user what a hard cascade will remove, summed across every
         // library slice that holds content in the pool — so a delete is never a silent library wipe.
-        var target = new MediaPool { Id = MediaPoolId.Generate(), Name = "Retro", RootPath = "/retro" };
-        var other = new MediaPool { Id = MediaPoolId.Generate(), Name = "Albums", RootPath = "/albums" };
+        var target = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Retro",
+            RootPath = "/retro"
+        };
+        var other = new MediaPool
+        {
+            Id = MediaPoolId.Generate(),
+            Name = "Albums",
+            RootPath = "/albums"
+        };
 
         var albums = Substitute.For<IPoolContentContributor>();
         albums.CountTracksInPoolAsync(target.Id).Returns(40);

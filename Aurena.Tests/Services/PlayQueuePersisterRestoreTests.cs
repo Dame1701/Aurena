@@ -8,7 +8,6 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.Playback;
 using Aurena.Core.TypedIds;
-using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -81,7 +80,7 @@ public sealed class PlayQueuePersisterRestoreTests
         source.SourceId.Returns(sourceId);
         var heldSet = held.Select(t => t.ToString()).ToHashSet();
         source.FilterExistingAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(ci => (IReadOnlySet<string>)ci.Arg<IReadOnlyList<string>>().Where(heldSet.Contains).ToHashSet());
+            .Returns(ci => ci.Arg<IReadOnlyList<string>>().Where(heldSet.Contains).ToHashSet());
         return source;
     }
 

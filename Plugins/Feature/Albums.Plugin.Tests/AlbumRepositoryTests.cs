@@ -327,11 +327,23 @@ public sealed class AlbumRepositoryTests : IDisposable
         var poolB = MediaPoolId.Generate();
         var inA = Album("In A");
         inA.MediaPoolId = poolA;
-        inA.Tracks.Add(new TrackEntity("In A/01.flac") { Name = "One", Index = 1 });
-        inA.Tracks.Add(new TrackEntity("In A/02.flac") { Name = "Two", Index = 2 });
+        inA.Tracks.Add(new TrackEntity("In A/01.flac")
+        {
+            Name = "One",
+            Index = 1
+        });
+        inA.Tracks.Add(new TrackEntity("In A/02.flac")
+        {
+            Name = "Two",
+            Index = 2
+        });
         var inB = Album("In B");
         inB.MediaPoolId = poolB;
-        inB.Tracks.Add(new TrackEntity("In B/01.flac") { Name = "Solo", Index = 1 });
+        inB.Tracks.Add(new TrackEntity("In B/01.flac")
+        {
+            Name = "Solo",
+            Index = 1
+        });
         await SeedAsync(inA, inB);
 
         await using var context = NewContext();
