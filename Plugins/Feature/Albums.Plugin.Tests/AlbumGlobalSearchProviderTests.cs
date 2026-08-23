@@ -29,7 +29,7 @@ public sealed class AlbumGlobalSearchProviderTests
         var result = Assert.Single(mapped);
         Assert.Equal("Dark Side of the Moon", result.Title);
         Assert.Equal("Pink Floyd", result.Subtitle);
-        Assert.Equal(TestData.AlbumBadge, result.Format);
+        Assert.Equal(TestData.AlbumBadge, result.Badge.Label);
         Assert.Equal(snapshot.CollectionId, result.CollectionId);
         Assert.Null(result.FocusTrackId);
         // A coverless album tile falls back to the Albums tab's identity glyph.
@@ -57,7 +57,7 @@ public sealed class AlbumGlobalSearchProviderTests
         var result = Assert.Single(mapped);
         Assert.Equal("Time", result.Title);
         Assert.Equal("Dark Side of the Moon", result.Subtitle);
-        Assert.Equal("FLAC", result.Format);
+        Assert.Equal("FLAC", result.Badge.Label);
         Assert.Equal(snapshot.CollectionId, result.CollectionId);
         Assert.Equal(trackResult.Track.Id, result.FocusTrackId);
     }
@@ -78,7 +78,8 @@ public sealed class AlbumGlobalSearchProviderTests
 
         // Assert
         var result = Assert.Single(mapped);
-        Assert.Equal("MP3", result.Format);
+        Assert.Equal("MP3", result.Badge.Label);
+        Assert.Equal("mp3", result.Badge.Key);
     }
 
     [Fact]

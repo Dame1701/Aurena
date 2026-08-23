@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Albums.Plugin.Albums;
+using Albums.Plugin.Badges;
 using Aurena.Extensibility;
 using IconPacks.Avalonia.PhosphorIcons;
 
@@ -13,11 +14,6 @@ namespace Albums.Plugin.Search;
 // merges and ranks across all providers, so this one neither sorts nor scores across sources.
 internal sealed class AlbumGlobalSearchProvider(AlbumLibraryQueryService queryService) : IGlobalSearchProvider
 {
-    // A collection row's badge is a "kind" label (an album has no single file format), so an album result
-    // is badged "Album" — distinguishing it in the merged list from a track row, which is badged with its
-    // actual file format.
-    private const string AlbumFormat = "Album";
-
     // The Albums tab's identity glyph, shown on a coverless album tile in global search when no cached art
     // was resolved for it.
     private static readonly string AlbumIcon = nameof(PackIconPhosphorIconsKind.VinylRecord);
@@ -46,7 +42,7 @@ internal sealed class AlbumGlobalSearchProvider(AlbumLibraryQueryService querySe
             {
                 Title = album.Name,
                 Subtitle = album.Artist,
-                Format = AlbumFormat,
+                Badge = AlbumBadges.AlbumKind,
                 CollectionId = album.CollectionId,
                 FallbackIcon = AlbumIcon
             });
@@ -58,7 +54,7 @@ internal sealed class AlbumGlobalSearchProvider(AlbumLibraryQueryService querySe
             {
                 Title = result.Track.Name,
                 Subtitle = result.Album.Name,
-                Format = FormatOf(result.Track.FilePath),
+                Badge = AlbumBadges.FileFormat(result.Track.FilePath),
                 CollectionId = result.Album.CollectionId,
                 FocusTrackId = result.Track.Id
             });
@@ -66,8 +62,4 @@ internal sealed class AlbumGlobalSearchProvider(AlbumLibraryQueryService querySe
 
         return mapped;
     }
-
-    // The badge for a track: its file extension upper-cased (e.g. "FLAC", "MP3"); empty when there is none.
-    private static string FormatOf(string filePath)
-        => Path.GetExtension(filePath).TrimStart('.').ToUpperInvariant();
 }

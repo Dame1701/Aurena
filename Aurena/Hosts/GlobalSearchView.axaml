@@ -11,6 +11,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:Aurena.Extensibility"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Styles>
         <!--  Alternating row tint — the same zebra striping the track lists use everywhere else.  -->
@@ -65,6 +66,40 @@
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
 
+            <!--  Badge filter strip: a toggleable chip per format / platform present in the results. Narrows
+                  the track list below (tracks only) without re-querying. Collapses when nothing to filter.  -->
+            <ItemsControl
+                IsVisible="{CompiledBinding HasBadgeFacets}"
+                ItemsSource="{CompiledBinding BadgeFacets}"
+                Margin="0,0,0,8">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="aurena:BadgeFacetViewModel">
+                        <!--  A bare button whose whole visual is the pill: unselected reads as the outlined
+                              tinted badge, selected inverts to a solid fill (Badge.Filled), so the active
+                              filter is obvious. The command flips IsSelected in the VM.  -->
+                        <Button
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Command="{CompiledBinding ToggleCommand}"
+                            Cursor="Hand"
+                            Margin="0,0,6,6"
+                            Padding="2">
+                            <common:Badge
+                                Filled="{CompiledBinding IsSelected}"
+                                Text="{CompiledBinding Badge.Label}"
+                                Tint="{CompiledBinding Badge,
+                                                   Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
+                                VerticalAlignment="Center" />
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
             <ItemsControl Classes="track-list" ItemsSource="{CompiledBinding TrackResults}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="ext:GlobalSearchResult">
@@ -104,10 +139,16 @@
                                     VerticalAlignment="Center">
                                     <common:Badge
                                         IsVisible="{CompiledBinding SecondaryBadge,
-                                                                Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                        Text="{CompiledBinding SecondaryBadge}"
+                                                                Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        Text="{CompiledBinding SecondaryBadge.Label}"
+                                        Tint="{CompiledBinding SecondaryBadge,
+                                                           Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
                                         VerticalAlignment="Center" />
-                                    <common:Badge Text="{CompiledBinding Format}" VerticalAlignment="Center" />
+                                    <common:Badge
+                                        Text="{CompiledBinding Badge.Label}"
+                                        Tint="{CompiledBinding Badge,
+                                                           Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
+                                        VerticalAlignment="Center" />
                                 </StackPanel>
                             </Grid>
                         </Button>

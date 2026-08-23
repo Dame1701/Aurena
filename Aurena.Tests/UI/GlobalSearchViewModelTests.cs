@@ -262,16 +262,80 @@ public sealed class GlobalSearchViewModelTests
 
     private static GlobalSearchResult Result(
         string title, string? subtitle = null, Guid collectionId = default, TrackId? focus = null,
-        string? fallbackIcon = null)
+        string? fallbackIcon = null, MediaBadge? badge = null, MediaBadge? secondaryBadge = null)
         => new()
         {
             Title = title,
             Subtitle = subtitle,
-            Format = "Format",
+            Badge = badge ?? new MediaBadge { Key = "format", Label = "Format", Category = BadgeCategory.Kind },
+            SecondaryBadge = secondaryBadge,
             CollectionId = collectionId,
             FocusTrackId = focus,
             FallbackIcon = fallbackIcon
         };
+
+    private static MediaBadge Format(string key)
+        => new() { Key = key, Label = key.ToUpperInvariant(), Category = BadgeCategory.FileFormat };
+
+    private static MediaBadge Platform(string key)
+        => new() { Key = key, Label = key.ToUpperInvariant(), Category = BadgeCategory.Platform };
+
+    [Fact]
+    public async Task RunSearchAsync_builds_a_facet_per_distinct_track_badge_excluding_collection_kinds()
+    {
+        // Two track hits (FLAC + MP3) and a collection hit (Kind badge). The strip offers the two formats;
+        // the collection Kind is not a track facet.
+        var vm = CreateViewModel([
+            new StubProvider(
+                Result("Song Album"),
+                Result("Song One", focus: TrackId.Generate(), badge: Format("flac")),
+                Result("Song Two", focus: TrackId.Generate(), badge: Format("mp3")))
+        ]);
+
+        await vm.RunSearchAsync("Song");
+
+        Assert.True(vm.HasBadgeFacets);
+        Assert.Equal(["FLAC", "MP3"], vm.BadgeFacets.Select(f => f.Badge.Label));
+    }
+
+    [Fact]
+    public async Task Toggling_a_facet_narrows_the_track_list_without_re_querying()
+    {
+        var vm = CreateViewModel([
+            new StubProvider(
+                Result("Song One", focus: TrackId.Generate(), badge: Format("flac")),
+                Result("Song Two", focus: TrackId.Generate(), badge: Format("mp3")))
+        ]);
+        await vm.RunSearchAsync("Song");
+        Assert.Equal(2, vm.TrackResults.Count);
+
+        // Select FLAC → only the FLAC track remains.
+        var flac = vm.BadgeFacets.Single(f => f.Badge.Key == "flac");
+        flac.ToggleCommand.Execute(null);
+
+        Assert.Equal(["Song One"], vm.TrackResults.Select(r => r.Title));
+
+        // Deselect → both return, no new query needed.
+        flac.ToggleCommand.Execute(null);
+        Assert.Equal(2, vm.TrackResults.Count);
+    }
+
+    [Fact]
+    public async Task A_secondary_platform_badge_contributes_a_facet_and_narrows_across_categories()
+    {
+        // A retro ".ay" subsong carries a format (AY) and a machine (Spectrum); an album FLAC track carries
+        // only a format. Selecting the platform excludes the album track (no platform badge).
+        var vm = CreateViewModel([
+            new StubProvider(
+                Result("Song Cobra", focus: TrackId.Generate(), badge: Format("ay"), secondaryBadge: Platform("zxspectrum")),
+                Result("Song Time", focus: TrackId.Generate(), badge: Format("flac")))
+        ]);
+        await vm.RunSearchAsync("Song");
+
+        vm.BadgeFacets.Single(f => f.Badge.Key == "zxspectrum").ToggleCommand.Execute(null);
+
+        Assert.Equal(["Song Cobra"], vm.TrackResults.Select(r => r.Title));
+    }
 
     [Fact]
     public async Task RunSearchAsync_shows_a_coverless_tiles_source_glyph_and_hides_it_when_none_supplied()

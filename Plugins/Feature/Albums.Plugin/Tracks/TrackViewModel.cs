@@ -7,6 +7,7 @@ using Albums.Plugin.Data.Models;
 using Albums.Plugin.Metadata;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.UI.TrackList;
 using ReactiveUI;
 
@@ -27,6 +28,11 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ITrackRowViewM
     private bool _isEditMode;
 
     public AlbumTrack Track { get; } = track;
+
+    // The file-type badge for the row (e.g. MP3 / FLAC). The list VM resolves it once from the path through
+    // the central IBadgeRegistry and sets it here (like Loudness / Rating), so it reads identically to global
+    // search. Null only in isolated tests that don't exercise the badge.
+    public MediaBadge? Format { get; init; }
 
     public bool IsEditMode
     {

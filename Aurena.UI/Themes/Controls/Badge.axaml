@@ -44,4 +44,24 @@
         <Setter Property="Foreground" Value="{DynamicResource SemiColorDanger}" />
     </Style>
 
+    <!--  Per-item Tint overrides the Variant colour so a file-type / platform badge keeps its own colour
+          everywhere. Declared after the Variant styles so it wins for a tinted badge (Variant defaults to
+          Subtle, whose style would otherwise also match).  -->
+    <Style Selector="common|Badge[HasTint=true] /template/ Border#PART_Border">
+        <Setter Property="BorderBrush" Value="{CompiledBinding Tint, RelativeSource={RelativeSource AncestorType=common:Badge}}" />
+    </Style>
+    <Style Selector="common|Badge[HasTint=true] /template/ TextBlock#PART_Label">
+        <Setter Property="Foreground" Value="{CompiledBinding Tint, RelativeSource={RelativeSource AncestorType=common:Badge}}" />
+    </Style>
+
+    <!--  Filled (inverted) pill: the Tint fills the background and the label reads in the surface colour, so a
+          selected filter chip looks solid rather than outlined. Declared after the tinted styles so it wins.  -->
+    <Style Selector="common|Badge[Filled=true] /template/ Border#PART_Border">
+        <Setter Property="Background" Value="{CompiledBinding Tint, RelativeSource={RelativeSource AncestorType=common:Badge}}" />
+        <Setter Property="BorderBrush" Value="{CompiledBinding Tint, RelativeSource={RelativeSource AncestorType=common:Badge}}" />
+    </Style>
+    <Style Selector="common|Badge[Filled=true] /template/ TextBlock#PART_Label">
+        <Setter Property="Foreground" Value="{DynamicResource PanelBackgroundBrush}" />
+    </Style>
+
 </Styles>

@@ -9,7 +9,9 @@ namespace Albums.Plugin.Engine;
 
 internal sealed class AlbumEngineContributor(IAudioRuntime runtime, ILoggerFactory loggerFactory) : IEngineContributor
 {
-    private static readonly IReadOnlySet<string> SupportedExtensions =
+    // Internal so the badge catalogue (AlbumBadgeContributor) derives its file-format badges from the very set
+    // the engine scans — the catalogue can never drift from what actually imports.
+    internal static readonly IReadOnlySet<string> SupportedExtensions =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "mp3",

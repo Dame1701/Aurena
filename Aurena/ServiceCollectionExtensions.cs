@@ -7,6 +7,7 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.Remote;
 using Aurena.Core.Services;
+using Aurena.Extensibility;
 using Aurena.Hosts.Backup;
 using Aurena.Hosts.Library;
 using Aurena.Hosts.Scan;
@@ -39,6 +40,9 @@ public static class ServiceCollectionExtensions
             Path.Combine(AurenaPaths.DataDirectory, "skins-import-tmp"),
             sp.GetRequiredService<ILogger<SkinImporter>>()));
         services.AddSingleton<IThemeTransitionService, ThemeTransitionService>();
+        // The one badge store: aggregates every plugin's IBadgeCatalogContributor so a file type reads
+        // identically wherever it appears, and a badge filter can enumerate the whole vocabulary.
+        services.AddSingleton<IBadgeRegistry, BadgeRegistry>();
     }
 
     public static void AddViewModels(this IServiceCollection services)

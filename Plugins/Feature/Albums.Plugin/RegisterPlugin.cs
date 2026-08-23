@@ -4,6 +4,7 @@
 // -
 using Albums.Plugin.Albums;
 using Albums.Plugin.Artwork;
+using Albums.Plugin.Badges;
 using Albums.Plugin.Data;
 using Albums.Plugin.Engine;
 using Albums.Plugin.Events;
@@ -15,6 +16,7 @@ using Albums.Plugin.Search;
 using Albums.Plugin.Tools.DurationFix;
 using Albums.Plugin.Tools.MergeAlbum;
 using Albums.Plugin.Tracks;
+using Aurena.Extensibility;
 using Aurena.Infrastructure.Services;
 using Aurena.Plugins.Abstractions;
 using Aurena.UI;
@@ -48,6 +50,8 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
         services.AddSecretPersistence<MediaScanSettingsChangedEvent>(e =>
             [(AcoustIdSecretKeys.ApiKey, e.ApiKey)]);
         services.AddEngineServices();
+        // Declares the plugin's file-format + "Album" badges into the host's central IBadgeRegistry.
+        services.AddSingleton<IBadgeCatalogContributor, AlbumBadgeContributor>();
         services.AddMetadataServices();
         services.AddDataServices();
         services.AddArtworkServices();
