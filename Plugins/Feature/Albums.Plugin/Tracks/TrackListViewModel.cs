@@ -15,6 +15,7 @@ using Aurena.Core.Extensions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.UI.Common;
 using Aurena.UI.TrackList;
 using Avalonia.Threading;
@@ -28,6 +29,7 @@ namespace Albums.Plugin.Tracks;
 internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 {
     private readonly Func<Models.AlbumSnapshot, AlbumGridItemViewModel> _albumViewModelFactory;
+    private readonly IBadgeRegistry _badgeRegistry;
     private readonly TrackContextActions _contextActions;
     private readonly IFavouriteService _favouriteService;
     private readonly ILogger<TrackListViewModel> _logger;
@@ -56,11 +58,13 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         IFavouriteService favouriteService,
         ILoudnessService loudnessService,
         AlbumTrackStore trackStore,
+        IBadgeRegistry badgeRegistry,
         Func<IAlbumEditorHost, AlbumMetadataEditorViewModel> editorFactory,
         ILogger<TrackListViewModel> logger)
         : base(messageBus, audioPlayService, dispatcher)
     {
         _contextActions = contextActions;
+        _badgeRegistry = badgeRegistry;
         _ratingService = ratingService;
         _favouriteService = favouriteService;
         _loudnessService = loudnessService;
@@ -267,6 +271,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     {
         var vm = new TrackViewModel(track)
         {
+            Format = _badgeRegistry.ForFileExtension(track.FilePath),
             ContextActions = SelectedTrackCollection is { } album ? _contextActions.Build(track, album, index) : []
         };
         var notLocked = this.WhenAnyValue(x => x.Editor.EditSession.IsLocked, locked => !locked);

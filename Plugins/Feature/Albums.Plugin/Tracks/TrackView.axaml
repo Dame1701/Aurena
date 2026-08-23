@@ -116,6 +116,15 @@
                             <ToolTip.Tip>Track has been identified via MusicBrainz fingerprinting</ToolTip.Tip>
                         </common:AppIcon>
                     </Panel>
+                    <!--  File-type badge (e.g. MP3 / FLAC), coloured by category via the central registry  -->
+                    <common:Badge
+                        IsVisible="{CompiledBinding Format,
+                                                Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Text="{CompiledBinding Format.Label}"
+                        Tint="{CompiledBinding Format,
+                                           Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
+                        ToolTip.Tip="{CompiledBinding Format.Label}"
+                        VerticalAlignment="Center" />
                     <!--  Track info button  -->
                     <Button
                         Background="Transparent"

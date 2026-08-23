@@ -140,6 +140,22 @@ public sealed class GlobalSearchViewModel : ViewModelBase
 
     public ObservableCollection<GlobalSearchResult> TrackResults { get; } = [];
 
+    // The toggleable badge chips shown above the results, one per distinct badge present across the current
+    // track hits (formats and platforms the user could actually narrow to). Rebuilt on each search, their
+    // selection preserved; toggling one re-narrows TrackResults in place without re-querying.
+    internal ObservableCollection<BadgeFacetViewModel> BadgeFacets { get; } = [];
+
+    // Drives the filter strip's visibility so it collapses when there is nothing to narrow by.
+    public bool HasBadgeFacets
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    // Every track hit from the latest search, before the badge filter — the source the facet strip re-narrows
+    // from on a toggle, so flipping a chip never re-runs the query.
+    private IReadOnlyList<GlobalSearchResult> _allTrackHits = [];
+
     // Drives the collection grid's visibility so it (and its section spacing) collapses when a query matches
     // only tracks. Raised from the UI lane alongside the collection refresh.
     public bool HasCollectionResults
@@ -195,9 +211,11 @@ public sealed class GlobalSearchViewModel : ViewModelBase
 
             await RunOnUi(() =>
             {
+                _allTrackHits = trackHits;
                 CollectionResults.ReplaceWith(collectionTiles);
-                TrackResults.ReplaceWith(trackHits);
                 HasCollectionResults = CollectionResults.Count > 0;
+                RebuildBadgeFacets(trackHits);
+                ApplyBadgeFilter();
             });
         }
         catch (OperationCanceledException)
@@ -226,9 +244,54 @@ public sealed class GlobalSearchViewModel : ViewModelBase
 
     private void ClearResults()
     {
+        _allTrackHits = [];
         CollectionResults.Clear();
         TrackResults.Clear();
         HasCollectionResults = false;
+        BadgeFacets.Clear();
+        HasBadgeFacets = false;
+    }
+
+    // Rebuilds the chip strip from the badges actually present across the current track hits — a chip for each
+    // distinct format and platform, so the user can only narrow to something that exists. The primary Badge
+    // and the optional SecondaryBadge both contribute (a retro subsong offers its format and its machine).
+    // Collection Kind badges are left out: the strip narrows tracks, and a track always carries a format.
+    // A chip's selected state is carried over from the previous strip so an in-flight selection survives a
+    // re-search.
+    private void RebuildBadgeFacets(IReadOnlyList<GlobalSearchResult> trackHits)
+    {
+        var selectedKeys = BadgeFacets
+            .Where(facet => facet.IsSelected)
+            .Select(facet => facet.Badge.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var facets = trackHits
+            .SelectMany(hit => new[] { hit.Badge, hit.SecondaryBadge })
+            .OfType<MediaBadge>()
+            .Where(badge => badge.Category != BadgeCategory.Kind)
+            .DistinctBy(badge => badge.Key)
+            .OrderBy(badge => badge.Category)
+            .ThenBy(badge => badge.Label, StringComparer.OrdinalIgnoreCase)
+            .Select(badge => new BadgeFacetViewModel(badge, selectedKeys.Contains(badge.Key), ApplyBadgeFilter))
+            .ToList();
+
+        BadgeFacets.ReplaceWith(facets);
+        HasBadgeFacets = BadgeFacets.Count > 0;
+    }
+
+    // Re-narrows the shown track list from the unfiltered hits through the current chip selection. Runs on the
+    // UI lane (chip toggles and the search completion both call it) and never re-queries.
+    private void ApplyBadgeFilter()
+    {
+        var filter = CurrentBadgeFilter();
+        TrackResults.ReplaceWith(
+            _allTrackHits.Where(hit => filter.Matches(hit.Badge, hit.SecondaryBadge)).ToList());
+    }
+
+    private BadgeFilter CurrentBadgeFilter()
+    {
+        var selected = BadgeFacets.Where(facet => facet.IsSelected).Select(facet => facet.Badge).ToImmutableArray();
+        return selected.IsEmpty ? BadgeFilter.Empty : new BadgeFilter { Selected = selected };
     }
 
     // Records a query at the top of the recent list — used both when the user commits with Enter and when

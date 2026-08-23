@@ -274,6 +274,31 @@
                   here (0 = fully transparent, 1 = fully opaque); one value drives every popup. Variant-
                   independent, so it sits outside the Light/Dark dictionaries.  -->
             <x:Double x:Key="PopupSurfaceOpacity">0.85</x:Double>
+
+            <!--  ── Badge palette ───────────────────────────────────────────────────────
+                  The fixed per-type colours for a file-type / platform badge (MediaBadgeToBrushConverter
+                  maps each badge to one of these by its key, so a given format/machine reads in the same
+                  colour everywhere). A full pastel rainbow — 14 bright hues spaced evenly round the wheel so
+                  neighbouring badges read as clearly different. Tuned to pop against the Dark theme (the
+                  default): a light pastel reads as an outlined pill on the dark surface, and as a solid fill
+                  with the dark surface knocked out of the label. Deliberately theme-independent for now (one
+                  value each, outside the ThemeDictionaries) — a badge colour is a recognisable identity, not a
+                  themed surface. To tune per theme later (a pastel is weaker on the Light theme), move these
+                  into the Light/Dark dictionaries above.  -->
+            <SolidColorBrush Color="#FF8FAB" x:Key="AurenaBadgeRoseBrush" />
+            <SolidColorBrush Color="#FF6B6B" x:Key="AurenaBadgeRedBrush" />
+            <SolidColorBrush Color="#FF9E64" x:Key="AurenaBadgeOrangeBrush" />
+            <SolidColorBrush Color="#FFC069" x:Key="AurenaBadgeAmberBrush" />
+            <SolidColorBrush Color="#FFE066" x:Key="AurenaBadgeYellowBrush" />
+            <SolidColorBrush Color="#C0EB75" x:Key="AurenaBadgeLimeBrush" />
+            <SolidColorBrush Color="#8CE99A" x:Key="AurenaBadgeGreenBrush" />
+            <SolidColorBrush Color="#63E6BE" x:Key="AurenaBadgeEmeraldBrush" />
+            <SolidColorBrush Color="#4DD4C4" x:Key="AurenaBadgeTealBrush" />
+            <SolidColorBrush Color="#66D9EF" x:Key="AurenaBadgeCyanBrush" />
+            <SolidColorBrush Color="#74C0FC" x:Key="AurenaBadgeSkyBrush" />
+            <SolidColorBrush Color="#8CA0FF" x:Key="AurenaBadgeBlueBrush" />
+            <SolidColorBrush Color="#B197FC" x:Key="AurenaBadgeVioletBrush" />
+            <SolidColorBrush Color="#E599F7" x:Key="AurenaBadgeMagentaBrush" />
         </ResourceDictionary>
     </Styles.Resources>
 

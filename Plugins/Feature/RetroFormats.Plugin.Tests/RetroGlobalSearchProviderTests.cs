@@ -1,5 +1,6 @@
 using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Search;
@@ -25,7 +26,7 @@ public sealed class RetroGlobalSearchProviderTests
         // Assert
         var result = Assert.Single(mapped);
         Assert.Equal("Maniac Mansion", result.Title);
-        Assert.Equal(TestData.CollectionBadge, result.Format);
+        Assert.Equal(TestData.CollectionBadge, result.Badge.Label);
         Assert.Equal((Guid)collection.Id, result.CollectionId);
         Assert.Null(result.FocusTrackId);
         // A coverless collection tile falls back to the retro tab's identity glyph.
@@ -47,7 +48,7 @@ public sealed class RetroGlobalSearchProviderTests
         var result = Assert.Single(mapped);
         Assert.Equal("Commando (1)", result.Title);
         Assert.Equal("Hubbard", result.Subtitle);
-        Assert.Equal("SID", result.Format);
+        Assert.Equal("SID", result.Badge.Label);
         Assert.Equal((Guid)collection.Id, result.CollectionId);
         Assert.Equal(trackResult.Track.Id, result.FocusTrackId);
     }
@@ -63,7 +64,8 @@ public sealed class RetroGlobalSearchProviderTests
 
         // Assert
         var result = Assert.Single(mapped);
-        Assert.Equal("AY", result.Format);
+        Assert.Equal("AY", result.Badge.Label);
+        Assert.Equal("ay", result.Badge.Key);
     }
 
     [Fact]
@@ -77,8 +79,9 @@ public sealed class RetroGlobalSearchProviderTests
         var mappedCpc = Assert.Single(RetroGlobalSearchProvider.Map(new RetroSearchResults([], [cpc])));
         var mappedSpectrum = Assert.Single(RetroGlobalSearchProvider.Map(new RetroSearchResults([], [spectrum])));
 
-        Assert.Equal("Amstrad", mappedCpc.SecondaryBadge);
-        Assert.Equal("Spectrum", mappedSpectrum.SecondaryBadge);
+        Assert.Equal("AMSTRAD", mappedCpc.SecondaryBadge!.Label);
+        Assert.Equal(BadgeCategory.Platform, mappedCpc.SecondaryBadge.Category);
+        Assert.Equal("SPECTRUM", mappedSpectrum.SecondaryBadge!.Label);
     }
 
     [Fact]

@@ -77,10 +77,14 @@
                     VerticalAlignment="Center">
                     <common:Badge
                         IsVisible="{CompiledBinding HasPlatformBadge}"
-                        Text="{CompiledBinding PlatformBadge}"
+                        Text="{CompiledBinding PlatformBadge.Label}"
+                        Tint="{CompiledBinding PlatformBadge,
+                                           Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
                         VerticalAlignment="Center" />
                     <common:Badge
-                        Text="{CompiledBinding FormatBadge}"
+                        Text="{CompiledBinding FormatBadge.Label}"
+                        Tint="{CompiledBinding FormatBadge,
+                                           Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
                         VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel

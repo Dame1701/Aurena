@@ -8,6 +8,7 @@ using Albums.Plugin.MediaScan;
 using Albums.Plugin.Metadata;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
+using Aurena.Extensibility;
 using Aurena.Infrastructure.Data;
 using Aurena.Testing;
 using Aurena.UI;
@@ -66,6 +67,7 @@ internal sealed class TrackListViewModelHarness : IDisposable
             Substitute.For<IFavouriteService>(),
             Loudness,
             Store,
+            Substitute.For<IBadgeRegistry>(),
             BuildEditorFactory(),
             NullLogger<TrackListViewModel>.Instance);
     }

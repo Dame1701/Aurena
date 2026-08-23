@@ -20,13 +20,16 @@ public sealed record GlobalSearchResult
     // Secondary line — artist, album, or podcast — also considered when ranking. Null when there is none.
     public string? Subtitle { get; init; }
 
-    // Short badge shown beside the title to make the kind clear (e.g. "FLAC", "MP3", "SID").
-    public required string Format { get; init; }
+    // The badge shown beside the title to make the kind clear (a file format like "FLAC"/"SID", or a
+    // collection Kind like "Album"/"Retro"). A structured MediaBadge, not a bare string, so the row colours it
+    // by category and a badge filter can select on its stable Key — the same value the owning plugin resolves
+    // everywhere else through the IBadgeRegistry.
+    public required MediaBadge Badge { get; init; }
 
-    // An optional second badge shown beside Format, for a qualifier the format alone can't convey — e.g. the
+    // An optional second badge shown beside Badge, for a qualifier the format alone can't convey — e.g. the
     // source machine of a chiptune ("Amstrad" / "Spectrum"), since ".ay" reads the same for both. Null (the
-    // default) shows only the Format badge, as album / podcast rows do.
-    public string? SecondaryBadge { get; init; }
+    // default) shows only the primary badge, as album / podcast rows do.
+    public MediaBadge? SecondaryBadge { get; init; }
 
     // The collection to open. The host re-hydrates it via ITrackStore, so a plain Guid is enough — no
     // plugin-specific id type crosses the boundary.

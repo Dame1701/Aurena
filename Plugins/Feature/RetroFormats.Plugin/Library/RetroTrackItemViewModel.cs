@@ -4,11 +4,12 @@
 
 using System.Text.RegularExpressions;
 using Aurena.Core.Models;
-using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.UI.TrackList;
 using Avalonia;
 using ReactiveUI;
+using RetroFormats.Plugin.Badges;
 using RetroFormats.Plugin.Data.Models;
 
 namespace RetroFormats.Plugin.Library;
@@ -68,18 +69,18 @@ internal sealed class RetroTrackItemViewModel(
 
     public string DisplayName => Track.CustomName ?? SubsongSuffix.Replace(Track.Name, "");
 
-    // Two pills for the row: the target machine (e.g. "AMSTRAD") and, to its right, the file format
-    // (e.g. "AY"), both short labels in caps. The machine pill is hidden when the platform is unknown;
-    // the format is always known from the file.
-    public bool HasPlatformBadge => Track.Platform != ComputerPlatform.Unknown;
+    // Two pills for the row: the target machine (e.g. "AMSTRAD") and, to its right, the file format (e.g.
+    // "AY"), both structured MediaBadges built through the shared RetroBadges so they colour by category and
+    // read identically to global search. The machine pill is hidden when the platform is unknown; the format
+    // is always known from the file. A pure Spectrum beeper tune is a .ay file that doesn't use the AY chip,
+    // so it reads "BEEPER" rather than the misleading "AY" — the machine pill still says SPECTRUM beside it.
+    public bool HasPlatformBadge => PlatformBadge is not null;
 
-    public string PlatformBadge => ComputerPlatformAliases.ShortName(Track.Platform).ToUpperInvariant();
+    public MediaBadge? PlatformBadge => RetroBadges.Platform(Track.Platform);
 
-    // A pure Spectrum beeper tune is a .ay file that doesn't use the AY chip, so it reads "BEEPER" rather
-    // than the misleading "AY" — the machine pill still says SPECTRUM beside it.
-    public string FormatBadge => Track.IsBeeper
-        ? "BEEPER"
-        : Path.GetExtension(Track.FilePath).TrimStart('.').ToUpperInvariant();
+    public MediaBadge FormatBadge => Track.IsBeeper
+        ? RetroBadges.Beeper
+        : RetroBadges.FromExtension(Path.GetExtension(Track.FilePath).TrimStart('.'));
 
     public string EditName
     {

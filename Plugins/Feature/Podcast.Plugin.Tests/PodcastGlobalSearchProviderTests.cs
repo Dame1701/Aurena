@@ -28,7 +28,7 @@ public sealed class PodcastGlobalSearchProviderTests
         var result = Assert.Single(mapped);
         Assert.Equal("The Daily", result.Title);
         Assert.Equal("The New York Times", result.Subtitle);
-        Assert.Equal("Podcast", result.Format);
+        Assert.Equal("Podcast", result.Badge.Label);
         Assert.Equal(collectionId, result.CollectionId);
         Assert.Null(result.FocusTrackId);
         // A coverless feed tile falls back to the Podcasts tab's identity glyph.
@@ -52,7 +52,7 @@ public sealed class PodcastGlobalSearchProviderTests
         var result = Assert.Single(mapped);
         Assert.Equal("Episode 42", result.Title);
         Assert.Equal("The Daily", result.Subtitle);
-        Assert.Equal("MP3", result.Format);
+        Assert.Equal("MP3", result.Badge.Label);
         Assert.Equal(feedCollectionId, result.CollectionId);
         Assert.Equal(episodeId, result.FocusTrackId);
     }
