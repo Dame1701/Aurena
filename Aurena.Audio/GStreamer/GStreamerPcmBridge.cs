@@ -140,19 +140,54 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 
     public void Dispose()
     {
-        if (_isDisposed)
+        // Atomic check-and-set in a tiny critical section. Setting _isDisposed under _lock — the same lock
+        // RecoverPipeline/RebuildPipeline check it under before starting — means no NEW rebuild can begin
+        // after this point, because their _isDisposed check and _recovering claim are one atomic step.
+        lock (_lock)
         {
-            return;
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _isDisposed = true;
         }
 
-        _isDisposed = true;
-
-        _recoveryRetryTimer?.Dispose();
-
-        _appSrc.NeedData -= OnNeedData;
+        // Silence every trigger that could still start a rebuild: the recovery retry timer and the bus
+        // error/warning messages. Even a bus Error already mid-dispatch can't start one now — RecoverPipeline
+        // re-checks _isDisposed under _lock. The timer is disposed under _lock because ScheduleRecoveryRetry
+        // assigns that field under _lock too.
         _bus.Message -= OnBusMessage;
         _bus.RemoveSignalWatch();
+        _appSrc.NeedData -= OnNeedData;
+        lock (_lock)
+        {
+            _recoveryRetryTimer?.Dispose();
+            _recoveryRetryTimer = null;
+        }
 
+        // A rebuild that got past its _isDisposed check just before we set the flag is driving _pipeline
+        // through its SetState transitions right now. Wait for it to finish before we tear the pipeline down:
+        // two threads mutating/disposing the same native pipeline is a use-after-free. This terminates because
+        // RebuildPipeline clears _recovering in its finally and no new rebuild can raise it again (guarded
+        // above), and it can't deadlock — RebuildPipeline holds _lock only briefly, never across its SetState.
+        var spin = new SpinWait();
+        while (true)
+        {
+            lock (_lock)
+            {
+                if (!_recovering)
+                {
+                    break;
+                }
+            }
+
+            spin.SpinOnce();
+        }
+
+        // Now the only thread touching _pipeline, tear it down. SetState(Null) runs outside _lock (holding it
+        // across SetState would deadlock against OnNeedData on the streaming thread) and synchronously joins
+        // that streaming thread, so no OnNeedData callback outlives this call.
         _equaliserController.Unregister(_equaliser);
         _pipeline.SetState(GstState.Null);
         _pipeline.Dispose();
@@ -169,14 +204,14 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         }
         set
         {
-            if (_isDisposed)
-            {
-                return;
-            }
-
             var clamped = Math.Clamp(value, 0f, 1f);
             lock (_lock)
             {
+                if (_isDisposed)
+                {
+                    return;
+                }
+
                 _isMuted = clamped <= 0f;
                 if (!_isMuted)
                 {
@@ -236,15 +271,10 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     // default-routing path won't (e.g. a no-ELD HDMI sink pipewire considers unavailable).
     public void SetOutputDevice(string? deviceName)
     {
-        if (_isDisposed)
-        {
-            return;
-        }
-
         var normalised = deviceName.NullIfBlank();
         lock (_lock)
         {
-            if (normalised == _outputDevice)
+            if (_isDisposed || normalised == _outputDevice)
             {
                 return;
             }

@@ -156,6 +156,24 @@ public class PcmMixTests
     }
 
     [Fact]
+    public void ApplySoftwareVolume_AboveUnityGain_ClampsToS16Bounds()
+    {
+        // A boost (e.g. loudness gain > 1, folded into volume by the bridge) can push a sample past the
+        // S16 range; it must clamp rather than wrap. Reachable in production via volume * loudnessGain.
+        var data = Pcm(20000, -20000);
+
+        // Act
+        PcmMix.ApplySoftwareVolume(data, 2f, false);
+
+        // Assert
+        Assert.Equal(new[]
+        {
+            short.MaxValue,
+            short.MinValue
+        }, Samples(data));
+    }
+
+    [Fact]
     public void FitToBlock_HeadAlreadyFillsBlock_ReturnsBlockWithoutPullingFromProvider()
     {
         // Arrange

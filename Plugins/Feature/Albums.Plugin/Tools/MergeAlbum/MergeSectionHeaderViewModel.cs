@@ -13,7 +13,6 @@ internal sealed class MergeSectionHeaderViewModel : ViewModelBase
     public MergeSectionHeaderViewModel(string label, IReadOnlyList<MergeTrackViewModel> tracks)
     {
         Label = label;
-        var tracks1 = tracks;
 
         var first = tracks.FirstOrDefault()?.DiscNumber;
         BulkDiscNumber = tracks.Count > 0 && tracks.All(t => t.DiscNumber == first)
@@ -25,7 +24,7 @@ internal sealed class MergeSectionHeaderViewModel : ViewModelBase
             .Where(v => v is not null)
             .Subscribe(value =>
             {
-                foreach (var track in tracks1)
+                foreach (var track in tracks)
                 {
                     track.DiscNumber = value;
                 }

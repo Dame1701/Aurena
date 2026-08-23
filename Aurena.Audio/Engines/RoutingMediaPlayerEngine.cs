@@ -89,7 +89,15 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             _isDisposed = true;
         }
 
-        _positionTimer.Dispose();
+        // Wait for any in-flight position tick to finish before tearing down the orchestrator and engines it
+        // reads. CheckCrossfadeThreshold bails on _isDisposed (now set), so no new tick does work; but one that
+        // already passed that check is mid-callback — reading engine state, maybe calling _orchestrator.Begin.
+        // Timer.Dispose(WaitHandle) signals only once no callback is running, so the teardown below can't race
+        // it. Safe from deadlock: the callback re-takes _lock only for its snapshot, which Dispose has released.
+        using var timerDisposed = new ManualResetEvent(false);
+        _positionTimer.Dispose(timerDisposed);
+        timerDisposed.WaitOne();
+
         _orchestrator.FadeStarted -= OnFadeStarted;
         _orchestrator.FadeCompleted -= OnFadeCompleted;
         _orchestrator.Dispose();

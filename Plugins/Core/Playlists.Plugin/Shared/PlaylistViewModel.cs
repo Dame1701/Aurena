@@ -61,9 +61,10 @@ public class PlaylistViewModel : ViewModelBase
         PlaylistSelectedCommand = ReactiveCommand.CreateFromTask(PlaylistSelectedAsync);
 
         // An imported playlist owns a Delete entry (it links external files rather than being edited in the
-        // editor like a library playlist). The remove only deletes the database rows — the linked files are
-        // left in place — so the command carries no file I/O.
-        DeleteCommand = ReactiveCommand.Create(Delete);
+        // editor like a library playlist). The command confirms with the user first (via the view-supplied
+        // ConfirmDelete) and then removes only the database rows — the linked files are left in place, so it
+        // carries no file I/O.
+        DeleteCommand = ReactiveCommand.CreateFromTask(DeleteAsync);
 
         // Opens the folder that holds the imported .m3u8 in the OS file browser — the playlist equivalent of
         // the "Locate in file system" action albums and retro collections offer.
@@ -122,6 +123,11 @@ public class PlaylistViewModel : ViewModelBase
     public ICommand PlaylistSelectedCommand { get; }
 
     public ICommand DeleteCommand { get; }
+
+    // Confirms the delete with the user before it runs. Supplied by the view, which owns the dialog, the
+    // parent window, and the imported-vs-library copy. Null until a view binds it — with none bound (e.g. a
+    // headless execution) the command deletes directly, matching AlbumGridItemViewModel.ConfirmDeleteAlbum.
+    public Func<Task<bool>>? ConfirmDelete { get; set; }
 
     public ICommand RevealLocationCommand { get; }
 
@@ -233,9 +239,18 @@ public class PlaylistViewModel : ViewModelBase
         IsRenaming = false;
     }
 
-    // Removes the imported playlist. The repository cascade-deletes its rows; nothing touches the linked
-    // files on disk, so the external audio the playlist pointed at is left exactly where it was.
-    private void Delete() => _messageBus.Publish(new RemovePlaylistEvent(Snapshot.Id));
+    // Removes the imported playlist after confirming with the user. A bound ConfirmDelete that returns false
+    // aborts; with none bound the delete proceeds. The repository cascade-deletes its rows; nothing touches
+    // the linked files on disk, so the external audio the playlist pointed at is left exactly where it was.
+    private async Task DeleteAsync()
+    {
+        if (ConfirmDelete is not null && !await ConfirmDelete())
+        {
+            return;
+        }
+
+        _messageBus.Publish(new RemovePlaylistEvent(Snapshot.Id));
+    }
 
     // Opens the folder containing the imported .m3u8. A no-op if the path is gone (the folder was moved or
     // the drive unmounted) — locating a file that isn't there has nothing to show.

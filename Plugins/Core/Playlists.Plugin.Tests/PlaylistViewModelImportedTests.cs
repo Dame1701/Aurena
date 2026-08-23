@@ -63,12 +63,34 @@ public sealed class PlaylistViewModelImportedTests
     }
 
     [Fact]
-    public void Delete_removes_the_playlist_by_id_and_touches_no_files()
+    public void Delete_with_no_confirm_bound_removes_the_playlist_by_id_and_touches_no_files()
     {
         var vm = CreateViewModel("/some/Mix.m3u8");
 
         vm.DeleteCommand.Execute(null);
 
         _bus.Received(1).Publish(Arg.Is<RemovePlaylistEvent>(e => e.Id == vm.Snapshot.Id));
+    }
+
+    [Fact]
+    public void Delete_confirmed_by_the_view_removes_the_playlist()
+    {
+        var vm = CreateViewModel("/some/Mix.m3u8");
+        vm.ConfirmDelete = () => Task.FromResult(true);
+
+        vm.DeleteCommand.Execute(null);
+
+        _bus.Received(1).Publish(Arg.Is<RemovePlaylistEvent>(e => e.Id == vm.Snapshot.Id));
+    }
+
+    [Fact]
+    public void Delete_declined_by_the_view_leaves_the_playlist_alone()
+    {
+        var vm = CreateViewModel("/some/Mix.m3u8");
+        vm.ConfirmDelete = () => Task.FromResult(false);
+
+        vm.DeleteCommand.Execute(null);
+
+        _bus.DidNotReceive().Publish(Arg.Any<RemovePlaylistEvent>());
     }
 }
