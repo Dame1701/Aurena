@@ -34,9 +34,6 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // is prevented at the button by IsScanning, and would queue behind it if it ever slipped through.
     private static readonly WorkflowResourceKey ScanExclusiveKey = new("scan");
 
-    // Injected so the ETA maths is testable with a controllable clock; defaults to wall-clock UTC.
-    private readonly Func<DateTime> _clock;
-
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IPoolAudioProbe _poolAudioProbe;
 
@@ -50,12 +47,10 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     private readonly IReadOnlyList<(MediaLibraryId Id, string Label)> _sources;
 
     private readonly IWorkflowEngine _workflowEngine;
-    private int _analysisBaseline;
 
-    // For the deep-analysis ETA: when this run's measuring first reported, and the count it started from (the
-    // resume baseline). The rate is measured from here — the already-done tracks were done in a prior run, so
-    // they must not count towards the throughput the estimate extrapolates. Null until analysis starts reporting.
-    private DateTime? _analysisStartedUtc;
+    // The deep-analysis "time left" estimator, driven by each analysis progress tick. Owns the ETA maths and
+    // this run's baseline so the arithmetic is unit-testable with a controllable clock (see ScanEtaEstimator).
+    private readonly ScanEtaEstimator _eta;
 
     // The scan workflow this tab is currently tracking, so Cancel acts on it and its terminal status clears
     // the scanning affordance. Null when no scan is in flight.
@@ -75,10 +70,9 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     {
         _workflowEngine = workflowEngine;
         _poolAudioProbe = poolAudioProbe;
-        _clock = clock ?? (() => DateTime.UtcNow);
+        _eta = new ScanEtaEstimator(clock ?? (() => DateTime.UtcNow));
         _postScanContributors = postScanContributors.ToList();
         _mediaPoolService = mediaPoolService;
-        var messageBus1 = messageBus;
         _sources = OrderByTabOrder(consumers.ToList(), configuration["Shell:PluginTabOrder"])
             .Select(c => (c.Id, c.Label))
             .ToList();
@@ -89,27 +83,27 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             this.WhenAnyValue(x => x.IsScanning, x => x.HasSelectedPool, (scanning, hasSelected) => !scanning && hasSelected));
         CancelScanCommand = ReactiveCommand.CreateFromTask(CancelScanAsync,
             this.WhenAnyValue(x => x.IsScanning, x => x.IsCancelling, (scanning, cancelling) => scanning && !cancelling));
-        OpenMediaPoolsCommand = ReactiveCommand.Create(() => messageBus1.Publish(new OpenEditorRequestedEvent("MediaPools")));
+        OpenMediaPoolsCommand = ReactiveCommand.Create(() => messageBus.Publish(new OpenEditorRequestedEvent("MediaPools")));
 
-        messageBus1.Subscribe<MediaScanStartedEvent>(OnScanStarted);
-        messageBus1.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
-        messageBus1.Subscribe<MediaScanPoolStartedEvent>(OnScanPoolStarted);
-        messageBus1.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
-        messageBus1.Subscribe<LoudnessGroupStartedEvent>(OnGroupStarted);
-        messageBus1.Subscribe<LoudnessGroupAnalysedEvent>(OnGroupAnalysed);
-        messageBus1.Subscribe<LoudnessGroupFailedEvent>(OnGroupFailed);
-        messageBus1.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
+        messageBus.Subscribe<MediaScanStartedEvent>(OnScanStarted);
+        messageBus.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
+        messageBus.Subscribe<MediaScanPoolStartedEvent>(OnScanPoolStarted);
+        messageBus.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
+        messageBus.Subscribe<LoudnessGroupStartedEvent>(OnGroupStarted);
+        messageBus.Subscribe<LoudnessGroupAnalysedEvent>(OnGroupAnalysed);
+        messageBus.Subscribe<LoudnessGroupFailedEvent>(OnGroupFailed);
+        messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
 
         // The scan-pool node publishes the problems its walk hit here (it can't return them the way the old
         // awaited coordinator call did), so the banner still surfaces them.
-        messageBus1.Subscribe<MediaScanCompletedEvent>(OnScanCompleted);
+        messageBus.Subscribe<MediaScanCompletedEvent>(OnScanCompleted);
 
         // The tab only *observes* its scan workflow: this projection of the engine's status stream drives the
         // scanning/cancelling affordance and holds no execution state beyond the id it is tracking.
         SubscribeOnUi<WorkflowStatusChangedEvent>(e => OnScanWorkflowStatus(e.Status));
 
         // The library empty-state "scan now" prompts navigate here and ask for an immediate scan.
-        messageBus1.Subscribe<StartMediaScanRequestedEvent>(_ => OnUi(StartScanIfIdle));
+        messageBus.Subscribe<StartMediaScanRequestedEvent>(_ => OnUi(StartScanIfIdle));
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Scan;
@@ -347,7 +341,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         Analysed = 0;
         AnalysedTotal = 0;
         EtaLabel = string.Empty;
-        _analysisStartedUtc = null;
+        _eta.Reset();
         IsCancelling = false;
 
         // Name what's about to run so the "Starting…" line is right — a file walk (with or without a following
@@ -486,7 +480,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
                 IsScanning = false;
                 IsCancelling = false;
                 EtaLabel = string.Empty;
-                _analysisStartedUtc = null;
+                _eta.Reset();
 
                 // Guaranteed stop for the tab-title pulse: a cancelled or faulted scan may never publish
                 // MediaScanCompletedEvent, so clear here too (already on the UI lane via SubscribeOnUi).
@@ -530,56 +524,12 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         }
     }
 
-    // Refresh the deep-analysis ETA from this run's measured throughput. The first report of a run seeds the
-    // baseline (count + time) and shows no estimate yet; from there the estimate is remaining ÷ (tracks done
-    // this run ÷ elapsed) — an average from the run's start, which is stable and self-correcting. Empty until a
-    // little has actually been measured (so we never extrapolate a wild number off the first partial tick).
+    // Refresh the deep-analysis ETA from this run's latest progress, then mirror it onto the bound label.
+    // The maths lives in ScanEtaEstimator so it can be tested without the view-model.
     private void UpdateAnalysisEta()
     {
-        if (_analysisStartedUtc is null)
-        {
-            _analysisStartedUtc = _clock();
-            _analysisBaseline = Analysed;
-            EtaLabel = string.Empty;
-            return;
-        }
-
-        var doneThisRun = Analysed - _analysisBaseline;
-        var remaining = AnalysedTotal - Analysed;
-        var elapsed = _clock() - _analysisStartedUtc.Value;
-
-        // Need some real work measured before an estimate means anything; below that, leave it blank.
-        if (doneThisRun <= 0 || remaining <= 0 || elapsed < TimeSpan.FromSeconds(2))
-        {
-            EtaLabel = remaining <= 0 ? string.Empty : EtaLabel;
-            return;
-        }
-
-        var perTrackSeconds = elapsed.TotalSeconds / doneThisRun;
-        EtaLabel = FormatEta(TimeSpan.FromSeconds(perTrackSeconds * remaining));
-    }
-
-    // A coarse, low-jitter "time left" label. Kept deliberately rounded (whole minutes, 5-second buckets) so a
-    // jittery per-track rate doesn't make the number twitch every update.
-    private static string FormatEta(TimeSpan eta)
-    {
-        if (eta <= TimeSpan.Zero)
-        {
-            return string.Empty;
-        }
-
-        if (eta.TotalHours >= 1)
-        {
-            return $"~{(int)eta.TotalHours} hr {eta.Minutes} min left";
-        }
-
-        if (eta.TotalMinutes >= 1)
-        {
-            return $"~{Math.Max(1, (int)Math.Round(eta.TotalMinutes))} min left";
-        }
-
-        var seconds = Math.Max(5, (int)(Math.Ceiling(eta.TotalSeconds / 5.0) * 5));
-        return $"~{seconds} sec left";
+        _eta.Update(Analysed, AnalysedTotal);
+        EtaLabel = _eta.Label;
     }
 
     // Whether the loudness node is the one currently running in this workflow — the phase whose progress the

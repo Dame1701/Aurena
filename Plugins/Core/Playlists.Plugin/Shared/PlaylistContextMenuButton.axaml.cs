@@ -4,6 +4,7 @@
 // -
 using System.ComponentModel;
 using Aurena.UI.Common;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using IconPacks.Avalonia.PhosphorIcons;
@@ -20,9 +21,56 @@ namespace Playlists.Plugin.Shared;
 /// </summary>
 internal partial class PlaylistContextMenuButton : ReactiveUserControl<PlaylistViewModel>
 {
+    private PlaylistViewModel? _currentVm;
+
     public PlaylistContextMenuButton()
     {
         InitializeComponent();
+        DataContextChanged += (_, _) => RefreshVmBindings();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        RefreshVmBindings();
+        base.OnAttachedToVisualTree(e);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        ClearVmBindings();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    // Supplies this row's playlist VM with the confirm dialog its Delete command needs: the VM owns the
+    // command, the view owns the dialog, the parent window, and the imported-vs-library copy. Mirrors
+    // AlbumContextMenuButton — re-bound whenever the row is recycled onto a different playlist.
+    private void RefreshVmBindings()
+    {
+        ClearVmBindings();
+        _currentVm = DataContext as PlaylistViewModel;
+        if (_currentVm is not { } vm)
+        {
+            return;
+        }
+
+        vm.ConfirmDelete = () =>
+        {
+            var (title, message) = vm.IsImported
+                ? ("Delete imported playlist",
+                    $"Remove '{vm.Name}' from your library? The linked audio files will be left where they are.")
+                : ("Delete Playlist", $"Are you sure you want to delete '{vm.Name}'?");
+            return MessageDialog.ShowConfirmAsync(this, title, message);
+        };
+    }
+
+    private void ClearVmBindings()
+    {
+        if (_currentVm is { } vm)
+        {
+            vm.ConfirmDelete = null;
+        }
+
+        _currentVm = null;
     }
 
     private void OnContextMenuOpening(object? sender, CancelEventArgs e)
@@ -101,6 +149,7 @@ internal partial class PlaylistContextMenuButton : ReactiveUserControl<PlaylistV
             var delete = new MenuItem
             {
                 Header = vm.IsImported ? "Delete (keeps linked files)" : "Delete playlist",
+                Command = vm.DeleteCommand, // confirms via the view-supplied ConfirmDelete, then removes
                 Icon = new AppIcon
                 {
                     Width = 16,
@@ -109,21 +158,8 @@ internal partial class PlaylistContextMenuButton : ReactiveUserControl<PlaylistV
                 }
             };
             delete.Classes.Add("danger"); // themed red — see Themes/Controls/ContextMenu.axaml
-            delete.Click += (_, _) => ConfirmDeleteAsync(vm);
             menu.Items.Add(delete);
         }
     }
 
-    private async void ConfirmDeleteAsync(PlaylistViewModel vm)
-    {
-        var (title, message) = vm.IsImported
-            ? ("Delete imported playlist",
-                $"Remove '{vm.Name}' from your library? The linked audio files will be left where they are.")
-            : ("Delete Playlist", $"Are you sure you want to delete '{vm.Name}'?");
-
-        if (await MessageDialog.ShowConfirmAsync(this, title, message) && vm.DeleteCommand.CanExecute(null))
-        {
-            vm.DeleteCommand.Execute(null);
-        }
-    }
 }

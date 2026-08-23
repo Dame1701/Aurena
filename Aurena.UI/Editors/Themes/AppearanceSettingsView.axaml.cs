@@ -106,14 +106,22 @@ internal partial class AppearanceSettingsView : ReactiveUserControl<ThemesEditor
         e.Handled = true;
     }
 
-    private async void OnDrop(object? sender, DragEventArgs e)
+    // A synchronous drop handler that hands the import off to a fire-and-forget task (mirrors
+    // Playlists.Plugin's PlaylistsView.OnDrop) rather than being async void: the routed-event signature
+    // can't be awaited, so ImportFromDropAsync owns the outcome and its own error handling.
+    private void OnDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true;
-        if (TryGetDroppedSkinPath(e) is not { } path)
+        if (TryGetDroppedSkinPath(e) is { } path)
         {
-            return;
+            _ = ImportFromDropAsync(path);
         }
+    }
 
+    // Best-effort import from a drop: the confirm/import/report chain owns its failures here, so a drop
+    // can never fault an untracked task — a failure is logged and the drop is simply dropped.
+    private async Task ImportFromDropAsync(string path)
+    {
         try
         {
             await ImportFromPathAsync(path);
