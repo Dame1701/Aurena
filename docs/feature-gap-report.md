@@ -1,7 +1,4 @@
-0sApplication name	Aurena
-API key	567dcd558d35af9fb19f72a545992a68
-Shared secret	abed1f4b0672a01d32422b2051c48586
-Registered to	damiencgreen# Aurena — Feature Gap Report
+Feature Gap Report
 
 **Date:** 2026-08-12
 **Author:** Claude (Opus 4.8), at Damien's request
