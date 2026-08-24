@@ -6,6 +6,7 @@ using Aurena.UI.Icons;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 
 namespace Aurena.UI.Common;
 
@@ -30,6 +31,11 @@ public class LazyIcon : ContentControl
         IsVisible = false;
         HorizontalContentAlignment = HorizontalAlignment.Center;
         VerticalContentAlignment = VerticalAlignment.Center;
+
+        // The glyph is a Path whose only hit-testable region is its ink (thin strokes), so a tooltip attached
+        // here would fire only when the pointer is exactly over a stroke — reading as "no tooltip". A transparent
+        // background makes the whole icon footprint hit-testable so hovering anywhere over it shows the tip.
+        Background = Brushes.Transparent;
     }
 
     public bool IsActive
