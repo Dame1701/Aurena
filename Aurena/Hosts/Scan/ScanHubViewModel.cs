@@ -159,7 +159,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             // The progress readouts only make sense mid-scan, so they follow IsScanning — a cancelled,
             // stopped or finished scan hides them rather than leaving a stale bar behind.
             this.RaisePropertyChanged(nameof(ShowScanned));
-            this.RaisePropertyChanged(nameof(ShowAnalysed));
+            this.RaisePropertyChanged(nameof(ShowPhaseProgress));
             this.RaisePropertyChanged(nameof(ShowStarting));
         }
     }
@@ -195,43 +195,53 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         }
     }
 
-    // Deep-loudness progress, mirrored from the pool-loudness node's workflow status (tracks analysed / total).
-    // A loudness-only run (no file scan) reports nothing on the media-scan events, so without this the footer
-    // would sit blank; the Analysed readout takes over the progress line while the analysis node is running.
-    public int AnalysedTotal
+    // Progress of the current post-scan phase — deep loudness, artwork fetch, or any future post-scan node —
+    // mirrored from that node's workflow status (CompletedItems / TotalItems), the total being the phase's whole
+    // work across the scanned pools. Generic on purpose: the host reads the running node's own counts and label,
+    // never naming a plugin's phase, so a new post-scan node gets a footer readout for free. The file scan keeps
+    // its own bus-driven readout above; this takes over the line once a post-scan node starts reporting.
+    public int PhaseTotal
     {
         get;
         private set
         {
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(ShowScanned));
-            this.RaisePropertyChanged(nameof(ShowAnalysed));
+            this.RaisePropertyChanged(nameof(ShowPhaseProgress));
             this.RaisePropertyChanged(nameof(ShowStarting));
-            this.RaisePropertyChanged(nameof(AnalysedPercent));
+            this.RaisePropertyChanged(nameof(PhasePercent));
         }
     }
 
-    public int Analysed
+    public int PhaseProgress
     {
         get;
         private set
         {
             this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(AnalysedPercent));
+            this.RaisePropertyChanged(nameof(PhasePercent));
         }
     }
 
-    // The footer shows one progress line at a time, and only while a scan is actually running: the file-scan
-    // count while scanning, then the analysed count once the loudness node starts (the two phases run in
-    // sequence, so this reads as the line switching stage rather than two half-width bars). Gating on
-    // IsScanning means a cancelled / stopped / finished scan hides the readout instead of leaving a stale bar.
-    public bool ShowAnalysed => IsScanning && AnalysedTotal > 0;
-    public bool ShowScanned => IsScanning && Total > 0 && !ShowAnalysed;
+    // The present-continuous name of the current post-scan phase ("Fetching artwork", "Analysing loudness"), from
+    // the running node's registry label — the caption on the footer's phase readout.
+    public string PhaseLabel
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    // The footer shows one progress line at a time, and only while a scan is actually running: the file-scan count
+    // while the walk runs, then the current post-scan phase's count once its node starts (the phases run in
+    // sequence, so this reads as the line switching stage rather than two half-width bars). Gating on IsScanning
+    // means a cancelled / stopped / finished scan hides the readout instead of leaving a stale bar.
+    public bool ShowPhaseProgress => IsScanning && PhaseTotal > 0;
+    public bool ShowScanned => IsScanning && Total > 0 && !ShowPhaseProgress;
 
     // The overall percent shown in brackets after each count, e.g. "(5%)"; empty when there's no total to
     // divide by. Clamped to 100 so a final over-count can't read past done.
     public string ScannedPercent => PercentLabel(Processed, Total);
-    public string AnalysedPercent => PercentLabel(Analysed, AnalysedTotal);
+    public string PhasePercent => PercentLabel(PhaseProgress, PhaseTotal);
 
     // A live estimate of the time left in the deep-analysis phase (e.g. "~4 min left"), extrapolated from this
     // run's measured throughput. Empty until there is enough measured to extrapolate, and on the file-scan phase.
@@ -253,7 +263,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // "Starting…" only bridges the gap before any node reports — the moment a stage is named (HasCurrentAction),
     // the current-action readout takes over. Without the HasCurrentAction guard an artwork-only run (no file
     // total, no loudness total) would sit on "Starting…" for its whole duration, since neither count ever rises.
-    public bool ShowStarting => IsScanning && Total == 0 && AnalysedTotal == 0 && !HasCurrentAction;
+    public bool ShowStarting => IsScanning && Total == 0 && PhaseTotal == 0 && !HasCurrentAction;
 
     // Set at scan start to name what is starting — a file scan, or an analysis-only run.
     public string StartingMessage
@@ -374,8 +384,9 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         ErrorMessage = string.Empty;
         Total = 0;
         Processed = 0;
-        Analysed = 0;
-        AnalysedTotal = 0;
+        PhaseProgress = 0;
+        PhaseTotal = 0;
+        PhaseLabel = string.Empty;
         EtaLabel = string.Empty;
         CurrentAction = string.Empty;
         _eta.Reset();
@@ -595,16 +606,19 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         _scanWorkflowId = status.Id;
         IsScanning = true;
 
-        // Name the current stage from the running node's own declared label, retrieved generically from the node
-        // registry — so "Scan library" / "Fetch artwork" / "Analyse loudness" (and any future node) read correctly
-        // with no host-side phase names.
-        // Name the current stage and how far through it we are: the running node's inflected label plus its own
-        // completion percent, both read generically from the snapshot (CompletedItems/TotalItems — the same
-        // source every scan node reports through). The percent is omitted until the node reports an item total,
-        // so a node still building its work set reads as "Scanning library…" rather than a premature "(0%)".
-        if (status.CurrentNodeIndex >= 0
-            && status.CurrentNodeIndex < status.NodeNames.Length
-            && _nodeRegistry.TryGetDisplay(status.NodeNames[status.CurrentNodeIndex], out var display))
+        // Resolve the running node once: its name decides which footer readout is live (file scan vs a post-scan
+        // phase), and its declared label names the current stage — both read generically from the registry, so
+        // "Scan library" / "Fetch artwork" / "Analyse loudness" (and any future node) work with no host-side
+        // phase names.
+        var runningNode = status.CurrentNodeIndex >= 0 && status.CurrentNodeIndex < status.NodeNames.Length
+            ? status.NodeNames[status.CurrentNodeIndex]
+            : null;
+        WorkflowNodeDisplay display = default;
+        var hasDisplay = runningNode is not null && _nodeRegistry.TryGetDisplay(runningNode, out display);
+
+        // Header: the running node's inflected label plus its completion percent. The percent is omitted until the
+        // node reports an item total, so a node still building its work set reads "Scanning library…" not "(0%)".
+        if (hasDisplay)
         {
             var percent = PercentLabel(status.CompletedItems, status.TotalItems);
             CurrentAction = ScanActionPhrase.ToPresentContinuous(display.Label) + "…"
@@ -615,43 +629,63 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             CurrentAction = string.Empty;
         }
 
-        // Mirror the loudness node's item progress onto the Analysed readout while it is the running node, so a
-        // deep-analysis phase (or a loudness-only run) drives the footer the way the file scan does. Only when
-        // the snapshot actually carries reported progress (TotalItems > 0): the item-less snapshot an in-flight
-        // workflow is adopted with on re-entry (GetActiveAsync returns a persisted row as Queued with 0/0, since
-        // it can't know how far into its node the live run is) must not wipe the live counters — that reset is
-        // what made returning to the tab flash "Resuming analysis…" and re-climb from zero.
-        if (IsLoudnessNodeRunning(status))
+        // Footer: mirror the current post-scan phase's progress — every running node except the file-scan walk,
+        // which keeps its own bus-driven readout. Covers loudness, artwork and any future post-scan node from the
+        // node's own counts + label, so the host names no plugin phase. Only when the snapshot carries a reported
+        // total (TotalItems > 0): the item-less snapshot an in-flight workflow is adopted with on re-entry
+        // (GetActiveAsync returns a persisted row as 0/0, unable to say how far into its node the live run is)
+        // must not wipe the live counters — that reset is what made returning to the tab flash and re-climb.
+        if (runningNode is not null && runningNode != ScanPoolNodeParameters.NodeName && status.TotalItems > 0)
         {
-            if (status.TotalItems > 0)
-            {
-                Analysed = status.CompletedItems;
-                AnalysedTotal = status.TotalItems;
-                UpdateAnalysisEta();
-            }
+            PhaseProgress = status.CompletedItems;
+            PhaseTotal = status.TotalItems;
+            PhaseLabel = hasDisplay ? ScanActionPhrase.ToPresentContinuous(display.Label) : string.Empty;
+            UpdatePhaseEta();
+        }
 
-            // Bridge the gap before the first group-started event: the file walk settled every tab on
-            // completion, and the node then spends its work-set-building window reporting no groups yet. If
-            // nothing is breathing, breathe the first loudness pool so the pulse carries through into analysis
-            // rather than going dark until the first group starts; OnGroupStarted then moves it to the real pool.
-            if (Pools.All(p => !p.IsActivelyScanning) && Pools.FirstOrDefault(p => p.AnalyseLoudness) is { } firstLoudness)
-            {
-                SetLoudnessAnalysingPool(firstLoudness.PoolId);
-            }
+        // Loudness pulse bridge: the node is running but its first group-started event hasn't landed — its
+        // work-set-building window, or a resume that adopted the workflow after the transient event fired. Breathe
+        // the first loudness pool so the pulse carries into analysis rather than going dark; OnGroupStarted then
+        // moves it to the real pool. (The footer readout above is generic; this pulse is loudness's own.)
+        if (IsLoudnessNodeRunning(status) && NoPoolIsActive
+            && Pools.FirstOrDefault(p => p.AnalyseLoudness) is { } firstLoudness)
+        {
+            SetLoudnessAnalysingPool(firstLoudness.PoolId);
+        }
+
+        // Post-scan step pulse bridge: a contributed step's node (artwork) is running but no step toggle is
+        // breathing — the reported case is a relaunch that adopts a resuming sweep whose per-pool started event
+        // already fired before this tab subscribed, so it was never seen. Breathe the first pool with the step
+        // enabled so the icon isn't dark; a later PostScanStepPoolStartedEvent corrects the pool as the re-run
+        // sweep next crosses one. A step node is any running node that is neither the file-scan nor loudness node.
+        else if (runningNode is not null && runningNode != ScanPoolNodeParameters.NodeName
+                 && !IsLoudnessNodeRunning(status) && NoPoolIsActive
+                 && Pools.FirstOrDefault(p => p.PostScanSteps.Any(s => s.IsEnabled)) is { } firstStepPool)
+        {
+            var step = firstStepPool.PostScanSteps.First(s => s.IsEnabled);
+            SetPostScanStepActive(step.Id, firstStepPool.PoolId);
         }
     }
 
-    // Refresh the deep-analysis ETA from this run's latest progress, then mirror it onto the bound label.
-    // The maths lives in ScanEtaEstimator so it can be tested without the view-model.
-    private void UpdateAnalysisEta()
+    // True when no pool is currently the active one for any phase — no file scan, loudness, or contributed step
+    // marked active anywhere. (Active is the pool/step state the breathing animation is merely a view of.) The
+    // phase bridges above use it to fall back to an approximate active pool when a phase is running but its first
+    // per-pool event hasn't been seen — its spin-up window, or one missed on a resume — so activity is never
+    // shown as idle mid-phase.
+    private bool NoPoolIsActive =>
+        Pools.All(p => !p.IsScanningFiles && !p.IsAnalysingLoudness && p.PostScanSteps.All(s => !s.IsActive));
+
+    // Refresh the current post-scan phase's ETA from this run's latest progress, then mirror it onto the bound
+    // label. The maths lives in ScanEtaEstimator so it can be tested without the view-model.
+    private void UpdatePhaseEta()
     {
-        _eta.Update(Analysed, AnalysedTotal);
+        _eta.Update(PhaseProgress, PhaseTotal);
         EtaLabel = _eta.Label;
     }
 
-    // Whether the loudness node is the one currently running in this workflow — the phase whose progress the
-    // Analysed readout mirrors, and the one a resume most likely sits in (it re-derives its work-set before it
-    // can report any progress).
+    // Whether the loudness node is the one currently running in this workflow — used for its own per-pool pulse
+    // and the "Resuming analysis…" adoption message, and the one a resume most likely sits in (it re-derives its
+    // work-set before it can report any progress).
     private static bool IsLoudnessNodeRunning(WorkflowStatusSnapshot status)
         => status.CurrentNodeIndex >= 0
            && status.CurrentNodeIndex < status.NodeNames.Length
