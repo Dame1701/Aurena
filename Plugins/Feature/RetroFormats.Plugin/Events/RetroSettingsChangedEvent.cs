@@ -18,6 +18,7 @@ internal sealed record RetroSettingsChangedEvent(
     string Mixer,
     int StereoSeparation,
     string HvscPath,
+    string LastScannedHvscPath,
     bool StilEnabled,
     bool BugListEnabled,
     bool SongLengthEnabled,
@@ -25,7 +26,10 @@ internal sealed record RetroSettingsChangedEvent(
     int AyVolume,
     int BeeperVolume,
     int AyStereoSeparation,
-    int DefaultAyLengthSeconds) : AppEvent, IDomainEvent
+    int DefaultAyLengthSeconds,
+    int LastScannedDefaultAyLengthSeconds,
+    int DefaultAsapLengthSeconds,
+    int LastScannedDefaultAsapLengthSeconds) : AppEvent, IDomainEvent
 {
     // Snapshots the current settings singleton into the change notification. The single place the full
     // field set is mapped, shared by the settings editor and the scan-time HVSC auto-detect.
@@ -40,6 +44,7 @@ internal sealed record RetroSettingsChangedEvent(
         s.Mixer,
         s.StereoSeparation,
         s.HvscPath,
+        s.LastScannedHvscPath,
         s.StilEnabled,
         s.BugListEnabled,
         s.SongLengthEnabled,
@@ -47,5 +52,8 @@ internal sealed record RetroSettingsChangedEvent(
         s.AyVolume,
         s.BeeperVolume,
         s.AyStereoSeparation,
-        s.DefaultAyLengthSeconds);
+        s.DefaultAyLengthSeconds,
+        s.LastScannedDefaultAyLengthSeconds,
+        s.DefaultAsapLengthSeconds,
+        s.LastScannedDefaultAsapLengthSeconds);
 }

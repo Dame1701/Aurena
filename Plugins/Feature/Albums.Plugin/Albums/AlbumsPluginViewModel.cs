@@ -425,11 +425,7 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
         {
             if (status.Id == _artworkWorkflowId)
             {
-                _artworkWorkflowId = null;
-                ArtworkScanActive = false;
-                ArtworkScanCancellable = false;
-                ArtworkProgress = 0;
-                ArtworkStatusMessage = string.Empty;
+                ClearArtworkAffordance();
             }
 
             return;
@@ -441,6 +437,16 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
         // light the affordance from the first scan pool onwards.
         if (CurrentNodeOf(status) != ArtworkScanNode.LogicalName)
         {
+            // The sweep we are tracking has moved on to a later node — a library scan going from its artwork
+            // stage to loudness analysis. The sweep is over even though its workflow is not, so the terminal
+            // branch above will not fire for the rest of that (long) run: clear here, or the footer keeps
+            // showing the last album illustrated until the whole scan ends. Guarded on the tracked id for the
+            // same reason the terminal branch is — the stream carries every workflow in the app.
+            if (status.Id == _artworkWorkflowId)
+            {
+                ClearArtworkAffordance();
+            }
+
             return;
         }
 
@@ -454,6 +460,15 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
 
         ArtworkProgress = status.CurrentNodeFraction;
         ArtworkStatusMessage = status.Message ?? "Fetching artwork…";
+    }
+
+    private void ClearArtworkAffordance()
+    {
+        _artworkWorkflowId = null;
+        ArtworkScanActive = false;
+        ArtworkScanCancellable = false;
+        ArtworkProgress = 0;
+        ArtworkStatusMessage = string.Empty;
     }
 
     private static string? CurrentNodeOf(WorkflowStatusSnapshot status) =>

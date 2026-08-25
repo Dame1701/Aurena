@@ -98,6 +98,14 @@ internal sealed class RetroScanSession(
 
         var indexMs = (long)Stopwatch.GetElapsedTime(indexStart).TotalMilliseconds;
 
+        // This run read every module against the current HVSC and AY default, so the next one can go back to
+        // the cheap stat-and-skip. Only on a full run — a cancelled scan left modules unvisited, and their
+        // durations must stay stale so the next scan picks them up.
+        if (!ct.IsCancellationRequested)
+        {
+            service.RecordDurationInputsScanned();
+        }
+
         // One breakdown of where the scan spent its time, so a slow run can be attributed to a phase rather
         // than guessed at. Parse = per-file emulator load/duration; Find = per-subsong existing-track lookups;
         // Flush = the periodic saves during the walk; then the completion prune / final save / index build.

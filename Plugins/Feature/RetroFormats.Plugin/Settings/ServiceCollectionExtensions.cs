@@ -28,6 +28,7 @@ internal static class ServiceCollectionExtensions
             s["Mixer"] = e.Mixer;
             s["StereoSeparation"] = e.StereoSeparation;
             s["HvscPath"] = e.HvscPath;
+            s["LastScannedHvscPath"] = e.LastScannedHvscPath;
             s["StilEnabled"] = e.StilEnabled;
             s["BugListEnabled"] = e.BugListEnabled;
             s["SongLengthEnabled"] = e.SongLengthEnabled;
@@ -36,6 +37,9 @@ internal static class ServiceCollectionExtensions
             s["BeeperVolume"] = e.BeeperVolume;
             s["AyStereoSeparation"] = e.AyStereoSeparation;
             s["DefaultAyLengthSeconds"] = e.DefaultAyLengthSeconds;
+            s["LastScannedDefaultAyLengthSeconds"] = e.LastScannedDefaultAyLengthSeconds;
+            s["DefaultAsapLengthSeconds"] = e.DefaultAsapLengthSeconds;
+            s["LastScannedDefaultAsapLengthSeconds"] = e.LastScannedDefaultAsapLengthSeconds;
         });
 
         services.AddSingleton<RetroSettingsEditorViewModel>(sp =>

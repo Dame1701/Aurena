@@ -47,6 +47,18 @@
             </Setter>
         </Style>
 
+        <!--  Inverted include-in-scan checkbox: swap Semi's checked box fill and tick colour (its
+              CheckBoxCheckedDefaultBackground ↔ CheckBoxGlyphFill) so the master reads as a light box with an
+              accent tick — visually distinct from the accent-filled job toggles beside it, rather than another
+              accent-filled square. Targets the checked-state template parts, since Semi themes them by resource
+              key, not by control-level Background/Foreground.  -->
+        <Style Selector="CheckBox.inverted:checked /template/ Border#NormalRectangle">
+            <Setter Property="Background" Value="{DynamicResource CheckBoxGlyphFill}" />
+        </Style>
+        <Style Selector="CheckBox.inverted:checked /template/ PathIcon#CheckGlyph">
+            <Setter Property="Foreground" Value="{DynamicResource CheckBoxCheckedDefaultBackground}" />
+        </Style>
+
         <!--  Each pool tab is a rounded-top bordered box, spaced from its neighbour, so it is obvious which
               checkbox + toggles belong together.  -->
         <Style Selector="Border.pool-tab">
@@ -124,103 +136,106 @@
                             MinWidth="120"
                             Padding="8,6">
                             <StackPanel Spacing="6">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock
+                                    Classes.breathing="{CompiledBinding IsActivelyScanning}"
+                                    Text="{CompiledBinding Name}"
+                                    VerticalAlignment="Center" />
+
+                                <!--
+                                    The pool's jobs, each a small square toggle in the app's selected-toggle style,
+                                    laid out in the order they run: walk the pool's files, then any contributed
+                                    post-scan step (the album plugin's artwork sweep, rendered generically so the host
+                                    never names it and a plugin's absence just drops its toggle), then deep-analyse its
+                                    loudness (which the workflow runs last). All independent — any can be turned off on
+                                    its own. MinWidth/MinHeight=0 defeats the Semi default min size that was stretching
+                                    them vertically.
+                                -->
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <!--  The include-in-scan master on the left; the job toggles it governs pinned to
+                                          the tab's right edge (below), so the icon group sits consistently right
+                                          regardless of the pool name's length.  -->
                                     <CheckBox
+                                        Classes="inverted"
+                                        Grid.Column="0"
                                         IsChecked="{CompiledBinding IncludeInScan}"
                                         IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
                                         MinWidth="0"
                                         Padding="0"
-                                        ToolTip.Tip="Include this media pool — clears when both jobs below are off"
+                                        ToolTip.Tip="Include this media pool — clears when the jobs are all off"
                                         VerticalAlignment="Center" />
-                                    <TextBlock
-                                        Classes.breathing="{CompiledBinding IsActivelyScanning}"
-                                        Text="{CompiledBinding Name}"
-                                        VerticalAlignment="Center" />
-                                    <Border
-                                        Background="{DynamicResource SectionPanelBackgroundBrush}"
-                                        CornerRadius="8"
-                                        IsVisible="{CompiledBinding HasResults}"
-                                        Padding="6,1"
+
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        HorizontalAlignment="Right"
+                                        Orientation="Horizontal"
+                                        Spacing="6"
                                         VerticalAlignment="Center">
-                                        <TextBlock
-                                            Classes="subtle"
-                                            FontFamily="{DynamicResource AurenaMonoFont}"
-                                            FontSize="{DynamicResource CaptionTextMono}"
-                                            Text="{CompiledBinding FoundCount}" />
-                                    </Border>
-                                </StackPanel>
+                                        <ToggleButton
+                                            Background="Transparent"
+                                            Classes="toggleRadio"
+                                            Classes.breathing="{CompiledBinding IsScanningFiles}"
+                                            Height="18"
+                                            IsChecked="{CompiledBinding ScanFiles}"
+                                            IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
+                                            MinHeight="0"
+                                            MinWidth="0"
+                                            Padding="0"
+                                            ToolTip.ShowOnDisabled="True"
+                                            ToolTip.Tip="Scan this pool's files for new and changed media"
+                                            Width="18">
+                                            <common:AppIcon Kind="{icons:Phosphor MagnifyingGlass}" Size="Small" />
+                                        </ToggleButton>
 
-                                <!--
-                                    The pool's jobs, each a small square toggle in the app's selected-toggle style:
-                                    two fixed host jobs — walk the pool's files, and deep-analyse its loudness — then
-                                    one per contributed post-scan step (the album plugin's artwork sweep), rendered
-                                    generically so the host never names them and a plugin's absence just drops its
-                                    toggle. All independent — any can be turned off on its own. MinWidth/MinHeight=0
-                                    defeats the Semi default min size that was stretching them vertically.
-                                -->
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <ToggleButton
-                                        Background="Transparent"
-                                        Classes="toggleRadio"
-                                        Classes.breathing="{CompiledBinding IsScanningFiles}"
-                                        Height="18"
-                                        IsChecked="{CompiledBinding ScanFiles}"
-                                        IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
-                                        MinHeight="0"
-                                        MinWidth="0"
-                                        Padding="0"
-                                        ToolTip.ShowOnDisabled="True"
-                                        ToolTip.Tip="Scan this pool's files for new and changed media"
-                                        Width="18">
-                                        <common:AppIcon Kind="{icons:Phosphor MagnifyingGlass}" Size="Small" />
-                                    </ToggleButton>
-                                    <ToggleButton
-                                        Background="Transparent"
-                                        Classes="toggleRadio"
-                                        Classes.breathing="{CompiledBinding IsAnalysingLoudness}"
-                                        Height="18"
-                                        IsChecked="{CompiledBinding AnalyseLoudness}"
-                                        IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
-                                        MinHeight="0"
-                                        MinWidth="0"
-                                        Padding="0"
-                                        ToolTip.ShowOnDisabled="True"
-                                        ToolTip.Tip="Deep-analyse this pool's loudness after scanning (ReplayGain / EBU R128 from the audio — slower)"
-                                        Width="18">
-                                        <common:AppIcon Kind="{icons:Phosphor Waveform}" Size="Small" />
-                                    </ToggleButton>
+                                        <!--  One toggle per contributed post-scan step (artwork), built generically from
+                                              the contributor's descriptor. Each breathes (Classes.breathing) while its
+                                              step runs for this pool, exactly like the two fixed toggles. Empty — hence
+                                              absent — when no plugin contributes a step.  -->
+                                        <ItemsControl ItemsSource="{CompiledBinding PostScanSteps}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="scan:PoolScanStepViewModel">
+                                                    <ToggleButton
+                                                        Background="Transparent"
+                                                        Classes="toggleRadio"
+                                                        Classes.breathing="{CompiledBinding IsActive}"
+                                                        Height="18"
+                                                        IsChecked="{CompiledBinding IsEnabled}"
+                                                        IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
+                                                        MinHeight="0"
+                                                        MinWidth="0"
+                                                        Padding="0"
+                                                        ToolTip.ShowOnDisabled="True"
+                                                        ToolTip.Tip="{CompiledBinding Label}"
+                                                        Width="18">
+                                                        <common:AppIcon Kind="{CompiledBinding Icon}" Size="Small" />
+                                                    </ToggleButton>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
 
-                                    <!--  One toggle per contributed post-scan step (artwork), built generically from
-                                          the contributor's descriptor. Each breathes (Classes.breathing) while its
-                                          step runs for this pool, exactly like the two fixed toggles. Empty — hence
-                                          absent — when no plugin contributes a step.  -->
-                                    <ItemsControl ItemsSource="{CompiledBinding PostScanSteps}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel Orientation="Horizontal" Spacing="6" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="scan:PoolScanStepViewModel">
-                                                <ToggleButton
-                                                    Background="Transparent"
-                                                    Classes="toggleRadio"
-                                                    Classes.breathing="{CompiledBinding IsActive}"
-                                                    Height="18"
-                                                    IsChecked="{CompiledBinding IsEnabled}"
-                                                    IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
-                                                    MinHeight="0"
-                                                    MinWidth="0"
-                                                    Padding="0"
-                                                    ToolTip.ShowOnDisabled="True"
-                                                    ToolTip.Tip="{CompiledBinding Label}"
-                                                    Width="18">
-                                                    <common:AppIcon Kind="{CompiledBinding Icon}" Size="Small" />
-                                                </ToggleButton>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
+                                        <!--  Loudness last, matching the workflow's run order (scan → post-scan steps →
+                                              loudness).  -->
+                                        <ToggleButton
+                                            Background="Transparent"
+                                            Classes="toggleRadio"
+                                            Classes.breathing="{CompiledBinding IsAnalysingLoudness}"
+                                            Height="18"
+                                            IsChecked="{CompiledBinding AnalyseLoudness}"
+                                            IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
+                                            MinHeight="0"
+                                            MinWidth="0"
+                                            Padding="0"
+                                            ToolTip.ShowOnDisabled="True"
+                                            ToolTip.Tip="Deep-analyse this pool's loudness after scanning (ReplayGain / EBU R128 from the audio — slower)"
+                                            Width="18">
+                                            <common:AppIcon Kind="{icons:Phosphor Waveform}" Size="Small" />
+                                        </ToggleButton>
+                                    </StackPanel>
+                                </Grid>
                             </StackPanel>
                         </Border>
                     </DataTemplate>

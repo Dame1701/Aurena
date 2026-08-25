@@ -23,8 +23,17 @@ internal sealed record ScannedItem(
 
 // A live "Albums 12" style tally for one scanning source within a pool. Seeded per registered scan
 // consumer, so a new scanning plugin adds its own tally automatically.
+//
+// Counts distinct *groups*, not rows: a scanner streams one found row per changed file, so tallying rows
+// would make "Albums: 12" mean twelve tracks and merely restate the found list's length. The group is the
+// directory holding the file, which is exactly how both libraries identify one — albums are looked up by
+// location (IAlbumRepository.FindAlbumByLocationAsync) and retro collections are keyed on (directory, pool)
+// (RetroScanService.GetOrCreateCollection) — so the count matches what the library actually stores, and two
+// same-named albums by different artists stay two.
 internal sealed class PoolSourceCount(string label) : ReactiveObject
 {
+    private readonly HashSet<string> _groups = [];
+
     public string Label { get; } = label;
 
     public int Count
@@ -33,13 +42,27 @@ internal sealed class PoolSourceCount(string label) : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public void Increment()
+    // The group a found row belongs to, named by the directory of its pool-relative path. Separators are
+    // normalised because a pool-relative path can carry either, and a file at the pool root groups under
+    // the empty key (its own valid group — the root is one album / one collection).
+    public static string GroupKeyFor(string relativePath)
     {
-        Count++;
+        var normalised = relativePath.Replace('\\', '/');
+        var lastSeparator = normalised.LastIndexOf('/');
+        return lastSeparator < 0 ? string.Empty : normalised[..lastSeparator];
+    }
+
+    public void AddToGroup(string groupKey)
+    {
+        if (_groups.Add(groupKey))
+        {
+            Count = _groups.Count;
+        }
     }
 
     public void Reset()
     {
+        _groups.Clear();
         Count = 0;
     }
 }
@@ -228,17 +251,21 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         FoundCount = Items.Count;
 
         // The per-source tally counts what the scan *found* (New / Updated). An Analysed / Failed / Illustrated
-        // row is a later pass (loudness, or the artwork sweep) over an item already counted, so it doesn't add to
-        // the found tally — otherwise a scanned-then-analysed-or-illustrated album would count twice.
+        // row is a later pass (loudness, or the artwork sweep) over an item the scan did not necessarily find,
+        // so it doesn't add to the found tally — otherwise a loudness-only or artwork-only run, which streams
+        // those rows over albums nothing changed in, would report them as newly found.
         if (status is MediaScanItemStatus.Analysed or MediaScanItemStatus.Failed or MediaScanItemStatus.Illustrated)
         {
             return;
         }
 
         // Tally against the matching source; an item from an unregistered source simply isn't counted.
+        // Rows arrive per changed file, so they fold into their group (album / retro collection) — a second
+        // track from an album already counted adds a row to the list but not to the tally.
+        var groupKey = PoolSourceCount.GroupKeyFor(relativePath);
         foreach (var sourceCount in SourceCounts.Where(s => s.Label == source))
         {
-            sourceCount.Increment();
+            sourceCount.AddToGroup(groupKey);
         }
 
         this.RaisePropertyChanged(nameof(HasNewOrUpdated));
