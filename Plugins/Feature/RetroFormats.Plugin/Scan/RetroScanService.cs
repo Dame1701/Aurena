@@ -91,6 +91,18 @@ internal sealed class RetroScanService(
                 .GroupBy(s => (s.PoolId, s.FilePath))
                 .ToDictionary(g => g.Key, g => g.First());
 
+            // Some durations come from outside the file — SID lengths from the HVSC database, an .ay's
+            // fallback length from a setting — so when one of those inputs changes, the stored durations are
+            // stale while the files themselves are untouched, and the signature skip above would preserve
+            // that forever. Forget the affected formats' signatures so the walk re-parses them this run.
+            var staleFormats = ExternalDurationRefresh.StaleFormats(settings);
+            if (ExternalDurationRefresh.DropSignatures(fileSignatures, staleFormats) is var refreshed and > 0)
+            {
+                logger.LogInformation(
+                    "Retro: duration inputs changed for {Formats} — re-reading {Count} module(s)",
+                    string.Join(", ", staleFormats), refreshed);
+            }
+
             var state = new RetroScanState(collectionCache, fileSignatures, context, scope.UnitOfWork);
 
             // Only pools whose root exists on disk are in scope for collection pruning — including one
@@ -133,6 +145,17 @@ internal sealed class RetroScanService(
         settings.HvscPath = detected;
         messageBus.Publish(RetroSettingsChangedEvent.From(settings));
         logger.LogInformation("Retro: auto-detected HVSC at {Path}", detected);
+    }
+
+    // Records the duration inputs this run actually read against, so the next scan re-reads only when one
+    // changes again. Called on completion rather than at the start: a cancelled scan never reached every
+    // module, so the next run must still treat their durations as stale.
+    internal void RecordDurationInputsScanned()
+    {
+        if (ExternalDurationRefresh.RecordScanned(settings))
+        {
+            messageBus.Publish(RetroSettingsChangedEvent.From(settings));
+        }
     }
 
     // Persist what's been staged since the last flush, then detach it so the tracked graph (and thus

@@ -25,7 +25,9 @@ public sealed class RetroSettingsPersistenceTests
             SidModel = "Mos8580",
             StereoSeparation = 40,
             HvscPath = "/music/C64Music",
-            AyVolume = 120
+            AyVolume = 120,
+            DefaultAyLengthSeconds = 240,
+            DefaultAsapLengthSeconds = 300
         };
 
         var (section, json) = probe.Apply(RetroSettingsChangedEvent.From(settings));
@@ -35,5 +37,9 @@ public sealed class RetroSettingsPersistenceTests
         Assert.Equal(40, (int)json["StereoSeparation"]!);
         Assert.Equal("/music/C64Music", (string)json["HvscPath"]!);
         Assert.Equal(120, (int)json["AyVolume"]!);
+        Assert.Equal(240, (int)json["DefaultAyLengthSeconds"]!);
+        // The Atari/POKEY default was bound by the editor but never mapped here, so changing it was lost on
+        // restart — the field simply never reached the section.
+        Assert.Equal(300, (int)json["DefaultAsapLengthSeconds"]!);
     }
 }

@@ -85,6 +85,53 @@ public sealed class PoolScanTabViewModelTests
     }
 
     [Fact]
+    public void Add_ManyTracksFromOneAlbum_CountOnceTowardTheNewOrUpdatedTally()
+    {
+        var tab = Tab(); // one source: "Albums"
+
+        // The scanner streams one found row per changed *file*, but the tally is labelled "Albums" — so the
+        // three tracks of one album are one album, not three. Both libraries key their group on the holding
+        // directory (FindAlbumByLocationAsync / GetOrCreateCollection), so the row's path is the group.
+        tab.Add("Albums", "Speak to Me", "The Dark Side of the Moon", "Pink Floyd/DSOTM/01.flac", MediaScanItemStatus.Added);
+        tab.Add("Albums", "Breathe", "The Dark Side of the Moon", "Pink Floyd/DSOTM/02.flac", MediaScanItemStatus.Added);
+        tab.Add("Albums", "On the Run", "The Dark Side of the Moon", "Pink Floyd/DSOTM/03.flac", MediaScanItemStatus.Updated);
+
+        Assert.Equal(3, tab.FoundCount); // every changed file is still listed
+        Assert.Equal(1, tab.SourceCounts.Single(s => s.Label == "Albums").Count);
+        Assert.True(tab.HasNewOrUpdated);
+    }
+
+    [Fact]
+    public void Add_TracksFromDifferentAlbums_CountSeparately_EvenWhenTheAlbumsShareAName()
+    {
+        var tab = Tab();
+
+        // Two directories are two albums — including a multi-disc release, which the album scanner genuinely
+        // stores as one row per disc directory. Keying on the path (not the display name) is what keeps two
+        // same-named albums by different artists from collapsing into one.
+        tab.Add("Albums", "Track 1", "Greatest Hits", "Queen/Greatest Hits/01.flac", MediaScanItemStatus.Added);
+        tab.Add("Albums", "Track 1", "Greatest Hits", "Abba/Greatest Hits/01.flac", MediaScanItemStatus.Added);
+
+        Assert.Equal(2, tab.SourceCounts.Single(s => s.Label == "Albums").Count);
+    }
+
+    [Fact]
+    public void Reset_ClearsTheGroupTally_SoARescanCountsTheSameAlbumAgain()
+    {
+        var tab = Tab();
+        tab.Add("Albums", "Speak to Me", "DSOTM", "Pink Floyd/DSOTM/01.flac", MediaScanItemStatus.Added);
+        Assert.Equal(1, tab.SourceCounts.Single(s => s.Label == "Albums").Count);
+
+        tab.Reset();
+        Assert.Equal(0, tab.SourceCounts.Single(s => s.Label == "Albums").Count);
+        Assert.False(tab.HasNewOrUpdated);
+
+        // The next scan must be able to count that same album again — a stale group set would swallow it.
+        tab.Add("Albums", "Speak to Me", "DSOTM", "Pink Floyd/DSOTM/01.flac", MediaScanItemStatus.Added);
+        Assert.Equal(1, tab.SourceCounts.Single(s => s.Label == "Albums").Count);
+    }
+
+    [Fact]
     public void ScanOnLoudnessOffByDefault_AndTheMasterIsTicked()
     {
         var tab = Tab();

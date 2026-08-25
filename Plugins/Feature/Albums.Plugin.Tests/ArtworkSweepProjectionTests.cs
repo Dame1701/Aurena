@@ -198,6 +198,54 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
         Assert.True(_harness.Vm.ShowAlbumCount);
     }
 
+    [Fact]
+    public void TrackedScanMovingPastItsArtworkNode_ClearsTheAffordance()
+    {
+        // A library scan is one workflow whose artwork node is followed by the loudness node. When the scan
+        // moves on, the sweep is over — but the workflow is not, so the terminal branch never fires. Without
+        // clearing here the tab keeps showing the last album it illustrated for the whole loudness pass.
+        var id = WorkflowId.Generate();
+        Publish(id, "Scan", ["scan-pool", ArtworkScanNode.LogicalName, "pool-loudness"], 1, WorkflowStatus.Running, 0.5);
+        Assert.True(_harness.Vm.ArtworkScanActive);
+
+        Publish(id, "Scan", ["scan-pool", ArtworkScanNode.LogicalName, "pool-loudness"], 2, WorkflowStatus.Running, 0.1);
+
+        Assert.False(_harness.Vm.ArtworkScanActive);
+        Assert.Equal(0, _harness.Vm.ArtworkProgress);
+        Assert.Equal(string.Empty, _harness.Vm.ArtworkStatusMessage);
+    }
+
+    [Fact]
+    public void ScanMovingOnToLoudness_ReturnsTheFooterCentreToTheAlbumCount()
+    {
+        // The user-visible half of the bug: the footer's centre must hand back to the album count the moment
+        // the sweep's node ends, not when the whole scan finally finishes.
+        _harness.Bus.Publish(new AlbumsAddedEvent(
+            [AlbumSnapshot.From(new Album("Album", "Artist", 2000))], true, true));
+
+        var id = WorkflowId.Generate();
+        Publish(id, "Scan", ["scan-pool", ArtworkScanNode.LogicalName, "pool-loudness"], 1, WorkflowStatus.Running);
+        Assert.False(_harness.Vm.ShowAlbumCount);
+
+        Publish(id, "Scan", ["scan-pool", ArtworkScanNode.LogicalName, "pool-loudness"], 2, WorkflowStatus.Running);
+
+        Assert.True(_harness.Vm.ShowAlbumCount);
+    }
+
+    [Fact]
+    public void AnotherWorkflowsNonArtworkNode_LeavesTheTrackedSweepLit()
+    {
+        // The clear above is guarded on the tracked id for the same reason the terminal branch is: the stream
+        // carries every workflow in the app, and an unrelated one reporting a non-artwork node must not put
+        // out a sweep this tab is genuinely tracking.
+        Publish(WorkflowId.Generate(), Origin, [ArtworkScanNode.LogicalName], 0, WorkflowStatus.Running, 0.5);
+        Assert.True(_harness.Vm.ArtworkScanActive);
+
+        Publish(WorkflowId.Generate(), "Other", ["write-tags"], 0, WorkflowStatus.Running);
+
+        Assert.True(_harness.Vm.ArtworkScanActive);
+    }
+
     private void Publish(
         WorkflowId id, string? origin, string[] nodeNames, int currentNodeIndex, WorkflowStatus status,
         double fraction = 0d) =>

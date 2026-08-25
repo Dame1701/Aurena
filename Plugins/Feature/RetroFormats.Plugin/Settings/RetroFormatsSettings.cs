@@ -18,6 +18,11 @@ internal class RetroFormatsSettings
     public string Mixer { get; set; } = "ResampleInterpolate";
     public int StereoSeparation { get; set; } = 75;
     public string HvscPath { get; set; } = string.Empty;
+
+    // The HVSC the last completed scan actually read song lengths from. Scan bookkeeping rather than a user
+    // choice: comparing it against HvscPath is how a scan knows the SID durations it holds are stale and must
+    // be re-read (see SidSignatureRefresh). Recorded only on a completed run, so a cancelled scan re-reads.
+    public string LastScannedHvscPath { get; set; } = string.Empty;
     public bool StilEnabled { get; set; } = true;
     public bool BugListEnabled { get; set; } = true;
     public bool SongLengthEnabled { get; set; } = true;
@@ -35,6 +40,15 @@ internal class RetroFormatsSettings
     // Applied to the stored duration at scan time, so changing it wants a rescan to refresh the library.
     public int DefaultAyLengthSeconds { get; set; } = 180;
 
+    // The default length the last completed scan actually applied. Scan bookkeeping, like LastScannedHvscPath:
+    // comparing it against DefaultAyLengthSeconds is how a scan knows the .ay durations it holds are stale.
+    // Deliberately not defaulted to 180 — a library scanned before this existed was read against an unknown
+    // value, so the first scan after upgrading re-reads the .ay modules once and settles it.
+    public int LastScannedDefaultAyLengthSeconds { get; set; }
+
     // Same fallback for Atari 8-bit POKEY tunes (SAP and the native composer formats) that declare no length.
     public int DefaultAsapLengthSeconds { get; set; } = 180;
+
+    // As LastScannedDefaultAyLengthSeconds, for the POKEY formats.
+    public int LastScannedDefaultAsapLengthSeconds { get; set; }
 }

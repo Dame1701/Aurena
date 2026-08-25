@@ -26,7 +26,9 @@ public sealed class AsapWorker(ISettingsFactory settingsFactory) : ModulePlayerA
     private const int FallbackDefaultLengthSeconds = 180; // used until the host setting is read
 
     // ASAP formats are self-contained module files (unlike Ay's companion .d8/.d15 sample files, deferred).
-    private static readonly string[] Extensions =
+    // Internal rather than private so ExternalDurationRefresh can name the same set: these are the formats
+    // whose stored duration falls back to DefaultAsapLengthSeconds, and a second hand-kept list would drift.
+    internal static readonly string[] Extensions =
         ["sap", "cmc", "cm3", "cmr", "cms", "dmc", "dlt", "mpt", "mpd", "rmt", "tmc", "tm8", "tm2", "fc"];
 
     private SfAsap.ASAP? _asap;

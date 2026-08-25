@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Text.Json;
 using Aurena.Core;
@@ -164,9 +165,13 @@ public sealed class PoolLoudnessAnalysisNodeTests
             => Task.FromResult(new PcmStream(44100, 2, new MemoryStream()));
     }
 
+    // The real ILoudnessService serialises its own writes (WriteGatedCache), which is what makes measuring
+    // groups in parallel safe — so the fake is thread-safe too (a plain Dictionary races under the node's
+    // Parallel.ForEachAsync over groups and can drop or corrupt an entry). Matches FakeLoudnessService in
+    // AnalyseLoudnessNodeTests, which hit the same race.
     private sealed class FakeStore : ILoudnessService
     {
-        public Dictionary<(SourceId, TrackId), Loudness> Stored { get; } = [];
+        public ConcurrentDictionary<(SourceId, TrackId), Loudness> Stored { get; } = new();
 
         public Loudness? GetLoudness(SourceId sourceId, TrackId trackId)
             => Stored.GetValueOrDefault((sourceId, trackId));

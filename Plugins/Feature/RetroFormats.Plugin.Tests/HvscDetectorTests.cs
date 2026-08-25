@@ -10,8 +10,9 @@ namespace RetroFormats.Plugin.Tests;
 
 // HvscDetector identifies a High Voltage SID Collection by its one fixed marker — DOCUMENTS/Songlengths.md5
 // directly beneath a base directory — so the SID song-length path can be filled in without the user browsing
-// to it. These tests pin the marker, the C64Music/ wrapper fallback, and that a genuine base is required
-// (an empty folder, or one with only a DOCUMENTS directory but no database, is not an HVSC).
+// to it. These tests pin the marker, that the collection is found at any depth within a pool (the
+// consolidated-pool case that previously went undetected), and that a genuine base is required (an empty
+// folder, or one with only a DOCUMENTS directory but no database, is not an HVSC).
 public sealed class HvscDetectorTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("hvsc-detect").FullName;
@@ -80,6 +81,54 @@ public sealed class HvscDetectorTests : IDisposable
         {
             Directory.Delete(plain, recursive: true);
         }
+    }
+
+    // The consolidated-pool case: one big "Music" pool holding albums and retro alike, with the HVSC several
+    // levels down (Music/Retro/HVSC/C64Music). Probing only the root and its C64Music child never reaches it,
+    // so the collection went undetected, HvscPath stayed empty, and every SID was scanned with no song length.
+    [Fact]
+    public void ANestedCollectionInAConsolidatedPool_IsDetected()
+    {
+        var nested = Path.Combine(_root, "Retro", "HVSC", "C64Music");
+        WriteMarker(nested);
+
+        Assert.Equal(nested, HvscDetector.Detect([PoolAt(_root)]));
+    }
+
+    // Breadth-first, so a pool holding more than one candidate resolves to the shallowest rather than to
+    // whichever the file system happened to enumerate first.
+    [Fact]
+    public void TheShallowestCollectionWins()
+    {
+        var shallow = Path.Combine(_root, "HVSC");
+        var deep = Path.Combine(_root, "Archive", "Old", "HVSC");
+        WriteMarker(deep);
+        WriteMarker(shallow);
+
+        Assert.Equal(shallow, HvscDetector.Detect([PoolAt(_root)]));
+    }
+
+    // Depth-agnostic: no guessed limit to fall the wrong side of, however the user has arranged the pool.
+    [Fact]
+    public void ADeeplyNestedCollection_IsStillDetected()
+    {
+        var deep = Path.Combine(_root, "a", "b", "c", "d", "e", "C64Music");
+        WriteMarker(deep);
+
+        Assert.Equal(deep, HvscDetector.Detect([PoolAt(_root)]));
+    }
+
+    // A collection copied through a case-folding file system keeps the layout but not the casing, so the
+    // marker is matched case-insensitively rather than by exact name.
+    [Fact]
+    public void ACollectionWithDifferentlyCasedMarkerNames_IsDetected()
+    {
+        var nested = Path.Combine(_root, "Retro", "hvsc");
+        var documents = Path.Combine(nested, "Documents");
+        Directory.CreateDirectory(documents);
+        File.WriteAllText(Path.Combine(documents, "songlengths.MD5"), "; HVSC Songlengths");
+
+        Assert.Equal(nested, HvscDetector.Detect([PoolAt(_root)]));
     }
 
     private static void WriteMarker(string baseDir)
