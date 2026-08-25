@@ -455,20 +455,50 @@ public sealed class ScanHubViewModelTests
     }
 
     [Fact]
-    public void LoudnessNodeProgress_DrivesTheAnalysedReadout_AndTakesOverFromScanned()
+    public void ArtworkNodeProgress_DrivesThePhaseReadout_TakingOverFromTheFinishedScan()
+    {
+        // The reported bug: after the file scan finishes, the artwork node runs but the footer stayed on the
+        // completed "Scanned:" line. The artwork node (a plugin node the host must not name) reports its own
+        // cross-pool item counts, which must drive the generic phase readout and switch the footer off "Scanned".
+        _nodeRegistry.TryGetDisplay("artwork-scan", out Arg.Any<WorkflowNodeDisplay>())
+            .Returns(ci =>
+            {
+                ci[1] = new WorkflowNodeDisplay("Fetch artwork", "Download missing cover art", "Image");
+                return true;
+            });
+        var vm = CreateViewModel();
+        StartScan(vm);
+        _bus.Publish(new MediaScanStartedEvent(50)); // file scan established a total
+        Assert.True(vm.ShowScanned);
+
+        // The scan node is done; the artwork node is now running node index 1, reporting 3 of 40 albums.
+        _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
+            _scanId, "Scan library", "Scan",
+            [ScanPoolNodeParameters.NodeName, "artwork-scan"], 1, 0, 3, 40, null, WorkflowStatus.Running)));
+
+        Assert.Equal(3, vm.PhaseProgress);
+        Assert.Equal(40, vm.PhaseTotal);
+        Assert.Equal("Fetching artwork", vm.PhaseLabel);
+        Assert.True(vm.ShowPhaseProgress);
+        Assert.False(vm.ShowScanned); // no longer stuck on the completed scan line
+    }
+
+    [Fact]
+    public void PostScanNodeProgress_DrivesThePhaseReadout_AndTakesOverFromScanned()
     {
         var vm = CreateViewModel();
         StartScan(vm);
 
-        // A running status whose current node is the pool-loudness node carries the analysed item counts.
+        // A running status whose current node is a post-scan node (here the pool-loudness node) carries the
+        // phase's item counts, which drive the generic post-scan footer readout.
         _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
             _scanId, "Scan library", "Scan",
             [PoolLoudnessAnalysisNodeParameters.NodeName], 0, 0.15, 30, 200, "Analysing", WorkflowStatus.Running)));
 
-        Assert.Equal(30, vm.Analysed);
-        Assert.Equal(200, vm.AnalysedTotal);
-        Assert.True(vm.ShowAnalysed);
-        Assert.False(vm.ShowScanned); // the analysed line takes over the footer
+        Assert.Equal(30, vm.PhaseProgress);
+        Assert.Equal(200, vm.PhaseTotal);
+        Assert.True(vm.ShowPhaseProgress);
+        Assert.False(vm.ShowScanned); // the phase line takes over the footer
     }
 
     [Fact]
@@ -480,8 +510,8 @@ public sealed class ScanHubViewModelTests
         _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
             _scanId, "Scan library", "Scan",
             [PoolLoudnessAnalysisNodeParameters.NodeName], 0, 0.15, 30, 200, "Analysing", WorkflowStatus.Running)));
-        Assert.Equal(30, vm.Analysed);
-        Assert.Equal(200, vm.AnalysedTotal);
+        Assert.Equal(30, vm.PhaseProgress);
+        Assert.Equal(200, vm.PhaseTotal);
 
         // Switching away and back re-activates the tab, which adopts in-flight workflows. The engine's adopted
         // snapshot is item-less (a persisted row can't say how far into its node the live run is — it comes back
@@ -494,9 +524,9 @@ public sealed class ScanHubViewModelTests
 
         vm.Activator.Activate();
 
-        Assert.Equal(30, vm.Analysed);
-        Assert.Equal(200, vm.AnalysedTotal);
-        Assert.True(vm.ShowAnalysed);
+        Assert.Equal(30, vm.PhaseProgress);
+        Assert.Equal(200, vm.PhaseTotal);
+        Assert.True(vm.ShowPhaseProgress);
         Assert.False(vm.ShowStarting);
     }
 
@@ -686,7 +716,7 @@ public sealed class ScanHubViewModelTests
         _bus.Publish(new WorkflowStatusChangedEvent(Status(_scanId, WorkflowStatus.Cancelled)));
 
         Assert.False(vm.ShowScanned);
-        Assert.False(vm.ShowAnalysed);
+        Assert.False(vm.ShowPhaseProgress);
     }
 
     [Fact]
@@ -781,6 +811,27 @@ public sealed class ScanHubViewModelTests
         // The pulse carries into the analysis phase on the first loudness pool, rather than going dark until the
         // first group starts.
         Assert.True(vm.Pools.Single(p => p.PoolId == _poolB.Id).IsActivelyScanning);
+    }
+
+    [Fact]
+    public void ResumingArtworkSweep_BreathesTheStepToggle_EvenWithNoPerPoolStartedEvent()
+    {
+        // The reported bug: on relaunch the tab adopts a resuming artwork sweep off the recovered status, but its
+        // transient per-pool started event fired before this tab existed, so the step toggle stayed dark. A
+        // running post-scan-step node (here "artwork-scan" — neither the file-scan nor loudness node) with nothing
+        // breathing must bridge the pulse onto the first pool that has the step enabled.
+        var vm = CreateViewModel(contributors: FakeContributor("art"));
+        // Set after CreateViewModel (which resets GetActiveAsync to empty): the recovered, in-flight artwork sweep.
+        _engine.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(ImmutableArray.Create(
+            new WorkflowStatusSnapshot(
+                _scanId, "Scan library", "Scan",
+                [ScanPoolNodeParameters.NodeName, "artwork-scan"], 1, 0, 0, 0, null, WorkflowStatus.Running)));
+
+        vm.Activator.Activate(); // adopts the in-flight sweep — no PostScanStepPoolStartedEvent is published
+
+        var breathingSteps = vm.Pools.SelectMany(p => p.PostScanSteps).Where(s => s.IsActive).ToList();
+        Assert.Single(breathingSteps);
+        Assert.Equal("art", breathingSteps[0].Id);
     }
 
     [Fact]
