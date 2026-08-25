@@ -27,6 +27,7 @@ public sealed class ScanHubViewModelTests
     private readonly IPoolAudioProbe _audioProbe = Substitute.For<IPoolAudioProbe>();
     private readonly SyncBus _bus = new();
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
+    private readonly IWorkflowNodeRegistry _nodeRegistry = Substitute.For<IWorkflowNodeRegistry>();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly MediaPool _poolA = new()
     {
@@ -60,7 +61,7 @@ public sealed class ScanHubViewModelTests
             TestData.Consumer(MediaLibraryIds.RetroMediaLibraryId, "Retro")
         };
         return new ScanHubViewModel(
-            _engine, contributors, consumers, _mediaPool, _bus, _audioProbe, Config(tabOrder),
+            _engine, _nodeRegistry, contributors, consumers, _mediaPool, _bus, _audioProbe, Config(tabOrder),
             new ImmediateDispatcher(), () => _now);
     }
 
@@ -207,7 +208,7 @@ public sealed class ScanHubViewModelTests
         // Arrange — a configuration with no pools.
         _mediaPool.GetAllAsync().Returns([]);
         var vm = new ScanHubViewModel(
-            _engine, [],
+            _engine, _nodeRegistry, [],
             [TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums")],
             _mediaPool, _bus, _audioProbe, Config(null), new ImmediateDispatcher());
 
@@ -253,14 +254,23 @@ public sealed class ScanHubViewModelTests
         Assert.True(vm.IsScanning);
     }
 
+    // A contributor mock that declares a per-pool step (id + default-on) and returns the given follow-on nodes.
+    private static IPostScanContributor FakeContributor(
+        string stepId, bool defaultOn = true, params WorkflowNodeDefinition[] nodes)
+    {
+        var contributor = Substitute.For<IPostScanContributor>();
+        contributor.Step.Returns(new PostScanStepDescriptor(stepId, "Fake step", "Image", defaultOn));
+        contributor.BuildPostScanNodes(Arg.Any<ImmutableArray<MediaPoolId>>())
+            .Returns(ImmutableArray.Create(nodes));
+        return contributor;
+    }
+
     [Fact]
     public void Start_AppendsContributedFollowOnNodes_AfterTheScanNode()
     {
         // A plugin contributes its post-scan work (the album artwork sweep). The host never names it — it
         // just appends whatever contributors return after the scan node.
-        var contributor = Substitute.For<IPostScanContributor>();
-        contributor.BuildPostScanNodes(Arg.Any<ImmutableArray<MediaPoolId>>()).Returns(
-            ImmutableArray.Create(new WorkflowNodeDefinition("artwork-scan", new FakeParameters())));
+        var contributor = FakeContributor("art", nodes: new WorkflowNodeDefinition("artwork-scan", new FakeParameters()));
         var vm = CreateViewModel(contributors: contributor);
 
         StartScan(vm);
@@ -275,19 +285,66 @@ public sealed class ScanHubViewModelTests
     }
 
     [Fact]
-    public void Start_ScopesContributedFollowOnNodes_ToOnlyTheScannedPools()
+    public void Start_ScopesAContributedStep_ToOnlyThePoolsItsToggleIsOnFor()
     {
-        // Pool B sits out this run (its file scan is off), so the follow-on artwork sweep must be handed only
-        // Pool A — a partial scan must never fetch art for a pool it never walked.
-        _poolB.ScanFiles = false;
-        var contributor = Substitute.For<IPostScanContributor>();
-        contributor.BuildPostScanNodes(Arg.Any<ImmutableArray<MediaPoolId>>()).Returns(ImmutableArray<WorkflowNodeDefinition>.Empty);
+        // Pool B has the step toggled off (its stored choice), so the contributor is handed only Pool A. A step
+        // runs for exactly the pools its toggle is on for — independent of the file scan.
+        _poolB.PostScanSteps = new Dictionary<string, bool> { ["art"] = false };
+        var contributor = FakeContributor("art");
         var vm = CreateViewModel(contributors: contributor);
 
         StartScan(vm);
 
         contributor.Received(1).BuildPostScanNodes(
             Arg.Is<ImmutableArray<MediaPoolId>>(ids => ids.Length == 1 && ids[0] == _poolA.Id));
+    }
+
+    [Fact]
+    public void EachPoolTab_GetsAToggle_PerRegisteredContributor_SeededToItsDefault()
+    {
+        // The Scan tab renders one toggle per registered post-scan contributor, on every pool, seeded to the
+        // step's default — so the artwork toggle is there (and on) while the plugin is loaded.
+        var contributor = FakeContributor("art");
+        var vm = CreateViewModel(contributors: contributor);
+
+        StartScan(vm);
+
+        Assert.All(vm.Pools, tab =>
+        {
+            var step = Assert.Single(tab.PostScanSteps);
+            Assert.Equal("art", step.Id);
+            Assert.True(step.IsEnabled);
+        });
+    }
+
+    [Fact]
+    public void NoContributor_MeansNoPostScanToggle_OnAnyPool()
+    {
+        // A plugin's absence removes its toggle: with no contributor registered, no pool shows a post-scan step.
+        var vm = CreateViewModel();
+
+        StartScan(vm);
+
+        Assert.All(vm.Pools, tab => Assert.Empty(tab.PostScanSteps));
+    }
+
+    [Fact]
+    public void PostScanStepPoolStarted_BreathesThatStepsToggle_OnThatPoolAlone()
+    {
+        // The sweep announcing it has reached a pool breathes that pool's step toggle — the post-scan analogue of
+        // the file walk's per-pool pulse — and settles the file/loudness pulses (that phase is done).
+        var contributor = FakeContributor("art");
+        var vm = CreateViewModel(contributors: contributor);
+        StartScan(vm);
+        var tabA = vm.Pools.Single(p => p.PoolId == _poolA.Id);
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+
+        _bus.Publish(new PostScanStepPoolStartedEvent("art", _poolB.Id));
+
+        Assert.True(tabB.PostScanSteps.Single(s => s.Id == "art").IsActive);
+        Assert.False(tabA.PostScanSteps.Single(s => s.Id == "art").IsActive);
+        Assert.False(tabB.IsScanningFiles);
+        Assert.False(tabB.IsAnalysingLoudness);
     }
 
     [Fact]
@@ -441,6 +498,97 @@ public sealed class ScanHubViewModelTests
         Assert.Equal(200, vm.AnalysedTotal);
         Assert.True(vm.ShowAnalysed);
         Assert.False(vm.ShowStarting);
+    }
+
+    [Fact]
+    public void CurrentAction_ReadsTheRunningNodesOwnLabel_FromTheRegistry_AsAPresentContinuousPhrase()
+    {
+        // The header's "current action" is the running workflow node's declared label, retrieved generically (so
+        // the host names no phase) and shown as a live present-continuous phrase — "Fetch artwork" → "Fetching
+        // artwork".
+        _nodeRegistry.TryGetDisplay("artwork-scan", out Arg.Any<WorkflowNodeDisplay>())
+            .Returns(ci =>
+            {
+                ci[1] = new WorkflowNodeDisplay("Fetch artwork", "Download missing cover art", "Image");
+                return true;
+            });
+        var vm = CreateViewModel();
+        StartScan(vm);
+
+        _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
+            _scanId, "Scan library", "Scan",
+            [ScanPoolNodeParameters.NodeName, "artwork-scan"], 1, 0, 0, 0, null, WorkflowStatus.Running)));
+
+        Assert.Equal("Fetching artwork…", vm.CurrentAction);
+        Assert.True(vm.HasCurrentAction);
+    }
+
+    [Fact]
+    public void CurrentAction_AppendsTheRunningNodesCompletionPercent()
+    {
+        // How far through the current stage, read generically from the snapshot's item counts — 3 of 10 → 30%.
+        _nodeRegistry.TryGetDisplay("artwork-scan", out Arg.Any<WorkflowNodeDisplay>())
+            .Returns(ci =>
+            {
+                ci[1] = new WorkflowNodeDisplay("Fetch artwork", "Download missing cover art", "Image");
+                return true;
+            });
+        var vm = CreateViewModel();
+        StartScan(vm);
+
+        _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
+            _scanId, "Scan library", "Scan",
+            [ScanPoolNodeParameters.NodeName, "artwork-scan"], 1, 0, 3, 10, null, WorkflowStatus.Running)));
+
+        Assert.Equal("Fetching artwork… (30%)", vm.CurrentAction);
+    }
+
+    [Fact]
+    public void ArtworkOnlyRun_TracksAsAScan_AndDoesNotStickOnStarting()
+    {
+        // An artwork-only sweep submitted under the scan origin (the Album tab's manual button) is tracked by the
+        // Scan tab as its own: it enters the scanning state (so the idle "Last scanned" labels give way) and names
+        // the stage. It must not sit on "Starting…" for the whole run just because there is no file or loudness
+        // total — the named stage supersedes it.
+        _nodeRegistry.TryGetDisplay("artwork-scan", out Arg.Any<WorkflowNodeDisplay>())
+            .Returns(ci =>
+            {
+                ci[1] = new WorkflowNodeDisplay("Fetch artwork", "Download missing cover art", "Image");
+                return true;
+            });
+        var vm = CreateViewModel();
+
+        // No StartScan here — the workflow originates elsewhere; the Scan tab picks it up off the status stream.
+        _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
+            _scanId, "Scan library", "Scan", ["artwork-scan"], 0, 0, 3, 10, null, WorkflowStatus.Running)));
+
+        Assert.True(vm.IsScanning);
+        Assert.Equal("Fetching artwork… (30%)", vm.CurrentAction);
+        Assert.False(vm.ShowStarting);
+    }
+
+    [Fact]
+    public void CurrentAction_ClearsWhenTheScanReachesATerminalState()
+    {
+        _nodeRegistry.TryGetDisplay(Arg.Any<string>(), out Arg.Any<WorkflowNodeDisplay>())
+            .Returns(ci =>
+            {
+                ci[1] = new WorkflowNodeDisplay("Scan library", "Walk the pools", "MagnifyingGlass");
+                return true;
+            });
+        var vm = CreateViewModel();
+        StartScan(vm);
+        _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
+            _scanId, "Scan library", "Scan", [ScanPoolNodeParameters.NodeName], 0, 0, 0, 0, null,
+            WorkflowStatus.Running)));
+        Assert.True(vm.HasCurrentAction);
+
+        _bus.Publish(new WorkflowStatusChangedEvent(new WorkflowStatusSnapshot(
+            _scanId, "Scan library", "Scan", [ScanPoolNodeParameters.NodeName], 0, 0, 0, 0, null,
+            WorkflowStatus.Completed)));
+
+        Assert.Equal(string.Empty, vm.CurrentAction);
+        Assert.False(vm.HasCurrentAction);
     }
 
     [Fact]
@@ -653,6 +801,40 @@ public sealed class ScanHubViewModelTests
         // and only one tab breathes at a time.
         Assert.False(tabA.IsActivelyScanning);
         Assert.True(tabB.IsActivelyScanning);
+    }
+
+    [Fact]
+    public void PoolStarted_BreathesTheFileScanToggle_NotTheLoudnessToggle()
+    {
+        // The file walk entering a pool must pulse that pool's magnifying-glass (file-scan) toggle, so the user
+        // can see which job is running — not just which pool. The loudness toggle stays settled.
+        var vm = CreateViewModel();
+        StartScan(vm);
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+
+        _bus.Publish(new MediaScanPoolStartedEvent(_poolB.Id));
+
+        Assert.True(tabB.IsScanningFiles);
+        Assert.False(tabB.IsAnalysingLoudness);
+    }
+
+    [Fact]
+    public void GroupStarted_BreathesTheLoudnessToggle_AndSettlesTheFileScanToggle()
+    {
+        // Deep-analysis measuring a group in a pool must pulse that pool's waveform (loudness) toggle, and the
+        // file-scan phase is over by then, so its magnifying-glass toggle settles.
+        var vm = CreateViewModel();
+        StartScan(vm);
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+
+        // The file walk had pool B breathing its file-scan toggle; then loudness begins a group there.
+        _bus.Publish(new MediaScanPoolStartedEvent(_poolB.Id));
+        Assert.True(tabB.IsScanningFiles);
+
+        _bus.Publish(new LoudnessGroupStartedEvent(_poolB.Id));
+
+        Assert.True(tabB.IsAnalysingLoudness);
+        Assert.False(tabB.IsScanningFiles);
     }
 
     [Fact]

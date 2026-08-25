@@ -23,8 +23,12 @@ public sealed class MediaScanCoordinator(
     IEnumerable<IMediaScanConsumer> consumers,
     IMediaPoolService mediaPoolService,
     IPoolStorage poolStorage,
-    IMemoryMessageBus messageBus) : IMediaScanCoordinator
+    IMemoryMessageBus messageBus,
+    Func<DateTime>? clock = null) : IMediaScanCoordinator
 {
+    // UTC now, injectable so the last-scanned stamp is assertable with a fixed clock in tests.
+    private readonly Func<DateTime> _clock = clock ?? (() => DateTime.UtcNow);
+
     // Guards the _cts handle against the dispose/null in ScanAsync's finally racing Cancel().
     private readonly Lock _ctsGate = new();
     private CancellationTokenSource? _cts;
@@ -91,6 +95,11 @@ public sealed class MediaScanCoordinator(
         var errors = new List<string>();
         var progress = new ScanProgress(messageBus);
 
+        // The pools this run actually reached, stamped with their last-scanned time once the walk ends (below).
+        // Collected as each pool's tree finishes, so a cancel mid-run still records the pools already walked and
+        // leaves the interrupted / never-reached ones untouched.
+        var walkedPoolIds = new List<MediaPoolId>();
+
         // Each consumer's session is owned here for the whole run: the outer finally disposes every
         // session that was opened — even if the walk faults or CompleteScanAsync is never reached — so a
         // begun-but-unfinished scan can never leak its DI scope.
@@ -147,6 +156,7 @@ public sealed class MediaScanCoordinator(
                     // hub clears the marker when the scan ends or is cancelled.
                     messageBus.Publish(new MediaScanPoolStartedEvent(pool.Id));
                     await ScanTreeAsync(pool, pool.RootPath, participants, progress, errors, ct);
+                    walkedPoolIds.Add(pool.Id);
                 }
             }
             finally
@@ -191,6 +201,21 @@ public sealed class MediaScanCoordinator(
                     Log.Logger.Error(ex, "Scan consumer {Consumer} failed to dispose its session",
                         participant.Consumer.Label);
                 }
+            }
+        }
+
+        // Record when each walked pool was last scanned — one batched write, after the walk, so the Scan tab can
+        // show "Last scanned: …" when idle. Reached on every exit (clean, cancelled, faulted), since the catches
+        // above swallow to here; a pool never reached this run keeps its previous stamp.
+        if (walkedPoolIds.Count > 0)
+        {
+            try
+            {
+                await mediaPoolService.SetLastScannedAsync(walkedPoolIds, _clock());
+            }
+            catch (Exception ex)
+            {
+                Log.Logger.Error(ex, "Failed to record the last-scanned time for the walked media pools");
             }
         }
 

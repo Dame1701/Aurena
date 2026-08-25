@@ -2,8 +2,10 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
 using Aurena.Hosts.Scan;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.Tests.UI;
 
@@ -12,7 +14,75 @@ namespace Aurena.Tests.UI;
 // checks it again. Everything is on by default.
 public sealed class PoolScanTabViewModelTests
 {
-    private static PoolScanTabViewModel Tab() => new(MediaPoolId.Generate(), "Pool", ["Albums"]);
+    private static PoolScanTabViewModel Tab() => new(MediaPoolId.Generate(), "Pool", ["Albums"], []);
+
+    private static PoolScanStepViewModel Step(string id, bool defaultOn = true) =>
+        new(id, PackIconPhosphorIconsKind.Image, id, defaultOn, defaultOn);
+
+    private static PoolScanTabViewModel TabWith(params PoolScanStepViewModel[] steps) =>
+        new(MediaPoolId.Generate(), "Pool", ["Albums"], steps);
+
+    [Fact]
+    public void Rechecking_APool_RestoresADefaultOnStep_TheWayItRestoresTheFileScan()
+    {
+        var artwork = Step("artwork", defaultOn: true);
+        var tab = TabWith(artwork);
+        Assert.True(artwork.IsEnabled); // default on
+
+        tab.IncludeInScan = false; // deselect the pool → every job off, including the step
+        Assert.False(artwork.IsEnabled);
+
+        tab.IncludeInScan = true; // reselect → the default-on step comes back, like the file scan does
+        Assert.True(artwork.IsEnabled);
+        Assert.True(tab.ScanFiles);
+    }
+
+    [Fact]
+    public void Rechecking_APool_LeavesADefaultOffStepOff()
+    {
+        // A step that defaults off (a future opt-in one) stays off on reselect — only its default is restored.
+        var optIn = Step("opt-in", defaultOn: false);
+        var tab = TabWith(optIn);
+
+        tab.IncludeInScan = false;
+        tab.IncludeInScan = true;
+
+        Assert.False(optIn.IsEnabled);
+    }
+
+    [Fact]
+    public void LastScanned_IsHiddenUntilSet_ThenFormattedAsALocalDate()
+    {
+        var tab = Tab();
+        Assert.False(tab.HasLastScanned);
+        Assert.Equal(string.Empty, tab.LastScannedDisplay);
+
+        var whenUtc = new DateTime(2026, 3, 1, 9, 30, 0, DateTimeKind.Utc);
+        tab.LastScannedUtc = whenUtc;
+
+        Assert.True(tab.HasLastScanned);
+        // Formatted from the stored UTC into the user's local short date, followed by a bracketed relative phrase
+        // ("(over N months)"). The exact phrase is now-dependent (covered by RelativeTimeTests), so assert the
+        // stable date prefix and that a bracketed suffix is present.
+        Assert.StartsWith($"Last scanned: {whenUtc.ToLocalTime():d} (", tab.LastScannedDisplay);
+        Assert.EndsWith(")", tab.LastScannedDisplay);
+    }
+
+    [Fact]
+    public void Add_AnIllustratedRow_IsListed_ButDoesNotCountTowardTheNewOrUpdatedTally()
+    {
+        var tab = Tab(); // one source: "Albums"
+
+        tab.Add("Albums", "The Dark Side of the Moon", "Pink Floyd", "Floyd/DSOTM", MediaScanItemStatus.Illustrated);
+
+        // The artwork row is listed in the found list…
+        Assert.Single(tab.Items);
+        Assert.Equal(1, tab.FoundCount);
+        // …but the artwork sweep runs over albums the scan already counted, so it must not inflate the
+        // New / Updated tally (exactly like an Analysed loudness row).
+        Assert.Equal(0, tab.SourceCounts.Single(s => s.Label == "Albums").Count);
+        Assert.False(tab.HasNewOrUpdated);
+    }
 
     [Fact]
     public void ScanOnLoudnessOffByDefault_AndTheMasterIsTicked()

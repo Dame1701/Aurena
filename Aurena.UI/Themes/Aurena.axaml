@@ -91,15 +91,16 @@
         <Setter Property="Foreground" Value="{DynamicResource AurenaErrorForegroundBrush}" />
     </Style>
 
-    <!--  ── Breathing text (activity pulse) ─────────────────────────────────────  -->
-    <!--  Toggle Classes.breathing on a TextBlock to fade it slowly in and out while some work is in
-          flight: the assistant thinking, the media pool a library scan is currently walking. A slow sine
-          fade (0.85 → 0.3 → 0.85) so the pulse reads as "alive" rather than blinking. Class-triggered, so
-          removing the class stops the loop and the text settles back to its own resting Opacity — which is
-          how the caller stops it (e.g. on scan completion or cancellation). The :is() selector matches
-          SelectableTextBlock too (it reports its own StyleKey, so a bare TextBlock selector would miss it).
-          The single home for this idiom — apply the class, don't re-author the animation per view.  -->
-    <Style Selector=":is(TextBlock).breathing">
+    <!--  ── Breathing (activity pulse) ──────────────────────────────────────────  -->
+    <!--  Toggle Classes.breathing on any control to fade it slowly in and out while some work is in flight:
+          the assistant thinking, the media pool a library scan is currently walking, the per-pool file-scan /
+          loudness toggle whose phase is running. A slow sine fade (0.85 → 0.3 → 0.85) so the pulse reads as
+          "alive" rather than blinking. Class-triggered, so removing the class stops the loop and the control
+          settles back to its own resting Opacity — which is how the caller stops it (e.g. on scan completion or
+          cancellation). A bare class selector so it works on a TextBlock, a ToggleButton, whatever wears it (it
+          also matches SelectableTextBlock, which reports its own StyleKey). The single home for this idiom —
+          apply the class, don't re-author the animation per view.  -->
+    <Style Selector=":is(Control).breathing">
         <Style.Animations>
             <Animation
                 Duration="0:0:1.6"
@@ -116,6 +117,16 @@
                 </KeyFrame>
             </Animation>
         </Style.Animations>
+    </Style>
+
+    <!--  ── Current-action label (scan header) ────────────────────────────────────  -->
+    <!--  The live "Scanning library" / "Fetching artwork" status shown at the far right of the Scan tab's pool
+          header. A shared class so its size/colour are defined once (and read a touch larger than the caption
+          tallies beside it); pair with Classes.breathing to pulse it while the action is running.  -->
+    <Style Selector="TextBlock.currentAction">
+        <Setter Property="FontSize" Value="{DynamicResource BodyTextRegular}" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!--  ── Global default font ─────────────────────────────────────────────────  -->

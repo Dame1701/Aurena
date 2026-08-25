@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Humanizer;
 using ReactiveUI;
 
 namespace Aurena.Hosts.Scan;
@@ -46,14 +47,34 @@ internal sealed class PoolSourceCount(string label) : ReactiveObject
 // One tab in the Scan hub: everything a single media pool turned up during the current scan.
 internal sealed class PoolScanTabViewModel : ViewModelBase
 {
-    public PoolScanTabViewModel(MediaPoolId poolId, string name, IEnumerable<string> sourceLabels)
+    public PoolScanTabViewModel(MediaPoolId poolId, string name, IEnumerable<string> sourceLabels,
+        IReadOnlyList<PoolScanStepViewModel> postScanSteps)
     {
         PoolId = poolId;
         Name = name;
         SourceCounts = new ObservableCollection<PoolSourceCount>(sourceLabels.Select(label => new PoolSourceCount(label)));
+        PostScanSteps = postScanSteps;
+
+        // A contributed step toggling on/off changes whether the pool has work to do, so it feeds the master
+        // (steps are already seeded to their stored/default state before this, so wiring here never echoes).
+        foreach (var step in PostScanSteps)
+        {
+            step.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(PoolScanStepViewModel.IsEnabled))
+                {
+                    this.RaisePropertyChanged(nameof(IncludeInScan));
+                }
+            };
+        }
     }
 
     public MediaPoolId PoolId { get; }
+
+    // The contributed post-scan steps' per-pool toggles (artwork, …), shown after the two fixed toggles. Empty
+    // when no plugin contributes one. Fixed for the tab's life — a rename reconciles the tab in place, keeping
+    // these and their state across re-entering the Scan tab.
+    public IReadOnlyList<PoolScanStepViewModel> PostScanSteps { get; }
 
     // Settable so a pool rename can update the existing tab in place (the tabs are reconciled, not
     // rebuilt, to preserve found results across re-entering the Scan tab).
@@ -61,6 +82,40 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    // When this pool was last scanned (UTC), or null if never — from the persisted pool, refreshed as the tabs
+    // reconcile. Shown as "Last scanned: …" in the header while idle so the user knows how current the library is.
+    public DateTime? LastScannedUtc
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(LastScannedDisplay));
+            this.RaisePropertyChanged(nameof(HasLastScanned));
+        }
+    }
+
+    public bool HasLastScanned => LastScannedUtc is not null;
+
+    // The stamp shown in the header: the local short date (the value is stored UTC) plus Humanizer's "how long
+    // ago" in brackets — "Last scanned: 01/03/2026 (3 days ago)". The date fixes the fact; the relative phrase
+    // makes freshness readable at a glance. Recomputed each time the tabs reconcile (on activation / after a
+    // scan). SQLite reads a DateTime back as Unspecified kind, so pin it to UTC before converting/humanizing —
+    // otherwise ToLocalTime would treat the UTC value as already-local and Humanize would mis-measure the age.
+    public string LastScannedDisplay
+    {
+        get
+        {
+            if (LastScannedUtc is not { } stored)
+            {
+                return string.Empty;
+            }
+
+            var utc = DateTime.SpecifyKind(stored, DateTimeKind.Utc);
+            return $"Last scanned: {utc.ToLocalTime():d} ({utc.Humanize(dateToCompareAgainst: DateTime.UtcNow)})";
+        }
     }
 
     // A pool has two independent jobs, each its own toggle: reconcile its files against disk, and deep-analyse
@@ -88,16 +143,25 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         }
     }
 
-    // The tab-header checkbox: a derived master over the two jobs. It is ticked while either job is on, so it
-    // clears by itself once both are turned off (nothing to do for this pool), and re-ticks the moment a job
-    // is turned back on. Checking it includes the pool with just the file scan on — analysis stays a deliberate
-    // opt-in the user adds per pool; unchecking skips the pool entirely, clearing both jobs.
+    // The tab-header checkbox: a derived master over every job — the file scan, the loudness pass, and any
+    // contributed post-scan step (artwork). It is ticked while any job is on, so it clears by itself once they
+    // are all off (nothing to do for this pool) and re-ticks the moment one is turned back on. Checking it
+    // includes the pool with just the file scan on — the other jobs stay their own per-pool opt-in; unchecking
+    // skips the pool entirely, clearing every job.
     public bool IncludeInScan
     {
-        get => ScanFiles || AnalyseLoudness;
+        get => ScanFiles || AnalyseLoudness || PostScanSteps.Any(s => s.IsEnabled);
         set
         {
             ScanFiles = value;
+            // Reselecting restores each contributed step to its own default (artwork, default-on, comes back with
+            // the file scan); deselecting clears every job so the pool sits out entirely. Loudness stays its own
+            // opt-in either way — reselecting never forces the slower analysis back on.
+            foreach (var step in PostScanSteps)
+            {
+                step.IsEnabled = value && step.DefaultOn;
+            }
+
             if (!value)
             {
                 AnalyseLoudness = false;
@@ -105,14 +169,34 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         }
     }
 
-    // True while the scan walk is currently inside this pool. Drives the tab title's breathing pulse so
-    // the user can see which pool is being scanned. Set by the hub from MediaScanPoolStartedEvent and
-    // cleared when the walk moves on to the next pool or the scan ends (including on cancellation).
-    public bool IsActivelyScanning
+    // Which phase of the scan is currently touching this pool — each breathes its own per-pool toggle in the
+    // tab strip so the user can see not just which pool but which job is running: the file walk (the
+    // magnifying-glass toggle) and the deep-loudness pass (the waveform toggle). At most one is true at a time
+    // — the two phases run in sequence. Set by the hub from the pool-started / group-started events and cleared
+    // when work moves on or the scan ends (including on cancellation); both feed IsActivelyScanning below.
+    public bool IsScanningFiles
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsActivelyScanning));
+        }
     }
+
+    public bool IsAnalysingLoudness
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsActivelyScanning));
+        }
+    }
+
+    // True while either phase is touching this pool — drives the tab title's breathing pulse (the whole pool is
+    // "active" regardless of which phase is running, where the per-job toggles above show which one).
+    public bool IsActivelyScanning => IsScanningFiles || IsAnalysingLoudness;
 
     public ObservableCollection<ScannedItem> Items { get; } = [];
 
@@ -143,10 +227,10 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         Items.Add(new ScannedItem(source, itemName, subtitle, relativePath, status, isAlternate));
         FoundCount = Items.Count;
 
-        // The per-source tally counts what the scan *found* (New / Updated). An Analysed or Failed row is a
-        // later loudness pass over an item already counted (or, in a loudness-only run, one the scan never
-        // walked), so it doesn't add to the found tally — otherwise a scanned-then-analysed album counts twice.
-        if (status is MediaScanItemStatus.Analysed or MediaScanItemStatus.Failed)
+        // The per-source tally counts what the scan *found* (New / Updated). An Analysed / Failed / Illustrated
+        // row is a later pass (loudness, or the artwork sweep) over an item already counted, so it doesn't add to
+        // the found tally — otherwise a scanned-then-analysed-or-illustrated album would count twice.
+        if (status is MediaScanItemStatus.Analysed or MediaScanItemStatus.Failed or MediaScanItemStatus.Illustrated)
         {
             return;
         }
@@ -164,7 +248,12 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
     {
         Items.Clear();
         FoundCount = 0;
-        IsActivelyScanning = false;
+        IsScanningFiles = false;
+        IsAnalysingLoudness = false;
+        foreach (var step in PostScanSteps)
+        {
+            step.IsActive = false;
+        }
         foreach (var sourceCount in SourceCounts)
         {
             sourceCount.Reset();

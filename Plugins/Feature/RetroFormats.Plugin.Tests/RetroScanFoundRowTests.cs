@@ -1,0 +1,60 @@
+using Aurena.Core.MediaLibrary;
+using Aurena.Core.TypedIds;
+using RetroFormats.Plugin.Scan;
+
+namespace RetroFormats.Plugin.Tests;
+
+// The scan found-list row a single module file contributes. Retro modules parse to several subsongs and
+// live under a directory-backed collection, so the row must be keyed to the file — one row per module,
+// named by the module and pointing at its own path — rather than one lumped row per collection (the old
+// behaviour, which listed collections where the album scanner lists files).
+public sealed class RetroScanFoundRowTests
+{
+    private static readonly MediaLibraryId Source = MediaLibraryIds.RetroMediaLibraryId;
+    private static readonly MediaPoolId Pool = MediaPoolId.Generate();
+
+    [Fact]
+    public void NewFile_YieldsOneAddedRow_NamedByTheModuleAndPointingAtTheFile()
+    {
+        var row = RetroScanFoundRow.For(
+            Source, Pool,
+            moduleName: "Commando",
+            collectionName: "Hubbard, Rob",
+            relativePath: "C64/Hubbard_Rob/Commando.sid",
+            fileExisted: false,
+            fileChanged: true);
+
+        Assert.NotNull(row);
+        Assert.Equal(MediaScanItemStatus.Added, row!.Status);
+        // Named by the module (the file), with its collection as the subtitle for context — not the
+        // collection as the row itself. The path is the module file's, not the collection directory's.
+        Assert.Equal("Commando", row.Name);
+        Assert.Equal("Hubbard, Rob", row.Subtitle);
+        Assert.Equal("C64/Hubbard_Rob/Commando.sid", row.RelativePath);
+        Assert.Equal(Pool, row.PoolId);
+        Assert.Equal(Source, row.Source);
+    }
+
+    [Fact]
+    public void ChangedExistingFile_YieldsOneUpdatedRow()
+    {
+        var row = RetroScanFoundRow.For(
+            Source, Pool, "Delta", "Galway, Martin", "C64/Delta.sid",
+            fileExisted: true, fileChanged: true);
+
+        Assert.NotNull(row);
+        Assert.Equal(MediaScanItemStatus.Updated, row!.Status);
+        Assert.Equal("Delta", row.Name);
+    }
+
+    [Fact]
+    public void UnchangedFile_YieldsNoRow()
+    {
+        // A file whose subsongs all reconciled unchanged contributes nothing, so a clean re-scan stays silent.
+        var row = RetroScanFoundRow.For(
+            Source, Pool, "Delta", "Galway, Martin", "C64/Delta.sid",
+            fileExisted: true, fileChanged: false);
+
+        Assert.Null(row);
+    }
+}

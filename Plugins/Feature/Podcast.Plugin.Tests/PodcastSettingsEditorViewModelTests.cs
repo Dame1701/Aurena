@@ -123,6 +123,7 @@ public sealed class PodcastSettingsEditorViewModelTests
         public Task<MediaPool> AddAsync(string name, string rootPath, bool isDefault) => throw new NotSupportedException();
         public Task<MediaPool> AddAsync(MediaPool pool) => throw new NotSupportedException();
         public Task UpdateAsync(MediaPool pool) => throw new NotSupportedException();
+        public Task SetLastScannedAsync(IReadOnlyCollection<MediaPoolId> ids, DateTime whenUtc) => throw new NotSupportedException();
         public Task SetRuntimeRootPathAsync(MediaPoolId id, string? rootPath) => throw new NotSupportedException();
         public Task DeleteAsync(MediaPoolId id) => throw new NotSupportedException();
         public Task SetDefaultAsync(MediaPoolId id) => throw new NotSupportedException();

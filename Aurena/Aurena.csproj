@@ -44,6 +44,7 @@
         </PackageReference>
         <PackageReference Include="Xaml.Behaviors.Interactivity"/>
         <PackageReference Include="Material.Icons.Avalonia"/>
+        <PackageReference Include="Humanizer.Core"/>
 
         <PackageReference Include="Serilog"/>
         <PackageReference Include="Serilog.Extensions.Logging"/>

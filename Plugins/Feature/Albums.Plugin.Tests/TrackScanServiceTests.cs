@@ -44,7 +44,7 @@ public sealed class TrackScanServiceTests : IDisposable
     private readonly ISidecarService _sidecars = Substitute.For<ISidecarService>();
 
     // Stand-ins for what the scan coordinator wires up in production: the per-file progress tick and
-    // the per-album found callback.
+    // the per-track found callback.
     private int _filesProcessed;
 
     public TrackScanServiceTests()
@@ -97,7 +97,7 @@ public sealed class TrackScanServiceTests : IDisposable
         var repo = new AlbumRepository(context);
         var reporter = new ScanProgressReporter(
             () => _filesProcessed++,
-            (album, status) => _found.Add((album.Name, status)));
+            (_, track, status) => _found.Add((track.Name, status)));
         await NewService().ScanDirectoryAsync(
             repo, new TestUnitOfWork(context), _pool, _root, _newAlbums, _errors, reporter);
     }
@@ -133,9 +133,31 @@ public sealed class TrackScanServiceTests : IDisposable
         // The directory resolves to one album, saved once: a single Added event, no per-track Updated.
         Assert.Single(_bus.Published.OfType<AlbumAddedEvent>());
         Assert.Empty(_bus.Published.OfType<AlbumUpdatedEvent>());
-        // Two files processed → two progress ticks; one album found, reported Added.
+        // Two files processed → two progress ticks; the found-list gets one Added row per track (by title).
         Assert.Equal(2, _filesProcessed);
-        Assert.Equal([("The Dark Side of the Moon", MediaScanItemStatus.Added)], _found);
+        Assert.Equal(2, _found.Count);
+        Assert.Contains(("Speak to Me", MediaScanItemStatus.Added), _found);
+        Assert.Contains(("Breathe", MediaScanItemStatus.Added), _found);
+    }
+
+    [Fact]
+    public async Task Scan_MultiTrackAlbum_ReportsOneFoundRowPerTrack()
+    {
+        // Arrange — two tracks in one album directory.
+        WavFixture.Write(TrackPath("Floyd/DSOTM", "01.wav"),
+            "Speak to Me", "The Dark Side of the Moon", "Pink Floyd", 1, year: 1973);
+        WavFixture.Write(TrackPath("Floyd/DSOTM", "02.wav"),
+            "Breathe", "The Dark Side of the Moon", "Pink Floyd", 2, year: 1973);
+
+        // Act
+        await ScanAsync();
+
+        // Assert — the found-list gets one row per track (each named by its title), not one per album,
+        // so the Scan tab lists individual files as they are found — the per-file granularity the loudness
+        // pass already has. Order follows the directory walk, so assert as a set.
+        Assert.Equal(2, _found.Count);
+        Assert.Contains(("Speak to Me", MediaScanItemStatus.Added), _found);
+        Assert.Contains(("Breathe", MediaScanItemStatus.Added), _found);
     }
 
     [Fact]

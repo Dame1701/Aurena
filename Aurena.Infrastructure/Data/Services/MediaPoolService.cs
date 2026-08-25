@@ -95,6 +95,17 @@ internal sealed class MediaPoolService : IMediaPoolService
         await ReloadAndAnnounceAsync();
     }
 
+    public async Task SetLastScannedAsync(IReadOnlyCollection<MediaPoolId> ids, DateTime whenUtc)
+    {
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        await WithRepositoryAsync(repo => repo.SetLastScannedAsync(ids, whenUtc));
+        await ReloadAndAnnounceAsync();
+    }
+
     public async Task DeleteAsync(MediaPoolId id)
     {
         // Backstop for the invariant the Media Pools editor enforces in its own UI: never remove the last

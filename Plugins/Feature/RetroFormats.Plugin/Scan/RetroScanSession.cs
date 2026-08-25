@@ -86,7 +86,7 @@ internal sealed class RetroScanSession(
         // hydrates (the stale-hit "ghost" the data-loss incident surfaced through).
         service.RemoveFromSearchIndex(removedCollectionIds, removedTrackIds);
 
-        var changed = state.NewlyCreatedCollectionIds.Count + state.ReportedUpdatedCollectionIds.Count;
+        var changed = state.FoundItemCount;
 
         // Index the newly-scanned collections off the same resumable diff (cheap — only the missing ids
         // are indexed). Skipped on cancellation; the partial work was still saved above.

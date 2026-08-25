@@ -24,6 +24,18 @@ namespace Albums.Plugin.Artwork;
 /// </summary>
 internal sealed class ArtworkPostScanContributor : IPostScanContributor
 {
-    public ImmutableArray<WorkflowNodeDefinition> BuildPostScanNodes(ImmutableArray<MediaPoolId> scannedPoolIds) =>
-        [new(ArtworkScanNode.LogicalName, new ArtworkScanNodeParameters(scannedPoolIds))];
+    // The step id doubles as the persistence key for each pool's on/off choice and as the tag the sweep stamps
+    // on its per-pool progress signal, so both must agree — one const owns it.
+    public const string StepId = "artwork";
+
+    // On by default (like the file scan): a pool the user has never chosen for fetches missing art. The toggle
+    // shows on every pool while this plugin is loaded — a pool that turns out to hold no albums just makes the
+    // sweep a no-op there, and its toggle never breathes (no album in that pool is ever fetched).
+    public PostScanStepDescriptor Step { get; } = new(
+        StepId, "Fetch missing cover art for this pool's albums after scanning", "Image", DefaultOn: true);
+
+    public ImmutableArray<WorkflowNodeDefinition> BuildPostScanNodes(ImmutableArray<MediaPoolId> enabledPoolIds) =>
+        enabledPoolIds.IsDefaultOrEmpty
+            ? []
+            : [ArtworkScanNode.Definition(enabledPoolIds)];
 }

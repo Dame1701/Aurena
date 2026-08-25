@@ -16,6 +16,7 @@ using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
@@ -390,12 +391,18 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
     // no-op because the node skips every album that already has artwork. Attributed to this tab (§18) so the
     // projection below can recognise it as ours in a stream that reports everyone's — including on the next
     // launch, when the id this call returns is long gone.
+    // The manual "Fetch artwork" sweep: the same artwork node the post-scan contributor builds, over the whole
+    // library (empty pool set) — there's no telling which pools hold albums, so a full sweep is the point.
+    // Submitted exactly as a Scan-tab artwork run would be: exclusive on the shared media-library scan lane (so it
+    // can't run alongside a scan or a second sweep and double-fetch), and stamped with the scan origin so the Scan
+    // tab tracks it (its status message + per-pool breathing) just like its own scans. This tab still shows the
+    // sweep too — its projection recognises the running artwork node by shape, not origin.
     private async Task SubmitArtworkScanAsync() =>
         await _workflowEngine.SubmitAsync(new WorkflowDefinition(
-            "Album artwork",
-            [new WorkflowNodeDefinition(ArtworkScanNode.LogicalName, new ArtworkScanNodeParameters())],
-            new WorkflowResourceKey(ArtworkScanNode.LogicalName),
-            PluginName));
+            "Scan library",
+            [ArtworkScanNode.Definition()],
+            new WorkflowResourceKey(WorkflowResourceKeys.MediaLibraryScan),
+            WorkflowOrigins.MediaLibraryScan));
 
     private async Task CancelArtworkScanAsync()
     {
