@@ -28,12 +28,19 @@ namespace Aurena.Extensibility;
 public interface IPostScanContributor
 {
     /// <summary>
-    ///     The nodes to run after the scan reconciles the library, in execution order. Empty is a legitimate
-    ///     answer (nothing to add this run). <paramref name="scannedPoolIds" /> is the pools this run walked —
-    ///     the user's Scan-tab selection — so a follow-on scopes itself to what was actually scanned rather than
-    ///     touching the whole library (a partial scan must not fetch artwork for pools it never walked). The
-    ///     follow-on still re-derives its own set within those pools at run time, which is what keeps it
-    ///     idempotent under retry / crash-recovery.
+    ///     The per-pool toggle the Scan tab renders for this follow-on — its stable id (the persistence key for
+    ///     each pool's choice), label, icon and default-on. The host shows one toggle per contributor generically,
+    ///     so it never names the feature; a plugin's absence removes the toggle along with the follow-on.
     /// </summary>
-    ImmutableArray<WorkflowNodeDefinition> BuildPostScanNodes(ImmutableArray<MediaPoolId> scannedPoolIds);
+    PostScanStepDescriptor Step { get; }
+
+    /// <summary>
+    ///     The nodes to run after the scan reconciles the library, in execution order. Empty is a legitimate
+    ///     answer (nothing to add this run). <paramref name="enabledPoolIds" /> is the pools this run enabled the
+    ///     step for — the user's per-pool toggle — so a follow-on scopes itself to exactly those, never touching a
+    ///     pool the user turned it off for (or, for artwork, one that turns out to hold no albums — the node's own
+    ///     re-derivation makes that a no-op). The follow-on re-derives its set within those pools at run time,
+    ///     which is what keeps it idempotent under retry / crash-recovery.
+    /// </summary>
+    ImmutableArray<WorkflowNodeDefinition> BuildPostScanNodes(ImmutableArray<MediaPoolId> enabledPoolIds);
 }

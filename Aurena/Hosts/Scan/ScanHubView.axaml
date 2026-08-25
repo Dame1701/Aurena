@@ -151,15 +151,18 @@
                                 </StackPanel>
 
                                 <!--
-                                    The two jobs, each a small square toggle in the app's selected-toggle style:
-                                    walk the pool's files, and deep-analyse its loudness. Independent — either
-                                    can be turned off on its own. MinWidth/MinHeight=0 defeats the Semi default
-                                    min size that was stretching them vertically.
+                                    The pool's jobs, each a small square toggle in the app's selected-toggle style:
+                                    two fixed host jobs — walk the pool's files, and deep-analyse its loudness — then
+                                    one per contributed post-scan step (the album plugin's artwork sweep), rendered
+                                    generically so the host never names them and a plugin's absence just drops its
+                                    toggle. All independent — any can be turned off on its own. MinWidth/MinHeight=0
+                                    defeats the Semi default min size that was stretching them vertically.
                                 -->
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <ToggleButton
                                         Background="Transparent"
                                         Classes="toggleRadio"
+                                        Classes.breathing="{CompiledBinding IsScanningFiles}"
                                         Height="18"
                                         IsChecked="{CompiledBinding ScanFiles}"
                                         IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
@@ -173,6 +176,7 @@
                                     <ToggleButton
                                         Background="Transparent"
                                         Classes="toggleRadio"
+                                        Classes.breathing="{CompiledBinding IsAnalysingLoudness}"
                                         Height="18"
                                         IsChecked="{CompiledBinding AnalyseLoudness}"
                                         IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
@@ -183,6 +187,36 @@
                                         Width="18">
                                         <common:AppIcon Kind="{icons:Phosphor Waveform}" Size="Small" />
                                     </ToggleButton>
+
+                                    <!--  One toggle per contributed post-scan step (artwork), built generically from
+                                          the contributor's descriptor. Each breathes (Classes.breathing) while its
+                                          step runs for this pool, exactly like the two fixed toggles. Empty — hence
+                                          absent — when no plugin contributes a step.  -->
+                                    <ItemsControl ItemsSource="{CompiledBinding PostScanSteps}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="6" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="scan:PoolScanStepViewModel">
+                                                <ToggleButton
+                                                    Background="Transparent"
+                                                    Classes="toggleRadio"
+                                                    Classes.breathing="{CompiledBinding IsActive}"
+                                                    Height="18"
+                                                    IsChecked="{CompiledBinding IsEnabled}"
+                                                    IsEnabled="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsBusy}"
+                                                    MinHeight="0"
+                                                    MinWidth="0"
+                                                    Padding="0"
+                                                    ToolTip.Tip="{CompiledBinding Label}"
+                                                    Width="18">
+                                                    <common:AppIcon Kind="{CompiledBinding Icon}" Size="Small" />
+                                                </ToggleButton>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -217,44 +251,72 @@
                                             Margin="0,2,0,0"
                                             Text="{CompiledBinding Name}"
                                             VerticalAlignment="Center" />
+                                        <!--  Right-aligned status cluster: when idle, when this pool was last scanned;
+                                              during a scan, the current stage (read generically from the running
+                                              workflow node's own label — "Scan library" / "Fetch artwork" / "Analyse
+                                              loudness"); then the per-source New/Updated tallies. Each shows on its own
+                                              condition, so they never collide.  -->
                                         <StackPanel
                                             HorizontalAlignment="Right"
-                                            IsVisible="{CompiledBinding HasNewOrUpdated}"
+                                            Margin="0,0,6,0"
                                             Orientation="Horizontal"
-                                            Spacing="10"
+                                            Spacing="12"
                                             VerticalAlignment="Center">
+                                            <!--  "Last scanned: …" only while no scan runs (the wrapper gates on the hub
+                                                  not scanning; the inner text on this pool having ever been scanned).  -->
+                                            <StackPanel
+                                                IsVisible="{CompiledBinding !$parent[TabControl].((scan:ScanHubViewModel)DataContext).IsScanning}"
+                                                VerticalAlignment="Center">
+                                                <TextBlock
+                                                    Classes="subtle"
+                                                    FontSize="{DynamicResource CaptionTextRegular}"
+                                                    IsVisible="{CompiledBinding HasLastScanned}"
+                                                    Text="{CompiledBinding LastScannedDisplay}"
+                                                    VerticalAlignment="Center" />
+                                            </StackPanel>
                                             <TextBlock
-                                                Classes="subtle"
-                                                FontSize="{DynamicResource CaptionTextRegular}"
-                                                Text="New / updated:"
-                                                VerticalAlignment="Center" />
-                                            <ItemsControl ItemsSource="{CompiledBinding SourceCounts}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <StackPanel Orientation="Horizontal" Spacing="16" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="scan:PoolSourceCount">
-                                                        <StackPanel
-                                                            Orientation="Horizontal"
-                                                            Spacing="4"
-                                                            VerticalAlignment="Center">
-                                                            <TextBlock
-                                                                FontSize="{DynamicResource CaptionTextRegular}"
-                                                                Foreground="{DynamicResource SemiColorPrimary}"
-                                                                Text="{CompiledBinding Label,
-                                                                                   StringFormat={}{0}:}"
-                                                                VerticalAlignment="Center" />
-                                                            <TextBlock
-                                                                FontFamily="{DynamicResource AurenaMonoFont}"
-                                                                FontSize="{DynamicResource CaptionTextMono}"
-                                                                Text="{CompiledBinding Count}"
-                                                                VerticalAlignment="Center" />
-                                                        </StackPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
+                                                Classes="currentAction"
+                                                Classes.breathing="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).HasCurrentAction}"
+                                                IsVisible="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).HasCurrentAction}"
+                                                Text="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).CurrentAction}" />
+                                            <StackPanel
+                                                IsVisible="{CompiledBinding HasNewOrUpdated}"
+                                                Orientation="Horizontal"
+                                                Spacing="10"
+                                                VerticalAlignment="Center">
+                                                <TextBlock
+                                                    Classes="subtle"
+                                                    FontSize="{DynamicResource CaptionTextRegular}"
+                                                    Text="New / updated:"
+                                                    VerticalAlignment="Center" />
+                                                <ItemsControl ItemsSource="{CompiledBinding SourceCounts}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal" Spacing="16" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="scan:PoolSourceCount">
+                                                            <StackPanel
+                                                                Orientation="Horizontal"
+                                                                Spacing="4"
+                                                                VerticalAlignment="Center">
+                                                                <TextBlock
+                                                                    FontSize="{DynamicResource CaptionTextRegular}"
+                                                                    Foreground="{DynamicResource SemiColorPrimary}"
+                                                                    Text="{CompiledBinding Label,
+                                                                                       StringFormat={}{0}:}"
+                                                                    VerticalAlignment="Center" />
+                                                                <TextBlock
+                                                                    FontFamily="{DynamicResource AurenaMonoFont}"
+                                                                    FontSize="{DynamicResource CaptionTextMono}"
+                                                                    Text="{CompiledBinding Count}"
+                                                                    VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
                                         </StackPanel>
                                     </Grid>
                                 </Border>

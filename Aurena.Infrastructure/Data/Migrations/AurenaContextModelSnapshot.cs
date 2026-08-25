@@ -36,9 +36,18 @@ namespace Aurena.Infrastructure.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("LocalFolder");
 
+                    b.Property<DateTime?>("LastScannedUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("PostScanSteps")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("'{}'");
 
                     b.Property<string>("RootPath")
                         .IsRequired()

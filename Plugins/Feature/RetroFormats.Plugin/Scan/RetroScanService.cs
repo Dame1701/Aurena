@@ -346,10 +346,12 @@ internal sealed class RetroScanService(
             };
         }
 
-        // Tracks whether this file added or genuinely altered a subsong, so a pre-existing collection
-        // is reported "updated" once. Compared in-memory (not via the change tracker) because the
-        // batch flush clears the tracker mid-scan.
-        var collectionChanged = false;
+        // Tracks whether this file added or genuinely altered a subsong (fileChanged), and whether any of its
+        // subsongs already existed (fileExisted), so the module surfaces as one found-list row — Added for a
+        // brand-new file, Updated for a pre-existing one the scan changed. Compared in-memory (not via the
+        // change tracker) because the batch flush clears the tracker mid-scan.
+        var fileChanged = false;
+        var fileExisted = false;
 
         for (var i = 0; i < subsongCount; i++)
         {
@@ -392,13 +394,14 @@ internal sealed class RetroScanService(
                     FileModifiedTicks = modifiedTicks,
                     FileSizeBytes = sizeBytes
                 });
-                collectionChanged = true;
+                fileChanged = true;
             }
             else
             {
+                fileExisted = true;
                 if (existing.Name != name || existing.Duration != duration)
                 {
-                    collectionChanged = true;
+                    fileChanged = true;
                 }
 
                 existing.Name = name;
@@ -417,9 +420,15 @@ internal sealed class RetroScanService(
             }
         }
 
-        if (collectionChanged)
+        // Surface this module as its own found-list row — one row per file, not per collection — matching the
+        // album scanner's per-file rows. A file nothing changed in yields no row, so a clean re-scan stays
+        // silent (an unchanged file is already skipped by the signature check before it is ever parsed).
+        if (RetroScanFoundRow.For(
+                MediaLibraryIds.RetroMediaLibraryId, pool.Id, baseName, collection.Name, relativePath,
+                fileExisted, fileChanged) is { } found)
         {
-            ReportCollectionChange(collection, pool, state);
+            messageBus.Publish(found);
+            state.FoundItemCount++;
         }
     }
 
@@ -443,30 +452,10 @@ internal sealed class RetroScanService(
             };
             repo.AddCollection(collection);
             state.CollectionCache[key] = collection;
-            state.NewlyCreatedCollectionIds.Add(collection.Id);
-            messageBus.Publish(new MediaScanItemFoundEvent(
-                MediaLibraryIds.RetroMediaLibraryId, pool.Id, collection.Name, string.Empty, dirPath,
-                MediaScanItemStatus.Added));
         }
 
         state.TouchedCollectionIds.Add(collection.Id);
         return collection;
-    }
-
-    // Surface a pre-existing collection the scan changed (subsong added or name/duration changed),
-    // at most once per scan. Collections created this scan are already reported as "found" (New), so
-    // they're skipped here; an unchanged re-scan reports nothing.
-    private void ReportCollectionChange(RetroCollection collection, MediaPool pool, RetroScanState state)
-    {
-        if (state.NewlyCreatedCollectionIds.Contains(collection.Id) ||
-            !state.ReportedUpdatedCollectionIds.Add(collection.Id))
-        {
-            return;
-        }
-
-        messageBus.Publish(new MediaScanItemFoundEvent(
-            MediaLibraryIds.RetroMediaLibraryId, pool.Id, collection.Name, string.Empty,
-            collection.DirectoryPath, MediaScanItemStatus.Updated));
     }
 
     // Streams track-less grid summaries (no pool lookup needed — summaries carry no file paths).

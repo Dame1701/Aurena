@@ -35,6 +35,10 @@ public interface IMediaPoolService
 
     Task UpdateAsync(MediaPool pool);
 
+    // Records when the given pools were last scanned (UTC), in one batched write. Called by the scan coordinator
+    // for the pools a run actually walked, so the Scan tab can show "Last scanned: …". A no-op for an empty set.
+    Task SetLastScannedAsync(IReadOnlyCollection<MediaPoolId> ids, DateTime whenUtc);
+
     // Sets the live location of a network pool to its current mount point (or null when unmounted). Not
     // persisted — a mount point is transient; the pool's descriptor is its identity. Reads (Resolve / GetById)
     // then resolve against this location, so scanning and playback work unchanged wherever the share mounts.

@@ -71,15 +71,17 @@ internal sealed class AlbumScanSession : IMediaScanSession
 
     public async Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
     {
-        // Tick the hub's progress per file, and surface each added/updated album to the right pool
-        // tab; itemsChanged tallies them so completion can gate the artwork sweep.
+        // Tick the hub's progress per file, and surface each added/updated track to the right pool tab —
+        // one found row per changed file (its title over the album name, path to the file itself), matching
+        // the loudness pass's per-file granularity; itemsChanged tallies them so completion can gate the
+        // artwork sweep.
         var reporter = new ScanProgressReporter(
             () => progress.Report(1),
-            (album, status) =>
+            (album, track, status) =>
             {
                 _itemsChanged++;
                 _messageBus.Publish(new MediaScanItemFoundEvent(
-                    LibraryId, album.MediaPoolId, album.Name, album.Artist, album.DirectoryPath, status));
+                    LibraryId, album.MediaPoolId, track.Name, album.Name, track.FilePath, status));
             });
 
         await _scanner.ScanDirectoryFilesAsync(

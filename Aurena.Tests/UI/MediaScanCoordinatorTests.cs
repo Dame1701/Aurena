@@ -56,6 +56,9 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     private MediaScanCoordinator CreateCoordinator(params IMediaScanConsumer[] consumers)
         => new(consumers, _mediaPool, _storage, _bus);
 
+    private MediaScanCoordinator CreateCoordinator(Func<DateTime> clock, params IMediaScanConsumer[] consumers)
+        => new(consumers, _mediaPool, _storage, _bus, clock);
+
     [Fact]
     public async Task DispatchesEachFile_ToTheConsumerWhoseExtensionClaimsIt()
     {
@@ -72,6 +75,46 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         // Assert — each consumer only ever saw its own file.
         Assert.Equal(["track.flac"], album.ConsumedFiles.Select(Path.GetFileName));
         Assert.Equal(["tune.mod"], retro.ConsumedFiles.Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public async Task Scan_StampsEachWalkedPoolsLastScannedTime()
+    {
+        // Arrange — two pools, both walked this run.
+        var first = PoolWith(("Album", "a.flac"));
+        var second = PoolWith(("Album", "b.flac"));
+        _mediaPool.GetAllAsync().Returns([first, second]);
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var now = new DateTime(2026, 3, 1, 9, 30, 0, DateTimeKind.Utc);
+
+        // Act
+        await CreateCoordinator(() => now, album).ScanAsync();
+
+        // Assert — the coordinator records when the pools it walked were last scanned, in one batched write
+        // carrying both pool ids and the run's time.
+        await _mediaPool.Received(1).SetLastScannedAsync(
+            Arg.Is<IReadOnlyCollection<MediaPoolId>>(ids =>
+                ids.Count == 2 && ids.Contains(first.Id) && ids.Contains(second.Id)),
+            now);
+    }
+
+    [Fact]
+    public async Task Scan_DoesNotStampAPoolItNeverWalked()
+    {
+        // Arrange — two configured pools; only the first is selected. The unselected pool was never walked, so
+        // its last-scanned time must be left untouched.
+        var selected = PoolWith(("Album", "a.flac"));
+        var other = PoolWith(("Album", "b.flac"));
+        _mediaPool.GetAllAsync().Returns([selected, other]);
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+
+        // Act — scan only the selected pool.
+        await CreateCoordinator(album).ScanAsync([selected.Id]);
+
+        // Assert — only the selected pool is stamped.
+        await _mediaPool.Received(1).SetLastScannedAsync(
+            Arg.Is<IReadOnlyCollection<MediaPoolId>>(ids => ids.Count == 1 && ids.Contains(selected.Id)),
+            Arg.Any<DateTime>());
     }
 
     [Fact]

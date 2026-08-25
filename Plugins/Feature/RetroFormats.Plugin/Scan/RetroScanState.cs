@@ -10,7 +10,7 @@ using RetroFormats.Plugin.Data.Repository;
 namespace RetroFormats.Plugin.Scan;
 
 // The accumulated state of one retro scan, owned by the RetroScanSession for the run: the find-or-update
-// caches, the touched/created/updated sets that drive orphan pruning and the found-list, and the
+// caches, the touched-collection set that drives orphan pruning, the found-item tally, and the
 // per-pool / per-batch flags. The session creates one and threads it through the scan helpers.
 internal sealed class RetroScanState(
     Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> collectionCache,
@@ -28,10 +28,9 @@ internal sealed class RetroScanState(
     public HashSet<RetroCollectionId> TouchedCollectionIds { get; } = [];
     public HashSet<MediaPoolId> ScannedPoolIds { get; } = [];
 
-    // Collections created during this scan (reported as "found"/New) and pre-existing collections
-    // already reported as "updated" — together they keep each collection to one found-list row.
-    public HashSet<RetroCollectionId> NewlyCreatedCollectionIds { get; } = [];
-    public HashSet<RetroCollectionId> ReportedUpdatedCollectionIds { get; } = [];
+    // Count of module files surfaced to the found-list this scan (one per new or changed file) — the
+    // "items changed" tally the completion event carries to gate post-scan work.
+    public int FoundItemCount { get; set; }
     public RetroContext Context => context;
     public IUnitOfWork<RetroContext> UnitOfWork => unitOfWork;
 

@@ -18,6 +18,9 @@ internal interface IMediaPoolRepository
     Task UpdateAsync(MediaPool pool);
     Task DeleteAsync(MediaPoolId id);
     Task SetDefaultAsync(MediaPoolId id);
+
+    // Stamps the given pools' last-scanned time in one pass, touching only that column. Staged; the caller commits.
+    Task SetLastScannedAsync(IReadOnlyCollection<MediaPoolId> ids, DateTime whenUtc);
 }
 
 internal class MediaPoolRepository(AurenaContext context) : IMediaPoolRepository
@@ -63,6 +66,19 @@ internal class MediaPoolRepository(AurenaContext context) : IMediaPoolRepository
         foreach (var pool in all)
         {
             pool.IsDefault = pool.Id == id;
+        }
+    }
+
+    public async Task SetLastScannedAsync(IReadOnlyCollection<MediaPoolId> ids, DateTime whenUtc)
+    {
+        // Load and mutate the tracked entity so only LastScannedUtc changes — no whole-row SetValues that could
+        // clobber a field the caller didn't carry. A vanished pool (deleted mid-scan) is simply skipped.
+        foreach (var id in ids)
+        {
+            if (await _dbSet.FindAsync(id) is { } pool)
+            {
+                pool.LastScannedUtc = whenUtc;
+            }
         }
     }
 }

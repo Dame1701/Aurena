@@ -10,6 +10,7 @@ using Albums.Plugin.Events;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.Workflow.Abstractions;
 using NSubstitute;
 using ReactiveUI;
@@ -162,13 +163,22 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
     }
 
     [Fact]
-    public async Task SubmittedSweep_IsAttributedToThisTab()
+    public async Task ManualSweep_IsSubmittedExactlyAsAScanTabArtworkRun()
     {
         await ExecuteAsync(_harness.Vm.ScanArtworkCommand);
 
-        // Without this the workflow is anonymous, and nothing the tab does later can recognise it as its own.
+        // The manual button submits the same workflow a Scan-tab artwork-only run would: the whole library (empty
+        // pool set — no telling which pools hold albums), exclusive on the shared media-library scan lane (so it
+        // can't run alongside a scan or a second sweep and double-fetch), and stamped with the scan origin so the
+        // Scan tab tracks it (status message + per-pool breathing) as its own. This tab still shows it too — its
+        // projection recognises the running artwork node by shape, not origin.
         await _harness.Engine.Received(1).SubmitAsync(
-            Arg.Is<WorkflowDefinition>(d => d.Origin == Origin), Arg.Any<CancellationToken>());
+            Arg.Is<WorkflowDefinition>(d =>
+                d.Origin == WorkflowOrigins.MediaLibraryScan
+                && d.ExclusiveKey == new WorkflowResourceKey(WorkflowResourceKeys.MediaLibraryScan)
+                && d.Nodes.Length == 1
+                && ((ArtworkScanNodeParameters)d.Nodes[0].Parameters).PoolIds.IsDefaultOrEmpty),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]

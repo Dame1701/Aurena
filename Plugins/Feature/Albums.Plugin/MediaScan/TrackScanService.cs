@@ -186,15 +186,14 @@ internal sealed class TrackScanService(
         {
             newAlbums.Add(album);
             messageBus.Publish(new AlbumAddedEvent(Models.AlbumSnapshot.From(album)));
-            reporter?.OnItemFound(album, MediaScanItemStatus.Added);
         }
         else if (changes > 0)
         {
             // Only an album the re-scan actually changed (a track added/edited/removed) is worth
             // republishing — SaveChanges returning 0 means nothing persisted, so a clean re-scan
-            // stays silent instead of churning subscribers and flooding the scan found-list.
+            // stays silent instead of churning subscribers. The per-track found rows are reported as each
+            // track is scanned (see ScanTrackIntoAlbumAsync); this event is the album-level domain fan-out.
             messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
-            reporter?.OnItemFound(album, MediaScanItemStatus.Updated);
         }
     }
 
@@ -404,6 +403,14 @@ internal sealed class TrackScanService(
             existingTrack.FileModifiedTicks = modifiedTicks;
             existingTrack.FileSizeBytes = sizeBytes;
         }
+
+        // Surface this file as its own found-list row — new tracks as Added, changed ones as Updated — so the
+        // Scan tab lists individual files as they are found, the per-file granularity the loudness pass has.
+        // An unchanged file returned above the signature check, so it never reaches here: a clean re-scan stays
+        // silent. Reported on the staged row (the existing one on a re-scan, else the one just built).
+        reporter?.OnTrackFound(
+            album, existingTrack ?? track,
+            existingTrack is null ? MediaScanItemStatus.Added : MediaScanItemStatus.Updated);
 
         // Loudness is keyed by the persisted track's id, so store it against the existing row on a re-scan
         // rather than the throwaway one we just built.

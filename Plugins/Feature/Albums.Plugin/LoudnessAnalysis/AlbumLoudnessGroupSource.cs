@@ -4,6 +4,7 @@
 // -
 using System.Collections.Immutable;
 using Albums.Plugin.Data.Repository;
+using Albums.Plugin.MediaScan;
 using Aurena.Core;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
@@ -40,7 +41,14 @@ internal sealed class AlbumLoudnessGroupSource(
         var poolRootById = (await mediaPoolService.GetAllAsync()).ToDictionary(p => p.Id, p => p.RootPath);
         var needsDeep = LoudnessResume.NeedsDeep(loudnessService);
 
-        var groups = inPool
+        // Drop albums inside an excluded folder (a podcast download area) so the deep pass skips them the same way
+        // the file scan does — otherwise a stale album a past scan left behind would be re-measured every run.
+        var analysable = inPool
+            .Where(album => poolRootById.GetValueOrDefault(album.MediaPoolId) is { } root
+                            && !AlbumFolderExclusion.IsInExcludedFolder(root, album.DirectoryPath))
+            .ToList();
+
+        var groups = analysable
             .Select(album => AlbumLoudnessGroups.ForAlbum(
                 album, poolRootById.GetValueOrDefault(album.MediaPoolId), needsDeep))
             .OfType<LoudnessAnalysisGroup>()
@@ -48,7 +56,7 @@ internal sealed class AlbumLoudnessGroupSource(
 
         // Every album track in these pools is analysable, so the eligible total is their whole count — the
         // denominator for the pool's progress, done or not.
-        var eligibleTotal = inPool.Sum(album => album.Tracks.Count);
+        var eligibleTotal = analysable.Sum(album => album.Tracks.Count);
 
         return new LoudnessGroupSet(groups, eligibleTotal);
     }

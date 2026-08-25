@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Collections.Immutable;
+using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 
 namespace Albums.Plugin.Artwork;
@@ -26,6 +28,11 @@ internal sealed class ArtworkScanNodeIdentity() : NodeIdentity(
 internal sealed class ArtworkScanNode(IArtworkService artworkService)
     : WorkflowNode<ArtworkScanNodeIdentity, ArtworkScanNodeParameters>
 {
+    // The single builder for an artwork-sweep node definition, used by both submitters — the post-scan
+    // contributor (scoped to the pools a run scanned) and the Album tab's manual sweep (default = whole
+    // library). One place owns how the node and its parameters are constructed.
+    public static WorkflowNodeDefinition Definition(ImmutableArray<MediaPoolId> poolIds = default)
+        => new(LogicalName, new ArtworkScanNodeParameters(poolIds));
 
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)

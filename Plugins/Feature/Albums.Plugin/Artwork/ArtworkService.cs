@@ -6,8 +6,11 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Events;
+using Albums.Plugin.MediaScan;
 using Albums.Plugin.Metadata;
 using Aurena.Core;
+using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Services.RateLimiting;
@@ -63,18 +66,41 @@ internal sealed class ArtworkService : IArtworkService
         var pending = allAlbums
             .Where(a => poolFilter is null || poolFilter.Contains(a.MediaPoolId))
             .Select(a => (album: a, poolRoot: ResolvePoolRootPath(a, poolMap)))
-            .Where(x => x.poolRoot is not null &&
-                        !File.Exists(FileTypes.GetArtworkStorePath(x.poolRoot!, x.album.Id)))
+            .Where(x => x.poolRoot is not null
+                        // Skip a stale album inside an excluded folder (a podcast download area), the same way the
+                        // file scan does — a manual sweep runs without the scan that would otherwise prune it.
+                        && !AlbumFolderExclusion.IsInExcludedFolder(x.poolRoot!, x.album.DirectoryPath)
+                        && !File.Exists(FileTypes.GetArtworkStorePath(x.poolRoot!, x.album.Id)))
+            // Grouped by pool so each pool's albums are contiguous — the sweep then announces one per-pool signal
+            // as it crosses into each pool, which the Scan tab uses to breathe that pool's artwork toggle.
+            .OrderBy(x => x.album.MediaPoolId.ToString(), StringComparer.Ordinal)
             .ToList();
 
         _logger.LogInformation("Starting artwork retrieval — {Count} albums need artwork", pending.Count);
 
+        // Surface each successfully-illustrated album as an "Artwork" row in its pool's Scan-tab found list — the
+        // artwork analogue of the scanner's New/Updated and the loudness pass's Analysed rows. Reuses the generic
+        // found event (the hub routes it by pool and tags it), so the host still names no artwork concept.
+        void AnnounceIllustrated(Models.Album a) => _messageBus.Publish(new MediaScanItemFoundEvent(
+            MediaLibraryIds.AlbumMediaLibraryId, a.MediaPoolId, a.Name, a.Artist, a.DirectoryPath,
+            MediaScanItemStatus.Illustrated));
+
         var current = 0;
+        MediaPoolId? activePool = null;
         foreach (var (album, poolRootPath) in pending)
         {
             if (cancellationToken.IsCancellationRequested)
             {
                 break;
+            }
+
+            // Crossed into a new pool: pulse its artwork toggle for the duration of its albums (the post-scan
+            // analogue of MediaScanPoolStartedEvent). Only pools with albums needing art are ever announced, so a
+            // retro-only pool's toggle never breathes even though it carries one.
+            if (album.MediaPoolId != activePool)
+            {
+                activePool = album.MediaPoolId;
+                _messageBus.Publish(new PostScanStepPoolStartedEvent(ArtworkPostScanContributor.StepId, album.MediaPoolId));
             }
 
             progress?.Report(new ArtworkScanProgress(++current, pending.Count, album.Artist, album.Name));
@@ -88,6 +114,7 @@ internal sealed class ArtworkService : IArtworkService
                 {
                     PrepareForEvent(album, poolRootPath!);
                     _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
+                    AnnounceIllustrated(album);
                     continue;
                 }
 
@@ -97,6 +124,7 @@ internal sealed class ArtworkService : IArtworkService
                     File.Copy(folderJpg, artworkPath);
                     PrepareForEvent(album, poolRootPath!);
                     _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
+                    AnnounceIllustrated(album);
                 }
             }
             catch (Exception ex)

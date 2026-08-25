@@ -13,6 +13,7 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
+using Aurena.Hosts.Workflows;
 using Aurena.UI;
 using Aurena.UI.Icons;
 using Aurena.Workflow.Abstractions;
@@ -32,7 +33,9 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 {
     // The workflow is exclusive on this key so two scans never overlap (§12.4); a second Start while one runs
     // is prevented at the button by IsScanning, and would queue behind it if it ever slipped through.
-    private static readonly WorkflowResourceKey ScanExclusiveKey = new("scan");
+    // The media-library scan/artwork lane (shared with the Album tab's standalone artwork sweep, so the two are
+    // mutually exclusive — no concurrent library walk or double artwork fetch). The value is unchanged ("scan").
+    private static readonly WorkflowResourceKey ScanExclusiveKey = new(WorkflowResourceKeys.MediaLibraryScan);
 
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IPoolAudioProbe _poolAudioProbe;
@@ -48,6 +51,11 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     private readonly IWorkflowEngine _workflowEngine;
 
+    // Maps a running node's logical name to its declared display, so the header's "current action" label reads
+    // the node's own label ("Scan library", "Fetch artwork", …) generically — the host names no phase, and a
+    // newly-contributed node's action reads correctly with no host edit.
+    private readonly IWorkflowNodeRegistry _nodeRegistry;
+
     // The deep-analysis "time left" estimator, driven by each analysis progress tick. Owns the ETA maths and
     // this run's baseline so the arithmetic is unit-testable with a controllable clock (see ScanEtaEstimator).
     private readonly ScanEtaEstimator _eta;
@@ -58,6 +66,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     public ScanHubViewModel(
         IWorkflowEngine workflowEngine,
+        IWorkflowNodeRegistry nodeRegistry,
         IEnumerable<IPostScanContributor> postScanContributors,
         IEnumerable<IMediaScanConsumer> consumers,
         IMediaPoolService mediaPoolService,
@@ -69,6 +78,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         : base(dispatcher, messageBus)
     {
         _workflowEngine = workflowEngine;
+        _nodeRegistry = nodeRegistry;
         _poolAudioProbe = poolAudioProbe;
         _eta = new ScanEtaEstimator(clock ?? (() => DateTime.UtcNow));
         _postScanContributors = postScanContributors.ToList();
@@ -89,6 +99,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         messageBus.Subscribe<MediaScanProgressEvent>(_ => OnUi(() => Processed++));
         messageBus.Subscribe<MediaScanPoolStartedEvent>(OnScanPoolStarted);
         messageBus.Subscribe<MediaScanItemFoundEvent>(OnItemFound);
+        messageBus.Subscribe<PostScanStepPoolStartedEvent>(OnPostScanStepPoolStarted);
         messageBus.Subscribe<LoudnessGroupStartedEvent>(OnGroupStarted);
         messageBus.Subscribe<LoudnessGroupAnalysedEvent>(OnGroupAnalysed);
         messageBus.Subscribe<LoudnessGroupFailedEvent>(OnGroupFailed);
@@ -108,7 +119,11 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Scan;
     public override string FriendlyName => "Scan Media";
-    public override string PluginName => "Scan";
+
+    // The tab's plugin name doubles as the origin it stamps on (and recognises) its scan workflows. Sourced from
+    // the shared constant so a job submitted elsewhere under this origin — the Album tab's manual artwork sweep —
+    // is tracked here too.
+    public override string PluginName => WorkflowOrigins.MediaLibraryScan;
 
     public ObservableCollection<PoolScanTabViewModel> Pools { get; } = [];
 
@@ -235,7 +250,10 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // The gap between pressing Start and the first progress event (the workflow queuing, the walk spinning
     // up) would otherwise read as nothing happening. While scanning but before any count has arrived, show a
     // "Starting…" line so the press has immediate feedback; it gives way the moment real progress lands.
-    public bool ShowStarting => IsScanning && Total == 0 && AnalysedTotal == 0;
+    // "Starting…" only bridges the gap before any node reports — the moment a stage is named (HasCurrentAction),
+    // the current-action readout takes over. Without the HasCurrentAction guard an artwork-only run (no file
+    // total, no loudness total) would sit on "Starting…" for its whole duration, since neither count ever rises.
+    public bool ShowStarting => IsScanning && Total == 0 && AnalysedTotal == 0 && !HasCurrentAction;
 
     // Set at scan start to name what is starting — a file scan, or an analysis-only run.
     public string StartingMessage
@@ -249,6 +267,23 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
+
+    // The running workflow node's own label ("Scan library", "Fetch artwork", "Analyse loudness"), shown at the
+    // far right of the pool header so the user can see which stage the scan is in. Read generically from the node
+    // registry as the workflow advances (see OnScanWorkflowStatus); empty when no scan is running.
+    public string CurrentAction
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasCurrentAction));
+            // ShowStarting hides once a stage is named, so it must re-evaluate when the action appears/clears.
+            this.RaisePropertyChanged(nameof(ShowStarting));
+        }
+    } = string.Empty;
+
+    public bool HasCurrentAction => CurrentAction.Length > 0;
 
     public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelScanCommand { get; }
@@ -326,11 +361,12 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             return;
         }
 
-        // Each pool contributes its two jobs independently: walk its files, and/or deep-analyse its loudness.
-        // A pool with neither on (its master checkbox cleared) sits out entirely.
+        // Each pool contributes its jobs independently: walk its files, deep-analyse its loudness, and/or run a
+        // contributed post-scan step (artwork). A pool with none on (its master checkbox cleared) sits out.
         var scanPools = Pools.Where(p => p.ScanFiles).Select(p => p.PoolId).ToImmutableArray();
         var loudnessPools = Pools.Where(p => p.AnalyseLoudness).Select(p => p.PoolId).ToImmutableArray();
-        if (scanPools.Length == 0 && loudnessPools.Length == 0)
+        var postScanNodes = BuildPostScanNodes();
+        if (scanPools.Length == 0 && loudnessPools.Length == 0 && postScanNodes.Length == 0)
         {
             return;
         }
@@ -341,6 +377,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         Analysed = 0;
         AnalysedTotal = 0;
         EtaLabel = string.Empty;
+        CurrentAction = string.Empty;
         _eta.Reset();
         IsCancelling = false;
 
@@ -364,7 +401,21 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         if (Pools.FirstOrDefault(p => p.IncludeInScan) is { } firstScanned)
         {
             SelectedPool = firstScanned;
-            SetActivePool(firstScanned.PoolId);
+            // Pulse the toggle for the job that runs first on this pool, in workflow phase order — the file scan,
+            // else a contributed step (artwork runs before loudness), else the loudness pass. The real
+            // pool-started / step-started / group-started events then move the pulse along.
+            if (firstScanned.ScanFiles)
+            {
+                SetFileScanningPool(firstScanned.PoolId);
+            }
+            else if (firstScanned.PostScanSteps.FirstOrDefault(s => s.IsEnabled) is { } firstStep)
+            {
+                SetPostScanStepActive(firstStep.Id, firstScanned.PoolId);
+            }
+            else
+            {
+                SetLoudnessAnalysingPool(firstScanned.PoolId);
+            }
         }
 
         // Submit one workflow and observe it, rather than driving the walk here. The scan-pool node runs the
@@ -376,11 +427,12 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         if (scanPools.Length > 0)
         {
             nodes.Add(new WorkflowNodeDefinition(ScanPoolNodeParameters.NodeName, new ScanPoolNodeParameters(scanPools)));
-            foreach (var contributor in _postScanContributors)
-            {
-                nodes.AddRange(contributor.BuildPostScanNodes(scanPools));
-            }
         }
+
+        // Post-scan steps follow the file walk (so a fresh scan's albums are already in the store when artwork
+        // sweeps) but do not depend on it — a step enabled on a pool whose file scan is off still runs, fetching
+        // for what the store already holds. Each contributor was handed only its own enabled pools.
+        nodes.AddRange(postScanNodes);
 
         // The pool-loudness node is a generic engine node — the host names loudness (a Core capability), not
         // any plugin; the plugins contribute which tracks at run time.
@@ -434,7 +486,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     {
         OnUi(() =>
         {
-            SetActivePool(e.PoolId);
+            SetFileScanningPool(e.PoolId);
 
             if (Pools.FirstOrDefault(p => p.PoolId == e.PoolId) is { } active)
             {
@@ -443,24 +495,68 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         });
     }
 
-    // Breathe one pool's tab title and settle the rest, so exactly one tab pulses to show where activity is
-    // right now — the file walk entering a pool (OnScanPoolStarted), or the deep-analysis pass measuring one
-    // of its groups (OnGroupAnalysed / OnGroupFailed). The terminal workflow status settles them all at the end.
-    private void SetActivePool(MediaPoolId poolId)
+    // A contributed post-scan step (artwork) has begun working on this pool: breathe its toggle and bring the
+    // pool into view, so the pulse follows the work the way it does for the file walk and the loudness pass.
+    private void OnPostScanStepPoolStarted(PostScanStepPoolStartedEvent e)
     {
-        foreach (var pool in Pools)
+        OnUi(() =>
         {
-            pool.IsActivelyScanning = pool.PoolId == poolId;
+            SetPostScanStepActive(e.StepId, e.PoolId);
+
+            if (Pools.FirstOrDefault(p => p.PoolId == e.PoolId) is { } active)
+            {
+                SelectedPool = active;
+            }
+        });
+    }
+
+    // The file walk has entered this pool: breathe its magnifying-glass (file-scan) toggle and settle every other
+    // pulse. The phases run in sequence and the walk visits pools one at a time, so exactly one indicator pulses.
+    private void SetFileScanningPool(MediaPoolId poolId)
+    {
+        ClearActiveScanIndicators();
+        if (Pools.FirstOrDefault(p => p.PoolId == poolId) is { } pool)
+        {
+            pool.IsScanningFiles = true;
         }
     }
 
-    // Stop every pool's breathing pulse. Called when the walk finishes and, as the guaranteed backstop,
-    // when the scan workflow reaches a terminal state — so a cancelled scan leaves no tab still breathing.
+    // The deep-loudness pass is now measuring a group in this pool: breathe its waveform (loudness) toggle and
+    // settle the rest.
+    private void SetLoudnessAnalysingPool(MediaPoolId poolId)
+    {
+        ClearActiveScanIndicators();
+        if (Pools.FirstOrDefault(p => p.PoolId == poolId) is { } pool)
+        {
+            pool.IsAnalysingLoudness = true;
+        }
+    }
+
+    // A contributed post-scan step (artwork) is now working on this pool: breathe that step's toggle and settle
+    // the rest. Routed by the step id the contributor declared and the pool the sweep announced, so the host
+    // lights the right toggle without naming the feature. A step id / pool the tab doesn't carry is a no-op.
+    private void SetPostScanStepActive(string stepId, MediaPoolId poolId)
+    {
+        ClearActiveScanIndicators();
+        if (Pools.FirstOrDefault(p => p.PoolId == poolId)?.PostScanSteps.FirstOrDefault(s => s.Id == stepId) is { } step)
+        {
+            step.IsActive = true;
+        }
+    }
+
+    // Stop every pool's breathing pulse — file scan, loudness and every contributed step. Called by each phase's
+    // "set active" so exactly one indicator pulses at a time, and as the guaranteed backstop when the scan
+    // workflow reaches a terminal state — so a cancelled scan leaves nothing breathing.
     private void ClearActiveScanIndicators()
     {
         foreach (var pool in Pools)
         {
-            pool.IsActivelyScanning = false;
+            pool.IsScanningFiles = false;
+            pool.IsAnalysingLoudness = false;
+            foreach (var step in pool.PostScanSteps)
+            {
+                step.IsActive = false;
+            }
         }
     }
 
@@ -480,6 +576,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
                 IsScanning = false;
                 IsCancelling = false;
                 EtaLabel = string.Empty;
+                CurrentAction = string.Empty;
                 _eta.Reset();
 
                 // Guaranteed stop for the tab-title pulse: a cancelled or faulted scan may never publish
@@ -497,6 +594,26 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
         _scanWorkflowId = status.Id;
         IsScanning = true;
+
+        // Name the current stage from the running node's own declared label, retrieved generically from the node
+        // registry — so "Scan library" / "Fetch artwork" / "Analyse loudness" (and any future node) read correctly
+        // with no host-side phase names.
+        // Name the current stage and how far through it we are: the running node's inflected label plus its own
+        // completion percent, both read generically from the snapshot (CompletedItems/TotalItems — the same
+        // source every scan node reports through). The percent is omitted until the node reports an item total,
+        // so a node still building its work set reads as "Scanning library…" rather than a premature "(0%)".
+        if (status.CurrentNodeIndex >= 0
+            && status.CurrentNodeIndex < status.NodeNames.Length
+            && _nodeRegistry.TryGetDisplay(status.NodeNames[status.CurrentNodeIndex], out var display))
+        {
+            var percent = PercentLabel(status.CompletedItems, status.TotalItems);
+            CurrentAction = ScanActionPhrase.ToPresentContinuous(display.Label) + "…"
+                            + (percent.Length > 0 ? " " + percent : string.Empty);
+        }
+        else
+        {
+            CurrentAction = string.Empty;
+        }
 
         // Mirror the loudness node's item progress onto the Analysed readout while it is the running node, so a
         // deep-analysis phase (or a loudness-only run) drives the footer the way the file scan does. Only when
@@ -519,7 +636,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             // rather than going dark until the first group starts; OnGroupStarted then moves it to the real pool.
             if (Pools.All(p => !p.IsActivelyScanning) && Pools.FirstOrDefault(p => p.AnalyseLoudness) is { } firstLoudness)
             {
-                SetActivePool(firstLoudness.PoolId);
+                SetLoudnessAnalysingPool(firstLoudness.PoolId);
             }
         }
     }
@@ -587,7 +704,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // group finishes. The scan phase left the walked pool breathing; this moves it to where analysis is now.
     private void OnGroupStarted(LoudnessGroupStartedEvent e)
     {
-        OnUi(() => SetActivePool(e.PoolId));
+        OnUi(() => SetLoudnessAnalysingPool(e.PoolId));
     }
 
     private void OnGroupAnalysed(LoudnessGroupAnalysedEvent e)
@@ -631,21 +748,37 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             var existing = Pools.FirstOrDefault(tab => tab.PoolId == pool.Id);
             if (existing is null)
             {
-                // A new tab restores the pool's stored choices: ScanFiles as saved, and loudness from its saved
-                // value — or, when the pool has never had one, the audio-based default (on for an audio pool).
-                // Set before subscribing so seeding the tab doesn't echo back as a save. Existing tabs are left
-                // untouched, so this never overrides a choice already on screen.
-                var tab = new PoolScanTabViewModel(pool.Id, pool.Name, sourceLabels)
+                // A new tab restores the pool's stored choices: ScanFiles as saved, loudness from its saved value
+                // (or the audio-based default when never chosen), and each contributed step from its saved value
+                // (or the step's own default). Seed before subscribing so seeding never echoes back as a save.
+                // Existing tabs are left untouched, so this never overrides a choice already on screen.
+                var steps = BuildStepViewModels(pool);
+                var tab = new PoolScanTabViewModel(pool.Id, pool.Name, sourceLabels, steps)
                 {
                     ScanFiles = pool.ScanFiles,
-                    AnalyseLoudness = pool.AnalyseLoudness ?? hasAudio.GetValueOrDefault(pool.Id)
+                    AnalyseLoudness = pool.AnalyseLoudness ?? hasAudio.GetValueOrDefault(pool.Id),
+                    LastScannedUtc = pool.LastScannedUtc
                 };
                 tab.PropertyChanged += OnPoolPropertyChanged;
+                foreach (var step in steps)
+                {
+                    step.PropertyChanged += (_, e) =>
+                    {
+                        if (e.PropertyName == nameof(PoolScanStepViewModel.IsEnabled))
+                        {
+                            _ = PersistPoolSettingsAsync(tab);
+                        }
+                    };
+                }
+
                 Pools.Insert(i, tab);
             }
             else
             {
                 existing.Name = pool.Name;
+                // Refresh the stamp in place — a scan just completed republishes the pools, so the existing tab's
+                // "Last scanned" picks up the new time without rebuilding (and losing its found list).
+                existing.LastScannedUtc = pool.LastScannedUtc;
                 var current = Pools.IndexOf(existing);
                 if (current != i)
                 {
@@ -676,11 +809,41 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         }
     }
 
-    // Saves a pool's two scan choices when the user toggles them. Fire-and-forget from a UI PropertyChanged is
-    // the only option from a synchronous event, but it is safe here: it touches no state a bus handler mutates
-    // (it only reads the tab and writes through the gated IMediaPoolService), so it does not bypass the bus's
-    // serial guard. Best-effort — a failed save just means the choice isn't remembered next session, never a
-    // crash — so a persistence error is swallowed rather than left to fault an untracked task.
+    // The per-pool toggles for the contributed post-scan steps, one per registered contributor, seeded to the
+    // pool's stored choice or the step's own default. Resolving each descriptor's glyph name to an icon here (the
+    // same one place the Workflows tab does) keeps the icon out of the abstractions contract the contributor
+    // declares. Empty when no plugin contributes a step — no contributor, no toggle.
+    private List<PoolScanStepViewModel> BuildStepViewModels(MediaPool pool) =>
+        _postScanContributors
+            .Select(c => c.Step)
+            .Select(d => new PoolScanStepViewModel(
+                d.Id, WorkflowNodeIcons.For(d.IconName), d.Label, d.DefaultOn,
+                pool.PostScanSteps.GetValueOrDefault(d.Id, d.DefaultOn)))
+            .ToList();
+
+    // Each contributor's follow-on nodes, scoped to the pools whose toggle for that contributor's step is on.
+    // The host asks each contributor to build for its enabled pools — it never names the feature, and a
+    // contributor handed no enabled pool returns nothing.
+    private ImmutableArray<WorkflowNodeDefinition> BuildPostScanNodes()
+    {
+        var builder = ImmutableArray.CreateBuilder<WorkflowNodeDefinition>();
+        foreach (var contributor in _postScanContributors)
+        {
+            var enabledPools = Pools
+                .Where(p => p.PostScanSteps.Any(s => s.Id == contributor.Step.Id && s.IsEnabled))
+                .Select(p => p.PoolId)
+                .ToImmutableArray();
+            builder.AddRange(contributor.BuildPostScanNodes(enabledPools));
+        }
+
+        return builder.ToImmutable();
+    }
+
+    // Saves a pool's scan choices when the user toggles them. Fire-and-forget from a UI PropertyChanged is the
+    // only option from a synchronous event, but it is safe here: it touches no state a bus handler mutates (it
+    // only reads the tab and writes through the gated IMediaPoolService), so it does not bypass the bus's serial
+    // guard. Best-effort — a failed save just means the choice isn't remembered next session, never a crash — so
+    // a persistence error is swallowed rather than left to fault an untracked task.
     private async Task PersistPoolSettingsAsync(PoolScanTabViewModel tab)
     {
         try
@@ -690,21 +853,29 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
                 return;
             }
 
-            if (pool.ScanFiles == tab.ScanFiles && pool.AnalyseLoudness == tab.AnalyseLoudness)
+            var steps = tab.PostScanSteps.ToDictionary(s => s.Id, s => s.IsEnabled);
+            if (pool.ScanFiles == tab.ScanFiles && pool.AnalyseLoudness == tab.AnalyseLoudness
+                && StepsEqual(pool.PostScanSteps, steps))
             {
                 return; // no change to persist (e.g. the reload echo, or seeding a tab)
             }
 
-            // A fresh model rather than mutating the service's cached instance in place — UpdateAsync copies
-            // the values across and reloads the cache wholesale.
+            // A fresh model rather than mutating the service's cached instance in place. Every field is copied
+            // across — including the network descriptor (Kind/Host/ShareOrExport/Username) — because UpdateAsync
+            // sets all column values from this instance, so an omitted field would be wiped, not preserved.
             await _mediaPoolService.UpdateAsync(new MediaPool
             {
                 Id = pool.Id,
+                Kind = pool.Kind,
                 Name = pool.Name,
                 RootPath = pool.RootPath,
+                Host = pool.Host,
+                ShareOrExport = pool.ShareOrExport,
+                Username = pool.Username,
                 IsDefault = pool.IsDefault,
                 ScanFiles = tab.ScanFiles,
-                AnalyseLoudness = tab.AnalyseLoudness
+                AnalyseLoudness = tab.AnalyseLoudness,
+                PostScanSteps = steps
             });
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -712,6 +883,9 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             // Remembering a scan toggle is a convenience, not correctness — don't let a save failure crash.
         }
     }
+
+    private static bool StepsEqual(IReadOnlyDictionary<string, bool> a, IReadOnlyDictionary<string, bool> b)
+        => a.Count == b.Count && a.All(kv => b.TryGetValue(kv.Key, out var v) && v == kv.Value);
 
     // Orders the scan consumers to match the plugin tab order (Shell:PluginTabOrder, by PluginName),
     // mirroring how MediaPluginsHostViewModel orders the tabs: listed plugins first in config order,

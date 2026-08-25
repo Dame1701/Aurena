@@ -111,6 +111,9 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
         public Task UpdateAsync(MediaPool pool)
             => Task.CompletedTask;
 
+        public Task SetLastScannedAsync(IReadOnlyCollection<MediaPoolId> ids, DateTime whenUtc)
+            => Task.CompletedTask;
+
         public Task SetRuntimeRootPathAsync(MediaPoolId id, string? rootPath)
             => Task.CompletedTask;
 
