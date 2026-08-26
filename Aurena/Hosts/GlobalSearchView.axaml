@@ -10,7 +10,6 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:Aurena.Extensibility"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -39,8 +38,16 @@
           smoothly from the grid into the track rows. The collections use a bare ItemsRepeater rather than the
           shared CollectionGrid so they share this outer ScrollViewer instead of nesting their own — the tile
           still sizes itself square off the repeater's UniformGridLayout. MinItemWidth matches CollectionGrid.  -->
-    <Grid RowDefinitions="*,Auto">
-    <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled">
+    <common:DetailPageLayout>
+        <!--  Footer: the shared detail footer — the result count centred, and a back button that clears
+              the search (the same effect as the box's × button, returning the shell to the panels).  -->
+        <common:DetailPageLayout.Footer>
+            <common:DetailFooterBar
+                BackCommand="{CompiledBinding ClearSearchCommand}"
+                BackDescription="Clear the search and return to the library"
+                CentreText="{CompiledBinding ResultCount, StringFormat='Items found: {0}'}" />
+        </common:DetailPageLayout.Footer>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <ItemsRepeater
                 HorizontalAlignment="Stretch"
@@ -105,10 +112,12 @@
                             Command="{CompiledBinding ToggleCommand}"
                             Cursor="Hand"
                             Margin="0,0,6,6"
-                            Padding="2">
+                            Padding="2"
+                            VerticalContentAlignment="Center">
                             <common:Badge
                                 Classes="chip"
                                 Filled="{CompiledBinding IsSelected}"
+                                Margin="0,5,0,0"
                                 Text="{CompiledBinding Badge.Label}"
                                 Tint="{CompiledBinding Badge,
                                                    Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
@@ -175,36 +184,5 @@
             </ItemsControl>
         </StackPanel>
     </ScrollViewer>
-
-        <!--  Footer: mirrors the album / retro track-list footer — the result count centred, and a back
-              button on the right that clears the search (the same effect as the box's × button, returning
-              the shell to the panels).  -->
-        <Grid
-            ColumnDefinitions="Auto,*,Auto"
-            Grid.Row="1"
-            Margin="0,8,0,0">
-            <TextBlock
-                Classes="subtle"
-                Grid.Column="1"
-                HorizontalAlignment="Center"
-                Text="{CompiledBinding ResultCount, StringFormat='Items found: {0}'}"
-                VerticalAlignment="Center" />
-            <Button
-                Command="{CompiledBinding ClearSearchCommand}"
-                Grid.Column="2"
-                Height="40"
-                VerticalAlignment="Top"
-                Width="40">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Back" />
-                        <TextBlock Text="Clear the search and return to the library" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <common:AppIcon
-                    Kind="{icons:Phosphor ArrowUUpLeft}"
-                    Size="Large" />
-            </Button>
-        </Grid>
-    </Grid>
+    </common:DetailPageLayout>
 </UserControl>

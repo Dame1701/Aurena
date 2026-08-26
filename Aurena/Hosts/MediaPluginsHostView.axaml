@@ -283,7 +283,9 @@
                     </TransitioningContentControl.Transitions>
                 </TransitioningContentControl>
                 <Border IsVisible="{CompiledBinding ShowGlobalSearch}">
-                    <ContentControl Content="{CompiledBinding GlobalSearch}" Padding="5" />
+                    <!--  No Padding here: the view's DetailPageLayout owns the body inset and lets its
+                          footer bleed to the frame edge (matching the hub footers).  -->
+                    <ContentControl Content="{CompiledBinding GlobalSearch}" />
                 </Border>
             </Grid>
 
@@ -307,7 +309,9 @@
                         <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
                     </Transitions>
                 </Border.Transitions>
-                <ContentControl Content="{CompiledBinding PluginDetailsViewModel}" Padding="10" />
+                <!--  No Padding here: each detail view's DetailPageLayout owns the body inset and lets its
+                      footer bleed to the frame edge (matching the hub footers).  -->
+                <ContentControl Content="{CompiledBinding PluginDetailsViewModel}" />
             </Border>
         </Grid>
     </common:OrnamentFrame>

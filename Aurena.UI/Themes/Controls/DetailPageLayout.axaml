@@ -1,0 +1,30 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── DetailPageLayout ────────────────────────────────────────────────────  -->
+    <!--
+        Shared detail-page frame: a padded body over a full-bleed footer. The body carries the
+        BodyPadding inset (so the host content region adds none of its own), while the footer row is
+        laid out flush so a DetailFooterBar's divider / background reach the surrounding frame edge,
+        the same as the hub tabs' footers.
+    -->
+    <Style Selector="common|DetailPageLayout">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:DetailPageLayout">
+                <Grid RowDefinitions="*,Auto">
+                    <ContentPresenter
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        Grid.Row="0"
+                        Padding="{TemplateBinding BodyPadding}" />
+                    <ContentPresenter
+                        Content="{TemplateBinding Footer}"
+                        Grid.Row="1" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

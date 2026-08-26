@@ -201,16 +201,29 @@
     <!--  Translucent accent rather than Fluent's opaque grey, and an app-level style so it wins over
           the alternate-row setter above (which is also app-level and would otherwise mask the hover).
           Ordered before the selected styles so a selected row's highlight still takes precedence.  -->
+    <!--  CornerRadius matches the PlayingTrackGlow breathing highlight (also 4) so the hover, selection and
+          playing overlays are the same rounded shape on every track list.  -->
     <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource ListBoxHoverBrush}" />
+        <Setter Property="CornerRadius" Value="4" />
     </Style>
 
     <!--  ── Global ListBox selection highlight ──────────────────────────────────  -->
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource ListBoxSelectedBrush}" />
+        <Setter Property="CornerRadius" Value="4" />
     </Style>
     <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource ListBoxSelectedPointerOverBrush}" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
+    <!--  Hover wins over the breathing glow: the PlayingTrackGlow is drawn on top of the row's hover
+          background, and its accent breath is the same colour family as the translucent hover tint, so a
+          breathing row swallows its own hover highlight. Fade the glow out while the row is hovered so the
+          hover reads clearly; it snaps back and the breath resumes when the pointer leaves.  -->
+    <Style Selector="ListBoxItem:pointerover common|PlayingTrackGlow">
+        <Setter Property="Opacity" Value="0" />
     </Style>
 
     <!--  ── Track list edit mode: suppress selection/hover tint ─────────────────  -->
