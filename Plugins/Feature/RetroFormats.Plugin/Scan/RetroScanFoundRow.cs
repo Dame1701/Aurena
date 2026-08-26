@@ -32,4 +32,17 @@ internal static class RetroScanFoundRow
         var status = fileExisted ? MediaScanItemStatus.Updated : MediaScanItemStatus.Added;
         return new MediaScanItemFoundEvent(source, poolId, moduleName, collectionName, relativePath, status);
     }
+
+    // A module the scan could not read — no player recognised it, or the agent failed to load/initialise — as
+    // an amber Warning found-list row. It is a non-fatal skip (the rest of the scan is unaffected), so it warns
+    // rather than reads as a failure. Named by the file (there is no embedded title when it never loaded) with
+    // the short reason in the subtitle, so a file that silently produced no track is visible in the hub instead
+    // of only in the log.
+    public static MediaScanItemFoundEvent Warning(
+        MediaLibraryId source,
+        MediaPoolId poolId,
+        string fileName,
+        string reason,
+        string relativePath)
+        => new(source, poolId, fileName, reason, relativePath, MediaScanItemStatus.Warning);
 }

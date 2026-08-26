@@ -238,10 +238,25 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
 
     public bool HasResults => FoundCount > 0;
 
-    // Drives the header's "New / updated:" tally band. Gated on the tallies themselves — not HasResults —
+    // Count of files the scan could not read (no player / load failure), surfaced as amber Warning rows. Its
+    // own tally beside the New / Updated counts, so a run that turns up nothing new but hits unreadable files
+    // still reports them rather than reading as a silent, empty scan.
+    public int WarningCount
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasWarnings));
+        }
+    }
+
+    public bool HasWarnings => WarningCount > 0;
+
+    // Drives the footer's "New / updated:" tally band. Gated on the tallies themselves — not HasResults —
     // so a loudness-only run (which streams Analysed/Failed rows but finds nothing new) never shows a band
     // of zeroes; it appears the moment the file scan actually turns up a New or Updated item and hides again
-    // on Reset.
+    // on Reset. (The band's height is held by an invisible spacer, so hiding the tallies never collapses it.)
     public bool HasNewOrUpdated => SourceCounts.Any(s => s.Count > 0);
 
     public void Add(string source, string itemName, string subtitle, string relativePath, MediaScanItemStatus status)
@@ -250,10 +265,17 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         Items.Add(new ScannedItem(source, itemName, subtitle, relativePath, status, isAlternate));
         FoundCount = Items.Count;
 
-        // The per-source tally counts what the scan *found* (New / Updated). An Analysed / Failed / Illustrated
-        // row is a later pass (loudness, or the artwork sweep) over an item the scan did not necessarily find,
-        // so it doesn't add to the found tally — otherwise a loudness-only or artwork-only run, which streams
-        // those rows over albums nothing changed in, would report them as newly found.
+        // A Warning row (a file the scan could not read) counts on its own tally, not the found one.
+        if (status is MediaScanItemStatus.Warning)
+        {
+            WarningCount++;
+            return;
+        }
+
+        // The per-source tally counts what the scan *found* (New / Updated). An Analysed / Failed /
+        // Illustrated row is a later pass (loudness, or the artwork sweep) over an item the scan did not
+        // necessarily find, so it doesn't add to the found tally — otherwise a loudness-only or artwork-only
+        // run, which streams those rows over albums nothing changed in, would report them as newly found.
         if (status is MediaScanItemStatus.Analysed or MediaScanItemStatus.Failed or MediaScanItemStatus.Illustrated)
         {
             return;
@@ -275,6 +297,7 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
     {
         Items.Clear();
         FoundCount = 0;
+        WarningCount = 0;
         IsScanningFiles = false;
         IsAnalysingLoudness = false;
         foreach (var step in PostScanSteps)

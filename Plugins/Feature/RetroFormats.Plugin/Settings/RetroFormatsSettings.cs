@@ -28,6 +28,11 @@ internal class RetroFormatsSettings
     public bool SongLengthEnabled { get; set; } = true;
     public int MinSubsongDurationSeconds { get; set; } = 30;
 
+    // Collection grid tiles: false shows the generic retro icon (the default, what shipped before);
+    // true replaces it with artwork of the machine(s) the collection targets, tiled when it spans more
+    // than one. Off by default so existing libraries look unchanged until the user opts in.
+    public bool UseMachineArtwork { get; set; }
+
     // AY (.ay Spectrum/CPC) mix, as percentages. Independent beeper/AY levels because the Spectrum's fixed
     // balance between the two was a known hardware weakness; stereo separation spreads the AY's ABC channels
     // (0 = mono, as the real Spectrum was; 100 = full).

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Disposables;
@@ -22,6 +23,7 @@ using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Events;
+using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Library;
 
@@ -36,6 +38,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly RetroFormatsSettings _settings;
     private readonly CompositeDisposable _trackSubscriptions = new();
     private RetroCollection? _collection;
     private bool _isEditMode;
@@ -52,11 +55,13 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         IServiceScopeFactory serviceScopeFactory,
         IEnumerable<ICollectionContextAction> collectionActions,
         TrackContextActions contextActions,
+        RetroFormatsSettings settings,
         ILogger<RetroTrackListViewModel> logger,
         IDispatcher dispatcher)
         : base(messageBus, audioPlayService, dispatcher)
     {
         _collectionLoader = collectionLoader;
+        _settings = settings;
         _collectionActions = collectionActions.ToList();
         _contextActions = contextActions;
         _ratingService = ratingService;
@@ -488,13 +493,20 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     // re-hydrates the full collection through the loader when run.
     private RetroCollectionViewModel CollectionViewModelFor(RetroCollection collection)
     {
+        var platforms = collection.Tracks
+            .Select(t => t.Platform)
+            .Distinct()
+            .OrderBy(p => (int)p)
+            .ToImmutableArray();
         var summary = new RetroCollectionSummary(
             collection.Id, collection.Name, collection.CustomName, collection.CustomArtist,
-            collection.CustomYear, collection.DirectoryPath, collection.MediaPoolId, collection.Tracks.Count);
+            collection.CustomYear, collection.DirectoryPath, collection.MediaPoolId, collection.Tracks.Count,
+            platforms);
 
         // This is the track list's own header menu, so it acts on whatever rows are selected below it.
         return new RetroCollectionViewModel(
-            summary, _collectionActions, _collectionLoader.LoadAsync, _mediaPoolService, () => SelectedTrackIds);
+            summary, _collectionActions, _collectionLoader.LoadAsync, _mediaPoolService, () => SelectedTrackIds,
+            _settings.UseMachineArtwork);
     }
 
     private RetroTrackItemViewModel CreateTrackItemViewModel(RetroTrack track, TrackCollection collection, int index)

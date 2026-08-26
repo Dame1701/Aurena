@@ -1,0 +1,161 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.Core.Platforms;
+using Aurena.Core.TypedIds;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using RetroFormats.Plugin.Data.Models;
+using RetroFormats.Plugin.Data.Repository;
+
+namespace RetroFormats.Plugin.Tests;
+
+// The grid summary carries the distinct machines a collection spans, for the artwork tiling. It's read as a
+// distinct (collection, platform) pre-pass and grouped in memory; these exercise that against a real
+// (in-memory) SQLite database so the query is proven to translate, not just compile.
+public sealed class RetroRepositorySummaryTests : IDisposable
+{
+    private readonly SqliteConnection _connection;
+    private readonly DbContextOptions<RetroContext> _options;
+
+    public RetroRepositorySummaryTests()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:;Foreign Keys=False");
+        _connection.Open();
+        _options = new DbContextOptionsBuilder<RetroContext>().UseSqlite(_connection).Options;
+
+        using var context = new RetroContext(_options);
+        context.Database.EnsureCreated();
+    }
+
+    public void Dispose() => _connection.Dispose();
+
+    [Fact]
+    public async Task Summary_carries_the_distinct_machines_a_collection_spans_in_enum_order()
+    {
+        var collection = RetroCollectionId.Generate();
+        await SeedAsync(
+            Collection(collection),
+            // A mixed collection: two Amiga tracks and one C64 — the summary reports each machine once.
+            Track("mix/song1.mod", collection, ComputerPlatform.Amiga),
+            Track("mix/song2.mod", collection, ComputerPlatform.Amiga),
+            Track("mix/tune.sid", collection, ComputerPlatform.C64));
+
+        var summary = Assert.Single(await SummariesAsync());
+
+        // Ordered by enum value: C64 (1) before Amiga (4). The explicit element type selects xUnit's
+        // sequence comparison rather than ImmutableArray's reference equality.
+        Assert.Equal<ComputerPlatform>([ComputerPlatform.C64, ComputerPlatform.Amiga], summary.Platforms);
+    }
+
+    [Fact]
+    public async Task Summary_of_a_single_machine_collection_lists_only_that_machine()
+    {
+        var collection = RetroCollectionId.Generate();
+        await SeedAsync(
+            Collection(collection),
+            Track("atari/a.sap", collection, ComputerPlatform.Atari800),
+            Track("atari/b.sap", collection, ComputerPlatform.Atari800));
+
+        var summary = Assert.Single(await SummariesAsync());
+
+        Assert.Equal<ComputerPlatform>([ComputerPlatform.Atari800], summary.Platforms);
+    }
+
+    [Fact]
+    public async Task Summary_by_ids_also_carries_the_machines()
+    {
+        var collection = RetroCollectionId.Generate();
+        await SeedAsync(
+            Collection(collection),
+            Track("c/tune.sid", collection, ComputerPlatform.C64));
+
+        await using var context = new RetroContext(_options);
+        var summaries = await new RetroRepository(context)
+            .GetCollectionSummariesByIdsAsync([collection]);
+
+        Assert.Equal<ComputerPlatform>([ComputerPlatform.C64], Assert.Single(summaries).Platforms);
+    }
+
+    [Fact]
+    public async Task Restamp_fixes_platforms_that_a_format_gained_after_the_library_was_scanned()
+    {
+        // A SAP file scanned before ASAP mapped to the Atari 800 sits in the DB as Unknown; a genuinely
+        // machine-less format (an unrecognised extension here) and an already-correct row must be left alone.
+        var collection = RetroCollectionId.Generate();
+        var stale = Track("atari/legacy.sap", collection, ComputerPlatform.Unknown);
+        var genuinelyUnknown = Track("misc/whatever.xyz", collection, ComputerPlatform.Unknown);
+        var alreadyCorrect = Track("c/tune.sid", collection, ComputerPlatform.C64);
+        await SeedAsync(Collection(collection), stale, genuinelyUnknown, alreadyCorrect);
+
+        var registry = new RetroFormats.Plugin.Registry.RetroAgentRegistry();
+        int restamped;
+        await using (var context = new RetroContext(_options))
+        {
+            restamped = await new RetroRepository(context)
+                .RestampResolvablePlatformsAsync(registry.PlatformForExtension);
+        }
+
+        Assert.Equal(1, restamped);
+        await using var verify = new RetroContext(_options);
+        Assert.Equal(ComputerPlatform.Atari800, (await verify.Tracks.FindAsync(stale.Id))!.Platform);
+        Assert.Equal(ComputerPlatform.Unknown, (await verify.Tracks.FindAsync(genuinelyUnknown.Id))!.Platform);
+        Assert.Equal(ComputerPlatform.C64, (await verify.Tracks.FindAsync(alreadyCorrect.Id))!.Platform);
+    }
+
+    [Fact]
+    public async Task Correcting_beeper_machines_moves_amstrad_beeper_rows_to_spectrum()
+    {
+        // A pure ZX Spectrum beeper tune (Manic Miner) mis-detected as Amstrad by older logic: the signature
+        // skip never re-parses the untouched file, so the invariant "a beeper subsong is Spectrum, never CPC"
+        // is applied to the stored row directly. An AY tune already correctly on the CPC is left alone.
+        var collection = RetroCollectionId.Generate();
+        var beeperOnAmstrad = Beeper("spectrum/ManicMiner.ay", collection, ComputerPlatform.AmstradCpc);
+        var beeperOnSpectrum = Beeper("spectrum/Athena.ay", collection, ComputerPlatform.ZxSpectrum);
+        var ayOnAmstrad = Track("cpc/Burnin.ay", collection, ComputerPlatform.AmstradCpc);
+        await SeedAsync(Collection(collection), beeperOnAmstrad, beeperOnSpectrum, ayOnAmstrad);
+
+        int corrected;
+        await using (var context = new RetroContext(_options))
+        {
+            corrected = await new RetroRepository(context).CorrectBeeperMachinesAsync();
+        }
+
+        Assert.Equal(1, corrected);
+        await using var verify = new RetroContext(_options);
+        Assert.Equal(ComputerPlatform.ZxSpectrum, (await verify.Tracks.FindAsync(beeperOnAmstrad.Id))!.Platform);
+        Assert.Equal(ComputerPlatform.ZxSpectrum, (await verify.Tracks.FindAsync(beeperOnSpectrum.Id))!.Platform);
+        Assert.Equal(ComputerPlatform.AmstradCpc, (await verify.Tracks.FindAsync(ayOnAmstrad.Id))!.Platform);
+    }
+
+    private async Task<List<RetroCollectionSummary>> SummariesAsync()
+    {
+        await using var context = new RetroContext(_options);
+        var repo = new RetroRepository(context);
+        var list = new List<RetroCollectionSummary>();
+        await foreach (var summary in repo.GetAllCollectionSummariesAsyncEnumerable(minDurationSeconds: 0))
+        {
+            list.Add(summary);
+        }
+
+        return list;
+    }
+
+    private static RetroCollection Collection(RetroCollectionId id)
+        => new() { Id = id, Name = "Disk", DirectoryPath = "Disk" };
+
+    private static RetroTrack Track(string filePath, RetroCollectionId collection, ComputerPlatform platform)
+        => new(filePath) { CollectionId = collection, Platform = platform };
+
+    private static RetroTrack Beeper(string filePath, RetroCollectionId collection, ComputerPlatform platform)
+        => new(filePath) { CollectionId = collection, Platform = platform, IsBeeper = true };
+
+    private async Task SeedAsync(RetroCollection collection, params RetroTrack[] tracks)
+    {
+        await using var context = new RetroContext(_options);
+        context.Collections.Add(collection);
+        context.Tracks.AddRange(tracks);
+        await context.SaveChangesAsync();
+    }
+}

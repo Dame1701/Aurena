@@ -30,6 +30,10 @@
         <Setter Property="Text" Value="Failed" />
         <Setter Property="Variant" Value="Danger" />
     </Style>
+    <Style Selector="common|MediaScanStatusBadge[Status=Warning] /template/ common|Badge#PART_Badge">
+        <Setter Property="Text" Value="Warning" />
+        <Setter Property="Variant" Value="Warning" />
+    </Style>
     <Style Selector="common|MediaScanStatusBadge[Status=Illustrated] /template/ common|Badge#PART_Badge">
         <Setter Property="Text" Value="Artwork" />
         <Setter Property="Variant" Value="Subtle" />

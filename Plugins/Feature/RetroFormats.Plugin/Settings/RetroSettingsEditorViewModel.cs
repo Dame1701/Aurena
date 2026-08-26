@@ -52,6 +52,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         BugListEnabled = settings.BugListEnabled;
         SongLengthEnabled = settings.SongLengthEnabled;
         MinSubsongDurationSeconds = settings.MinSubsongDurationSeconds;
+        UseMachineArtwork = settings.UseMachineArtwork;
         AyVolume = settings.AyVolume;
         BeeperVolume = settings.BeeperVolume;
         AyStereoSeparation = settings.AyStereoSeparation;
@@ -190,6 +191,13 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    // Replace the generic retro tile icon with artwork of the machine(s) the collection targets.
+    public bool UseMachineArtwork
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     // AY (.ay) mix, percentages. Volumes 0-200 (100 = unity, allowing a quiet source to be boosted);
     // separation 0-100 (0 = mono, as the real Spectrum was).
     public int AyVolume
@@ -254,6 +262,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         _settings.BugListEnabled = BugListEnabled;
         _settings.SongLengthEnabled = SongLengthEnabled;
         _settings.MinSubsongDurationSeconds = MinSubsongDurationSeconds;
+        _settings.UseMachineArtwork = UseMachineArtwork;
         _settings.AyVolume = AyVolume;
         _settings.BeeperVolume = BeeperVolume;
         _settings.AyStereoSeparation = AyStereoSeparation;

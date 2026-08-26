@@ -85,6 +85,35 @@ public sealed class PoolScanTabViewModelTests
     }
 
     [Fact]
+    public void Add_AWarningRow_CountsTowardWarnings_NotTheNewOrUpdatedTally()
+    {
+        var tab = Tab(); // one source: "Albums"
+
+        tab.Add("Albums", "GREG - Odyssey.mod", "No player for this format", "Mods/Groove/GREG - Odyssey.mod",
+            MediaScanItemStatus.Warning);
+
+        // Listed in the found list, and tallied as a warning — but never as a New / Updated found item.
+        Assert.Single(tab.Items);
+        Assert.Equal(1, tab.WarningCount);
+        Assert.True(tab.HasWarnings);
+        Assert.Equal(0, tab.SourceCounts.Single(s => s.Label == "Albums").Count);
+        Assert.False(tab.HasNewOrUpdated);
+    }
+
+    [Fact]
+    public void Reset_ClearsTheWarningTally()
+    {
+        var tab = Tab();
+        tab.Add("Albums", "bad.mod", "No player for this format", "x/bad.mod", MediaScanItemStatus.Warning);
+        Assert.Equal(1, tab.WarningCount);
+        Assert.True(tab.HasWarnings);
+
+        tab.Reset();
+        Assert.Equal(0, tab.WarningCount);
+        Assert.False(tab.HasWarnings);
+    }
+
+    [Fact]
     public void Add_ManyTracksFromOneAlbum_CountOnceTowardTheNewOrUpdatedTally()
     {
         var tab = Tab(); // one source: "Albums"

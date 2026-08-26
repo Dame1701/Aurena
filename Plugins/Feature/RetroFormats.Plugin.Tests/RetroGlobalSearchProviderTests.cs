@@ -124,7 +124,7 @@ public sealed class RetroGlobalSearchProviderTests
     }
 
     private static RetroCollectionSummary Summary(string name)
-        => new(RetroCollectionId.Generate(), name, null, null, null, string.Empty, null, 3);
+        => new(RetroCollectionId.Generate(), name, null, null, null, string.Empty, null, 3, []);
 
     private static RetroTrackSearchResult TrackResult(
         RetroCollectionSummary collection, string trackName, string extension,

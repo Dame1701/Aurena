@@ -2,7 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
+using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using RetroFormats.Plugin.Data.Models;
@@ -95,16 +97,31 @@ internal sealed class RetroRepository(RetroContext context)
             .OrderBy(c => c.Name)
             .ThenBy(c => c.Id);
 
+        // The distinct machines each collection spans, for the artwork tiling. Read once as (collection,
+        // platform) distinct pairs and grouped in memory — the same cheap pre-pass shape the filtered count
+        // below uses — rather than a correlated per-collection subquery on every row.
+        var platformsByCollection = await LoadDistinctPlatformsByCollectionAsync(ct);
+
         if (minDurationSeconds <= 0)
         {
             var summaries = query
-                .Select(c => new RetroCollectionSummary(
-                    c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.DirectoryPath,
-                    c.MediaPoolId, c.Tracks.Count))
+                .Select(c => new
+                {
+                    c.Id,
+                    c.Name,
+                    c.CustomName,
+                    c.CustomArtist,
+                    c.CustomYear,
+                    c.DirectoryPath,
+                    c.MediaPoolId,
+                    TrackCount = c.Tracks.Count
+                })
                 .AsAsyncEnumerable();
-            await foreach (var summary in summaries.WithCancellation(ct))
+            await foreach (var c in summaries.WithCancellation(ct))
             {
-                yield return summary;
+                yield return new RetroCollectionSummary(
+                    c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.DirectoryPath,
+                    c.MediaPoolId, c.TrackCount, PlatformsFor(platformsByCollection, c.Id));
             }
 
             yield break;
@@ -141,9 +158,33 @@ internal sealed class RetroRepository(RetroContext context)
         {
             yield return new RetroCollectionSummary(
                 c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.DirectoryPath,
-                c.MediaPoolId, filteredCounts.GetValueOrDefault(c.Id));
+                c.MediaPoolId, filteredCounts.GetValueOrDefault(c.Id),
+                PlatformsFor(platformsByCollection, c.Id));
         }
     }
+
+    // (collection → its distinct machines), art-less machines included; the artwork layer filters those.
+    // Ordered by enum value for a deterministic tile order. A collection with no tracks is simply absent.
+    private async Task<Dictionary<RetroCollectionId, ImmutableArray<ComputerPlatform>>>
+        LoadDistinctPlatformsByCollectionAsync(CancellationToken ct)
+    {
+        var pairs = await context.Tracks
+            .AsNoTracking()
+            .Where(t => t.CollectionId != null)
+            .Select(t => new { CollectionId = t.CollectionId!.Value, t.Platform })
+            .Distinct()
+            .ToListAsync(ct);
+
+        return pairs
+            .GroupBy(p => p.CollectionId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(p => p.Platform).OrderBy(p => (int)p).ToImmutableArray());
+    }
+
+    private static ImmutableArray<ComputerPlatform> PlatformsFor(
+        Dictionary<RetroCollectionId, ImmutableArray<ComputerPlatform>> byCollection, RetroCollectionId id)
+        => byCollection.TryGetValue(id, out var platforms) ? platforms : [];
 
     // Cheap id projection driving the resumable search-index build (mirror of GetAllAlbumIdsAsync).
     public Task<List<RetroCollectionId>> GetAllCollectionIdsAsync(CancellationToken ct = default)
@@ -164,13 +205,29 @@ internal sealed class RetroRepository(RetroContext context)
             return [];
         }
 
-        return await context.Collections
+        var platformsByCollection = await LoadDistinctPlatformsByCollectionAsync(ct);
+
+        var rows = await context.Collections
             .AsNoTracking()
             .Where(c => ids.Contains(c.Id))
+            .Select(c => new
+            {
+                c.Id,
+                c.Name,
+                c.CustomName,
+                c.CustomArtist,
+                c.CustomYear,
+                c.DirectoryPath,
+                c.MediaPoolId,
+                TrackCount = c.Tracks.Count
+            })
+            .ToListAsync(ct);
+
+        return rows
             .Select(c => new RetroCollectionSummary(
                 c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.DirectoryPath,
-                c.MediaPoolId, c.Tracks.Count))
-            .ToListAsync(ct);
+                c.MediaPoolId, c.TrackCount, PlatformsFor(platformsByCollection, c.Id)))
+            .ToList();
     }
 
     // A batch of collections hydrated with their tracks for the search-index build — one query per
@@ -285,4 +342,49 @@ internal sealed class RetroRepository(RetroContext context)
         await context.Tracks.Where(t => t.MediaPoolId == poolId).ExecuteDeleteAsync(ct);
         await context.Collections.Where(c => c.MediaPoolId == poolId).ExecuteDeleteAsync(ct);
     }
+
+    // Re-stamps the machine on tracks whose format has since gained a ComputerPlatform member — a SAP file
+    // scanned before ASAP mapped to the Atari 800 sits in the DB as Unknown, and the signature skip would
+    // preserve that forever (the file is untouched, so a rescan never re-parses it). Only Unknown rows are
+    // considered, and only those the resolver now maps to a concrete machine are written; genuinely
+    // machine-less formats (trackers, softsynths) recompute to Unknown and are left alone, so this is
+    // idempotent and self-limiting — once re-stamped a row is no longer Unknown. resolvePlatform maps a
+    // file path to its machine (RetroAgentRegistry.PlatformForExtension), kept out of the repository so the
+    // data layer stays free of the agent registry. Returns the number of rows changed.
+    public async Task<int> RestampResolvablePlatformsAsync(
+        Func<string, ComputerPlatform> resolvePlatform, CancellationToken ct = default)
+    {
+        var unknown = await context.Tracks
+            .Where(t => t.Platform == ComputerPlatform.Unknown)
+            .Select(t => new { t.Id, t.FilePath })
+            .ToListAsync(ct);
+
+        // Group the ids by the machine they now resolve to, skipping the ones still machine-less, so each
+        // concrete platform is a single set-based UPDATE rather than a row-by-row write.
+        var idsByPlatform = unknown
+            .Select(t => new { t.Id, Platform = resolvePlatform(t.FilePath) })
+            .Where(t => t.Platform != ComputerPlatform.Unknown)
+            .GroupBy(t => t.Platform, t => t.Id);
+
+        var restamped = 0;
+        foreach (var group in idsByPlatform)
+        {
+            var ids = group.ToList();
+            var platform = group.Key;
+            restamped += await context.Tracks
+                .Where(t => ids.Contains(t.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.Platform, platform), ct);
+        }
+
+        return restamped;
+    }
+
+    // Corrects rows that contradict the beeper invariant: a pure ZX Spectrum 1-bit beeper tune drives hardware
+    // the Amstrad CPC lacks, so a beeper subsong is always Spectrum, never CPC (see AyMachineDetector). Older
+    // detection tagged a few (Manic Miner) as Amstrad, and the signature skip never re-parses the untouched
+    // file — so move any beeper row still stamped Amstrad to the Spectrum directly. Returns the rows changed.
+    public Task<int> CorrectBeeperMachinesAsync(CancellationToken ct = default)
+        => context.Tracks
+            .Where(t => t.IsBeeper && t.Platform == ComputerPlatform.AmstradCpc)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.Platform, ComputerPlatform.ZxSpectrum), ct);
 }

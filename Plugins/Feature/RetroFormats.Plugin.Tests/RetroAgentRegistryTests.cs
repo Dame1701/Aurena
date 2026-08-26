@@ -26,9 +26,9 @@ public class RetroAgentRegistryTests
     // .ay is ambiguous by format (Spectrum vs CPC lives only in the replay code), so the format map defers
     // it to the scan-time AyMachineDetector by returning Unknown here.
     [InlineData("theme.ay", ComputerPlatform.Unknown)]
-    // ASAP formats are the Atari 8-bit, but ComputerPlatform has no such member yet, so they stay Unknown.
-    [InlineData("theme.sap", ComputerPlatform.Unknown)]
-    [InlineData("theme.rmt", ComputerPlatform.Unknown)]
+    // ASAP formats are the Atari 8-bit (POKEY); the registry stamps them with the Atari 800.
+    [InlineData("theme.sap", ComputerPlatform.Atari800)]
+    [InlineData("theme.rmt", ComputerPlatform.Atari800)]
     [InlineData("notaudio.txt", ComputerPlatform.Unknown)]
     public void Maps_a_format_to_its_computer(string fileName, ComputerPlatform expected)
     {
