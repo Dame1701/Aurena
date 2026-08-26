@@ -16,6 +16,5 @@ public enum ComputerPlatform
     ZxSpectrum,
     AmstradCpc,
     Amiga,
-    AtariSt,
-    Pc
+    Atari800
 }

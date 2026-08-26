@@ -53,6 +53,12 @@
         <ProjectReference Include="..\..\..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj" Private="false"/>
     </ItemGroup>
 
+    <!-- Bundled per-machine artwork (C64, Spectrum, Amstrad, Amiga, Atari 800) for the retro collection
+         tiles. Compiled into the plugin assembly, referenced as avares://RetroFormats.Plugin/Assets/… -->
+    <ItemGroup>
+        <AvaloniaResource Include="Assets\**"/>
+    </ItemGroup>
+
     <ItemGroup>
         <Compile Update="Library\RetroLibraryView.axaml.cs">
             <DependentUpon>RetroLibraryView.axaml</DependentUpon>

@@ -103,6 +103,25 @@ internal sealed class RetroScanService(
                     string.Join(", ", staleFormats), refreshed);
             }
 
+            // A format that has since gained a ComputerPlatform member (SAP → Atari 800) left older rows
+            // stamped Unknown; the signature skip never re-parses those untouched files, so correct the
+            // stored machine directly here — cheap, idempotent, and independent of which files this run walks.
+            var restamped = await repo.RestampResolvablePlatformsAsync(registry.PlatformForExtension, ct);
+            if (restamped > 0)
+            {
+                logger.LogInformation("Retro: re-stamped the machine on {Count} track(s)", restamped);
+            }
+
+            // A beeper tune is a Spectrum, never a CPC; older detection tagged a few as Amstrad and the
+            // signature skip won't re-parse them, so correct those stored rows directly (matches the fixed
+            // AyMachineDetector invariant).
+            var beeperCorrected = await repo.CorrectBeeperMachinesAsync(ct);
+            if (beeperCorrected > 0)
+            {
+                logger.LogInformation(
+                    "Retro: corrected {Count} beeper track(s) mis-tagged as Amstrad", beeperCorrected);
+            }
+
             var state = new RetroScanState(collectionCache, fileSignatures, context, scope.UnitOfWork);
 
             // Only pools whose root exists on disk are in scope for collection pruning — including one
@@ -286,6 +305,7 @@ internal sealed class RetroScanService(
         if (agent is null)
         {
             logger.LogWarning("Retro: no agent for {Path}", absolutePath);
+            PublishScanWarning(pool, absolutePath, relativePath, "No player for this format", state);
             return;
         }
 
@@ -297,12 +317,16 @@ internal sealed class RetroScanService(
         if (agent.Load(fileInfo, out var loadError) != AgentResult.Ok)
         {
             logger.LogWarning("Retro: Load() failed for {Path}: {Error}", absolutePath, loadError);
+            PublishScanWarning(pool, absolutePath, relativePath,
+                $"Could not load: {loadError}".TrimEnd(':', ' '), state);
             return;
         }
 
         if (!agent.InitPlayer(out var initError))
         {
             logger.LogWarning("Retro: InitPlayer() failed for {Path}: {Error}", absolutePath, initError);
+            PublishScanWarning(pool, absolutePath, relativePath,
+                $"Could not initialise: {initError}".TrimEnd(':', ' '), state);
             return;
         }
 
@@ -324,6 +348,7 @@ internal sealed class RetroScanService(
         if (subsongCount == 0)
         {
             logger.LogWarning("Retro: subsong count is 0 for {Path}, skipping", absolutePath);
+            PublishScanWarning(pool, absolutePath, relativePath, "No playable subsongs", state);
             agent.CleanupPlayer();
             return;
         }
@@ -453,6 +478,18 @@ internal sealed class RetroScanService(
             messageBus.Publish(found);
             state.FoundItemCount++;
         }
+    }
+
+    // Surfaces a file the scan could not turn into any track as an amber Warning row in the scan hub, and
+    // counts it, so a "no agent" / load failure is visible to the user rather than buried in the log. A skip
+    // is non-fatal (the rest of the scan is unaffected), so it warns rather than reads as a failure. The reason
+    // is short (it reads in the row's subtitle). One row per file, keyed on the file's own relative path.
+    private void PublishScanWarning(MediaPool pool, string absolutePath, string relativePath, string reason,
+        RetroScanState state)
+    {
+        messageBus.Publish(RetroScanFoundRow.Warning(
+            MediaLibraryIds.RetroMediaLibraryId, pool.Id, Path.GetFileName(absolutePath), reason, relativePath));
+        state.WarnedItemCount++;
     }
 
     private RetroCollection GetOrCreateCollection(RetroRepository repo, MediaPool pool,

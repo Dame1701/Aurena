@@ -125,7 +125,8 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     private RetroCollectionViewModel CreateCollectionViewModel(RetroCollectionSummary summary)
     {
         var vm = new RetroCollectionViewModel(
-            summary, _collectionActions, _collectionLoader.LoadAsync, MediaPoolService);
+            summary, _collectionActions, _collectionLoader.LoadAsync, MediaPoolService,
+            useMachineArtwork: _settings.UseMachineArtwork);
         // Fire-and-forget: OpenCollectionAsync owns its own error handling.
         vm.SelectCommand.Subscribe(unit => { _ = OpenCollectionAsync(vm); });
         return vm;
@@ -178,6 +179,9 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     private async Task OnSettingsChangedAsync(RetroSettingsChangedEvent e)
     {
         _settings.MinSubsongDurationSeconds = e.MinSubsongDurationSeconds;
+        // Toggling machine artwork takes effect on the reload below: the grid rebuilds its tiles, and each
+        // new RetroCollectionViewModel reads the updated flag.
+        _settings.UseMachineArtwork = e.UseMachineArtwork;
         RequestCollections();
         await RefreshPlayingCollectionForFilterAsync();
     }

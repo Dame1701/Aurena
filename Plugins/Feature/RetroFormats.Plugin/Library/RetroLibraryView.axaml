@@ -9,6 +9,7 @@
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:artwork="using:RetroFormats.Plugin.Library.Artwork"
     xmlns:library="using:RetroFormats.Plugin.Library"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:rxui="http://reactiveui.net"
@@ -30,8 +31,12 @@
                             <common:CollectionTile.Artwork>
                                 <Panel>
                                     <common:ArtworkImage Stretch="UniformToFill" />
+                                    <artwork:MachineArtworkTile
+                                        IsVisible="{CompiledBinding ShowMachineArtwork}"
+                                        Platforms="{CompiledBinding ArtworkPlatforms}" />
                                     <common:AppIcon
                                         HorizontalAlignment="Center"
+                                        IsVisible="{CompiledBinding ShowFallbackIcon}"
                                         Kind="{icons:Phosphor Cpu}"
                                         Size="Huge"
                                         Opacity="0.25"

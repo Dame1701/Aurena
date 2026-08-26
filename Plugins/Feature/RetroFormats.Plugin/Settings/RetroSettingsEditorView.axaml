@@ -34,6 +34,17 @@
                 </Transitions>
             </StackPanel.Transitions>
 
+            <!--  Collection tiles  -->
+            <common:SectionPanel IsExpandable="False" Title="Collections">
+                <StackPanel Spacing="10">
+                    <common:SettingRow
+                        Description="Show artwork of the machine each collection targets (C64, Spectrum, Amstrad, Amiga, Atari) instead of the generic icon; mixed collections tile each machine"
+                        Title="Machine artwork on tiles">
+                        <ToggleSwitch IsChecked="{CompiledBinding UseMachineArtwork, Mode=TwoWay}" />
+                    </common:SettingRow>
+                </StackPanel>
+            </common:SectionPanel>
+
             <!--  Audio Options  -->
             <common:SectionPanel IsExpandable="False" Title="Audio">
                 <StackPanel Spacing="10">

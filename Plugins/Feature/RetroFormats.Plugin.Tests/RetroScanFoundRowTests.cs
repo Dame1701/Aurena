@@ -57,4 +57,24 @@ public sealed class RetroScanFoundRowTests
 
         Assert.Null(row);
     }
+
+    [Fact]
+    public void UnreadableFile_YieldsAWarningRow_NamedByTheFileWithTheReasonAsSubtitle()
+    {
+        // A module no player could read is surfaced as an amber Warning row (not swallowed into the log), named
+        // by the file with the short reason in the subtitle so the user sees why nothing was added for it. It is
+        // a non-fatal skip, so it warns rather than reads as a failure.
+        var row = RetroScanFoundRow.Warning(
+            Source, Pool,
+            fileName: "GREG - Odyssey.mod",
+            reason: "No player for this format",
+            relativePath: "Mods/Groove and funk/GREG - Odyssey.mod");
+
+        Assert.Equal(MediaScanItemStatus.Warning, row.Status);
+        Assert.Equal("GREG - Odyssey.mod", row.Name);
+        Assert.Equal("No player for this format", row.Subtitle);
+        Assert.Equal("Mods/Groove and funk/GREG - Odyssey.mod", row.RelativePath);
+        Assert.Equal(Pool, row.PoolId);
+        Assert.Equal(Source, row.Source);
+    }
 }

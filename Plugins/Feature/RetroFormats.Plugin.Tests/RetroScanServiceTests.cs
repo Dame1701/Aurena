@@ -1,8 +1,11 @@
 using Aurena.Core;
+using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.Testing;
+using Aurena.UI;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -335,6 +338,33 @@ public sealed class RetroScanServiceTests : IDisposable
         await ReconcileAsync(CreateService(), pool.Id);
 
         // Assert — the whole module is pruned, not just its first subsong.
+        await using var verify = NewContext();
+        Assert.Empty(verify.Tracks);
+    }
+
+    [Fact]
+    public async Task Scan_SurfacesAWarningRow_ForAFileNoPlayerCanRead()
+    {
+        // A file with a scannable extension but content no agent recognises produced only a log warning and
+        // silently no track — the user saw nothing. It must now surface as a Warning found-list row instead.
+        var pool = PoolWithDirectory();
+        _mediaPool.GetAllAsync().Returns([pool]);
+        var bogus = Path.Combine(pool.RootPath, "GREG - Odyssey.mod");
+        await File.WriteAllBytesAsync(bogus, new byte[16]);
+
+        var service = CreateService();
+        await using var session = await service.BeginScanAsync(
+            [pool.Id], _ => Task.CompletedTask, () => { }, CancellationToken.None);
+        await session.ConsumeAsync(
+            new ScanUnit(pool, pool.RootPath, [bogus]), new Progress<int>(), CancellationToken.None);
+
+        var warned = _bus.Published.OfType<MediaScanItemFoundEvent>()
+            .SingleOrDefault(e => e.Status == MediaScanItemStatus.Warning);
+        Assert.NotNull(warned);
+        Assert.Equal("GREG - Odyssey.mod", warned!.Name);
+        Assert.Equal(pool.Id, warned.PoolId);
+        Assert.Equal(MediaLibraryIds.RetroMediaLibraryId, warned.Source);
+        // No track was created for the unreadable file.
         await using var verify = NewContext();
         Assert.Empty(verify.Tracks);
     }

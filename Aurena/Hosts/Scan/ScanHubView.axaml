@@ -390,45 +390,87 @@
                                     CornerRadius="0,0,5,5"
                                     Grid.Row="2"
                                     Padding="10,8">
-                                    <StackPanel
-                                        HorizontalAlignment="Center"
-                                        IsVisible="{CompiledBinding HasNewOrUpdated}"
-                                        Orientation="Horizontal"
-                                        Spacing="10"
-                                        VerticalAlignment="Center">
+                                    <!--  A single-cell grid: an always-present, invisible spacer reserves the
+                                          band's height so it keeps the header's height instead of collapsing to a
+                                          thin strip when there is nothing to report, with the tallies overlaid on
+                                          top. The tallies carry the New / updated per-source counts and, beside
+                                          them, a warning count for files the scan could not read.  -->
+                                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+
+                                        <!--  Height-reserving spacer. Opacity (not IsVisible) so it holds its line
+                                              height while showing nothing; in its own grid cell so it never adds a
+                                              spacing gap to the visible tallies.  -->
                                         <TextBlock
-                                            Classes="subtle"
                                             FontSize="{DynamicResource HeadingTextRegular}"
-                                            Text="New / updated:"
+                                            Opacity="0"
+                                            Text=" "
                                             VerticalAlignment="Center" />
-                                        <ItemsControl ItemsSource="{CompiledBinding SourceCounts}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Orientation="Horizontal" Spacing="16" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="scan:PoolSourceCount">
-                                                    <StackPanel
-                                                        Orientation="Horizontal"
-                                                        Spacing="4"
-                                                        VerticalAlignment="Center">
-                                                        <TextBlock
-                                                            FontSize="{DynamicResource HeadingTextRegular}"
-                                                            Foreground="{DynamicResource SemiColorPrimary}"
-                                                            Text="{CompiledBinding Label,
-                                                                               StringFormat={}{0}:}"
-                                                            VerticalAlignment="Center" />
-                                                        <TextBlock
-                                                            FontFamily="{DynamicResource AurenaMonoFont}"
-                                                            FontSize="{DynamicResource HeadingTextRegular}"
-                                                            Text="{CompiledBinding Count}"
-                                                            VerticalAlignment="Center" />
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
+
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Spacing="16"
+                                            VerticalAlignment="Center">
+
+                                            <!--  New / updated per-source tallies.  -->
+                                            <StackPanel
+                                                IsVisible="{CompiledBinding HasNewOrUpdated}"
+                                                Orientation="Horizontal"
+                                                Spacing="10"
+                                                VerticalAlignment="Center">
+                                                <TextBlock
+                                                    Classes="subtle"
+                                                    FontSize="{DynamicResource HeadingTextRegular}"
+                                                    Text="New / updated:"
+                                                    VerticalAlignment="Center" />
+                                                <ItemsControl ItemsSource="{CompiledBinding SourceCounts}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal" Spacing="16" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="scan:PoolSourceCount">
+                                                            <StackPanel
+                                                                Orientation="Horizontal"
+                                                                Spacing="4"
+                                                                VerticalAlignment="Center">
+                                                                <TextBlock
+                                                                    FontSize="{DynamicResource HeadingTextRegular}"
+                                                                    Foreground="{DynamicResource SemiColorPrimary}"
+                                                                    Text="{CompiledBinding Label,
+                                                                                       StringFormat={}{0}:}"
+                                                                    VerticalAlignment="Center" />
+                                                                <TextBlock
+                                                                    FontFamily="{DynamicResource AurenaMonoFont}"
+                                                                    FontSize="{DynamicResource HeadingTextRegular}"
+                                                                    Text="{CompiledBinding Count}"
+                                                                    VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+
+                                            <!--  Warnings: files the scan could not read, in the warning colour.  -->
+                                            <StackPanel
+                                                IsVisible="{CompiledBinding HasWarnings}"
+                                                Orientation="Horizontal"
+                                                Spacing="4"
+                                                VerticalAlignment="Center">
+                                                <TextBlock
+                                                    FontSize="{DynamicResource HeadingTextRegular}"
+                                                    Foreground="{DynamicResource SemiColorWarning}"
+                                                    Text="Warnings:"
+                                                    VerticalAlignment="Center" />
+                                                <TextBlock
+                                                    FontFamily="{DynamicResource AurenaMonoFont}"
+                                                    FontSize="{DynamicResource HeadingTextRegular}"
+                                                    Foreground="{DynamicResource SemiColorWarning}"
+                                                    Text="{CompiledBinding WarningCount}"
+                                                    VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
                                 </Border>
                             </Grid>
                         </Border>

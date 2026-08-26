@@ -77,7 +77,7 @@
                     VerticalAlignment="Center">
                     <common:Badge
                         IsVisible="{CompiledBinding HasPlatformBadge}"
-                        Text="{CompiledBinding PlatformBadge.Label}"
+                        Text="{CompiledBinding PlatformBadge.Label, FallbackValue=''}"
                         Tint="{CompiledBinding PlatformBadge,
                                            Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
                         VerticalAlignment="Center" />

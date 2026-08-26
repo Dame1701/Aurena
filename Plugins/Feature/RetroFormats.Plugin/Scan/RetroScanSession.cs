@@ -110,9 +110,10 @@ internal sealed class RetroScanSession(
         // than guessed at. Parse = per-file emulator load/duration; Find = per-subsong existing-track lookups;
         // Flush = the periodic saves during the walk; then the completion prune / final save / index build.
         logger.LogInformation(
-            "Retro scan timings: files={Files} parse={ParseMs}ms find={FindMs}ms flush={FlushMs}ms " +
+            "Retro scan timings: files={Files} warned={Warned} parse={ParseMs}ms find={FindMs}ms flush={FlushMs}ms " +
             "prune={PruneMs}ms save={SaveMs}ms index={IndexMs}ms",
-            state.FilesParsed, state.ParseMs, state.FindMs, state.FlushMs, pruneMs, saveMs, indexMs);
+            state.FilesParsed, state.WarnedItemCount, state.ParseMs, state.FindMs, state.FlushMs, pruneMs, saveMs,
+            indexMs);
 
         messageBus.Publish(new RetroLibraryLoadedEvent());
         messageBus.Publish(new MediaLibraryScanCompletedEvent(MediaLibraryIds.RetroMediaLibraryId, changed, []));

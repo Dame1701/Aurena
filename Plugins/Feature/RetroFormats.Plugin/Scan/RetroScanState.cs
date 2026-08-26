@@ -31,6 +31,10 @@ internal sealed class RetroScanState(
     // Count of module files surfaced to the found-list this scan (one per new or changed file) — the
     // "items changed" tally the completion event carries to gate post-scan work.
     public int FoundItemCount { get; set; }
+
+    // Count of files the scan could not read (no agent / load / init failure) and surfaced as Warning rows.
+    // Kept apart from FoundItemCount so a skip never counts as a change that gates post-scan work.
+    public int WarnedItemCount { get; set; }
     public RetroContext Context => context;
     public IUnitOfWork<RetroContext> UnitOfWork => unitOfWork;
 

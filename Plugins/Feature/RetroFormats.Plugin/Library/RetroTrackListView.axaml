@@ -5,6 +5,7 @@
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
+    xmlns:artwork="using:RetroFormats.Plugin.Library.Artwork"
     xmlns:library="using:RetroFormats.Plugin.Library"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <common:DetailPageLayout>
@@ -13,12 +14,18 @@
         <!--  Collection header  -->
         <common:CollectionHeader Grid.Row="0">
             <common:CollectionHeader.Artwork>
-                <common:AppIcon
-                    HorizontalAlignment="Center"
-                    Kind="{icons:Phosphor Cpu}"
-                    Opacity="0.2"
-                    Size="Huge"
-                    VerticalAlignment="Center" />
+                <Panel>
+                    <artwork:MachineArtworkTile
+                        IsVisible="{CompiledBinding CurrentCollectionViewModel.ShowMachineArtwork, FallbackValue=False}"
+                        Platforms="{CompiledBinding CurrentCollectionViewModel.ArtworkPlatforms}" />
+                    <common:AppIcon
+                        HorizontalAlignment="Center"
+                        IsVisible="{CompiledBinding CurrentCollectionViewModel.ShowFallbackIcon, FallbackValue=True}"
+                        Kind="{icons:Phosphor Cpu}"
+                        Opacity="0.2"
+                        Size="Huge"
+                        VerticalAlignment="Center" />
+                </Panel>
             </common:CollectionHeader.Artwork>
             <common:CollectionHeader.Overlay>
                 <library:RetroContextMenuButton DataContext="{CompiledBinding CurrentCollectionViewModel}" />

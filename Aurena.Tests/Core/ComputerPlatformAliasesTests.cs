@@ -20,6 +20,9 @@ public class ComputerPlatformAliasesTests
     [InlineData("amiga", ComputerPlatform.Amiga)]
     [InlineData("Amiga 1200", ComputerPlatform.Amiga)]
     [InlineData("CD32", ComputerPlatform.Amiga)]
+    [InlineData("atari 800", ComputerPlatform.Atari800)]
+    [InlineData("Atari", ComputerPlatform.Atari800)]
+    [InlineData("atari 8-bit", ComputerPlatform.Atari800)]
     public void Resolves_a_spoken_name_to_its_platform(string spoken, ComputerPlatform expected)
     {
         Assert.True(ComputerPlatformAliases.TryResolve(spoken, out var platform));

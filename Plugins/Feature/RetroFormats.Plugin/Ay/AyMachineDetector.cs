@@ -103,6 +103,16 @@ public static class AyMachineDetector
             }
         }
 
+        // A pure 1-bit beeper tune drives the ZX Spectrum's ULA speaker as music — hardware the Amstrad CPC
+        // simply lacks (a CPC always reaches the AY, so a CPC subsong is never beeper). So a file with any
+        // beeper subsong is a Spectrum rip: override a CPC verdict that a stray PPI-looking port write
+        // produced during the beeper replay (Manic Miner's iconic beeper title was being tagged Amstrad).
+        // The machine is whole-file, so one beeper subsong settles the whole file.
+        if (machine == AyTargetMachine.Cpc && Array.Exists(beeperBySubsong, isBeeper => isBeeper))
+        {
+            machine = AyTargetMachine.Spectrum;
+        }
+
         // The caller maps a beeper-only (Unknown-machine) file to the far more common Spectrum.
         return new AyDetectionResult(machine, beeperBySubsong);
     }

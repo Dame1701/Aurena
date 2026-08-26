@@ -33,10 +33,8 @@ public static class ComputerPlatformAliases
             "cd32",
             "cdtv"
         ]),
-        (ComputerPlatform.AtariSt,
-            ["atari st", "atari"]),
-        (ComputerPlatform.Pc,
-            ["pc", "dos", "ms-dos"])
+        (ComputerPlatform.Atari800,
+            ["atari 800", "atari", "atari 8-bit", "atari xl", "atari xe", "pokey"])
     ];
 
     // Resolves a spoken machine name to a platform. Tries an exact (whole-string) alias match first, then
@@ -79,8 +77,7 @@ public static class ComputerPlatformAliases
         ComputerPlatform.ZxSpectrum => "ZX Spectrum",
         ComputerPlatform.AmstradCpc => "Amstrad CPC",
         ComputerPlatform.Amiga => "Amiga",
-        ComputerPlatform.AtariSt => "Atari ST",
-        ComputerPlatform.Pc => "PC",
+        ComputerPlatform.Atari800 => "Atari 800",
         _ => "Unknown"
     };
 
@@ -93,8 +90,7 @@ public static class ComputerPlatformAliases
         ComputerPlatform.ZxSpectrum => "Spectrum",
         ComputerPlatform.AmstradCpc => "Amstrad",
         ComputerPlatform.Amiga => "Amiga",
-        ComputerPlatform.AtariSt => "Atari ST",
-        ComputerPlatform.Pc => "PC",
+        ComputerPlatform.Atari800 => "Atari",
         _ => "Unknown"
     };
 }

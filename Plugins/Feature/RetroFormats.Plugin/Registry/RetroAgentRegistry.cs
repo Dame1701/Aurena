@@ -134,11 +134,11 @@ internal sealed class RetroAgentRegistry
 
         // Atari 8-bit POKEY (ASAP) and Spectrum/Amstrad (AY). Both are factory-bound and self-contained
         // agents whose extensions are content-identified, so they carry an explicit extension list. ASAP is
-        // the Atari 8-bit but ComputerPlatform has no such member yet; ".ay" is Spectrum-vs-CPC only in the
-        // replay code, so both defer their machine (Unknown) — the scanner resolves ".ay" via AyMachineDetector.
+        // the Atari 8-bit, so it stamps the Atari 800; ".ay" is Spectrum-vs-CPC only in the replay code, so
+        // it defers its machine (Unknown) — the scanner resolves ".ay" via AyMachineDetector.
         RegisterLazy(f => new Asap(f),
             ["sap", "cmc", "cm3", "cmr", "cms", "dmc", "dlt", "mpt", "mpd", "rmt", "tmc", "tm8", "tm2", "fc"],
-            ComputerPlatform.Unknown);
+            ComputerPlatform.Atari800);
         RegisterLazy(f => new Ay(f), ["ay"], ComputerPlatform.Unknown);
 
         Extensions = new HashSet<string>(byExtension.Keys, StringComparer.OrdinalIgnoreCase);

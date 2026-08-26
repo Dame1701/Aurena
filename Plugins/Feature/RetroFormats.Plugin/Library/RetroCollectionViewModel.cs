@@ -6,10 +6,12 @@ using System.Reactive;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Models;
+using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
+using RetroFormats.Plugin.Library.Artwork;
 
 namespace RetroFormats.Plugin.Library;
 
@@ -30,12 +32,19 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         IReadOnlyList<ICollectionContextAction> collectionActions,
         Func<RetroCollectionId, Task<RetroTrackCollection?>> hydrate,
         IMediaPoolService mediaPoolService,
-        Func<IReadOnlyCollection<TrackId>>? selectedTrackIds = null)
+        Func<IReadOnlyCollection<TrackId>>? selectedTrackIds = null,
+        bool useMachineArtwork = false)
     {
         Summary = summary;
         _hydrate = hydrate;
         _mediaPoolService = mediaPoolService;
         _selectedTrackIds = selectedTrackIds;
+
+        // The distinct machines that have tile artwork (Unknown / not-yet-illustrated machines drop out).
+        ArtworkPlatforms = summary.Platforms.IsDefaultOrEmpty
+            ? []
+            : [.. summary.Platforms.Where(MachineArtwork.HasArtwork)];
+        ShowMachineArtwork = useMachineArtwork && ArtworkPlatforms.Count > 0;
         SelectCommand = ReactiveCommand.Create(() => { });
         RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
 
@@ -56,6 +65,15 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
     public string Name => RetroCollectionNaming.DisplayName(Summary.CustomName, Summary.Name);
     public int TrackCount => Summary.TrackCount;
     public ReactiveCommand<Unit, Unit> SelectCommand { get; }
+
+    /// <summary>The illustrated machines this collection spans, in enum order — drives the tile's artwork.</summary>
+    public IReadOnlyList<ComputerPlatform> ArtworkPlatforms { get; }
+
+    /// <summary>True when the machine-artwork toggle is on and at least one machine here has artwork.</summary>
+    public bool ShowMachineArtwork { get; }
+
+    /// <summary>The generic retro icon shows whenever the machine artwork does not.</summary>
+    public bool ShowFallbackIcon => !ShowMachineArtwork;
 
     /// <summary>Opens the collection's folder in the OS file browser — a retro-owned action, always present.</summary>
     public ICommand RevealLocationCommand { get; }

@@ -33,6 +33,7 @@ internal static class ServiceCollectionExtensions
             s["BugListEnabled"] = e.BugListEnabled;
             s["SongLengthEnabled"] = e.SongLengthEnabled;
             s["MinSubsongDurationSeconds"] = e.MinSubsongDurationSeconds;
+            s["UseMachineArtwork"] = e.UseMachineArtwork;
             s["AyVolume"] = e.AyVolume;
             s["BeeperVolume"] = e.BeeperVolume;
             s["AyStereoSeparation"] = e.AyStereoSeparation;
