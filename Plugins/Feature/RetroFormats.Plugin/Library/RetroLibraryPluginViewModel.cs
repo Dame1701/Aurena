@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections;
+using System.Collections.Immutable;
 using System.Reactive;
 using Aurena.Core;
 using Aurena.Core.Events;
@@ -10,12 +11,15 @@ using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.UI;
 using Aurena.UI.Common;
+using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
+using RetroFormats.Plugin.Badges;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Settings;
@@ -32,6 +36,11 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
         _collections;
+
+    // The unfiltered set of every streamed summary, kept so a filter toggle can re-narrow the grid without a
+    // reload and the facet strip can offer every badge present across the whole library (not just the visible
+    // tiles). _collections holds only what the current filter shows.
+    private readonly List<RetroCollectionSummary> _allSummaries = [];
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroFormatsSettings _settings;
     private readonly RetroTrackListViewModel _trackListViewModel;
@@ -82,10 +91,29 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
 
     public override IPluginDetailsViewModel DetailsViewModel => _trackListViewModel;
 
-    public bool HasCollections => _collections.Count > 0;
+    // Driven by the master set, not the filtered grid, so an active filter that matches nothing shows a blank
+    // grid under the filter strip rather than the "no tracks — scan" empty state (there *are* tracks; none
+    // match). Genuinely empty (nothing scanned) still shows the empty state.
+    public bool HasCollections => _allSummaries.Count > 0;
+
+    // The label counts what the grid actually shows — the filtered tiles — so it reads as the live match count.
     public int CollectionCount => _collections.Count;
 
     public string CollectionCountLabel => $"{CollectionCount} Collection{(CollectionCount == 1 ? string.Empty : "s")}";
+
+    // The toggleable badge chips above the grid, split by facet so the bar reads formats on the left and
+    // machines on the right. One chip per distinct format / machine present across the whole library, rebuilt
+    // as summaries stream in (selection preserved); toggling one re-narrows the grid in place without a reload.
+    // The chip collections and their rebuild plumbing are the shared BadgeFacetGroups; this VM only supplies the
+    // narrowing policy (co-refinement + pinning below).
+    public BadgeFacetGroups Facets { get; } = new();
+
+    // Collapses the filter bar when there is nothing to narrow by (e.g. a single-format, single-machine set).
+    public bool HasBadgeFacets
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
 
@@ -136,12 +164,17 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     {
         OnUi(() =>
         {
-            // First batch resets the grid (dropping any stale tiles); later batches append in order.
-            // No view models are created here — the collection materializes them lazily as the grid
-            // realizes visible tiles.
+            // First batch resets both the master set and the grid (dropping any stale tiles); later batches
+            // append in order. The grid receives only what the current filter admits, so streaming stays
+            // incremental even under an active filter. No view models are created here — the collection
+            // materializes them lazily as the grid realizes visible tiles.
             if (e.IsInitialBatch)
             {
-                _collections.ResetTo(e.Collections);
+                _allSummaries.Clear();
+                _allSummaries.AddRange(e.Collections);
+                RebuildFacets();
+                _collections.ResetTo(Filtered(e.Collections));
+                this.RaisePropertyChanged(nameof(HasCollections));
                 // The initial batch is the first load settling (always published, even when empty) — drop
                 // the loading gate so the empty-state page can show the scan prompt if there really is
                 // nothing to list.
@@ -149,9 +182,49 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
             }
             else
             {
-                _collections.AppendRange(e.Collections);
+                _allSummaries.AddRange(e.Collections);
+                RebuildFacets();
+                _collections.AppendRange(Filtered(e.Collections));
+                this.RaisePropertyChanged(nameof(HasCollections));
             }
         });
+    }
+
+    // Rebuilds both facet groups by co-refinement over the library's collections (each mapped to its
+    // machines+formats): the format group shows what the machine selection allows and vice versa, selected
+    // chips pinned. The shared BadgeFacetGroups owns the whole policy — this VM only supplies the items.
+    private void RebuildFacets()
+        => HasBadgeFacets = Facets.RefineFrom(SummaryBadges(), OnFilterChanged);
+
+    // Each collection as its badge set (machines + formats), the items the facet co-refinement narrows over.
+    private IReadOnlyList<IReadOnlyList<MediaBadge>> SummaryBadges()
+        => _allSummaries
+            .Select(summary => (IReadOnlyList<MediaBadge>)RetroCollectionBadges.For(summary).ToList())
+            .ToList();
+
+    // A chip was toggled: re-derive both strips against the new selection (each narrowed by the other), then
+    // re-narrow the grid through the combined selection. A one-off rebuild on a user action, so ResetTo is fine.
+    private void OnFilterChanged()
+    {
+        RebuildFacets();
+        _collections.ResetTo(Filtered(_allSummaries));
+    }
+
+    // The summaries the current chip selection admits. Empty selection returns the source untouched (no
+    // allocation on the streaming fast path); otherwise a collection is kept when its badges satisfy the
+    // filter — OR within a facet, AND across facets, the same BadgeFilter the search bar uses.
+    private IReadOnlyList<RetroCollectionSummary> Filtered(IReadOnlyList<RetroCollectionSummary> source)
+    {
+        var filter = CurrentFilter();
+        return filter.IsEmpty
+            ? source
+            : source.Where(summary => filter.Matches(RetroCollectionBadges.For(summary))).ToList();
+    }
+
+    private BadgeFilter CurrentFilter()
+    {
+        var selected = Facets.Selected.ToImmutableArray();
+        return selected.IsEmpty ? BadgeFilter.Empty : new BadgeFilter { Selected = selected };
     }
 
     // Hydrates the opened collection's tracks on demand, then hands the fully-loaded collection to the

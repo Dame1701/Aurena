@@ -29,6 +29,17 @@
                             VerticalAlignment="Stretch">
                             <ContentPresenter Content="{TemplateBinding Artwork}" />
                         </Border>
+                        <!--  Accent-coloured hairline framing the artwork so a dark/black-edged image
+                              still reads as a card. Element Opacity gives the accent at 50% without
+                              fading the artwork inside the backing.  -->
+                        <Border
+                            BorderBrush="{DynamicResource SemiColorPrimary}"
+                            BorderThickness="1"
+                            CornerRadius="5"
+                            HorizontalAlignment="Stretch"
+                            IsHitTestVisible="False"
+                            Opacity="0.15"
+                            VerticalAlignment="Stretch" />
                         <ContentPresenter
                             Content="{TemplateBinding Overlay}"
                             HorizontalAlignment="Left"

@@ -11,9 +11,10 @@ using RetroFormats.Plugin.Data.Repository;
 
 namespace RetroFormats.Plugin.Tests;
 
-// The grid summary carries the distinct machines a collection spans, for the artwork tiling. It's read as a
-// distinct (collection, platform) pre-pass and grouped in memory; these exercise that against a real
-// (in-memory) SQLite database so the query is proven to translate, not just compile.
+// The grid summary carries the distinct machines a collection spans (for the artwork tiling) and the distinct
+// chiptune formats it contains (for the grid's format filter). Both are read as an in-memory-grouped pre-pass;
+// these exercise that against a real (in-memory) SQLite database so the queries are proven to translate, not
+// just compile.
 public sealed class RetroRepositorySummaryTests : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -76,6 +77,54 @@ public sealed class RetroRepositorySummaryTests : IDisposable
             .GetCollectionSummariesByIdsAsync([collection]);
 
         Assert.Equal<ComputerPlatform>([ComputerPlatform.C64], Assert.Single(summaries).Platforms);
+    }
+
+    [Fact]
+    public async Task Summary_carries_the_distinct_formats_a_collection_contains_in_label_order()
+    {
+        var collection = RetroCollectionId.Generate();
+        await SeedAsync(
+            Collection(collection),
+            // Two SID files and one MOD — each format reported once, upper-cased, ordered by label.
+            Track("mix/song1.mod", collection, ComputerPlatform.Amiga),
+            Track("mix/a.sid", collection, ComputerPlatform.C64),
+            Track("mix/b.sid", collection, ComputerPlatform.C64));
+
+        var summary = Assert.Single(await SummariesAsync());
+
+        // Explicit element type selects xUnit's sequence comparison over ImmutableArray's reference equality.
+        Assert.Equal<string>(["MOD", "SID"], summary.Formats);
+    }
+
+    [Fact]
+    public async Task Summary_reports_a_beeper_tune_as_its_own_format_distinct_from_ay()
+    {
+        // A .ay beeper tune and a .ay chip tune share the extension but read as different formats, so a filter
+        // can pick beeper music out — the exact distinction the row badge and search hit make.
+        var collection = RetroCollectionId.Generate();
+        await SeedAsync(
+            Collection(collection),
+            Beeper("spectrum/ManicMiner.ay", collection, ComputerPlatform.ZxSpectrum),
+            Track("cpc/Burnin.ay", collection, ComputerPlatform.AmstradCpc));
+
+        var summary = Assert.Single(await SummariesAsync());
+
+        Assert.Equal<string>(["AY", "BEEPER"], summary.Formats);
+    }
+
+    [Fact]
+    public async Task Summary_by_ids_also_carries_the_formats()
+    {
+        var collection = RetroCollectionId.Generate();
+        await SeedAsync(
+            Collection(collection),
+            Track("c/tune.sid", collection, ComputerPlatform.C64));
+
+        await using var context = new RetroContext(_options);
+        var summaries = await new RetroRepository(context)
+            .GetCollectionSummariesByIdsAsync([collection]);
+
+        Assert.Equal<string>(["SID"], Assert.Single(summaries).Formats);
     }
 
     [Fact]

@@ -498,10 +498,15 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
             .Distinct()
             .OrderBy(p => (int)p)
             .ToImmutableArray();
+        var formats = collection.Tracks
+            .Select(t => RetroFormatLabel.For(t.IsBeeper, t.FilePath))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+            .ToImmutableArray();
         var summary = new RetroCollectionSummary(
             collection.Id, collection.Name, collection.CustomName, collection.CustomArtist,
             collection.CustomYear, collection.DirectoryPath, collection.MediaPoolId, collection.Tracks.Count,
-            platforms);
+            platforms, formats);
 
         // This is the track list's own header menu, so it acts on whatever rows are selected below it.
         return new RetroCollectionViewModel(

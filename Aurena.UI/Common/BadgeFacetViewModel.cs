@@ -6,12 +6,13 @@ using System.Windows.Input;
 using Aurena.Extensibility;
 using ReactiveUI;
 
-namespace Aurena;
+namespace Aurena.UI.Common;
 
-// One toggleable badge chip in the global-search filter strip. Carries the MediaBadge (so the chip renders
-// and colours like every other badge) and its selected state; toggling flips the selection and asks the owner
-// to re-narrow the results.
-internal sealed class BadgeFacetViewModel : ReactiveObject
+// One toggleable badge chip in a filter strip, shared by every badge filter (the global search strip and the
+// retro grid strip). Carries the MediaBadge (so it renders and colours like every other badge) and its
+// selected state; toggling flips the selection and asks the owner to re-narrow its results. IsSelected is only
+// ever written from the toggle command (already on the UI thread), so a plain ReactiveObject is enough.
+public sealed class BadgeFacetViewModel : ReactiveObject
 {
     private readonly Action _onToggled;
 

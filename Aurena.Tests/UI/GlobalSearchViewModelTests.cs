@@ -295,7 +295,24 @@ public sealed class GlobalSearchViewModelTests
         await vm.RunSearchAsync("Song");
 
         Assert.True(vm.HasBadgeFacets);
-        Assert.Equal(["FLAC", "MP3"], vm.BadgeFacets.Select(f => f.Badge.Label));
+        Assert.Equal(["FLAC", "MP3"], vm.Facets.Formats.Select(f => f.Badge.Label));
+    }
+
+    [Fact]
+    public async Task RunSearchAsync_splits_format_facets_from_machine_facets()
+    {
+        // A retro ".ay" subsong carries a format (AY) and a machine (Spectrum); an album FLAC track carries only
+        // a format. The two formats land in the left group, the machine in the right group.
+        var vm = CreateViewModel([
+            new StubProvider(
+                Result("Song Cobra", focus: TrackId.Generate(), badge: Format("ay"), secondaryBadge: Platform("zxspectrum")),
+                Result("Song Time", focus: TrackId.Generate(), badge: Format("flac")))
+        ]);
+
+        await vm.RunSearchAsync("Song");
+
+        Assert.Equal(["AY", "FLAC"], vm.Facets.Formats.Select(f => f.Badge.Label));
+        Assert.Equal(["ZXSPECTRUM"], vm.Facets.Machines.Select(f => f.Badge.Label));
     }
 
     [Fact]
@@ -310,7 +327,7 @@ public sealed class GlobalSearchViewModelTests
         Assert.Equal(2, vm.TrackResults.Count);
 
         // Select FLAC → only the FLAC track remains.
-        var flac = vm.BadgeFacets.Single(f => f.Badge.Key == "flac");
+        var flac = vm.Facets.All.Single(f => f.Badge.Key == "flac");
         flac.ToggleCommand.Execute(null);
 
         Assert.Equal(["Song One"], vm.TrackResults.Select(r => r.Title));
@@ -332,7 +349,7 @@ public sealed class GlobalSearchViewModelTests
         ]);
         await vm.RunSearchAsync("Song");
 
-        vm.BadgeFacets.Single(f => f.Badge.Key == "zxspectrum").ToggleCommand.Execute(null);
+        vm.Facets.All.Single(f => f.Badge.Key == "zxspectrum").ToggleCommand.Execute(null);
 
         Assert.Equal(["Song Cobra"], vm.TrackResults.Select(r => r.Title));
     }

@@ -102,6 +102,10 @@ internal sealed class RetroRepository(RetroContext context)
         // below uses — rather than a correlated per-collection subquery on every row.
         var platformsByCollection = await LoadDistinctPlatformsByCollectionAsync(ct);
 
+        // The distinct chiptune formats each collection contains, for the grid's format filter. Same pre-pass
+        // shape as platforms, but the format is the file extension (not a column), so it folds in memory.
+        var formatsByCollection = await LoadDistinctFormatsByCollectionAsync(ct);
+
         if (minDurationSeconds <= 0)
         {
             var summaries = query
@@ -121,7 +125,8 @@ internal sealed class RetroRepository(RetroContext context)
             {
                 yield return new RetroCollectionSummary(
                     c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.DirectoryPath,
-                    c.MediaPoolId, c.TrackCount, PlatformsFor(platformsByCollection, c.Id));
+                    c.MediaPoolId, c.TrackCount, PlatformsFor(platformsByCollection, c.Id),
+                    FormatsFor(formatsByCollection, c.Id));
             }
 
             yield break;
@@ -159,7 +164,8 @@ internal sealed class RetroRepository(RetroContext context)
             yield return new RetroCollectionSummary(
                 c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.DirectoryPath,
                 c.MediaPoolId, filteredCounts.GetValueOrDefault(c.Id),
-                PlatformsFor(platformsByCollection, c.Id));
+                PlatformsFor(platformsByCollection, c.Id),
+                FormatsFor(formatsByCollection, c.Id));
         }
     }
 
@@ -186,6 +192,33 @@ internal sealed class RetroRepository(RetroContext context)
         Dictionary<RetroCollectionId, ImmutableArray<ComputerPlatform>> byCollection, RetroCollectionId id)
         => byCollection.TryGetValue(id, out var platforms) ? platforms : [];
 
+    // (collection → its distinct chiptune formats), for the grid's format filter facets. The format is the
+    // file extension (or "BEEPER"), not a column, so — unlike platforms — DISTINCT can't collapse it in SQL;
+    // this reads one (collection, isBeeper, path) row per file and folds to distinct labels in memory, the
+    // same all-rows shape the duration pre-pass uses. Ordered by label for a stable facet order.
+    private async Task<Dictionary<RetroCollectionId, ImmutableArray<string>>>
+        LoadDistinctFormatsByCollectionAsync(CancellationToken ct)
+    {
+        var rows = await context.Tracks
+            .AsNoTracking()
+            .Where(t => t.CollectionId != null)
+            .Select(t => new { CollectionId = t.CollectionId!.Value, t.IsBeeper, t.FilePath })
+            .ToListAsync(ct);
+
+        return rows
+            .GroupBy(r => r.CollectionId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(r => RetroFormatLabel.For(r.IsBeeper, r.FilePath))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                    .ToImmutableArray());
+    }
+
+    private static ImmutableArray<string> FormatsFor(
+        Dictionary<RetroCollectionId, ImmutableArray<string>> byCollection, RetroCollectionId id)
+        => byCollection.TryGetValue(id, out var formats) ? formats : [];
+
     // Cheap id projection driving the resumable search-index build (mirror of GetAllAlbumIdsAsync).
     public Task<List<RetroCollectionId>> GetAllCollectionIdsAsync(CancellationToken ct = default)
     {
@@ -206,6 +239,7 @@ internal sealed class RetroRepository(RetroContext context)
         }
 
         var platformsByCollection = await LoadDistinctPlatformsByCollectionAsync(ct);
+        var formatsByCollection = await LoadDistinctFormatsByCollectionAsync(ct);
 
         var rows = await context.Collections
             .AsNoTracking()
@@ -226,7 +260,8 @@ internal sealed class RetroRepository(RetroContext context)
         return rows
             .Select(c => new RetroCollectionSummary(
                 c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.DirectoryPath,
-                c.MediaPoolId, c.TrackCount, PlatformsFor(platformsByCollection, c.Id)))
+                c.MediaPoolId, c.TrackCount, PlatformsFor(platformsByCollection, c.Id),
+                FormatsFor(formatsByCollection, c.Id)))
             .ToList();
     }
 

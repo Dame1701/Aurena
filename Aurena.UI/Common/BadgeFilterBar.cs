@@ -1,0 +1,38 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using System.Collections;
+using Avalonia;
+using Avalonia.Controls.Primitives;
+
+namespace Aurena.UI.Common;
+
+/// <summary>
+///     The two-group badge filter bar shared by the global search and the retro grid: a strip of format chips
+///     pinned to the left and a strip of machine chips pinned to the right, on one row. Bind
+///     <see cref="FormatItemsSource" /> and <see cref="MachineItemsSource" /> to the two chip collections
+///     (typically a <see cref="BadgeFacetGroups" />' <c>Formats</c> / <c>Machines</c>). The left/right split and
+///     the chip visual live in the control's theme, so every filter bar reads the same; the consumer only
+///     supplies the facets and controls the bar's own visibility (collapse it when there is nothing to filter).
+/// </summary>
+public sealed class BadgeFilterBar : TemplatedControl
+{
+    public static readonly StyledProperty<IEnumerable?> FormatItemsSourceProperty =
+        AvaloniaProperty.Register<BadgeFilterBar, IEnumerable?>(nameof(FormatItemsSource));
+
+    public static readonly StyledProperty<IEnumerable?> MachineItemsSourceProperty =
+        AvaloniaProperty.Register<BadgeFilterBar, IEnumerable?>(nameof(MachineItemsSource));
+
+    public IEnumerable? FormatItemsSource
+    {
+        get => GetValue(FormatItemsSourceProperty);
+        set => SetValue(FormatItemsSourceProperty, value);
+    }
+
+    public IEnumerable? MachineItemsSource
+    {
+        get => GetValue(MachineItemsSourceProperty);
+        set => SetValue(MachineItemsSourceProperty, value);
+    }
+}

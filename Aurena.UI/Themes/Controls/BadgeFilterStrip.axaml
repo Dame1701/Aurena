@@ -1,0 +1,63 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── BadgeFilterStrip ─────────────────────────────────────────────────────
+          The shared filter-chip strip (global search + retro grid). A wrapping row of bare buttons whose
+          whole visual is a Badge pill: unselected reads as the outlined tinted badge, selected inverts to a
+          solid fill (Badge.Filled). The wrapping button paints no hover/pressed fill of its own (which would
+          box the pill); instead an unselected pill lifts on hover. WrapAlignment pushes the chips left or
+          right so a split layout can pin one facet group to each end.  -->
+    <Style Selector="common|BadgeFilterStrip">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:BadgeFilterStrip">
+                <ItemsControl ItemsSource="{TemplateBinding ItemsSource}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel
+                                HorizontalAlignment="{CompiledBinding WrapAlignment, RelativeSource={RelativeSource AncestorType=common:BadgeFilterStrip}}"
+                                Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="common:BadgeFacetViewModel">
+                            <Button
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Command="{CompiledBinding ToggleCommand}"
+                                Cursor="Hand"
+                                Margin="0,0,6,6"
+                                Padding="2"
+                                VerticalContentAlignment="Center">
+                                <common:Badge
+                                    Classes="chip"
+                                    Filled="{CompiledBinding IsSelected}"
+                                    Margin="0,5,0,0"
+                                    Text="{CompiledBinding Badge.Label}"
+                                    Tint="{CompiledBinding Badge,
+                                                       Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
+                                    VerticalAlignment="Center" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  The chips are bare — the pill *is* the whole visual — so the wrapping button must not paint its own
+          hover / pressed fill (which would highlight a rectangle around the pill). Suppress it and instead
+          lift the pill itself on hover: an unselected (outlined) chip gets a translucent highlight.  -->
+    <Style Selector="common|BadgeFilterStrip Button:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="common|BadgeFilterStrip Button:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="common|BadgeFilterStrip common|Badge.chip[Filled=false]:pointerover /template/ Border#PART_Border">
+        <Setter Property="Background" Value="{DynamicResource ListBoxHoverBrush}" />
+    </Style>
+
+</Styles>

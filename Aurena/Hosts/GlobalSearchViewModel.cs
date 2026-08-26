@@ -14,6 +14,7 @@ using Aurena.Core.Search;
 using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Aurena.UI.Extensions;
 using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
@@ -156,11 +157,13 @@ public sealed class GlobalSearchViewModel : ViewModelBase
     public ObservableCollection<GlobalSearchResult> TrackResults { get; } = [];
 
     // The toggleable badge chips shown above the results, one per distinct badge present across the current
-    // track hits (formats and platforms the user could actually narrow to). Rebuilt on each search, their
-    // selection preserved; toggling one re-narrows TrackResults in place without re-querying.
-    internal ObservableCollection<BadgeFacetViewModel> BadgeFacets { get; } = [];
+    // track hits (formats and platforms the user could actually narrow to), split by facet so the bar reads
+    // formats on the left and machines on the right. Rebuilt on each search, their selection preserved; toggling
+    // one re-narrows TrackResults in place without re-querying. The chip collections and their rebuild plumbing
+    // are the shared BadgeFacetGroups; this VM only supplies which badges each group shows (the query's hits).
+    internal BadgeFacetGroups Facets { get; } = new();
 
-    // Drives the filter strip's visibility so it collapses when there is nothing to narrow by.
+    // Drives the filter bar's visibility so it collapses when there is nothing to narrow by.
     public bool HasBadgeFacets
     {
         get;
@@ -229,7 +232,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
                 _allTrackHits = trackHits;
                 CollectionResults.ReplaceWith(collectionTiles);
                 HasCollectionResults = CollectionResults.Count > 0;
-                RebuildBadgeFacets(trackHits);
+                RebuildBadgeFacets();
                 ApplyBadgeFilter();
             });
         }
@@ -263,36 +266,33 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         CollectionResults.Clear();
         TrackResults.Clear();
         HasCollectionResults = false;
-        BadgeFacets.Clear();
+        Facets.Clear();
         HasBadgeFacets = false;
         UpdateResultCount();
     }
 
-    // Rebuilds the chip strip from the badges actually present across the current track hits — a chip for each
-    // distinct format and platform, so the user can only narrow to something that exists. The primary Badge
-    // and the optional SecondaryBadge both contribute (a retro subsong offers its format and its machine).
-    // Collection Kind badges are left out: the strip narrows tracks, and a track always carries a format.
-    // A chip's selected state is carried over from the previous strip so an in-flight selection survives a
-    // re-search.
-    private void RebuildBadgeFacets(IReadOnlyList<GlobalSearchResult> trackHits)
-    {
-        var selectedKeys = BadgeFacets
-            .Where(facet => facet.IsSelected)
-            .Select(facet => facet.Badge.Key)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    // Rebuilds the chip strips by co-refinement over the current track hits (each mapped to its format + optional
+    // machine): the format group shows what the machine selection allows and vice versa — so selecting a machine
+    // narrows the formats to only those its tracks carry — with selected chips pinned. Collection Kind badges
+    // never appear (a track hit carries a format, not a Kind). The shared BadgeFacetGroups owns the policy.
+    private void RebuildBadgeFacets()
+        => HasBadgeFacets = Facets.RefineFrom(TrackHitBadges(), OnBadgeFacetToggled);
 
-        var facets = trackHits
-            .SelectMany(hit => new[] { hit.Badge, hit.SecondaryBadge })
-            .OfType<MediaBadge>()
-            .Where(badge => badge.Category != BadgeCategory.Kind)
-            .DistinctBy(badge => badge.Key)
-            .OrderBy(badge => badge.Category)
-            .ThenBy(badge => badge.Label, StringComparer.OrdinalIgnoreCase)
-            .Select(badge => new BadgeFacetViewModel(badge, selectedKeys.Contains(badge.Key), ApplyBadgeFilter))
+    // Each track hit as its badge set (format + machine when present), the items the facet co-refinement narrows
+    // over.
+    private IReadOnlyList<IReadOnlyList<MediaBadge>> TrackHitBadges()
+        => _allTrackHits
+            .Select(hit => (IReadOnlyList<MediaBadge>)new[] { hit.Badge, hit.SecondaryBadge }
+                .OfType<MediaBadge>()
+                .ToList())
             .ToList();
 
-        BadgeFacets.ReplaceWith(facets);
-        HasBadgeFacets = BadgeFacets.Count > 0;
+    // A chip was toggled: re-derive both strips against the new selection (each narrowed by the other), then
+    // re-narrow the track list through the combined selection.
+    private void OnBadgeFacetToggled()
+    {
+        RebuildBadgeFacets();
+        ApplyBadgeFilter();
     }
 
     // Re-narrows the shown track list from the unfiltered hits through the current chip selection. Runs on the
@@ -312,7 +312,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
 
     private BadgeFilter CurrentBadgeFilter()
     {
-        var selected = BadgeFacets.Where(facet => facet.IsSelected).Select(facet => facet.Badge).ToImmutableArray();
+        var selected = Facets.Selected.ToImmutableArray();
         return selected.IsEmpty ? BadgeFilter.Empty : new BadgeFilter { Selected = selected };
     }
 
