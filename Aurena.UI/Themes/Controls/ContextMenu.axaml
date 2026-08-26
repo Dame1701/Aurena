@@ -18,20 +18,26 @@
           disagree). Every popup below points at this same brush + border + corner, so they render
           identically.  -->
 
-    <!--  Context menus (Button.ContextMenu across the plugins).  -->
+    <!--  Context menus (Button.ContextMenu across the plugins). The even 4px padding is what makes the
+          selection highlight inset the SAME amount on every side: Semi's default menu padding is asymmetric
+          (0 horizontal, 4 vertical), so a full-width highlight met the side borders flush but left a gap top
+          and bottom — untidy against the rounded corners. With even padding here + a rounded item highlight
+          (see the MenuItem style below), every entry's highlight floats consistently inside the border.  -->
     <Style Selector="ContextMenu">
         <Setter Property="Background" Value="{DynamicResource PanelBackgroundTranslucentBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="4" />
     </Style>
 
-    <!--  Menus opened as a MenuFlyout share the same surface.  -->
+    <!--  Menus opened as a MenuFlyout share the same surface (and the same even padding).  -->
     <Style Selector="MenuFlyoutPresenter">
         <Setter Property="Background" Value="{DynamicResource PanelBackgroundTranslucentBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="4" />
     </Style>
 
     <!--  Flyouts share the exact same surface as the menus above.  -->
@@ -40,6 +46,47 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <!--  ── Menu-item icons: one shared rendering ───────────────────────────────────────────────────
+          Every context-menu / flyout icon rendered identically, tuned in one place. The Semi MenuItem
+          template already vertically centres the icon slot and the label; the visible "off" look came from
+          AppIcon's default scaling — it stretches each glyph's TIGHT ink bounds to fill the 16px box, so a
+          glyph renders oversized and its uneven ink sits a touch high against the label. NormaliseScale draws
+          the glyph on its 256px design canvas instead, keeping the intended padding + optical centre and a
+          consistent size across glyphs — the same, correctly-centred look in every menu. VerticalAlignment is
+          restated centre as belt-and-braces (harmless if the template already centres the slot).  -->
+    <Style Selector="MenuItem common|AppIcon">
+        <Setter Property="NormaliseScale" Value="True" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!--  ── Menu-item spacing & highlight shape: one shared style ─────────────────────────────────────
+          Padding: tighter left/right than Semi's default (16,8) but taller, so rows breathe vertically without
+          wide side gutters.
+          Margin: insets each row's highlight evenly from the popup's 4px padding, and the 1px top/bottom gives
+          a small gap between consecutive highlights. CornerRadius: rounds the highlight (its template border
+          binds CornerRadius to the item) so it reads as a pill nested inside the rounded popup instead of a
+          square meeting the corner — which is what looked untidy at the first/last rows. A loose Style beats
+          Semi's ControlTheme setters (Style > ControlTheme in Avalonia precedence), so this wins app-wide.  -->
+    <Style Selector="MenuItem">
+        <Setter Property="Padding" Value="12,11" />
+        <Setter Property="Margin" Value="0,1" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
+    <!--  ── Selection highlight: the accent colour, kept translucent ──────────────────────────────────
+          The highlighted / pressed row uses ListBoxHoverBrush — the accent itself at ~50% alpha, which
+          AccentColourService (and the skins) keep in step with the current accent for every theme variant.
+          So a highlighted menu row matches a hovered list row, follows the accent, and stays see-through so
+          the panel tint shows behind it. Semi paints its highlight (PART_LayoutRoot's background) from a
+          neutral ControlTheme brush; a loose Style on that template part beats the ControlTheme, so these win
+          app-wide. Semi drives the highlight off :selected (hover + keyboard), with :pressed for mouse-down.  -->
+    <Style Selector="MenuItem:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource ListBoxHoverBrush}" />
+    </Style>
+    <Style Selector="MenuItem:pressed /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource ListBoxHoverBrush}" />
     </Style>
 
     <!--  Destructive entries (Delete) read in the app error tone. Add Classes="danger" to the MenuItem;

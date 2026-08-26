@@ -7,7 +7,6 @@ using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI.Avalonia;
 
@@ -93,34 +92,26 @@ internal partial class RetroContextMenuButton : ReactiveUserControl<RetroCollect
             menu.Items.Add(item);
         }
 
-        // A retro-owned destructive entry, always last after a separator — the same shape and error-red
-        // styling as the album delete.
+        // A retro-owned destructive entry, always last after a separator — the "danger" class gives it the same
+        // error-red label + icon as the album delete, from the central MenuItem.danger style.
         menu.Items.Add(new Separator());
         menu.Items.Add(BuildDeleteItem(vm));
     }
 
-    private MenuItem BuildDeleteItem(RetroCollectionViewModel vm)
+    private static MenuItem BuildDeleteItem(RetroCollectionViewModel vm)
     {
-        var errorBrush = this.TryFindResource("AurenaErrorForegroundBrush", ActualThemeVariant, out var brush)
-            ? brush as IBrush
-            : null;
-
         var item = new MenuItem
         {
+            Classes = { "danger" },
             Header = "Delete collection",
             Command = vm.DeleteCommand,
             Icon = new AppIcon
             {
                 Width = 16,
                 Height = 16,
-                Kind = PackIconPhosphorIconsKind.Trash,
-                Foreground = errorBrush
+                Kind = PackIconPhosphorIconsKind.Trash
             }
         };
-        if (errorBrush is not null)
-        {
-            item.Foreground = errorBrush;
-        }
 
         return item;
     }

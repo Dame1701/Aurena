@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.UI.Icons;
 using Aurena.UI.TrackList;
 
 namespace Aurena.UI;
@@ -16,6 +17,11 @@ namespace Aurena.UI;
 public interface ITrackContextAction
 {
     string Label { get; }
+
+    // The glyph shown beside the label, matching the icon'd collection context menus. Optional: null renders
+    // a label-only entry (the menu keeps its icon column, so text still aligns with the icon'd entries).
+    IconDescriptor? IconKind { get; }
+
     bool CanExecute(TrackActionContext context);
     void Execute(TrackActionContext context);
 }

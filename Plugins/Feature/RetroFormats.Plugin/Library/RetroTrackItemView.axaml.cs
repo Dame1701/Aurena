@@ -2,8 +2,11 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.ComponentModel;
 using Aurena.UI.Input;
+using Aurena.UI.TrackList;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using ReactiveUI.Avalonia;
 
@@ -18,6 +21,17 @@ internal partial class RetroTrackItemView : ReactiveUserControl<RetroTrackItemVi
     public RetroTrackItemView()
     {
         InitializeComponent();
+    }
+
+    // Builds the row menu from the contributed actions, each with its icon — the shared populate every details
+    // track list uses. Cancels an empty menu (a subsong with no applicable action shows nothing on right-click).
+    private void OnContextMenuOpening(object? sender, CancelEventArgs e)
+    {
+        if (sender is ContextMenu menu && DataContext is RetroTrackItemViewModel vm
+            && !TrackContextMenu.Populate(menu, vm.ContextActions))
+        {
+            e.Cancel = true;
+        }
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)

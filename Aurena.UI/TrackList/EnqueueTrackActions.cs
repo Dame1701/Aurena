@@ -6,6 +6,8 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Playback;
+using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.TrackList;
 
@@ -19,6 +21,8 @@ internal sealed class PlayNextTrackAction(IMemoryMessageBus messageBus) : ITrack
 {
     public string Label => "Play Next";
 
+    public IconDescriptor? IconKind => PackIconPhosphorIconsKind.SkipForward;
+
     public bool CanExecute(TrackActionContext context) => true;
 
     public void Execute(TrackActionContext context)
@@ -30,6 +34,8 @@ internal sealed class PlayNextTrackAction(IMemoryMessageBus messageBus) : ITrack
 internal sealed class AddToQueueTrackAction(IMemoryMessageBus messageBus) : ITrackContextAction
 {
     public string Label => "Add to Queue";
+
+    public IconDescriptor? IconKind => PackIconPhosphorIconsKind.ListPlus;
 
     public bool CanExecute(TrackActionContext context) => true;
 

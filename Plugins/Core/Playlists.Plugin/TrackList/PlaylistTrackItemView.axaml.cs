@@ -2,7 +2,9 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.ComponentModel;
 using Aurena.UI.Input;
+using Aurena.UI.TrackList;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -21,6 +23,17 @@ public partial class PlaylistTrackItemView : ReactiveUserControl<PlaylistTrackIt
     public PlaylistTrackItemView()
     {
         InitializeComponent();
+    }
+
+    // Builds the row menu from the contributed actions, each with its icon — the shared populate every details
+    // track list uses. Cancels an empty menu (a row with no applicable action shows nothing on right-click).
+    private void OnContextMenuOpening(object? sender, CancelEventArgs e)
+    {
+        if (sender is ContextMenu menu && DataContext is PlaylistTrackItemViewModel vm
+            && !TrackContextMenu.Populate(menu, vm.ContextActions))
+        {
+            e.Cancel = true;
+        }
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)

@@ -140,6 +140,57 @@ public class FileUtilitiesTests
         Assert.Equal("12 - Track.mp3", result);
     }
 
+    // ── Reveal-in-file-manager argument builders ─────────────────────────────────
+    // The fiddly per-desktop argument construction for RevealInFileManager; the Process.Start itself is a
+    // thin dispatch that can only be verified by hand on each OS, but the argument strings are pure.
+
+    [Fact]
+    public void BuildWindowsSelectArguments_QuotesOnlyThePath_LeavingTheSelectPrefixBare()
+    {
+        // Arrange / Act — explorer needs `/select,` unquoted and the path quoted; anything else fails to select.
+        var args = FileUtilities.BuildWindowsSelectArguments(@"C:\Music\My Song.flac");
+
+        // Assert
+        Assert.Equal("/select,\"C:\\Music\\My Song.flac\"", args);
+    }
+
+    [Fact]
+    public void ToFileUri_ProducesAFileUri_PercentEncodingSpaces()
+    {
+        // Arrange — an absolute path with a space, valid on whatever OS the test runs on.
+        var path = Path.Combine(Path.GetTempPath(), "My Song.flac");
+
+        // Act
+        var uri = FileUtilities.ToFileUri(path);
+
+        // Assert — the canonical file:// form, with the space encoded so it survives as one dbus argument.
+        Assert.StartsWith("file://", uri);
+        Assert.Contains("My%20Song.flac", uri);
+        Assert.DoesNotContain(' ', uri);
+    }
+
+    [Fact]
+    public void BuildFreedesktopShowItemsArguments_CallsShowItemsWithAFileUriArrayAndEmptyStartupId()
+    {
+        // Arrange
+        var path = Path.Combine(Path.GetTempPath(), "tune.sid");
+
+        // Act
+        var args = FileUtilities.BuildFreedesktopShowItemsArguments(path);
+
+        // Assert — the exact D-Bus method call the freedesktop file managers implement.
+        Assert.Equal(
+        [
+            "--session",
+            "--dest=org.freedesktop.FileManager1",
+            "--type=method_call",
+            "/org/freedesktop/FileManager1",
+            "org.freedesktop.FileManager1.ShowItems",
+            $"array:string:{FileUtilities.ToFileUri(path)}",
+            "string:"
+        ], args);
+    }
+
     // ── ResolveNameConflict ──────────────────────────────────────────────────────
 
     [Fact]

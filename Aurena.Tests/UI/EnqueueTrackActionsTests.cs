@@ -7,6 +7,7 @@ using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.Playback;
 using Aurena.UI;
+using Aurena.UI.Icons;
 using Aurena.UI.TrackList;
 
 namespace Aurena.Tests.UI;
@@ -103,6 +104,8 @@ public sealed class EnqueueTrackActionsTests
         public TrackActionContext? LastContext { get; private set; }
 
         public string Label => label;
+
+        public IconDescriptor? IconKind => null;
 
         public bool CanExecute(TrackActionContext context) => canExecute;
 

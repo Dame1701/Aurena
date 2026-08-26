@@ -6,7 +6,9 @@ using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
+using Aurena.UI.Icons;
 using Aurena.UI.TrackList;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
@@ -16,6 +18,8 @@ internal class ExtractTracksAction(
     IMemoryMessageBus messageBus) : ITrackContextAction
 {
     public string Label => "Extract Tracks";
+
+    public IconDescriptor? IconKind => PackIconPhosphorIconsKind.Scissors;
 
     public bool CanExecute(TrackActionContext context)
     {

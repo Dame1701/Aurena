@@ -8,7 +8,9 @@ using Aurena.Core.Extensions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Aurena.UI.Icons;
 using Aurena.UI.TrackList;
+using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -25,6 +27,9 @@ internal sealed class OpenTrackSourceAction(
     ILogger<OpenTrackSourceAction> logger) : ITrackContextAction
 {
     public string Label => "Open source";
+
+    // The album glyph — "Open source" opens the owning album, so it reads as the album's own entry.
+    public IconDescriptor? IconKind => PackIconPhosphorIconsKind.VinylRecord;
 
     public bool CanExecute(TrackActionContext context)
         => context.Track.SourceId == AlbumFacetMapper.Source && context.Collection is not Album;

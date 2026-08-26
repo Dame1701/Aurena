@@ -6,7 +6,9 @@ using Aurena.Core.Extensions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Aurena.UI.Icons;
 using Aurena.UI.TrackList;
+using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RetroFormats.Plugin.Data.Models;
@@ -25,6 +27,9 @@ internal sealed class OpenTrackSourceAction(
     ILogger<OpenTrackSourceAction> logger) : ITrackContextAction
 {
     public string Label => "Open source";
+
+    // The retro machine glyph — "Open source" opens the owning collection, so it reads as the collection's entry.
+    public IconDescriptor? IconKind => PackIconPhosphorIconsKind.Cpu;
 
     public bool CanExecute(TrackActionContext context)
         => context.Track.SourceId == RetroTrack.Source && context.Collection is not RetroTrackCollection;

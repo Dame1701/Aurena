@@ -4,6 +4,7 @@
 // -
 using System.ComponentModel;
 using Aurena.UI.Input;
+using Aurena.UI.TrackList;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -30,17 +31,7 @@ internal partial class TrackView : ReactiveUserControl<TrackViewModel>
             return;
         }
 
-        menu.Items.Clear();
-        foreach (var action in vm.ContextActions)
-        {
-            menu.Items.Add(new MenuItem
-            {
-                Header = action.Label,
-                Command = action.Command
-            });
-        }
-
-        if (menu.Items.Count == 0)
+        if (!TrackContextMenu.Populate(menu, vm.ContextActions))
         {
             e.Cancel = true;
         }

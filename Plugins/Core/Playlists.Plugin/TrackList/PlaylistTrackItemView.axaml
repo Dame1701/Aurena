@@ -10,22 +10,15 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:trackList="using:Playlists.Plugin.TrackList"
-    xmlns:uiTrackList="using:Aurena.UI.TrackList"
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
-    <!--  Row actions (Play Next / Add to Queue / any contributed action), discovered host-side.  -->
+    <!--  Row actions (Play Next / Add to Queue / Locate file / any contributed action), discovered host-side.
+          Populated in code-behind so each entry carries its icon, matching the icon'd collection menus.  -->
     <UserControl.ContextMenu>
-        <ContextMenu IsVisible="{CompiledBinding HasContextActions}" ItemsSource="{CompiledBinding ContextActions}">
-            <ContextMenu.Styles>
-                <Style Selector="MenuItem" x:DataType="uiTrackList:TrackContextActionViewModel">
-                    <Setter Property="Header" Value="{CompiledBinding Label}" />
-                    <Setter Property="Command" Value="{CompiledBinding Command}" />
-                </Style>
-            </ContextMenu.Styles>
-        </ContextMenu>
+        <ContextMenu Opening="OnContextMenuOpening" />
     </UserControl.ContextMenu>
     <Panel>
         <!--  Breathing highlight for the currently-playing track (animates only while playing).  -->

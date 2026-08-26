@@ -24,10 +24,9 @@ internal sealed class RetroTrackItemViewModel(
 
     public RetroTrack Track { get; } = track;
 
-    // The row's context-menu entries (Play Next / Add to Queue / any contributed action). Empty ⇒ no menu.
+    // The row's context-menu entries (Play Next / Add to Queue / any contributed action). Empty ⇒ no menu
+    // (the code-behind cancels opening). Populated with their icons by the shared TrackContextMenu.
     public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; } = contextActions;
-
-    public bool HasContextActions => ContextActions.Count > 0;
 
     public bool IsEditMode
     {
