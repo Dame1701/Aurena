@@ -16,8 +16,9 @@ public sealed class TrackContextActions(IEnumerable<ITrackContextAction> actions
     private readonly IReadOnlyList<ITrackContextAction> _actions = actions.ToList();
 
     // The entries to show for the clicked row: every contributed action that accepts this track in its
-    // collection, in registration order. Empty when nothing applies (the view shows no menu). The caller
-    // passes the row's authoritative index within the collection (it knows it; ITrack.Index can differ).
+    // collection, ordered by each action's Order (ascending) so the menu reads by frequency regardless of the
+    // assembly registration order. Empty when nothing applies (the view shows no menu). The caller passes the
+    // row's authoritative index within the collection (it knows it; ITrack.Index can differ).
     public IReadOnlyList<TrackContextActionViewModel> Build(ITrack track, TrackCollection collection, int index)
     {
         var context = new TrackActionContext(track, collection, index);
@@ -25,6 +26,7 @@ public sealed class TrackContextActions(IEnumerable<ITrackContextAction> actions
         [
             .. _actions
                 .Where(action => action.CanExecute(context))
+                .OrderBy(action => action.Order)
                 .Select(action => new TrackContextActionViewModel(action, context))
         ];
     }

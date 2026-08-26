@@ -31,6 +31,9 @@ internal sealed class OpenTrackSourceAction(
     // The retro machine glyph — "Open source" opens the owning collection, so it reads as the collection's entry.
     public IconDescriptor? IconKind => PackIconPhosphorIconsKind.Cpu;
 
+    // Navigation, below the playback gestures but above tools and the reveal utility.
+    public int Order => 30;
+
     public bool CanExecute(TrackActionContext context)
         => context.Track.SourceId == RetroTrack.Source && context.Collection is not RetroTrackCollection;
 

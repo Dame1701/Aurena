@@ -6,6 +6,7 @@ using System.Reactive;
 using System.Reactive.Linq;
 using Albums.Plugin.Albums;
 using Albums.Plugin.Data.Repository;
+using Albums.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -69,6 +70,31 @@ public sealed class AlbumGridItemContextActionTests
         Assert.Empty(CreateViewModel(summary).ContextActions);
     }
 
+    // The menu is built as one Order-sorted list, so each entry must carry the right Order: an album action
+    // declares its own; an app-wide collection action (Export…) has none, so the album gives it the leading
+    // slot (10, above the album's own items). The actual sort/separators live in the code-behind (needs a UI),
+    // so this pins the sort input.
+    [Fact]
+    public void ContextActions_CarryOrder_CollectionActionsLeadAboveTheAlbumsOwn()
+    {
+        var (summary, _) = AlbumWithAndWithoutTracks("Dreams");
+        var albumAction = new RecordingAlbumAction("Merge album…", order: 40);
+        var collectionAction = new RecordingCollectionAction();
+
+        var vm = new AlbumGridItemViewModel(
+            Substitute.For<IAlbumArtworkCacheService>(),
+            Substitute.For<IMediaPoolService>(),
+            Substitute.For<IMemoryMessageBus>(),
+            [albumAction],
+            [collectionAction],
+            ScopeFactoryReturning(_repository),
+            summary);
+
+        var byLabel = vm.ContextActions.ToDictionary(a => a.Label, a => a.Order);
+        Assert.Equal(40, byLabel["Merge album…"]);
+        Assert.Equal(10, byLabel["Do the thing…"]); // collection-wide action leads the album menu
+    }
+
     // Executing through the ReactiveCommand and awaiting it: ICommand.Execute returns void, so firing it that
     // way would let the assertions run before the action had done anything.
     private static async Task InvokeAsync(AlbumContextActionViewModel action) =>
@@ -130,6 +156,22 @@ public sealed class AlbumGridItemContextActionTests
         var factory = Substitute.For<IServiceScopeFactory>();
         factory.CreateScope().Returns(scope);
         return factory;
+    }
+
+    // A stand-in for one of the album's own contributed tools (Merge, Fix durations), carrying a declared Order.
+    private sealed class RecordingAlbumAction(string label, int order) : IAlbumContextAction
+    {
+        public string Label => label;
+
+        public IconDescriptor? IconKind => null;
+
+        public int Order => order;
+
+        public bool CanExecute(Models.AlbumContextInfo album) => true;
+
+        public void Execute(Models.AlbumContextInfo album)
+        {
+        }
     }
 
     // A stand-in for whatever another plugin contributes; the album plugin must work the same for any of them.

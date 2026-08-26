@@ -95,27 +95,7 @@ internal partial class PlaylistContextMenuButton : ReactiveUserControl<PlaylistV
     {
         menu.Items.Clear();
 
-        // An imported playlist gets its own "Locate in file system" entry at the top, opening the folder that
-        // holds its linked .m3u8 — the same action albums and retro collections offer.
-        if (vm.IsImported)
-        {
-            menu.Items.Add(new MenuItem
-            {
-                Header = "Locate in file system",
-                Command = vm.RevealLocationCommand,
-                Icon = new AppIcon
-                {
-                    Width = 16,
-                    Height = 16,
-                    Kind = PackIconPhosphorIconsKind.FolderOpen
-                }
-            });
-            if (vm.ContextActions.Count > 0)
-            {
-                menu.Items.Add(new Separator());
-            }
-        }
-
+        // Contributed actions first (e.g. "Export…").
         foreach (var action in vm.ContextActions)
         {
             var item = new MenuItem
@@ -134,6 +114,29 @@ internal partial class PlaylistContextMenuButton : ReactiveUserControl<PlaylistV
             }
 
             menu.Items.Add(item);
+        }
+
+        // An imported playlist's "Locate in file system" (opening the folder that holds its linked .m3u8) is
+        // isolated in its own group, the last utility before the delete separator — the same slot the reveal
+        // takes in every menu. A leading separator sets it apart from the contributed tools above (if any).
+        if (vm.IsImported)
+        {
+            if (menu.Items.Count > 0)
+            {
+                menu.Items.Add(new Separator());
+            }
+
+            menu.Items.Add(new MenuItem
+            {
+                Header = "Locate in file system",
+                Command = vm.RevealLocationCommand,
+                Icon = new AppIcon
+                {
+                    Width = 16,
+                    Height = 16,
+                    Kind = PackIconPhosphorIconsKind.FolderOpen
+                }
+            });
         }
 
         // Every user-created playlist (manual, smart, imported) gets a Delete entry — the system built-ins

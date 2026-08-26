@@ -15,12 +15,23 @@ namespace Aurena.UI.TrackList;
 public static class TrackContextMenu
 {
     // Rebuilds the menu's items and returns whether any were added, so the caller can cancel opening an empty
-    // menu. Icons follow the label so an action without one still aligns under the icon'd entries.
+    // menu. Icons follow the label so an action without one still aligns under the icon'd entries. A separator
+    // is drawn where the group (Order / 100) changes, which sets the "Locate file" reveal utility (Order 100)
+    // apart as its own trailing group — matching how the collection menus isolate their reveal entry.
     public static bool Populate(ContextMenu menu, IReadOnlyList<TrackContextActionViewModel> actions)
     {
         menu.Items.Clear();
+        int? previousGroup = null;
         foreach (var action in actions)
         {
+            var group = action.Order / 100;
+            if (previousGroup is { } prior && group != prior)
+            {
+                menu.Items.Add(new Separator());
+            }
+
+            previousGroup = group;
+
             var item = new MenuItem
             {
                 Header = action.Label,

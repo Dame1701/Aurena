@@ -47,6 +47,8 @@ public sealed class TrackListContextActionIndexTests
 
         public IconDescriptor? IconKind => null;
 
+        public int Order => 0;
+
         public bool CanExecute(TrackActionContext context)
         {
             Contexts.Add(context);

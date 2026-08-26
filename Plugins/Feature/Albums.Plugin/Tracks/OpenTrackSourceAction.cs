@@ -31,6 +31,9 @@ internal sealed class OpenTrackSourceAction(
     // The album glyph — "Open source" opens the owning album, so it reads as the album's own entry.
     public IconDescriptor? IconKind => PackIconPhosphorIconsKind.VinylRecord;
 
+    // Navigation, below the playback gestures but above tools and the reveal utility.
+    public int Order => 30;
+
     public bool CanExecute(TrackActionContext context)
         => context.Track.SourceId == AlbumFacetMapper.Source && context.Collection is not Album;
 

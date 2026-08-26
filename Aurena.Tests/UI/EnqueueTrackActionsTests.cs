@@ -99,13 +99,33 @@ public sealed class EnqueueTrackActionsTests
         Assert.Equal(track.Id, accepting.LastContext.Track.Id);
     }
 
-    private sealed class RecordingAction(string label, bool canExecute) : ITrackContextAction
+    [Fact]
+    public void Build_OrdersEntriesByActionOrder_NotRegistrationOrder()
+    {
+        // Arrange — register out of display order; the builder must sort by each action's Order, so the menu
+        // reads by frequency regardless of the (cross-assembly, non-deterministic) registration order.
+        var (collection, track) = CollectionWithTrack();
+        var last = new RecordingAction("Last", true, order: 100);
+        var first = new RecordingAction("First", true, order: 10);
+        var middle = new RecordingAction("Middle", true, order: 50);
+        var builder = new TrackContextActions([last, middle, first]);
+
+        // Act
+        var labels = builder.Build(track, collection, 0).Select(e => e.Label).ToList();
+
+        // Assert
+        Assert.Equal(["First", "Middle", "Last"], labels);
+    }
+
+    private sealed class RecordingAction(string label, bool canExecute, int order = 0) : ITrackContextAction
     {
         public TrackActionContext? LastContext { get; private set; }
 
         public string Label => label;
 
         public IconDescriptor? IconKind => null;
+
+        public int Order => order;
 
         public bool CanExecute(TrackActionContext context) => canExecute;
 

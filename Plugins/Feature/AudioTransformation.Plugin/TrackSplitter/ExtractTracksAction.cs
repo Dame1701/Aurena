@@ -21,6 +21,9 @@ internal class ExtractTracksAction(
 
     public IconDescriptor? IconKind => PackIconPhosphorIconsKind.Scissors;
 
+    // A tool, below navigation and above the reveal utility.
+    public int Order => 40;
+
     public bool CanExecute(TrackActionContext context)
     {
         var path = mediaPoolService.ResolvePath(context.Track);

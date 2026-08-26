@@ -54,24 +54,7 @@ internal partial class RetroContextMenuButton : ReactiveUserControl<RetroCollect
             $"\"{vm.Name}\" will be removed from the library. Optionally delete the files from disk too.",
             "Delete collection files from disk");
 
-        // A retro-owned entry, always present: it opens this collection's own folder. Contributed actions
-        // (e.g. "Export…") follow, after a separator when there are any.
-        menu.Items.Add(new MenuItem
-        {
-            Header = "Locate in file system",
-            Command = vm.RevealLocationCommand,
-            Icon = new AppIcon
-            {
-                Width = 16,
-                Height = 16,
-                Kind = PackIconPhosphorIconsKind.FolderOpen
-            }
-        });
-        if (vm.ContextActions.Count > 0)
-        {
-            menu.Items.Add(new Separator());
-        }
-
+        // Contributed actions first (e.g. "Export…" when AudioTransformation is present).
         foreach (var action in vm.ContextActions)
         {
             var item = new MenuItem
@@ -91,6 +74,26 @@ internal partial class RetroContextMenuButton : ReactiveUserControl<RetroCollect
 
             menu.Items.Add(item);
         }
+
+        // The retro-owned "Locate in file system" (opens the collection's folder) is isolated in its own group,
+        // the last utility before the delete separator — the same slot the reveal takes in every menu. A leading
+        // separator sets it apart from the contributed tools above (only when there are any).
+        if (vm.ContextActions.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+        }
+
+        menu.Items.Add(new MenuItem
+        {
+            Header = "Locate in file system",
+            Command = vm.RevealLocationCommand,
+            Icon = new AppIcon
+            {
+                Width = 16,
+                Height = 16,
+                Kind = PackIconPhosphorIconsKind.FolderOpen
+            }
+        });
 
         // A retro-owned destructive entry, always last after a separator — the "danger" class gives it the same
         // error-red label + icon as the album delete, from the central MenuItem.danger style.

@@ -57,6 +57,8 @@ public sealed class TrackContextActionIconTests
 
         public IconDescriptor? IconKind => icon;
 
+        public int Order => 0;
+
         public bool CanExecute(TrackActionContext context) => true;
 
         public void Execute(TrackActionContext context)

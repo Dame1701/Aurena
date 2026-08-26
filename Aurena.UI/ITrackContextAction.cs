@@ -22,6 +22,12 @@ public interface ITrackContextAction
     // a label-only entry (the menu keeps its icon column, so text still aligns with the icon'd entries).
     IconDescriptor? IconKind { get; }
 
+    // Where this entry sits in the row menu, ascending (lower = higher up). Actions are contributed from
+    // several assemblies whose registration order isn't guaranteed, so this — not registration order — is what
+    // makes the menu deterministic and lets it read by frequency: playback at the top, the reveal utility last.
+    // Convention: primary playback ~10-20, navigation ~30, tools ~40, the "Locate file" utility ~100 (last).
+    int Order { get; }
+
     bool CanExecute(TrackActionContext context);
     void Execute(TrackActionContext context);
 }
