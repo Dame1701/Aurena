@@ -149,6 +149,23 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    // Whether the found-list follows the scan, keeping the newest row in view as results stream in. On by
+    // default; the header toggle turns it off so the user can scroll back through the finds without the
+    // stream pulling their place to the bottom. Scan-wide, so it reads the same on every pool tab.
+    public bool FollowScan
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(FollowScanTooltip));
+        }
+    } = true;
+
+    // The header toggle's tooltip names the action a click performs, not the current state: on while
+    // following, a click stops it ("Disable auto-scroll"); off, a click resumes it ("Enable auto-scroll").
+    public string FollowScanTooltip => FollowScan ? "Disable auto-scroll" : "Enable auto-scroll";
+
     public bool IsScanning
     {
         get;

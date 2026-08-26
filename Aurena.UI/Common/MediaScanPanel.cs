@@ -35,6 +35,12 @@ public class MediaScanPanel : TemplatedControl
     public static readonly StyledProperty<bool> HasResultsProperty =
         AvaloniaProperty.Register<MediaScanPanel, bool>(nameof(HasResults));
 
+    // On by default: the panel follows the scan, keeping the newest found row in view. The host binds this
+    // to its "follow" toggle so the user can pin the list still and browse it without the stream yanking
+    // their place back to the bottom.
+    public static readonly StyledProperty<bool> AutoScrollProperty =
+        AvaloniaProperty.Register<MediaScanPanel, bool>(nameof(AutoScroll), true);
+
     public static readonly StyledProperty<object?> ResultsHeaderProperty =
         AvaloniaProperty.Register<MediaScanPanel, object?>(nameof(ResultsHeader));
 
@@ -56,6 +62,12 @@ public class MediaScanPanel : TemplatedControl
     {
         get => GetValue(HasResultsProperty);
         set => SetValue(HasResultsProperty, value);
+    }
+
+    public bool AutoScroll
+    {
+        get => GetValue(AutoScrollProperty);
+        set => SetValue(AutoScrollProperty, value);
     }
 
     public object? ResultsHeader
@@ -104,7 +116,9 @@ public class MediaScanPanel : TemplatedControl
 
     private void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == NotifyCollectionChangedAction.Add)
+        // Only follow while AutoScroll is on: with it off the user has pinned the list still to browse it,
+        // so a freshly-found row must not yank their place back to the bottom.
+        if (AutoScroll && e.Action == NotifyCollectionChangedAction.Add)
         {
             Dispatcher.UIThread.Post(() => _resultsScroller?.ScrollToEnd(), DispatcherPriority.Background);
         }

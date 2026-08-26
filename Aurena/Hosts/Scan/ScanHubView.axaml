@@ -259,6 +259,26 @@
                                     Grid.Row="0"
                                     Padding="10,8">
                                     <Grid>
+                                        <!--  Auto-scroll (follow) toggle, pinned left. On by default: the found-list
+                                              keeps the newest row in view as results stream in. Turned off, the list
+                                              holds still so the user can scroll back through the finds without the
+                                              stream yanking their place to the bottom. Scan-wide (bound to the hub),
+                                              so every pool tab reads the same.  -->
+                                        <ToggleButton
+                                            Background="Transparent"
+                                            Classes="toggleRadio"
+                                            Height="24"
+                                            HorizontalAlignment="Left"
+                                            IsChecked="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).FollowScan}"
+                                            MinHeight="0"
+                                            MinWidth="0"
+                                            Padding="0"
+                                            ToolTip.Tip="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).FollowScanTooltip}"
+                                            VerticalAlignment="Center"
+                                            Width="24">
+                                            <common:AppIcon Kind="{icons:Phosphor ArrowLineDown}" Size="Small" />
+                                        </ToggleButton>
+
                                         <!--  Nudged 2px down: the band is symmetrically padded, but a title with no
                                           descenders sits optically high in its line box, reading as extra space
                                           below. The small top margin balances it.  -->
@@ -299,6 +319,7 @@
                                     </Grid>
                                 </Border>
                                 <common:MediaScanPanel
+                                    AutoScroll="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).FollowScan}"
                                     Grid.Row="1"
                                     ErrorMessage="{CompiledBinding $parent[TabControl].((scan:ScanHubViewModel)DataContext).ErrorMessage}"
                                     HasResults="{CompiledBinding HasResults}"
