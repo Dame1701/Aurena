@@ -8,18 +8,6 @@ using Aurena.Core.TypedIds;
 namespace Aurena.Workflow.Abstractions;
 
 /// <summary>
-///     The generic loudness-analysis node's typed template (§7). It carries the tracks to analyse, grouped so
-///     each group's shared album gain can be computed from the whole group at once. Everything is a primitive
-///     or a typed id — the node names no domain concept, so a plugin (album, retro, …) builds one when it
-///     submits a background-analysis workflow even though the node lives in the engine.
-/// </summary>
-public sealed record AnalyseLoudnessNodeParameters(ImmutableArray<LoudnessAnalysisGroup> Groups) : IWorkflowNodeParameters
-{
-    /// <summary>The logical name the engine registers the loudness-analysis node under.</summary>
-    public const string NodeName = "analyse-loudness";
-}
-
-/// <summary>
 ///     A set of tracks analysed together so their shared album figures (album gain/peak, denormalised onto each
 ///     track) are computed across the whole set — an album for file sources, a single multi-subsong file for
 ///     retro. Named generically on purpose: the engine never learns the group is an "album".
@@ -45,10 +33,10 @@ public sealed record LoudnessAnalysisTrack(TrackId TrackId, string FilePath, Tim
 
 /// <summary>
 ///     The pool-scoped loudness node's template: the media pools whose tracks should be deep-analysed (the user's
-///     per-pool Scan-tab selection). Unlike <see cref="AnalyseLoudnessNodeParameters" />, it carries no groups —
-///     the node gathers them from the registered <see cref="ILoudnessGroupSource" />s when it runs, after the
-///     scan it follows has reconciled the pools, so freshly-scanned tracks are included. Only pool ids cross the
-///     boundary, so the host can build and submit it without naming any plugin's domain.
+///     per-pool Scan-tab selection). It carries no groups — the node gathers them from the registered
+///     <see cref="ILoudnessGroupSource" />s when it runs, after the scan it follows has reconciled the pools, so
+///     freshly-scanned tracks are included. Only pool ids cross the boundary, so the host can build and submit it
+///     without naming any plugin's domain.
 /// </summary>
 public sealed record PoolLoudnessAnalysisNodeParameters(ImmutableArray<MediaPoolId> Pools) : IWorkflowNodeParameters
 {

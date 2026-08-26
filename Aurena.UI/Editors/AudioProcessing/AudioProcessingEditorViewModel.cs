@@ -127,10 +127,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
         ResetCommand = ReactiveCommand.Create(ResetAllBands);
         SetModeCommand = ReactiveCommand.Create<EqualiserMode>(SetMode);
-        // Publishes the library-wide loudness request; each source that can analyse subscribes and submits
-        // its own background workflow (the host never names a plugin). Progress/cancel show on Workflows.
-        AnalyseLibraryLoudnessCommand = ReactiveCommand.Create(
-            () => _messageBus.Publish(new AnalyseLibraryLoudnessRequestedEvent()));
     }
 
     /// <summary>The presets shown in the Manual-mode picker, each tickable to blend into the curve.</summary>
@@ -226,8 +222,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public GenreBlendStrategy[] AutoStrategies { get; } = Enum.GetValues<GenreBlendStrategy>();
 
     public ICommand SetModeCommand { get; }
-
-    public ICommand AnalyseLibraryLoudnessCommand { get; }
 
     public VuMeterViewModel VuMeter { get; }
 

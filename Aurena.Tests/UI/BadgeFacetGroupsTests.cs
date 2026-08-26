@@ -7,8 +7,10 @@ using Aurena.UI.Common;
 
 namespace Aurena.Tests.UI;
 
-// The shared two-group facet co-refinement used by the retro grid and the global search: each group lists the
-// badges available under the other group's selection, with selected chips pinned so they stay de-selectable.
+// The shared two-group facet co-refinement used by the retro grid and the global search: each group always
+// lists every badge of its category, and marks the ones the other group's selection excludes as unavailable
+// (the strip dims those in place rather than removing them, so the layout stays put). Selected chips stay
+// interactive so they can be toggled back off.
 public sealed class BadgeFacetGroupsTests
 {
     // item = a collection's / track's badge set (its machines + formats).
@@ -29,25 +31,65 @@ public sealed class BadgeFacetGroupsTests
     }
 
     [Fact]
-    public void Selecting_a_machine_narrows_the_formats_to_only_that_machines_formats()
+    public void Selecting_a_machine_dims_the_other_formats_but_keeps_them_listed()
     {
         var groups = Refined(Items);
 
-        // Selecting the C64 leaves only its SID — the AY that belongs to the other machines is no longer offered.
+        // Selecting the C64 keeps every format chip on screen, but only its SID stays available — the AY that
+        // belongs to the other machines is dimmed (unavailable), not removed.
         groups.All.Single(facet => facet.Badge.Key == "c64").ToggleCommand.Execute(null);
 
-        Assert.Equal(["sid"], groups.Formats.Select(facet => facet.Badge.Key));
+        Assert.Equal(["ay", "sid"], groups.Formats.Select(facet => facet.Badge.Key));
+        Assert.True(groups.Formats.Single(facet => facet.Badge.Key == "sid").IsAvailable);
+        Assert.False(groups.Formats.Single(facet => facet.Badge.Key == "ay").IsAvailable);
     }
 
     [Fact]
-    public void Selecting_a_format_narrows_the_machines_to_only_those_carrying_it()
+    public void Selecting_a_format_dims_the_machines_that_do_not_carry_it()
     {
         var groups = Refined(Items);
 
-        // Selecting AY leaves only the machines that have an AY tune — the C64 (SID-only) drops out.
+        // Selecting AY keeps all machines listed; only those with an AY tune stay available — the C64 (SID-only)
+        // is dimmed rather than dropped.
         groups.All.Single(facet => facet.Badge.Key == "ay").ToggleCommand.Execute(null);
 
-        Assert.Equal(["amstrad", "spectrum"], groups.Machines.Select(facet => facet.Badge.Key));
+        Assert.Equal(["amstrad", "c64", "spectrum"], groups.Machines.Select(facet => facet.Badge.Key));
+        Assert.True(groups.Machines.Single(facet => facet.Badge.Key == "spectrum").IsAvailable);
+        Assert.True(groups.Machines.Single(facet => facet.Badge.Key == "amstrad").IsAvailable);
+        Assert.False(groups.Machines.Single(facet => facet.Badge.Key == "c64").IsAvailable);
+    }
+
+    [Fact]
+    public void Refining_updates_availability_on_the_same_chip_instances_so_they_can_animate()
+    {
+        // The dim must fade, which means the existing chip control's Opacity has to change — so a re-refine must
+        // update availability on the SAME BadgeFacetViewModel instances, not tear them down and rebuild (which
+        // would snap). Guards that property: the AY chip object survives the toggle and just flips availability.
+        var groups = Refined(Items);
+        var ayBefore = groups.Formats.Single(facet => facet.Badge.Key == "ay");
+
+        groups.All.Single(facet => facet.Badge.Key == "c64").ToggleCommand.Execute(null);
+
+        var ayAfter = groups.Formats.Single(facet => facet.Badge.Key == "ay");
+        Assert.Same(ayBefore, ayAfter);
+        Assert.False(ayAfter.IsAvailable);
+    }
+
+    [Fact]
+    public void A_selected_chip_is_never_dimmed_even_when_the_other_axis_excludes_it()
+    {
+        var groups = Refined(Items);
+
+        // Select the C64 (a machine), then SID (a format only the C64 has) — consistent so far. Now also select
+        // the Spectrum: it carries no SID, so it's unavailable, yet being selected it must stay full-strength.
+        groups.All.Single(facet => facet.Badge.Key == "c64").ToggleCommand.Execute(null);
+        groups.All.Single(facet => facet.Badge.Key == "sid").ToggleCommand.Execute(null);
+        groups.All.Single(facet => facet.Badge.Key == "spectrum").ToggleCommand.Execute(null);
+
+        var spectrum = groups.Machines.Single(facet => facet.Badge.Key == "spectrum");
+        Assert.False(spectrum.IsAvailable);
+        Assert.True(spectrum.IsInteractive);
+        Assert.Equal(1.0, spectrum.ChipOpacity);
     }
 
     [Fact]
@@ -68,6 +110,20 @@ public sealed class BadgeFacetGroupsTests
         // The Spectrum has no SID tune, yet it must stay in the strip (selected) so it can be toggled back off.
         var spectrum = groups.Machines.Single(facet => facet.Badge.Key == "spectrum");
         Assert.True(spectrum.IsSelected);
+    }
+
+    [Fact]
+    public void ClearSelection_deselects_every_chip_in_both_groups()
+    {
+        var groups = Refined(Items);
+        groups.All.Single(facet => facet.Badge.Key == "c64").ToggleCommand.Execute(null);
+        groups.All.Single(facet => facet.Badge.Key == "ay").ToggleCommand.Execute(null);
+        Assert.NotEmpty(groups.Selected);
+
+        groups.ClearSelection();
+
+        Assert.Empty(groups.Selected);
+        Assert.All(groups.All, facet => Assert.False(facet.IsSelected));
     }
 
     // Wires RefineFrom's onToggled back to itself, exactly as the view-models do, so toggling a chip re-refines.

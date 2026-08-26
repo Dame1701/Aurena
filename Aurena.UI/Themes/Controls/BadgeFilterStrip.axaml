@@ -28,9 +28,22 @@
                                 BorderThickness="0"
                                 Command="{CompiledBinding ToggleCommand}"
                                 Cursor="Hand"
+                                IsHitTestVisible="{CompiledBinding IsInteractive}"
                                 Margin="0,0,6,6"
+                                Opacity="{CompiledBinding ChipOpacity}"
                                 Padding="2"
                                 VerticalContentAlignment="Center">
+                                <!--  A chip the other axis excludes is dimmed (ChipOpacity) and made inert
+                                      (IsHitTestVisible) instead of removed; the transition fades that change in
+                                      and out smoothly rather than snapping.  -->
+                                <Button.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition
+                                            Duration="0:0:0.25"
+                                            Easing="CubicEaseOut"
+                                            Property="Opacity" />
+                                    </Transitions>
+                                </Button.Transitions>
                                 <common:Badge
                                     Classes="chip"
                                     Filled="{CompiledBinding IsSelected}"

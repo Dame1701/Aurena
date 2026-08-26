@@ -11,9 +11,6 @@ internal static class ServiceCollectionExtensions
 {
     public static void AddLoudnessAnalysisServices(this IServiceCollection services)
     {
-        services
-            .AddSingleton<LibraryLoudnessAnalyser>()
-            .AddHostedService(sp => sp.GetRequiredService<LibraryLoudnessAnalyser>())
-            .AddSingleton<ILoudnessGroupSource, AlbumLoudnessGroupSource>();
+        services.AddSingleton<ILoudnessGroupSource, AlbumLoudnessGroupSource>();
     }
 }

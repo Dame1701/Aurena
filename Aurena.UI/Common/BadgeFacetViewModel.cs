@@ -29,10 +29,49 @@ public sealed class BadgeFacetViewModel : ReactiveObject
     public bool IsSelected
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsInteractive));
+            this.RaisePropertyChanged(nameof(ChipOpacity));
+        }
     }
 
+    // False when the other axis's current selection excludes this badge (no item carries both). Such a chip is
+    // dimmed and made inert rather than removed, so the strip keeps a stable layout — the removed-chip reflow is
+    // what made the two groups shift around. Set by BadgeFacetGroups on each re-refine; defaults to available.
+    public bool IsAvailable
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsInteractive));
+            this.RaisePropertyChanged(nameof(ChipOpacity));
+        }
+    } = true;
+
+    // A chip is interactive when it's available or already selected — a selected chip must stay full-strength and
+    // toggle-off-able even when the other axis would now exclude it (the OR-within-axis case).
+    public bool IsInteractive => IsAvailable || IsSelected;
+
+    // The chip's target opacity; the strip animates a DoubleTransition to it so a chip fades down/up smoothly as
+    // its availability changes rather than snapping.
+    public double ChipOpacity => IsInteractive ? 1.0 : DimmedChipOpacity;
+
     public ICommand ToggleCommand { get; }
+
+    private const double DimmedChipOpacity = 0.35;
 
     private void Toggle()
     {

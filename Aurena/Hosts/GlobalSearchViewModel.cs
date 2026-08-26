@@ -79,6 +79,9 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         OpenResultCommand = ReactiveCommand.Create<GlobalSearchResult>(result => _ = OpenAsync(result));
         PlayResultCommand = ReactiveCommand.CreateFromTask<GlobalSearchResult>(PlayAsync);
 
+        // The filter bar's trailing clear button; enabled only while a facet chip is selected.
+        ClearFilterCommand = ReactiveCommand.Create(ClearFilter, this.WhenAnyValue(x => x.IsFilterActive));
+
         // Enter commits the current query to the rolling recent list; a recent term re-runs its search;
         // the × removes one term and Clear empties the list. Each change persists via the bus.
         CommitSearchCommand = ReactiveCommand.CreateFromTask(() => RecordSearch(Query));
@@ -165,6 +168,16 @@ public sealed class GlobalSearchViewModel : ViewModelBase
 
     // Drives the filter bar's visibility so it collapses when there is nothing to narrow by.
     public bool HasBadgeFacets
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    // Clears the facet selection; bound to the filter bar's trailing clear button.
+    public ReactiveCommand<Unit, Unit> ClearFilterCommand { get; }
+
+    // True when any facet chip is selected — gates the clear button's enabled state.
+    public bool IsFilterActive
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
@@ -268,6 +281,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         HasCollectionResults = false;
         Facets.Clear();
         HasBadgeFacets = false;
+        IsFilterActive = false;
         UpdateResultCount();
     }
 
@@ -295,11 +309,20 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         ApplyBadgeFilter();
     }
 
+    // Clears every selected chip, then runs the standard toggle path: re-refine the strips (lifting the dimming)
+    // and re-narrow the track list from the unfiltered hits.
+    private void ClearFilter()
+    {
+        Facets.ClearSelection();
+        OnBadgeFacetToggled();
+    }
+
     // Re-narrows the shown track list from the unfiltered hits through the current chip selection. Runs on the
     // UI lane (chip toggles and the search completion both call it) and never re-queries.
     private void ApplyBadgeFilter()
     {
         var filter = CurrentBadgeFilter();
+        IsFilterActive = !filter.IsEmpty;
         TrackResults.ReplaceWith(
             _allTrackHits.Where(hit => filter.Matches(hit.Badge, hit.SecondaryBadge)).ToList());
         UpdateResultCount();

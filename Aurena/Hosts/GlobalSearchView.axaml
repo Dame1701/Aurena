@@ -79,6 +79,7 @@
                   Narrows the track list below (tracks only) without re-querying. Collapses when nothing to
                   filter.  -->
             <common:BadgeFilterBar
+                ClearCommand="{CompiledBinding ClearFilterCommand}"
                 FormatItemsSource="{CompiledBinding Facets.Formats}"
                 IsVisible="{CompiledBinding HasBadgeFacets}"
                 MachineItemsSource="{CompiledBinding Facets.Machines}"

@@ -13,6 +13,7 @@ using Aurena.Core.Extensions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.Extensibility;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
 using Aurena.UI.TrackList;
@@ -41,6 +42,16 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     private readonly RetroFormatsSettings _settings;
     private readonly CompositeDisposable _trackSubscriptions = new();
     private RetroCollection? _collection;
+
+    // The badge-filtered view of _collection: the same subsongs, narrowed to the grid's active facet selection.
+    // Rows and the collection handed to playback are both built from this, so their indices stay consistent,
+    // while _collection stays the authoritative full object edits and save act on. Equal to _collection when no
+    // filter is active.
+    private RetroCollection? _visibleCollection;
+
+    // The grid's current facet selection, kept in sync via RetroCollectionFilterChangedEvent so a collection
+    // opened (or re-filtered live) shows only the matching subsongs. Empty until the grid narrows.
+    private BadgeFilter _trackFilter = BadgeFilter.Empty;
     private bool _isEditMode;
     private List<RetroTrack>? _orderedTracks;
 
@@ -84,6 +95,10 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         // settings changes can't run concurrent LoadAsync calls. The reload re-validates and mutates
         // on the UI thread, so the dispatcher, not the bus queue, is what guards this VM's state.
         messageBus.SubscribeAsync<RetroSettingsChangedEvent>(_ => ReloadOpenCollectionForFilterAsync());
+
+        // The grid's badge filter changed: cache it and re-narrow the open collection's subsongs in place, so
+        // the detail list tracks the visible tiles. In-memory re-narrow of the already-loaded set — no reload.
+        messageBus.Subscribe<RetroCollectionFilterChangedEvent>(OnCollectionFilterChanged);
 
         // Track-change / player-state glow is handled by the base.
         messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
@@ -303,7 +318,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 
     private void PlayAtIndex(int trackIndex)
     {
-        if (_collection == null || _orderedTracks == null)
+        if (_visibleCollection == null || _orderedTracks == null)
         {
             return;
         }
@@ -313,9 +328,9 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
             return;
         }
 
-        // trackIndex is the row's position in _orderedTracks, which is the same canonical order the
-        // collection's OrderedTracks now exposes, so it indexes the published snapshot correctly.
-        MessageBus.PublishTrackChange(BuildTrackCollection(_collection), trackIndex);
+        // trackIndex is the row's position in _orderedTracks, which is the same canonical order the visible
+        // (badge-filtered) collection's OrderedTracks exposes, so it indexes the published snapshot correctly.
+        MessageBus.PublishTrackChange(BuildTrackCollection(_visibleCollection), trackIndex);
     }
 
     // The playable collection wrapping the open source collection, exposing subsongs in the canonical
@@ -377,22 +392,27 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     private void PopulateFrom(RetroCollection? source)
     {
         _collection = source;
+        // Rows and playback are built from the badge-filtered view so a filtered tile opens showing only the
+        // matching subsongs; _collection stays the full object edits and save act on. Equal to source when no
+        // filter is active. CurrentCollectionViewModel is built from the full collection — the header menu acts
+        // on the collection's identity, not the filtered slice.
+        _visibleCollection = source is null ? null : RetroCollectionFilter.Apply(source, _trackFilter);
         CurrentCollectionViewModel = source is null ? null : CollectionViewModelFor(source);
 
         _trackSubscriptions.Clear();
         Items.Clear();
         _orderedTracks = null;
 
-        if (_collection != null)
+        if (_visibleCollection != null)
         {
             // Same canonical order the collection's OrderedTracks exposes, so the displayed rows (and
             // their indices) match playback and the Remote Web. Group the already-ordered list by file
             // to insert the headers — subsongs of a file are contiguous, so groups stay in order.
-            _orderedTracks = RetroTrackOrdering.Ordered(_collection.Tracks);
+            _orderedTracks = RetroTrackOrdering.Ordered(_visibleCollection.Tracks);
 
             // The playable collection the rows index into — the same one PlayAtIndex publishes — so an
             // enqueued subsong carries the exact collection + ordered index playback would use.
-            var trackCollection = BuildTrackCollection(_collection);
+            var trackCollection = BuildTrackCollection(_visibleCollection);
 
             // The running index tracks each subsong's position in _orderedTracks. Subsongs of a file are
             // contiguous, so the grouped emission order equals _orderedTracks order — the same position the
@@ -453,6 +473,24 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         {
             _logger.LogUiOperationFailed("refilter open retro collection", ex);
         }
+    }
+
+    // The grid's badge filter changed. Cache the new selection and re-narrow the open collection in place —
+    // rebuilding the rows from the same already-loaded set (no reload), provided a collection is open and the
+    // user isn't mid-edit (which would clobber unsaved field edits, and whose Save acts on the full collection).
+    private void OnCollectionFilterChanged(RetroCollectionFilterChangedEvent e)
+    {
+        OnUi(() =>
+        {
+            _trackFilter = e.ToFilter();
+            if (_isEditMode || _collection is not { } open)
+            {
+                return;
+            }
+
+            PopulateFrom(open);
+            ReassertSelection(null);
+        });
     }
 
     // Resolves what the list shows after a (re-)open: a search "go to subsong" selects the requested row

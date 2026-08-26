@@ -77,9 +77,7 @@ internal sealed class RetroTrackItemViewModel(
 
     public MediaBadge? PlatformBadge => RetroBadges.Platform(Track.Platform);
 
-    public MediaBadge FormatBadge => Track.IsBeeper
-        ? RetroBadges.Beeper
-        : RetroBadges.FromExtension(Path.GetExtension(Track.FilePath).TrimStart('.'));
+    public MediaBadge FormatBadge => RetroTrackBadges.Format(Track);
 
     public string EditName
     {

@@ -20,6 +20,7 @@
               present across the library. Toggling a chip narrows the grid below in place (no re-query) and
               co-refines the other group; collapses when there is nothing to filter.  -->
         <common:BadgeFilterBar
+            ClearCommand="{CompiledBinding ClearFilterCommand}"
             FormatItemsSource="{CompiledBinding Facets.Formats}"
             Grid.Row="0"
             IsVisible="{CompiledBinding HasBadgeFacets}"

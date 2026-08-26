@@ -39,8 +39,8 @@ public static class WorkflowEngineServiceCollectionExtensions
         services.TryAddSingleton<WorkflowNodeRegistry>();
         services.TryAddSingleton<IWorkflowNodeRegistry>(sp => sp.GetRequiredService<WorkflowNodeRegistry>());
 
-        // Shared by both loudness nodes (submit-time groups and pool-scoped run-time groups); resolved into
-        // each node's per-workflow scope by ActivatorUtilities, so it must be registered here.
+        // Drives the pool-scoped loudness node; resolved into the node's per-workflow scope by
+        // ActivatorUtilities, so it must be registered here.
         services.TryAddSingleton<LoudnessGroupMeasurer>();
         services.TryAddSingleton<WorkflowExecutor>();
         services.TryAddSingleton<WorkflowScheduler>();
