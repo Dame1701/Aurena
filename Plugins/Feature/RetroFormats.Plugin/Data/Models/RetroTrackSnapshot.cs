@@ -30,11 +30,8 @@ internal sealed record RetroTrackSnapshot(
         track.SubsongIndex,
         track.Duration);
 
-    // The chiptune format shown as the track's badge — its file extension upper-cased (e.g. "SID", "AY").
-    // A pure Spectrum beeper tune is a .ay that doesn't drive the AY chip, so it badges "BEEPER" instead.
-    // DisplayFileName drops the extension, so the format is taken from the raw FilePath here.
+    // The chiptune format shown as the track's badge — the one shared rule, so a search hit's format label
+    // always matches the grid's format facet and the row badge (see RetroFormatLabel).
     private static string FormatOf(RetroTrack track)
-        => track.IsBeeper
-            ? "BEEPER"
-            : Path.GetExtension(track.FilePath).TrimStart('.').ToUpperInvariant();
+        => RetroFormatLabel.For(track.IsBeeper, track.FilePath);
 }

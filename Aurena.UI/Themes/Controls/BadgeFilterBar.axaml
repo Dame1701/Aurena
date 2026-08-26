@@ -1,0 +1,27 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── BadgeFilterBar ───────────────────────────────────────────────────────
+          The shared two-group filter bar (global search + retro grid): the format chips fill from the left and
+          the machine chips are pinned to the right, on one row. Each group is a BadgeFilterStrip, so the chip
+          visual and hover behaviour come from there; this control only owns the left/right split.  -->
+    <Style Selector="common|BadgeFilterBar">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:BadgeFilterBar">
+                <Grid ColumnDefinitions="*,Auto">
+                    <common:BadgeFilterStrip
+                        Grid.Column="0"
+                        ItemsSource="{TemplateBinding FormatItemsSource}"
+                        WrapAlignment="Left" />
+                    <common:BadgeFilterStrip
+                        Grid.Column="1"
+                        ItemsSource="{TemplateBinding MachineItemsSource}"
+                        WrapAlignment="Right" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

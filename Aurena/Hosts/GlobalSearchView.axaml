@@ -18,20 +18,6 @@
         <Style Selector="ItemsControl.track-list ContentPresenter:nth-child(odd)">
             <Setter Property="Background" Value="{DynamicResource AurenaTrackRowAlternateBrush}" />
         </Style>
-
-        <!--  The badge filter chips are bare — the pill *is* the whole visual — so the wrapping button must
-              not paint its own hover / pressed fill (which would highlight a rectangle around the pill).
-              Suppress it, and instead lift the badge itself on hover: an unselected (outlined) chip gets a
-              translucent highlight behind the pill, while a selected chip already reads solid.  -->
-        <Style Selector="ItemsControl.badge-filters Button:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ItemsControl.badge-filters Button:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="common|Badge.chip[Filled=false]:pointerover /template/ Border#PART_Border">
-            <Setter Property="Background" Value="{DynamicResource ListBoxHoverBrush}" />
-        </Style>
     </UserControl.Styles>
     <!--  One scroll for the whole result set: the collections (albums, retro collections, feeds) tile an
           artwork grid at the top, and the tracks/subsongs/episodes list below it, so scrolling down moves
@@ -89,43 +75,14 @@
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
 
-            <!--  Badge filter strip: a toggleable chip per format / platform present in the results. Narrows
-                  the track list below (tracks only) without re-querying. Collapses when nothing to filter.  -->
-            <ItemsControl
-                Classes="badge-filters"
+            <!--  Badge filter bar: a toggleable chip per format (left) / machine (right) present in the results.
+                  Narrows the track list below (tracks only) without re-querying. Collapses when nothing to
+                  filter.  -->
+            <common:BadgeFilterBar
+                FormatItemsSource="{CompiledBinding Facets.Formats}"
                 IsVisible="{CompiledBinding HasBadgeFacets}"
-                ItemsSource="{CompiledBinding BadgeFacets}"
-                Margin="8,0,0,8">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="aurena:BadgeFacetViewModel">
-                        <!--  A bare button whose whole visual is the pill: unselected reads as the outlined
-                              tinted badge, selected inverts to a solid fill (Badge.Filled), so the active
-                              filter is obvious. The command flips IsSelected in the VM.  -->
-                        <Button
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Command="{CompiledBinding ToggleCommand}"
-                            Cursor="Hand"
-                            Margin="0,0,6,6"
-                            Padding="2"
-                            VerticalContentAlignment="Center">
-                            <common:Badge
-                                Classes="chip"
-                                Filled="{CompiledBinding IsSelected}"
-                                Margin="0,5,0,0"
-                                Text="{CompiledBinding Badge.Label}"
-                                Tint="{CompiledBinding Badge,
-                                                   Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
-                                VerticalAlignment="Center" />
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                MachineItemsSource="{CompiledBinding Facets.Machines}"
+                Margin="8,0,0,8" />
 
             <ItemsControl Classes="track-list" ItemsSource="{CompiledBinding TrackResults}">
                 <ItemsControl.ItemTemplate>

@@ -28,6 +28,8 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/LoudnessBadge.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/NumericStepper.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/Badge.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/BadgeFilterStrip.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/BadgeFilterBar.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/MediaScanStatusBadge.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/MediaScanPanel.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ContextMenu.axaml" />

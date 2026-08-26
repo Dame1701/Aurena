@@ -14,10 +14,20 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:rxui="http://reactiveui.net"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="*,Auto">
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!--  Filter bar: the shared BadgeFilterBar — chiptune formats pinned left, machines pinned right —
+              present across the library. Toggling a chip narrows the grid below in place (no re-query) and
+              co-refines the other group; collapses when there is nothing to filter.  -->
+        <common:BadgeFilterBar
+            FormatItemsSource="{CompiledBinding Facets.Formats}"
+            Grid.Row="0"
+            IsVisible="{CompiledBinding HasBadgeFacets}"
+            MachineItemsSource="{CompiledBinding Facets.Machines}"
+            Margin="10,10,10,0" />
 
         <!--  Content panel — inset to match the Album tab; the footer below stays full-bleed.  -->
-        <Panel Grid.Row="0" Margin="10,10,10,0">
+        <Panel Grid.Row="1" Margin="10,10,10,0">
             <common:CollectionGrid
                 IsVisible="{CompiledBinding HasCollections}"
                 ItemsSource="{CompiledBinding Collections}">
@@ -61,7 +71,7 @@
         </Panel>
 
         <!--  Bottom toolbar (full-bleed footer, matches the Album tab): the count centres on the panel.  -->
-        <Border Classes="footer-bar" Grid.Row="1">
+        <Border Classes="footer-bar" Grid.Row="2">
             <TextBlock
                 HorizontalAlignment="Center"
                 Classes="subtle"
