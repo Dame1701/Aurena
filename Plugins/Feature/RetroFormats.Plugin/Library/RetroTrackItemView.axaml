@@ -5,22 +5,15 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:library="using:RetroFormats.Plugin.Library"
-    xmlns:uiTrackList="using:Aurena.UI.TrackList"
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
-    <!--  Row actions (Play Next / Add to Queue / any contributed action), discovered host-side.  -->
+    <!--  Row actions (Play Next / Add to Queue / Locate file / any contributed action), discovered host-side.
+          Populated in code-behind so each entry carries its icon, matching the icon'd collection menus.  -->
     <UserControl.ContextMenu>
-        <ContextMenu IsVisible="{CompiledBinding HasContextActions}" ItemsSource="{CompiledBinding ContextActions}">
-            <ContextMenu.Styles>
-                <Style Selector="MenuItem" x:DataType="uiTrackList:TrackContextActionViewModel">
-                    <Setter Property="Header" Value="{CompiledBinding Label}" />
-                    <Setter Property="Command" Value="{CompiledBinding Command}" />
-                </Style>
-            </ContextMenu.Styles>
-        </ContextMenu>
+        <ContextMenu Opening="OnContextMenuOpening" />
     </UserControl.ContextMenu>
     <Panel>
         <!--  Breathing highlight for the currently-playing track (animates only while playing).  -->

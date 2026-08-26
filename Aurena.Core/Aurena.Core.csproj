@@ -14,6 +14,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Aurena.Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"
                           UndefineProperties="PublishTrimmed;RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
     </ItemGroup>

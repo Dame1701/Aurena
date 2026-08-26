@@ -25,6 +25,68 @@ public static class FileUtilities
         });
     }
 
+    // Opens the OS file manager with a single file highlighted/selected — the file-level counterpart to
+    // OpenFolder (which only opens a directory). Each desktop needs its own gesture: Finder's reveal, Explorer's
+    // /select, or the freedesktop D-Bus ShowItems that Dolphin/Nautilus/Nemo honour. When no highlight is
+    // possible (a Linux box without that interface), it falls back to opening the containing folder so the user
+    // still lands beside the file. The fiddly argument construction is factored into pure builders below.
+    public static void RevealInFileManager(string filePath)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            Process.Start("open", ["-R", filePath]);
+            return;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            // explorer returns a non-zero exit code even when it succeeds, so its result is deliberately ignored.
+            // The path is passed as a raw argument string (not ArgumentList) because explorer wants the /select
+            // prefix unquoted with only the path quoted — see BuildWindowsSelectArguments.
+            Process.Start("explorer.exe", BuildWindowsSelectArguments(filePath));
+            return;
+        }
+
+        // Linux (and any other freedesktop desktop): ask the running file manager to show the item. If dbus-send
+        // is absent the call throws synchronously, so fall back to opening the containing folder.
+        try
+        {
+            Process.Start("dbus-send", BuildFreedesktopShowItemsArguments(filePath));
+        }
+        catch (Exception)
+        {
+            if (Path.GetDirectoryName(filePath) is { Length: > 0 } folder)
+            {
+                OpenFolder(folder);
+            }
+        }
+    }
+
+    // explorer.exe wants exactly `/select,"C:\dir\file"` — the /select, prefix must stay unquoted while the path
+    // is quoted, which ArgumentList's whole-token quoting would break. Kept pure so the quoting is unit-testable.
+    internal static string BuildWindowsSelectArguments(string filePath)
+        => $"/select,\"{filePath}\"";
+
+    // The dbus-send invocation of org.freedesktop.FileManager1.ShowItems: an array of file:// URIs plus an empty
+    // startup id. Each element is a separate argument (ArgumentList-style), so no shell quoting is involved and a
+    // path with spaces is safe once percent-encoded by ToFileUri.
+    internal static IReadOnlyList<string> BuildFreedesktopShowItemsArguments(string filePath)
+    =>
+    [
+        "--session",
+        "--dest=org.freedesktop.FileManager1",
+        "--type=method_call",
+        "/org/freedesktop/FileManager1",
+        "org.freedesktop.FileManager1.ShowItems",
+        $"array:string:{ToFileUri(filePath)}",
+        "string:"
+    ];
+
+    // A local file path as a file:// URI, percent-encoding characters (spaces, accents) that would otherwise
+    // break the dbus argument. AbsoluteUri gives the canonical file:///… form.
+    internal static string ToFileUri(string filePath)
+        => new Uri(filePath).AbsoluteUri;
+
     // Media-pool path resolution lives here so the relative⇄absolute boundary has one
     // definition. A path already rooted is returned untouched, which makes both calls
     // idempotent and guards against accidental double-combine.

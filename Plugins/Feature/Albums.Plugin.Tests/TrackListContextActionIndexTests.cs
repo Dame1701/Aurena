@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.UI;
+using Aurena.UI.Icons;
 using Aurena.UI.TrackList;
 
 namespace Albums.Plugin.Tests;
@@ -43,6 +44,8 @@ public sealed class TrackListContextActionIndexTests
         public List<TrackActionContext> Contexts { get; } = [];
 
         public string Label => "Rec";
+
+        public IconDescriptor? IconKind => null;
 
         public bool CanExecute(TrackActionContext context)
         {

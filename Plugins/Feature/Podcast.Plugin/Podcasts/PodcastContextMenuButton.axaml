@@ -49,18 +49,12 @@
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator />
-                <MenuItem Command="{CompiledBinding UnsubscribeCommand}" Header="Unsubscribe">
+                <MenuItem Classes="danger" Command="{CompiledBinding UnsubscribeCommand}" Header="Unsubscribe">
                     <MenuItem.Icon>
                         <common:AppIcon
-                            Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                             Kind="{icons:Phosphor Trash}"
                             Size="Small" />
                     </MenuItem.Icon>
-                    <MenuItem.Styles>
-                        <Style Selector="MenuItem">
-                            <Setter Property="Foreground" Value="{DynamicResource AurenaErrorForegroundBrush}" />
-                        </Style>
-                    </MenuItem.Styles>
                 </MenuItem>
             </ContextMenu>
         </Button.ContextMenu>
