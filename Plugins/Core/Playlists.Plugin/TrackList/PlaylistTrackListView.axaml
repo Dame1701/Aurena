@@ -5,7 +5,6 @@
     x:Class="Playlists.Plugin.TrackList.PlaylistTrackListView"
     x:DataType="trackList:PlaylistTrackListViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -22,10 +21,10 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
     </UserControl.Styles>
-    <Grid
-        ColumnDefinitions="*"
-        Margin="0,0,0,0"
-        RowDefinitions="Auto,*,Auto">
+    <common:DetailPageLayout>
+        <Grid
+            ColumnDefinitions="*"
+            RowDefinitions="Auto,*">
         <Grid ColumnDefinitions="Auto,*" Grid.Row="0">
             <Border
                 Background="{DynamicResource ArtworkBackgroundBrush}"
@@ -126,27 +125,11 @@
                 </DataTemplate>
             </ListBox.DataTemplates>
         </ListBox>
-        <StackPanel
-            Grid.Row="2"
-            HorizontalAlignment="Right"
-            Margin="0,8,0,0"
-            Orientation="Horizontal"
-            Spacing="4"
-            VerticalAlignment="Top">
-            <Button
-                Command="{CompiledBinding BackToMainViewCommand}"
-                Height="40"
-                Width="40">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Back" />
-                        <TextBlock Text="Return to the main library view" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <common:AppIcon
-                    Kind="{icons:Phosphor ArrowUUpLeft}"
-                    Size="Large" />
-            </Button>
-        </StackPanel>
-    </Grid>
+        </Grid>
+        <common:DetailPageLayout.Footer>
+            <common:DetailFooterBar
+                BackCommand="{CompiledBinding BackToMainViewCommand}"
+                BackDescription="Return to the main library view" />
+        </common:DetailPageLayout.Footer>
+    </common:DetailPageLayout>
 </UserControl>

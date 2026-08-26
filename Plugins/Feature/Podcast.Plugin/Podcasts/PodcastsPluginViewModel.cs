@@ -280,8 +280,10 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
             resultViewModel.IsSubscribed = true;
 
-            // Close the host's search-results view and return to the subscriptions grid so the user
-            // sees the podcast they just added. The host clears the search box and shows the panels.
+            // Return to the subscriptions grid so the user sees the podcast they just added: clearing the
+            // discovery query hides the results overlay (ShowDiscovery) and empties the search box. Also make
+            // the Podcasts tab the active host tab / panels view in case the user had navigated away.
+            await RunOnUi(() => DiscoveryQuery = string.Empty);
             _messageBus.Publish(new RequestPluginTabChangeEvent(PluginName));
         }
         catch (Exception ex)

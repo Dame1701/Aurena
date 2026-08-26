@@ -7,7 +7,8 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:library="using:RetroFormats.Plugin.Library"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="Auto,*,Auto">
+    <common:DetailPageLayout>
+        <Grid RowDefinitions="Auto,*">
 
         <!--  Collection header  -->
         <common:CollectionHeader Grid.Row="0">
@@ -132,19 +133,18 @@
                 </DataTemplate>
             </ListBox.DataTemplates>
         </ListBox>
+        </Grid>
 
-        <!--  Bottom toolbar  -->
-        <Grid
-            ColumnDefinitions="Auto,*,Auto"
-            Grid.Row="2"
-            Margin="0,8,0,0">
-
+        <!--  Bottom toolbar: shared detail footer — track count centred, edit on the left, save/exit on the
+              right in edit mode, built-in back button in view mode.  -->
+        <common:DetailPageLayout.Footer>
+        <common:DetailFooterBar
+            BackCommand="{CompiledBinding BackCommand}"
+            BackDescription="Return to the collection grid"
+            CentreText="{CompiledBinding TrackCount, StringFormat='{}{0} tracks'}"
+            IsBackVisible="{CompiledBinding IsNotEditMode}">
             <!--  Left: edit button (view mode only)  -->
-            <StackPanel
-                Grid.Column="0"
-                Orientation="Horizontal"
-                Spacing="4"
-                VerticalAlignment="Top">
+            <common:DetailFooterBar.LeftContent>
                 <Button
                     Command="{CompiledBinding EditCommand}"
                     Height="40"
@@ -160,70 +160,46 @@
                         Kind="{icons:Phosphor Pencil}"
                         Size="Large" />
                 </Button>
-            </StackPanel>
-
-            <!--  Centre: track count  -->
-            <TextBlock
-                Grid.Column="1"
-                HorizontalAlignment="Center"
-                Classes="subtle"
-                Text="{CompiledBinding TrackCount,
-                                       StringFormat='{}{0} tracks'}"
-                VerticalAlignment="Center" />
-
-            <!--  Right: back (view mode) / save + exit (edit mode)  -->
-            <StackPanel
-                Grid.Column="2"
-                Orientation="Horizontal"
-                Spacing="4"
-                VerticalAlignment="Top">
-                <Button
-                    Command="{CompiledBinding BackCommand}"
-                    Height="40"
-                    IsVisible="{CompiledBinding IsNotEditMode}"
-                    Width="40">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Back" />
-                            <TextBlock Text="Return to the collection grid" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor ArrowUUpLeft}"
-                        Size="Large" />
-                </Button>
-                <Button
-                    Command="{CompiledBinding SaveCommand}"
-                    Height="40"
-                    IsVisible="{CompiledBinding IsEditMode}"
-                    Width="40">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Save Changes" />
-                            <TextBlock Text="Save edits to the database" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor FloppyDisk}"
-                        Size="Large" />
-                </Button>
-                <Button
-                    Command="{CompiledBinding ExitEditCommand}"
-                    Height="40"
-                    IsVisible="{CompiledBinding IsEditMode}"
-                    Margin="12,0,0,0"
-                    Width="40">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Exit Edit Mode" />
-                            <TextBlock Text="Discard any unsaved changes" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor ArrowUUpLeft}"
-                        Size="Large" />
-                </Button>
-            </StackPanel>
-        </Grid>
-    </Grid>
+            </common:DetailFooterBar.LeftContent>
+            <!--  Right: save + exit (edit mode)  -->
+            <common:DetailFooterBar.RightContent>
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="4">
+                    <Button
+                        Command="{CompiledBinding SaveCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Save Changes" />
+                                <TextBlock Text="Save edits to the database" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor FloppyDisk}"
+                            Size="Large" />
+                    </Button>
+                    <Button
+                        Command="{CompiledBinding ExitEditCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Margin="12,0,0,0"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Exit Edit Mode" />
+                                <TextBlock Text="Discard any unsaved changes" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor ArrowUUpLeft}"
+                            Size="Large" />
+                    </Button>
+                </StackPanel>
+            </common:DetailFooterBar.RightContent>
+        </common:DetailFooterBar>
+        </common:DetailPageLayout.Footer>
+    </common:DetailPageLayout>
 </UserControl>

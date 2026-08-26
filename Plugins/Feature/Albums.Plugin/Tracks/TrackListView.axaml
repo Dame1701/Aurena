@@ -51,11 +51,10 @@
                 </Button>
             </Grid>
         </Border>
+        <common:DetailPageLayout IsVisible="{CompiledBinding !Editor.HasActiveOverlay}">
         <Grid
             ColumnDefinitions="*"
-            IsVisible="{CompiledBinding !Editor.HasActiveOverlay}"
-            Margin="0,0,0,0"
-            RowDefinitions="Auto, *, Auto, Auto">
+            RowDefinitions="Auto, *, Auto">
             <common:CollectionHeader Grid.Row="0">
                 <common:CollectionHeader.Artwork>
                     <Panel>
@@ -295,17 +294,20 @@
                     TextAlignment="Center"
                     TextTrimming="CharacterEllipsis" />
             </Grid>
+        </Grid>
 
-            <Grid
-                ColumnDefinitions="Auto,*,Auto"
-                Grid.Row="3"
-                Margin="0,8,0,0">
+            <!--  Shared detail footer: edit-mode button clusters in the Left / Right slots, built-in back
+                  button (view mode only) returns to the main library grid.  -->
+            <common:DetailPageLayout.Footer>
+            <common:DetailFooterBar
+                BackCommand="{CompiledBinding BackToMainViewCommand}"
+                BackDescription="Return to the main library view"
+                IsBackVisible="{CompiledBinding IsNotEditMode}">
                 <!--  Left-side buttons  -->
+                <common:DetailFooterBar.LeftContent>
                 <StackPanel
-                    Grid.Column="0"
                     Orientation="Horizontal"
-                    Spacing="4"
-                    VerticalAlignment="Top">
+                    Spacing="4">
                     <!--  Edit button (can edit, view mode)  -->
                     <Button
                         Command="{CompiledBinding Editor.EnterCommand}"
@@ -372,28 +374,12 @@
                             Size="Large" />
                     </Button>
                 </StackPanel>
-                <!--  Right-side buttons  -->
+                </common:DetailFooterBar.LeftContent>
+                <!--  Right-side buttons (edit mode); the back button is built into the footer  -->
+                <common:DetailFooterBar.RightContent>
                 <StackPanel
-                    Grid.Column="2"
                     Orientation="Horizontal"
-                    Spacing="4"
-                    VerticalAlignment="Top">
-                    <!--  Back button (hidden in edit mode)  -->
-                    <Button
-                        Command="{CompiledBinding BackToMainViewCommand}"
-                        Height="40"
-                        IsVisible="{CompiledBinding IsNotEditMode}"
-                        Width="40">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Back" />
-                                <TextBlock Text="Return to the main library view" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor ArrowUUpLeft}"
-                            Size="Large" />
-                    </Button>
+                    Spacing="4">
                     <!--  Write tags from sidecars button (edit mode)  -->
                     <Button
                         Command="{CompiledBinding Editor.Persistence.WriteTagsCommand}"
@@ -472,8 +458,10 @@
                             Size="Large" />
                     </Button>
                 </StackPanel>
-            </Grid>
-        </Grid>
+                </common:DetailFooterBar.RightContent>
+            </common:DetailFooterBar>
+            </common:DetailPageLayout.Footer>
+        </common:DetailPageLayout>
 
         <!--  Track sidecar editor overlay  -->
         <ContentControl Content="{CompiledBinding Editor.ActiveTrackSidecarEditor}"

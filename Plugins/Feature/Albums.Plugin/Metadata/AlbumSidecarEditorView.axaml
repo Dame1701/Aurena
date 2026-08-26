@@ -11,7 +11,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:metadata="using:Albums.Plugin.Metadata"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="Auto,*,Auto">
+    <common:DetailPageLayout>
+        <Grid RowDefinitions="Auto,*">
 
         <!--  Column labels  -->
         <Grid
@@ -44,43 +45,31 @@
                 </ItemsControl.DataTemplates>
             </ItemsControl>
         </ScrollViewer>
+        </Grid>
 
-        <!--  Footer  -->
-        <StackPanel
-            Grid.Row="2"
-            HorizontalAlignment="Right"
-            Margin="0,12,0,0"
-            Orientation="Horizontal"
-            Spacing="4">
-            <Button
-                Command="{CompiledBinding SaveCommand}"
-                Height="40"
-                IsVisible="{CompiledBinding HasChanges}"
-                Width="40">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Confirm Changes" />
-                        <TextBlock Text="Accept the proposed metadata and return to the track list" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <common:AppIcon
-                    Kind="{icons:Phosphor CheckCircle}"
-                    Size="Large" />
-            </Button>
-            <Button
-                Command="{CompiledBinding BackCommand}"
-                Height="40"
-                Width="40">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Back" />
-                        <TextBlock Text="Return to track list without saving album sidecar changes" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <common:AppIcon
-                    Kind="{icons:Phosphor ArrowUUpLeft}"
-                    Size="Large" />
-            </Button>
-        </StackPanel>
-    </Grid>
+        <!--  Footer: shared detail footer — confirm on the right, built-in back button.  -->
+        <common:DetailPageLayout.Footer>
+        <common:DetailFooterBar
+            BackCommand="{CompiledBinding BackCommand}"
+            BackDescription="Return to track list without saving album sidecar changes">
+            <common:DetailFooterBar.RightContent>
+                <Button
+                    Command="{CompiledBinding SaveCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding HasChanges}"
+                    Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Confirm Changes" />
+                            <TextBlock Text="Accept the proposed metadata and return to the track list" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Kind="{icons:Phosphor CheckCircle}"
+                        Size="Large" />
+                </Button>
+            </common:DetailFooterBar.RightContent>
+        </common:DetailFooterBar>
+        </common:DetailPageLayout.Footer>
+    </common:DetailPageLayout>
 </UserControl>

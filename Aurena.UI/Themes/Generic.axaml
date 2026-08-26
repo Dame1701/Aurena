@@ -20,6 +20,8 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/CollectionTile.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/CollectionHeader.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/PlayingTrackGlow.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/DetailFooterBar.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/DetailPageLayout.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ArtworkFlash.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/StarRatingControl.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/FavouriteToggleControl.axaml" />

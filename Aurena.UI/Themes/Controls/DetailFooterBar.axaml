@@ -1,0 +1,65 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── DetailFooterBar ─────────────────────────────────────────────────────  -->
+    <!--
+        The bottom action bar shared by every collection / detail view with a "back to the grid"
+        button. The full-bleed footer-bar chrome (top divider, background, padding) is inherited
+        from the app-level Border.footer-bar style so it stays a single source of truth. The
+        three-column layout (Left status/buttons · centred caption · Right buttons + built-in back)
+        lives here once; each view supplies only its own content via the slots.
+    -->
+    <Style Selector="common|DetailFooterBar">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:DetailFooterBar">
+                <Border Classes="footer-bar">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <!--  Left: per-view status / buttons  -->
+                        <ContentPresenter
+                            Content="{TemplateBinding LeftContent}"
+                            Grid.Column="0"
+                            VerticalAlignment="Center" />
+
+                        <!--  Centre: optional caption (e.g. a track / result count). Spans all three columns
+                              and centres on the whole bar, so it sits at the panel's true centre regardless
+                              of how wide the Left / Right content is (matching the hub footers). Non-hit-test
+                              so it never intercepts clicks on the side controls it overlays.  -->
+                        <TextBlock
+                            Classes="subtle"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="3"
+                            HorizontalAlignment="Center"
+                            IsHitTestVisible="False"
+                            IsVisible="{TemplateBinding CentreText,
+                                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Text="{TemplateBinding CentreText}"
+                            VerticalAlignment="Center" />
+
+                        <!--  Right: per-view buttons, then the built-in back button  -->
+                        <StackPanel
+                            Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            VerticalAlignment="Center">
+                            <ContentPresenter Content="{TemplateBinding RightContent}" />
+                            <Button
+                                Command="{TemplateBinding BackCommand}"
+                                Height="40"
+                                IsVisible="{TemplateBinding IsBackVisible}"
+                                ToolTip.Tip="{TemplateBinding BackDescription}"
+                                Width="40">
+                                <common:AppIcon
+                                    Kind="{icons:Phosphor ArrowUUpLeft}"
+                                    Size="Large" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

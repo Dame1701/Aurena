@@ -43,7 +43,8 @@
             </Style.Animations>
         </Style>
     </UserControl.Styles>
-    <Grid Margin="12" RowDefinitions="Auto,*,Auto">
+    <common:DetailPageLayout BodyPadding="12">
+        <Grid RowDefinitions="Auto,*">
         <common:CollectionHeader
             Grid.Row="0"
             Margin="0,0,0,12"
@@ -188,62 +189,51 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-
-        <!--  Foot: media-pool indicator (left) + back button (right)  -->
-        <Grid
-            ColumnDefinitions="Auto,*,Auto"
-            Grid.Row="2"
-            Margin="0,8,0,0">
-            <Panel Grid.Column="0" VerticalAlignment="Center">
-                <!--  Current media pool  -->
-                <StackPanel
-                    IsVisible="{CompiledBinding ShowPoolName}"
-                    Orientation="Horizontal"
-                    Spacing="6">
-                    <ToolTip.Tip>
-                        <TextBlock Text="The media pool these episodes download into" />
-                    </ToolTip.Tip>
-                    <TextBlock
-                        Classes="muted"
-                        Text="Media Pool:"
-                        VerticalAlignment="Center" />
-                    <TextBlock
-                        Classes="muted"
-                        Text="{CompiledBinding MediaPoolName}"
-                        VerticalAlignment="Center" />
-                </StackPanel>
-                <!--  Relocation in progress: the whole status line breathes while the move runs.  -->
-                <StackPanel
-                    Classes.thinking="{CompiledBinding IsReassigning}"
-                    IsVisible="{CompiledBinding IsReassigning}"
-                    Orientation="Horizontal"
-                    Spacing="6">
-                    <TextBlock
-                        Classes="muted"
-                        Text="Media Pool:"
-                        VerticalAlignment="Center" />
-                    <TextBlock
-                        Classes="muted"
-                        Text="{CompiledBinding ReassignStatus}"
-                        VerticalAlignment="Center" />
-                </StackPanel>
-            </Panel>
-            <Button
-                Command="{CompiledBinding BackCommand}"
-                Grid.Column="2"
-                Height="40"
-                VerticalAlignment="Top"
-                Width="40">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Back" />
-                        <TextBlock Text="Return to your podcast subscriptions" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <common:AppIcon
-                    Kind="{icons:Phosphor ArrowUUpLeft}"
-                    Size="Large" />
-            </Button>
         </Grid>
-    </Grid>
+
+        <!--  Foot: shared detail footer — media-pool indicator on the left, built-in back button.  -->
+        <common:DetailPageLayout.Footer>
+        <common:DetailFooterBar
+            BackCommand="{CompiledBinding BackCommand}"
+            BackDescription="Return to your podcast subscriptions"
+            CentreText="{CompiledBinding Episodes.Count, StringFormat='{}{0} Episodes'}">
+            <common:DetailFooterBar.LeftContent>
+                <Panel>
+                    <!--  Current media pool  -->
+                    <StackPanel
+                        IsVisible="{CompiledBinding ShowPoolName}"
+                        Orientation="Horizontal"
+                        Spacing="6">
+                        <ToolTip.Tip>
+                            <TextBlock Text="The media pool these episodes download into" />
+                        </ToolTip.Tip>
+                        <TextBlock
+                            Classes="muted"
+                            Text="Media Pool:"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            Foreground="{DynamicResource SemiColorPrimary}"
+                            Text="{CompiledBinding MediaPoolName}"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                    <!--  Relocation in progress: the whole status line breathes while the move runs.  -->
+                    <StackPanel
+                        Classes.thinking="{CompiledBinding IsReassigning}"
+                        IsVisible="{CompiledBinding IsReassigning}"
+                        Orientation="Horizontal"
+                        Spacing="6">
+                        <TextBlock
+                            Classes="muted"
+                            Text="Media Pool:"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            Classes="muted"
+                            Text="{CompiledBinding ReassignStatus}"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                </Panel>
+            </common:DetailFooterBar.LeftContent>
+        </common:DetailFooterBar>
+        </common:DetailPageLayout.Footer>
+    </common:DetailPageLayout>
 </UserControl>
