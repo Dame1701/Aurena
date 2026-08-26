@@ -14,8 +14,8 @@ internal sealed class PoolLoudnessAnalysisNodeIdentity() : NodeIdentity(
 
 /// <summary>
 ///     The pool-scoped deep-loudness node — the follow-on the Scan tab appends when the user ticks "Deep
-///     loudness" on a pool. Where <see cref="AnalyseLoudnessNode" /> takes groups fixed at submit, this one
-///     gathers them <b>as it runs</b>, after the scan it follows has reconciled the pools: it asks every
+///     loudness" on a pool. It gathers its groups <b>as it runs</b>, after the scan it follows has reconciled
+///     the pools (rather than fixing them at submit time): it asks every
 ///     registered <see cref="ILoudnessGroupSource" /> for its groups in those pools and measures them all via the
 ///     shared <see cref="LoudnessGroupMeasurer" />. Deferring enumeration to run time is what lets a
 ///     freshly-scanned pool be analysed in the same workflow (its tracks aren't in the database yet at submit) —

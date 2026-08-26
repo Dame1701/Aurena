@@ -28,10 +28,9 @@ internal static class RetroLoudnessGroups
     // the provider applies — means we never queue a track we know can't be analysed, rather than measuring it
     // and logging a "no known length" failure per subsong. A module whose subsongs all lack a length yields no
     // group at all.
-    public static AnalyseLoudnessNodeParameters? Build(
+    public static ImmutableArray<LoudnessAnalysisGroup> Build(
         IReadOnlyList<RetroLoudnessTrack> tracks, Func<TrackId, bool> needsDeep)
-    {
-        var groups = tracks
+        => tracks
             .Where(t => t.Duration > TimeSpan.Zero)
             .GroupBy(t => t.FilePath)
             .Where(module => module.Any(t => needsDeep(t.Id)))
@@ -42,9 +41,6 @@ internal static class RetroLoudnessGroups
                     .ToImmutableArray(),
                 LabelFor(module)))
             .ToImmutableArray();
-
-        return groups.Length == 0 ? null : new AnalyseLoudnessNodeParameters(groups);
-    }
 
     // The Scan-tab found-list label for a module: its display name and subsong count, keyed to the pool it
     // lives in. All a module's subsongs share the file path and pool, so any of them carries these.

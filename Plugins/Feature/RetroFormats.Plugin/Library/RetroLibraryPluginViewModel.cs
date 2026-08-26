@@ -85,6 +85,9 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
         // Empty-state shortcut: jump to the unified Scan tab and start scanning every media pool in
         // one click.
         StartScanCommand = ReactiveCommand.Create(GoToScannerAndScan);
+
+        // The clear-filters button is enabled only while a chip is selected.
+        ClearFilterCommand = ReactiveCommand.Create(ClearFilter, this.WhenAnyValue(x => x.IsFilterActive));
     }
 
     // Exposed as IList for the grid's ItemsSource binding; the concrete virtualizing collection is
@@ -118,6 +121,16 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     }
 
     public ReactiveCommand<Unit, Unit> StartScanCommand { get; }
+
+    // Clears the facet selection; bound to the filter bar's trailing clear button.
+    public ReactiveCommand<Unit, Unit> ClearFilterCommand { get; }
+
+    // True when any facet chip is selected — gates the clear button's enabled state.
+    public bool IsFilterActive
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Cpu;
     public override string FriendlyName => "Retro Modules";
@@ -225,10 +238,22 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
 
     // A chip was toggled: re-derive both strips against the new selection (each narrowed by the other), then
     // re-narrow the grid through the combined selection. A one-off rebuild on a user action, so ResetTo is fine.
+    // Also broadcast the selection so an open track list narrows its subsongs to match the visible tiles.
     private void OnFilterChanged()
     {
         RebuildFacets();
+        var selected = Facets.Selected.ToImmutableArray();
         _collections.ResetTo(Filtered(_allSummaries));
+        IsFilterActive = !selected.IsEmpty;
+        _messageBus.Publish(new RetroCollectionFilterChangedEvent(selected));
+    }
+
+    // Clears every selected chip, then runs the standard filter-changed path: re-refine the strips (lifting the
+    // dimming), re-narrow the grid and re-broadcast the now-empty selection to the open track list.
+    private void ClearFilter()
+    {
+        Facets.ClearSelection();
+        OnFilterChanged();
     }
 
     // The summaries the current chip selection admits. Empty selection returns the source untouched (no

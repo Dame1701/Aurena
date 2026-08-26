@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.Concurrent;
-using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
@@ -16,10 +15,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Workflow.Tests;
 
-// Step 5c: the generic loudness-analysis node. It measures each track via a (faked) analyser, computes the
-// group's shared album gain, and sinks the result — recording undecodable files as Failed and writing a
-// group only once it's fully measured.
-public sealed class AnalyseLoudnessNodeTests
+// The shared loudness-group measurer behind both loudness nodes. It measures each track via a (faked) analyser,
+// computes the group's shared album gain, and sinks the result — recording undecodable files as Failed and
+// writing a group only once it's fully measured, and announcing labelled groups for the Scan tab's found list.
+public sealed class LoudnessGroupMeasurerTests
 {
     private static readonly SourceId Source = (SourceId)new Guid("4acbfecd-1114-4813-afeb-220fc1ab263f");
 
@@ -180,25 +179,12 @@ public sealed class AnalyseLoudnessNodeTests
         Assert.Equal("Ping_Pong.sid", failed.RelativePath);
     }
 
-    private static AnalyseLoudnessNode Build(FakeAnalyser analyser, FakeLoudnessService store, params LoudnessAnalysisGroup[] groups)
-        => Build(analyser, store, [], groups);
-
-    private static AnalyseLoudnessNode Build(
-        FakeAnalyser analyser, FakeLoudnessService store,
-        IEnumerable<IDecodableSourceProvider> providers, params LoudnessAnalysisGroup[] groups)
-    {
-        var node = new AnalyseLoudnessNode(Measurer(analyser, store, providers));
-        ((IParameterisedWorkflowNode)node).BindParameters(
-            JsonSerializer.Serialize(new AnalyseLoudnessNodeParameters([..groups])));
-        return node;
-    }
-
     private static LoudnessGroupMeasurer Measurer(
         FakeAnalyser analyser, FakeLoudnessService store, IEnumerable<IDecodableSourceProvider> providers)
         => new(analyser, store, providers, new CapturingBus(), new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
 
     [Fact]
-    public async Task StartAsync_stores_every_track_with_the_shared_album_gain()
+    public async Task MeasureAsync_stores_every_track_with_the_shared_album_gain()
     {
         // Arrange — two tracks, one loud one quiet, measured by the analyser.
         var a = TrackId.Generate();
@@ -209,14 +195,14 @@ public sealed class AnalyseLoudnessNodeTests
             ["/b.flac"] = Measure(6.0, 0.5)
         };
         var store = new FakeLoudnessService();
-        var node = Build(analyser, store,
-            new LoudnessAnalysisGroup(Source, [Track(a, "/a.flac", 200), Track(b, "/b.flac", 200)]));
+        var measurer = Measurer(analyser, store, []);
 
         // Act
-        var outcome = await node.StartAsync(new NoopContext(), CancellationToken.None);
+        await measurer.MeasureAsync(
+            [new LoudnessAnalysisGroup(Source, [Track(a, "/a.flac", 200), Track(b, "/b.flac", 200)])],
+            new NoopContext(), CancellationToken.None);
 
         // Assert
-        Assert.Equal(WorkflowOutcome.Succeeded, outcome);
         Assert.Empty(store.Failed);
         var expectedAlbumGain = AlbumLoudness.CombineGainDb([(-6.0, TimeSpan.FromSeconds(200)), (6.0, TimeSpan.FromSeconds(200))]);
 
@@ -232,7 +218,7 @@ public sealed class AnalyseLoudnessNodeTests
     }
 
     [Fact]
-    public async Task StartAsync_marks_an_undecodable_track_failed_and_still_stores_the_rest()
+    public async Task MeasureAsync_marks_an_undecodable_track_failed_and_still_stores_the_rest()
     {
         // Arrange — the analyser can't decode /bad.flac (returns null).
         var good = TrackId.Generate();
@@ -242,14 +228,14 @@ public sealed class AnalyseLoudnessNodeTests
             ["/good.flac"] = Measure(-4.0, 0.8)
         }; // /bad.flac absent → null
         var store = new FakeLoudnessService();
-        var node = Build(analyser, store,
-            new LoudnessAnalysisGroup(Source, [Track(good, "/good.flac", 180), Track(bad, "/bad.flac", 180)]));
+        var measurer = Measurer(analyser, store, []);
 
         // Act
-        var outcome = await node.StartAsync(new NoopContext(), CancellationToken.None);
+        await measurer.MeasureAsync(
+            [new LoudnessAnalysisGroup(Source, [Track(good, "/good.flac", 180), Track(bad, "/bad.flac", 180)])],
+            new NoopContext(), CancellationToken.None);
 
         // Assert
-        Assert.Equal(WorkflowOutcome.Succeeded, outcome);
         Assert.Contains((Source, bad), store.Failed);
         Assert.True(store.Stored.ContainsKey((Source, good)));
         Assert.False(store.Stored.ContainsKey((Source, bad)));
@@ -258,27 +244,28 @@ public sealed class AnalyseLoudnessNodeTests
     }
 
     [Fact]
-    public async Task StartAsync_writes_nothing_when_cancelled()
+    public async Task MeasureAsync_writes_nothing_when_cancelled()
     {
         var analyser = new FakeAnalyser
         {
             ["/a.flac"] = Measure(-6.0, 0.9)
         };
         var store = new FakeLoudnessService();
-        var node = Build(analyser, store,
-            new LoudnessAnalysisGroup(Source, [Track(TrackId.Generate(), "/a.flac", 200)]));
+        var measurer = Measurer(analyser, store, []);
 
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => node.StartAsync(new NoopContext(), cts.Token));
+            () => measurer.MeasureAsync(
+                [new LoudnessAnalysisGroup(Source, [Track(TrackId.Generate(), "/a.flac", 200)])],
+                new NoopContext(), cts.Token));
         Assert.Empty(store.Stored);
         Assert.Empty(store.Failed);
     }
 
     [Fact]
-    public async Task StartAsync_computes_each_group_album_gain_independently()
+    public async Task MeasureAsync_computes_each_group_album_gain_independently()
     {
         var g1t = TrackId.Generate();
         var g2t = TrackId.Generate();
@@ -289,11 +276,13 @@ public sealed class AnalyseLoudnessNodeTests
             ["/g2.flac"] = Measure(-2.0, 0.6)
         };
         var store = new FakeLoudnessService();
-        var node = Build(analyser, store,
-            new LoudnessAnalysisGroup(Source, [Track(g1t, "/g1.flac", 100)]),
-            new LoudnessAnalysisGroup(source2, [Track(g2t, "/g2.flac", 100)]));
+        var measurer = Measurer(analyser, store, []);
 
-        await node.StartAsync(new NoopContext(), CancellationToken.None);
+        await measurer.MeasureAsync(
+        [
+            new LoudnessAnalysisGroup(Source, [Track(g1t, "/g1.flac", 100)]),
+            new LoudnessAnalysisGroup(source2, [Track(g2t, "/g2.flac", 100)])
+        ], new NoopContext(), CancellationToken.None);
 
         // A single-track group's album gain is that track's gain — proving groups don't bleed into each other.
         Assert.Equal(-8.0, store.Stored[(Source, g1t)].AlbumGainDb, 6);
@@ -301,9 +290,9 @@ public sealed class AnalyseLoudnessNodeTests
     }
 
     [Fact]
-    public async Task StartAsync_measures_a_provider_backed_source_from_pcm()
+    public async Task MeasureAsync_measures_a_provider_backed_source_from_pcm()
     {
-        // Arrange — the source has a decodable-source provider (retro), so the node must synthesise PCM. The
+        // Arrange — the source has a decodable-source provider (retro), so the measurer must synthesise PCM. The
         // file path is unknown to the file analyser, so a wrong file-decode would fail instead of storing.
         var t = TrackId.Generate();
         var analyser = new FakeAnalyser
@@ -312,21 +301,21 @@ public sealed class AnalyseLoudnessNodeTests
         };
         var store = new FakeLoudnessService();
         var provider = new FakeDecodableSource(Source, _ => new PcmStream(44100, 2, new MemoryStream()));
-        var node = Build(analyser, store, [provider],
-            new LoudnessAnalysisGroup(Source, [Track(t, "tune.sid", 120)]));
+        var measurer = Measurer(analyser, store, [provider]);
 
         // Act
-        var outcome = await node.StartAsync(new NoopContext(), CancellationToken.None);
+        await measurer.MeasureAsync(
+            [new LoudnessAnalysisGroup(Source, [Track(t, "tune.sid", 120)])],
+            new NoopContext(), CancellationToken.None);
 
         // Assert — the PCM measurement was stored (proving the file path was not decoded), stamped DeepAnalysis.
-        Assert.Equal(WorkflowOutcome.Succeeded, outcome);
         Assert.Empty(store.Failed);
         Assert.Equal(-3.0, store.Stored[(Source, t)].TrackGainDb);
         Assert.Equal(LoudnessOrigin.DeepAnalysis, store.Stored[(Source, t)].Origin);
     }
 
     [Fact]
-    public async Task StartAsync_marks_a_source_that_cannot_render_failed()
+    public async Task MeasureAsync_marks_a_source_that_cannot_render_failed()
     {
         // Arrange — the provider refuses to render (e.g. a tune with no known length), throwing.
         var t = TrackId.Generate();
@@ -337,14 +326,14 @@ public sealed class AnalyseLoudnessNodeTests
         var store = new FakeLoudnessService();
         var provider = new FakeDecodableSource(
             Source, _ => throw new InvalidOperationException("no known length to render"));
-        var node = Build(analyser, store, [provider],
-            new LoudnessAnalysisGroup(Source, [Track(t, "tune.sid", 0)]));
+        var measurer = Measurer(analyser, store, [provider]);
 
         // Act
-        var outcome = await node.StartAsync(new NoopContext(), CancellationToken.None);
+        await measurer.MeasureAsync(
+            [new LoudnessAnalysisGroup(Source, [Track(t, "tune.sid", 0)])],
+            new NoopContext(), CancellationToken.None);
 
         // Assert — an un-renderable tune is recorded Failed (a resume skips it), not a workflow fault.
-        Assert.Equal(WorkflowOutcome.Succeeded, outcome);
         Assert.Contains((Source, t), store.Failed);
         Assert.False(store.Stored.ContainsKey((Source, t)));
     }

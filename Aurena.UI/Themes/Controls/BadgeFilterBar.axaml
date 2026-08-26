@@ -1,24 +1,47 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--  ── BadgeFilterBar ───────────────────────────────────────────────────────
           The shared two-group filter bar (global search + retro grid): the format chips fill from the left and
-          the machine chips are pinned to the right, on one row. Each group is a BadgeFilterStrip, so the chip
-          visual and hover behaviour come from there; this control only owns the left/right split.  -->
+          the machine chips are pinned to the right, on one row, with an optional trailing "clear filters"
+          button. Each group is a BadgeFilterStrip, so the chip visual and hover behaviour come from there; this
+          control only owns the left/right split and the clear affordance.  -->
     <Style Selector="common|BadgeFilterBar">
         <Setter Property="Template">
             <ControlTemplate TargetType="common:BadgeFilterBar">
-                <Grid ColumnDefinitions="*,Auto">
+                <Grid ColumnDefinitions="*,Auto,Auto">
                     <common:BadgeFilterStrip
                         Grid.Column="0"
                         ItemsSource="{TemplateBinding FormatItemsSource}"
                         WrapAlignment="Left" />
+                    <!--  A minimum gutter to the left of the machine group so the two facet groups keep a clear
+                          left/right separation even when a narrow window squeezes them together (otherwise only
+                          a chip's 6px margin sits between the format and machine chips — near-touching).  -->
                     <common:BadgeFilterStrip
                         Grid.Column="1"
                         ItemsSource="{TemplateBinding MachineItemsSource}"
+                        Margin="28,0,0,0"
                         WrapAlignment="Right" />
+                    <!--  Trailing clear-filters button — only present when the consumer binds ClearCommand. Its
+                          own can-execute greys it out when there is nothing selected to clear, so the bar's
+                          geometry never shifts as chips are toggled.  -->
+                    <Button
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Command="{TemplateBinding ClearCommand}"
+                        Cursor="Hand"
+                        Grid.Column="2"
+                        IsVisible="{TemplateBinding ClearCommand,
+                                                    Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Margin="12,0,0,0"
+                        Padding="4"
+                        ToolTip.Tip="Clear filters"
+                        VerticalAlignment="Top">
+                        <common:AppIcon Kind="{icons:Phosphor FunnelSimpleX}" Size="Small" />
+                    </Button>
                 </Grid>
             </ControlTemplate>
         </Setter>

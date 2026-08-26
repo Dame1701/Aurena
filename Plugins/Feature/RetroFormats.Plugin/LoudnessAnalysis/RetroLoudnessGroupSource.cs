@@ -42,7 +42,7 @@ internal sealed class RetroLoudnessGroupSource(
         var queryMs = (long)Stopwatch.GetElapsedTime(queryStart).TotalMilliseconds;
 
         var buildStart = Stopwatch.GetTimestamp();
-        var parameters = RetroLoudnessGroups.Build(tracks, RetroLoudnessResume.NeedsDeep(loudnessService));
+        var groups = RetroLoudnessGroups.Build(tracks, RetroLoudnessResume.NeedsDeep(loudnessService));
 
         // Only subsongs with a known length can be rendered/analysed, so they are the pool's eligible total —
         // the denominator for progress, matching what RetroLoudnessGroups.Build itself considers.
@@ -53,8 +53,8 @@ internal sealed class RetroLoudnessGroupSource(
         // be split into "read the pool's track rows" versus "group + resume-filter them in memory".
         logger.LogInformation(
             "Retro loudness enumeration: rows={Rows} groups={Groups} query={QueryMs}ms build={BuildMs}ms",
-            tracks.Count, parameters?.Groups.Length ?? 0, queryMs, buildMs);
+            tracks.Count, groups.Length, queryMs, buildMs);
 
-        return new LoudnessGroupSet(parameters?.Groups ?? [], eligibleTotal);
+        return new LoudnessGroupSet(groups, eligibleTotal);
     }
 }

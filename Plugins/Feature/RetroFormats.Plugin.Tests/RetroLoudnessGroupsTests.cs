@@ -23,17 +23,16 @@ public sealed class RetroLoudnessGroupsTests
         var a1 = Subsong("Cybernoid.sid", 60);
         var b0 = Subsong("Sanxion.sid", 200);
 
-        var parameters = RetroLoudnessGroups.Build([a0, a1, b0], _ => true);
+        var groups = RetroLoudnessGroups.Build([a0, a1, b0], _ => true);
 
-        Assert.NotNull(parameters);
-        Assert.Equal(2, parameters.Groups.Length);
-        Assert.All(parameters.Groups, g => Assert.Equal(RetroTrack.Source, g.SourceId));
+        Assert.Equal(2, groups.Length);
+        Assert.All(groups, g => Assert.Equal(RetroTrack.Source, g.SourceId));
 
-        var cybernoid = parameters.Groups.Single(g => g.Tracks.Length == 2);
+        var cybernoid = groups.Single(g => g.Tracks.Length == 2);
         Assert.Contains(cybernoid.Tracks, t => t.TrackId == a0.Id);
         Assert.Contains(cybernoid.Tracks, t => t.TrackId == a1.Id);
 
-        var sanxion = parameters.Groups.Single(g => g.Tracks.Length == 1);
+        var sanxion = groups.Single(g => g.Tracks.Length == 1);
         Assert.Equal(b0.Id, sanxion.Tracks[0].TrackId);
         Assert.Equal(TimeSpan.FromSeconds(200), sanxion.Tracks[0].Duration);
     }
@@ -45,10 +44,9 @@ public sealed class RetroLoudnessGroupsTests
         var pending = Subsong("Delta.sid", 100);
 
         // Only the second subsong still needs analysis, but album gain needs the whole module.
-        var parameters = RetroLoudnessGroups.Build([done, pending], id => id == pending.Id);
+        var groups = RetroLoudnessGroups.Build([done, pending], id => id == pending.Id);
 
-        Assert.NotNull(parameters);
-        var module = Assert.Single(parameters.Groups);
+        var module = Assert.Single(groups);
         Assert.Equal(2, module.Tracks.Length);
     }
 
@@ -58,13 +56,13 @@ public sealed class RetroLoudnessGroupsTests
         var a0 = Subsong("Lightforce.sid", 80);
         var a1 = Subsong("Lightforce.sid", 80);
 
-        Assert.Null(RetroLoudnessGroups.Build([a0, a1], _ => false));
+        Assert.Empty(RetroLoudnessGroups.Build([a0, a1], _ => false));
     }
 
     [Fact]
-    public void Build_returns_null_for_no_tracks()
+    public void Build_returns_no_groups_for_no_tracks()
     {
-        Assert.Null(RetroLoudnessGroups.Build([], _ => true));
+        Assert.Empty(RetroLoudnessGroups.Build([], _ => true));
     }
 
     [Fact]
@@ -75,10 +73,9 @@ public sealed class RetroLoudnessGroupsTests
         var playable = Subsong("Ping_Pong.sid", 120);
         var noLength = Subsong("Ping_Pong.sid", 0);
 
-        var parameters = RetroLoudnessGroups.Build([playable, noLength], _ => true);
+        var groups = RetroLoudnessGroups.Build([playable, noLength], _ => true);
 
-        Assert.NotNull(parameters);
-        var module = Assert.Single(parameters.Groups);
+        var module = Assert.Single(groups);
         Assert.Equal([playable.Id], module.Tracks.Select(t => t.TrackId));
     }
 
@@ -90,6 +87,6 @@ public sealed class RetroLoudnessGroupsTests
         var a0 = Subsong("Ping_Pong.sid", 0);
         var a1 = Subsong("Ping_Pong.sid", 0);
 
-        Assert.Null(RetroLoudnessGroups.Build([a0, a1], _ => true));
+        Assert.Empty(RetroLoudnessGroups.Build([a0, a1], _ => true));
     }
 }

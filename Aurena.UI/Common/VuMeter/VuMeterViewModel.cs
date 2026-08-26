@@ -63,10 +63,11 @@ public class VuMeterViewModel : ViewModelBase
         _busSubscriptions.Add(messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnMediaPlayerStateChanged));
         _busSubscriptions.Add(messageBus.Subscribe<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChanged));
 
-        // ~30 fps tick drives bar decay, peak fall, and opacity fade. It is the ONLY writer of Opacity, so
-        // if the tick ever died (a throw out of TickDecay) the meter would freeze — invisible if it stopped
-        // while faded out — with no state change able to revive it. ResilientTicker guards each tick so a
-        // single fault can't tear the sequence down. Scheduler is injectable for deterministic tests.
+        // ~30 fps tick drives bar decay, peak fall, and the opacity fade-out. It writes Opacity for the smooth
+        // fade; the Playing state handler also snaps Opacity to full, so a dead tick can no longer leave the
+        // meter stuck invisible while playing (the "faded out and never comes back" report). ResilientTicker
+        // still guards each tick so a throw out of TickDecay can't tear the sequence down. Scheduler is
+        // injectable for deterministic tests.
         _decaySubscription = ResilientTicker.Start(
             TimeSpan.FromMilliseconds(33),
             tickScheduler ?? AvaloniaScheduler.Instance,
@@ -122,7 +123,21 @@ public class VuMeterViewModel : ViewModelBase
     private void OnMediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
         OnUi(() =>
-            _targetOpacity = e.State == PlayerState.Playing ? 1.0 : 0.0);
+        {
+            var playing = e.State == PlayerState.Playing;
+            _targetOpacity = playing ? 1.0 : 0.0;
+
+            // Snap the meter visible the instant playback starts, instead of leaving the fade-in solely to the
+            // decay tick. The tick is the sole writer of Opacity for the smooth fade-OUT, so if it ever stops
+            // (its Rx sequence torn down by a scheduler fault) Opacity would otherwise be pinned wherever it
+            // last sat — the "meter faded out and never comes back, not even on a new track" report. Driving
+            // Opacity straight to full here makes a playing meter always visible, tick alive or not; the
+            // fade-out still eases down through the tick when playback stops.
+            if (playing)
+            {
+                Opacity = 1.0;
+            }
+        });
     }
 
     private void OnVuMeterSettingsChanged(VuMeterSettingsChangedEvent e)

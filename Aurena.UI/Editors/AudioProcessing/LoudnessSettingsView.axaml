@@ -6,7 +6,6 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -75,22 +74,6 @@
                     Minimum="-15"
                     Value="{CompiledBinding LoudnessFallbackGainDb, Mode=TwoWay}"
                     ValueWidth="28" />
-            </common:SettingRow>
-
-            <!--  Deep analysis of the whole library. Files already carrying loudness tags light up on scan;
-                  this measures the rest (and re-measures tag-derived ones) from the audio itself.  -->
-            <common:SettingRow
-                Description="Measure every track's loudness from its audio (ReplayGain / EBU R128). Runs in the background — watch it on the Workflows tab."
-                Title="Deep analysis">
-                <Button
-                    Command="{CompiledBinding AnalyseLibraryLoudnessCommand}"
-                    Height="{StaticResource StandardControlHeight}"
-                    ToolTip.Tip="Queue a background workflow that analyses the loudness of every track in the library"
-                    Width="{StaticResource StandardControlHeight}">
-                    <common:AppIcon
-                        Kind="{icons:Phosphor MagnifyingGlass}"
-                        Size="Large" />
-                </Button>
             </common:SettingRow>
 
         </StackPanel>
