@@ -352,6 +352,28 @@ internal sealed class RetroRepository(RetroContext context)
         context.Collections.RemoveRange(collections);
     }
 
+    // Stages the removal of a single collection and every subsong it holds, returning the removed track ids
+    // (so the caller can drop them from the search index and notify playlists). Unlike the album equivalent
+    // the collection→track relationship is DeleteBehavior.SetNull, so the tracks are removed explicitly here
+    // rather than left to a cascade — otherwise they would survive as orphaned rows with a null CollectionId.
+    // Staged only; the caller commits via IUnitOfWork<RetroContext>.
+    public async Task<IReadOnlyList<TrackId>> DeleteCollectionAsync(
+        RetroCollectionId id, CancellationToken ct = default)
+    {
+        var collection = await context.Collections
+            .Include(c => c.Tracks)
+            .FirstOrDefaultAsync(c => c.Id == id, ct);
+        if (collection is null)
+        {
+            return [];
+        }
+
+        var removedTrackIds = collection.Tracks.ConvertAll(t => t.Id);
+        context.Tracks.RemoveRange(collection.Tracks);
+        context.Collections.Remove(collection);
+        return removedTrackIds;
+    }
+
     // How many tracks a pool holds — the count the media-pool delete confirmation totals. A server COUNT.
     public Task<int> CountTracksInPoolAsync(MediaPoolId poolId, CancellationToken ct = default)
         => context.Tracks.CountAsync(t => t.MediaPoolId == poolId, ct);

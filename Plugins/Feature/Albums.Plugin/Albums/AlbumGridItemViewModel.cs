@@ -12,6 +12,7 @@ using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 using Models = Albums.Plugin.Data.Models;
@@ -132,7 +133,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
 
     public Func<Task<bool>>? ConfirmReplaceArtwork { get; set; }
 
-    public Func<Task<DeleteAlbumOptions?>>? ConfirmDeleteAlbum { get; set; }
+    public Func<Task<DeleteCollectionOptions?>>? ConfirmDeleteAlbum { get; set; }
 
     // Acknowledges a completed rescan by pulsing the artwork. Must be called on the UI thread (the flash
     // token is bound into the visual tree); the bus subscribers that route rescan-completion here do so
@@ -237,7 +238,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
 
     private async Task DeleteAlbum()
     {
-        DeleteAlbumOptions options;
+        DeleteCollectionOptions options;
         if (ConfirmDeleteAlbum is not null)
         {
             var result = await ConfirmDeleteAlbum();
@@ -250,7 +251,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
         }
         else
         {
-            options = new DeleteAlbumOptions(true);
+            options = new DeleteCollectionOptions(true);
         }
 
         _messageBus.Publish(new DeleteAlbumRequestEvent(Album.Id, options.DeleteFiles));

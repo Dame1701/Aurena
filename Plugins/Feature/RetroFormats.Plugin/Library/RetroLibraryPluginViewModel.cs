@@ -73,6 +73,8 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
         };
 
         _messageBus.Subscribe<RetroCollectionsAddedEvent>(OnCollectionsAdded);
+        _messageBus.Subscribe<RetroCollectionRemovedEvent>(OnCollectionRemoved);
+        _messageBus.Subscribe<RetroCollectionDeleteFailedEvent>(OnCollectionDeleteFailed);
 
         // Every refresh path (post-scan reload, settings change) routes back through a single
         // request → stream → reset-then-append flow, so there is one load path, not several.
@@ -153,7 +155,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     private RetroCollectionViewModel CreateCollectionViewModel(RetroCollectionSummary summary)
     {
         var vm = new RetroCollectionViewModel(
-            summary, _collectionActions, _collectionLoader.LoadAsync, MediaPoolService,
+            summary, _collectionActions, _collectionLoader.LoadAsync, MediaPoolService, _messageBus,
             useMachineArtwork: _settings.UseMachineArtwork);
         // Fire-and-forget: OpenCollectionAsync owns its own error handling.
         vm.SelectCommand.Subscribe(unit => { _ = OpenCollectionAsync(vm); });
@@ -188,6 +190,25 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
                 this.RaisePropertyChanged(nameof(HasCollections));
             }
         });
+    }
+
+    // A collection was deleted: drop its tile and its master-set entry, then rebuild the facet strip (a whole
+    // format/machine may have left the library with it) and re-raise HasCollections so an emptied library falls
+    // back to the scan prompt. Mirrors AlbumsPluginViewModel.AlbumRemoved.
+    private void OnCollectionRemoved(RetroCollectionRemovedEvent e)
+    {
+        OnUi(() =>
+        {
+            _collections.Remove(e.Id);
+            _allSummaries.RemoveAll(s => s.Id == e.Id);
+            RebuildFacets();
+            this.RaisePropertyChanged(nameof(HasCollections));
+        });
+    }
+
+    private void OnCollectionDeleteFailed(RetroCollectionDeleteFailedEvent e)
+    {
+        OnUi(() => OperationInfo = e.Message);
     }
 
     // Rebuilds both facet groups by co-refinement over the library's collections (each mapped to its

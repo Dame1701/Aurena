@@ -51,7 +51,9 @@ internal partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridIte
             MessageDialog.ShowConfirmAsync(this, "Replace Artwork",
                 "This album already has artwork. Do you want to replace it?");
 
-        vm.ConfirmDeleteAlbum = () => DeleteAlbumDialog.ShowAsync(this, vm.Name);
+        vm.ConfirmDeleteAlbum = () => DeleteCollectionDialog.ShowAsync(this, "Delete Album",
+            $"\"{vm.Name}\" will be removed from the library. Optionally delete the files from disk too.",
+            "Delete album files from disk");
 
         _interactions = vm.ImportArtworkInteraction.RegisterHandler(HandleImportArtwork);
     }
