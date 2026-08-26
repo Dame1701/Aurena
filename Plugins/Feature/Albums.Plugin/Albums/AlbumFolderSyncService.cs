@@ -43,18 +43,6 @@ internal sealed class AlbumFolderSyncService(
     IPendingDeletesService pendingDeletes,
     ILogger<AlbumFolderSyncService> logger) : IAlbumFolderSyncService
 {
-
-    // OS-generated files that make a user-"empty" folder look populated. A folder holding only these is
-    // still an orphan worth pruning — otherwise a macOS .DS_Store (Finder drops one into every folder it
-    // opens) leaves every renamed-away artist folder behind.
-    private static readonly HashSet<string> IgnorableFileNames =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ".DS_Store",
-            "Thumbs.db",
-            "desktop.ini"
-        };
-
     public FilenameSyncPlan PlanFilenameSync(
         IReadOnlyList<Models.AlbumTrack> tracks, IReadOnlyDictionary<MediaPoolId, string> poolLookup)
     {
@@ -163,11 +151,12 @@ internal sealed class AlbumFolderSyncService(
         }
     }
 
-    // True when the folder has no subdirectories and no files other than ignorable OS junk — i.e. it holds
-    // nothing of the user's, so pruning it loses no data.
+    // True when the folder has no subdirectories and no files other than OS junk — i.e. it holds nothing
+    // of the user's, so pruning it loses no data. Otherwise a macOS .DS_Store (Finder drops one into every
+    // folder it opens) leaves every renamed-away artist folder behind.
     private static bool HoldsOnlyIgnorableFiles(string dir)
         => !Directory.EnumerateDirectories(dir).Any()
-           && Directory.EnumerateFiles(dir).All(f => IgnorableFileNames.Contains(Path.GetFileName(f)));
+           && Directory.EnumerateFiles(dir).All(FileTypes.IsOsJunkFile);
 
     // Pure: which tracks have a current filename that differs from "{index} {title}.{ext}".
     internal static IReadOnlyList<FilenameRename> ComputeRenames(

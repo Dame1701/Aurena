@@ -78,6 +78,26 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task OsSidecarFiles_AreNeitherClaimedNorCounted_EvenSharingAMediaExtension()
+    {
+        // Arrange — a macOS AppleDouble sidecar ("._tune.ay", written beside every file on a non-HFS
+        // volume) sits next to the real module and carries the same extension, plus a Finder .DS_Store.
+        // An extension-only claim hands the scanner a metadata blob no agent can read, and each one
+        // surfaces as a spurious "No player for this format" warning row.
+        var pool = PoolWith(("Retro", "tune.ay"), ("Retro", "._tune.ay"), ("Retro", ".DS_Store"));
+        _mediaPool.GetAllAsync().Returns([pool]);
+        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, ScanMode.ByFile, "ay");
+
+        // Act
+        await CreateCoordinator(retro).ScanAsync();
+
+        // Assert — only the real module reaches the consumer, and the count pass agrees (a file counted
+        // but never walked would leave progress short of 100%).
+        Assert.Equal(["tune.ay"], retro.ConsumedFiles.Select(Path.GetFileName));
+        Assert.Equal(1, _bus.Published.OfType<MediaScanStartedEvent>().Single().Total);
+    }
+
+    [Fact]
     public async Task Scan_StampsEachWalkedPoolsLastScannedTime()
     {
         // Arrange — two pools, both walked this run.

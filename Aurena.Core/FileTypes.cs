@@ -28,11 +28,32 @@ public static class FileTypes
         "opus"
     };
 
+    private static readonly IReadOnlySet<string> OsJunkFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ".DS_Store",
+        "Thumbs.db",
+        "desktop.ini"
+    };
+
+    // OS-generated files that sit inside a media folder without being media. The AppleDouble sidecars
+    // matter most: macOS writes a "._Name.ext" companion beside every file it touches on a non-HFS volume,
+    // and because that companion keeps the original extension an extension-only filter claims it as media.
+    // Whatever then reads it fails — a retro module reports "no player for this format", an audio file
+    // fails to decode — once per real file in the tree. The rest are the familiar per-folder droppings.
+    public static bool IsOsJunkFile(string filePath)
+    {
+        var name = Path.GetFileName(filePath);
+        return name.StartsWith("._", StringComparison.Ordinal) || OsJunkFileNames.Contains(name);
+    }
+
     public static string GetArtworkStorePath(string poolRootPath, AlbumId albumId)
         => Path.Combine(poolRootPath, ArtworkStoreName, $"{albumId}.jpg");
 
+    // Extension *and* not OS junk: a "._track.mp3" AppleDouble sidecar carries a music extension but holds
+    // Finder metadata, so anything that treats it as audio imports a garbage track or fails to decode.
     public static bool IsMusicFile(string filePath)
-        => MusicExtensions.Contains(Path.GetExtension(filePath).TrimStart('.'));
+        => !IsOsJunkFile(filePath)
+           && MusicExtensions.Contains(Path.GetExtension(filePath).TrimStart('.'));
 
     public static bool IsArtworkFile(string filePath)
     {

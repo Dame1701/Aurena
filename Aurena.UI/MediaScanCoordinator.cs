@@ -329,8 +329,11 @@ public sealed class MediaScanCoordinator(
         return total;
     }
 
+    // The one place a file becomes scan work, so the OS-junk filter belongs here: both the walk and the
+    // count pass go through it, which keeps the progress total and the files actually dispatched in step.
     private static bool Claims(IMediaScanConsumer consumer, string filePath)
-        => consumer.FileExtensions.Contains(Path.GetExtension(filePath).TrimStart('.'));
+        => !FileTypes.IsOsJunkFile(filePath)
+           && consumer.FileExtensions.Contains(Path.GetExtension(filePath).TrimStart('.'));
 
     // An inaccessible directory (permissions, an unmounted share) is recorded and skipped rather than
     // aborting the whole walk.
