@@ -4,11 +4,14 @@
 // -
 using System.ComponentModel;
 using System.Reactive;
+using System.Windows.Input;
 using Aurena.UI.Common;
+using Aurena.UI.Icons;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 
@@ -16,7 +19,6 @@ namespace Albums.Plugin.Albums;
 
 internal partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridItemViewModel>
 {
-    private readonly List<object> _injectedContextMenuItems = [];
     private AlbumGridItemViewModel? _currentVm;
     private IDisposable? _interactions;
 
@@ -75,54 +77,9 @@ internal partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridIte
 
     private void OnAlbumContextMenuOpening(object? sender, CancelEventArgs e)
     {
-        if (sender is not ContextMenu menu || DataContext is not AlbumGridItemViewModel vm)
+        if (sender is ContextMenu menu && DataContext is AlbumGridItemViewModel vm)
         {
-            return;
-        }
-
-        RefreshContextActions(menu, vm);
-    }
-
-    private void RefreshContextActions(ContextMenu menu, AlbumGridItemViewModel vm)
-    {
-        foreach (var item in _injectedContextMenuItems)
-        {
-            menu.Items.Remove(item);
-        }
-
-        _injectedContextMenuItems.Clear();
-
-        var actions = vm.ContextActions;
-        if (actions.Count == 0)
-        {
-            return;
-        }
-
-        var insertAt = menu.Items.Count - 2;
-
-        var sep = new Separator();
-        menu.Items.Insert(insertAt++, sep);
-        _injectedContextMenuItems.Add(sep);
-
-        foreach (var action in actions)
-        {
-            var item = new MenuItem
-            {
-                Header = action.Label,
-                Command = action.Command
-            };
-            if (action.IconKind is { } kind)
-            {
-                item.Icon = new AppIcon
-                {
-                    Width = 16,
-                    Height = 16,
-                    Kind = kind
-                };
-            }
-
-            menu.Items.Insert(insertAt++, item);
-            _injectedContextMenuItems.Add(item);
+            Populate(menu, vm);
         }
     }
 
@@ -131,10 +88,65 @@ internal partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridIte
         e.Handled = true;
         if (AlbumContextMenu is not null && DataContext is AlbumGridItemViewModel vm)
         {
-            RefreshContextActions(AlbumContextMenu, vm);
+            Populate(AlbumContextMenu, vm);
+            AlbumContextMenu.Open(sender as Control);
+        }
+    }
+
+    // Builds the album menu as one ordered list: the album's own items (artwork, rescan, locate) interleaved
+    // with whatever is contributed (Export, Merge, Fix durations), sorted by each entry's Order so the menu
+    // reads the same regardless of which contributors are present. A separator falls where the Order group
+    // (/100) changes, which isolates "Locate" (100) as its own group; the destructive Delete is always last
+    // after its own separator. Nothing here names a contributor's feature — Export only appears if contributed.
+    private static void Populate(ContextMenu menu, AlbumGridItemViewModel vm)
+    {
+        menu.Items.Clear();
+
+        var entries = new List<(int Order, string Label, IconDescriptor? Icon, ICommand Command)>
+        {
+            (20, "Get album artwork", PackIconPhosphorIconsKind.Palette, vm.GetArtworkCommand),
+            (30, "Import album artwork", PackIconPhosphorIconsKind.ImageSquare, vm.ImportArtworkCommand),
+            (50, "Rescan album", PackIconPhosphorIconsKind.Barcode, vm.RescanAlbumCommand),
+            (100, "Locate in file system", PackIconPhosphorIconsKind.FolderOpen, vm.RevealLocationCommand)
+        };
+        entries.AddRange(vm.ContextActions.Select(a => (a.Order, a.Label, a.IconKind, a.Command)));
+
+        int? previousGroup = null;
+        foreach (var entry in entries.OrderBy(e => e.Order))
+        {
+            var group = entry.Order / 100;
+            if (previousGroup is { } prior && group != prior)
+            {
+                menu.Items.Add(new Separator());
+            }
+
+            previousGroup = group;
+            menu.Items.Add(BuildItem(entry.Label, entry.Icon, entry.Command));
         }
 
-        AlbumContextMenu?.Open(sender as Control);
+        menu.Items.Add(new Separator());
+        var delete = BuildItem("Delete album", PackIconPhosphorIconsKind.Trash, vm.DeleteAlbumCommand);
+        delete.Classes.Add("danger"); // themed red — see Themes/Controls/ContextMenu.axaml
+        menu.Items.Add(delete);
+    }
+
+    private static MenuItem BuildItem(string label, IconDescriptor? icon, ICommand command)
+    {
+        var item = new MenuItem
+        {
+            Header = label,
+            Command = command
+        };
+        if (icon is { } kind)
+        {
+            item.Icon = new AppIcon
+            {
+                Kind = kind,
+                Size = IconSize.Small
+            };
+        }
+
+        return item;
     }
 
     private async Task HandleImportArtwork(IInteractionContext<Unit, string?> context)

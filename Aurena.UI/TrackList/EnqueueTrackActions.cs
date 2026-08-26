@@ -23,6 +23,8 @@ internal sealed class PlayNextTrackAction(IMemoryMessageBus messageBus) : ITrack
 
     public IconDescriptor? IconKind => PackIconPhosphorIconsKind.SkipForward;
 
+    public int Order => 10;
+
     public bool CanExecute(TrackActionContext context) => true;
 
     public void Execute(TrackActionContext context)
@@ -36,6 +38,8 @@ internal sealed class AddToQueueTrackAction(IMemoryMessageBus messageBus) : ITra
     public string Label => "Add to Queue";
 
     public IconDescriptor? IconKind => PackIconPhosphorIconsKind.ListPlus;
+
+    public int Order => 20;
 
     public bool CanExecute(TrackActionContext context) => true;
 

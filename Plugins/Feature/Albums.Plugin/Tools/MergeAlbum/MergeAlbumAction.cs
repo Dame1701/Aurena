@@ -31,6 +31,8 @@ internal sealed class MergeAlbumAction(
     public string Label => "Merge album…";
     public IconDescriptor? IconKind => PackIconPhosphorIconsKind.ArrowsMerge;
 
+    public int Order => 40;
+
     public bool CanExecute(Models.AlbumContextInfo album)
         => true;
 

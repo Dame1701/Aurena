@@ -25,6 +25,9 @@ internal sealed class RevealTrackFileAction(
     // The same folder glyph the collection-level "Locate in file system" uses, so the two reveals read as a pair.
     public IconDescriptor? IconKind => PackIconPhosphorIconsKind.FolderOpen;
 
+    // Last in the row menu: revealing the file on disk is an occasional utility, below playback and navigation.
+    public int Order => 100;
+
     public bool CanExecute(TrackActionContext context) => context.Track is IFileTrack;
 
     public void Execute(TrackActionContext context)

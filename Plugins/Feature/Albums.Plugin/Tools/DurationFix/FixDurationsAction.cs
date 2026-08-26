@@ -27,6 +27,8 @@ internal sealed class FixDurationsAction(
     public string Label => "Fix track durations";
     public IconDescriptor? IconKind => PackIconPhosphorIconsKind.Clock;
 
+    public int Order => 60;
+
     public bool CanExecute(Models.AlbumContextInfo album)
         => true;
 

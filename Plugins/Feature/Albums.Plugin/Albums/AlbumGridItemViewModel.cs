@@ -71,6 +71,11 @@ internal class AlbumGridItemViewModel : ViewModelBase
         }
     }
 
+    // Where an app-wide collection action (e.g. Export) sits in the album menu — the album's policy is that
+    // these collection-wide actions lead the menu, above the album's own items. They carry no album order of
+    // their own (they speak TrackCollection, not album), so the album assigns this slot.
+    private const int CollectionActionOrder = 10;
+
     /// <summary>
     ///     Everything contributed to this album's menu, from both extension points. The collection-level ones
     ///     are tested against the grid's own track-less snapshot, which is all their contract promises them.
@@ -82,7 +87,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
             .Select(a => AlbumContextActionViewModel.For(a, ToContextInfo())),
         .._collectionActions
             .Where(a => a.CanExecute(Album))
-            .Select(a => AlbumContextActionViewModel.For(a, HydrateForContextActionAsync))
+            .Select(a => AlbumContextActionViewModel.For(a, CollectionActionOrder, HydrateForContextActionAsync))
     ];
 
     // Resolved from the snapshot's MediaPoolId at read time rather than a freeze-time value, so the path is

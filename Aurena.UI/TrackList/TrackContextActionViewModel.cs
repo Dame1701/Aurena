@@ -17,12 +17,17 @@ public sealed class TrackContextActionViewModel : ReactiveObject
     {
         Label = action.Label;
         IconKind = action.IconKind;
+        Order = action.Order;
         Command = ReactiveCommand.Create(() => action.Execute(context));
     }
 
     public string Label { get; }
 
     public IconDescriptor? IconKind { get; }
+
+    // Carried through from the action so the menu can group entries: a separator is drawn where the group
+    // (Order / 100) changes, which sets the reveal utility (Order 100) apart as its own trailing group.
+    public int Order { get; }
 
     public ICommand Command { get; }
 }

@@ -20,10 +20,11 @@ namespace Albums.Plugin.Albums;
 /// </summary>
 internal class AlbumContextActionViewModel : ReactiveObject
 {
-    private AlbumContextActionViewModel(string label, IconDescriptor? iconKind, ICommand command)
+    private AlbumContextActionViewModel(string label, IconDescriptor? iconKind, int order, ICommand command)
     {
         Label = label;
         IconKind = iconKind;
+        Order = order;
         Command = command;
     }
 
@@ -31,11 +32,21 @@ internal class AlbumContextActionViewModel : ReactiveObject
 
     public IconDescriptor? IconKind { get; }
 
+    // Where this entry sits in the album menu, ascending — interleaved with the album's static items so the
+    // whole menu sorts as one list (see AlbumContextMenuButton). A plugin's own IAlbumContextAction declares
+    // its Order; an app-wide ICollectionContextAction (e.g. Export) has no album-specific order, so the album
+    // assigns it a slot when building the view-model.
+    public int Order { get; }
+
     public ICommand Command { get; }
 
     public static AlbumContextActionViewModel For(IAlbumContextAction action, AlbumContextInfo album) =>
-        new(action.Label, action.IconKind, ReactiveCommand.Create(() => action.Execute(album)));
+        new(action.Label, action.IconKind, action.Order, ReactiveCommand.Create(() => action.Execute(album)));
 
+    /// <param name="order">
+    ///     The album-assigned slot for this app-wide collection action (it speaks TrackCollection, not album, so
+    ///     it carries no album order of its own) — the album decides where collection-wide actions like Export sit.
+    /// </param>
     /// <param name="hydrateAsync">
     ///     Loads the album with its tracks, because the grid holds track-less summaries and a contributor
     ///     handed one would find nothing to work with. Deferred to the command rather than done up front: a
@@ -43,9 +54,10 @@ internal class AlbumContextActionViewModel : ReactiveObject
     ///     has gone since the menu opened, and the action simply does not run.
     /// </param>
     public static AlbumContextActionViewModel For(
-        ICollectionContextAction action, Func<Task<CollectionContextInfo?>> hydrateAsync) =>
+        ICollectionContextAction action, int order, Func<Task<CollectionContextInfo?>> hydrateAsync) =>
         // Shares the command with retro and playlist (via CollectionContextActionViewModel), so a contributed
         // action hydrates — behind the same "Preparing…" spinner when the resolve is slow — and runs
         // identically wherever it is shown.
-        new(action.Label, action.IconKind, CollectionContextActionViewModel.CommandFor(action, hydrateAsync));
+        new(action.Label, action.IconKind, order,
+            CollectionContextActionViewModel.CommandFor(action, hydrateAsync));
 }

@@ -41,6 +41,8 @@
                             Size="Small" />
                     </MenuItem.Icon>
                 </MenuItem>
+                <!--  "Locate" isolated in its own group, the last utility before the delete separator.  -->
+                <Separator />
                 <MenuItem Command="{CompiledBinding RevealLocationCommand}" Header="Locate in file system">
                     <MenuItem.Icon>
                         <common:AppIcon

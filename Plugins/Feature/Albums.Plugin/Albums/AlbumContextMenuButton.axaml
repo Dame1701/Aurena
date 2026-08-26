@@ -33,46 +33,12 @@
             </StackPanel>
         </ToolTip.Tip>
         <Button.ContextMenu>
+            <!--  Populated in code-behind: the album's own items (artwork, rescan, locate) and the contributed
+                  actions (Export, Merge, Fix durations) are built into one list sorted by each entry's Order, so
+                  the menu reads the same however many contributors are present. See AlbumContextMenuButton.  -->
             <ContextMenu
                 Opening="OnAlbumContextMenuOpening"
-                x:Name="AlbumContextMenu">
-                <MenuItem Command="{CompiledBinding GetArtworkCommand}" Header="Get album artwork">
-                    <MenuItem.Icon>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor Palette}"
-                            Size="Small" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Command="{CompiledBinding ImportArtworkCommand}" Header="Import album artwork">
-                    <MenuItem.Icon>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor ImageSquare}"
-                            Size="Small" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Command="{CompiledBinding RescanAlbumCommand}" Header="Rescan album">
-                    <MenuItem.Icon>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor Barcode}"
-                            Size="Small" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Command="{CompiledBinding RevealLocationCommand}" Header="Locate in file system">
-                    <MenuItem.Icon>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor FolderOpen}"
-                            Size="Small" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <Separator />
-                <MenuItem Classes="danger" Command="{CompiledBinding DeleteAlbumCommand}" Header="Delete album">
-                    <MenuItem.Icon>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor Trash}"
-                            Size="Small" />
-                    </MenuItem.Icon>
-                </MenuItem>
-            </ContextMenu>
+                x:Name="AlbumContextMenu" />
         </Button.ContextMenu>
         <common:AppIcon
             Kind="{icons:Phosphor List}"
