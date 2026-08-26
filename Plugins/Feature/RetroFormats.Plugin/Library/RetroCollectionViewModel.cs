@@ -5,12 +5,15 @@
 using System.Reactive;
 using System.Windows.Input;
 using Aurena.Core;
+using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Aurena.UI.Common;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
+using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Library.Artwork;
 
 namespace RetroFormats.Plugin.Library;
@@ -19,6 +22,7 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
 {
     private readonly Func<RetroCollectionId, Task<RetroTrackCollection?>> _hydrate;
     private readonly IMediaPoolService _mediaPoolService;
+    private readonly IMemoryMessageBus _messageBus;
 
     private readonly Func<IReadOnlyCollection<TrackId>>? _selectedTrackIds;
 
@@ -32,12 +36,14 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         IReadOnlyList<ICollectionContextAction> collectionActions,
         Func<RetroCollectionId, Task<RetroTrackCollection?>> hydrate,
         IMediaPoolService mediaPoolService,
+        IMemoryMessageBus messageBus,
         Func<IReadOnlyCollection<TrackId>>? selectedTrackIds = null,
         bool useMachineArtwork = false)
     {
         Summary = summary;
         _hydrate = hydrate;
         _mediaPoolService = mediaPoolService;
+        _messageBus = messageBus;
         _selectedTrackIds = selectedTrackIds;
 
         // The distinct machines that have tile artwork (Unknown / not-yet-illustrated machines drop out).
@@ -47,6 +53,7 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         ShowMachineArtwork = useMachineArtwork && ArtworkPlatforms.Count > 0;
         SelectCommand = ReactiveCommand.Create(() => { });
         RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
+        DeleteCommand = ReactiveCommand.CreateFromTask(DeleteCollectionAsync);
 
         // Whatever another plugin contributes to a collection's menu — "Export…" when AudioTransformation is
         // present, nothing when it is not, which is what makes the entry absent without this plugin naming it.
@@ -78,8 +85,17 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
     /// <summary>Opens the collection's folder in the OS file browser — a retro-owned action, always present.</summary>
     public ICommand RevealLocationCommand { get; }
 
+    /// <summary>Removes the collection from the library (and optionally its files) — a retro-owned action.</summary>
+    public ICommand DeleteCommand { get; }
+
     /// <summary>Contributed menu entries for this collection; empty when no plugin contributes one.</summary>
     public IReadOnlyList<CollectionContextActionViewModel> ContextActions { get; }
+
+    /// <summary>
+    ///     Set by the view to raise the delete confirmation dialog (owned by a control, so it can't live in the
+    ///     view-model). Null falls back to a files-and-all delete without a prompt, matching the album path.
+    /// </summary>
+    public Func<Task<DeleteCollectionOptions?>>? ConfirmDelete { get; set; }
 
     private void RevealLocation()
     {
@@ -87,6 +103,29 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
             ? _mediaPoolService.Resolve(poolId, Summary.DirectoryPath)
             : Summary.DirectoryPath;
         FileUtilities.OpenFolder(path);
+    }
+
+    // Confirms (when the view supplied a prompt), then publishes the request; RetroMediaLibrary — the single
+    // retro bus subscriber — does the DB + file work on its serial lane. Mirrors AlbumGridItemViewModel.
+    private async Task DeleteCollectionAsync()
+    {
+        DeleteCollectionOptions options;
+        if (ConfirmDelete is not null)
+        {
+            var result = await ConfirmDelete();
+            if (result is null)
+            {
+                return;
+            }
+
+            options = result;
+        }
+        else
+        {
+            options = new DeleteCollectionOptions(true);
+        }
+
+        _messageBus.Publish(new DeleteCollectionRequestEvent(Id, options.DeleteFiles));
     }
 
     // Loads the collection with its tracks for a contributor. The grid tile holds a track-less summary, so a

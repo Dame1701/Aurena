@@ -1,18 +1,18 @@
-<common:WindowDialog
+<local:WindowDialog
     MinWidth="360"
-    Title="Delete Album"
+    Title="Delete"
     Width="460"
     d:DesignHeight="160"
     d:DesignWidth="460"
     mc:Ignorable="d"
-    x:Class="Albums.Plugin.Albums.DeleteAlbumDialog"
+    x:Class="Aurena.UI.Common.DeleteCollectionDialog"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Aurena.UI.Common"
+    xmlns:local="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <common:DialogLayout>
-        <common:DialogLayout.Footer>
+    <local:DialogLayout>
+        <local:DialogLayout.Footer>
             <StackPanel Classes="dialog-buttons">
                 <Button
                     Click="ConfirmButton_Click"
@@ -23,12 +23,11 @@
                     Content="Cancel"
                     Theme="{DynamicResource DialogDefaultButtonTheme}" />
             </StackPanel>
-        </common:DialogLayout.Footer>
-        <common:MessageDialogContent Severity="Warning" x:Name="Body">
+        </local:DialogLayout.Footer>
+        <local:MessageDialogContent Severity="Warning" x:Name="Body">
             <CheckBox
-                Content="Delete album files from disk"
                 IsChecked="True"
                 x:Name="DeleteFilesCheckBox" />
-        </common:MessageDialogContent>
-    </common:DialogLayout>
-</common:WindowDialog>
+        </local:MessageDialogContent>
+    </local:DialogLayout>
+</local:WindowDialog>

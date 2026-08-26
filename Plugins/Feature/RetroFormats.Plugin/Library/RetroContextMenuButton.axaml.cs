@@ -7,6 +7,7 @@ using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI.Avalonia;
 
@@ -44,9 +45,15 @@ internal partial class RetroContextMenuButton : ReactiveUserControl<RetroCollect
         }
     }
 
-    private static void Populate(ContextMenu menu, RetroCollectionViewModel vm)
+    private void Populate(ContextMenu menu, RetroCollectionViewModel vm)
     {
         menu.Items.Clear();
+
+        // The delete confirmation is owned by a control (a dialog needs a window owner), so wire it onto the
+        // view-model each time the menu opens — mirroring AlbumContextMenuButton.
+        vm.ConfirmDelete = () => DeleteCollectionDialog.ShowAsync(this, "Delete Collection",
+            $"\"{vm.Name}\" will be removed from the library. Optionally delete the files from disk too.",
+            "Delete collection files from disk");
 
         // A retro-owned entry, always present: it opens this collection's own folder. Contributed actions
         // (e.g. "Export…") follow, after a separator when there are any.
@@ -85,5 +92,36 @@ internal partial class RetroContextMenuButton : ReactiveUserControl<RetroCollect
 
             menu.Items.Add(item);
         }
+
+        // A retro-owned destructive entry, always last after a separator — the same shape and error-red
+        // styling as the album delete.
+        menu.Items.Add(new Separator());
+        menu.Items.Add(BuildDeleteItem(vm));
+    }
+
+    private MenuItem BuildDeleteItem(RetroCollectionViewModel vm)
+    {
+        var errorBrush = this.TryFindResource("AurenaErrorForegroundBrush", ActualThemeVariant, out var brush)
+            ? brush as IBrush
+            : null;
+
+        var item = new MenuItem
+        {
+            Header = "Delete collection",
+            Command = vm.DeleteCommand,
+            Icon = new AppIcon
+            {
+                Width = 16,
+                Height = 16,
+                Kind = PackIconPhosphorIconsKind.Trash,
+                Foreground = errorBrush
+            }
+        };
+        if (errorBrush is not null)
+        {
+            item.Foreground = errorBrush;
+        }
+
+        return item;
     }
 }

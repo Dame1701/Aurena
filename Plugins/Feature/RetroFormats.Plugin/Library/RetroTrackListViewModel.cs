@@ -73,6 +73,11 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 
         messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
 
+        // If the collection currently shown is being deleted, leave the detail view before its rows vanish —
+        // mirrors TrackListViewModel.OnDeleteAlbumRequested. Acting on the request (not the removed event) means
+        // the view is already gone by the time the DB delete lands.
+        messageBus.Subscribe<DeleteCollectionRequestEvent>(OnDeleteCollectionRequested);
+
         // The min-subsong-duration filter changed: refilter the open collection in place so subsongs
         // appear/disappear live, matching the grid's tile counts (which refresh off the same event).
         // SubscribeAsync (not a fire-and-forget Subscribe) so the bus serialises reloads — two rapid
@@ -470,6 +475,17 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         PlayingRow.ScrollToPlaying(Items, OpenCollectionId);
     }
 
+    private void OnDeleteCollectionRequested(DeleteCollectionRequestEvent e)
+    {
+        OnUi(() =>
+        {
+            if (_collection is { } current && e.Id == current.Id)
+            {
+                NavigateBackToMediaPanels();
+            }
+        });
+    }
+
     // Live re-sync when the already-open collection is re-broadcast (e.g. the playing track moved).
     // Navigation to a different collection comes through ShowCollection.
     private void OnTrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
@@ -510,8 +526,8 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 
         // This is the track list's own header menu, so it acts on whatever rows are selected below it.
         return new RetroCollectionViewModel(
-            summary, _collectionActions, _collectionLoader.LoadAsync, _mediaPoolService, () => SelectedTrackIds,
-            _settings.UseMachineArtwork);
+            summary, _collectionActions, _collectionLoader.LoadAsync, _mediaPoolService, MessageBus,
+            () => SelectedTrackIds, _settings.UseMachineArtwork);
     }
 
     private RetroTrackItemViewModel CreateTrackItemViewModel(RetroTrack track, TrackCollection collection, int index)
