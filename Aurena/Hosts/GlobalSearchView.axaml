@@ -10,6 +10,7 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:Aurena.Extensibility"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -18,13 +19,28 @@
         <Style Selector="ItemsControl.track-list ContentPresenter:nth-child(odd)">
             <Setter Property="Background" Value="{DynamicResource AurenaTrackRowAlternateBrush}" />
         </Style>
+
+        <!--  The badge filter chips are bare — the pill *is* the whole visual — so the wrapping button must
+              not paint its own hover / pressed fill (which would highlight a rectangle around the pill).
+              Suppress it, and instead lift the badge itself on hover: an unselected (outlined) chip gets a
+              translucent highlight behind the pill, while a selected chip already reads solid.  -->
+        <Style Selector="ItemsControl.badge-filters Button:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ItemsControl.badge-filters Button:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="common|Badge.chip[Filled=false]:pointerover /template/ Border#PART_Border">
+            <Setter Property="Background" Value="{DynamicResource ListBoxHoverBrush}" />
+        </Style>
     </UserControl.Styles>
     <!--  One scroll for the whole result set: the collections (albums, retro collections, feeds) tile an
           artwork grid at the top, and the tracks/subsongs/episodes list below it, so scrolling down moves
           smoothly from the grid into the track rows. The collections use a bare ItemsRepeater rather than the
           shared CollectionGrid so they share this outer ScrollViewer instead of nesting their own — the tile
           still sizes itself square off the repeater's UniformGridLayout. MinItemWidth matches CollectionGrid.  -->
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <Grid RowDefinitions="*,Auto">
+    <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <ItemsRepeater
                 HorizontalAlignment="Stretch"
@@ -69,9 +85,10 @@
             <!--  Badge filter strip: a toggleable chip per format / platform present in the results. Narrows
                   the track list below (tracks only) without re-querying. Collapses when nothing to filter.  -->
             <ItemsControl
+                Classes="badge-filters"
                 IsVisible="{CompiledBinding HasBadgeFacets}"
                 ItemsSource="{CompiledBinding BadgeFacets}"
-                Margin="0,0,0,8">
+                Margin="8,0,0,8">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <WrapPanel Orientation="Horizontal" />
@@ -90,6 +107,7 @@
                             Margin="0,0,6,6"
                             Padding="2">
                             <common:Badge
+                                Classes="chip"
                                 Filled="{CompiledBinding IsSelected}"
                                 Text="{CompiledBinding Badge.Label}"
                                 Tint="{CompiledBinding Badge,
@@ -157,4 +175,36 @@
             </ItemsControl>
         </StackPanel>
     </ScrollViewer>
+
+        <!--  Footer: mirrors the album / retro track-list footer — the result count centred, and a back
+              button on the right that clears the search (the same effect as the box's × button, returning
+              the shell to the panels).  -->
+        <Grid
+            ColumnDefinitions="Auto,*,Auto"
+            Grid.Row="1"
+            Margin="0,8,0,0">
+            <TextBlock
+                Classes="subtle"
+                Grid.Column="1"
+                HorizontalAlignment="Center"
+                Text="{CompiledBinding ResultCount, StringFormat='Items found: {0}'}"
+                VerticalAlignment="Center" />
+            <Button
+                Command="{CompiledBinding ClearSearchCommand}"
+                Grid.Column="2"
+                Height="40"
+                VerticalAlignment="Top"
+                Width="40">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Back" />
+                        <TextBlock Text="Clear the search and return to the library" />
+                    </StackPanel>
+                </ToolTip.Tip>
+                <common:AppIcon
+                    Kind="{icons:Phosphor ArrowUUpLeft}"
+                    Size="Large" />
+            </Button>
+        </Grid>
+    </Grid>
 </UserControl>

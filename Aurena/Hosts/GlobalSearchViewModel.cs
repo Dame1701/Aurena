@@ -81,6 +81,10 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         // Enter commits the current query to the rolling recent list; a recent term re-runs its search;
         // the × removes one term and Clear empties the list. Each change persists via the bus.
         CommitSearchCommand = ReactiveCommand.CreateFromTask(() => RecordSearch(Query));
+
+        // The results footer's back button empties the query, which returns the shell from the results view
+        // to the panels (the host watches Query) — the same effect as the search box's × button.
+        ClearSearchCommand = ReactiveCommand.Create(() => { Query = string.Empty; });
         SelectRecentCommand = ReactiveCommand.Create<string>(SelectRecent);
         RemoveRecentCommand = ReactiveCommand.Create<string>(RemoveRecent);
         ClearRecentSearchesCommand = ReactiveCommand.Create(ClearRecentSearches);
@@ -122,6 +126,17 @@ public sealed class GlobalSearchViewModel : ViewModelBase
 
     // Enter in the search box records the current query into the recent list.
     public ReactiveCommand<Unit, Unit> CommitSearchCommand { get; }
+
+    // The results footer's back button clears the search and returns to the panels.
+    public ReactiveCommand<Unit, Unit> ClearSearchCommand { get; }
+
+    // Total results currently shown across the collection grid and the (badge-filtered) track list — the
+    // footer's "Items found" count. Recomputed whenever either result set changes.
+    public int ResultCount
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     // Clicking a recent term re-runs its search.
     public ReactiveCommand<string, Unit> SelectRecentCommand { get; }
@@ -250,6 +265,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         HasCollectionResults = false;
         BadgeFacets.Clear();
         HasBadgeFacets = false;
+        UpdateResultCount();
     }
 
     // Rebuilds the chip strip from the badges actually present across the current track hits — a chip for each
@@ -286,7 +302,13 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         var filter = CurrentBadgeFilter();
         TrackResults.ReplaceWith(
             _allTrackHits.Where(hit => filter.Matches(hit.Badge, hit.SecondaryBadge)).ToList());
+        UpdateResultCount();
     }
+
+    // The footer count is the total of what the two result sets actually show: the collection tiles plus the
+    // badge-filtered track rows. Called from both places either set changes (search completion, chip toggle,
+    // clear), so the footer always matches what's on screen.
+    private void UpdateResultCount() => ResultCount = CollectionResults.Count + TrackResults.Count;
 
     private BadgeFilter CurrentBadgeFilter()
     {
