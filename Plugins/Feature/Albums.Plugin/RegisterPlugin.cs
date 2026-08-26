@@ -42,13 +42,14 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
 
             persistence.Register<MediaScanSettingsChangedEvent>("Album.Plugin:AcoustId", (e, s) =>
             {
-                // ApiKey is a secret → OS credential store (AddSecretPersistence below), not JSON.
+                // The AcoustID key is a bundled application key (a shared, low-value quota key), not a
+                // per-user secret, so it lives in the JSON section like the confidence threshold rather
+                // than the OS credential store.
+                s["ApiKey"] = e.ApiKey;
                 s["MinimumConfidence"] = e.MinimumConfidence;
             });
         });
 
-        services.AddSecretPersistence<MediaScanSettingsChangedEvent>(e =>
-            [(AcoustIdSecretKeys.ApiKey, e.ApiKey)]);
         services.AddEngineServices();
         // Declares the plugin's file-format + "Album" badges into the host's central IBadgeRegistry.
         services.AddSingleton<IBadgeCatalogContributor, AlbumBadgeContributor>();

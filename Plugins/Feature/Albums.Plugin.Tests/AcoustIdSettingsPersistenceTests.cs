@@ -3,20 +3,20 @@
 // ---------------------------------------------------------
 // -
 using Albums.Plugin.Events;
-using Albums.Plugin.Metadata;
 using Aurena.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Albums.Plugin.Tests;
 
-// The AcoustID media-scan settings persist to their nested appsettings.json section on change — except the
-// API key, which is a secret: it goes to the OS credential store, never the JSON.
+// The AcoustID media-scan settings persist to their nested appsettings.json section on change, including
+// the API key: it is a bundled application key (shared, low-value quota), not a per-user secret, so it is
+// kept in JSON rather than the OS credential store.
 public sealed class AcoustIdSettingsPersistenceTests
 {
     private static readonly MediaScanSettingsChangedEvent SampleEvent = new("abc123", 0.8);
 
     [Fact]
-    public void SettingsEvent_WritesConfidenceToTheAcoustIdSection_WithoutTheApiKey()
+    public void SettingsEvent_WritesTheApiKeyAndConfidenceToTheAcoustIdSection()
     {
         var services = new ServiceCollection();
         new RegisterPlugin().RegisterServices(services);
@@ -25,19 +25,18 @@ public sealed class AcoustIdSettingsPersistenceTests
         var (section, json) = probe.Apply(SampleEvent);
 
         Assert.Equal("Album.Plugin:AcoustId", section);
+        Assert.Equal("abc123", (string)json["ApiKey"]!);
         Assert.Equal(0.8, (double)json["MinimumConfidence"]!);
-        Assert.False(json.ContainsKey("ApiKey"));
     }
 
     [Fact]
-    public void SettingsEvent_RoutesTheApiKeyToTheCredentialStore()
+    public void SettingsEvent_DoesNotRouteTheApiKeyToTheCredentialStore()
     {
         var services = new ServiceCollection();
         new RegisterPlugin().RegisterServices(services);
         var probe = SecretPersistenceProbe.From(services);
 
-        var secrets = probe.Apply(SampleEvent);
-
-        Assert.Contains((AcoustIdSecretKeys.ApiKey, "abc123"), secrets);
+        // The AcoustID key is no longer a secret, so no extractor routes it to the credential store.
+        Assert.Throws<InvalidOperationException>(() => probe.Apply(SampleEvent));
     }
 }
