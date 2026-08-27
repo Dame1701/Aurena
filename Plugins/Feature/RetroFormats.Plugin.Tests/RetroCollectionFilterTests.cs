@@ -1,9 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
-using System.Linq;
 using Aurena.Core.Platforms;
 using Aurena.Extensibility;
 using RetroFormats.Plugin.Badges;
@@ -77,11 +76,22 @@ public sealed class RetroCollectionFilterTests
     }
 
     private static BadgeFilter Filter(params MediaBadge[] badges)
-        => new() { Selected = badges.ToImmutableArray() };
+        => new()
+        {
+            Selected = badges.ToImmutableArray()
+        };
 
     private static RetroCollection Collection(params RetroTrack[] tracks)
-        => new() { Name = "Disk", Tracks = tracks.ToList() };
+        => new()
+        {
+            Name = "Disk",
+            Tracks = tracks.ToList()
+        };
 
     private static RetroTrack Track(string fileName, ComputerPlatform platform)
-        => new(fileName) { Platform = platform, SubsongIndex = 0 };
+        => new(fileName)
+        {
+            Platform = platform,
+            SubsongIndex = 0
+        };
 }

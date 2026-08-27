@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Aurena.Core.Platforms;
@@ -177,7 +177,11 @@ internal sealed class RetroRepository(RetroContext context)
         var pairs = await context.Tracks
             .AsNoTracking()
             .Where(t => t.CollectionId != null)
-            .Select(t => new { CollectionId = t.CollectionId!.Value, t.Platform })
+            .Select(t => new
+            {
+                CollectionId = t.CollectionId!.Value,
+                t.Platform
+            })
             .Distinct()
             .ToListAsync(ct);
 
@@ -202,7 +206,12 @@ internal sealed class RetroRepository(RetroContext context)
         var rows = await context.Tracks
             .AsNoTracking()
             .Where(t => t.CollectionId != null)
-            .Select(t => new { CollectionId = t.CollectionId!.Value, t.IsBeeper, t.FilePath })
+            .Select(t => new
+            {
+                CollectionId = t.CollectionId!.Value,
+                t.IsBeeper,
+                t.FilePath
+            })
             .ToListAsync(ct);
 
         return rows
@@ -413,13 +422,21 @@ internal sealed class RetroRepository(RetroContext context)
     {
         var unknown = await context.Tracks
             .Where(t => t.Platform == ComputerPlatform.Unknown)
-            .Select(t => new { t.Id, t.FilePath })
+            .Select(t => new
+            {
+                t.Id,
+                t.FilePath
+            })
             .ToListAsync(ct);
 
         // Group the ids by the machine they now resolve to, skipping the ones still machine-less, so each
         // concrete platform is a single set-based UPDATE rather than a row-by-row write.
         var idsByPlatform = unknown
-            .Select(t => new { t.Id, Platform = resolvePlatform(t.FilePath) })
+            .Select(t => new
+            {
+                t.Id,
+                Platform = resolvePlatform(t.FilePath)
+            })
             .Where(t => t.Platform != ComputerPlatform.Unknown)
             .GroupBy(t => t.Platform, t => t.Id);
 

@@ -34,7 +34,8 @@ internal static class ResilientTicker
     {
         var subscription = new SerialDisposable();
 
-        void Subscribe() =>
+        void Subscribe()
+        {
             subscription.Disposable = Observable.Interval(period, scheduler).Subscribe(
                 _ =>
                 {
@@ -63,6 +64,7 @@ internal static class ResilientTicker
                         "Resilient tick '{Description}' sequence completed unexpectedly — resubscribing", description);
                     Subscribe();
                 });
+        }
 
         Subscribe();
         return subscription;

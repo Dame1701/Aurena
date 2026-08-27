@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using RetroFormats.Plugin.Engine.Mixer;
 
 namespace RetroFormats.Plugin.Tests;

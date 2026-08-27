@@ -1,9 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
-using System.Linq;
 using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
@@ -21,8 +20,8 @@ public sealed class RetroCollectionBadgesTests
     public void Maps_each_machine_to_a_platform_badge_and_each_format_to_a_format_badge()
     {
         var summary = Summary(
-            platforms: [ComputerPlatform.C64, ComputerPlatform.ZxSpectrum],
-            formats: ["SID", "AY"]);
+            [ComputerPlatform.C64, ComputerPlatform.ZxSpectrum],
+            ["SID", "AY"]);
 
         var badges = RetroCollectionBadges.For(summary).ToList();
 
@@ -34,7 +33,7 @@ public sealed class RetroCollectionBadgesTests
     [Fact]
     public void Drops_the_unknown_machine_which_has_no_platform_badge()
     {
-        var summary = Summary(platforms: [ComputerPlatform.Unknown], formats: ["SID"]);
+        var summary = Summary([ComputerPlatform.Unknown], ["SID"]);
 
         var badges = RetroCollectionBadges.For(summary).ToList();
 
@@ -45,7 +44,7 @@ public sealed class RetroCollectionBadgesTests
     [Fact]
     public void A_beeper_format_maps_to_the_beeper_badge_not_ay()
     {
-        var summary = Summary(platforms: [ComputerPlatform.ZxSpectrum], formats: ["BEEPER"]);
+        var summary = Summary([ComputerPlatform.ZxSpectrum], ["BEEPER"]);
 
         var formatBadge = Assert.Single(
             RetroCollectionBadges.For(summary), badge => badge.Category == BadgeCategory.FileFormat);
@@ -60,6 +59,6 @@ public sealed class RetroCollectionBadgesTests
     private static RetroCollectionSummary Summary(
         ImmutableArray<ComputerPlatform> platforms, ImmutableArray<string> formats)
         => new(
-            RetroCollectionId.Generate(), "Disk", null, null, null, "Disk", null, TrackCount: 0,
+            RetroCollectionId.Generate(), "Disk", null, null, null, "Disk", null, 0,
             platforms, formats);
 }

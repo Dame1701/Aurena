@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
@@ -87,7 +91,7 @@ public sealed class RetroGlobalSearchProviderTests
     [Fact]
     public void Map_leaves_the_machine_badge_off_when_the_platform_is_unknown()
     {
-        var track = TrackResult(Summary("Follin"), "Chronos", "sid", ComputerPlatform.Unknown);
+        var track = TrackResult(Summary("Follin"), "Chronos", "sid");
 
         var result = Assert.Single(RetroGlobalSearchProvider.Map(new RetroSearchResults([], [track])));
 

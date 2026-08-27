@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Testing;
 using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Settings;
@@ -64,7 +64,10 @@ public sealed class RetroSettingsEditorViewModelTests
     [Fact]
     public void Construction_DoesNotPersist()
     {
-        _ = CreateViewModel(new RetroFormatsSettings { StereoSeparation = 30 });
+        _ = CreateViewModel(new RetroFormatsSettings
+        {
+            StereoSeparation = 30
+        });
 
         Assert.Empty(_bus.Published);
     }

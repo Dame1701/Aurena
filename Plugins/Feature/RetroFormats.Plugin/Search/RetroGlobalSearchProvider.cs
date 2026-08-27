@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Extensibility;
 using IconPacks.Avalonia.PhosphorIcons;
 using RetroFormats.Plugin.Badges;
@@ -46,7 +46,7 @@ internal sealed class RetroGlobalSearchProvider(RetroMediaLibrary library) : IGl
                 Subtitle = collection.CustomArtist,
                 Badge = RetroBadges.RetroKind,
                 CollectionId = (Guid)collection.Id,
-                FallbackIcon = CollectionIcon,
+                FallbackIcon = CollectionIcon
             });
         }
 
@@ -62,7 +62,7 @@ internal sealed class RetroGlobalSearchProvider(RetroMediaLibrary library) : IGl
                 // carry the same platform pill the retro track list shows (null for formats with one machine).
                 SecondaryBadge = RetroBadges.Platform(track.Platform),
                 CollectionId = (Guid)result.Collection.Id,
-                FocusTrackId = track.Id,
+                FocusTrackId = track.Id
             });
         }
 

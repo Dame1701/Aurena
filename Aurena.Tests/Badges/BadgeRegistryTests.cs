@@ -11,16 +11,30 @@ namespace Aurena.Tests.Badges;
 // (across the shapes a caller passes — full path, dotted, or bare) and its fallback for an unknown format.
 public sealed class BadgeRegistryTests
 {
-    private sealed record FakeContributor(IReadOnlyList<MediaBadge> KnownBadges) : IBadgeCatalogContributor;
 
     private static MediaBadge Format(string key)
-        => new() { Key = key, Label = key.ToUpperInvariant(), Category = BadgeCategory.FileFormat };
+        => new()
+        {
+            Key = key,
+            Label = key.ToUpperInvariant(),
+            Category = BadgeCategory.FileFormat
+        };
 
     private static MediaBadge Platform(string key, string label)
-        => new() { Key = key, Label = label, Category = BadgeCategory.Platform };
+        => new()
+        {
+            Key = key,
+            Label = label,
+            Category = BadgeCategory.Platform
+        };
 
     private static MediaBadge Kind(string key, string label)
-        => new() { Key = key, Label = label, Category = BadgeCategory.Kind };
+        => new()
+        {
+            Key = key,
+            Label = label,
+            Category = BadgeCategory.Kind
+        };
 
     private static BadgeRegistry Registry(params IBadgeCatalogContributor[] contributors)
         => new(contributors);
@@ -106,4 +120,6 @@ public sealed class BadgeRegistryTests
 
         Assert.Single(registry.All);
     }
+
+    private sealed record FakeContributor(IReadOnlyList<MediaBadge> KnownBadges) : IBadgeCatalogContributor;
 }

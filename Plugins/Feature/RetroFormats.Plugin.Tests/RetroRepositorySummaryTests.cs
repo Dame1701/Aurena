@@ -1,13 +1,14 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
+using RetroFormats.Plugin.Registry;
 
 namespace RetroFormats.Plugin.Tests;
 
@@ -138,7 +139,7 @@ public sealed class RetroRepositorySummaryTests : IDisposable
         var alreadyCorrect = Track("c/tune.sid", collection, ComputerPlatform.C64);
         await SeedAsync(Collection(collection), stale, genuinelyUnknown, alreadyCorrect);
 
-        var registry = new RetroFormats.Plugin.Registry.RetroAgentRegistry();
+        var registry = new RetroAgentRegistry();
         int restamped;
         await using (var context = new RetroContext(_options))
         {
@@ -192,13 +193,27 @@ public sealed class RetroRepositorySummaryTests : IDisposable
     }
 
     private static RetroCollection Collection(RetroCollectionId id)
-        => new() { Id = id, Name = "Disk", DirectoryPath = "Disk" };
+        => new()
+        {
+            Id = id,
+            Name = "Disk",
+            DirectoryPath = "Disk"
+        };
 
     private static RetroTrack Track(string filePath, RetroCollectionId collection, ComputerPlatform platform)
-        => new(filePath) { CollectionId = collection, Platform = platform };
+        => new(filePath)
+        {
+            CollectionId = collection,
+            Platform = platform
+        };
 
     private static RetroTrack Beeper(string filePath, RetroCollectionId collection, ComputerPlatform platform)
-        => new(filePath) { CollectionId = collection, Platform = platform, IsBeeper = true };
+        => new(filePath)
+        {
+            CollectionId = collection,
+            Platform = platform,
+            IsBeeper = true
+        };
 
     private async Task SeedAsync(RetroCollection collection, params RetroTrack[] tracks)
     {

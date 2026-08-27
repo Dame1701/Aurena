@@ -71,16 +71,16 @@ public static class FileUtilities
     // startup id. Each element is a separate argument (ArgumentList-style), so no shell quoting is involved and a
     // path with spaces is safe once percent-encoded by ToFileUri.
     internal static IReadOnlyList<string> BuildFreedesktopShowItemsArguments(string filePath)
-    =>
-    [
-        "--session",
-        "--dest=org.freedesktop.FileManager1",
-        "--type=method_call",
-        "/org/freedesktop/FileManager1",
-        "org.freedesktop.FileManager1.ShowItems",
-        $"array:string:{ToFileUri(filePath)}",
-        "string:"
-    ];
+        =>
+        [
+            "--session",
+            "--dest=org.freedesktop.FileManager1",
+            "--type=method_call",
+            "/org/freedesktop/FileManager1",
+            "org.freedesktop.FileManager1.ShowItems",
+            $"array:string:{ToFileUri(filePath)}",
+            "string:"
+        ];
 
     // A local file path as a file:// URI, percent-encoding characters (spaces, accents) that would otherwise
     // break the dbus argument. AbsoluteUri gives the canonical file:///… form.

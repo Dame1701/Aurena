@@ -1,12 +1,11 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Models;
 using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
@@ -58,7 +57,11 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         // Whatever another plugin contributes to a collection's menu — "Export…" when AudioTransformation is
         // present, nothing when it is not, which is what makes the entry absent without this plugin naming it.
         // CanExecute is asked with a track-less stand-in, all the contract promises it (§17.6).
-        var tracklessCollection = new RetroTrackCollection { CollectionId = (Guid)summary.Id, Name = Name };
+        var tracklessCollection = new RetroTrackCollection
+        {
+            CollectionId = (Guid)summary.Id,
+            Name = Name
+        };
         ContextActions =
         [
             .. collectionActions

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -43,7 +43,10 @@ public sealed class RetroTrackPathResolutionTests
     [Fact]
     public void ATrackWithNoPool_ReportsNoPool()
     {
-        var track = (IFileTrack)new RetroTrack("C64/Commando.sid") { MediaPoolId = null };
+        var track = (IFileTrack)new RetroTrack("C64/Commando.sid")
+        {
+            MediaPoolId = null
+        };
 
         Assert.Equal(default, track.MediaPoolId);
     }
@@ -52,7 +55,11 @@ public sealed class RetroTrackPathResolutionTests
     [Fact]
     public void APoolRelativePath_ComposesOntoThePoolRoot()
     {
-        var pool = new MediaPool { Id = PoolId, RootPath = PoolRoot };
+        var pool = new MediaPool
+        {
+            Id = PoolId,
+            RootPath = PoolRoot
+        };
 
         Assert.Equal(
             Path.Combine(PoolRoot, "C64/Commando.sid"),
@@ -63,12 +70,19 @@ public sealed class RetroTrackPathResolutionTests
     [Fact]
     public void AnAbsolutePath_IsLeftAlone()
     {
-        var pool = new MediaPool { Id = PoolId, RootPath = PoolRoot };
+        var pool = new MediaPool
+        {
+            Id = PoolId,
+            RootPath = PoolRoot
+        };
 
         Assert.Equal(
             "/elsewhere/hvsc/Commando.sid",
             pool.ToAbsolute(TrackAt("/elsewhere/hvsc/Commando.sid").FilePath));
     }
 
-    private static RetroTrack TrackAt(string filePath) => new(filePath) { MediaPoolId = PoolId };
+    private static RetroTrack TrackAt(string filePath) => new(filePath)
+    {
+        MediaPoolId = PoolId
+    };
 }

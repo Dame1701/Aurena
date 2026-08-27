@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Concurrent;
 using Aurena.Core.Platforms;
 using Avalonia;
@@ -75,7 +75,11 @@ internal sealed class MachineArtworkTile : Decorator
             // Uniform, not UniformToFill: scale the whole machine proportionally to fit its cell so nothing
             // is cropped. A cell that isn't square (the wide bottom cell for three machines) letterboxes
             // rather than cutting the image off.
-            grid.Children.Add(PlaceCell(new Image { Source = bitmap, Stretch = Stretch.Uniform },
+            grid.Children.Add(PlaceCell(new Image
+                {
+                    Source = bitmap,
+                    Stretch = Stretch.Uniform
+                },
                 layout.MachineCells[i]));
         }
 

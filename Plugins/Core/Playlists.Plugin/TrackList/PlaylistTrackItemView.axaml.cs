@@ -30,7 +30,7 @@ public partial class PlaylistTrackItemView : ReactiveUserControl<PlaylistTrackIt
     private void OnContextMenuOpening(object? sender, CancelEventArgs e)
     {
         if (sender is ContextMenu menu && DataContext is PlaylistTrackItemViewModel vm
-            && !TrackContextMenu.Populate(menu, vm.ContextActions))
+                                       && !TrackContextMenu.Populate(menu, vm.ContextActions))
         {
             e.Cancel = true;
         }

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.ComponentModel;
 using Aurena.UI.Input;
 using Aurena.UI.TrackList;
@@ -28,7 +28,7 @@ internal partial class RetroTrackItemView : ReactiveUserControl<RetroTrackItemVi
     private void OnContextMenuOpening(object? sender, CancelEventArgs e)
     {
         if (sender is ContextMenu menu && DataContext is RetroTrackItemViewModel vm
-            && !TrackContextMenu.Populate(menu, vm.ContextActions))
+                                       && !TrackContextMenu.Populate(menu, vm.ContextActions))
         {
             e.Cancel = true;
         }

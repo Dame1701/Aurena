@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Platforms;
 using Aurena.Extensibility;
 
@@ -15,12 +15,22 @@ internal static class RetroBadges
 {
     // The collection-kind badge for a retro-collection hit — a collection has no single file format.
     internal static readonly MediaBadge RetroKind =
-        new() { Key = "retro", Label = "Retro", Category = BadgeCategory.Kind };
+        new()
+        {
+            Key = "retro",
+            Label = "Retro",
+            Category = BadgeCategory.Kind
+        };
 
     // A pure Spectrum beeper tune is a .ay file that doesn't use the AY chip, so it reads "BEEPER" rather than
     // the misleading "AY". Its own FileFormat badge, keyed distinctly so a filter can pick beeper tunes out.
     internal static readonly MediaBadge Beeper =
-        new() { Key = "beeper", Label = "BEEPER", Category = BadgeCategory.FileFormat };
+        new()
+        {
+            Key = "beeper",
+            Label = "BEEPER",
+            Category = BadgeCategory.FileFormat
+        };
 
     // The file-format badge for a bare extension (no dot), the form the supported-extensions set carries.
     internal static MediaBadge FromExtension(string extension)

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using RetroFormats.Plugin.Scan;
@@ -16,6 +16,8 @@ namespace RetroFormats.Plugin.Tests;
 public sealed class HvscDetectorTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("hvsc-detect").FullName;
+
+    public void Dispose() => Directory.Delete(_root, true);
 
     [Fact]
     public void ADirectoryWithTheSonglengthDatabase_IsAnHvscBase()
@@ -79,7 +81,7 @@ public sealed class HvscDetectorTests : IDisposable
         }
         finally
         {
-            Directory.Delete(plain, recursive: true);
+            Directory.Delete(plain, true);
         }
     }
 
@@ -138,7 +140,9 @@ public sealed class HvscDetectorTests : IDisposable
         File.WriteAllText(Path.Combine(documents, "Songlengths.md5"), "; HVSC Songlengths");
     }
 
-    private static MediaPool PoolAt(string root) => new() { Id = MediaPoolId.Generate(), RootPath = root };
-
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    private static MediaPool PoolAt(string root) => new()
+    {
+        Id = MediaPoolId.Generate(),
+        RootPath = root
+    };
 }

@@ -51,6 +51,10 @@ public sealed class GlobalSearchViewModel : ViewModelBase
     private readonly IReadOnlyList<IGlobalSearchProvider> _providers;
     private readonly IReadOnlyList<ITrackStore> _trackStores;
 
+    // Every track hit from the latest search, before the badge filter — the source the facet strip re-narrows
+    // from on a toggle, so flipping a chip never re-runs the query.
+    private IReadOnlyList<GlobalSearchResult> _allTrackHits = [];
+
     // The pending single-click open. A double-click cancels it before it fires.
     private CancellationTokenSource? _pendingOpenCts;
 
@@ -183,10 +187,6 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    // Every track hit from the latest search, before the badge filter — the source the facet strip re-narrows
-    // from on a toggle, so flipping a chip never re-runs the query.
-    private IReadOnlyList<GlobalSearchResult> _allTrackHits = [];
-
     // Drives the collection grid's visibility so it (and its section spacing) collapses when a query matches
     // only tracks. Raised from the UI lane alongside the collection refresh.
     public bool HasCollectionResults
@@ -296,7 +296,11 @@ public sealed class GlobalSearchViewModel : ViewModelBase
     // over.
     private IReadOnlyList<IReadOnlyList<MediaBadge>> TrackHitBadges()
         => _allTrackHits
-            .Select(hit => (IReadOnlyList<MediaBadge>)new[] { hit.Badge, hit.SecondaryBadge }
+            .Select(hit => (IReadOnlyList<MediaBadge>)new[]
+                {
+                    hit.Badge,
+                    hit.SecondaryBadge
+                }
                 .OfType<MediaBadge>()
                 .ToList())
             .ToList();
@@ -336,7 +340,12 @@ public sealed class GlobalSearchViewModel : ViewModelBase
     private BadgeFilter CurrentBadgeFilter()
     {
         var selected = Facets.Selected.ToImmutableArray();
-        return selected.IsEmpty ? BadgeFilter.Empty : new BadgeFilter { Selected = selected };
+        return selected.IsEmpty
+            ? BadgeFilter.Empty
+            : new BadgeFilter
+            {
+                Selected = selected
+            };
     }
 
     // Records a query at the top of the recent list — used both when the user commits with Enter and when

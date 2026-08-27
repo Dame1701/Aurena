@@ -267,7 +267,12 @@ public sealed class GlobalSearchViewModelTests
         {
             Title = title,
             Subtitle = subtitle,
-            Badge = badge ?? new MediaBadge { Key = "format", Label = "Format", Category = BadgeCategory.Kind },
+            Badge = badge ?? new MediaBadge
+            {
+                Key = "format",
+                Label = "Format",
+                Category = BadgeCategory.Kind
+            },
             SecondaryBadge = secondaryBadge,
             CollectionId = collectionId,
             FocusTrackId = focus,
@@ -275,10 +280,20 @@ public sealed class GlobalSearchViewModelTests
         };
 
     private static MediaBadge Format(string key)
-        => new() { Key = key, Label = key.ToUpperInvariant(), Category = BadgeCategory.FileFormat };
+        => new()
+        {
+            Key = key,
+            Label = key.ToUpperInvariant(),
+            Category = BadgeCategory.FileFormat
+        };
 
     private static MediaBadge Platform(string key)
-        => new() { Key = key, Label = key.ToUpperInvariant(), Category = BadgeCategory.Platform };
+        => new()
+        {
+            Key = key,
+            Label = key.ToUpperInvariant(),
+            Category = BadgeCategory.Platform
+        };
 
     [Fact]
     public async Task RunSearchAsync_builds_a_facet_per_distinct_track_badge_excluding_collection_kinds()

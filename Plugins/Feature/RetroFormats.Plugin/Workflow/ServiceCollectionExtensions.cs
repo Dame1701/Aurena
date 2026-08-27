@@ -1,9 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Extensibility;
-using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace RetroFormats.Plugin.Workflow;

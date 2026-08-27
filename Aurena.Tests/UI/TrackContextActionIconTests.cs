@@ -4,7 +4,6 @@
 // -
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
-using Aurena.Testing;
 using Aurena.UI;
 using Aurena.UI.Icons;
 using Aurena.UI.TrackList;
@@ -17,7 +16,10 @@ namespace Aurena.Tests.UI;
 // (the menu renders the icon from the view-model's IconKind).
 public sealed class TrackContextActionIconTests
 {
-    private static readonly TrackCollection Collection = new() { CollectionId = Guid.NewGuid() };
+    private static readonly TrackCollection Collection = new()
+    {
+        CollectionId = Guid.NewGuid()
+    };
 
     [Fact]
     public void HostRowActions_DeclareAnIcon()

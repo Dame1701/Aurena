@@ -5,7 +5,6 @@
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
-using Aurena.Testing;
 using Aurena.UI.TrackList;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -17,7 +16,10 @@ namespace Aurena.Tests.UI;
 // file to reveal. That gate is the whole contract worth pinning; the reveal itself is an OS shell-out.
 public sealed class RevealTrackFileActionTests
 {
-    private static readonly TrackCollection Collection = new() { CollectionId = Guid.NewGuid() };
+    private static readonly TrackCollection Collection = new()
+    {
+        CollectionId = Guid.NewGuid()
+    };
 
     private static RevealTrackFileAction Action()
         => new(Substitute.For<IMediaPoolService>(), NullLogger<RevealTrackFileAction>.Instance);

@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Abstractions;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Library;

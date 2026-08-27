@@ -13,7 +13,10 @@ namespace RetroFormats.Plugin.Data.Models;
 // loading them all (with change tracking, all columns) is what made a resume/re-scan sit for minutes before it
 // could report any progress.
 internal readonly record struct RetroLoudnessTrack(
-    TrackId Id, MediaPoolId? MediaPoolId, string FilePath, TimeSpan Duration)
+    TrackId Id,
+    MediaPoolId? MediaPoolId,
+    string FilePath,
+    TimeSpan Duration)
 {
     // Mirrors RetroTrack.DisplayFileName so the group label reads identically off the slim row.
     public string DisplayFileName => Path.GetFileNameWithoutExtension(FilePath).Replace('_', ' ');

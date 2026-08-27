@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.TypedIds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +44,10 @@ public sealed class RetroRepositoryLoudnessTests : IDisposable
             Track("A/Sanxion.sid", poolA, 120),
             Track("B/Delta.sid", poolB, 100));
 
-        var rows = await LoadAsync(repo => repo.GetLoudnessTracksInPoolsAsync(new HashSet<MediaPoolId> { poolA }));
+        var rows = await LoadAsync(repo => repo.GetLoudnessTracksInPoolsAsync(new HashSet<MediaPoolId>
+        {
+            poolA
+        }));
 
         Assert.Equal(2, rows.Count);
         Assert.All(rows, r => Assert.Equal(poolA, r.MediaPoolId));
@@ -59,7 +62,10 @@ public sealed class RetroRepositoryLoudnessTests : IDisposable
         await SeedAsync(seeded);
 
         var row = Assert.Single(await LoadAsync(repo =>
-            repo.GetLoudnessTracksInPoolsAsync(new HashSet<MediaPoolId> { pool })));
+            repo.GetLoudnessTracksInPoolsAsync(new HashSet<MediaPoolId>
+            {
+                pool
+            })));
 
         Assert.Equal(seeded.Id, row.Id);
         Assert.Equal(pool, row.MediaPoolId);
@@ -85,12 +91,15 @@ public sealed class RetroRepositoryLoudnessTests : IDisposable
         var pool = MediaPoolId.Generate();
         var collection = RetroCollectionId.Generate();
         await SeedAsync(
-            SignedTrack("A/Tune.sid", pool, collection, subsong: 0, ticks: 111, size: 4096),
-            SignedTrack("A/Tune.sid", pool, collection, subsong: 1, ticks: 111, size: 4096),
-            SignedTrack("A/Tune.sid", pool, collection, subsong: 2, ticks: 111, size: 4096),
-            SignedTrack("A/Other.sid", pool, collection, subsong: 0, ticks: 222, size: 8192));
+            SignedTrack("A/Tune.sid", pool, collection, 0, 111, 4096),
+            SignedTrack("A/Tune.sid", pool, collection, 1, 111, 4096),
+            SignedTrack("A/Tune.sid", pool, collection, 2, 111, 4096),
+            SignedTrack("A/Other.sid", pool, collection, 0, 222, 8192));
 
-        var rows = await LoadSignaturesAsync(new HashSet<MediaPoolId> { pool });
+        var rows = await LoadSignaturesAsync(new HashSet<MediaPoolId>
+        {
+            pool
+        });
 
         Assert.Equal(2, rows.Count);
         var tune = Assert.Single(rows, r => r.FilePath == "A/Tune.sid");
@@ -105,10 +114,13 @@ public sealed class RetroRepositoryLoudnessTests : IDisposable
         var poolA = MediaPoolId.Generate();
         var poolB = MediaPoolId.Generate();
         await SeedAsync(
-            SignedTrack("A/Tune.sid", poolA, RetroCollectionId.Generate(), subsong: 0, ticks: 1, size: 1),
-            SignedTrack("B/Tune.sid", poolB, RetroCollectionId.Generate(), subsong: 0, ticks: 2, size: 2));
+            SignedTrack("A/Tune.sid", poolA, RetroCollectionId.Generate(), 0, 1, 1),
+            SignedTrack("B/Tune.sid", poolB, RetroCollectionId.Generate(), 0, 2, 2));
 
-        var rows = await LoadSignaturesAsync(new HashSet<MediaPoolId> { poolA });
+        var rows = await LoadSignaturesAsync(new HashSet<MediaPoolId>
+        {
+            poolA
+        });
 
         var only = Assert.Single(rows);
         Assert.Equal("A/Tune.sid", only.FilePath);
@@ -163,7 +175,13 @@ public sealed class RetroRepositoryLoudnessTests : IDisposable
     }
 
     private static RetroCollection Collection(RetroCollectionId id, MediaPoolId pool)
-        => new() { Id = id, MediaPoolId = pool, Name = "Disk", DirectoryPath = "Disk" };
+        => new()
+        {
+            Id = id,
+            MediaPoolId = pool,
+            Name = "Disk",
+            DirectoryPath = "Disk"
+        };
 
     private async Task SeedCollectionsAsync(params RetroCollection[] collections)
     {
@@ -173,7 +191,11 @@ public sealed class RetroRepositoryLoudnessTests : IDisposable
     }
 
     private static RetroTrack Track(string filePath, MediaPoolId pool, double seconds)
-        => new(filePath) { MediaPoolId = pool, Duration = TimeSpan.FromSeconds(seconds) };
+        => new(filePath)
+        {
+            MediaPoolId = pool,
+            Duration = TimeSpan.FromSeconds(seconds)
+        };
 
     private static RetroTrack SignedTrack(
         string filePath, MediaPoolId pool, RetroCollectionId collection, int subsong, long ticks, long size)

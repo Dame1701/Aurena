@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -53,11 +53,11 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
     private readonly short[]? _directBatchRight;
     private readonly DirectPcmChannel[]? _directChannels;
     private readonly DurationInfo[]? _durationInfo;
-    private readonly bool _isBufferDirect;
     private readonly string _filePath;
-    private readonly ILogger? _logger;
+    private readonly bool _isBufferDirect;
 
     private readonly Lock _lock = new();
+    private readonly ILogger? _logger;
     private readonly MixerNormal? _mixer;
     private readonly MixerInfo _mixerInfo;
     private readonly int[]? _mixLeft;
@@ -221,41 +221,12 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
 
         _agent.HasEndReached = false;
     }
-
-    public int SampleRate { get; }
-    public int ChannelCount { get; }
     public bool IsFastForwarding => _isFastForwarding;
 
     public TimeSpan Duration =>
         _durationInfo != null && _subsongIndex < _durationInfo.Length
             ? _durationInfo[_subsongIndex].TotalTime
             : TimeSpan.Zero;
-
-    public void Dispose()
-    {
-        lock (_lock)
-        {
-            if (_isDisposed)
-            {
-                return;
-            }
-
-            _isDisposed = true;
-        }
-
-        StopRendering();
-
-        _mixer?.Cleanup();
-        try
-        {
-            _agent.CleanupSound();
-            _agent.CleanupPlayer();
-        }
-        catch
-        {
-            // Best-effort cleanup
-        }
-    }
 
     public event EventHandler? EndReached;
 
@@ -433,6 +404,35 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
         }
 
         StartRendering();
+    }
+
+    public int SampleRate { get; }
+    public int ChannelCount { get; }
+
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _isDisposed = true;
+        }
+
+        StopRendering();
+
+        _mixer?.Cleanup();
+        try
+        {
+            _agent.CleanupSound();
+            _agent.CleanupPlayer();
+        }
+        catch
+        {
+            // Best-effort cleanup
+        }
     }
 
     public void StartRendering()

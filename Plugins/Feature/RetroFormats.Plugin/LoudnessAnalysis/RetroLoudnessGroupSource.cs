@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Diagnostics;
 using Aurena.Core;
@@ -9,6 +9,7 @@ using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 
 namespace RetroFormats.Plugin.LoudnessAnalysis;
@@ -31,7 +32,7 @@ internal sealed class RetroLoudnessGroupSource(
             return LoudnessGroupSet.Empty;
         }
 
-        List<Data.Models.RetroLoudnessTrack> tracks;
+        List<RetroLoudnessTrack> tracks;
         var queryStart = Stopwatch.GetTimestamp();
         using (var scope = scopeFactory.CreateScope())
         {

@@ -12,4 +12,8 @@ namespace RetroFormats.Plugin.Data.Models;
 // skipped file still mark its collection touched, so the orphan prune doesn't drop a module just because it
 // wasn't re-parsed. Pool + path form the snapshot key.
 internal readonly record struct RetroFileSignature(
-    MediaPoolId PoolId, string FilePath, long ModifiedTicks, long SizeBytes, RetroCollectionId? CollectionId);
+    MediaPoolId PoolId,
+    string FilePath,
+    long ModifiedTicks,
+    long SizeBytes,
+    RetroCollectionId? CollectionId);

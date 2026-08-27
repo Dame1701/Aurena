@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.TypedIds;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Search;
@@ -205,7 +209,10 @@ public sealed class RetroSearchServiceTests : IDisposable
     [Fact]
     public void SearchTracks_LargerCap_RetrievesEverySubsongOfAHeavilySubsongedTune()
     {
-        var collection = new RetroCollection { Name = "CPC" };
+        var collection = new RetroCollection
+        {
+            Name = "CPC"
+        };
         for (var i = 0; i < 25; i++)
         {
             collection.Tracks.Add(new RetroTrack("CPC/Hydrofool.ay")
