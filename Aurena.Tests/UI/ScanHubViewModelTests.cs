@@ -534,6 +534,41 @@ public sealed class ScanHubViewModelTests
     }
 
     [Fact]
+    public void ResumedScanAtStartup_LoadsPoolTabs_SoFoundRowsLandWithoutOpeningTheTab()
+    {
+        // The reported bug: on relaunch a loudness workflow resumes, but the app does not open on the Scan tab.
+        // The found-list subscribers are wired from construction, yet every one routes its row through a pool tab
+        // in Pools — and Pools was loaded only on the tab's first activation. So a resumed run's group events hit
+        // an empty Pools and were silently dropped; the list stayed empty until the user finally switched here,
+        // then filled from that point on (losing everything measured meanwhile). A scan already in flight at
+        // construction must load the pool tabs so the found list captures the resumed run from launch — with no
+        // activation.
+        _mediaPool.GetAllAsync().Returns([_poolA, _poolB]);
+        _engine.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(ImmutableArray.Create(
+            new WorkflowStatusSnapshot(
+                _scanId, "Scan library", "Scan",
+                [PoolLoudnessAnalysisNodeParameters.NodeName], 0, 0, 0, 0, null, WorkflowStatus.Running)));
+        var consumers = new[]
+        {
+            TestData.Consumer(MediaLibraryIds.AlbumMediaLibraryId, "Albums"),
+            TestData.Consumer(MediaLibraryIds.RetroMediaLibraryId, "Retro")
+        };
+
+        // Construct the tab exactly as the shell does at startup — and never activate it.
+        var vm = new ScanHubViewModel(
+            _engine, _nodeRegistry, [], consumers, _mediaPool, _bus, _audioProbe, Config(null),
+            new ImmediateDispatcher(), () => _now);
+
+        _bus.Publish(new LoudnessGroupAnalysedEvent(
+            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road"));
+
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+        var item = Assert.Single(tabB.Items);
+        Assert.Equal("Abbey Road", item.Name);
+        Assert.Equal(MediaScanItemStatus.Analysed, item.Status);
+    }
+
+    [Fact]
     public void CurrentAction_ReadsTheRunningNodesOwnLabel_FromTheRegistry_AsAPresentContinuousPhrase()
     {
         // The header's "current action" is the running workflow node's declared label, retrieved generically (so
