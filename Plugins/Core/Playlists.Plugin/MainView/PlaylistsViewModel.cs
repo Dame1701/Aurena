@@ -90,7 +90,9 @@ public class PlaylistsViewModel : MediaPluginViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
-    protected override Task InitialiseAsync()
+    // Requested once; the playlist add/update/remove subscriptions keep the list fresh thereafter. Re-requesting
+    // on every tab switch re-streamed the whole set needlessly.
+    protected override Task InitialiseOnceAsync()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
         return Task.CompletedTask;

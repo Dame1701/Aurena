@@ -253,7 +253,10 @@ internal class RipperPluginViewModel : MediaPluginViewModel
     public ICommand RefreshMetadataCommand { get; }
     public ICommand EjectCommand { get; }
 
-    protected override async Task InitialiseAsync()
+    // Once only: the bus subscriptions below live for the VM's lifetime (they are not disposed with the
+    // activation), so wiring them here — rather than in the per-activation InitialiseAsync — avoids adding a
+    // duplicate set on every tab switch. The reloads thereafter run off those subscriptions.
+    protected override async Task InitialiseOnceAsync()
     {
         await ReloadProfilesAsync(_encodingProfileService);
         await ReloadPoolsAsync(_mediaPoolService);

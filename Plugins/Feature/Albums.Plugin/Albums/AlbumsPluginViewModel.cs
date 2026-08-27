@@ -44,7 +44,6 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
     private WorkflowId? _artworkWorkflowId;
     private Action _currentSort;
     private string _currentSortMode;
-    private bool _initialized;
 
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
@@ -243,18 +242,20 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
     public override bool OwnsCollection(TrackCollection collection)
         => collection is Models.Album;
 
+    // Pool presence and any in-flight artwork scan can both change while the tab is hidden, so these
+    // re-evaluate on each activation.
     protected override async Task InitialiseAsync()
     {
         await RefreshHasMediaPoolAsync();
         await AdoptInFlightArtworkScanAsync();
+    }
 
-        if (_initialized)
-        {
-            return;
-        }
-
-        _initialized = true;
+    // The library is requested once; streamed batches and the album add/remove subscriptions keep it fresh
+    // thereafter.
+    protected override Task InitialiseOnceAsync()
+    {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
+        return Task.CompletedTask;
     }
 
     private void AlbumsAdded(AlbumsAddedEvent e)

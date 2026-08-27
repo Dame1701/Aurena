@@ -153,10 +153,17 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
         _messageBus.Publish(new StartMediaScanRequestedEvent());
     }
 
-    protected override async Task InitialiseAsync()
+    // Pool presence can change while the tab is hidden, so it re-reads on each activation.
+    protected override Task InitialiseAsync()
+        => RefreshHasMediaPoolAsync();
+
+    // The library is requested once; later freshness arrives through the collection/loaded event
+    // subscriptions above. Re-requesting on every switch re-streamed the whole set, resetting the grid and
+    // rebuilding the facet strip — the visible badge-bar flicker.
+    protected override Task InitialiseOnceAsync()
     {
-        await RefreshHasMediaPoolAsync();
         RequestCollections();
+        return Task.CompletedTask;
     }
 
     private void RequestCollections()

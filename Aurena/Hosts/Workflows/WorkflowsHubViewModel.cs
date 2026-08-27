@@ -43,12 +43,6 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
     // Retention limit, editable in Settings. Held rather than read once so a change applies without a restart.
     private readonly WorkflowsSettings _settings;
 
-    // Whether the one-time startup catch-up has run. The tab's status subscription is set up in the constructor
-    // and lives for the whole session (this VM is a singleton, so it is never torn down on a tab switch), which
-    // means the rows stay current on their own once seeded — re-adopting on every re-activation would only be
-    // destructive. Guards InitialiseAsync so it reconciles once, not every time the tab is shown.
-    private bool _caughtUp;
-
     // Whether the view is currently realised — gates whether a finished row waits for its exit animation.
     private bool _viewAttached;
 
@@ -184,14 +178,11 @@ internal sealed class WorkflowsHubViewModel : MediaPluginViewModel
     ///     (§7) — over the top of a row the live stream has already advanced, resetting its node's fill and detail
     ///     to nothing until the next tick: the "it pauses when I switch back" the tab used to show.
     /// </summary>
-    protected override async Task InitialiseAsync()
+    // Once only: the tab's status subscription is set up in the constructor and lives for the whole session
+    // (this VM is a singleton, never torn down on a tab switch), so the rows stay current on their own once
+    // seeded — re-adopting on every re-activation would only be destructive.
+    protected override async Task InitialiseOnceAsync()
     {
-        if (_caughtUp)
-        {
-            return;
-        }
-
-        _caughtUp = true;
         await AdoptActiveWorkflowsAsync();
         await ApplyRetentionAsync();
     }

@@ -19,6 +19,9 @@ namespace Aurena.UI;
 
 public abstract class MediaPluginViewModel : ViewModelBase
 {
+    // Gates InitialiseOnceAsync to the first activation; WhenActivated re-fires on every tab switch.
+    private bool _initialised;
+
     protected MediaPluginViewModel(IDispatcher? dispatcher = null, IMemoryMessageBus? messageBus = null)
         : base(dispatcher, messageBus)
     {
@@ -38,7 +41,7 @@ public abstract class MediaPluginViewModel : ViewModelBase
                 .DisposeWith(disposables);
 
             Observable
-                .StartAsync(InitialiseAsync)
+                .StartAsync(RunInitialisationAsync)
                 .Subscribe(_ => { }, ex => Log.Logger.Error(ex, "Plugin initialisation failed"))
                 .DisposeWith(disposables);
         });
@@ -119,8 +122,40 @@ public abstract class MediaPluginViewModel : ViewModelBase
     {
     }
 
+    /// <summary>
+    ///     Runs on <b>every</b> activation — each tab switch re-attaches the view and re-fires this. Override
+    ///     only for work that must genuinely re-evaluate on re-entry: adopting an operation that started while
+    ///     the tab was hidden (an in-flight scan), or re-reading a cheap flag. One-time loading and
+    ///     bus-subscription wiring belong in <see cref="InitialiseOnceAsync" /> — not here — or they repeat on
+    ///     every switch.
+    /// </summary>
     protected virtual Task InitialiseAsync()
         => Task.CompletedTask;
 
+    /// <summary>
+    ///     Runs <b>once</b>, on the first activation only; the base gates it centrally so no tab hand-rolls its
+    ///     own guard flag. The place for one-time work: the initial library request/stream, a first data fetch,
+    ///     and bus subscriptions not tied to the activation lifetime. Re-running these on every tab switch
+    ///     re-streams data and re-wires handlers needlessly — and visibly, as a rebuilt filter/badge strip
+    ///     flickers — which is the duplication this hook removes.
+    /// </summary>
+    protected virtual Task InitialiseOnceAsync()
+        => Task.CompletedTask;
+
     protected abstract void ScanForMedia();
+
+    // Orchestrates both hooks on activation. WhenActivated re-fires on every tab switch, so the per-activation
+    // hook always runs and the once-only hook is gated to the first activation here — the single guard every
+    // tab shares, instead of each re-implementing (and occasionally forgetting) its own.
+    private async Task RunInitialisationAsync()
+    {
+        await InitialiseAsync();
+        if (_initialised)
+        {
+            return;
+        }
+
+        _initialised = true;
+        await InitialiseOnceAsync();
+    }
 }

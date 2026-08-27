@@ -175,9 +175,14 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
     public override bool OwnsCollection(TrackCollection collection)
         => collection is PodcastFeed;
 
-    protected override async Task InitialiseAsync()
+    // Pool presence can change while the tab is hidden, so it re-reads on each activation.
+    protected override Task InitialiseAsync()
+        => RefreshHasMediaPoolAsync();
+
+    // Subscriptions are loaded once; the PodcastLibraryUpdatedEvent subscription reloads them thereafter, so
+    // re-loading on every tab switch only re-populated the list needlessly.
+    protected override async Task InitialiseOnceAsync()
     {
-        await RefreshHasMediaPoolAsync();
         await LoadSubscriptionsAsync();
         // Both the pool status and the subscriptions have resolved — drop the loading gate so the shared
         // empty-state page can show its "create a media pool" prompt only if a pool genuinely doesn't

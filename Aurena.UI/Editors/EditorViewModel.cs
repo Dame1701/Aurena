@@ -58,8 +58,11 @@ public abstract class EditorViewModel : ViewModelBase
     public ICommand? SelectCommand { get; set; }
 
     /// <summary>
-    ///     Override to perform async initialisation when the editor is first activated.
-    ///     Called automatically by the ReactiveUI activation pipeline — do not call manually.
+    ///     Override to (re)load this editor's state. Runs on <b>every</b> open, not just the first: editors are
+    ///     reused singletons swapped through the host's content control, so re-selecting one re-activates its
+    ///     view and re-fires this — by design, an editor refreshes its live state each time it opens (current
+    ///     drives, current pools, a reset password-reveal). Keep it idempotent; do not treat it as a one-time
+    ///     hook. Called automatically by the ReactiveUI activation pipeline — do not call manually.
     /// </summary>
     public virtual Task InitialiseAsync() => Task.CompletedTask;
 }
