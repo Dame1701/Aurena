@@ -21,6 +21,7 @@ using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
+using Serilog;
 
 namespace Aurena.Hosts.Scan;
 
@@ -115,6 +116,10 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
         // The library empty-state "scan now" prompts navigate here and ask for an immediate scan.
         messageBus.Subscribe<StartMediaScanRequestedEvent>(_ => OnUi(StartScanIfIdle));
+
+        // See AdoptInFlightScanAtStartupAsync: make the tab live for a scan already running at launch, so its
+        // found list fills from launch even when the user never opens this tab.
+        _ = AdoptInFlightScanAtStartupAsync();
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Scan;
@@ -351,6 +356,39 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         await AdoptInFlightScanAsync();
         await RunOnUi(FocusActivelyScanningPool);
     }
+
+    // A scan recovered at launch (a resumed loudness or artwork run) is live before the user ever opens this tab.
+    // Every found-list handler routes its row through a pool tab in Pools — and Pools was loaded only on the tab's
+    // first activation, so a resumed run's group/found events hit an empty Pools and were silently dropped until
+    // the user finally switched here (the list then filled from that point, losing everything measured meanwhile).
+    // Adopt an in-flight scan now, at construction, so the found list captures the resumed run from launch — no
+    // activation needed. The pool load is paid only when a scan is actually running; with nothing in flight this is
+    // a no-op and pool loading is left to the first activation, exactly as before. Fire-and-forget is safe here: its
+    // only shared-state writes go to Pools through the UI dispatcher — the same serialisation domain every bus
+    // handler marshals its own writes onto — so it cannot race them.
+    private async Task AdoptInFlightScanAtStartupAsync()
+    {
+        try
+        {
+            var active = await _workflowEngine.GetActiveAsync();
+            if (active.Any(IsOwnRunningScan))
+            {
+                await InitialiseAsync();
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Best-effort: a failed startup adoption just falls back to loading the tab on first activation (the
+            // prior behaviour) — never a crash from an unobserved fire-and-forget fault.
+            Log.Error(ex, "Adopting an in-flight scan at startup failed");
+        }
+    }
+
+    // A scan workflow owned by this tab (matched by origin, §18) that has not yet reached a terminal state — one
+    // still running that this tab should already be reflecting.
+    private bool IsOwnRunningScan(WorkflowStatusSnapshot status)
+        => status.Origin == PluginName
+           && status.Status is not (WorkflowStatus.Completed or WorkflowStatus.Cancelled or WorkflowStatus.Faulted);
 
     // On (re)entering the tab while a scan is running, jump the selection to the pool being scanned right now, so
     // switching in mid-scan lands on the live activity rather than wherever the selection was left — including
