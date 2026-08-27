@@ -25,106 +25,106 @@
         <Grid
             ColumnDefinitions="*"
             RowDefinitions="Auto,*">
-        <Grid ColumnDefinitions="Auto,*" Grid.Row="0">
-            <Border
-                Background="{DynamicResource ArtworkBackgroundBrush}"
-                ClipToBounds="True"
-                CornerRadius="5"
-                Grid.Column="0"
-                Height="200"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Top"
-                Width="200"
-                x:Name="ArtworkBorder">
-                <Panel>
-                    <Viewbox Margin="48" Stretch="Uniform">
-                        <common:AppIcon
-                            Foreground="{DynamicResource AurenaArtworkGlyphBrush}"
-                            Kind="{CompiledBinding TypeIcon}"
-                            Size="ExtraLarge" />
-                    </Viewbox>
-                    <!--  Contributed collection actions (Export…) for the open playlist — same button the grid
+            <Grid ColumnDefinitions="Auto,*" Grid.Row="0">
+                <Border
+                    Background="{DynamicResource ArtworkBackgroundBrush}"
+                    ClipToBounds="True"
+                    CornerRadius="5"
+                    Grid.Column="0"
+                    Height="200"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Width="200"
+                    x:Name="ArtworkBorder">
+                    <Panel>
+                        <Viewbox Margin="48" Stretch="Uniform">
+                            <common:AppIcon
+                                Foreground="{DynamicResource AurenaArtworkGlyphBrush}"
+                                Kind="{CompiledBinding TypeIcon}"
+                                Size="ExtraLarge" />
+                        </Viewbox>
+                        <!--  Contributed collection actions (Export…) for the open playlist — same button the grid
                           tile shows, over the artwork and revealed on hover, exactly like albums and retro.
                           Absent when nothing is contributed.  -->
-                    <shared:PlaylistContextMenuButton
-                        DataContext="{CompiledBinding CurrentPlaylistViewModel}"
-                        HorizontalAlignment="Left"
-                        Margin="2,2,0,0"
-                        VerticalAlignment="Top"
-                        x:Name="ArtworkMenuButton" />
-                    <!--  Small "linked" mark in the bottom-right corner for an imported playlist, mirroring
+                        <shared:PlaylistContextMenuButton
+                            DataContext="{CompiledBinding CurrentPlaylistViewModel}"
+                            HorizontalAlignment="Left"
+                            Margin="2,2,0,0"
+                            VerticalAlignment="Top"
+                            x:Name="ArtworkMenuButton" />
+                        <!--  Small "linked" mark in the bottom-right corner for an imported playlist, mirroring
                           the grid tile.  -->
-                    <Border
-                        Background="#66000000"
-                        CornerRadius="6"
-                        HorizontalAlignment="Right"
-                        IsVisible="{CompiledBinding IsImportedPlaylist}"
-                        Margin="0,0,8,8"
-                        Padding="3"
-                        VerticalAlignment="Bottom">
-                        <ToolTip.Tip>
-                            <TextBlock x:DataType="trackList:PlaylistTrackListViewModel">
-                                <Run Text="Linked to: " />
-                                <Run
-                                    Foreground="{DynamicResource SemiColorPrimary}"
-                                    Text="{CompiledBinding LinkedToPath}" />
-                            </TextBlock>
-                        </ToolTip.Tip>
-                        <common:AppIcon
-                            Foreground="{DynamicResource SemiColorPrimary}"
-                            Height="16"
-                            Kind="{CompiledBinding LinkedOverlayIcon}"
-                            Width="16" />
-                    </Border>
-                </Panel>
-            </Border>
-            <Panel
-                Grid.Column="1"
-                Margin="12,0,0,0"
-                VerticalAlignment="Bottom">
-                <TextBlock
-                    FontSize="{DynamicResource TitleTextRegular}"
-                    FontWeight="Bold"
-                    IsVisible="{CompiledBinding !IsRenamingPlaylist}"
-                    Text="{CompiledBinding SelectedPlaylistName}"
-                    behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenamePlaylistCommand}" />
-                <TextBox
-                    FontSize="{DynamicResource TitleTextRegular}"
-                    FontWeight="Bold"
-                    IsVisible="{CompiledBinding IsRenamingPlaylist}"
-                    KeyDown="PlaylistRenameTextBox_KeyDown"
-                    LostFocus="PlaylistRenameTextBox_LostFocus"
-                    Text="{CompiledBinding EditingPlaylistName,
+                        <Border
+                            Background="#66000000"
+                            CornerRadius="6"
+                            HorizontalAlignment="Right"
+                            IsVisible="{CompiledBinding IsImportedPlaylist}"
+                            Margin="0,0,8,8"
+                            Padding="3"
+                            VerticalAlignment="Bottom">
+                            <ToolTip.Tip>
+                                <TextBlock x:DataType="trackList:PlaylistTrackListViewModel">
+                                    <Run Text="Linked to: " />
+                                    <Run
+                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                        Text="{CompiledBinding LinkedToPath}" />
+                                </TextBlock>
+                            </ToolTip.Tip>
+                            <common:AppIcon
+                                Foreground="{DynamicResource SemiColorPrimary}"
+                                Height="16"
+                                Kind="{CompiledBinding LinkedOverlayIcon}"
+                                Width="16" />
+                        </Border>
+                    </Panel>
+                </Border>
+                <Panel
+                    Grid.Column="1"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Bottom">
+                    <TextBlock
+                        FontSize="{DynamicResource TitleTextRegular}"
+                        FontWeight="Bold"
+                        IsVisible="{CompiledBinding !IsRenamingPlaylist}"
+                        Text="{CompiledBinding SelectedPlaylistName}"
+                        behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenamePlaylistCommand}" />
+                    <TextBox
+                        FontSize="{DynamicResource TitleTextRegular}"
+                        FontWeight="Bold"
+                        IsVisible="{CompiledBinding IsRenamingPlaylist}"
+                        KeyDown="PlaylistRenameTextBox_KeyDown"
+                        LostFocus="PlaylistRenameTextBox_LostFocus"
+                        Text="{CompiledBinding EditingPlaylistName,
                                            Mode=TwoWay}"
-                    behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True" />
-            </Panel>
-        </Grid>
-        <ListBox
-            Classes="track-list"
-            CornerRadius="5"
-            DragDrop.AllowDrop="True"
-            DragDrop.DragLeave="OnDragLeave"
-            DragDrop.DragOver="OnDragOver"
-            DragDrop.Drop="OnDrop"
-            Grid.Row="1"
-            ItemsSource="{CompiledBinding Items}"
-            Margin="0,20,0,0"
-            SelectedIndex="{CompiledBinding SelectedItemIndex,
+                        behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True" />
+                </Panel>
+            </Grid>
+            <ListBox
+                Classes="track-list"
+                CornerRadius="5"
+                DragDrop.AllowDrop="True"
+                DragDrop.DragLeave="OnDragLeave"
+                DragDrop.DragOver="OnDragOver"
+                DragDrop.Drop="OnDrop"
+                Grid.Row="1"
+                ItemsSource="{CompiledBinding Items}"
+                Margin="0,20,0,0"
+                SelectedIndex="{CompiledBinding SelectedItemIndex,
                                             Mode=TwoWay}"
-            behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
-            behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedTrackIndex}"
-            x:Name="TrackListBox">
-            <ListBox.Styles>
-                <Style Selector="ListBoxItem">
-                    <Setter Property="Padding" Value="0" />
-                </Style>
-            </ListBox.Styles>
-            <ListBox.DataTemplates>
-                <DataTemplate DataType="trackList:PlaylistTrackItemViewModel">
-                    <trackList:PlaylistTrackItemView />
-                </DataTemplate>
-            </ListBox.DataTemplates>
-        </ListBox>
+                behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
+                behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedTrackIndex}"
+                x:Name="TrackListBox">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem">
+                        <Setter Property="Padding" Value="0" />
+                    </Style>
+                </ListBox.Styles>
+                <ListBox.DataTemplates>
+                    <DataTemplate DataType="trackList:PlaylistTrackItemViewModel">
+                        <trackList:PlaylistTrackItemView />
+                    </DataTemplate>
+                </ListBox.DataTemplates>
+            </ListBox>
         </Grid>
         <common:DetailPageLayout.Footer>
             <common:DetailFooterBar

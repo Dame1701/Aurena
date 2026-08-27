@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.Platforms;
@@ -28,16 +28,6 @@ internal sealed class RetroTrack : ITrack, IRatableTrack, ILoudnessCapableTrack,
 #pragma warning restore CS8618
 
     public MediaPoolId? MediaPoolId { get; set; }
-
-    // A scanned track's FilePath is relative to this pool's root (RetroScanService sets the pool on every
-    // track it creates), so the track has to advertise itself as pool-backed or IMediaPoolService.ResolvePath
-    // — which dispatches on IFileTrack — silently hands the relative path straight back. That is what made a
-    // retro path unresolvable everywhere except the one place that resolved it by hand.
-    //
-    // Explicit, and nullable-tolerant: the stored id stays optional for a track that lives outside any pool
-    // (an absolute path), and default is exactly what Resolve reads as "no such pool", so such a track comes
-    // back untouched rather than being combined with an unrelated root.
-    MediaPoolId IFileTrack.MediaPoolId => MediaPoolId ?? default;
     public RetroCollectionId? CollectionId { get; set; }
     public DateTime DateAdded { get; set; }
     public string? CustomName { get; set; }
@@ -58,12 +48,31 @@ internal sealed class RetroTrack : ITrack, IRatableTrack, ILoudnessCapableTrack,
     // users actually see (the accent-coloured group header) and search for. Not mapped (get-only).
     public string DisplayFileName => Path.GetFileNameWithoutExtension(FilePath).Replace('_', ' ');
 
-    // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
-    public int Rating { get; set; }
+    // A cheap signature of the backing file at the last scan, so a re-scan can recognise an unchanged module
+    // and skip re-loading it through the emulator (which is what made a full HVSC re-scan take minutes just to
+    // re-read titles and durations). All of a file's subsongs share the file, so both are denormalised onto
+    // every row. Stored as UTC ticks rather than DateTime so the value round-trips SQLite's TEXT date storage
+    // exactly — sub-tick drift would make every file look changed and defeat the skip. Zero on a legacy row
+    // (pre-signature): it never matches a real file, so such a module is re-parsed once and then recognised.
+    public long FileModifiedTicks { get; set; }
+    public long FileSizeBytes { get; set; }
+
+    // A scanned track's FilePath is relative to this pool's root (RetroScanService sets the pool on every
+    // track it creates), so the track has to advertise itself as pool-backed or IMediaPoolService.ResolvePath
+    // — which dispatches on IFileTrack — silently hands the relative path straight back. That is what made a
+    // retro path unresolvable everywhere except the one place that resolved it by hand.
+    //
+    // Explicit, and nullable-tolerant: the stored id stays optional for a track that lives outside any pool
+    // (an absolute path), and default is exactly what Resolve reads as "no such pool", so such a track comes
+    // back untouched rather than being combined with an unrelated root.
+    MediaPoolId IFileTrack.MediaPoolId => MediaPoolId ?? default;
 
     // Hydrated from ILoudnessService; not persisted on the track row (lives in Aud_TrackLoudness).
     // Null = unanalysed.
     public Loudness? Loudness { get; set; }
+
+    // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
+    public int Rating { get; set; }
 
     public TrackId Id { get; init; }
 
@@ -74,13 +83,4 @@ internal sealed class RetroTrack : ITrack, IRatableTrack, ILoudnessCapableTrack,
     public TimeSpan Duration { get; set; }
     public string FilePath { get; set; } = string.Empty;
     public int SubsongIndex { get; set; }
-
-    // A cheap signature of the backing file at the last scan, so a re-scan can recognise an unchanged module
-    // and skip re-loading it through the emulator (which is what made a full HVSC re-scan take minutes just to
-    // re-read titles and durations). All of a file's subsongs share the file, so both are denormalised onto
-    // every row. Stored as UTC ticks rather than DateTime so the value round-trips SQLite's TEXT date storage
-    // exactly — sub-tick drift would make every file look changed and defeat the skip. Zero on a legacy row
-    // (pre-signature): it never matches a real file, so such a module is re-parsed once and then recognised.
-    public long FileModifiedTicks { get; set; }
-    public long FileSizeBytes { get; set; }
 }

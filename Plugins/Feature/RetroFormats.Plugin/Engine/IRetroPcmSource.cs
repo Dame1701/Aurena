@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace RetroFormats.Plugin.Engine;
 
 // The synthesis surface RetroPcmStream pulls from: the slice of RetroPcmProvider the stream needs to render a

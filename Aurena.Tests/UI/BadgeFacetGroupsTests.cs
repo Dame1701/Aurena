@@ -130,14 +130,29 @@ public sealed class BadgeFacetGroupsTests
     private static BadgeFacetGroups Refined(IReadOnlyList<IReadOnlyList<MediaBadge>> items)
     {
         var groups = new BadgeFacetGroups();
-        void Refine() => groups.RefineFrom(items, Refine);
+
+        void Refine()
+        {
+            groups.RefineFrom(items, Refine);
+        }
+
         Refine();
         return groups;
     }
 
     private static MediaBadge Format(string key)
-        => new() { Key = key, Label = key.ToUpperInvariant(), Category = BadgeCategory.FileFormat };
+        => new()
+        {
+            Key = key,
+            Label = key.ToUpperInvariant(),
+            Category = BadgeCategory.FileFormat
+        };
 
     private static MediaBadge Machine(string key)
-        => new() { Key = key, Label = key.ToUpperInvariant(), Category = BadgeCategory.Platform };
+        => new()
+        {
+            Key = key,
+            Label = key.ToUpperInvariant(),
+            Category = BadgeCategory.Platform
+        };
 }

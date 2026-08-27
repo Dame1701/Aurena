@@ -1,8 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-//  Based on NostalgicPlayer source (NostalgicPlayer license applies).
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Polycode.NostalgicPlayer.Kit.Containers;
 
 namespace RetroFormats.Plugin.Engine.Mixer.Containers;

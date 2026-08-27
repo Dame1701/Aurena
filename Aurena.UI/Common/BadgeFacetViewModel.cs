@@ -14,6 +14,8 @@ namespace Aurena.UI.Common;
 // ever written from the toggle command (already on the UI thread), so a plain ReactiveObject is enough.
 public sealed class BadgeFacetViewModel : ReactiveObject
 {
+
+    private const double DimmedChipOpacity = 0.35;
     private readonly Action _onToggled;
 
     public BadgeFacetViewModel(MediaBadge badge, bool isSelected, Action onToggled)
@@ -70,8 +72,6 @@ public sealed class BadgeFacetViewModel : ReactiveObject
     public double ChipOpacity => IsInteractive ? 1.0 : DimmedChipOpacity;
 
     public ICommand ToggleCommand { get; }
-
-    private const double DimmedChipOpacity = 0.35;
 
     private void Toggle()
     {

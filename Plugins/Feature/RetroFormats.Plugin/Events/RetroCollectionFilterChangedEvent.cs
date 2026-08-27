@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using Aurena.Core.Events;
 using Aurena.Extensibility;
@@ -15,5 +15,10 @@ internal sealed record RetroCollectionFilterChangedEvent(
     ImmutableArray<MediaBadge> Selected) : AppEvent, IDomainEvent
 {
     public BadgeFilter ToFilter()
-        => Selected.IsDefaultOrEmpty ? BadgeFilter.Empty : new BadgeFilter { Selected = Selected };
+        => Selected.IsDefaultOrEmpty
+            ? BadgeFilter.Empty
+            : new BadgeFilter
+            {
+                Selected = Selected
+            };
 }

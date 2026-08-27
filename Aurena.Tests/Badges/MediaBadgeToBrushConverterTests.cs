@@ -14,7 +14,12 @@ namespace Aurena.Tests.Badges;
 public sealed class MediaBadgeToBrushConverterTests
 {
     private static MediaBadge Badge(string key, BadgeCategory category = BadgeCategory.FileFormat)
-        => new() { Key = key, Label = key.ToUpperInvariant(), Category = category };
+        => new()
+        {
+            Key = key,
+            Label = key.ToUpperInvariant(),
+            Category = category
+        };
 
     [Fact]
     public void The_same_key_always_maps_to_the_same_swatch()
@@ -26,7 +31,18 @@ public sealed class MediaBadgeToBrushConverterTests
     public void Every_resolved_key_is_a_real_palette_resource()
     {
         // A curated pick that named a missing resource would silently fall back to no brush — guard the keys.
-        foreach (var key in new[] { "flac", "mp3", "sid", "ay", "beeper", "zxspectrum", "c64", "album", "unknownxyz" })
+        foreach (var key in new[]
+                 {
+                     "flac",
+                     "mp3",
+                     "sid",
+                     "ay",
+                     "beeper",
+                     "zxspectrum",
+                     "c64",
+                     "album",
+                     "unknownxyz"
+                 })
         {
             Assert.StartsWith("AurenaBadge", MediaBadgeToBrushConverter.ResourceKeyFor(Badge(key)));
         }
@@ -35,9 +51,14 @@ public sealed class MediaBadgeToBrushConverterTests
     [Fact]
     public void The_swatch_depends_only_on_the_key_not_the_label_or_category()
     {
-        var asFormat = MediaBadgeToBrushConverter.ResourceKeyFor(Badge("sid", BadgeCategory.FileFormat));
+        var asFormat = MediaBadgeToBrushConverter.ResourceKeyFor(Badge("sid"));
         var asPlatform = MediaBadgeToBrushConverter.ResourceKeyFor(
-            new MediaBadge { Key = "sid", Label = "Different", Category = BadgeCategory.Platform });
+            new MediaBadge
+            {
+                Key = "sid",
+                Label = "Different",
+                Category = BadgeCategory.Platform
+            });
 
         Assert.Equal(asFormat, asPlatform);
     }
@@ -45,7 +66,13 @@ public sealed class MediaBadgeToBrushConverterTests
     [Fact]
     public void Distinct_common_formats_get_distinct_swatches()
     {
-        var keys = new[] { "mp3", "flac", "sid", "ay" }.Select(k => MediaBadgeToBrushConverter.ResourceKeyFor(Badge(k))).ToList();
+        var keys = new[]
+        {
+            "mp3",
+            "flac",
+            "sid",
+            "ay"
+        }.Select(k => MediaBadgeToBrushConverter.ResourceKeyFor(Badge(k))).ToList();
 
         Assert.Equal(keys.Count, keys.Distinct().Count());
     }

@@ -164,5 +164,4 @@ internal partial class PlaylistContextMenuButton : ReactiveUserControl<PlaylistV
             menu.Items.Add(delete);
         }
     }
-
 }

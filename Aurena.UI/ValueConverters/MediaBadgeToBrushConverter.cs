@@ -91,7 +91,7 @@ public sealed class MediaBadgeToBrushConverter : IValueConverter
     // same swatch every launch, which is the whole point of a per-type colour.
     private static uint StableHash(string key)
     {
-        uint hash = 2166136261;
+        var hash = 2166136261;
         foreach (var c in key)
         {
             hash ^= char.ToLowerInvariant(c);

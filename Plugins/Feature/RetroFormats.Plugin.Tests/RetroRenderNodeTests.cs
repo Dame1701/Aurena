@@ -1,8 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
-using System.Collections.Immutable;
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.Json;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
@@ -121,7 +120,10 @@ public sealed class RetroRenderNodeTests : IDisposable
     {
         // The submit gate already refuses this, but a recovered or retried workflow can reach the node after
         // the DB changed underneath it. Rendering an arbitrary length would produce a silently wrong file.
-        var request = Request("commando.sid", 0) with { Duration = TimeSpan.Zero };
+        var request = Request("commando.sid", 0) with
+        {
+            Duration = TimeSpan.Zero
+        };
 
         var outcome = await Run(request);
 
@@ -133,7 +135,10 @@ public sealed class RetroRenderNodeTests : IDisposable
     [Fact]
     public async Task ASourceThatHasVanishedSinceSubmit_Faults()
     {
-        var request = Request("commando.sid", 0) with { SourcePath = Path.Combine(_root, "gone.sid") };
+        var request = Request("commando.sid", 0) with
+        {
+            SourcePath = Path.Combine(_root, "gone.sid")
+        };
 
         var outcome = await Run(request);
 
@@ -170,7 +175,10 @@ public sealed class RetroRenderNodeTests : IDisposable
         // The fault now has to travel out of a parallel loop and be told apart from a cancellation, so the
         // single-item fault tests above no longer cover the path a real collection takes.
         var first = Request("commando.sid", 0);
-        var unrenderable = Request("monty.mod", 0) with { Duration = TimeSpan.Zero };
+        var unrenderable = Request("monty.mod", 0) with
+        {
+            Duration = TimeSpan.Zero
+        };
         var third = Request("commando.sid", 1);
 
         var outcome = await Run(first, unrenderable, third);

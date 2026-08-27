@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 namespace RetroFormats.Plugin.Library.Artwork;
 
 // A single cell in the tile, in Grid coordinates (0-based Column/Row, plus spans for cells that
@@ -33,11 +33,11 @@ internal sealed record MachineArtworkLayout(
     public static MachineArtworkLayout Compose(int machineCount) => machineCount switch
     {
         <= 0 => Empty,
-        1 => new(1, 1, [Cell(0, 0)], null, 0),
-        2 => new(2, 1, [Cell(0, 0), Cell(1, 0)], null, 0),
-        3 => new(2, 2, [Cell(0, 0), Cell(1, 0), Cell(0, 1, columnSpan: 2)], null, 0),
-        4 => new(2, 2, [Cell(0, 0), Cell(1, 0), Cell(0, 1), Cell(1, 1)], null, 0),
+        1 => new MachineArtworkLayout(1, 1, [Cell(0, 0)], null, 0),
+        2 => new MachineArtworkLayout(2, 1, [Cell(0, 0), Cell(1, 0)], null, 0),
+        3 => new MachineArtworkLayout(2, 2, [Cell(0, 0), Cell(1, 0), Cell(0, 1, 2)], null, 0),
+        4 => new MachineArtworkLayout(2, 2, [Cell(0, 0), Cell(1, 0), Cell(0, 1), Cell(1, 1)], null, 0),
         // Five or more: show the first three machines and collapse the rest into a "+N" cell.
-        _ => new(2, 2, [Cell(0, 0), Cell(1, 0), Cell(0, 1)], Cell(1, 1), machineCount - 3)
+        _ => new MachineArtworkLayout(2, 2, [Cell(0, 0), Cell(1, 0), Cell(0, 1)], Cell(1, 1), machineCount - 3)
     };
 }

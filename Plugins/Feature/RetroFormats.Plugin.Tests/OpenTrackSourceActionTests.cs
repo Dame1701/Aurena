@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Models;
 using Aurena.Testing;
 using Aurena.UI.TrackList;
@@ -24,7 +24,11 @@ public sealed class OpenTrackSourceActionTests
     public void CanExecute_true_for_a_retro_track_shown_outside_its_collection()
     {
         var track = new RetroTrack("tune.sid");
-        var host = new TrackCollection { CollectionId = Guid.NewGuid(), OrderedTracks = [track] };
+        var host = new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            OrderedTracks = [track]
+        };
 
         Assert.True(NewAction().CanExecute(new TrackActionContext(track, host, 0)));
     }
@@ -33,7 +37,10 @@ public sealed class OpenTrackSourceActionTests
     public void CanExecute_false_when_the_track_is_already_in_its_collection()
     {
         var track = new RetroTrack("tune.sid");
-        var collection = new RetroTrackCollection { CollectionId = Guid.NewGuid() };
+        var collection = new RetroTrackCollection
+        {
+            CollectionId = Guid.NewGuid()
+        };
 
         Assert.False(NewAction().CanExecute(new TrackActionContext(track, collection, 0)));
     }
@@ -42,7 +49,11 @@ public sealed class OpenTrackSourceActionTests
     public void CanExecute_false_for_a_non_retro_track()
     {
         var track = SharedTestData.Track();
-        var host = new TrackCollection { CollectionId = Guid.NewGuid(), OrderedTracks = [track] };
+        var host = new TrackCollection
+        {
+            CollectionId = Guid.NewGuid(),
+            OrderedTracks = [track]
+        };
 
         Assert.False(NewAction().CanExecute(new TrackActionContext(track, host, 0)));
     }

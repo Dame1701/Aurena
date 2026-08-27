@@ -1,7 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using System.Text;
 using Aurena.Core;
 using Microsoft.Extensions.Logging;
 using RetroFormats.Plugin.Registry;
@@ -168,7 +169,7 @@ internal sealed class NostalgicPlayerRetroRenderer(
         const short bitsPerSample = 16;
         var blockAlign = (short)(channelCount * bitsPerSample / 8);
 
-        using var writer = new BinaryWriter(stream, System.Text.Encoding.ASCII, true);
+        using var writer = new BinaryWriter(stream, Encoding.ASCII, true);
         writer.Write("RIFF"u8);
         writer.Write(0);
         writer.Write("WAVE"u8);
@@ -186,7 +187,7 @@ internal sealed class NostalgicPlayerRetroRenderer(
 
     private static void PatchWavSizes(Stream stream, long dataBytes)
     {
-        using var writer = new BinaryWriter(stream, System.Text.Encoding.ASCII, true);
+        using var writer = new BinaryWriter(stream, Encoding.ASCII, true);
 
         stream.Position = 4;
         writer.Write((int)(36 + dataBytes));

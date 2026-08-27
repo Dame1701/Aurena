@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Core.Streaming;
 
@@ -20,13 +20,13 @@ internal sealed class RetroPcmStream(IRetroPcmSource provider, TimeSpan duration
     private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(10);
 
     private readonly long _targetBytes = PcmTiming.BytesForTime(duration, provider.SampleRate, provider.ChannelCount);
+    private long _emitted;
+    private bool _ended;
+    private DateTime _lastData = DateTime.UtcNow;
 
     private byte[] _pending = [];
     private int _pendingOffset;
-    private long _emitted;
     private bool _started;
-    private bool _ended;
-    private DateTime _lastData = DateTime.UtcNow;
 
     public int SampleRate => provider.SampleRate;
     public int ChannelCount => provider.ChannelCount;
@@ -35,6 +35,7 @@ internal sealed class RetroPcmStream(IRetroPcmSource provider, TimeSpan duration
     public override bool CanSeek => false;
     public override bool CanWrite => false;
     public override long Length => throw new NotSupportedException();
+
     public override long Position
     {
         get => _emitted;

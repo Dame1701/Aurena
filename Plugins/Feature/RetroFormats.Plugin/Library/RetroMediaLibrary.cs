@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using Aurena.Core;
 using Aurena.Core.Events;
@@ -77,98 +77,6 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
         _messageBus.SubscribeAsync<MediaPoolRemovedEvent>(OnMediaPoolRemovedAsync);
         _messageBus.SubscribeAsync<DeleteCollectionRequestEvent>(OnDeleteCollectionAsync);
-    }
-
-    // A media pool was deleted: hard-cascade its collections and subsongs out of the library (DB rows + search
-    // index) so nothing orphaned lingers, then re-stream the grid so the removed collections leave it. The
-    // removed track ids ride TracksRemovedEvent (chunked under SQLite's WHERE-IN ceiling) so playlists drop
-    // any retro tracks they held from the pool.
-    private async Task OnMediaPoolRemovedAsync(MediaPoolRemovedEvent e)
-    {
-        using var scope = _serviceScopeFactory.CreateScope();
-        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
-
-        var (trackIds, collectionIds) = await repo.GetPoolContentIdsAsync(e.PoolId);
-        if (trackIds.Count == 0 && collectionIds.Count == 0)
-        {
-            return;
-        }
-
-        await repo.RemovePoolAsync(e.PoolId);
-        _scanService.RemoveFromSearchIndex(collectionIds, trackIds);
-
-        foreach (var batch in trackIds.Chunk(TrackRemovalBatchSize))
-        {
-            _messageBus.Publish(new TracksRemovedEvent([..batch]));
-        }
-
-        _logger.LogInformation(
-            "Removed {CollectionCount} collections ({TrackCount} subsongs) after media pool {PoolId} was deleted",
-            collectionIds.Count, trackIds.Count, e.PoolId);
-
-        // Re-stream the grid so the deleted pool's collections leave it (the same load the tab does at startup).
-        _messageBus.Publish(new RetroLibraryLoadedEvent());
-    }
-
-    // The user deleted a single collection (grid tile / detail header menu). Mirrors the album delete
-    // (AlbumCommandHandler.DeleteAlbumAsync): DB-first — removing the library rows is the atomic step, and if
-    // the optional file delete then fails we are left with orphaned files (harmless, recoverable) rather than a
-    // ghost collection row pointing at missing files. Runs inline on this subscriber's serial lane, the
-    // concurrency guard for the shared retro DB + search index.
-    private async Task OnDeleteCollectionAsync(DeleteCollectionRequestEvent e)
-    {
-        using var scope = _serviceScopeFactory.CreateScope();
-        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
-
-        // Read the directory + pool before the delete stages the row away — the file cleanup below needs them.
-        var collection = await repo.FindCollectionAsync(e.Id);
-        if (collection is null)
-        {
-            _logger.LogWarning("DeleteCollection: collection {Id} not found", e.Id);
-            return;
-        }
-
-        var directoryPath = collection.DirectoryPath;
-        var poolId = collection.MediaPoolId;
-
-        var removedTrackIds = await repo.DeleteCollectionAsync(e.Id);
-        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<RetroContext>>().SaveChangesAsync();
-
-        // Keep the persisted index in step with the delete; otherwise the stale docs would keep matching
-        // searches that then fail to hydrate.
-        _scanService.RemoveFromSearchIndex([e.Id], removedTrackIds);
-
-        _messageBus.Publish(new RetroCollectionRemovedEvent(e.Id));
-
-        // Chunk under SQLite's WHERE-IN ceiling (the playlist cleanup that consumes this runs a WHERE-IN).
-        foreach (var batch in removedTrackIds.Chunk(TrackRemovalBatchSize))
-        {
-            _messageBus.Publish(new TracksRemovedEvent([..batch]));
-        }
-
-        if (!e.DeleteFiles || poolId is not { } pool)
-        {
-            return;
-        }
-
-        var directory = _mediaPoolService.Resolve(pool, directoryPath);
-
-        // Safety: only ever delete a fully-resolved absolute path. A relative path here would mean resolution
-        // failed, and deleting it would target the process CWD.
-        if (Path.IsPathRooted(directory) && Directory.Exists(directory))
-        {
-            try
-            {
-                // Honours the user's "move deleted files to the Trash" preference; permanent delete when off.
-                await _fileRemover.RemoveAsync(directory);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "DeleteCollection: failed to delete directory '{Path}'", directory);
-                _messageBus.Publish(new RetroCollectionDeleteFailedEvent(e.Id,
-                    $"The collection was removed from your library, but its files could not be deleted: {ex.Message}"));
-            }
-        }
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -279,6 +187,98 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
             lock (_scanLock)
             {
                 _isRebuilding = false;
+            }
+        }
+    }
+
+    // A media pool was deleted: hard-cascade its collections and subsongs out of the library (DB rows + search
+    // index) so nothing orphaned lingers, then re-stream the grid so the removed collections leave it. The
+    // removed track ids ride TracksRemovedEvent (chunked under SQLite's WHERE-IN ceiling) so playlists drop
+    // any retro tracks they held from the pool.
+    private async Task OnMediaPoolRemovedAsync(MediaPoolRemovedEvent e)
+    {
+        using var scope = _serviceScopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
+
+        var (trackIds, collectionIds) = await repo.GetPoolContentIdsAsync(e.PoolId);
+        if (trackIds.Count == 0 && collectionIds.Count == 0)
+        {
+            return;
+        }
+
+        await repo.RemovePoolAsync(e.PoolId);
+        _scanService.RemoveFromSearchIndex(collectionIds, trackIds);
+
+        foreach (var batch in trackIds.Chunk(TrackRemovalBatchSize))
+        {
+            _messageBus.Publish(new TracksRemovedEvent([..batch]));
+        }
+
+        _logger.LogInformation(
+            "Removed {CollectionCount} collections ({TrackCount} subsongs) after media pool {PoolId} was deleted",
+            collectionIds.Count, trackIds.Count, e.PoolId);
+
+        // Re-stream the grid so the deleted pool's collections leave it (the same load the tab does at startup).
+        _messageBus.Publish(new RetroLibraryLoadedEvent());
+    }
+
+    // The user deleted a single collection (grid tile / detail header menu). Mirrors the album delete
+    // (AlbumCommandHandler.DeleteAlbumAsync): DB-first — removing the library rows is the atomic step, and if
+    // the optional file delete then fails we are left with orphaned files (harmless, recoverable) rather than a
+    // ghost collection row pointing at missing files. Runs inline on this subscriber's serial lane, the
+    // concurrency guard for the shared retro DB + search index.
+    private async Task OnDeleteCollectionAsync(DeleteCollectionRequestEvent e)
+    {
+        using var scope = _serviceScopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
+
+        // Read the directory + pool before the delete stages the row away — the file cleanup below needs them.
+        var collection = await repo.FindCollectionAsync(e.Id);
+        if (collection is null)
+        {
+            _logger.LogWarning("DeleteCollection: collection {Id} not found", e.Id);
+            return;
+        }
+
+        var directoryPath = collection.DirectoryPath;
+        var poolId = collection.MediaPoolId;
+
+        var removedTrackIds = await repo.DeleteCollectionAsync(e.Id);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<RetroContext>>().SaveChangesAsync();
+
+        // Keep the persisted index in step with the delete; otherwise the stale docs would keep matching
+        // searches that then fail to hydrate.
+        _scanService.RemoveFromSearchIndex([e.Id], removedTrackIds);
+
+        _messageBus.Publish(new RetroCollectionRemovedEvent(e.Id));
+
+        // Chunk under SQLite's WHERE-IN ceiling (the playlist cleanup that consumes this runs a WHERE-IN).
+        foreach (var batch in removedTrackIds.Chunk(TrackRemovalBatchSize))
+        {
+            _messageBus.Publish(new TracksRemovedEvent([..batch]));
+        }
+
+        if (!e.DeleteFiles || poolId is not { } pool)
+        {
+            return;
+        }
+
+        var directory = _mediaPoolService.Resolve(pool, directoryPath);
+
+        // Safety: only ever delete a fully-resolved absolute path. A relative path here would mean resolution
+        // failed, and deleting it would target the process CWD.
+        if (Path.IsPathRooted(directory) && Directory.Exists(directory))
+        {
+            try
+            {
+                // Honours the user's "move deleted files to the Trash" preference; permanent delete when off.
+                await _fileRemover.RemoveAsync(directory);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "DeleteCollection: failed to delete directory '{Path}'", directory);
+                _messageBus.Publish(new RetroCollectionDeleteFailedEvent(e.Id,
+                    $"The collection was removed from your library, but its files could not be deleted: {ex.Message}"));
             }
         }
     }

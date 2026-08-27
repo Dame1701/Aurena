@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core.MessageBus;
@@ -76,7 +76,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
 
         // Auto-save: any settings field changing persists the lot. IsSelected (on the editor base) tracks tab
         // selection rather than a setting, so it's the one bound property excluded.
-        Disposables.Add(this.Changed
+        Disposables.Add(Changed
             .Where(e => e.PropertyName != nameof(IsSelected))
             .Subscribe(_ => Persist()));
 

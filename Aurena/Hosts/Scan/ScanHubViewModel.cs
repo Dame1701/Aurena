@@ -37,7 +37,16 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // mutually exclusive — no concurrent library walk or double artwork fetch). The value is unchanged ("scan").
     private static readonly WorkflowResourceKey ScanExclusiveKey = new(WorkflowResourceKeys.MediaLibraryScan);
 
+    // The deep-analysis "time left" estimator, driven by each analysis progress tick. Owns the ETA maths and
+    // this run's baseline so the arithmetic is unit-testable with a controllable clock (see ScanEtaEstimator).
+    private readonly ScanEtaEstimator _eta;
+
     private readonly IMediaPoolService _mediaPoolService;
+
+    // Maps a running node's logical name to its declared display, so the header's "current action" label reads
+    // the node's own label ("Scan library", "Fetch artwork", …) generically — the host names no phase, and a
+    // newly-contributed node's action reads correctly with no host edit.
+    private readonly IWorkflowNodeRegistry _nodeRegistry;
     private readonly IPoolAudioProbe _poolAudioProbe;
 
     // Post-scan follow-on nodes, built by whoever contributes them (the album plugin appends its artwork
@@ -50,15 +59,6 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     private readonly IReadOnlyList<(MediaLibraryId Id, string Label)> _sources;
 
     private readonly IWorkflowEngine _workflowEngine;
-
-    // Maps a running node's logical name to its declared display, so the header's "current action" label reads
-    // the node's own label ("Scan library", "Fetch artwork", …) generically — the host names no phase, and a
-    // newly-contributed node's action reads correctly with no host edit.
-    private readonly IWorkflowNodeRegistry _nodeRegistry;
-
-    // The deep-analysis "time left" estimator, driven by each analysis progress tick. Owns the ETA maths and
-    // this run's baseline so the arithmetic is unit-testable with a controllable clock (see ScanEtaEstimator).
-    private readonly ScanEtaEstimator _eta;
 
     // The scan workflow this tab is currently tracking, so Cancel acts on it and its terminal status clears
     // the scanning affordance. Null when no scan is in flight.
@@ -316,6 +316,14 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     public ReactiveCommand<Unit, Unit> CancelScanCommand { get; }
 
     public ReactiveCommand<Unit, Unit> OpenMediaPoolsCommand { get; }
+
+    // True when no pool is currently the active one for any phase — no file scan, loudness, or contributed step
+    // marked active anywhere. (Active is the pool/step state the breathing animation is merely a view of.) The
+    // phase bridges above use it to fall back to an approximate active pool when a phase is running but its first
+    // per-pool event hasn't been seen — its spin-up window, or one missed on a resume — so activity is never
+    // shown as idle mid-phase.
+    private bool NoPoolIsActive =>
+        Pools.All(p => !p.IsScanningFiles && !p.IsAnalysingLoudness && p.PostScanSteps.All(s => !s.IsActive));
 
     private static string PercentLabel(int done, int total)
         => total > 0 ? $"({Math.Min(100, done * 100 / total)}%)" : string.Empty;
@@ -639,7 +647,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         {
             var percent = PercentLabel(status.CompletedItems, status.TotalItems);
             CurrentAction = ScanActionPhrase.ToPresentContinuous(display.Label) + "…"
-                            + (percent.Length > 0 ? " " + percent : string.Empty);
+                                                                                + (percent.Length > 0 ? " " + percent : string.Empty);
         }
         else
         {
@@ -665,7 +673,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         // the first loudness pool so the pulse carries into analysis rather than going dark; OnGroupStarted then
         // moves it to the real pool. (The footer readout above is generic; this pulse is loudness's own.)
         if (IsLoudnessNodeRunning(status) && NoPoolIsActive
-            && Pools.FirstOrDefault(p => p.AnalyseLoudness) is { } firstLoudness)
+                                          && Pools.FirstOrDefault(p => p.AnalyseLoudness) is { } firstLoudness)
         {
             SetLoudnessAnalysingPool(firstLoudness.PoolId);
         }
@@ -676,21 +684,13 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         // enabled so the icon isn't dark; a later PostScanStepPoolStartedEvent corrects the pool as the re-run
         // sweep next crosses one. A step node is any running node that is neither the file-scan nor loudness node.
         else if (runningNode is not null && runningNode != ScanPoolNodeParameters.NodeName
-                 && !IsLoudnessNodeRunning(status) && NoPoolIsActive
-                 && Pools.FirstOrDefault(p => p.PostScanSteps.Any(s => s.IsEnabled)) is { } firstStepPool)
+                                         && !IsLoudnessNodeRunning(status) && NoPoolIsActive
+                                         && Pools.FirstOrDefault(p => p.PostScanSteps.Any(s => s.IsEnabled)) is { } firstStepPool)
         {
             var step = firstStepPool.PostScanSteps.First(s => s.IsEnabled);
             SetPostScanStepActive(step.Id, firstStepPool.PoolId);
         }
     }
-
-    // True when no pool is currently the active one for any phase — no file scan, loudness, or contributed step
-    // marked active anywhere. (Active is the pool/step state the breathing animation is merely a view of.) The
-    // phase bridges above use it to fall back to an approximate active pool when a phase is running but its first
-    // per-pool event hasn't been seen — its spin-up window, or one missed on a resume — so activity is never
-    // shown as idle mid-phase.
-    private bool NoPoolIsActive =>
-        Pools.All(p => !p.IsScanningFiles && !p.IsAnalysingLoudness && p.PostScanSteps.All(s => !s.IsActive));
 
     // Refresh the current post-scan phase's ETA from this run's latest progress, then mirror it onto the bound
     // label. The maths lives in ScanEtaEstimator so it can be tested without the view-model.
@@ -906,7 +906,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
 
             var steps = tab.PostScanSteps.ToDictionary(s => s.Id, s => s.IsEnabled);
             if (pool.ScanFiles == tab.ScanFiles && pool.AnalyseLoudness == tab.AnalyseLoudness
-                && StepsEqual(pool.PostScanSteps, steps))
+                                                && StepsEqual(pool.PostScanSteps, steps))
             {
                 return; // no change to persist (e.g. the reload echo, or seeding a tab)
             }

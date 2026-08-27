@@ -105,9 +105,9 @@ public sealed class EnqueueTrackActionsTests
         // Arrange — register out of display order; the builder must sort by each action's Order, so the menu
         // reads by frequency regardless of the (cross-assembly, non-deterministic) registration order.
         var (collection, track) = CollectionWithTrack();
-        var last = new RecordingAction("Last", true, order: 100);
-        var first = new RecordingAction("First", true, order: 10);
-        var middle = new RecordingAction("Middle", true, order: 50);
+        var last = new RecordingAction("Last", true, 100);
+        var first = new RecordingAction("First", true, 10);
+        var middle = new RecordingAction("Middle", true, 50);
         var builder = new TrackContextActions([last, middle, first]);
 
         // Act

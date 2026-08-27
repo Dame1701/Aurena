@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Security.Cryptography;
 using System.Text;
 using Aurena.Core;
@@ -140,8 +140,8 @@ internal sealed class RetroLibrarySource(IServiceScopeFactory scopeFactory, IMed
         return await ToAlbumsAsync(AlbumSummaries(context.Collections
             .Where(c => matchAll
                         || c.Name.ToLower().Contains(lower)
-                        || (c.CustomName != null && c.CustomName.ToLower().Contains(lower))
-                        || (c.CustomArtist != null && c.CustomArtist.ToLower().Contains(lower)))
+                        || c.CustomName != null && c.CustomName.ToLower().Contains(lower)
+                        || c.CustomArtist != null && c.CustomArtist.ToLower().Contains(lower))
             .OrderBy(c => c.CustomName ?? c.Name).ThenBy(c => c.Id)
             .Skip(offset).Take(count)));
     }
@@ -197,7 +197,13 @@ internal sealed class RetroLibrarySource(IServiceScopeFactory scopeFactory, IMed
         // name parts of every collection, keep those hashing to the wanted id, then hydrate only those. A
         // named composer owns a handful of collections; an un-attributed collection is its own artist.
         var owned = await context.Collections.AsNoTracking()
-            .Select(c => new { c.Id, c.CustomArtist, c.CustomName, c.Name })
+            .Select(c => new
+            {
+                c.Id,
+                c.CustomArtist,
+                c.CustomName,
+                c.Name
+            })
             .ToListAsync();
         var ids = owned
             .Where(c => ArtistIdFor(c.CustomArtist, c.CustomName, c.Name) == wanted)
@@ -223,16 +229,28 @@ internal sealed class RetroLibrarySource(IServiceScopeFactory scopeFactory, IMed
 
         var songCounts = await context.Tracks.AsNoTracking()
             .GroupBy(t => t.Platform)
-            .Select(g => new { Platform = g.Key, Count = g.Count() })
+            .Select(g => new
+            {
+                Platform = g.Key,
+                Count = g.Count()
+            })
             .ToListAsync();
 
         // Distinct (platform, collection) pairs → how many collections carry a tune for each machine.
         var albumCounts = await context.Tracks.AsNoTracking()
             .Where(t => t.CollectionId != null)
-            .Select(t => new { t.Platform, t.CollectionId })
+            .Select(t => new
+            {
+                t.Platform,
+                t.CollectionId
+            })
             .Distinct()
             .GroupBy(x => x.Platform)
-            .Select(g => new { Platform = g.Key, Count = g.Count() })
+            .Select(g => new
+            {
+                Platform = g.Key,
+                Count = g.Count()
+            })
             .ToListAsync();
         var albumByPlatform = albumCounts.ToDictionary(x => x.Platform, x => x.Count);
 
@@ -276,19 +294,6 @@ internal sealed class RetroLibrarySource(IServiceScopeFactory scopeFactory, IMed
     private static IQueryable<RetroCollection> CollectionsWithTracks(RetroContext context)
         => context.Collections.Include(c => c.Tracks).AsNoTracking();
 
-    // A collection projected for the list/browse paths without hydrating its RetroTrack entities: the
-    // album's own scalar columns plus only the three per-track facets a summary needs — duration (summed to
-    // a runtime), add date (earliest = the album's date) and platform (distinct = the genre chips). An HVSC
-    // "collection" can hold thousands of subsongs a browse page never shows, so Include-ing every subsong
-    // just to count and total them was the list-path cost. (Duration is stored as SQLite TEXT, so it can't
-    // be SUM-ed in SQL — hence the light per-facet pull and the in-memory aggregation; the count, earliest
-    // date and distinct platforms all fall out of the same rows.)
-    private sealed record AlbumSummary(
-        RetroCollectionId Id, string? CustomName, string Name, string? CustomArtist, string? CustomYear,
-        List<TrackFacet> Tracks);
-
-    private sealed record TrackFacet(TimeSpan Duration, DateTime DateAdded, ComputerPlatform Platform);
-
     private static IQueryable<AlbumSummary> AlbumSummaries(IQueryable<RetroCollection> collections)
         => collections.Select(c => new AlbumSummary(
             c.Id, c.CustomName, c.Name, c.CustomArtist, c.CustomYear,
@@ -328,7 +333,12 @@ internal sealed class RetroLibrarySource(IServiceScopeFactory scopeFactory, IMed
         var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
 
         var rows = await context.Collections.AsNoTracking()
-            .Select(c => new { c.CustomArtist, c.CustomName, c.Name })
+            .Select(c => new
+            {
+                c.CustomArtist,
+                c.CustomName,
+                c.Name
+            })
             .ToListAsync();
         return rows
             .GroupBy(c => ArtistNameOf(c.CustomArtist, c.CustomName, c.Name), StringComparer.OrdinalIgnoreCase)
@@ -495,4 +505,21 @@ internal sealed class RetroLibrarySource(IServiceScopeFactory scopeFactory, IMed
     // quote characters); strip the wrapping and let an empty result mean match-all.
     private static string NormaliseQuery(string query)
         => query.Trim().Trim('"', '*').Trim().ToLowerInvariant();
+
+    // A collection projected for the list/browse paths without hydrating its RetroTrack entities: the
+    // album's own scalar columns plus only the three per-track facets a summary needs — duration (summed to
+    // a runtime), add date (earliest = the album's date) and platform (distinct = the genre chips). An HVSC
+    // "collection" can hold thousands of subsongs a browse page never shows, so Include-ing every subsong
+    // just to count and total them was the list-path cost. (Duration is stored as SQLite TEXT, so it can't
+    // be SUM-ed in SQL — hence the light per-facet pull and the in-memory aggregation; the count, earliest
+    // date and distinct platforms all fall out of the same rows.)
+    private sealed record AlbumSummary(
+        RetroCollectionId Id,
+        string? CustomName,
+        string Name,
+        string? CustomArtist,
+        string? CustomYear,
+        List<TrackFacet> Tracks);
+
+    private sealed record TrackFacet(TimeSpan Duration, DateTime DateAdded, ComputerPlatform Platform);
 }

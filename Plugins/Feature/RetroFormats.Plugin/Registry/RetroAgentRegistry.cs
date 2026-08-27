@@ -1,6 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 
 using Aurena.Core.Platforms;
 using Polycode.NostalgicPlayer.Agent.Player.Actionamics;
@@ -21,8 +22,8 @@ using Polycode.NostalgicPlayer.Agent.Player.FaceTheMusic;
 using Polycode.NostalgicPlayer.Agent.Player.Fred;
 using Polycode.NostalgicPlayer.Agent.Player.FutureComposer;
 using Polycode.NostalgicPlayer.Agent.Player.GameMusicCreator;
-using Polycode.NostalgicPlayer.Agent.Player.HivelyTracker;
 using Polycode.NostalgicPlayer.Agent.Player.Hippel;
+using Polycode.NostalgicPlayer.Agent.Player.HivelyTracker;
 using Polycode.NostalgicPlayer.Agent.Player.IffSmus;
 using Polycode.NostalgicPlayer.Agent.Player.JamCracker;
 using Polycode.NostalgicPlayer.Agent.Player.Med;
@@ -51,7 +52,6 @@ using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Interfaces;
 using Polycode.NostalgicPlayer.Kit.Streams;
 using RetroFormats.Plugin.Engine;
-
 // Upstream quirk: the InStereo20 project's agent class is itself named InStereo10 (in the InStereo20
 // namespace), so a plain `using` of both namespaces would make `InStereo10` ambiguous. Alias both.
 using InStereo10Agent = Polycode.NostalgicPlayer.Agent.Player.InStereo10.InStereo10;
@@ -66,11 +66,6 @@ namespace RetroFormats.Plugin.Registry;
 // only the filter that decides which files are worth opening — the file's content decides the agent.
 internal sealed class RetroAgentRegistry
 {
-    // A single agent that can service an extension. Multi-format agents (Xmp/ModTracker/Tfmx/OctaMed/
-    // SoundControl) hand back the correct worker from IdentifyFormat; simple agents create a worker for
-    // TypeId and answer via the worker's own Identify. GetAgent is deferred so the factory-bound agents
-    // (SidPlay/Ay/Asap) are only constructed once NostalgicPlayerBootstrap has been initialised.
-    private readonly record struct Candidate(Func<IAgent> GetAgent, bool MultiFormat, Guid TypeId);
 
     private readonly Dictionary<string, List<Candidate>> byExtension = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ComputerPlatform> platformByExtension = new(StringComparer.OrdinalIgnoreCase);
@@ -189,7 +184,7 @@ internal sealed class RetroAgentRegistry
         {
             foreach (var ext in multi.FileExtensions)
             {
-                RegisterExtension(ext, new Candidate(() => agent, MultiFormat: true, Guid.Empty), platform);
+                RegisterExtension(ext, new Candidate(() => agent, true, Guid.Empty), platform);
             }
 
             return;
@@ -205,7 +200,7 @@ internal sealed class RetroAgentRegistry
             var typeId = info.TypeId;
             foreach (var ext in worker.FileExtensions)
             {
-                RegisterExtension(ext, new Candidate(() => agent, MultiFormat: false, typeId), platform);
+                RegisterExtension(ext, new Candidate(() => agent, false, typeId), platform);
             }
         }
     }
@@ -219,7 +214,7 @@ internal sealed class RetroAgentRegistry
         var lazy = new Lazy<IAgent>(() => build(NostalgicPlayerBootstrap.AgentWorkerFactory));
         foreach (var ext in extensions)
         {
-            RegisterExtension(ext, new Candidate(() => lazy.Value, MultiFormat: false, Guid.Empty), platform);
+            RegisterExtension(ext, new Candidate(() => lazy.Value, false, Guid.Empty), platform);
         }
     }
 
@@ -259,4 +254,10 @@ internal sealed class RetroAgentRegistry
             ? worker
             : null;
     }
+
+    // A single agent that can service an extension. Multi-format agents (Xmp/ModTracker/Tfmx/OctaMed/
+    // SoundControl) hand back the correct worker from IdentifyFormat; simple agents create a worker for
+    // TypeId and answer via the worker's own Identify. GetAgent is deferred so the factory-bound agents
+    // (SidPlay/Ay/Asap) are only constructed once NostalgicPlayerBootstrap has been initialised.
+    private readonly record struct Candidate(Func<IAgent> GetAgent, bool MultiFormat, Guid TypeId);
 }

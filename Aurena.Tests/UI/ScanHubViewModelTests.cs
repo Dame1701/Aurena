@@ -27,8 +27,8 @@ public sealed class ScanHubViewModelTests
     private readonly IPoolAudioProbe _audioProbe = Substitute.For<IPoolAudioProbe>();
     private readonly SyncBus _bus = new();
     private readonly IWorkflowEngine _engine = Substitute.For<IWorkflowEngine>();
-    private readonly IWorkflowNodeRegistry _nodeRegistry = Substitute.For<IWorkflowNodeRegistry>();
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly IWorkflowNodeRegistry _nodeRegistry = Substitute.For<IWorkflowNodeRegistry>();
     private readonly MediaPool _poolA = new()
     {
         Id = MediaPoolId.Generate(),
@@ -289,7 +289,10 @@ public sealed class ScanHubViewModelTests
     {
         // Pool B has the step toggled off (its stored choice), so the contributor is handed only Pool A. A step
         // runs for exactly the pools its toggle is on for — independent of the file scan.
-        _poolB.PostScanSteps = new Dictionary<string, bool> { ["art"] = false };
+        _poolB.PostScanSteps = new Dictionary<string, bool>
+        {
+            ["art"] = false
+        };
         var contributor = FakeContributor("art");
         var vm = CreateViewModel(contributors: contributor);
 

@@ -25,7 +25,10 @@ public sealed class LazyIconTests
     [Fact]
     public void Setting_Tip_propagates_to_the_tooltip_attached_property()
     {
-        var icon = new LazyIcon { Tip = "Identified with 95% confidence" };
+        var icon = new LazyIcon
+        {
+            Tip = "Identified with 95% confidence"
+        };
 
         Assert.Equal("Identified with 95% confidence", ToolTip.GetTip(icon));
     }

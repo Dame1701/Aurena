@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Text.RegularExpressions;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
@@ -15,7 +15,8 @@ using RetroFormats.Plugin.Data.Models;
 namespace RetroFormats.Plugin.Library;
 
 internal sealed class RetroTrackItemViewModel(
-    RetroTrack track, IReadOnlyList<TrackContextActionViewModel> contextActions)
+    RetroTrack track,
+    IReadOnlyList<TrackContextActionViewModel> contextActions)
     : ReactiveObject, ITrackRowViewModel
 {
     private static readonly Regex SubsongSuffix = new(@" \(\d+\)$", RegexOptions.Compiled);

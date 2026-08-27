@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Reactive;
@@ -30,8 +30,8 @@ namespace RetroFormats.Plugin.Library;
 
 internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
 {
-    private readonly RetroCollectionLoader _collectionLoader;
     private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
+    private readonly RetroCollectionLoader _collectionLoader;
     private readonly TrackContextActions _contextActions;
     private readonly IFavouriteService _favouriteService;
     private readonly ILogger<RetroTrackListViewModel> _logger;
@@ -42,18 +42,18 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     private readonly RetroFormatsSettings _settings;
     private readonly CompositeDisposable _trackSubscriptions = new();
     private RetroCollection? _collection;
+    private bool _isEditMode;
+    private List<RetroTrack>? _orderedTracks;
+
+    // The grid's current facet selection, kept in sync via RetroCollectionFilterChangedEvent so a collection
+    // opened (or re-filtered live) shows only the matching subsongs. Empty until the grid narrows.
+    private BadgeFilter _trackFilter = BadgeFilter.Empty;
 
     // The badge-filtered view of _collection: the same subsongs, narrowed to the grid's active facet selection.
     // Rows and the collection handed to playback are both built from this, so their indices stay consistent,
     // while _collection stays the authoritative full object edits and save act on. Equal to _collection when no
     // filter is active.
     private RetroCollection? _visibleCollection;
-
-    // The grid's current facet selection, kept in sync via RetroCollectionFilterChangedEvent so a collection
-    // opened (or re-filtered live) shows only the matching subsongs. Empty until the grid narrows.
-    private BadgeFilter _trackFilter = BadgeFilter.Empty;
-    private bool _isEditMode;
-    private List<RetroTrack>? _orderedTracks;
 
     public RetroTrackListViewModel(
         IMemoryMessageBus messageBus,

@@ -12,7 +12,6 @@ namespace Aurena;
 // plugin declared. Immutable after construction, so it is safe to share as a singleton across threads.
 internal sealed class BadgeRegistry : IBadgeRegistry
 {
-    private readonly IReadOnlyList<MediaBadge> _all;
     private readonly IReadOnlyDictionary<string, MediaBadge> _byKey;
 
     public BadgeRegistry(IEnumerable<IBadgeCatalogContributor> contributors)
@@ -29,13 +28,13 @@ internal sealed class BadgeRegistry : IBadgeRegistry
         }
 
         _byKey = byKey;
-        _all = byKey.Values.ToArray();
+        All = byKey.Values.ToArray();
     }
 
-    public IReadOnlyList<MediaBadge> All => _all;
+    public IReadOnlyList<MediaBadge> All { get; }
 
     public IReadOnlyList<MediaBadge> InCategory(BadgeCategory category)
-        => _all.Where(badge => badge.Category == category).ToArray();
+        => All.Where(badge => badge.Category == category).ToArray();
 
     public bool TryGet(string key, out MediaBadge badge)
         => _byKey.TryGetValue(key, out badge!);
@@ -53,6 +52,11 @@ internal sealed class BadgeRegistry : IBadgeRegistry
         var key = ext.TrimStart('.').ToLowerInvariant();
         return _byKey.TryGetValue(key, out var badge) && badge.Category == BadgeCategory.FileFormat
             ? badge
-            : new MediaBadge { Key = key, Label = key.ToUpperInvariant(), Category = BadgeCategory.FileFormat };
+            : new MediaBadge
+            {
+                Key = key,
+                Label = key.ToUpperInvariant(),
+                Category = BadgeCategory.FileFormat
+            };
     }
 }

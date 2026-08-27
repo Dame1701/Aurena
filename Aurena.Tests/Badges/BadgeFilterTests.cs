@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System.Collections.Immutable;
 using Aurena.Extensibility;
 
 namespace Aurena.Tests.Badges;
@@ -12,11 +11,24 @@ namespace Aurena.Tests.Badges;
 // results and the album/retro track lists narrow through it.
 public sealed class BadgeFilterTests
 {
-    private static MediaBadge Format(string key) => new() { Key = key, Label = key.ToUpperInvariant(), Category = BadgeCategory.FileFormat };
-    private static MediaBadge Platform(string key) => new() { Key = key, Label = key.ToUpperInvariant(), Category = BadgeCategory.Platform };
+    private static MediaBadge Format(string key) => new()
+    {
+        Key = key,
+        Label = key.ToUpperInvariant(),
+        Category = BadgeCategory.FileFormat
+    };
+    private static MediaBadge Platform(string key) => new()
+    {
+        Key = key,
+        Label = key.ToUpperInvariant(),
+        Category = BadgeCategory.Platform
+    };
 
     private static BadgeFilter Filter(params MediaBadge[] selected)
-        => new() { Selected = [.. selected] };
+        => new()
+        {
+            Selected = [.. selected]
+        };
 
     [Fact]
     public void Empty_filter_matches_anything()

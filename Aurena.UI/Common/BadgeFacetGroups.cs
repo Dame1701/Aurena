@@ -73,7 +73,12 @@ public sealed class BadgeFacetGroups
     private static BadgeFilter AxisFilter(IEnumerable<BadgeFacetViewModel> facets)
     {
         var selected = facets.Where(facet => facet.IsSelected).Select(facet => facet.Badge).ToImmutableArray();
-        return selected.IsEmpty ? BadgeFilter.Empty : new BadgeFilter { Selected = selected };
+        return selected.IsEmpty
+            ? BadgeFilter.Empty
+            : new BadgeFilter
+            {
+                Selected = selected
+            };
     }
 
     // Rebuilds both groups from the supplied ordered badge lists, carrying the current selection over by key (so

@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Microsoft.Data.Sqlite;
@@ -88,10 +88,19 @@ public sealed class RetroRepositoryDeleteTests : IDisposable
     }
 
     private static RetroCollection Collection(RetroCollectionId id)
-        => new() { Id = id, Name = "Disk", DirectoryPath = "Disk" };
+        => new()
+        {
+            Id = id,
+            Name = "Disk",
+            DirectoryPath = "Disk"
+        };
 
     private static RetroTrack Track(string filePath, RetroCollectionId collection, ComputerPlatform platform)
-        => new(filePath) { CollectionId = collection, Platform = platform };
+        => new(filePath)
+        {
+            CollectionId = collection,
+            Platform = platform
+        };
 
     private async Task SeedAsync(RetroCollection collection, params RetroTrack[] tracks)
     {

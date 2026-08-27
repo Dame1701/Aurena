@@ -1,10 +1,9 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.ComponentModel;
 using Aurena.UI.Common;
-using Aurena.UI.Icons;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using IconPacks.Avalonia.PhosphorIcons;
@@ -105,7 +104,10 @@ internal partial class RetroContextMenuButton : ReactiveUserControl<RetroCollect
     {
         var item = new MenuItem
         {
-            Classes = { "danger" },
+            Classes =
+            {
+                "danger"
+            },
             Header = "Delete collection",
             Command = vm.DeleteCommand,
             Icon = new AppIcon

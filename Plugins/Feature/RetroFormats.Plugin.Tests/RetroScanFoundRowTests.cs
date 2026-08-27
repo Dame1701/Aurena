@@ -1,3 +1,7 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
 using RetroFormats.Plugin.Scan;
@@ -18,11 +22,11 @@ public sealed class RetroScanFoundRowTests
     {
         var row = RetroScanFoundRow.For(
             Source, Pool,
-            moduleName: "Commando",
-            collectionName: "Hubbard, Rob",
-            relativePath: "C64/Hubbard_Rob/Commando.sid",
-            fileExisted: false,
-            fileChanged: true);
+            "Commando",
+            "Hubbard, Rob",
+            "C64/Hubbard_Rob/Commando.sid",
+            false,
+            true);
 
         Assert.NotNull(row);
         Assert.Equal(MediaScanItemStatus.Added, row!.Status);
@@ -40,7 +44,7 @@ public sealed class RetroScanFoundRowTests
     {
         var row = RetroScanFoundRow.For(
             Source, Pool, "Delta", "Galway, Martin", "C64/Delta.sid",
-            fileExisted: true, fileChanged: true);
+            true, true);
 
         Assert.NotNull(row);
         Assert.Equal(MediaScanItemStatus.Updated, row!.Status);
@@ -53,7 +57,7 @@ public sealed class RetroScanFoundRowTests
         // A file whose subsongs all reconciled unchanged contributes nothing, so a clean re-scan stays silent.
         var row = RetroScanFoundRow.For(
             Source, Pool, "Delta", "Galway, Martin", "C64/Delta.sid",
-            fileExisted: true, fileChanged: false);
+            true, false);
 
         Assert.Null(row);
     }
@@ -66,9 +70,9 @@ public sealed class RetroScanFoundRowTests
         // a non-fatal skip, so it warns rather than reads as a failure.
         var row = RetroScanFoundRow.Warning(
             Source, Pool,
-            fileName: "GREG - Odyssey.mod",
-            reason: "No player for this format",
-            relativePath: "Mods/Groove and funk/GREG - Odyssey.mod");
+            "GREG - Odyssey.mod",
+            "No player for this format",
+            "Mods/Groove and funk/GREG - Odyssey.mod");
 
         Assert.Equal(MediaScanItemStatus.Warning, row.Status);
         Assert.Equal("GREG - Odyssey.mod", row.Name);

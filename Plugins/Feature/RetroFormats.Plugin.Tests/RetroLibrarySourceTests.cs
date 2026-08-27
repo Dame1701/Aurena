@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.MediaLibrary;
@@ -173,10 +173,14 @@ public sealed class RetroLibrarySourceTests : IDisposable
         // Real retro shape the earlier test missed: several files in one collection, each starting at
         // subsong 0, so ordering ties on any numeric key and a naive in-memory `ThenBy(t => t.Id)` throws
         // (TrackId isn't IComparable). The canonical order groups by file name (alphabetical), then subsong.
-        var collection = new RetroCollection { Name = "Mixed", DirectoryPath = "/music/Mixed" };
-        collection.Tracks.Add(NewTrack("beta.sid", subsong: 0, name: "Beta 0"));
-        collection.Tracks.Add(NewTrack("beta.sid", subsong: 1, name: "Beta 1"));
-        collection.Tracks.Add(NewTrack("alpha.sid", subsong: 0, name: "Alpha 0"));
+        var collection = new RetroCollection
+        {
+            Name = "Mixed",
+            DirectoryPath = "/music/Mixed"
+        };
+        collection.Tracks.Add(NewTrack("beta.sid", 0, "Beta 0"));
+        collection.Tracks.Add(NewTrack("beta.sid", 1, "Beta 1"));
+        collection.Tracks.Add(NewTrack("alpha.sid", 0, "Alpha 0"));
         await PersistAsync(collection);
 
         var result = await CreateService().GetAlbumAsync(collection.Id.ToString());

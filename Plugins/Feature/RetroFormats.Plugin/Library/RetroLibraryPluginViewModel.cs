@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using System.Collections;
 using System.Collections.Immutable;
 using System.Reactive;
@@ -14,7 +14,6 @@ using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
 using Aurena.UI;
 using Aurena.UI.Common;
-using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
@@ -31,16 +30,16 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
 
     // The unified Scan tab's PluginName, used to navigate there from the empty-state scan prompt.
     private const string ScanPluginName = "Scan";
-    private readonly IAudioPlayService _audioPlayService;
-    private readonly RetroCollectionLoader _collectionLoader;
-    private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
-    private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
-        _collections;
 
     // The unfiltered set of every streamed summary, kept so a filter toggle can re-narrow the grid without a
     // reload and the facet strip can offer every badge present across the whole library (not just the visible
     // tiles). _collections holds only what the current filter shows.
     private readonly List<RetroCollectionSummary> _allSummaries = [];
+    private readonly IAudioPlayService _audioPlayService;
+    private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
+    private readonly RetroCollectionLoader _collectionLoader;
+    private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
+        _collections;
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroFormatsSettings _settings;
     private readonly RetroTrackListViewModel _trackListViewModel;
@@ -270,7 +269,12 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     private BadgeFilter CurrentFilter()
     {
         var selected = Facets.Selected.ToImmutableArray();
-        return selected.IsEmpty ? BadgeFilter.Empty : new BadgeFilter { Selected = selected };
+        return selected.IsEmpty
+            ? BadgeFilter.Empty
+            : new BadgeFilter
+            {
+                Selected = selected
+            };
     }
 
     // Hydrates the opened collection's tracks on demand, then hands the fully-loaded collection to the

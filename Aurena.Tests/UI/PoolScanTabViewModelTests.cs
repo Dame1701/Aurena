@@ -25,7 +25,7 @@ public sealed class PoolScanTabViewModelTests
     [Fact]
     public void Rechecking_APool_RestoresADefaultOnStep_TheWayItRestoresTheFileScan()
     {
-        var artwork = Step("artwork", defaultOn: true);
+        var artwork = Step("artwork", true);
         var tab = TabWith(artwork);
         Assert.True(artwork.IsEnabled); // default on
 
@@ -41,7 +41,7 @@ public sealed class PoolScanTabViewModelTests
     public void Rechecking_APool_LeavesADefaultOffStepOff()
     {
         // A step that defaults off (a future opt-in one) stays off on reselect — only its default is restored.
-        var optIn = Step("opt-in", defaultOn: false);
+        var optIn = Step("opt-in", false);
         var tab = TabWith(optIn);
 
         tab.IncludeInScan = false;

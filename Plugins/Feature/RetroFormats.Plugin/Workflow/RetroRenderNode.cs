@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging;
 using RetroFormats.Plugin.Engine;
@@ -33,6 +33,9 @@ internal sealed class RetroRenderNode(IRetroRenderer renderer, ILogger<RetroRend
     : WorkflowNode<RetroRenderNodeIdentity, RetroRenderNodeParameters>
 {
 
+    /// <summary>How far a tune must advance before its progress is worth reporting again.</summary>
+    private const double ProgressStep = 0.01d;
+
     /// <summary>
     ///     How many tunes are synthesised at once. Emulation is a sequential state machine, so one tune can only
     ///     ever occupy one core — the concurrency is across tunes, and a collection is the only thing that gains
@@ -41,9 +44,6 @@ internal sealed class RetroRenderNode(IRetroRenderer renderer, ILogger<RetroRend
     ///     usable while an export runs.
     /// </summary>
     private static int MaxConcurrentRenders => Math.Max(1, Environment.ProcessorCount / 2);
-
-    /// <summary>How far a tune must advance before its progress is worth reporting again.</summary>
-    private const double ProgressStep = 0.01d;
 
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)
@@ -170,7 +170,7 @@ internal sealed class RetroRenderNode(IRetroRenderer renderer, ILogger<RetroRend
 
         await renderer.RenderAsync(
             item.SourcePath, item.SubsongIndex, item.Duration, partPath, progress, cancellationToken);
-        File.Move(partPath, item.DestinationWavPath, overwrite: true);
+        File.Move(partPath, item.DestinationWavPath, true);
 
         return true;
     }

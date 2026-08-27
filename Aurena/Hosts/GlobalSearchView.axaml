@@ -33,114 +33,114 @@
                 BackDescription="Clear the search and return to the library"
                 CentreText="{CompiledBinding ResultCount, StringFormat='Items found: {0}'}" />
         </common:DetailPageLayout.Footer>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
-            <ItemsRepeater
-                HorizontalAlignment="Stretch"
-                IsVisible="{CompiledBinding HasCollectionResults}"
-                ItemsSource="{CompiledBinding CollectionResults}"
-                Margin="0,0,0,8">
-                <ItemsRepeater.Layout>
-                    <UniformGridLayout
-                        ItemsStretch="Fill"
-                        MinItemWidth="200"
-                        Orientation="Horizontal" />
-                </ItemsRepeater.Layout>
-                <ItemsRepeater.ItemTemplate>
-                    <DataTemplate x:DataType="aurena:SearchCollectionTile">
-                        <common:CollectionTile
-                            Command="{CompiledBinding OpenCommand}"
-                            HasArtwork="{CompiledBinding HasArtwork}"
-                            Subtitle="{CompiledBinding Subtitle}"
-                            Title="{CompiledBinding Title}"
-                            behaviors:DoubleClickedBehavior.Command="{CompiledBinding PlayCommand}">
-                            <common:CollectionTile.Artwork>
-                                <Panel>
-                                    <common:ArtworkImage
-                                        AlbumIdAndService="{CompiledBinding Artwork}"
-                                        Stretch="UniformToFill" />
-                                    <!--  Coverless tiles show their source's identity glyph (retro Cpu, album,
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <ItemsRepeater
+                    HorizontalAlignment="Stretch"
+                    IsVisible="{CompiledBinding HasCollectionResults}"
+                    ItemsSource="{CompiledBinding CollectionResults}"
+                    Margin="0,0,0,8">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout
+                            ItemsStretch="Fill"
+                            MinItemWidth="200"
+                            Orientation="Horizontal" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="aurena:SearchCollectionTile">
+                            <common:CollectionTile
+                                Command="{CompiledBinding OpenCommand}"
+                                HasArtwork="{CompiledBinding HasArtwork}"
+                                Subtitle="{CompiledBinding Subtitle}"
+                                Title="{CompiledBinding Title}"
+                                behaviors:DoubleClickedBehavior.Command="{CompiledBinding PlayCommand}">
+                                <common:CollectionTile.Artwork>
+                                    <Panel>
+                                        <common:ArtworkImage
+                                            AlbumIdAndService="{CompiledBinding Artwork}"
+                                            Stretch="UniformToFill" />
+                                        <!--  Coverless tiles show their source's identity glyph (retro Cpu, album,
                                           podcast) over the backing card, as the Retro tab does.  -->
-                                    <common:AppIcon
-                                        HorizontalAlignment="Center"
-                                        IsVisible="{CompiledBinding ShowFallbackIcon}"
-                                        Kind="{CompiledBinding FallbackIcon}"
-                                        Opacity="0.25"
-                                        Size="Huge"
-                                        VerticalAlignment="Center" />
-                                </Panel>
-                            </common:CollectionTile.Artwork>
-                        </common:CollectionTile>
-                    </DataTemplate>
-                </ItemsRepeater.ItemTemplate>
-            </ItemsRepeater>
+                                        <common:AppIcon
+                                            HorizontalAlignment="Center"
+                                            IsVisible="{CompiledBinding ShowFallbackIcon}"
+                                            Kind="{CompiledBinding FallbackIcon}"
+                                            Opacity="0.25"
+                                            Size="Huge"
+                                            VerticalAlignment="Center" />
+                                    </Panel>
+                                </common:CollectionTile.Artwork>
+                            </common:CollectionTile>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
 
-            <!--  Badge filter bar: a toggleable chip per format (left) / machine (right) present in the results.
+                <!--  Badge filter bar: a toggleable chip per format (left) / machine (right) present in the results.
                   Narrows the track list below (tracks only) without re-querying. Collapses when nothing to
                   filter.  -->
-            <common:BadgeFilterBar
-                ClearCommand="{CompiledBinding ClearFilterCommand}"
-                FormatItemsSource="{CompiledBinding Facets.Formats}"
-                IsVisible="{CompiledBinding HasBadgeFacets}"
-                MachineItemsSource="{CompiledBinding Facets.Machines}"
-                Margin="8,0,0,8" />
+                <common:BadgeFilterBar
+                    ClearCommand="{CompiledBinding ClearFilterCommand}"
+                    FormatItemsSource="{CompiledBinding Facets.Formats}"
+                    IsVisible="{CompiledBinding HasBadgeFacets}"
+                    MachineItemsSource="{CompiledBinding Facets.Machines}"
+                    Margin="8,0,0,8" />
 
-            <ItemsControl Classes="track-list" ItemsSource="{CompiledBinding TrackResults}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="ext:GlobalSearchResult">
-                        <Button
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Command="{CompiledBinding $parent[ItemsControl].((aurena:GlobalSearchViewModel)DataContext).OpenResultCommand}"
-                            CommandParameter="{CompiledBinding}"
-                            Cursor="Hand"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Stretch"
-                            Padding="8,6"
-                            behaviors:DoubleClickedBehavior.Command="{CompiledBinding $parent[ItemsControl].((aurena:GlobalSearchViewModel)DataContext).PlayResultCommand}"
-                            behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding}">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel
-                                    Grid.Column="0"
-                                    Spacing="2"
-                                    VerticalAlignment="Center">
-                                    <TextBlock
-                                        FontWeight="SemiBold"
-                                        Text="{CompiledBinding Title}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        Classes="muted"
-                                        FontSize="{DynamicResource CaptionTextRegular}"
-                                        IsVisible="{CompiledBinding Subtitle,
+                <ItemsControl Classes="track-list" ItemsSource="{CompiledBinding TrackResults}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="ext:GlobalSearchResult">
+                            <Button
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Command="{CompiledBinding $parent[ItemsControl].((aurena:GlobalSearchViewModel)DataContext).OpenResultCommand}"
+                                CommandParameter="{CompiledBinding}"
+                                Cursor="Hand"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Padding="8,6"
+                                behaviors:DoubleClickedBehavior.Command="{CompiledBinding $parent[ItemsControl].((aurena:GlobalSearchViewModel)DataContext).PlayResultCommand}"
+                                behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel
+                                        Grid.Column="0"
+                                        Spacing="2"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            FontWeight="SemiBold"
+                                            Text="{CompiledBinding Title}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Classes="muted"
+                                            FontSize="{DynamicResource CaptionTextRegular}"
+                                            IsVisible="{CompiledBinding Subtitle,
                                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                        Text="{CompiledBinding Subtitle}"
-                                        TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                                <StackPanel
-                                    Grid.Column="1"
-                                    Margin="12,0,0,0"
-                                    Orientation="Horizontal"
-                                    Spacing="4"
-                                    VerticalAlignment="Center">
-                                    <common:Badge
-                                        IsVisible="{CompiledBinding SecondaryBadge,
+                                            Text="{CompiledBinding Subtitle}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Margin="12,0,0,0"
+                                        Orientation="Horizontal"
+                                        Spacing="4"
+                                        VerticalAlignment="Center">
+                                        <common:Badge
+                                            IsVisible="{CompiledBinding SecondaryBadge,
                                                                 Converter={x:Static ObjectConverters.IsNotNull}}"
-                                        Text="{CompiledBinding SecondaryBadge.Label}"
-                                        Tint="{CompiledBinding SecondaryBadge,
+                                            Text="{CompiledBinding SecondaryBadge.Label}"
+                                            Tint="{CompiledBinding SecondaryBadge,
                                                            Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
-                                        VerticalAlignment="Center" />
-                                    <common:Badge
-                                        Text="{CompiledBinding Badge.Label}"
-                                        Tint="{CompiledBinding Badge,
+                                            VerticalAlignment="Center" />
+                                        <common:Badge
+                                            Text="{CompiledBinding Badge.Label}"
+                                            Tint="{CompiledBinding Badge,
                                                            Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
-                                        VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-    </ScrollViewer>
+                                            VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
     </common:DetailPageLayout>
 </UserControl>

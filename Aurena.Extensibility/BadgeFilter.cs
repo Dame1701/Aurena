@@ -13,7 +13,10 @@ namespace Aurena.Extensibility;
 // through the same Matches, so a filter behaves identically wherever it is applied.
 public sealed record BadgeFilter
 {
-    public static readonly BadgeFilter Empty = new() { Selected = ImmutableArray<MediaBadge>.Empty };
+    public static readonly BadgeFilter Empty = new()
+    {
+        Selected = ImmutableArray<MediaBadge>.Empty
+    };
 
     // The chosen badges. Empty ⇒ Matches is always true.
     public required ImmutableArray<MediaBadge> Selected { get; init; }

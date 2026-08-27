@@ -42,7 +42,10 @@ public partial class DeleteCollectionDialog : WindowDialog
             return null;
         }
 
-        return await new DeleteCollectionDialog(message, deleteFilesLabel) { Title = title }
+        return await new DeleteCollectionDialog(message, deleteFilesLabel)
+            {
+                Title = title
+            }
             .ShowDialog<DeleteCollectionOptions?>(parentWindow);
     }
 }

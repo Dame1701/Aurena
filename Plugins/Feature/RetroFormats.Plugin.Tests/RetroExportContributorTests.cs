@@ -1,7 +1,7 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2026 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
@@ -18,9 +18,9 @@ namespace RetroFormats.Plugin.Tests;
 public sealed class RetroExportContributorTests
 {
     private const string Scratch = "/scratch";
+    private readonly RetroExportContributor _contributor;
 
     private readonly IMediaPoolService _pools = Substitute.For<IMediaPoolService>();
-    private readonly RetroExportContributor _contributor;
 
     public RetroExportContributorTests()
     {
@@ -46,7 +46,7 @@ public sealed class RetroExportContributorTests
     [Fact]
     public void Prepare_ContributesASingleRetroRenderNode()
     {
-        var contribution = _contributor.Prepare([Tune("a.sid", subsong: 0)], Scratch);
+        var contribution = _contributor.Prepare([Tune("a.sid", 0)], Scratch);
 
         var node = Assert.Single(contribution.ProducerNodes);
         Assert.Equal(RetroRenderNode.LogicalName, node.LogicalName);
@@ -58,7 +58,7 @@ public sealed class RetroExportContributorTests
     public void Prepare_RendersEachSubsongOfASharedFileSeparately()
     {
         var contribution = _contributor.Prepare(
-            [Tune("tune.sid", subsong: 0), Tune("tune.sid", subsong: 1)], Scratch);
+            [Tune("tune.sid", 0), Tune("tune.sid", 1)], Scratch);
 
         var items = ((RetroRenderNodeParameters)contribution.ProducerNodes[0].Parameters).Items;
         Assert.Equal(2, items.Length);
@@ -87,7 +87,7 @@ public sealed class RetroExportContributorTests
     public void DescribeExportBlock_RefusesWhenAnyTuneHasNoKnownLength()
     {
         var block = _contributor.DescribeExportBlock(
-            [Tune("a.sid", 0, seconds: 90), Tune("b.sid", 0, seconds: 0)]);
+            [Tune("a.sid", 0, 90), Tune("b.sid", 0, 0)]);
 
         Assert.NotNull(block);
         Assert.Contains("1 tune", block);
@@ -96,7 +96,7 @@ public sealed class RetroExportContributorTests
     [Fact]
     public void DescribeExportBlock_AllowsWhenEveryTuneHasALength()
     {
-        Assert.Null(_contributor.DescribeExportBlock([Tune("a.sid", 0, 90), Tune("b.sid", 1, 120)]));
+        Assert.Null(_contributor.DescribeExportBlock([Tune("a.sid", 0, 90), Tune("b.sid", 1)]));
     }
 
     private static ITrack Tune(string filePath, int subsong, int seconds = 120) =>
