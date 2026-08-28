@@ -45,8 +45,13 @@ internal sealed class RetroMediaPlayerEngine(ILogger<RetroMediaPlayerEngine> log
         }
 
         SetActiveProvider(host, track);
-        UpdateState(PlayerState.Paused);
         host.StartRendering();
+
+        // Let the render thread build a lead before we report the tune ready: the shared sink starts
+        // pulling the moment playback begins, so handing it an unprimed (empty) buffer surfaces as a
+        // stuttery opening fraction of a second. Bounded, and off the audio thread.
+        host.WaitUntilPrimed();
+        UpdateState(PlayerState.Paused);
     }
 
     public override void Play()

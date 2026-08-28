@@ -32,6 +32,15 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
     // (_preBuffer is cleared on both).
     private const int MaxBufferedChunks = 80;
 
+    // Minimum buffered audio the render thread must build before Load reports the tune ready to play, and
+    // the ceiling on how long Load will wait for it. The sink clock starts pulling the instant playback
+    // begins; without this lead a render thread not yet scheduled (CPU contended during the busy track-load
+    // window) hands the bridge an empty buffer, heard as a stuttery/near-silent opening fraction of a
+    // second. PrimePatience bounds the wait so a stalled or silent tune can never hang the load; the wait
+    // runs only on the load/preroll path, never on the audio thread.
+    private static readonly TimeSpan PrimeTarget = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan PrimePatience = TimeSpan.FromMilliseconds(400);
+
     private static readonly FieldInfo? WorkingPositionField = typeof(ModulePlayerWithPositionDurationAgentBase)
         .GetField("workingPositionSubSong", BindingFlags.NonPublic | BindingFlags.Instance);
 
@@ -464,6 +473,41 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
         _renderThread?.Join(TimeSpan.FromMilliseconds(500));
         _renderThread = null;
     }
+
+    // Block the caller — the load/preroll path, never the audio thread — until the render thread has built
+    // PrimeTarget of lead, the tune ends, or PrimePatience elapses, so the sink clock never starts against
+    // an empty buffer (the stuttery-first-second glitch). Reuses the already-running render thread; it just
+    // watches that thread's progress, sleeping so the render thread gets the CPU it is waiting on.
+    public void WaitUntilPrimed()
+    {
+        var deadline = Environment.TickCount64 + (long)PrimePatience.TotalMilliseconds;
+        while (!_isDisposed && Environment.TickCount64 < deadline)
+        {
+            long bufferedBytes = 0;
+            bool ended;
+            lock (_bufferLock)
+            {
+                ended = _streamEnded;
+                foreach (var chunk in _preBuffer)
+                {
+                    bufferedBytes += chunk.Length;
+                }
+            }
+
+            if (IsPrimed(PcmTiming.TimeForBytes(bufferedBytes, SampleRate, ChannelCount), ended, PrimeTarget))
+            {
+                return;
+            }
+
+            Thread.Sleep(2);
+        }
+    }
+
+    // The prime threshold decision, pulled out pure so it is unit-testable without a synthesiser or real
+    // time: end-of-stream primes regardless of how little was buffered (an ultra-short/silent tune must not
+    // stall the load), otherwise the buffered lead must have reached the target (inclusive).
+    internal static bool IsPrimed(TimeSpan buffered, bool ended, TimeSpan target)
+        => ended || buffered >= target;
 
     public void RestartSound(int subsongIndex)
     {
