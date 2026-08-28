@@ -18,8 +18,8 @@
         <!--  Per-row cancel / retry / delete. Small bordered squares beside the header's status and
               percentage, echoing the redesign's node-card tiles — an affordance set, not a button bar.  -->
         <Style Selector="Button.rowAction">
-            <Setter Property="Width" Value="28" />
-            <Setter Property="Height" Value="28" />
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
@@ -33,6 +33,15 @@
         <Style Selector="Button.rowAction:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource SectionPanelBackgroundBrush}" />
             <Setter Property="TextElement.Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+
+        <!--  Danger modifier: the destructive action (Delete) reads in the global danger red at rest and on
+              hover, rather than the neutral/accent treatment the other actions share.  -->
+        <Style Selector="Button.rowAction.danger">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorDanger}" />
+        </Style>
+        <Style Selector="Button.rowAction.danger:pointerover /template/ ContentPresenter">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource SemiColorDanger}" />
         </Style>
 
         <!--  Section labels ("ACTIVE", "RECENTLY COMPLETED"): small, letter-spaced, muted — the redesign's
@@ -432,8 +441,9 @@
                 <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto">
 
-                        <!--  Kind (accent) on the left; state + (finish time) + overall percentage + actions on
-                              the right.  -->
+                        <!--  Kind (accent) on the left; state + (finish time) + overall percentage on the
+                              right, with the actions dropping into a strip below that line. Top-aligned so the
+                              kind sits level with the status line rather than floating to the block's centre.  -->
                         <TextBlock
                             FontSize="{DynamicResource BodyTextRegular}"
                             FontWeight="SemiBold"
@@ -441,24 +451,31 @@
                             Grid.Column="0"
                             Text="{CompiledBinding Kind}"
                             TextTrimming="CharacterEllipsis"
-                            VerticalAlignment="Center" />
-                        <StackPanel
+                            VerticalAlignment="Top" />
+                        <!--  Status line, fixed shape: state | finish time | percentage. The percentage sits in a
+                              fixed-width column the exact width of a row-action button (34), so it lines up over
+                              the action strip that floats down in the diagram below; being fixed-width it also
+                              holds the finish date's right edge steady all the way down the list (both are mono, so
+                              the digits stack). The state label floats left of that, where its varying width no
+                              longer disturbs the columns that need to align. The actions themselves are *not* here
+                              — they overlay the diagram (below) so they never add height to this header row.  -->
+                        <Grid
+                            ColumnDefinitions="Auto,Auto,34"
                             Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="10"
-                            VerticalAlignment="Center">
-                            <!--  Order: state, when it got there, how far it got, then the actions. Every child
-                                  centres explicitly so nothing relies on a default alignment.  -->
-                            <TextBlock
-                                Classes="subtle"
-                                FontSize="{DynamicResource CaptionTextRegular}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top">
+                            <common:Badge
+                                Grid.Column="0"
                                 Text="{CompiledBinding StatusLabel}"
+                                Variant="{CompiledBinding StatusVariant}"
                                 VerticalAlignment="Center" />
                             <TextBlock
                                 Classes="subtle"
                                 FontFamily="{DynamicResource AurenaMonoFont}"
                                 FontSize="{DynamicResource CaptionTextMono}"
+                                Grid.Column="1"
                                 IsVisible="{CompiledBinding Finished, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                Margin="10,0"
                                 Text="{CompiledBinding Finished}"
                                 VerticalAlignment="Center" />
                             <!--  Percentage, coloured to signal outcome: accent while it runs, red once it has
@@ -469,6 +486,8 @@
                                 FontSize="{DynamicResource CaptionTextMono}"
                                 FontWeight="SemiBold"
                                 Foreground="{DynamicResource SemiColorPrimary}"
+                                Grid.Column="2"
+                                HorizontalAlignment="Center"
                                 IsVisible="{CompiledBinding !IsFaulted}"
                                 Text="{CompiledBinding Percent, StringFormat={}{0:0}%}"
                                 VerticalAlignment="Center" />
@@ -477,36 +496,12 @@
                                 FontSize="{DynamicResource CaptionTextMono}"
                                 FontWeight="SemiBold"
                                 Foreground="{DynamicResource SemiColorDanger}"
+                                Grid.Column="2"
+                                HorizontalAlignment="Center"
                                 IsVisible="{CompiledBinding IsFaulted}"
                                 Text="{CompiledBinding Percent, StringFormat={}{0:0}%}"
                                 VerticalAlignment="Center" />
-
-                            <!--  Row actions. Each is bound to IsVisible, not just IsEnabled: only the actions
-                                  that apply to this workflow's current state are shown at all, so the row never
-                                  offers a greyed-out Retry on something that is running fine. Cancel covers
-                                  queued as well as running — both still have a run to stop.  -->
-                            <Button
-                                Classes="rowAction"
-                                Command="{CompiledBinding CancelCommand}"
-                                IsVisible="{CompiledBinding CanCancel}"
-                                ToolTip.Tip="Cancel this workflow">
-                                <common:AppIcon Kind="{icons:Phosphor XCircle}" Size="Small" />
-                            </Button>
-                            <Button
-                                Classes="rowAction"
-                                Command="{CompiledBinding RetryCommand}"
-                                IsVisible="{CompiledBinding CanRetry}"
-                                ToolTip.Tip="Retry from where it stopped">
-                                <common:AppIcon Kind="{icons:Phosphor ArrowClockwise}" Size="Small" />
-                            </Button>
-                            <Button
-                                Classes="rowAction"
-                                Command="{CompiledBinding DeleteCommand}"
-                                IsVisible="{CompiledBinding CanDelete}"
-                                ToolTip.Tip="Remove this workflow from the list">
-                                <common:AppIcon Kind="{icons:Phosphor Trash}" Size="Small" />
-                            </Button>
-                        </StackPanel>
+                        </Grid>
                     </Grid>
 
                     <!--  Overall completion, shown only while the workflow is still live (queued or running) —
@@ -522,38 +517,88 @@
                         MinHeight="3"
                         Value="{CompiledBinding Percent}" />
 
-                    <!--  The diagram: the workflow's nodes in execution order, left to right. The chain
-                          spreads to fill the row; when there are too many nodes to fit at the minimum gap the
-                          panel reports its natural width instead and this scrolls. No outer margin is needed —
-                          nothing hangs past the ends; only the inter-card gutters carry the hand-off clusters.  -->
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                        <!--  Bottom margin keeps the node cards clear of the overlay horizontal scrollbar, which
-                              floats along the bottom of the chain when it overflows.  -->
-                        <ItemsControl ItemsSource="{CompiledBinding Nodes}" Margin="0,0,0,20">
-                            <!--  First card pinned left, last pinned right, equal gaps between — the
-                                  connectors absorb the slack rather than the cards changing size.  -->
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <!--  Sizing mode arrives as the inherited WorkflowChainOptions.StretchToFill
-                                          set on the view root, so the panel needs no binding of its own.  -->
-                                    <workflows:WorkflowNodeChainPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="workflows:WorkflowNodeRowViewModel">
-                                    <workflows:WorkflowNodeCard
-                                        Description="{CompiledBinding Description}"
-                                        HasOutput="{CompiledBinding HasOutput}"
-                                        Icon="{CompiledBinding Icon}"
-                                        Percent="{CompiledBinding Percent}"
-                                        Status="{CompiledBinding Status}"
-                                        StatusText="{CompiledBinding StatusText}"
-                                        SuccessorStarted="{CompiledBinding SuccessorStarted}"
-                                        Title="{CompiledBinding Title}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
+                    <!--  Diagram area. A single-cell Grid so the action strip can float over the top-right of the
+                          chain rather than take a slot in the row's vertical flow — that is what keeps the buttons
+                          from adding height. The chain reserves a right margin the width of that strip so no card
+                          sits under it at rest; when the row is narrowed and the chain scrolls, cards pass behind
+                          the opaque strip and are clipped by it rather than drawn over it.  -->
+                    <Grid>
+                        <!--  The diagram: the workflow's nodes in execution order, left to right. The chain
+                              spreads to fill the row; when there are too many nodes to fit at the minimum gap the
+                              panel reports its natural width instead and this scrolls.  -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <!--  Right margin reserves the action strip's width so no card sits under it at rest;
+                                  bottom margin keeps the cards clear of the overlay horizontal scrollbar, which
+                                  floats along the bottom of the chain when it overflows.  -->
+                            <ItemsControl ItemsSource="{CompiledBinding Nodes}" Margin="0,0,48,20">
+                                <!--  First card pinned left, last pinned right, equal gaps between — the
+                                      connectors absorb the slack rather than the cards changing size.  -->
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <!--  Sizing mode arrives as the inherited WorkflowChainOptions.StretchToFill
+                                              set on the view root, so the panel needs no binding of its own.  -->
+                                        <workflows:WorkflowNodeChainPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="workflows:WorkflowNodeRowViewModel">
+                                        <workflows:WorkflowNodeCard
+                                            Description="{CompiledBinding Description}"
+                                            HasOutput="{CompiledBinding HasOutput}"
+                                            Icon="{CompiledBinding Icon}"
+                                            Percent="{CompiledBinding Percent}"
+                                            Status="{CompiledBinding Status}"
+                                            StatusText="{CompiledBinding StatusText}"
+                                            SuccessorStarted="{CompiledBinding SuccessorStarted}"
+                                            Title="{CompiledBinding Title}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <!--  The action strip, floated over the top-right of the chain. Opaque (row background) with
+                              a left divider so a card scrolled behind it is cleanly cut off rather than showing
+                              through; stretched the full diagram height (down to the row's bottom padding) so its
+                              divider runs unbroken with no gap above the padding. Top-aligned buttons and last in
+                              the Grid, so it draws above the chain and the actions start at the first card's top.
+                              Each action is IsVisible-bound to the state it applies to, so only the relevant ones
+                              show; at most two ever appear together (Retry + Delete on a stopped run). Cancel
+                              covers queued as well as running — both still have a run to stop.  -->
+                        <Border
+                            Background="{DynamicResource SectionPanelBackgroundBrush}"
+                            BorderBrush="{DynamicResource DividerForegroundBrush}"
+                            BorderThickness="1,0,0,0"
+                            HorizontalAlignment="Right"
+                            Padding="12,0,0,0">
+                            <StackPanel
+                                HorizontalAlignment="Right"
+                                Orientation="Vertical"
+                                Spacing="6"
+                                VerticalAlignment="Top">
+                                <Button
+                                    Classes="rowAction"
+                                    Command="{CompiledBinding CancelCommand}"
+                                    IsVisible="{CompiledBinding CanCancel}"
+                                    ToolTip.Tip="Cancel this workflow">
+                                    <common:AppIcon Kind="{icons:Phosphor XCircle}" Size="Small" />
+                                </Button>
+                                <Button
+                                    Classes="rowAction"
+                                    Command="{CompiledBinding RetryCommand}"
+                                    IsVisible="{CompiledBinding CanRetry}"
+                                    ToolTip.Tip="Retry from where it stopped">
+                                    <common:AppIcon Kind="{icons:Phosphor ArrowClockwise}" Size="Small" />
+                                </Button>
+                                <Button
+                                    Classes="rowAction danger"
+                                    Command="{CompiledBinding DeleteCommand}"
+                                    IsVisible="{CompiledBinding CanDelete}"
+                                    ToolTip.Tip="Remove this workflow from the list">
+                                    <common:AppIcon Kind="{icons:Phosphor Trash}" Size="Small" />
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </StackPanel>
             </Border>
         </DataTemplate>
@@ -616,16 +661,23 @@
                             ItemsSource="{CompiledBinding Workflows}" />
                     </StackPanel>
 
-                    <!--  Recently completed / cancelled / faulted (newest first).  -->
+                    <!--  Recently completed / cancelled / faulted (newest first). The header row's edges match the
+                          card borders below: the label flush-left, and the clear action flush-right — the shared
+                          rowAction button (as used by every per-row action) sits with its box right edge on the
+                          column's, hence the card's, right edge.  -->
                     <StackPanel IsVisible="{CompiledBinding HasRecentWorkflows}" Spacing="6">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="column-header" Text="RECENTLY COMPLETED" VerticalAlignment="Center" />
+                            <TextBlock
+                                Classes="column-header"
+                                Margin="4,0,0,0"
+                                Text="RECENTLY COMPLETED"
+                                VerticalAlignment="Center" />
                             <Button
-                                Background="Transparent"
+                                Classes="rowAction"
                                 Command="{CompiledBinding ClearRecentCommand}"
                                 Grid.Column="1"
-                                Padding="6,2">
-                                <TextBlock Classes="subtle" Text="Clear" />
+                                ToolTip.Tip="Clear the completed list">
+                                <common:AppIcon Kind="{icons:Phosphor Broom}" Size="Small" />
                             </Button>
                         </Grid>
                         <ItemsControl

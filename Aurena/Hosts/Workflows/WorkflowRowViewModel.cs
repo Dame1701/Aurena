@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
+using Aurena.UI.Common;
 using Aurena.Workflow.Abstractions;
 using ReactiveUI;
 
@@ -95,6 +96,19 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
+    /// <summary>
+    ///     The status badge's colour treatment, mapped from <see cref="Status" />: a failure reads danger, a
+    ///     cancellation warning, a completed run the accent, and a still-live run (queued/running, including the
+    ///     spin-up phases) recedes to subtle so the diagram and progress bar carry the eye instead.
+    /// </summary>
+    public BadgeVariant StatusVariant => Status switch
+    {
+        WorkflowStatus.Faulted => BadgeVariant.Danger,
+        WorkflowStatus.Cancelled => BadgeVariant.Warning,
+        WorkflowStatus.Completed => BadgeVariant.Accent,
+        _ => BadgeVariant.Subtle
+    };
+
     /// <summary>Drives the "needs attention" styling on a faulted row.</summary>
     public bool IsFaulted => Status == WorkflowStatus.Faulted;
 
@@ -138,8 +152,8 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
     /// <summary>The workflow's nodes in execution order — the diagram's cards.</summary>
     public ObservableCollection<WorkflowNodeRowViewModel> Nodes { get; } = [];
 
-    /// <summary>Stamp the finish time when the workflow moves to the recently-completed list.</summary>
-    public void MarkFinished(DateTimeOffset when) => Finished = when.ToString("HH:mm:ss");
+    /// <summary>Stamp the finish date and time when the workflow moves to the recently-completed list.</summary>
+    public void MarkFinished(DateTimeOffset when) => Finished = when.ToString("d MMM yyyy HH:mm:ss");
 
     /// <summary>
     ///     Drop the finish time when a retried workflow comes back out of the finished list — it has not
@@ -181,6 +195,7 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
         Status = snapshot.Status;
         StatusLabel = StatusLabelFor(snapshot);
         this.RaisePropertyChanged(nameof(IsFaulted));
+        this.RaisePropertyChanged(nameof(StatusVariant));
 
         // Which actions apply is entirely a function of Status, so they re-evaluate whenever it moves — that is
         // what makes a running row's Cancel become a finished row's Delete without the hub rebuilding anything.

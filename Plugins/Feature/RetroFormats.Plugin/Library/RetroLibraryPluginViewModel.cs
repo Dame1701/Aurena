@@ -132,7 +132,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Cpu;
-    public override string FriendlyName => "Retro Modules";
+    public override string FriendlyName => "Retro Collections";
     public override string PluginName => "Retro";
 
     // Declares that this tab owns retro collections, so the host can route one here from anywhere — e.g. a

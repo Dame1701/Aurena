@@ -88,7 +88,7 @@ public sealed class WorkflowsHubHistoryTests
 
         await ActivateAsync(hub);
 
-        Assert.Equal(finishedAt.ToLocalTime().ToString("HH:mm:ss"), hub.RecentWorkflows[0].Finished);
+        Assert.Equal(finishedAt.ToLocalTime().ToString("d MMM yyyy HH:mm:ss"), hub.RecentWorkflows[0].Finished);
     }
 
     // The retention limit is what is *kept*, not merely what is drawn, so eviction has to reach the engine.
