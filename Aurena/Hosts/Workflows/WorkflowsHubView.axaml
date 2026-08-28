@@ -670,7 +670,7 @@
                             <TextBlock
                                 Classes="column-header"
                                 Margin="4,0,0,0"
-                                Text="RECENTLY COMPLETED"
+                                Text="Completed"
                                 VerticalAlignment="Center" />
                             <Button
                                 Classes="rowAction"
