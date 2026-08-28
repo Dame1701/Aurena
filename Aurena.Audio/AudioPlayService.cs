@@ -310,12 +310,6 @@ internal class AudioPlayService : IAudioPlayService
     private static PlaybackCursor CursorOf(PlaybackPosition? position) =>
         new(position?.Collection.OrderedTracks ?? [], position?.Index ?? 0, position?.Collection);
 
-    private void LoadTrack(ITrack track)
-    {
-        _playerEngine.Position = 0;
-        _playerEngine.Load(track);
-    }
-
     // Chooses the next track together with its position, so the index travels with the advance instead of
     // being reconstructed from the track at commit time (which is ambiguous when a collection holds the same
     // track id more than once). The active navigator owns the choice: the Jukebox override when set,
@@ -507,7 +501,10 @@ internal class AudioPlayService : IAudioPlayService
         _logger.LogDebug("Loading track '{Name}' from collection '{Collection}'", track.Name, collection.Name);
         LogIndexTransition("load", from, PlayingTrackIndex);
 
-        LoadTrack(await EnsurePlayableAsync(track) ?? track);
+        // A fresh Load installs a brand-new engine already at position 0, so no seek is issued here: a
+        // Position=0 would route to the OUTGOING (still-primary) engine and, for retro, trigger a full
+        // RestartSound that replays the tune's opening into the live pipeline (the first-second glitch).
+        _playerEngine.Load(await EnsurePlayableAsync(track) ?? track);
 
         _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex, TrackCollectionSnapshot.From(collection)));
 

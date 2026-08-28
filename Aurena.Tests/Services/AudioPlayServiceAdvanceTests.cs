@@ -857,6 +857,25 @@ public class AudioPlayServiceAdvanceTests
     }
 
     [Fact]
+    public void FreshLoad_DoesNotSeekTheEngine()
+    {
+        // Starting a track routed a redundant Position=0 to the engine BEFORE Load swapped it in. On the
+        // routing engine that seek lands on the still-primary OUTGOING provider; for the retro engine a
+        // seek to 0 is a full RestartSound that re-renders the tune from the top into the live pipeline —
+        // so you hear the first fraction replay before the load flushes it (the "retro repeats the first
+        // second" glitch). A load must never seek: it installs a fresh engine that already starts at 0.
+        var (collection, _) = Collection();
+        var service = CreateService();
+
+        // Act — press play on a track (a fresh load).
+        _bus.PublishTrackChange(collection, 0);
+
+        // Assert — the track loaded, but no seek was issued on the engine.
+        _engine.Received().Load(Arg.Any<ITrack>());
+        _engine.DidNotReceive().Position = Arg.Any<float>();
+    }
+
+    [Fact]
     public void Enqueue_NothingPlaying_StartsThatTrack()
     {
         // Arrange — nothing playing: with no context to resume and no transition cycle to drive the queue,
