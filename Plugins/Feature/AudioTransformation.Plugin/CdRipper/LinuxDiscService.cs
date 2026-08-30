@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -279,7 +280,7 @@ internal class LinuxDiscService : IDiscService
             {
                 while (!linked.Token.IsCancellationRequested)
                 {
-                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+                    using var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
 
                     if (msg is not null)
                     {
@@ -301,9 +302,8 @@ internal class LinuxDiscService : IDiscService
             }
             finally
             {
-                pipeline.SetState(State.Null);
-                bus.Dispose();
-                pipeline.Dispose();
+                bus.Release();
+                pipeline.Destroy();
 
                 await _playbackLock.WaitAsync(CancellationToken.None);
                 if (_playbackPipeline == pipeline)
