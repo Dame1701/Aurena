@@ -256,9 +256,10 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
                 : WorkflowNodeDisplayStatus.Initialising,
             WorkflowStatus.Faulted => WorkflowNodeDisplayStatus.Faulted,
             WorkflowStatus.Cancelled => WorkflowNodeDisplayStatus.Cancelled,
-            // Queued: the current node is picked out to run and spinning up — Initialising, not the idle
-            // Waiting the not-yet-reached nodes show.
-            WorkflowStatus.Queued => WorkflowNodeDisplayStatus.Initialising,
+            // Queued: the workflow is waiting its turn — usually behind another holding the same exclusive
+            // lane — so the node says so, rather than claiming a spin-up that has not started. It becomes
+            // Initialising the moment the engine picks it up (Running, not yet reporting progress).
+            WorkflowStatus.Queued => WorkflowNodeDisplayStatus.Queued,
             _ => WorkflowNodeDisplayStatus.Pending
         };
     }
@@ -307,7 +308,10 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
     }
 
     // A node has "started" once it is past the idle states — the moment it spins up (Initialising) and onward,
-    // including the terminal states. Pending (still to come) and Skipped (never ran) are the two that have not.
+    // including the terminal states. Pending (still to come), Queued (waiting for its lane) and Skipped (never
+    // ran) are the three that have not.
     private static bool HasStarted(WorkflowNodeDisplayStatus status) =>
-        status is not (WorkflowNodeDisplayStatus.Pending or WorkflowNodeDisplayStatus.Skipped);
+        status is not (WorkflowNodeDisplayStatus.Pending
+            or WorkflowNodeDisplayStatus.Queued
+            or WorkflowNodeDisplayStatus.Skipped);
 }

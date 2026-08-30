@@ -13,6 +13,7 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Common;
+using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 using Models = Albums.Plugin.Data.Models;
@@ -27,6 +28,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IWorkflowEngine _workflowEngine;
 
     private Models.AlbumSnapshot _album;
 
@@ -37,6 +39,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
         IEnumerable<IAlbumContextAction> contextActions,
         IEnumerable<ICollectionContextAction> collectionActions,
         IServiceScopeFactory scopeFactory,
+        IWorkflowEngine workflowEngine,
         Models.AlbumSnapshot album)
     {
         _mediaPoolService = mediaPoolService;
@@ -44,12 +47,14 @@ internal class AlbumGridItemViewModel : ViewModelBase
         _contextActions = contextActions.ToList();
         _collectionActions = collectionActions.ToList();
         _scopeFactory = scopeFactory;
+        _workflowEngine = workflowEngine;
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);
 
         _messageBus = messageBus;
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.CreateFromTask(GetArtwork);
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
+        AnalyseLoudnessCommand = ReactiveCommand.CreateFromTask(AnalyseLoudnessAsync);
         RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
         DeleteAlbumCommand = ReactiveCommand.CreateFromTask(DeleteAlbum);
         ImportArtworkCommand = ReactiveCommand.CreateFromTask(ImportArtworkAsync);
@@ -128,6 +133,8 @@ internal class AlbumGridItemViewModel : ViewModelBase
 
     public ICommand RescanAlbumCommand { get; }
 
+    public ICommand AnalyseLoudnessCommand { get; }
+
     public ICommand RevealLocationCommand { get; }
 
     public ICommand DeleteAlbumCommand { get; }
@@ -204,6 +211,30 @@ internal class AlbumGridItemViewModel : ViewModelBase
     {
         _messageBus.Publish(new RescanAlbumRequestEvent(Album.Id));
     }
+
+    // Deep-measure this one album, from its own menu — the same engine node the Scan tab's per-pool sweep
+    // runs, scoped to this album and forced: an explicit request means "measure it now", where a sweep skips
+    // what it has already done. Only the album id crosses into the workflow; the node re-derives the tracks
+    // when it runs, so a replay after a restart still measures what the album holds then.
+    //
+    // Deliberately NOT on the media-library scan lane: the point of the action is a quick answer for one album
+    // while the long library scan grinds on behind it, and claiming that lane would queue it behind the very
+    // scan the user is stepping around. It takes a scan slot and runs alongside instead — the two analyses
+    // measure different tracks, and the loudness store serialises its own writes, so overlapping costs only
+    // CPU. The key it does take is this album's own, so a double-click can't measure it twice at once.
+    //
+    // Nothing here refreshes the UI: each measurement publishes TrackLoudnessChangedEvent and the open track
+    // list updates the row in place.
+    private async Task AnalyseLoudnessAsync() =>
+        await _workflowEngine.SubmitAsync(new WorkflowDefinition(
+            $"Analyse loudness — {Name}",
+            [
+                new WorkflowNodeDefinition(
+                    ScopedLoudnessAnalysisNodeParameters.NodeName,
+                    new ScopedLoudnessAnalysisNodeParameters(
+                        AlbumFacetMapper.Source, Album.Id.ToString(), true))
+            ],
+            new WorkflowResourceKey($"analyse-loudness:{Album.Id}")));
 
     private void RevealLocation()
     {

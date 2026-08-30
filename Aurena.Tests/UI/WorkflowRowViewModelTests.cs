@@ -62,19 +62,42 @@ public sealed class WorkflowRowViewModelTests
     }
 
     [Fact]
-    public void CurrentNodeOfAQueuedWorkflow_ReadsInitialising_WhileLaterNodesWait()
+    public void CurrentNodeOfAQueuedWorkflow_ReadsQueued_WhileLaterNodesWait()
     {
-        // A queued workflow (freshly submitted, or an in-flight run adopted from recovery, which the engine
-        // reports as Queued) has its current node spinning up — that reads as "Initialising", not the idle
-        // "Waiting" its still-to-come successors show.
+        // A queued workflow has NOT been picked up yet — it is waiting its turn, typically behind another
+        // workflow holding its exclusive lane (a per-album loudness run queued behind a library scan), which
+        // can be a long wait. So its current node reads "Queued": not "Initialising" (that word belongs to a
+        // run the engine has actually started, and claiming a spin-up that has not happened is a lie the user
+        // watches for minutes), and not the idle "Waiting" its still-to-come successors show. The card now
+        // agrees with the row header, which has always said "Queued" for this state.
         var row = new WorkflowRowViewModel(WorkflowId.Generate(), new StubRegistry(), NoActions);
 
         row.Update(Snapshot(0, WorkflowStatus.Queued));
 
-        Assert.Equal(WorkflowNodeDisplayStatus.Initialising, row.Nodes[0].Status);
-        Assert.Equal("Initialising", row.Nodes[0].StatusText);
+        Assert.Equal(WorkflowNodeDisplayStatus.Queued, row.Nodes[0].Status);
+        Assert.Equal("Queued", row.Nodes[0].StatusText);
+        Assert.Equal("Queued", row.StatusLabel);
         Assert.Equal(WorkflowNodeDisplayStatus.Pending, row.Nodes[1].Status);
         Assert.Equal("Waiting", row.Nodes[1].StatusText);
+    }
+
+    [Fact]
+    public void AQueuedWorkflowsCurrentNode_BecomesInitialising_OnceTheEngineStartsIt()
+    {
+        // The hand-off the fix turns into a real transition: Queued (waiting for the lane) → Initialising
+        // (started, spinning up) → Running. Initialising must still mean "started but not yet reporting".
+        var row = new WorkflowRowViewModel(WorkflowId.Generate(), new StubRegistry(), NoActions);
+
+        row.Update(Snapshot(0, WorkflowStatus.Queued));
+        Assert.Equal(WorkflowNodeDisplayStatus.Queued, row.Nodes[0].Status);
+
+        row.Update(new WorkflowStatusSnapshot(
+            WorkflowId.Generate(), "Demo", null,
+            ImmutableArray.Create("write-tags", "file-copy", "cleanup"),
+            0, 0d, 0, 0, null, WorkflowStatus.Running));
+
+        Assert.Equal(WorkflowNodeDisplayStatus.Initialising, row.Nodes[0].Status);
+        Assert.Equal("Initialising", row.Nodes[0].StatusText);
     }
 
     [Fact]

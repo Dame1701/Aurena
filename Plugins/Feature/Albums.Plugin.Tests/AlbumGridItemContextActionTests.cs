@@ -13,6 +13,7 @@ using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Icons;
+using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using ReactiveUI;
@@ -88,6 +89,7 @@ public sealed class AlbumGridItemContextActionTests
             [albumAction],
             [collectionAction],
             ScopeFactoryReturning(_repository),
+            Substitute.For<IWorkflowEngine>(),
             summary);
 
         var byLabel = vm.ContextActions.ToDictionary(a => a.Label, a => a.Order);
@@ -109,6 +111,7 @@ public sealed class AlbumGridItemContextActionTests
             [],
             collectionActions,
             ScopeFactoryReturning(_repository),
+            Substitute.For<IWorkflowEngine>(),
             summary);
 
     // The same album twice, sharing an id: the track-less summary the grid holds, and the hydrated row the

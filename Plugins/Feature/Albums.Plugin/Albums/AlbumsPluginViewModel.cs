@@ -139,6 +139,7 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
         _messageBus.Subscribe<AlbumDeleteFailedEvent>(OnAlbumDeleteFailed);
         _messageBus.Subscribe<AlbumRescanCompletedEvent>(OnAlbumRescanCompleted);
+        _messageBus.Subscribe<ScopedLoudnessAnalysisCompletedEvent>(OnLoudnessAnalysisCompleted);
 
         // The post-scan artwork sweep is no longer triggered here off MediaLibraryScanCompletedEvent: it is a
         // node chained onto the end of the scan workflow the Scan tab submits (§12.4), so a scan fetches its
@@ -327,6 +328,20 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
     private void OnAlbumRescanCompleted(AlbumRescanCompletedEvent e)
     {
         OnUi(() => _albums.TryGetCachedViewModel(e.Id)?.FlashArtwork());
+    }
+
+    // Flash the grid tile when a per-album loudness analysis finishes — the same acknowledgement a completed
+    // rescan gives, for an action whose result is otherwise a badge the user may not be looking at. The event
+    // is the engine's generic one, so recognise our own source and read the album id back out of the opaque
+    // scope key this plugin itself put there.
+    private void OnLoudnessAnalysisCompleted(ScopedLoudnessAnalysisCompletedEvent e)
+    {
+        if (e.SourceId != AlbumFacetMapper.Source || !AlbumId.TryParse(e.ScopeKey, out var albumId))
+        {
+            return;
+        }
+
+        OnUi(() => _albums.TryGetCachedViewModel(albumId)?.FlashArtwork());
     }
 
     private void OnAlbumDeleteFailed(AlbumDeleteFailedEvent e)

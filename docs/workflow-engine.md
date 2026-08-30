@@ -274,7 +274,8 @@ Each is a code path that builds its node list and submits a workflow.
 | **Podcast relocation** (change a feed's media pool) | `PodcastRelocationService` (the feed's "change media pool" action) | `file-copy → podcast-pointer-flip → podcast-cleanup` (cleanup omitted when the feed was never downloaded) | `feedId` | default (64 MiB) |
 | **CD rip** | `CdRipSubmissionService` (`AudioTransformation.Plugin`) | `album-db-store → cd-rip → encode → write-tags → album-finalise` | `cd-rip:{device}` | n/a |
 | **Collection export** | `CollectionExportService` (`AudioTransformation.Plugin/Export`) | `verify-sources → «producer nodes» → encode`, or `→ file-copy` when keeping the original format | `collection-export:{collectionId}:{dest}` | **0** on the copy path |
-| **Library scan** | `ScanHubViewModel` (the Scan tab's Start) | `scan-pool → «post-scan contributions»` (today: `artwork-scan`) | `scan` | n/a |
+| **Library scan** | `ScanHubViewModel` (the Scan tab's Start) | `scan-pool → «post-scan contributions» → analyse-pool-loudness` (today's contribution: `artwork-scan`; each half omitted when no pool asks for it) | `scan` | n/a |
+| **Loudness analysis (one collection)** | `AlbumGridItemViewModel` / `RetroCollectionViewModel` (the "Analyse loudness" context-menu entry) | `analyse-scoped-loudness` | `analyse-loudness:{collectionId}` — deliberately **not** the `scan` lane, so a quick one-collection answer runs alongside a long library scan rather than queuing behind it | n/a |
 | **Artwork sweep** | `AlbumsPluginViewModel.SubmitArtworkScanAsync` (the tab's "Fetch artwork" button) | `artwork-scan` | `artwork-scan` | n/a |
 
 Only the album chains name a node list up front. The **rip**, **export** and **scan** chains are *assembled from

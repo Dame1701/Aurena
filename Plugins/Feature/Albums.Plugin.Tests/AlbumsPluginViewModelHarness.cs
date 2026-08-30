@@ -34,7 +34,8 @@ internal sealed class AlbumsPluginViewModelHarness : IDisposable
             MediaPool,
             Engine,
             snapshot => new AlbumGridItemViewModel(
-                Substitute.For<IAlbumArtworkCacheService>(), MediaPool, Bus, [], [], scopeFactory, snapshot),
+                Substitute.For<IAlbumArtworkCacheService>(), MediaPool, Bus, [], [], scopeFactory, Engine,
+                snapshot),
             _trackList.Vm,
             new ImmediateDispatcher(),
             new ConfigurationBuilder().Build(),

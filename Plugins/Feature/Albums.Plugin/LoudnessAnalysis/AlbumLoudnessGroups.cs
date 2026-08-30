@@ -8,6 +8,7 @@ using Aurena.Core;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
+using AlbumTrackEntity = Albums.Plugin.Data.Models.AlbumTrack;
 
 namespace Albums.Plugin.LoudnessAnalysis;
 
@@ -29,7 +30,11 @@ internal static class AlbumLoudnessGroups
             return null;
         }
 
-        var tracks = album.Tracks
+        // In the album's own canonical order (disc, then index) — the sequence the track list draws, and the
+        // measurer works through a group in the order it is given. Each committed measurement lights its row's
+        // badge, so handing over the repository's row order (no ORDER BY) would fill the badges in at random.
+        var tracks = album.OrderedTracks
+            .OfType<AlbumTrackEntity>()
             .Select(t => new LoudnessAnalysisTrack(
                 t.Id,
                 poolRoot is not null ? FileUtilities.ToAbsolutePath(poolRoot, t.FilePath) : t.FilePath,

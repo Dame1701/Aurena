@@ -26,11 +26,26 @@ namespace Aurena.Workflow.Abstractions;
 public interface ILoudnessGroupSource
 {
     /// <summary>
+    ///     Which source's tracks this contributes — the loudness store's key for everything it produces, and how
+    ///     the scope-scoped node picks the one source that owns a scope without knowing what any of them are.
+    /// </summary>
+    SourceId SourceId { get; }
+
+    /// <summary>
     ///     The loudness-analysis work this source has in <paramref name="pools" />: the groups that still need
     ///     deep analysis, plus the total number of analysable tracks the pools hold. Called on the node's
     ///     execution thread. See <see cref="LoudnessGroupSet" /> for why the total is reported.
     /// </summary>
     Task<LoudnessGroupSet> BuildGroupsAsync(ImmutableArray<MediaPoolId> pools, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     The loudness-analysis work in one of this source's own collections — the album or retro collection a
+    ///     context menu asked for, named by the opaque <see cref="LoudnessAnalysisScope.Key" /> only this source
+    ///     interprets. Enumerated at run time like the pool overload, so a replay re-derives rather than trusting
+    ///     a stale group list. A key that no longer resolves (the collection was deleted between submit and run)
+    ///     yields <see cref="LoudnessGroupSet.Empty" /> — nothing to do, not a fault.
+    /// </summary>
+    Task<LoudnessGroupSet> BuildScopeGroupsAsync(LoudnessAnalysisScope scope, CancellationToken cancellationToken);
 }
 
 /// <summary>

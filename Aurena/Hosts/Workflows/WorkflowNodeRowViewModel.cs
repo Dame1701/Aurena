@@ -18,6 +18,14 @@ internal enum WorkflowNodeDisplayStatus
     Pending,
 
     /// <summary>
+    ///     The current node of a workflow the engine has not picked up yet — waiting its turn, usually behind
+    ///     another workflow holding the same exclusive lane. Distinct from <see cref="Initialising" />, which
+    ///     means the run has actually started: a queue wait can last as long as the workflow ahead of it, and
+    ///     naming that "Initialising" claims a spin-up that has not happened.
+    /// </summary>
+    Queued,
+
+    /// <summary>
     ///     The current node of a queued workflow — picked out to run and spinning up, but not yet reporting
     ///     progress. Distinct from <see cref="Pending" /> so it reads as "Initialising" (starting) rather than
     ///     the idle "Waiting" its still-to-come successors show.
@@ -109,6 +117,7 @@ internal sealed class WorkflowNodeRowViewModel(WorkflowNodeDisplay display, bool
         {
             WorkflowNodeDisplayStatus.Running => string.IsNullOrEmpty(detail) ? "Running" : detail,
             WorkflowNodeDisplayStatus.Initialising => isResuming ? "Resuming" : "Initialising",
+            WorkflowNodeDisplayStatus.Queued => "Queued",
             WorkflowNodeDisplayStatus.Done => "Done",
             WorkflowNodeDisplayStatus.Faulted => "Failed",
             WorkflowNodeDisplayStatus.Cancelled => "Cancelled",

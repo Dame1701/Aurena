@@ -52,6 +52,9 @@
                                         Size="Huge"
                                         Opacity="0.25"
                                         VerticalAlignment="Center" />
+                                    <!--  Pulses twice when a loudness analysis of this collection completes
+                                          (context-menu feedback), matching the album tile.  -->
+                                    <common:ArtworkFlash FlashToken="{CompiledBinding FlashToken}" />
                                 </Panel>
                             </common:CollectionTile.Artwork>
                             <common:CollectionTile.Overlay>

@@ -5,6 +5,7 @@
 using System.Collections.Immutable;
 using Albums.Plugin.Data.Repository;
 using Albums.Plugin.MediaScan;
+using Albums.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
@@ -23,6 +24,47 @@ internal sealed class AlbumLoudnessGroupSource(
     IMediaPoolService mediaPoolService,
     ILoudnessService loudnessService) : ILoudnessGroupSource
 {
+    public SourceId SourceId => AlbumFacetMapper.Source;
+
+    // One album, asked for by name from its context menu. The album id is this source's own scope key — the
+    // engine carried it opaquely — and it is resolved here, at run time, so a replayed workflow re-reads the
+    // album rather than trusting a group list frozen at submit. Force re-measures an album already deep-
+    // analysed, which is exactly what an explicit request means; without it the resume predicate applies and a
+    // finished album yields nothing. The group's display label is dropped: this run feeds no Scan-tab found
+    // list, and a stray "Analysed" row in a pool nobody is scanning reads as a phantom scan.
+    public async Task<LoudnessGroupSet> BuildScopeGroupsAsync(
+        LoudnessAnalysisScope scope, CancellationToken cancellationToken)
+    {
+        if (!AlbumId.TryParse(scope.Key, out var albumId) || albumId == AlbumId.Empty)
+        {
+            return LoudnessGroupSet.Empty;
+        }
+
+        List<AlbumEntity> found;
+        using (var serviceScope = scopeFactory.CreateScope())
+        {
+            found = await serviceScope.ServiceProvider.GetRequiredService<IAlbumRepository>()
+                .GetAlbumsByIdsWithTracksAsync([albumId]);
+        }
+
+        // Deleted between submit and run — nothing to analyse, which is an outcome, not a fault.
+        if (found.FirstOrDefault() is not { } album)
+        {
+            return LoudnessGroupSet.Empty;
+        }
+
+        Func<TrackId, bool> needsDeep = scope.Force
+            ? _ => true
+            : LoudnessResume.NeedsDeep(loudnessService);
+
+        var group = AlbumLoudnessGroups.ForAlbum(
+            album, mediaPoolService.GetById(album.MediaPoolId)?.RootPath, needsDeep);
+
+        return group is null
+            ? LoudnessGroupSet.Empty
+            : new LoudnessGroupSet([group with { Label = null }], album.Tracks.Count);
+    }
+
     public async Task<LoudnessGroupSet> BuildGroupsAsync(
         ImmutableArray<MediaPoolId> pools, CancellationToken cancellationToken)
     {

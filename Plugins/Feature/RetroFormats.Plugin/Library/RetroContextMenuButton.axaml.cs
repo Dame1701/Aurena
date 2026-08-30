@@ -84,6 +84,18 @@ internal partial class RetroContextMenuButton : ReactiveUserControl<RetroCollect
 
         menu.Items.Add(new MenuItem
         {
+            Header = "Analyse loudness",
+            Command = vm.AnalyseLoudnessCommand,
+            Icon = new AppIcon
+            {
+                Width = 16,
+                Height = 16,
+                Kind = PackIconPhosphorIconsKind.SpeakerHigh
+            }
+        });
+
+        menu.Items.Add(new MenuItem
+        {
             Header = "Locate in file system",
             Command = vm.RevealLocationCommand,
             Icon = new AppIcon

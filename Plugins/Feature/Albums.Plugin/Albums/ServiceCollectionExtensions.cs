@@ -42,9 +42,10 @@ internal static class ServiceCollectionExtensions
                 var contextActions = sp.GetRequiredService<IEnumerable<IAlbumContextAction>>();
                 var collectionActions = sp.GetRequiredService<IEnumerable<ICollectionContextAction>>();
                 var scopeFactory = sp.GetRequiredService<IServiceScopeFactory>();
+                var workflowEngine = sp.GetRequiredService<IWorkflowEngine>();
                 return album => new AlbumGridItemViewModel(
                     artworkCache, mediaPoolService, bus, contextActions, collectionActions,
-                    scopeFactory, album);
+                    scopeFactory, workflowEngine, album);
             })
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
