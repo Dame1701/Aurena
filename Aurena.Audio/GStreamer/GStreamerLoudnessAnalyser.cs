@@ -60,9 +60,8 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
             }
             finally
             {
-                pipeline.SetState(State.Null);
-                bus.Dispose();
-                pipeline.Dispose();
+                bus.Release();
+                pipeline.Destroy();
             }
         }, CancellationToken.None);
 
@@ -111,10 +110,9 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
                     _logger.LogWarning(ex, "Loudness PCM pump faulted during teardown for '{Source}'", "pcm-stream");
                 }
 
-                pipeline.SetState(State.Null);
-                bus.Dispose();
+                bus.Release();
                 src.Dispose();
-                pipeline.Dispose();
+                pipeline.Destroy();
             }
         }, CancellationToken.None);
 

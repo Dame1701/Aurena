@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer;
 using Albums.Plugin.Data.Repository;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
@@ -116,7 +117,7 @@ internal sealed class DurationFixService(
             // Poll the bus until EOS, error, or cancellation.
             while (!ct.IsCancellationRequested)
             {
-                var msg = bus.TimedPop(Constants.SECOND / 2);
+                using var msg = bus.TimedPop(Constants.SECOND / 2);
                 if (msg is null)
                 {
                     continue;
@@ -165,8 +166,8 @@ internal sealed class DurationFixService(
         {
             playbin.SetState(GstState.Null);
             playbin.GetState(out _, out _, Constants.SECOND * 5);
-            bus.Dispose();
-            playbin.Dispose();
+            bus.Release();
+            playbin.Release();
         }
     }
 }

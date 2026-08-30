@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer;
 using AudioTransformation.Plugin.TrackSplitter;
 using Gst;
 using Gst.App;
@@ -101,7 +102,7 @@ internal sealed class GStreamerAudioEncoder(
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+                    using var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
                     if (msg is not null)
                     {
                         if (msg.Type == MessageType.Eos)
@@ -128,9 +129,8 @@ internal sealed class GStreamerAudioEncoder(
             }
             finally
             {
-                pipeline.SetState(State.Null);
-                bus.Dispose();
-                pipeline.Dispose();
+                bus.Release();
+                pipeline.Destroy();
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -158,9 +158,9 @@ internal sealed class GStreamerAudioEncoder(
         finally
         {
             pipeline.SetState(State.Null);
-            bus.Dispose();
+            bus.Release();
             appsink.Dispose();
-            pipeline.Dispose();
+            pipeline.Destroy();
         }
     }
 
@@ -226,10 +226,10 @@ internal sealed class GStreamerAudioEncoder(
             }
 
             pipeline.SetState(State.Null);
-            bus.Dispose();
+            bus.Release();
             appsink.Dispose();
             src.Dispose();
-            pipeline.Dispose();
+            pipeline.Destroy();
         }
     }
 
@@ -276,7 +276,7 @@ internal sealed class GStreamerAudioEncoder(
                 continue;
             }
 
-            var msg = bus.TimedPopFiltered(0, MessageType.Eos | MessageType.Error);
+            using var msg = bus.TimedPopFiltered(0, MessageType.Eos | MessageType.Error);
             if (msg is null)
             {
                 continue; // still encoding — the sink just had nothing ready this interval.

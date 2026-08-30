@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer;
 using Gst;
 using Gst.App;
 using Application = Gst.Application;
@@ -92,7 +93,7 @@ internal class WaveformSamplingService
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var msg = bus.TimedPopFiltered(0, MessageType.Eos | MessageType.Error);
+                    using var msg = bus.TimedPopFiltered(0, MessageType.Eos | MessageType.Error);
                     if (msg is not null)
                     {
                         if (msg.Type == MessageType.Eos)
@@ -164,9 +165,9 @@ internal class WaveformSamplingService
             finally
             {
                 pipeline.SetState(State.Null);
-                bus.Dispose();
+                bus.Release();
                 appsink.Dispose();
-                pipeline.Dispose();
+                pipeline.Destroy();
             }
 
             return peaks.ToArray();

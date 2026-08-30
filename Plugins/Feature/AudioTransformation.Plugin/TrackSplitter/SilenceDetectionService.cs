@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer;
 using System.Runtime.InteropServices;
 using Gst;
 using Gst.App;
@@ -159,7 +160,7 @@ internal class SilenceDetectionService
                 while (!cancellationToken.IsCancellationRequested)
                 {
                     // Check bus for EOS/error (non-blocking)
-                    var msg = bus.TimedPopFiltered(0, MessageType.Eos | MessageType.Error);
+                    using var msg = bus.TimedPopFiltered(0, MessageType.Eos | MessageType.Error);
                     if (msg is not null)
                     {
                         if (msg.Type == MessageType.Eos)
@@ -218,7 +219,7 @@ internal class SilenceDetectionService
             {
                 decodebin.PadAdded -= padAddedHandler;
                 pipeline.SetState(State.Null);
-                bus.Dispose();
+                bus.Release();
                 // Dispose child elements explicitly so native resources are freed
                 // promptly rather than waiting for the GC finalizer queue.
                 appsink.Dispose();
@@ -227,7 +228,7 @@ internal class SilenceDetectionService
                 convert.Dispose();
                 decodebin.Dispose();
                 src.Dispose();
-                pipeline.Dispose();
+                pipeline.Destroy();
             }
 
             return (analyzer.SplitPoints.ToList(), totalDuration, analyzer.WaveformPeaks);
@@ -259,7 +260,7 @@ internal class SilenceDetectionService
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+                    using var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
                     if (msg is null)
                     {
                         if (totalNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
@@ -284,9 +285,8 @@ internal class SilenceDetectionService
             }
             finally
             {
-                pipeline.SetState(State.Null);
-                bus.Dispose();
-                pipeline.Dispose();
+                bus.Release();
+                pipeline.Destroy();
             }
         }, cancellationToken);
     }

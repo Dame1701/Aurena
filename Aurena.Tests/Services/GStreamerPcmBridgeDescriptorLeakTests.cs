@@ -1,0 +1,184 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using System.Text;
+using Aurena.Audio.GStreamer;
+using Aurena.Core.Configuration;
+using Aurena.Testing;
+using Microsoft.Extensions.Logging.Abstractions;
+using ElementFactory = Gst.ElementFactory;
+using Task = System.Threading.Tasks.Task;
+
+namespace Aurena.Tests.Services;
+
+// Every GStreamer pipeline owns a bus, and every bus owns a GstPoll — off Linux, a socketpair. gstreamer-sharp
+// hands back wrappers holding one more reference than Dispose() releases, so a pipeline that is only disposed
+// stays alive natively and keeps those two descriptors for the life of the process (see GstObjectTeardown).
+//
+// That is not a slow bleed. GLib's g_poll falls back to select() on macOS, and select() cannot see a
+// descriptor numbered at or above FD_SETSIZE (1024). Once the leak pushes descriptor numbers past that line,
+// __darwin_check_fd_set_overflow raises os_fault_with_payload and GLib logs a warning on EVERY main-loop
+// iteration. The loop thread then burns itself alive formatting log messages and never reaches
+// g_main_context_dispatch — so bus messages (the spectrum element's levels among them) stop being delivered,
+// the VU meter freezes, and audio carries on regardless because it runs on GStreamer's streaming threads.
+//
+// The failure is invisible to every guard we have: nothing throws, the loop is alive, the decay tick is alive,
+// and GLib's flood goes to stderr, which for a Finder-launched .app bundle goes nowhere. The descriptor count
+// is the only place it is observable before the damage is done — hence these tests. Environment-gated like the
+// other real-GStreamer tests: no usable runtime here means skip, not fail.
+public sealed class GStreamerPcmBridgeDescriptorLeakTests
+{
+    // Enough cycles that a two-descriptor-per-pipeline leak clears the noise floor by a wide margin.
+    private const int Cycles = 20;
+
+    // The playback bridge is a singleton, so it only ever leaks once — but it is the clearest expression of
+    // the rule, and the one a future pipeline is most likely to be copied from.
+    [Fact]
+    public void Disposing_a_bridge_releases_the_descriptors_it_opened()
+    {
+        if (!GStreamerAvailable())
+        {
+            return; // No usable GStreamer runtime in this environment — skip.
+        }
+
+        AssertNoDescriptorLeak(() => CreateBridge().Dispose(), Cycles, "bridges");
+    }
+
+    // The analysis pipelines are the ones that actually reach FD_SETSIZE: one is built and torn down per
+    // track, so a library loudness sweep (tens of thousands of tracks) crosses 1024 descriptors after a few
+    // hundred of them and takes bus dispatch — and with it the VU meter — down for the rest of the session.
+    [Fact]
+    public async Task Analysing_a_track_releases_the_descriptors_it_opened()
+    {
+        if (!GStreamerAvailable() || ElementFactory.Make("rganalysis", "probe") is null)
+        {
+            return; // No usable GStreamer runtime / rganalysis here — skip.
+        }
+
+        var analyser = new GStreamerLoudnessAnalyser(
+            new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance),
+            NullLogger<GStreamerLoudnessAnalyser>.Instance);
+
+        var path = Path.Combine(Path.GetTempPath(), $"aurena_fd_{Guid.NewGuid():N}.wav");
+        WriteShortSineWav(path);
+        try
+        {
+            // Analysis is async, so drive it to completion inside the measured action.
+            AssertNoDescriptorLeak(
+                () => analyser.AnalyseFileAsync(path, CancellationToken.None).GetAwaiter().GetResult(),
+                Cycles,
+                "analyses");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        await Task.CompletedTask;
+    }
+
+    // Runs the operation enough times that a per-iteration descriptor leak is unmistakable, then asserts the
+    // count came back. Deliberately does NOT force a collection first: the production symptom is a process
+    // that never gets round to reclaiming these, so the release has to be deterministic.
+    private static void AssertNoDescriptorLeak(Action operation, int cycles, string noun)
+    {
+        // The first few iterations pull in plugin dylibs, the registry and the audio-sink probe, which open
+        // descriptors that legitimately stay open for the process. Let them settle before the baseline.
+        for (var i = 0; i < 3; i++)
+        {
+            operation();
+        }
+
+        var before = CountOpenDescriptors();
+
+        for (var i = 0; i < cycles; i++)
+        {
+            operation();
+        }
+
+        var after = CountOpenDescriptors();
+        var leaked = after - before;
+
+        Assert.True(
+            leaked <= cycles / 4,
+            $"{cycles} {noun} leaked {leaked} file descriptors ({before} → {after}). Every pipeline and every "
+            + "bus reference must be released — a leak here walks descriptor numbers past FD_SETSIZE and "
+            + "starves the GLib main loop, which is what silently kills the VU meter.");
+    }
+
+    private static GStreamerPcmBridge CreateBridge()
+    {
+        var bus = new SyncBus();
+        var equaliserController = new GStreamerEqualiserController(
+            bus,
+            new EqualiserSettings(),
+            NullLogger<GStreamerEqualiserController>.Instance);
+
+        return new GStreamerPcmBridge(
+            44100,
+            2,
+            equaliserController,
+            new GStreamerSpectrumProcessor(bus),
+            NullLogger<GStreamerPcmBridge>.Instance);
+    }
+
+    // The process's own open descriptors. Both platforms expose them as a directory listing; the enumeration
+    // opens one descriptor of its own, but identically for both readings, so it cancels out.
+    private static int CountOpenDescriptors()
+    {
+        var path = OperatingSystem.IsMacOS() ? "/dev/fd" : "/proc/self/fd";
+        return Directory.EnumerateFileSystemEntries(path).Count();
+    }
+
+    private static bool GStreamerAvailable()
+    {
+        try
+        {
+            _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
+            return ElementFactory.Make("appsrc", "probe") is not null
+                   && ElementFactory.Make("autoaudiosink", "probe-sink") is not null;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    // A fifth of a second of 440 Hz stereo — just enough for rganalysis to produce a result, short enough that
+    // running it Cycles times stays quick.
+    private static void WriteShortSineWav(string path)
+    {
+        const int sampleRate = 44100;
+        const short channels = 2;
+        const short bitsPerSample = 16;
+        const double seconds = 0.2;
+
+        var frames = (int)(sampleRate * seconds);
+        var blockAlign = (short)(channels * bitsPerSample / 8);
+        var dataSize = frames * blockAlign;
+
+        using var fs = new FileStream(path, FileMode.Create, FileAccess.Write);
+        using var w = new BinaryWriter(fs, Encoding.Default);
+        w.Write("RIFF"u8.ToArray());
+        w.Write(36 + dataSize);
+        w.Write("WAVE"u8.ToArray());
+        w.Write("fmt "u8.ToArray());
+        w.Write(16);
+        w.Write((short)1);
+        w.Write(channels);
+        w.Write(sampleRate);
+        w.Write(sampleRate * channels * bitsPerSample / 8);
+        w.Write(blockAlign);
+        w.Write(bitsPerSample);
+        w.Write("data"u8.ToArray());
+        w.Write(dataSize);
+
+        for (var i = 0; i < frames; i++)
+        {
+            var sample = (short)(Math.Sin(2 * Math.PI * 440.0 * i / sampleRate) * 0.5 * short.MaxValue);
+            w.Write(sample);
+            w.Write(sample);
+        }
+    }
+}

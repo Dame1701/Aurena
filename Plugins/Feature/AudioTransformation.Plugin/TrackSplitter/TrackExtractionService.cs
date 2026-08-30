@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer;
 using System.Diagnostics;
 using AudioTransformation.Plugin.Encoding;
 using Aurena.Core;
@@ -168,7 +169,7 @@ internal class TrackExtractionService
             var sw = Stopwatch.StartNew();
             while (!cancellationToken.IsCancellationRequested && sw.Elapsed.TotalSeconds < 10)
             {
-                var m = bus.TimedPop(Constants.SECOND / 2);
+                using var m = bus.TimedPop(Constants.SECOND / 2);
                 if (m is null)
                 {
                     break;
@@ -190,7 +191,7 @@ internal class TrackExtractionService
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var msg = bus.TimedPop(Constants.SECOND / 2);
+                    using var msg = bus.TimedPop(Constants.SECOND / 2);
                     if (msg is null)
                     {
                         if (segmentNs > 0 && pipeline.QueryPosition(Format.Time, out var pos) && pos >= 0)
@@ -219,8 +220,8 @@ internal class TrackExtractionService
             {
                 pipeline.SetState(State.Null);
                 pipeline.GetState(out _, out _, Constants.SECOND * 5);
-                bus.Dispose();
-                pipeline.Dispose();
+                bus.Release();
+                pipeline.Destroy();
             }
         }, cancellationToken);
     }
@@ -252,7 +253,7 @@ internal class TrackExtractionService
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var msg = bus.TimedPop(Constants.SECOND / 2);
+                    using var msg = bus.TimedPop(Constants.SECOND / 2);
                     if (msg is null)
                     {
                         if (progress is not null)
@@ -288,8 +289,8 @@ internal class TrackExtractionService
             {
                 pipeline.SetState(State.Null);
                 pipeline.GetState(out _, out _, Constants.SECOND * 10); // flacenc seekback happens here
-                bus.Dispose();
-                pipeline.Dispose();
+                bus.Release();
+                pipeline.Destroy();
             }
         }, cancellationToken);
     }

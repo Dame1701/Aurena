@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer;
 using Gst;
 using Microsoft.Extensions.Logging;
 using Application = Gst.Application;
@@ -152,7 +153,7 @@ internal class TrackPreviewService(ILogger<TrackPreviewService> logger) : IDispo
 
             while (!ct.IsCancellationRequested)
             {
-                var msg = bus.TimedPopFiltered(Constants.SECOND / 2,
+                using var msg = bus.TimedPopFiltered(Constants.SECOND / 2,
                     MessageType.AsyncDone | MessageType.Error);
                 if (msg is null)
                 {
@@ -190,7 +191,7 @@ internal class TrackPreviewService(ILogger<TrackPreviewService> logger) : IDispo
 
             while (!ct.IsCancellationRequested)
             {
-                var msg = bus.TimedPopFiltered(Constants.SECOND / 10,
+                using var msg = bus.TimedPopFiltered(Constants.SECOND / 10,
                     MessageType.Eos | MessageType.Error);
 
                 ReportPosition(pipeline, onPosition);
@@ -210,9 +211,8 @@ internal class TrackPreviewService(ILogger<TrackPreviewService> logger) : IDispo
                 _activePipeline = null;
             }
 
-            pipeline.SetState(State.Null);
-            bus.Dispose();
-            pipeline.Dispose();
+            bus.Release();
+            pipeline.Destroy();
         }
     }
 

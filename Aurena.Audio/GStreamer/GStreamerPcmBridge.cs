@@ -189,8 +189,12 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         // across SetState would deadlock against OnNeedData on the streaming thread) and synchronously joins
         // that streaming thread, so no OnNeedData callback outlives this call.
         _equaliserController.Unregister(_equaliser);
-        _pipeline.SetState(GstState.Null);
-        _pipeline.Dispose();
+
+        // gst_element_get_bus() hands back a NEW reference, so the bus taken in the constructor is ours to
+        // release — RemoveSignalWatch only detaches the watch. Destroy then frees the pipeline itself; see
+        // GstObjectTeardown for why Dispose alone leaves it alive and leaking descriptors.
+        _bus.Release();
+        _pipeline.Destroy();
     }
 
     public float Volume
