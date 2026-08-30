@@ -18,6 +18,11 @@ internal static class SecretStoreNaming
     // a second axis.
     internal const string Account = "aurena";
 
+    // The one key the OS store actually holds: BlobSecretStore files every secret as a JSON map under it,
+    // so a platform that grants access per entry (the macOS keychain) has a single entry to grant. Not a
+    // dotted key like the real ones, and reserved — see the guard in BlobSecretStore.
+    internal const string VaultKey = "vault";
+
     /// <summary>
     ///     The OS-store identifier for a secret key.
     /// </summary>

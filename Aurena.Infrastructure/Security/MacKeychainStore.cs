@@ -7,6 +7,7 @@ using System.Runtime.Versioning;
 using System.Text;
 using Aurena.Core.Security;
 using Aurena.Infrastructure.Security.Native;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.Infrastructure.Security;
 
@@ -15,12 +16,24 @@ namespace Aurena.Infrastructure.Security;
 // credential store, and one naming policy serves all three (see SecretStoreNaming).
 //
 // A note for anyone debugging a prompt rather than a failure: the keychain grants silent access per
-// binary, keyed on its code signature. An ad-hoc signature is not a stable identity across rebuilds, so
-// every fresh build can re-prompt until the app is signed with a Developer ID. That is the keychain
-// working as designed, not this store misbehaving — see docs/multi-platform-bundling.md.
+// item, keyed on the accessing binary's code signature. An ad-hoc signature is not a stable identity
+// across rebuilds, so the default access control asks again after every build — and asked once per secret
+// besides, back when each secret was its own item. Two things settle that: BlobSecretStore leaves exactly
+// one item to ask about, and items created here are given an access-control list that trusts any
+// application, so there is nothing left to ask. That last part is a deliberate trade — it is the ACL
+// `security add-generic-password -A` writes, and it is the protection Windows Credential Manager and the
+// freedesktop Secret Service already offer, neither of which has a per-application ACL at all. Any process
+// running as this user can read the item; the file permissions on the keychain remain the boundary.
 [SupportedOSPlatform("macos")]
 internal sealed class MacKeychainStore : ISecretStore
 {
+    private readonly ILogger _logger;
+
+    internal MacKeychainStore(ILogger logger)
+    {
+        _logger = logger;
+    }
+
     public string? Get(string key)
     {
         var target = SecretStoreNaming.TargetFor(key);
@@ -78,7 +91,16 @@ internal sealed class MacKeychainStore : ISecretStore
                             out var created),
                         key,
                         "store");
-                    SecurityFramework.CFRelease(created);
+
+                    try
+                    {
+                        TrustEveryApplication(created, target);
+                    }
+                    finally
+                    {
+                        SecurityFramework.CFRelease(created);
+                    }
+
                     return;
 
                 default:
@@ -109,6 +131,79 @@ internal sealed class MacKeychainStore : ISecretStore
         finally
         {
             Release(data, item);
+        }
+    }
+
+    /// <summary>
+    ///     Replaces a new item's default access-control list — which trusts only the exact binary that
+    ///     created it — with one that trusts any application, so no later build is ever prompted for.
+    /// </summary>
+    /// <remarks>
+    ///     Failing here costs a prompt, not the secret, so it is logged rather than thrown: refusing to
+    ///     save a password the user just typed because its ACL could not be relaxed would be the worse
+    ///     outcome of the two.
+    /// </remarks>
+    private void TrustEveryApplication(IntPtr item, string target)
+    {
+        var descriptor = IntPtr.Zero;
+        var access = IntPtr.Zero;
+        var acls = IntPtr.Zero;
+
+        try
+        {
+            descriptor = SecurityFramework.CFStringCreateWithCString(
+                IntPtr.Zero, Encoding.UTF8.GetBytes(target + "\0"), SecurityFramework.CFStringEncodingUtf8);
+
+            var status = SecurityFramework.SecAccessCreate(descriptor, IntPtr.Zero, out access);
+            if (status != SecurityFramework.OK
+                || (status = SecurityFramework.SecAccessCopyACLList(access, out acls)) != SecurityFramework.OK)
+            {
+                Warn(status);
+                return;
+            }
+
+            // Every entry, not just the one authorising a read: an item whose data any application may
+            // decrypt but whose ACL only this build may change would still prompt on the next write.
+            var count = SecurityFramework.CFArrayGetCount(acls);
+            for (nint i = 0; i < count; i++)
+            {
+                status = SecurityFramework.SecACLSetContents(
+                    SecurityFramework.CFArrayGetValueAtIndex(acls, i),
+                    IntPtr.Zero,
+                    descriptor,
+                    SecurityFramework.NoKeychainPrompt);
+
+                if (status != SecurityFramework.OK)
+                {
+                    Warn(status);
+                    return;
+                }
+            }
+
+            status = SecurityFramework.SecKeychainItemSetAccess(item, access);
+            if (status != SecurityFramework.OK)
+            {
+                Warn(status);
+            }
+        }
+        finally
+        {
+            ReleaseIfSet(acls);
+            ReleaseIfSet(access);
+            ReleaseIfSet(descriptor);
+        }
+
+        void Warn(int status) => _logger.LogWarning(
+            "Couldn't grant every application access to the keychain item (status {Status}), so macOS will "
+            + "ask for permission the first time each build reads it.",
+            status);
+    }
+
+    private static void ReleaseIfSet(IntPtr reference)
+    {
+        if (reference != IntPtr.Zero)
+        {
+            SecurityFramework.CFRelease(reference);
         }
     }
 

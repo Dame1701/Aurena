@@ -30,6 +30,13 @@ internal static class SecurityFramework
 
     internal const int ErrorSecAuthFailed = -25293;
 
+    // CFStringCreateWithCString's encoding argument. The descriptor is the only string we hand to
+    // CoreFoundation, and it is a key we built, so UTF-8 covers it.
+    internal const uint CFStringEncodingUtf8 = 0x08000100;
+
+    // SecKeychainPromptSelector with nothing set: the ACL asks for no re-authentication of its own.
+    internal const ushort NoKeychainPrompt = 0;
+
     // A null keychain reference means the user's default (login) keychain throughout.
     [DllImport(SecurityLib, CharSet = CharSet.Ansi, CallingConvention = CallingConvention.Cdecl)]
     internal static extern int SecKeychainFindGenericPassword(
@@ -63,6 +70,34 @@ internal static class SecurityFramework
     // Releases the password buffer handed back by SecKeychainFindGenericPassword.
     [DllImport(SecurityLib, CharSet = CharSet.Ansi, CallingConvention = CallingConvention.Cdecl)]
     internal static extern int SecKeychainItemFreeContent(IntPtr attributeList, IntPtr data);
+
+    // Builds the access (owner + access-control list) a keychain item is created with. A null trusted
+    // list means "just the application creating the item" — the default that costs a prompt to every
+    // later build, which is precisely what MacKeychainStore then relaxes.
+    [DllImport(SecurityLib, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int SecAccessCreate(IntPtr descriptor, IntPtr trustedList, out IntPtr accessRef);
+
+    // Every ACL entry on an access, as a CFArray of SecACLRef.
+    [DllImport(SecurityLib, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int SecAccessCopyACLList(IntPtr accessRef, out IntPtr aclList);
+
+    // Rewrites one ACL entry. A null application list is the "any application" form — what
+    // `security add-generic-password -A` produces.
+    [DllImport(SecurityLib, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int SecACLSetContents(
+        IntPtr acl, IntPtr applicationList, IntPtr description, ushort promptSelector);
+
+    [DllImport(SecurityLib, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int SecKeychainItemSetAccess(IntPtr itemRef, IntPtr accessRef);
+
+    [DllImport(CoreFoundationLib, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr CFStringCreateWithCString(IntPtr allocator, byte[] cString, uint encoding);
+
+    [DllImport(CoreFoundationLib, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint CFArrayGetCount(IntPtr array);
+
+    [DllImport(CoreFoundationLib, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr CFArrayGetValueAtIndex(IntPtr array, nint index);
 
     // The item reference is a CFTypeRef, so it is released the CoreFoundation way rather than freed.
     [DllImport(CoreFoundationLib, CallingConvention = CallingConvention.Cdecl)]
