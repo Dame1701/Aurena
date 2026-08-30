@@ -9,7 +9,8 @@ using Microsoft.Extensions.Logging;
 namespace Aurena.Infrastructure.Security;
 
 // Picks the ISecretStore for this machine: Windows Credential Manager, the macOS keychain, or the
-// freedesktop Secret Service, each talked to directly through its own OS API.
+// freedesktop Secret Service, each talked to directly through its own OS API — and wraps whichever it
+// picked in BlobSecretStore, so every platform files its secrets as one entry rather than one per key.
 //
 // This used to go through Git Credential Manager, which cost a `git` on the path that it resolved and
 // never ran — a Flatpak sandbox has none, so the app hung at startup — and whose Windows store could not
@@ -29,9 +30,18 @@ internal static class OsSecretStore
     {
         if (OperatingSystem.IsWindows())
         {
-            // Credential Manager is part of Windows, so there is no "is it there" question to ask.
-            logger.LogInformation("Secrets are stored in Windows Credential Manager.");
-            return new WindowsCredentialStore();
+            // Credential Manager is part of Windows, so its presence is not in question — but the vault
+            // entry it holds still has to parse, and that is what the probe below actually establishes.
+            if (IsUsable(Vault(new WindowsCredentialStore()), logger, out var credentialManager))
+            {
+                logger.LogInformation("Secrets are stored in Windows Credential Manager.");
+                return credentialManager;
+            }
+
+            logger.LogError(
+                "Windows Credential Manager did not answer, so secrets will be kept in memory for this run "
+                + "only and must be re-entered after a restart.");
+            return new InMemorySecretStore();
         }
 
         if (OperatingSystem.IsLinux())
@@ -39,7 +49,7 @@ internal static class OsSecretStore
             // The one platform with no store it can count on: a headless box or a container has no keyring
             // at all, and libsecret loads happily with nothing behind org.freedesktop.secrets — so a read
             // is the only honest test.
-            if (IsUsable(new SecretServiceStore(), logger, out var secretService))
+            if (IsUsable(Vault(new SecretServiceStore()), logger, out var secretService))
             {
                 logger.LogInformation("Secrets are stored in the session keyring (Secret Service).");
                 return secretService;
@@ -48,12 +58,12 @@ internal static class OsSecretStore
             logger.LogWarning(
                 "No usable keyring, so secrets will be stored UNENCRYPTED under {Directory}.",
                 AurenaPaths.SecretsDirectory);
-            return new PlaintextSecretStore();
+            return Vault(new PlaintextSecretStore());
         }
 
         if (OperatingSystem.IsMacOS())
         {
-            if (IsUsable(new MacKeychainStore(), logger, out var keychain))
+            if (IsUsable(Vault(new MacKeychainStore(logger)), logger, out var keychain))
             {
                 logger.LogInformation("Secrets are stored in the macOS keychain.");
                 return keychain;
@@ -73,6 +83,13 @@ internal static class OsSecretStore
             + "this run only and must be re-entered after a restart.");
         return new InMemorySecretStore();
     }
+
+    /// <summary>
+    ///     Puts the single-entry vault layout over a platform's per-key store. Applied before the usability
+    ///     probe, so a vault entry that cannot be read counts as an unusable store and takes the platform's
+    ///     documented fallback rather than throwing out of a settings hydration later in startup.
+    /// </summary>
+    private static ISecretStore Vault(ISecretStore backing) => new BlobSecretStore(backing);
 
     /// <summary>
     ///     Whether a store actually answers on this machine.

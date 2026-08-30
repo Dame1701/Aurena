@@ -64,6 +64,12 @@ internal sealed class WindowsCredentialStore : ISecretStore
 
         // The store holds an opaque blob; UTF-16 is what Windows Credential Manager and every other
         // reader of a Generic credential (cmdkey, GCM itself) assume it to be.
+        //
+        // Note the size limit below now bounds *all* of Aurena's secrets together, not one of them:
+        // BlobSecretStore hands this store a single entry holding the whole map. 2560 bytes is ~1280
+        // characters of JSON, which is roomy for a handful of passwords and an API key or two, but it is
+        // a real ceiling where per-key entries had none — hence the explicit failure rather than a
+        // truncated write.
         var blob = Encoding.Unicode.GetBytes(value);
         if (blob.Length > Advapi32.MaxCredentialBlobBytes)
         {
