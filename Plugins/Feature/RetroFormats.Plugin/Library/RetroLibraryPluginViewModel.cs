@@ -15,6 +15,7 @@ using Aurena.Extensibility;
 using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
+using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
@@ -43,6 +44,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroFormatsSettings _settings;
     private readonly RetroTrackListViewModel _trackListViewModel;
+    private readonly IWorkflowEngine _workflowEngine;
 
     public RetroLibraryPluginViewModel(
         IMemoryMessageBus messageBus,
@@ -52,9 +54,11 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
         IMediaPoolService mediaPoolService,
         IAudioPlayService audioPlayService,
         IEnumerable<ICollectionContextAction> collectionActions,
+        IWorkflowEngine workflowEngine,
         IDispatcher dispatcher)
         : base(mediaPoolService, messageBus, dispatcher)
     {
+        _workflowEngine = workflowEngine;
         _messageBus = messageBus;
         _collectionLoader = collectionLoader;
         _audioPlayService = audioPlayService;
@@ -73,6 +77,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
 
         _messageBus.Subscribe<RetroCollectionsAddedEvent>(OnCollectionsAdded);
         _messageBus.Subscribe<RetroCollectionRemovedEvent>(OnCollectionRemoved);
+        _messageBus.Subscribe<ScopedLoudnessAnalysisCompletedEvent>(OnLoudnessAnalysisCompleted);
         _messageBus.Subscribe<RetroCollectionDeleteFailedEvent>(OnCollectionDeleteFailed);
 
         // Every refresh path (post-scan reload, settings change) routes back through a single
@@ -175,7 +180,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     {
         var vm = new RetroCollectionViewModel(
             summary, _collectionActions, _collectionLoader.LoadAsync, MediaPoolService, _messageBus,
-            useMachineArtwork: _settings.UseMachineArtwork);
+            _workflowEngine, useMachineArtwork: _settings.UseMachineArtwork);
         // Fire-and-forget: OpenCollectionAsync owns its own error handling.
         vm.SelectCommand.Subscribe(unit => { _ = OpenCollectionAsync(vm); });
         return vm;
@@ -223,6 +228,20 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
             RebuildFacets();
             this.RaisePropertyChanged(nameof(HasCollections));
         });
+    }
+
+    // Flash the grid tile when a per-collection loudness analysis finishes — the acknowledgement for an action
+    // whose result is otherwise a badge the user may not be looking at, mirroring the album tab. The event is
+    // the engine's generic one, so recognise our own source and read the collection id back out of the opaque
+    // scope key this plugin itself put there. Only a materialized tile can flash.
+    private void OnLoudnessAnalysisCompleted(ScopedLoudnessAnalysisCompletedEvent e)
+    {
+        if (e.SourceId != RetroTrack.Source || !RetroCollectionId.TryParse(e.ScopeKey, out var collectionId))
+        {
+            return;
+        }
+
+        OnUi(() => _collections.TryGetCachedViewModel(collectionId)?.FlashArtwork());
     }
 
     private void OnCollectionDeleteFailed(RetroCollectionDeleteFailedEvent e)

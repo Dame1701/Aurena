@@ -83,6 +83,41 @@ public sealed class RetroRepositoryLoudnessTests : IDisposable
         Assert.Empty(rows);
     }
 
+    // The analyse-this-collection action measures one collection, so its read must be collection-scoped: a
+    // C64 pool holds tens of thousands of subsongs and the action asks about a handful of them.
+    [Fact]
+    public async Task GetLoudnessTracksInCollection_returns_only_that_collections_tracks()
+    {
+        var pool = MediaPoolId.Generate();
+        var wanted = RetroCollectionId.Generate();
+        var other = RetroCollectionId.Generate();
+        await SeedAsync(
+            CollectedTrack("A/Cybernoid.sid", pool, wanted, 90),
+            CollectedTrack("A/Sanxion.sid", pool, wanted, 120),
+            CollectedTrack("B/Delta.sid", pool, other, 100));
+
+        var rows = await LoadAsync(repo => repo.GetLoudnessTracksInCollectionAsync(wanted));
+
+        Assert.Equal(2, rows.Count);
+        Assert.DoesNotContain(rows, r => r.FilePath == "B/Delta.sid");
+    }
+
+    [Fact]
+    public async Task GetLoudnessTracksInCollection_projects_the_fields_grouping_needs()
+    {
+        var pool = MediaPoolId.Generate();
+        var collection = RetroCollectionId.Generate();
+        var seeded = CollectedTrack("Delta.sid", pool, collection, 100);
+        await SeedAsync(seeded);
+
+        var row = Assert.Single(await LoadAsync(repo => repo.GetLoudnessTracksInCollectionAsync(collection)));
+
+        Assert.Equal(seeded.Id, row.Id);
+        Assert.Equal(pool, row.MediaPoolId);
+        Assert.Equal("Delta.sid", row.FilePath);
+        Assert.Equal(TimeSpan.FromSeconds(100), row.Duration);
+    }
+
     [Fact]
     public async Task GetFileSignatures_collapses_a_modules_subsongs_to_one_row_per_file()
     {
@@ -194,6 +229,15 @@ public sealed class RetroRepositoryLoudnessTests : IDisposable
         => new(filePath)
         {
             MediaPoolId = pool,
+            Duration = TimeSpan.FromSeconds(seconds)
+        };
+
+    private static RetroTrack CollectedTrack(
+        string filePath, MediaPoolId pool, RetroCollectionId collection, double seconds)
+        => new(filePath)
+        {
+            MediaPoolId = pool,
+            CollectionId = collection,
             Duration = TimeSpan.FromSeconds(seconds)
         };
 

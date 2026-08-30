@@ -25,6 +25,9 @@
                             Opacity="0.2"
                             Size="Huge"
                             VerticalAlignment="Center" />
+                        <!--  Pulses twice when a loudness analysis of the open collection completes.  -->
+                        <common:ArtworkFlash
+                            FlashToken="{CompiledBinding CurrentCollectionViewModel?.FlashToken, TargetNullValue=0}" />
                     </Panel>
                 </common:CollectionHeader.Artwork>
                 <common:CollectionHeader.Overlay>

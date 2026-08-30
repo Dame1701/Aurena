@@ -10,6 +10,7 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Common;
+using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
@@ -230,7 +231,7 @@ public sealed class VirtualizingAlbumCollectionTests
                 _created.Add(album.Id);
                 return new AlbumGridItemViewModel(
                     _artwork, _mediaPool, _bus, [], [],
-                    Substitute.For<IServiceScopeFactory>(), album);
+                    Substitute.For<IServiceScopeFactory>(), Substitute.For<IWorkflowEngine>(), album);
             },
             album => album.Id,
             (vm, album) => vm.Album = album);

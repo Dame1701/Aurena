@@ -89,6 +89,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         MessageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
         MessageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
         MessageBus.Subscribe<AlbumRescanCompletedEvent>(OnAlbumRescanCompleted);
+        MessageBus.Subscribe<ScopedLoudnessAnalysisCompletedEvent>(OnLoudnessAnalysisCompleted);
         MessageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested);
         MessageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
         MessageBus.Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
@@ -421,6 +422,25 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         OnUi(() =>
         {
             if (CurrentAlbumViewModel is { } vm && vm.Album.Id == e.Id)
+            {
+                vm.FlashArtwork();
+            }
+        });
+    }
+
+    // Flash the header artwork when a loudness analysis of the album shown here finishes — the same
+    // acknowledgement the completed rescan gives. Filtered to the open album; the grid tile (a separate VM
+    // instance) flashes via AlbumsPluginViewModel's own subscription.
+    private void OnLoudnessAnalysisCompleted(ScopedLoudnessAnalysisCompletedEvent e)
+    {
+        if (e.SourceId != AlbumFacetMapper.Source || !AlbumId.TryParse(e.ScopeKey, out var albumId))
+        {
+            return;
+        }
+
+        OnUi(() =>
+        {
+            if (CurrentAlbumViewModel is { } vm && vm.Album.Id == albumId)
             {
                 vm.FlashArtwork();
             }

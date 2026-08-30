@@ -139,6 +139,8 @@ public sealed class PoolLoudnessAnalysisNodeTests
 
         public ImmutableArray<MediaPoolId> RequestedPools { get; private set; }
 
+        public SourceId SourceId => AlbumSource;
+
         public Task<LoudnessGroupSet> BuildGroupsAsync(
             ImmutableArray<MediaPoolId> pools, CancellationToken cancellationToken)
         {
@@ -146,6 +148,11 @@ public sealed class PoolLoudnessAnalysisNodeTests
             var eligible = _eligibleTotal ?? _groups.Sum(g => g.Tracks.Length);
             return Task.FromResult(new LoudnessGroupSet([.. _groups], eligible));
         }
+
+        // The pool node never asks for a scope; the scope-scoped node has its own tests.
+        public Task<LoudnessGroupSet> BuildScopeGroupsAsync(
+            LoudnessAnalysisScope scope, CancellationToken cancellationToken)
+            => Task.FromResult(LoudnessGroupSet.Empty);
     }
 
     private sealed class FakeAnalyser(LoudnessMeasurement measurement) : ILoudnessAnalyser

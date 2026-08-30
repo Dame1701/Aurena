@@ -24,6 +24,43 @@ internal sealed class RetroLoudnessGroupSource(
     ILoudnessService loudnessService,
     ILogger<RetroLoudnessGroupSource> logger) : ILoudnessGroupSource
 {
+    public SourceId SourceId => RetroTrack.Source;
+
+    // One collection, asked for by name from its context menu. The collection id is this source's own scope
+    // key — the engine carried it opaquely — resolved here at run time so a replayed workflow re-reads the
+    // collection rather than trusting a group list frozen at submit. A collection still groups one module per
+    // file (its subsongs share a loudness), so a multi-file collection yields several groups. Force re-measures
+    // modules already deep-analysed, which is what an explicit request means. Labels are dropped: this run
+    // feeds no Scan-tab found list, and stray "Analysed" rows in a pool nobody is scanning read as a phantom
+    // scan.
+    public async Task<LoudnessGroupSet> BuildScopeGroupsAsync(
+        LoudnessAnalysisScope scope, CancellationToken cancellationToken)
+    {
+        if (!RetroCollectionId.TryParse(scope.Key, out var collectionId) || collectionId == RetroCollectionId.Empty)
+        {
+            return LoudnessGroupSet.Empty;
+        }
+
+        List<RetroLoudnessTrack> tracks;
+        using (var serviceScope = scopeFactory.CreateScope())
+        {
+            tracks = await serviceScope.ServiceProvider.GetRequiredService<RetroRepository>()
+                .GetLoudnessTracksInCollectionAsync(collectionId, cancellationToken);
+        }
+
+        Func<TrackId, bool> needsDeep = scope.Force
+            ? _ => true
+            : RetroLoudnessResume.NeedsDeep(loudnessService);
+
+        var groups = RetroLoudnessGroups.Build(tracks, needsDeep)
+            .Select(group => group with { Label = null })
+            .ToImmutableArray();
+
+        // Only subsongs with a known length can be rendered, so they are this collection's eligible total —
+        // the same gate RetroLoudnessGroups.Build applies.
+        return new LoudnessGroupSet(groups, tracks.Count(t => t.Duration > TimeSpan.Zero));
+    }
+
     public async Task<LoudnessGroupSet> BuildGroupsAsync(
         ImmutableArray<MediaPoolId> pools, CancellationToken cancellationToken)
     {

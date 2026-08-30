@@ -245,9 +245,23 @@
             <Setter Property="Opacity" Value="0.6" />
         </Style>
 
-        <!--  The current node of a queued workflow: spinning up. A lit accent border and tinted tile like a
-              running node, but instead of a steady progress fill it breathes — reads as "active, warming up"
-              rather than "progressing" (Running) or "idle" (Pending). Echoes the app's breathing idiom.  -->
+        <!--  Queued: the workflow is waiting its turn (typically behind another holding the same exclusive
+              lane), so this node is neither idle nor live. It keeps the base neutral border and tile — no
+              accent, nothing breathing, because nothing is happening yet — but stays at full opacity (unlike
+              the faded Pending cards) and shows a steady dot, marking it as the node this workflow is holding
+              at. The accent and the breathing arrive with Initialising, once the engine actually starts it.  -->
+        <Style Selector="workflows|WorkflowNodeCard[Status=Queued] /template/ Ellipse#PART_StatusDot">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Fill" Value="{DynamicResource TertiaryTextBrush}" />
+        </Style>
+        <Style Selector="workflows|WorkflowNodeCard[Status=Queued] /template/ TextBlock#PART_StatusText">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        </Style>
+
+        <!--  The current node of a running workflow that has not reported progress yet: spinning up. A lit
+              accent border and tinted tile like a running node, but instead of a steady progress fill it
+              breathes — reads as "active, warming up" rather than "progressing" (Running) or "idle"
+              (Pending). Echoes the app's breathing idiom.  -->
         <Style Selector="workflows|WorkflowNodeCard[Status=Initialising] /template/ Border#PART_Border">
             <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
         </Style>

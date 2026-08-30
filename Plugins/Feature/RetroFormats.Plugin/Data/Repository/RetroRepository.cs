@@ -42,6 +42,12 @@ internal sealed class RetroRepository(RetroContext context)
                 .Where(t => t.MediaPoolId != null && pools.Contains(t.MediaPoolId.Value)))
             .ToListAsync(ct);
 
+    // One collection's slim loudness rows, for the analyse-this-collection action. Same projection and no
+    // tracking as the pool-scoped read, filtered to the collection the user picked instead of whole pools.
+    public Task<List<RetroLoudnessTrack>> GetLoudnessTracksInCollectionAsync(
+        RetroCollectionId collectionId, CancellationToken ct = default)
+        => LoudnessTracks(context.Tracks.Where(t => t.CollectionId == collectionId)).ToListAsync(ct);
+
     // The whole library's slim loudness rows, for the library-wide sweep (which names no pool). Same projection
     // and no tracking as the pool-scoped read — just no pool filter.
     public Task<List<RetroLoudnessTrack>> GetAllLoudnessTracksAsync(CancellationToken ct = default)
@@ -68,7 +74,7 @@ internal sealed class RetroRepository(RetroContext context)
 
     private static IQueryable<RetroLoudnessTrack> LoudnessTracks(IQueryable<RetroTrack> tracks)
         => tracks.AsNoTracking()
-            .Select(t => new RetroLoudnessTrack(t.Id, t.MediaPoolId, t.FilePath, t.Duration));
+            .Select(t => new RetroLoudnessTrack(t.Id, t.MediaPoolId, t.FilePath, t.Duration, t.SubsongIndex));
 
     // Pools that already have at least one track row. A pool absent here is being scanned for the first
     // time, so the scan can skip the per-subsong existence lookup entirely (there is nothing to find).

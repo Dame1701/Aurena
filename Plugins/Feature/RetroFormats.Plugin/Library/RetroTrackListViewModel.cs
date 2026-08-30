@@ -17,6 +17,7 @@ using Aurena.Extensibility;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
 using Aurena.UI.TrackList;
+using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -53,6 +54,8 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     // Rows and the collection handed to playback are both built from this, so their indices stay consistent,
     // while _collection stays the authoritative full object edits and save act on. Equal to _collection when no
     // filter is active.
+    private readonly IWorkflowEngine _workflowEngine;
+
     private RetroCollection? _visibleCollection;
 
     public RetroTrackListViewModel(
@@ -67,10 +70,12 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         IEnumerable<ICollectionContextAction> collectionActions,
         TrackContextActions contextActions,
         RetroFormatsSettings settings,
+        IWorkflowEngine workflowEngine,
         ILogger<RetroTrackListViewModel> logger,
         IDispatcher dispatcher)
         : base(messageBus, audioPlayService, dispatcher)
     {
+        _workflowEngine = workflowEngine;
         _collectionLoader = collectionLoader;
         _settings = settings;
         _collectionActions = collectionActions.ToList();
@@ -104,6 +109,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
         messageBus.Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
         messageBus.Subscribe<TrackLoudnessChangedEvent>(OnTrackLoudnessChanged);
+        messageBus.Subscribe<ScopedLoudnessAnalysisCompletedEvent>(OnLoudnessAnalysisCompleted);
 
         BackCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
         EditCommand = ReactiveCommand.Create(EnterEditMode);
@@ -565,7 +571,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         // This is the track list's own header menu, so it acts on whatever rows are selected below it.
         return new RetroCollectionViewModel(
             summary, _collectionActions, _collectionLoader.LoadAsync, _mediaPoolService, MessageBus,
-            () => SelectedTrackIds, _settings.UseMachineArtwork);
+            _workflowEngine, () => SelectedTrackIds, _settings.UseMachineArtwork);
     }
 
     private RetroTrackItemViewModel CreateTrackItemViewModel(RetroTrack track, TrackCollection collection, int index)
@@ -662,6 +668,25 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
                     item.Loudness = e.Loudness;
                     item.Track.Loudness = e.Loudness;
                 }
+            }
+        });
+    }
+
+    // Flash the header artwork when a loudness analysis of the collection shown here finishes — the same
+    // acknowledgement the album header gives. Filtered to the open collection; the grid tile (a separate VM
+    // instance) flashes via RetroLibraryPluginViewModel's own subscription.
+    private void OnLoudnessAnalysisCompleted(ScopedLoudnessAnalysisCompletedEvent e)
+    {
+        if (e.SourceId != RetroTrack.Source || !RetroCollectionId.TryParse(e.ScopeKey, out var collectionId))
+        {
+            return;
+        }
+
+        OnUi(() =>
+        {
+            if (CurrentCollectionViewModel is { } vm && vm.Id == collectionId)
+            {
+                vm.FlashArtwork();
             }
         });
     }

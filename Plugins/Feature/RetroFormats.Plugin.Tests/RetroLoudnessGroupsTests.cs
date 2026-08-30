@@ -13,8 +13,32 @@ namespace RetroFormats.Plugin.Tests;
 // whole module — any pending subsong pulls the whole file in; a fully-deep module is dropped.
 public sealed class RetroLoudnessGroupsTests
 {
-    private static RetroLoudnessTrack Subsong(string file, double seconds)
-        => new(TrackId.Generate(), MediaPoolId.Generate(), file, TimeSpan.FromSeconds(seconds));
+    private static RetroLoudnessTrack Subsong(string file, double seconds, int subsongIndex = 0)
+        => new(TrackId.Generate(), MediaPoolId.Generate(), file, TimeSpan.FromSeconds(seconds), subsongIndex);
+
+    [Fact]
+    public void Build_orders_modules_and_their_subsongs_the_way_the_track_list_shows_them()
+    {
+        // The group order is the order the measurer works through them, and each committed group lights its
+        // rows' badges — so an out-of-order enumeration makes the badges fill in at random. The retro track
+        // list draws RetroTrackOrdering's sequence (files alphabetical, subsongs by index), so that is what
+        // the groups must carry. Fed in deliberately shuffled: the repository read has no ORDER BY.
+        var sanxion1 = Subsong("Sanxion.sid", 90, 1);
+        var cybernoid2 = Subsong("Cybernoid.sid", 60, 2);
+        var sanxion0 = Subsong("Sanxion.sid", 90, 0);
+        var cybernoid0 = Subsong("Cybernoid.sid", 60, 0);
+
+        var groups = RetroLoudnessGroups.Build([sanxion1, cybernoid2, sanxion0, cybernoid0], _ => true);
+
+        // Files alphabetical…
+        Assert.Equal(
+            ["Cybernoid.sid", "Sanxion.sid"],
+            groups.Select(g => g.Tracks[0].FilePath));
+
+        // …and each file's subsongs by index.
+        Assert.Equal([cybernoid0.Id, cybernoid2.Id], groups[0].Tracks.Select(t => t.TrackId));
+        Assert.Equal([sanxion0.Id, sanxion1.Id], groups[1].Tracks.Select(t => t.TrackId));
+    }
 
     [Fact]
     public void Build_groups_a_modules_subsongs_together_keyed_by_the_retro_source()

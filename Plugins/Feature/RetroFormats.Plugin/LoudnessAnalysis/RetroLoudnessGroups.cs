@@ -34,9 +34,17 @@ internal static class RetroLoudnessGroups
             .Where(t => t.Duration > TimeSpan.Zero)
             .GroupBy(t => t.FilePath)
             .Where(module => module.Any(t => needsDeep(t.Id)))
+            // RetroTrackOrdering's sequence — files alphabetical by display name, subsongs by index — because
+            // the measurer works through a group in the order it is given and each committed group lights its
+            // rows' badges. Handing over the repository's row order (no ORDER BY) fills them in at random.
+            // Ties on the display name (same file name in two folders) fall back to the path, so the order is
+            // total and a replay measures the same sequence.
+            .OrderBy(module => Path.GetFileNameWithoutExtension(module.Key), StringComparer.OrdinalIgnoreCase)
+            .ThenBy(module => module.Key, StringComparer.OrdinalIgnoreCase)
             .Select(module => new LoudnessAnalysisGroup(
                 RetroTrack.Source,
                 module
+                    .OrderBy(t => t.SubsongIndex)
                     .Select(t => new LoudnessAnalysisTrack(t.Id, t.FilePath, t.Duration))
                     .ToImmutableArray(),
                 LabelFor(module)))

@@ -107,6 +107,7 @@ internal partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridIte
             (20, "Get album artwork", PackIconPhosphorIconsKind.Palette, vm.GetArtworkCommand),
             (30, "Import album artwork", PackIconPhosphorIconsKind.ImageSquare, vm.ImportArtworkCommand),
             (50, "Rescan album", PackIconPhosphorIconsKind.Barcode, vm.RescanAlbumCommand),
+            (60, "Analyse loudness", PackIconPhosphorIconsKind.SpeakerHigh, vm.AnalyseLoudnessCommand),
             (100, "Locate in file system", PackIconPhosphorIconsKind.FolderOpen, vm.RevealLocationCommand)
         };
         entries.AddRange(vm.ContextActions.Select(a => (a.Order, a.Label, a.IconKind, a.Command)));

@@ -10,6 +10,7 @@ using Aurena.Core.Platforms;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Common;
+using Aurena.Workflow.Abstractions;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Events;
@@ -24,6 +25,7 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
     private readonly IMemoryMessageBus _messageBus;
 
     private readonly Func<IReadOnlyCollection<TrackId>>? _selectedTrackIds;
+    private readonly IWorkflowEngine _workflowEngine;
 
     /// <param name="selectedTrackIds">
     ///     What the user has selected in the track list, read when the menu runs rather than when it is built —
@@ -36,6 +38,7 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         Func<RetroCollectionId, Task<RetroTrackCollection?>> hydrate,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
+        IWorkflowEngine workflowEngine,
         Func<IReadOnlyCollection<TrackId>>? selectedTrackIds = null,
         bool useMachineArtwork = false)
     {
@@ -43,6 +46,7 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         _hydrate = hydrate;
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
+        _workflowEngine = workflowEngine;
         _selectedTrackIds = selectedTrackIds;
 
         // The distinct machines that have tile artwork (Unknown / not-yet-illustrated machines drop out).
@@ -52,6 +56,7 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         ShowMachineArtwork = useMachineArtwork && ArtworkPlatforms.Count > 0;
         SelectCommand = ReactiveCommand.Create(() => { });
         RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
+        AnalyseLoudnessCommand = ReactiveCommand.CreateFromTask(AnalyseLoudnessAsync);
         DeleteCommand = ReactiveCommand.CreateFromTask(DeleteCollectionAsync);
 
         // Whatever another plugin contributes to a collection's menu — "Export…" when AudioTransformation is
@@ -91,6 +96,27 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
     /// <summary>Removes the collection from the library (and optionally its files) — a retro-owned action.</summary>
     public ICommand DeleteCommand { get; }
 
+    /// <summary>Deep-measures this collection's loudness in the background — a retro-owned action.</summary>
+    public ICommand AnalyseLoudnessCommand { get; }
+
+    /// <summary>
+    ///     Bumped once each time a loudness analysis of this collection completes; the artwork-flash overlay
+    ///     animates on the change. A monotonic token (not a bool) so consecutive runs each replay the flash.
+    ///     Mirrors <c>AlbumGridItemViewModel.FlashToken</c>. Callers marshal onto the UI thread — see
+    ///     <see cref="FlashArtwork" />.
+    /// </summary>
+    public int FlashToken
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    /// <summary>
+    ///     Pulse the artwork to acknowledge a completed analysis. Call on the UI thread: the bus handlers that
+    ///     drive it marshal through their view-model's <c>OnUi</c> first.
+    /// </summary>
+    public void FlashArtwork() => FlashToken++;
+
     /// <summary>Contributed menu entries for this collection; empty when no plugin contributes one.</summary>
     public IReadOnlyList<CollectionContextActionViewModel> ContextActions { get; }
 
@@ -99,6 +125,30 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
     ///     view-model). Null falls back to a files-and-all delete without a prompt, matching the album path.
     /// </summary>
     public Func<Task<DeleteCollectionOptions?>>? ConfirmDelete { get; set; }
+
+    // Deep-measure this one collection, from its own menu — the same engine node the Scan tab's per-pool sweep
+    // runs, scoped to this collection and forced: an explicit request means "measure it now", where a sweep
+    // skips what it has already done. Only the collection id crosses into the workflow; the node re-derives
+    // the modules when it runs, so a replay after a restart measures what the collection holds then.
+    //
+    // Deliberately NOT on the media-library scan lane: the point of the action is a quick answer for one
+    // collection while the long library scan grinds on behind it, and claiming that lane would queue it behind
+    // the very scan the user is stepping around. It takes a scan slot and runs alongside instead — the two
+    // analyses measure different subsongs (each synthesised by its own provider instance, as the sweep's own
+    // parallel groups already are), and the loudness store serialises its own writes. The key it does take is
+    // this collection's own, so a double-click can't measure it twice at once.
+    //
+    // Nothing here refreshes the UI: each measurement publishes TrackLoudnessChangedEvent and the open track
+    // list updates the subsong row in place.
+    private async Task AnalyseLoudnessAsync() =>
+        await _workflowEngine.SubmitAsync(new WorkflowDefinition(
+            $"Analyse loudness — {Name}",
+            [
+                new WorkflowNodeDefinition(
+                    ScopedLoudnessAnalysisNodeParameters.NodeName,
+                    new ScopedLoudnessAnalysisNodeParameters(RetroTrack.Source, Id.ToString(), true))
+            ],
+            new WorkflowResourceKey($"analyse-loudness:{Id}")));
 
     private void RevealLocation()
     {
