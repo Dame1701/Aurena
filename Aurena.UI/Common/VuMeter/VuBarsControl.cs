@@ -84,14 +84,9 @@ internal class VuBarsControl : Control
     private IBrush? _fillBrush;
     private IBrush? _labelBrush;
     private float[]? _levelBuffer;
-    private float[]? _peakBuffer;
     private IBrush? _peakBrush;
+    private float[]? _peakBuffer;
     private Typeface _typeface;
-
-    public VuBarsControl()
-    {
-        _ticker = FrameTicker.ForVisual(this, OnFrame, "VU meter");
-    }
 
     static VuBarsControl()
     {
@@ -102,6 +97,11 @@ internal class VuBarsControl : Control
         AffectsRender<VuBarsControl>(BarWidthRatioProperty);
         IsActiveProperty.Changed.AddClassHandler<VuBarsControl>((o, e) => o.OnIsActiveChanged((bool)e.NewValue!));
         DimOpacityProperty.Changed.AddClassHandler<VuBarsControl>((o, _) => o.ApplyFade(instant: true));
+    }
+
+    public VuBarsControl()
+    {
+        _ticker = FrameTicker.ForVisual(this, OnFrame, "VU meter");
     }
 
     /// <summary>The meter this control draws. Supplies both the band data and the decay simulation.</summary>
@@ -257,8 +257,8 @@ internal class VuBarsControl : Control
         EnsureBuffers(n);
         var levels = _levelBuffer!;
         var peaks = _peakBuffer!;
-        ResampleLevels(bands, levels, peak: false);
-        ResampleLevels(bands, peaks, peak: true);
+        ResampleLevels(bands, levels, false);
+        ResampleLevels(bands, peaks, true);
 
         var totalGap = BarGap * (n - 1);
         var slotW = (w - totalGap) / n;

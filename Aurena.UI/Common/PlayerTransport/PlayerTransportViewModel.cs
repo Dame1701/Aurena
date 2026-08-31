@@ -14,7 +14,6 @@ using Aurena.UI.Icons;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Common;
 
@@ -236,6 +235,23 @@ public class PlayerTransportViewModel : ViewModelBase
 
     public bool ShowTrackPlayInfo => _audioPlayService.PlayingTrackCollection is not null;
 
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Smooth position (driven by the view's frame clock)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    ///     Whether the bar should be advancing. The view starts and stops its <c>FrameTicker</c> on this:
+    ///     requesting animation frames keeps the compositor rendering, so an idle player must stop asking.
+    /// </summary>
+    public bool SmoothUpdatesActive
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    /// <summary>The bar position as a fraction (0–1), read by the view once per rendered frame.</summary>
+    internal double PositionFraction => _progress.SmoothPosition / 100.0;
+
     public override void Dispose()
     {
         _busSubscriptions.Dispose();
@@ -446,23 +462,6 @@ public class PlayerTransportViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
         });
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Smooth position (driven by the view's frame clock)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    ///     Whether the bar should be advancing. The view starts and stops its <c>FrameTicker</c> on this:
-    ///     requesting animation frames keeps the compositor rendering, so an idle player must stop asking.
-    /// </summary>
-    public bool SmoothUpdatesActive
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    /// <summary>The bar position as a fraction (0–1), read by the view once per rendered frame.</summary>
-    internal double PositionFraction => _progress.SmoothPosition / 100.0;
 
     /// <summary>
     ///     Advance the progress extrapolation to this frame. Called from the compositor's frame clock

@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Gst;
+using Object = Gst.Object;
 
 namespace Aurena.Audio.GStreamer;
 
@@ -70,11 +71,11 @@ public static class GstObjectTeardown
     ///     <c>pipeline.Bus</c>, or an element we own outright such as a standalone <c>playbin</c> probe. Any
     ///     reference held by a parent is untouched, so a bus still survives until its pipeline is destroyed.
     /// </summary>
-    public static void Release(this Gst.Object gstObject) => ReleaseReference(gstObject);
+    public static void Release(this Object gstObject) => ReleaseReference(gstObject);
 
     // Order matters: Unref drops the reference Dispose leaves behind, and it has to happen while the wrapper
     // still holds a live handle. Reversing these two lines silently reinstates the leak.
-    private static void ReleaseReference(Gst.Object handle)
+    private static void ReleaseReference(Object handle)
     {
         handle.Unref();
         handle.Dispose();

@@ -63,7 +63,7 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
 
     public void Publish<T>(T domainEvent) where T : class
     {
-        PublishCore(domainEvent, conflationKey: null);
+        PublishCore(domainEvent, null);
     }
 
     public void PublishLatest<T>(T domainEvent, object? conflationKey = null) where T : class
@@ -71,6 +71,46 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
         // Keyed on the event type, optionally narrowed by the caller's routing value, so conflation
         // never merges two events the subscriber would treat differently.
         PublishCore(domainEvent, conflationKey is null ? typeof(T) : (typeof(T), conflationKey));
+    }
+
+    // Runs sync handlers inline on the calling thread (no Task.Run scheduling latency) — the point
+    // of PublishSync, used by high-frequency audio callbacks. Async handlers are NEVER run
+    // sync-over-async on the caller (deadlock / blocking risk); they are dispatched to their
+    // subscriber's serial queue exactly like Publish, so they complete after PublishSync returns.
+    // Inline sync handlers bypass the queues, so PublishSync offers no ordering guarantee relative
+    // to Publish for those — keep them to subscribers that share no state with Publish.
+    public void PublishSync<T>(T domainEvent) where T : class
+    {
+        if (!TrySnapshot(typeof(T), out var snapshot))
+        {
+            return;
+        }
+
+        // PublishSync is deliberately NOT traced. It is the high-frequency path (audio spectrum /
+        // VU levels, scan progress ticks) firing many times a second; emitting a span per call
+        // floods the trace viewer and evicts the interesting Publish traces. Only Publish is traced.
+        foreach (var handler in snapshot)
+        {
+            if (_cts.IsCancellationRequested)
+            {
+                break;
+            }
+
+            if (handler.IsAsync)
+            {
+                DispatcherFor(handler).Enqueue(() => handler.InvokeAsync(domainEvent));
+                continue;
+            }
+
+            try
+            {
+                handler.InvokeSync(domainEvent);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
+            }
+        }
     }
 
     // Shared fan-out. When a conflation key is given, each subscriber's queue keeps at most one pending
@@ -114,46 +154,6 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
             else
             {
                 dispatcher.Enqueue(work);
-            }
-        }
-    }
-
-    // Runs sync handlers inline on the calling thread (no Task.Run scheduling latency) — the point
-    // of PublishSync, used by high-frequency audio callbacks. Async handlers are NEVER run
-    // sync-over-async on the caller (deadlock / blocking risk); they are dispatched to their
-    // subscriber's serial queue exactly like Publish, so they complete after PublishSync returns.
-    // Inline sync handlers bypass the queues, so PublishSync offers no ordering guarantee relative
-    // to Publish for those — keep them to subscribers that share no state with Publish.
-    public void PublishSync<T>(T domainEvent) where T : class
-    {
-        if (!TrySnapshot(typeof(T), out var snapshot))
-        {
-            return;
-        }
-
-        // PublishSync is deliberately NOT traced. It is the high-frequency path (audio spectrum /
-        // VU levels, scan progress ticks) firing many times a second; emitting a span per call
-        // floods the trace viewer and evicts the interesting Publish traces. Only Publish is traced.
-        foreach (var handler in snapshot)
-        {
-            if (_cts.IsCancellationRequested)
-            {
-                break;
-            }
-
-            if (handler.IsAsync)
-            {
-                DispatcherFor(handler).Enqueue(() => handler.InvokeAsync(domainEvent));
-                continue;
-            }
-
-            try
-            {
-                handler.InvokeSync(domainEvent);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
             }
         }
     }

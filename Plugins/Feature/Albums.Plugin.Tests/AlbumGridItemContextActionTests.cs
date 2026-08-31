@@ -79,7 +79,7 @@ public sealed class AlbumGridItemContextActionTests
     public void ContextActions_CarryOrder_CollectionActionsLeadAboveTheAlbumsOwn()
     {
         var (summary, _) = AlbumWithAndWithoutTracks("Dreams");
-        var albumAction = new RecordingAlbumAction("Merge album…", order: 40);
+        var albumAction = new RecordingAlbumAction("Merge album…", 40);
         var collectionAction = new RecordingCollectionAction();
 
         var vm = new AlbumGridItemViewModel(

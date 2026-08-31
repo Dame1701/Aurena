@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Aurena.Audio.GStreamer;
 using System.Runtime.InteropServices;
+using Aurena.Audio.GStreamer;
 using Gst;
 using Gst.App;
 using Constants = Gst.Constants;

@@ -81,9 +81,12 @@ internal sealed class ArtworkService : IArtworkService
         // Surface each successfully-illustrated album as an "Artwork" row in its pool's Scan-tab found list — the
         // artwork analogue of the scanner's New/Updated and the loudness pass's Analysed rows. Reuses the generic
         // found event (the hub routes it by pool and tags it), so the host still names no artwork concept.
-        void AnnounceIllustrated(Models.Album a) => _messageBus.Publish(new MediaScanItemFoundEvent(
-            MediaLibraryIds.AlbumMediaLibraryId, a.MediaPoolId, a.Name, a.Artist, a.DirectoryPath,
-            MediaScanItemStatus.Illustrated));
+        void AnnounceIllustrated(Models.Album a)
+        {
+            _messageBus.Publish(new MediaScanItemFoundEvent(
+                MediaLibraryIds.AlbumMediaLibraryId, a.MediaPoolId, a.Name, a.Artist, a.DirectoryPath,
+                MediaScanItemStatus.Illustrated));
+        }
 
         var current = 0;
         MediaPoolId? activePool = null;

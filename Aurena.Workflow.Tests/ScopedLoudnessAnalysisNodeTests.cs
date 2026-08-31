@@ -273,9 +273,9 @@ public sealed class ScopedLoudnessAnalysisNodeTests
             _groups = groups;
         }
 
-        public SourceId SourceId { get; }
-
         public LoudnessAnalysisScope? RequestedScope { get; private set; }
+
+        public SourceId SourceId { get; }
 
         public Task<LoudnessGroupSet> BuildGroupsAsync(
             ImmutableArray<MediaPoolId> pools, CancellationToken cancellationToken)

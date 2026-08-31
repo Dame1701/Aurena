@@ -22,6 +22,11 @@ namespace Albums.Plugin.Albums;
 
 internal class AlbumGridItemViewModel : ViewModelBase
 {
+
+    // Where an app-wide collection action (e.g. Export) sits in the album menu — the album's policy is that
+    // these collection-wide actions lead the menu, above the album's own items. They carry no album order of
+    // their own (they speak TrackCollection, not album), so the album assigns this slot.
+    private const int CollectionActionOrder = 10;
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly IReadOnlyList<IAlbumContextAction> _contextActions;
@@ -75,11 +80,6 @@ internal class AlbumGridItemViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(HasArtwork));
         }
     }
-
-    // Where an app-wide collection action (e.g. Export) sits in the album menu — the album's policy is that
-    // these collection-wide actions lead the menu, above the album's own items. They carry no album order of
-    // their own (they speak TrackCollection, not album), so the album assigns this slot.
-    private const int CollectionActionOrder = 10;
 
     /// <summary>
     ///     Everything contributed to this album's menu, from both extension points. The collection-level ones

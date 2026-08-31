@@ -14,91 +14,91 @@
     <common:DetailPageLayout>
         <Grid RowDefinitions="Auto,*">
 
-        <!--  Track header + column labels  -->
-        <StackPanel Grid.Row="0" Spacing="18">
-            <Border
-                BorderBrush="{DynamicResource SemiColorBorder}"
-                BorderThickness="0,0,0,1"
-                Padding="0,0,0,12">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <TextBlock
-                        FontFamily="{DynamicResource AurenaMonoFont}"
-                        FontSize="{DynamicResource BodyTextMono}"
-                        FontWeight="Bold"
-                        Grid.Column="0"
-                        Margin="0,0,12,0"
-                        Classes="muted"
-                        Text="{CompiledBinding TrackDisplayIndex}"
-                        VerticalAlignment="Center"
-                        Width="28" />
+            <!--  Track header + column labels  -->
+            <StackPanel Grid.Row="0" Spacing="18">
+                <Border
+                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    BorderThickness="0,0,0,1"
+                    Padding="0,0,0,12">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <TextBlock
+                            FontFamily="{DynamicResource AurenaMonoFont}"
+                            FontSize="{DynamicResource BodyTextMono}"
+                            FontWeight="Bold"
+                            Grid.Column="0"
+                            Margin="0,0,12,0"
+                            Classes="muted"
+                            Text="{CompiledBinding TrackDisplayIndex}"
+                            VerticalAlignment="Center"
+                            Width="28" />
+                        <TextBlock
+                            FontSize="{DynamicResource BodyTextRegular}"
+                            FontWeight="SemiBold"
+                            Grid.Column="1"
+                            Text="{CompiledBinding TrackDisplayName}"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            FontFamily="{DynamicResource AurenaMonoFont}"
+                            FontSize="{DynamicResource BodyTextMono}"
+                            Grid.Column="2"
+                            Classes="muted"
+                            Text="{CompiledBinding TrackDisplayDuration}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Grid ColumnDefinitions="160,*,37,*" Margin="0,0,12,0">
                     <TextBlock
                         FontSize="{DynamicResource BodyTextRegular}"
                         FontWeight="SemiBold"
                         Grid.Column="1"
-                        Text="{CompiledBinding TrackDisplayName}"
-                        VerticalAlignment="Center" />
-                    <TextBlock
-                        FontFamily="{DynamicResource AurenaMonoFont}"
-                        FontSize="{DynamicResource BodyTextMono}"
-                        Grid.Column="2"
+                        Margin="10,0,0,0"
                         Classes="muted"
-                        Text="{CompiledBinding TrackDisplayDuration}"
-                        VerticalAlignment="Center" />
+                        Text="Current" />
+                    <TextBlock
+                        FontSize="{DynamicResource BodyTextRegular}"
+                        FontWeight="SemiBold"
+                        Grid.Column="3"
+                        Margin="5,0,0,0"
+                        Classes="muted"
+                        Text="Proposed" />
                 </Grid>
-            </Border>
-            <Grid ColumnDefinitions="160,*,37,*" Margin="0,0,12,0">
-                <TextBlock
-                    FontSize="{DynamicResource BodyTextRegular}"
-                    FontWeight="SemiBold"
-                    Grid.Column="1"
-                    Margin="10,0,0,0"
-                    Classes="muted"
-                    Text="Current" />
-                <TextBlock
-                    FontSize="{DynamicResource BodyTextRegular}"
-                    FontWeight="SemiBold"
-                    Grid.Column="3"
-                    Margin="5,0,0,0"
-                    Classes="muted"
-                    Text="Proposed" />
-            </Grid>
-        </StackPanel>
+            </StackPanel>
 
-        <!--  Scrollable field list  -->
-        <ScrollViewer Grid.Row="1">
-            <ItemsControl ItemsSource="{CompiledBinding Fields}" Margin="0,4,12,0">
-                <ItemsControl.DataTemplates>
-                    <DataTemplate DataType="metadata:SidecarFieldRowViewModel">
-                        <metadata:SidecarFieldRow />
-                    </DataTemplate>
-                </ItemsControl.DataTemplates>
-            </ItemsControl>
-        </ScrollViewer>
+            <!--  Scrollable field list  -->
+            <ScrollViewer Grid.Row="1">
+                <ItemsControl ItemsSource="{CompiledBinding Fields}" Margin="0,4,12,0">
+                    <ItemsControl.DataTemplates>
+                        <DataTemplate DataType="metadata:SidecarFieldRowViewModel">
+                            <metadata:SidecarFieldRow />
+                        </DataTemplate>
+                    </ItemsControl.DataTemplates>
+                </ItemsControl>
+            </ScrollViewer>
         </Grid>
 
         <!--  Footer: shared detail footer — confirm on the right, built-in back button.  -->
         <common:DetailPageLayout.Footer>
-        <common:DetailFooterBar
-            BackCommand="{CompiledBinding BackCommand}"
-            BackDescription="Return to track list without saving sidecar changes">
-            <common:DetailFooterBar.RightContent>
-                <Button
-                    Command="{CompiledBinding SaveCommand}"
-                    Height="40"
-                    IsVisible="{CompiledBinding HasChanges}"
-                    Width="40">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Confirm Changes" />
-                            <TextBlock Text="Accept the proposed metadata and return to the track list" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor CheckCircle}"
-                        Size="Large" />
-                </Button>
-            </common:DetailFooterBar.RightContent>
-        </common:DetailFooterBar>
+            <common:DetailFooterBar
+                BackCommand="{CompiledBinding BackCommand}"
+                BackDescription="Return to track list without saving sidecar changes">
+                <common:DetailFooterBar.RightContent>
+                    <Button
+                        Command="{CompiledBinding SaveCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding HasChanges}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Confirm Changes" />
+                                <TextBlock Text="Accept the proposed metadata and return to the track list" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor CheckCircle}"
+                            Size="Large" />
+                    </Button>
+                </common:DetailFooterBar.RightContent>
+            </common:DetailFooterBar>
         </common:DetailPageLayout.Footer>
     </common:DetailPageLayout>
 </UserControl>

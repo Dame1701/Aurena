@@ -311,7 +311,5 @@ internal sealed class WorkflowRowViewModel : ReactiveObject
     // including the terminal states. Pending (still to come), Queued (waiting for its lane) and Skipped (never
     // ran) are the three that have not.
     private static bool HasStarted(WorkflowNodeDisplayStatus status) =>
-        status is not (WorkflowNodeDisplayStatus.Pending
-            or WorkflowNodeDisplayStatus.Queued
-            or WorkflowNodeDisplayStatus.Skipped);
+        status is not (WorkflowNodeDisplayStatus.Pending or WorkflowNodeDisplayStatus.Queued or WorkflowNodeDisplayStatus.Skipped);
 }

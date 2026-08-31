@@ -193,10 +193,13 @@ internal sealed class MacKeychainStore : ISecretStore
             ReleaseIfSet(descriptor);
         }
 
-        void Warn(int status) => _logger.LogWarning(
-            "Couldn't grant every application access to the keychain item (status {Status}), so macOS will "
-            + "ask for permission the first time each build reads it.",
-            status);
+        void Warn(int status)
+        {
+            _logger.LogWarning(
+                "Couldn't grant every application access to the keychain item (status {Status}), so macOS will "
+                + "ask for permission the first time each build reads it.",
+                status);
+        }
     }
 
     private static void ReleaseIfSet(IntPtr reference)

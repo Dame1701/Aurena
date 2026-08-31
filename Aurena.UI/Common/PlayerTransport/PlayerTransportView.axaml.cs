@@ -9,7 +9,6 @@ using Aurena.Core;
 using Aurena.UI.Reactive;
 using Aurena.UI.Threading;
 using Avalonia;
-using Avalonia.Input;
 using Avalonia.Media;
 using Material.Icons;
 using ReactiveUI;

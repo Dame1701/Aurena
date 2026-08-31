@@ -111,12 +111,6 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    /// <summary>
-    ///     Pulse the artwork to acknowledge a completed analysis. Call on the UI thread: the bus handlers that
-    ///     drive it marshal through their view-model's <c>OnUi</c> first.
-    /// </summary>
-    public void FlashArtwork() => FlashToken++;
-
     /// <summary>Contributed menu entries for this collection; empty when no plugin contributes one.</summary>
     public IReadOnlyList<CollectionContextActionViewModel> ContextActions { get; }
 
@@ -125,6 +119,12 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
     ///     view-model). Null falls back to a files-and-all delete without a prompt, matching the album path.
     /// </summary>
     public Func<Task<DeleteCollectionOptions?>>? ConfirmDelete { get; set; }
+
+    /// <summary>
+    ///     Pulse the artwork to acknowledge a completed analysis. Call on the UI thread: the bus handlers that
+    ///     drive it marshal through their view-model's <c>OnUi</c> first.
+    /// </summary>
+    public void FlashArtwork() => FlashToken++;
 
     // Deep-measure this one collection, from its own menu — the same engine node the Scan tab's per-pool sweep
     // runs, scoped to this collection and forced: an explicit request means "measure it now", where a sweep

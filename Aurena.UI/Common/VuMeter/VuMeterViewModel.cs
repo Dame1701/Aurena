@@ -2,16 +2,13 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Common;
 
@@ -45,8 +42,8 @@ public class VuMeterViewModel : ViewModelBase
     private readonly Func<DateTime> _utcNow;
     private DateTime _lastAdvance = DateTime.MinValue;
     private TimeSpan _lastFrameStamp = TimeSpan.MinValue;
-    private bool _needsMoreFrames = true;
     private DateTime _lastSpectrumUpdate = DateTime.MinValue;
+    private bool _needsMoreFrames = true;
     private bool _pinkNoiseCorrection;
 
     // Designer constructor
@@ -177,14 +174,14 @@ public class VuMeterViewModel : ViewModelBase
             // Bar falls once signal goes quiet.
             if (barsDecaying && band.Level > 0f)
             {
-                band.Level = Math.Max(0f, band.Level - (DecayPerSecond * seconds));
+                band.Level = Math.Max(0f, band.Level - DecayPerSecond * seconds);
             }
 
             // Peak: hold for PeakHoldDuration after it was last pushed higher, then fall steadily
             // regardless of whether signal is active.
             if (band.PeakLevel > 0f && now - _peakSetTimes[i] > PeakHoldDuration)
             {
-                band.PeakLevel = Math.Max(0f, band.PeakLevel - (PeakFallPerSecond * seconds));
+                band.PeakLevel = Math.Max(0f, band.PeakLevel - PeakFallPerSecond * seconds);
             }
 
             moving |= band.Level > 0f || band.PeakLevel > 0f;

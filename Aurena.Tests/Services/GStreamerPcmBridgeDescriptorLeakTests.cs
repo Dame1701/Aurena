@@ -5,7 +5,6 @@
 using System.Text;
 using Aurena.Audio.GStreamer;
 using Aurena.Core.Configuration;
-using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using ElementFactory = Gst.ElementFactory;
 using Task = System.Threading.Tasks.Task;

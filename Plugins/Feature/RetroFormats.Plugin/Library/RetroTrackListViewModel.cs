@@ -43,6 +43,12 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly RetroFormatsSettings _settings;
     private readonly CompositeDisposable _trackSubscriptions = new();
+
+    // The badge-filtered view of _collection: the same subsongs, narrowed to the grid's active facet selection.
+    // Rows and the collection handed to playback are both built from this, so their indices stay consistent,
+    // while _collection stays the authoritative full object edits and save act on. Equal to _collection when no
+    // filter is active.
+    private readonly IWorkflowEngine _workflowEngine;
     private RetroCollection? _collection;
     private bool _isEditMode;
     private List<RetroTrack>? _orderedTracks;
@@ -50,12 +56,6 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     // The grid's current facet selection, kept in sync via RetroCollectionFilterChangedEvent so a collection
     // opened (or re-filtered live) shows only the matching subsongs. Empty until the grid narrows.
     private BadgeFilter _trackFilter = BadgeFilter.Empty;
-
-    // The badge-filtered view of _collection: the same subsongs, narrowed to the grid's active facet selection.
-    // Rows and the collection handed to playback are both built from this, so their indices stay consistent,
-    // while _collection stays the authoritative full object edits and save act on. Equal to _collection when no
-    // filter is active.
-    private readonly IWorkflowEngine _workflowEngine;
 
     private RetroCollection? _visibleCollection;
 

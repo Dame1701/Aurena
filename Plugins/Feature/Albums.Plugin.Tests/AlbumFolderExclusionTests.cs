@@ -13,7 +13,10 @@ public sealed class AlbumFolderExclusionTests : IDisposable
 {
     private readonly string _poolRoot = Path.Combine(Path.GetTempPath(), $"aurena-excl-{Guid.NewGuid():N}");
 
-    public AlbumFolderExclusionTests() => Directory.CreateDirectory(_poolRoot);
+    public AlbumFolderExclusionTests()
+    {
+        Directory.CreateDirectory(_poolRoot);
+    }
 
     public void Dispose()
     {

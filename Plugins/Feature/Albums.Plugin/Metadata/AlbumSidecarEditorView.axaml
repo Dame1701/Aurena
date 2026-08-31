@@ -14,62 +14,62 @@
     <common:DetailPageLayout>
         <Grid RowDefinitions="Auto,*">
 
-        <!--  Column labels  -->
-        <Grid
-            ColumnDefinitions="160,*,37,*"
-            Grid.Row="0"
-            Margin="0,0,12,8">
-            <TextBlock
-                FontSize="{DynamicResource BodyTextRegular}"
-                FontWeight="SemiBold"
-                Grid.Column="1"
-                Margin="10,0,0,0"
-                Classes="muted"
-                Text="Current" />
-            <TextBlock
-                FontSize="{DynamicResource BodyTextRegular}"
-                FontWeight="SemiBold"
-                Grid.Column="3"
-                Margin="5,0,0,0"
-                Classes="muted"
-                Text="Proposed" />
-        </Grid>
+            <!--  Column labels  -->
+            <Grid
+                ColumnDefinitions="160,*,37,*"
+                Grid.Row="0"
+                Margin="0,0,12,8">
+                <TextBlock
+                    FontSize="{DynamicResource BodyTextRegular}"
+                    FontWeight="SemiBold"
+                    Grid.Column="1"
+                    Margin="10,0,0,0"
+                    Classes="muted"
+                    Text="Current" />
+                <TextBlock
+                    FontSize="{DynamicResource BodyTextRegular}"
+                    FontWeight="SemiBold"
+                    Grid.Column="3"
+                    Margin="5,0,0,0"
+                    Classes="muted"
+                    Text="Proposed" />
+            </Grid>
 
-        <!--  Scrollable field list  -->
-        <ScrollViewer Grid.Row="1">
-            <ItemsControl ItemsSource="{CompiledBinding Fields}" Margin="0,4,12,0">
-                <ItemsControl.DataTemplates>
-                    <DataTemplate DataType="metadata:SidecarFieldRowViewModel">
-                        <metadata:SidecarFieldRow />
-                    </DataTemplate>
-                </ItemsControl.DataTemplates>
-            </ItemsControl>
-        </ScrollViewer>
+            <!--  Scrollable field list  -->
+            <ScrollViewer Grid.Row="1">
+                <ItemsControl ItemsSource="{CompiledBinding Fields}" Margin="0,4,12,0">
+                    <ItemsControl.DataTemplates>
+                        <DataTemplate DataType="metadata:SidecarFieldRowViewModel">
+                            <metadata:SidecarFieldRow />
+                        </DataTemplate>
+                    </ItemsControl.DataTemplates>
+                </ItemsControl>
+            </ScrollViewer>
         </Grid>
 
         <!--  Footer: shared detail footer — confirm on the right, built-in back button.  -->
         <common:DetailPageLayout.Footer>
-        <common:DetailFooterBar
-            BackCommand="{CompiledBinding BackCommand}"
-            BackDescription="Return to track list without saving album sidecar changes">
-            <common:DetailFooterBar.RightContent>
-                <Button
-                    Command="{CompiledBinding SaveCommand}"
-                    Height="40"
-                    IsVisible="{CompiledBinding HasChanges}"
-                    Width="40">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Confirm Changes" />
-                            <TextBlock Text="Accept the proposed metadata and return to the track list" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <common:AppIcon
-                        Kind="{icons:Phosphor CheckCircle}"
-                        Size="Large" />
-                </Button>
-            </common:DetailFooterBar.RightContent>
-        </common:DetailFooterBar>
+            <common:DetailFooterBar
+                BackCommand="{CompiledBinding BackCommand}"
+                BackDescription="Return to track list without saving album sidecar changes">
+                <common:DetailFooterBar.RightContent>
+                    <Button
+                        Command="{CompiledBinding SaveCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding HasChanges}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Confirm Changes" />
+                                <TextBlock Text="Accept the proposed metadata and return to the track list" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor CheckCircle}"
+                            Size="Large" />
+                    </Button>
+                </common:DetailFooterBar.RightContent>
+            </common:DetailFooterBar>
         </common:DetailPageLayout.Footer>
     </common:DetailPageLayout>
 </UserControl>

@@ -111,12 +111,12 @@ public sealed class MacKeychainStoreTests
             // evidence the ACL was relaxed, and the only thing standing between the user and a prompt per
             // rebuild.
             using var reader = Process.Start(new ProcessStartInfo("/usr/bin/security",
-                [
-                    "find-generic-password",
-                    "-s", SecretStoreNaming.TargetFor(key),
-                    "-a", SecretStoreNaming.Account,
-                    "-w"
-                ])
+            [
+                "find-generic-password",
+                "-s", SecretStoreNaming.TargetFor(key),
+                "-a", SecretStoreNaming.Account,
+                "-w"
+            ])
             {
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
