@@ -302,7 +302,16 @@
             <common:DetailFooterBar
                 BackCommand="{CompiledBinding BackToMainViewCommand}"
                 BackDescription="Return to the main library view"
-                IsBackVisible="{CompiledBinding IsNotEditMode}">
+                CentreText="{CompiledBinding TrackCountLabel}"
+                IsBackVisible="{CompiledBinding IsNotEditMode}"
+                IsCentreContentActive="{CompiledBinding LoudnessStatus.IsActive}">
+                <!--  While this album is being loudness-analysed, the live readout takes the centre from the
+                      track count and hands it back when the run ends.  -->
+                <common:DetailFooterBar.CentreContent>
+                    <common:FooterProgressReadout
+                        Message="{CompiledBinding LoudnessStatus.Message}"
+                        Progress="{CompiledBinding LoudnessStatus.Progress}" />
+                </common:DetailFooterBar.CentreContent>
                 <!--  Left-side buttons  -->
                 <common:DetailFooterBar.LeftContent>
                 <StackPanel

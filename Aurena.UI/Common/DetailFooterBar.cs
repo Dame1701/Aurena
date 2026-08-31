@@ -36,6 +36,12 @@ public class DetailFooterBar : TemplatedControl
     public static readonly StyledProperty<string?> CentreTextProperty =
         AvaloniaProperty.Register<DetailFooterBar, string?>(nameof(CentreText));
 
+    public static readonly StyledProperty<object?> CentreContentProperty =
+        AvaloniaProperty.Register<DetailFooterBar, object?>(nameof(CentreContent));
+
+    public static readonly StyledProperty<bool> IsCentreContentActiveProperty =
+        AvaloniaProperty.Register<DetailFooterBar, bool>(nameof(IsCentreContentActive));
+
     public static readonly StyledProperty<ICommand?> BackCommandProperty =
         AvaloniaProperty.Register<DetailFooterBar, ICommand?>(nameof(BackCommand));
 
@@ -61,6 +67,20 @@ public class DetailFooterBar : TemplatedControl
     {
         get => GetValue(CentreTextProperty);
         set => SetValue(CentreTextProperty, value);
+    }
+
+    /// <summary>A live readout that takes over the centre while <see cref="IsCentreContentActive" /> holds.</summary>
+    public object? CentreContent
+    {
+        get => GetValue(CentreContentProperty);
+        set => SetValue(CentreContentProperty, value);
+    }
+
+    /// <summary>Whether the centre currently belongs to <see cref="CentreContent" /> rather than the caption.</summary>
+    public bool IsCentreContentActive
+    {
+        get => GetValue(IsCentreContentActiveProperty);
+        set => SetValue(IsCentreContentActiveProperty, value);
     }
 
     public ICommand? BackCommand

@@ -1,0 +1,37 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── FooterProgressReadout ───────────────────────────────────────────────  -->
+    <!--
+        The live readout a detail footer shows while a background run for the open collection is in
+        flight: the message centred on top, its progress bar stretched full-width beneath. Stacked
+        (not side by side) so the bar stays put as the message changes length rather than sliding
+        with it — the same shape the Albums tab's artwork readout uses.
+    -->
+    <Style Selector="common|FooterProgressReadout">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:FooterProgressReadout">
+                <StackPanel
+                    HorizontalAlignment="Stretch"
+                    Orientation="Vertical"
+                    Spacing="4"
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        Classes="subtle"
+                        HorizontalAlignment="Center"
+                        Text="{TemplateBinding Message}"
+                        TextTrimming="CharacterEllipsis" />
+                    <ProgressBar
+                        Height="3"
+                        HorizontalAlignment="Stretch"
+                        Maximum="1"
+                        Minimum="0"
+                        Value="{TemplateBinding Progress}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>

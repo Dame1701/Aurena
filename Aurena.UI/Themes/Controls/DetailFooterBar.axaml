@@ -2,7 +2,12 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Styles.Resources>
+        <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
+    </Styles.Resources>
 
     <!--  ── DetailFooterBar ─────────────────────────────────────────────────────  -->
     <!--
@@ -23,10 +28,13 @@
                             Grid.Column="0"
                             VerticalAlignment="Center" />
 
-                        <!--  Centre: optional caption (e.g. a track / result count). Spans all three columns
-                              and centres on the whole bar, so it sits at the panel's true centre regardless
+                        <!--  Centre: the caption (e.g. a track / result count) and, overlaid on it, the
+                              transient readout of a run for the open collection. Both span all three columns
+                              and centre on the whole bar, so they sit at the panel's true centre regardless
                               of how wide the Left / Right content is (matching the hub footers). Non-hit-test
-                              so it never intercepts clicks on the side controls it overlays.  -->
+                              so neither intercepts clicks on the side controls it overlays. They swap by
+                              opacity, not visibility: laid out at once, so the caption dissolves into the
+                              readout and back without either reflowing the other.  -->
                         <TextBlock
                             Classes="subtle"
                             Grid.Column="0"
@@ -35,8 +43,32 @@
                             IsHitTestVisible="False"
                             IsVisible="{TemplateBinding CentreText,
                                                         Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Opacity="{TemplateBinding IsCentreContentActive,
+                                                      Converter={StaticResource BooleanToOpacityConverter},
+                                                      ConverterParameter=Invert}"
                             Text="{TemplateBinding CentreText}"
-                            VerticalAlignment="Center" />
+                            VerticalAlignment="Center">
+                            <TextBlock.Transitions>
+                                <Transitions>
+                                    <DoubleTransition Duration="0:0:0.3" Property="Opacity" />
+                                </Transitions>
+                            </TextBlock.Transitions>
+                        </TextBlock>
+                        <ContentPresenter
+                            Content="{TemplateBinding CentreContent}"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="3"
+                            IsHitTestVisible="False"
+                            Margin="120,0"
+                            Opacity="{TemplateBinding IsCentreContentActive,
+                                                      Converter={StaticResource BooleanToOpacityConverter}}"
+                            VerticalAlignment="Center">
+                            <ContentPresenter.Transitions>
+                                <Transitions>
+                                    <DoubleTransition Duration="0:0:0.3" Property="Opacity" />
+                                </Transitions>
+                            </ContentPresenter.Transitions>
+                        </ContentPresenter>
 
                         <!--  Right: per-view buttons, then the built-in back button  -->
                         <StackPanel

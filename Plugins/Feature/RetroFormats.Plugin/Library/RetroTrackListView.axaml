@@ -151,8 +151,16 @@
             <common:DetailFooterBar
                 BackCommand="{CompiledBinding BackCommand}"
                 BackDescription="Return to the collection grid"
-                CentreText="{CompiledBinding TrackCount, StringFormat='{}{0} tracks'}"
-                IsBackVisible="{CompiledBinding IsNotEditMode}">
+                CentreText="{CompiledBinding TrackCountLabel}"
+                IsBackVisible="{CompiledBinding IsNotEditMode}"
+                IsCentreContentActive="{CompiledBinding LoudnessStatus.IsActive}">
+                <!--  While this collection is being loudness-analysed, the live readout takes the centre from
+                      the subsong count and hands it back when the run ends.  -->
+                <common:DetailFooterBar.CentreContent>
+                    <common:FooterProgressReadout
+                        Message="{CompiledBinding LoudnessStatus.Message}"
+                        Progress="{CompiledBinding LoudnessStatus.Progress}" />
+                </common:DetailFooterBar.CentreContent>
                 <!--  Left: edit button (view mode only)  -->
                 <common:DetailFooterBar.LeftContent>
                     <Button

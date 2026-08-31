@@ -74,6 +74,12 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         _sidecarService = sidecarService;
         _trackStore = trackStore;
 
+        LoudnessStatus = new ScopedLoudnessStatusViewModel(messageBus, dispatcher);
+
+        // The footer caption counts the rows, so it re-reads whenever they change (an album opening, a
+        // rescan adding one). Rows are only ever mutated on the UI thread, so this raises there too.
+        Tracks.CollectionChanged += (_, _) => this.RaisePropertyChanged(nameof(TrackCountLabel));
+
         Editor = editorFactory(this);
         _reorder = new TrackReorderController(Tracks, GetEffectiveDiscNumber);
 
@@ -199,6 +205,16 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 
     // Flat list of TrackViewModels — used for all editing / save logic.
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
+
+    /// <summary>
+    ///     The open album's loudness-analysis readout — live while a run for <i>this</i> album is in flight,
+    ///     idle otherwise. Shared with the retro track list (see <see cref="ScopedLoudnessStatusViewModel" />),
+    ///     which follows its own collection the same way.
+    /// </summary>
+    public ScopedLoudnessStatusViewModel LoudnessStatus { get; }
+
+    /// <summary>The footer's caption. Yields the centre to the readout above while an analysis runs.</summary>
+    public string TrackCountLabel => Tracks.Count == 1 ? "1 track" : $"{Tracks.Count} tracks";
 
     public void RebuildItems()
     {
@@ -599,8 +615,13 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         if (SelectedTrackCollection is not Models.Album album)
         {
             CurrentAlbumViewModel = null;
+            LoudnessStatus.Unwatch();
             return;
         }
+
+        // Follow this album's loudness runs — including one already in flight, started from its grid tile
+        // before it was opened. The scope key is the same album id the menu submits.
+        LoudnessStatus.Watch(AlbumFacetMapper.Source, album.Id.ToString());
 
         var viewModel = _albumViewModelFactory(Models.AlbumSnapshot.From(album));
 

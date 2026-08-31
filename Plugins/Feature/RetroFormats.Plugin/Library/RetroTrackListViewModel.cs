@@ -16,6 +16,7 @@ using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Aurena.UI.TrackList;
 using Aurena.Workflow.Abstractions;
 using Avalonia.Threading;
@@ -76,6 +77,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         : base(messageBus, audioPlayService, dispatcher)
     {
         _workflowEngine = workflowEngine;
+        LoudnessStatus = new ScopedLoudnessStatusViewModel(messageBus, dispatcher);
         _collectionLoader = collectionLoader;
         _settings = settings;
         _collectionActions = collectionActions.ToList();
@@ -139,6 +141,16 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     } = string.Empty;
 
     public int TrackCount => Items.OfType<RetroTrackItemViewModel>().Count();
+
+    /// <summary>The footer's caption. Yields the centre to the readout below while an analysis runs.</summary>
+    public string TrackCountLabel => TrackCount == 1 ? "1 track" : $"{TrackCount} tracks";
+
+    /// <summary>
+    ///     The open collection's loudness-analysis readout — live while a run for <i>this</i> collection is in
+    ///     flight, idle otherwise. Shared with the album track list (see
+    ///     <see cref="ScopedLoudnessStatusViewModel" />), which follows its own collection the same way.
+    /// </summary>
+    public ScopedLoudnessStatusViewModel LoudnessStatus { get; }
 
     /// <summary>
     ///     The open collection as a grid-style view-model, purely so the header's context-menu button has the
@@ -404,6 +416,17 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         // on the collection's identity, not the filtered slice.
         _visibleCollection = source is null ? null : RetroCollectionFilter.Apply(source, _trackFilter);
         CurrentCollectionViewModel = source is null ? null : CollectionViewModelFor(source);
+
+        // Follow this collection's loudness runs — including one already in flight, started from its grid tile
+        // before it was opened. The scope key is the same collection id the menu submits.
+        if (source is null)
+        {
+            LoudnessStatus.Unwatch();
+        }
+        else
+        {
+            LoudnessStatus.Watch(RetroTrack.Source, source.Id.ToString());
+        }
 
         _trackSubscriptions.Clear();
         Items.Clear();
@@ -699,5 +722,6 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         CollectionArtist = _collection?.CustomArtist ?? string.Empty;
         CollectionYear = _collection?.CustomYear ?? string.Empty;
         this.RaisePropertyChanged(nameof(TrackCount));
+        this.RaisePropertyChanged(nameof(TrackCountLabel));
     }
 }
