@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Configuration;
@@ -29,7 +28,6 @@ public class PlayerTransportViewModel : ViewModelBase
     // maths. This VM owns the bus subscriptions and the 60fps timer (the Avalonia edges) and feeds the
     // tracker through method calls, re-raising the bindable properties from its change events.
     private readonly PlaybackProgressTracker _progress;
-    private IDisposable? _interpolationSubscription;
     private ShellMode? _shellMode; // null = standard player shell
 
     public PlayerTransportViewModel(
@@ -241,12 +239,11 @@ public class PlayerTransportViewModel : ViewModelBase
     public override void Dispose()
     {
         _busSubscriptions.Dispose();
-        _interpolationSubscription?.Dispose();
         PlaybackWarning.Dispose();
         base.Dispose();
     }
 
-    /// <summary>Pause smooth position updates while the user is dragging the slider.</summary>
+    /// <summary>Pause smooth position updates while the user is dragging the bar.</summary>
     public void PauseSmoothUpdates(bool pause)
     {
         _progress.PauseSmoothUpdates(pause);
@@ -344,14 +341,7 @@ public class PlayerTransportViewModel : ViewModelBase
             // Restart or freeze the anchor clock so extrapolation continues from the current visual
             // position rather than jumping; drive the 60fps timer alongside it.
             _progress.OnPlayStateChanged(playing);
-            if (playing)
-            {
-                StartSmoothUpdates();
-            }
-            else
-            {
-                StopSmoothUpdates();
-            }
+            SmoothUpdatesActive = playing;
 
             this.RaisePropertyChanged(nameof(IsEnabled));
             this.RaisePropertyChanged(nameof(CanStartPlayback));
@@ -458,27 +448,28 @@ public class PlayerTransportViewModel : ViewModelBase
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    //  Smooth position timer (the Avalonia edge the tracker deliberately avoids)
+    //  Smooth position (driven by the view's frame clock)
     // ─────────────────────────────────────────────────────────────────────────
 
-    private void StartSmoothUpdates()
+    /// <summary>
+    ///     Whether the bar should be advancing. The view starts and stops its <c>FrameTicker</c> on this:
+    ///     requesting animation frames keeps the compositor rendering, so an idle player must stop asking.
+    /// </summary>
+    public bool SmoothUpdatesActive
     {
-        if (_interpolationSubscription != null)
-        {
-            return;
-        }
-
-        // 60fps timer drives smooth position interpolation while playing. Playing and the engine's seeking
-        // state are polled here (keeping the tracker free of the play service) and fed into each tick.
-        _interpolationSubscription = Observable
-            .Interval(TimeSpan.FromMilliseconds(16.67))
-            .ObserveOn(AvaloniaScheduler.Instance)
-            .Subscribe(_ => _progress.Tick(State == PlayerState.Playing, _audioPlayService.IsSeeking));
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    private void StopSmoothUpdates()
-    {
-        _interpolationSubscription?.Dispose();
-        _interpolationSubscription = null;
-    }
+    /// <summary>The bar position as a fraction (0–1), read by the view once per rendered frame.</summary>
+    internal double PositionFraction => _progress.SmoothPosition / 100.0;
+
+    /// <summary>
+    ///     Advance the progress extrapolation to this frame. Called from the compositor's frame clock
+    ///     rather than a wall-clock timer: the tracker is time-anchored, so it is indifferent to how far
+    ///     apart the frames are, and a busy machine simply gets fewer (still correct) updates instead of a
+    ///     queue of late ones.
+    /// </summary>
+    internal void Tick()
+        => _progress.Tick(State == PlayerState.Playing, _audioPlayService.IsSeeking);
 }

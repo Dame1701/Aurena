@@ -7,6 +7,8 @@ using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using Aurena.Core;
 using Aurena.UI.Reactive;
+using Aurena.UI.Threading;
+using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
 using Material.Icons;
@@ -17,13 +19,18 @@ namespace Aurena.UI.Common;
 
 public partial class PlayerTransportView : ReactiveUserControl<PlayerTransportViewModel>
 {
+    private readonly FrameTicker _ticker;
     private bool _activeIsA = true;
-    private bool _isDragging;
-    private double _pendingSeekPosition;
 
     public PlayerTransportView()
     {
         InitializeComponent();
+
+        // The smooth position bar is advanced by the compositor's frame clock rather than a 60 fps
+        // dispatcher timer. A timer's ticks bear no relation to the frame about to be drawn, so they alias
+        // against the refresh rate and, under load, queue up behind other UI work instead of coalescing —
+        // which is what made the bar visibly jerk. One tick per rendered frame cannot do either.
+        _ticker = FrameTicker.ForVisual(this, _ => ViewModel?.Tick(), "transport smooth position");
 
         this.WhenActivated(disposables =>
         {
@@ -34,15 +41,41 @@ public partial class PlayerTransportView : ReactiveUserControl<PlayerTransportVi
                 .Subscribe(CrossTransition)
                 .DisposeWith(disposables);
 
-            PositionSlider.AddHandler(PointerPressedEvent, OnSliderPointerPressed, handledEventsToo: true);
-            PositionSlider.AddHandler(PointerReleasedEvent, OnSliderPointerReleased, handledEventsToo: true);
-            PositionSlider.AddHandler(PointerMovedEvent, OnSliderPointerMoved, handledEventsToo: true);
+            // Follow the bar's position for discrete moves too (a seek, a track change), which land while
+            // the frame loop is stopped.
+            this.WhenAnyValue(x => x.ViewModel)
+                .WhereNotNull()
+                .SelectMany(vm => vm.WhenAnyValue(v => v.Position).Select(_ => vm))
+                .Subscribe(vm => PositionBar.Fraction = vm.PositionFraction)
+                .DisposeWith(disposables);
+
+            // Requesting animation frames keeps the compositor rendering, so only ask while the bar is
+            // actually advancing — a paused or idle player must let the window settle.
+            this.WhenAnyValue(x => x.ViewModel)
+                .WhereNotNull()
+                .SelectMany(vm => vm.WhenAnyValue(v => v.SmoothUpdatesActive))
+                .Subscribe(active =>
+                {
+                    if (active)
+                    {
+                        _ticker.Start();
+                        _ticker.EnsureRequested();
+                    }
+                    else
+                    {
+                        _ticker.Stop();
+                    }
+                })
+                .DisposeWith(disposables);
+
+            PositionBar.ScrubStarted += OnScrubStarted;
+            PositionBar.ScrubCompleted += OnScrubCompleted;
 
             Disposable.Create(() =>
             {
-                PositionSlider.RemoveHandler(PointerPressedEvent, OnSliderPointerPressed);
-                PositionSlider.RemoveHandler(PointerReleasedEvent, OnSliderPointerReleased);
-                PositionSlider.RemoveHandler(PointerMovedEvent, OnSliderPointerMoved);
+                PositionBar.ScrubStarted -= OnScrubStarted;
+                PositionBar.ScrubCompleted -= OnScrubCompleted;
+                _ticker.Stop();
             }).DisposeWith(disposables);
         });
     }
@@ -82,31 +115,29 @@ public partial class PlayerTransportView : ReactiveUserControl<PlayerTransportVi
         };
     }
 
-    private void OnSliderPointerPressed(object? sender, PointerPressedEventArgs e)
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        _isDragging = true;
-        ViewModel?.PauseSmoothUpdates(true);
+        base.OnAttachedToVisualTree(e);
+        _ticker.EnsureRequested();
     }
 
-    private void OnSliderPointerMoved(object? sender, PointerEventArgs e)
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (_isDragging)
-        {
-            _pendingSeekPosition = PositionSlider.Value;
-        }
+        _ticker.Stop();
+        base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnSliderPointerReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (_isDragging)
-        {
-            _isDragging = false;
+    private void OnScrubStarted(object? sender, EventArgs e)
+        => ViewModel?.PauseSmoothUpdates(true);
 
-            if (ViewModel is not null)
-            {
-                ViewModel.Position = (float)PositionSlider.Value;
-                ViewModel.PauseSmoothUpdates(false);
-            }
+    private void OnScrubCompleted(object? sender, double fraction)
+    {
+        if (ViewModel is null)
+        {
+            return;
         }
+
+        ViewModel.Position = (float)(fraction * 100.0);
+        ViewModel.PauseSmoothUpdates(false);
     }
 }

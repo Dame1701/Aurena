@@ -119,6 +119,8 @@ internal sealed class Program
                                 so the kiosk controls can be exercised without the hardware.
               --screenrecord    Open the main window at a fixed centred 1920x1080, ignoring any
                                 persisted geometry — a predictable frame to capture.
+              --renderdiag      Draw Avalonia's renderer overlays on the main window (FPS, dirty
+                                rects, layout- and render-time graphs) to diagnose UI stutter.
               --help, -h        Show this help and exit without launching.
 
             Environment variables:

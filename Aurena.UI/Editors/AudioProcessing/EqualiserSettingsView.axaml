@@ -55,8 +55,8 @@
                     <common:VuMeterView
                         BarWidthRatio="0.45"
                         DataContext="{CompiledBinding VuMeter}"
+                        DimOpacity="0.2"
                         Margin="0,22,0,30"
-                        Opacity="0.2"
                         ShowLabels="False" />
                 </Panel>
                 <ItemsControl

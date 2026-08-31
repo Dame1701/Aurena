@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.Immutable;
-using System.Reactive.Concurrency;
 using System.Runtime.InteropServices;
 using Aurena.Core;
 using Aurena.Core.Configuration;
@@ -90,45 +89,33 @@ public sealed class VuMeterViewModelTests
     }
 
     [Fact]
-    public void Opacity_FadesOutWhenStopped_ThenBackInWhenPlaying_DrivenByTheTick()
+    public void IsActive_FollowsPlaybackState()
     {
-        // Arrange — a virtual clock drives the decay/opacity tick deterministically.
-        var scheduler = new HistoricalScheduler();
-        using var vm = new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings(), scheduler);
+        // The fade itself is now a compositor transition on the control, driven by this flag — the view
+        // model no longer steps an opacity value frame by frame.
+        using var vm = CreateViewModel();
 
-        // Act/Assert — a non-playing state fades the meter fully out.
-        _bus.Publish(new MediaPlayerStateChangedEvent(PlayerState.Paused));
-        scheduler.AdvanceBy(TimeSpan.FromSeconds(2));
-        Assert.Equal(0.0, vm.Opacity, 3);
-
-        // Playing again must fade it back in — the failure report was that this never recovered.
         _bus.Publish(new MediaPlayerStateChangedEvent(PlayerState.Playing));
-        scheduler.AdvanceBy(TimeSpan.FromSeconds(2));
-        Assert.True(vm.Opacity > 0.9, $"opacity should climb back while playing, was {vm.Opacity}");
+        Assert.True(vm.IsActive);
+
+        _bus.Publish(new MediaPlayerStateChangedEvent(PlayerState.Paused));
+        Assert.False(vm.IsActive);
     }
 
     [Fact]
-    public void Opacity_RecoversWhenPlaying_EvenIfTheDecayTickHasStopped()
+    public void IsActive_ReflectsPlaying_WithoutDependingOnAnyTick()
     {
-        // The reported failure: the meter faded out and then NEVER came back — not even on a new track or a
-        // play/pause — because Opacity was advanced ONLY by the decay tick. Once that tick died (its Rx
-        // sequence torn down by a scheduler-level fault, which no state change could revive), a later Playing
-        // state set the fade target but nothing moved Opacity off zero. Model a dead tick by never advancing
-        // the clock again after the fade-out: a Playing state must restore visibility on its own.
-        var scheduler = new HistoricalScheduler();
-        using var vm = new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings(), scheduler);
+        // The reported failure this guards: the meter faded out and then NEVER came back — not even on a
+        // new track — because visibility was advanced ONLY by the decay tick, so a dead tick pinned it at
+        // zero forever. Visibility must be a pure function of the play state, decided without the
+        // simulation being advanced at all. Note this test never calls Advance.
+        using var vm = CreateViewModel();
 
-        // Fade the meter fully out while the tick is still alive.
         _bus.Publish(new MediaPlayerStateChangedEvent(PlayerState.Paused));
-        scheduler.AdvanceBy(TimeSpan.FromSeconds(2));
-        Assert.Equal(0.0, vm.Opacity, 3);
+        Assert.False(vm.IsActive);
 
-        // The tick now stops for good — the clock is never advanced again.
         _bus.Publish(new MediaPlayerStateChangedEvent(PlayerState.Playing));
-
-        // Visibility must not depend on a live tick: playing means the meter is shown.
-        Assert.True(vm.Opacity > 0.9,
-            $"a Playing state must make the meter visible without relying on the tick, was {vm.Opacity}");
+        Assert.True(vm.IsActive);
     }
 
     [Fact]

@@ -14,11 +14,12 @@
     </Design.DataContext>
 
     <common:VuBarsControl
-        Bands="{CompiledBinding Bands}"
         BarCount="{CompiledBinding BarCount, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         BarWidthRatio="{CompiledBinding BarWidthRatio, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
+        DimOpacity="{CompiledBinding DimOpacity, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         HorizontalAlignment="Stretch"
-        Opacity="{CompiledBinding Opacity}"
+        IsActive="{CompiledBinding IsActive}"
+        Meter="{CompiledBinding}"
         ShowBarBackground="{CompiledBinding ShowBarBackground, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         ShowLabels="{CompiledBinding ShowLabels, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         VerticalAlignment="Stretch"

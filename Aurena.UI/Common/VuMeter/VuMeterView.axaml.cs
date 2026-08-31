@@ -21,6 +21,14 @@ internal partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
     public static readonly StyledProperty<double> BarWidthRatioProperty =
         AvaloniaProperty.Register<VuMeterView, double>(nameof(BarWidthRatio), 1.0);
 
+    /// <summary>
+    ///     How present this meter is when live (the transport's sits far back behind the controls). Applied
+    ///     as the bars' own opacity rather than as a second opacity on this wrapper, so only one opacity is
+    ///     composited per frame.
+    /// </summary>
+    public static readonly StyledProperty<double> DimOpacityProperty =
+        AvaloniaProperty.Register<VuMeterView, double>(nameof(DimOpacity), 1.0);
+
     public VuMeterView()
     {
         InitializeComponent();
@@ -48,5 +56,12 @@ internal partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
     {
         get => GetValue(BarWidthRatioProperty);
         set => SetValue(BarWidthRatioProperty, value);
+    }
+
+    /// <inheritdoc cref="DimOpacityProperty" />
+    public double DimOpacity
+    {
+        get => GetValue(DimOpacityProperty);
+        set => SetValue(DimOpacityProperty, value);
     }
 }
