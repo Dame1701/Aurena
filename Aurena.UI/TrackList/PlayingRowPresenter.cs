@@ -42,7 +42,7 @@ public sealed class PlayingRowPresenter(IAudioPlayService playService)
                 continue;
             }
 
-            var isPlayingRow = playingId is { } id && row.TrackId == id;
+            var isPlayingRow = playingId is { } id && row.Track.Id == id;
             row.IsBreathing = isPlayingRow && isPlaying;
             if (isPlayingRow)
             {

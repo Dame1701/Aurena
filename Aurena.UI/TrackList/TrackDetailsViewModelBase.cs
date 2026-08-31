@@ -3,7 +3,9 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -45,6 +47,15 @@ public abstract class TrackDetailsViewModelBase : ViewModelBase, IPluginDetailsV
                 }));
         SubscribeOnUi<MediaPlayerStateChangedEvent>(_ =>
             PlayingRow.RefreshGlow(PlayingRowItems, OpenCollectionId));
+
+        // Rating, favourite and loudness belong to the song, not to the row showing it: a change made
+        // anywhere — another list, a Subsonic client, a background analysis — must reflect on every row
+        // standing for that song. Matched by the track's own (SourceId, Id), the identity the shared
+        // stores are keyed by, so a list whose rows span sources (a playlist) needs no special case.
+        Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
+        Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
+        Subscribe<TrackLoudnessChangedEvent>(OnTrackLoudnessChanged);
+        Subscribe<TrackLoudnessMeasuredEvent>(OnTrackLoudnessMeasured);
     }
 
     protected IMemoryMessageBus MessageBus { get; }
@@ -67,13 +78,18 @@ public abstract class TrackDetailsViewModelBase : ViewModelBase, IPluginDetailsV
     ///     this filter drops them without the base needing to know any list's header type.
     /// </summary>
     public IReadOnlyCollection<TrackId> SelectedTrackIds =>
-        [.. SelectedItems.OfType<ITrackRowViewModel>().Select(row => row.TrackId)];
+        [.. SelectedItems.OfType<ITrackRowViewModel>().Select(row => row.Track.Id)];
 
     // The rows the presenter scans (header rows included); each list exposes its own concrete Items.
     protected abstract IReadOnlyList<object> PlayingRowItems { get; }
 
     // The open collection's id, or null when nothing is shown.
     protected abstract Guid? OpenCollectionId { get; }
+
+    // The one source every row in this list comes from, or null when they span sources (a playlist).
+    // Purely an off-thread early-out — an incoming change is matched per row by identity regardless — so
+    // an unrelated plugin's library sweep costs a comparison here rather than a dispatcher post per track.
+    protected virtual SourceId? RowSource => null;
 
     public abstract void ShowCollection(TrackCollection collection, TrackId? focusTrackId);
 
@@ -84,4 +100,66 @@ public abstract class TrackDetailsViewModelBase : ViewModelBase, IPluginDetailsV
     // Steps back from the details view to the plugin's grid (media-panels) view.
     protected void NavigateBackToMediaPanels()
         => MessageBus.PublishLatest(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+
+    private void OnTrackRatingChanged(TrackRatingChangedEvent e)
+        => ApplyToRowsFor<ITrackRowViewModel>(e.SourceId, e.TrackId, row =>
+        {
+            row.Rating = e.Rating;
+
+            // Keep the hydrated model in step, so a rebuild of the rows from it shows the new value.
+            if (row.Track is IRatableTrack track)
+            {
+                track.Rating = e.Rating;
+            }
+        });
+
+    // The WhenAnyValue write-back each list wires on the row is a no-op here: the value already equals the
+    // incoming one, so DistinctUntilChanged swallows it and nothing echoes back to the service.
+    private void OnTrackFavouriteChanged(TrackFavouriteChangedEvent e)
+        => ApplyToRowsFor<ITrackRowViewModel>(e.SourceId, e.TrackId, row => row.IsFavourite = e.IsFavourite);
+
+    private void OnTrackLoudnessChanged(TrackLoudnessChangedEvent e)
+        => ApplyToRowsFor<ILoudnessTrackRowViewModel>(e.SourceId, e.TrackId, row =>
+        {
+            row.Loudness = e.Loudness;
+            if (row.Track is ILoudnessCapableTrack track)
+            {
+                track.Loudness = e.Loudness;
+            }
+        });
+
+    // A running analysis has just measured this track. Light its badge now rather than at its group's
+    // commit — a group is committed as a unit, so every row would otherwise stay dark until the whole
+    // album (or multi-subsong module) finished. The stored value follows in OnTrackLoudnessChanged; the
+    // glyph does not flicker between the two, since both light it.
+    private void OnTrackLoudnessMeasured(TrackLoudnessMeasuredEvent e)
+        => ApplyToRowsFor<ILoudnessTrackRowViewModel>(e.SourceId, e.TrackId, row => row.LoudnessMeasured = true);
+
+    // The source early-out runs on the bus lane; the row walk itself is marshalled, since PlayingRowItems
+    // is UI-owned state that the list rebuilds on the dispatcher.
+    private void ApplyToRowsFor<TRow>(
+        SourceId sourceId,
+        TrackId trackId,
+        Action<TRow> apply,
+        [CallerMemberName] string operation = "")
+        where TRow : ITrackRowViewModel
+    {
+        if (RowSource is { } source && source != sourceId)
+        {
+            return;
+        }
+
+        OnUi(
+            () =>
+            {
+                foreach (var row in PlayingRowItems.OfType<TRow>())
+                {
+                    if (row.Track.SourceId == sourceId && row.Track.Id == trackId)
+                    {
+                        apply(row);
+                    }
+                }
+            },
+            operation);
+    }
 }

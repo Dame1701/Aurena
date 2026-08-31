@@ -91,7 +91,9 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             this.RaisePropertyChanged(nameof(ShowEditButton));
         });
 
-        // Track-change / player-state glow is handled by the base.
+        // Glow, and the shared rating/favourite/loudness row updates, are handled by the base; only the
+        // header-artwork flash on a finished analysis is this list's own.
+        //
         // SubscribeAsync, so the reload is awaited on this subscriber's serial lane. Started as
         // fire-and-forget it returned before the re-hydrate and the Tracks rebuild had run, letting two
         // reloads interleave and the slower one's rows land last under the newer album's header.
@@ -100,10 +102,6 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         MessageBus.Subscribe<AlbumRescanCompletedEvent>(OnAlbumRescanCompleted);
         MessageBus.Subscribe<ScopedLoudnessAnalysisCompletedEvent>(OnLoudnessAnalysisCompleted);
         MessageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested);
-        MessageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
-        MessageBus.Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
-        MessageBus.Subscribe<TrackLoudnessChangedEvent>(OnTrackLoudnessChanged);
-        MessageBus.Subscribe<TrackLoudnessMeasuredEvent>(OnTrackLoudnessMeasured);
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
@@ -204,6 +202,10 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     protected override IReadOnlyList<object> PlayingRowItems => Items;
 
     protected override Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
+
+    // Every row here is an album track, so the base can drop another plugin's rating/loudness traffic
+    // before it reaches the dispatcher.
+    protected override SourceId? RowSource => AlbumFacetMapper.Source;
 
     /// <summary>
     ///     The open album's loudness-analysis readout — live while a run for <i>this</i> album is in flight,
@@ -338,94 +340,6 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             .InvokeCommand(persistFavourite));
 
         return vm;
-    }
-
-    private void OnTrackRatingChanged(TrackRatingChangedEvent e)
-    {
-        if (e.SourceId != AlbumFacetMapper.Source)
-        {
-            return;
-        }
-
-        OnUi(() =>
-        {
-            foreach (var vm in Tracks)
-            {
-                if (vm.Track.Id == e.TrackId)
-                {
-                    vm.Rating = e.Rating;
-                    vm.Track.Rating = e.Rating;
-                }
-            }
-        });
-    }
-
-    // A favourite changed elsewhere (another view, or a Subsonic client). Reflect it on the matching row
-    // so the heart fills/empties live. The WhenAnyValue write-back is a no-op here — the value already
-    // equals the incoming one, so DistinctUntilChanged swallows it (no echo back to the service).
-    private void OnTrackFavouriteChanged(TrackFavouriteChangedEvent e)
-    {
-        if (e.SourceId != AlbumFacetMapper.Source)
-        {
-            return;
-        }
-
-        OnUi(() =>
-        {
-            foreach (var vm in Tracks)
-            {
-                if (vm.Track.Id == e.TrackId)
-                {
-                    vm.IsFavourite = e.IsFavourite;
-                }
-            }
-        });
-    }
-
-    // A background scan measured a track's loudness. Reflect it on the matching row (and its track) in
-    // place, so the badge lights without a reload. Filtered to this plugin's source — retro/podcast
-    // measurements share the event but not these rows.
-    private void OnTrackLoudnessChanged(TrackLoudnessChangedEvent e)
-    {
-        if (e.SourceId != AlbumFacetMapper.Source)
-        {
-            return;
-        }
-
-        OnUi(() =>
-        {
-            foreach (var vm in Tracks)
-            {
-                if (vm.Track.Id == e.TrackId)
-                {
-                    vm.Loudness = e.Loudness;
-                    vm.Track.Loudness = e.Loudness;
-                }
-            }
-        });
-    }
-
-    // A running analysis has just measured this track. Light its badge now rather than at the group's
-    // commit — an album is committed as a unit, so every row would otherwise stay dark until the whole
-    // album finished. The stored value follows in OnTrackLoudnessChanged; the glyph does not flicker
-    // between the two, since both light it.
-    private void OnTrackLoudnessMeasured(TrackLoudnessMeasuredEvent e)
-    {
-        if (e.SourceId != AlbumFacetMapper.Source)
-        {
-            return;
-        }
-
-        OnUi(() =>
-        {
-            foreach (var vm in Tracks)
-            {
-                if (vm.Track.Id == e.TrackId)
-                {
-                    vm.LoudnessMeasured = true;
-                }
-            }
-        });
     }
 
     private void MoveTrackUp(TrackViewModel vm)

@@ -5,8 +5,8 @@
 using System.Windows.Input;
 using Albums.Plugin.Data.Models;
 using Albums.Plugin.Metadata;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
-using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
 using Aurena.UI.TrackList;
 using ReactiveUI;
@@ -23,11 +23,14 @@ internal enum TrackFingerprintStatus
     Failed
 }
 
-internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ITrackRowViewModel
+internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ILoudnessTrackRowViewModel
 {
     private bool _isEditMode;
 
     public AlbumTrack Track { get; } = track;
+
+    // The row contract wants the shared ITrack; the concrete AlbumTrack is what the album view binds to.
+    ITrack ITrackRowViewModel.Track => Track;
 
     // The file-type badge for the row (e.g. MP3 / FLAC). The list VM resolves it once from the path through
     // the central IBadgeRegistry and sets it here (like Loudness / Rating), so it reads identically to global
@@ -247,8 +250,6 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ITrackRowViewM
 
     public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; init; } = [];
     public bool HasContextActions => ContextActions.Count > 0;
-
-    public TrackId TrackId => Track.Id;
 
     // True only for the row that is the currently-playing track while playback is active and this
     // is the playing collection. Drives the breathing row-highlight animation in the view.

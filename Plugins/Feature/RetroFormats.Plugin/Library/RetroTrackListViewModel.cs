@@ -107,11 +107,8 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         // the detail list tracks the visible tiles. In-memory re-narrow of the already-loaded set — no reload.
         messageBus.Subscribe<RetroCollectionFilterChangedEvent>(OnCollectionFilterChanged);
 
-        // Track-change / player-state glow is handled by the base.
-        messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
-        messageBus.Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
-        messageBus.Subscribe<TrackLoudnessChangedEvent>(OnTrackLoudnessChanged);
-        messageBus.Subscribe<TrackLoudnessMeasuredEvent>(OnTrackLoudnessMeasured);
+        // Glow, and the shared rating/favourite/loudness row updates, are handled by the base; only the
+        // header-artwork flash on a finished analysis is this list's own.
         messageBus.Subscribe<ScopedLoudnessAnalysisCompletedEvent>(OnLoudnessAnalysisCompleted);
 
         BackCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
@@ -208,6 +205,10 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     protected override IReadOnlyList<object> PlayingRowItems => Items;
 
     protected override Guid? OpenCollectionId => _collection is { } c ? (Guid)c.Id : null;
+
+    // Every row here is a retro subsong, so the base can drop another plugin's rating/loudness traffic
+    // before it reaches the dispatcher.
+    protected override SourceId? RowSource => RetroTrack.Source;
 
     public ReactiveCommand<Unit, Unit> BackCommand { get; }
     public ReactiveCommand<Unit, Unit> EditCommand { get; }
@@ -630,92 +631,6 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
             .InvokeCommand(persistFavourite));
 
         return vm;
-    }
-
-    private void OnTrackRatingChanged(TrackRatingChangedEvent e)
-    {
-        if (e.SourceId != RetroTrack.Source)
-        {
-            return;
-        }
-
-        OnUi(() =>
-        {
-            foreach (var item in Items.OfType<RetroTrackItemViewModel>())
-            {
-                if (item.Track.Id == e.TrackId)
-                {
-                    item.Rating = e.Rating;
-                    item.Track.Rating = e.Rating;
-                }
-            }
-        });
-    }
-
-    // A favourite changed elsewhere (another view, or a Subsonic client). Reflect it on the matching subsong
-    // row so the heart fills/empties live. The WhenAnyValue write-back is a no-op — DistinctUntilChanged
-    // swallows the already-equal value, so this never echoes back to the service. Filtered to the retro source.
-    private void OnTrackFavouriteChanged(TrackFavouriteChangedEvent e)
-    {
-        if (e.SourceId != RetroTrack.Source)
-        {
-            return;
-        }
-
-        OnUi(() =>
-        {
-            foreach (var item in Items.OfType<RetroTrackItemViewModel>())
-            {
-                if (item.Track.Id == e.TrackId)
-                {
-                    item.IsFavourite = e.IsFavourite;
-                }
-            }
-        });
-    }
-
-    // A background scan measured a track's loudness. Reflect it on the matching subsong row (and its
-    // track) in place so the badge lights without a reload. Filtered to the retro source.
-    private void OnTrackLoudnessChanged(TrackLoudnessChangedEvent e)
-    {
-        if (e.SourceId != RetroTrack.Source)
-        {
-            return;
-        }
-
-        OnUi(() =>
-        {
-            foreach (var item in Items.OfType<RetroTrackItemViewModel>())
-            {
-                if (item.Track.Id == e.TrackId)
-                {
-                    item.Loudness = e.Loudness;
-                    item.Track.Loudness = e.Loudness;
-                }
-            }
-        });
-    }
-
-    // A running analysis has just measured this subsong. Light its badge now rather than at the module's
-    // commit — a module is committed as a unit, so a long multi-subsong tune would otherwise stay dark
-    // until all of it finished. The stored value follows in OnTrackLoudnessChanged.
-    private void OnTrackLoudnessMeasured(TrackLoudnessMeasuredEvent e)
-    {
-        if (e.SourceId != RetroTrack.Source)
-        {
-            return;
-        }
-
-        OnUi(() =>
-        {
-            foreach (var item in Items.OfType<RetroTrackItemViewModel>())
-            {
-                if (item.Track.Id == e.TrackId)
-                {
-                    item.LoudnessMeasured = true;
-                }
-            }
-        });
     }
 
     // Flash the header artwork when a loudness analysis of the collection shown here finishes — the same
