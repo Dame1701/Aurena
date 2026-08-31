@@ -269,7 +269,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
         _settings.DefaultAyLengthSeconds = DefaultAyLengthSeconds;
         _settings.DefaultAsapLengthSeconds = DefaultAsapLengthSeconds;
 
-        _messageBus.Publish(RetroSettingsChangedEvent.From(_settings));
+        _messageBus.PublishLatest(RetroSettingsChangedEvent.From(_settings));
     }
 
     private static int IndexOf(string[] values, string value)

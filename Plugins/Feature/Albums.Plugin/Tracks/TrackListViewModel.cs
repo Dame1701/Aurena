@@ -92,7 +92,10 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         });
 
         // Track-change / player-state glow is handled by the base.
-        MessageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
+        // SubscribeAsync, so the reload is awaited on this subscriber's serial lane. Started as
+        // fire-and-forget it returned before the re-hydrate and the Tracks rebuild had run, letting two
+        // reloads interleave and the slower one's rows land last under the newer album's header.
+        MessageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChangedAsync);
         MessageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
         MessageBus.Subscribe<AlbumRescanCompletedEvent>(OnAlbumRescanCompleted);
         MessageBus.Subscribe<ScopedLoudnessAnalysisCompletedEvent>(OnLoudnessAnalysisCompleted);
@@ -569,11 +572,20 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     // Live reload of the collection already open when a copy is broadcast with a changed track set (e.g.
     // remote browse). Track-less summary payloads (the host's open notification) are ignored here — they
     // carry no tracks to apply. Navigation goes through ShowCollection.
-    private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
+    private async Task TrackCollectionChangedAsync(MediaBrowserTrackCollectionChangedEvent e)
     {
-        if (e.TrackCollection is { } collection)
+        if (e.TrackCollection is not { } collection)
         {
-            FireAndForget.Run(() => ReloadOpenAlbumAsync(collection), _logger);
+            return;
+        }
+
+        try
+        {
+            await ReloadOpenAlbumAsync(collection);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogUiOperationFailed("reload the open album", ex);
         }
     }
 

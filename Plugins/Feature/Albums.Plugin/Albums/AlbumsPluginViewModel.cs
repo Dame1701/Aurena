@@ -255,7 +255,7 @@ internal class AlbumsPluginViewModel : MediaLibraryPluginViewModel
     // thereafter.
     protected override Task InitialiseOnceAsync()
     {
-        _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
+        _messageBus.PublishLatest(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId), MediaLibraryIds.AlbumMediaLibraryId);
         return Task.CompletedTask;
     }
 

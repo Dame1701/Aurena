@@ -45,6 +45,36 @@ public interface IMemoryMessageBus
     void Publish<T>(T domainEvent) where T : class;
 
     /// <summary>
+    ///     As <see cref="Publish{T}" />, but <b>latest wins</b>: while a delivery of <typeparamref name="T" /> is
+    ///     still pending on a subscriber's queue, a newer publish <i>replaces</i> it rather than queueing behind
+    ///     it. A burst therefore costs that subscriber one handler run — of the newest value — instead of one run
+    ///     per publish.
+    ///     <para>
+    ///         Use it only for a <b>state signal</b>: an event whose payload fully describes the desired end state,
+    ///         so acting on the newest and discarding the superseded ones reaches the same place (open this
+    ///         collection, play this track, reload this list). Never use it for a per-item command
+    ///         (enqueue, rescan, skip) — each of those must run, and a dropped one is lost work.
+    ///     </para>
+    ///     <para>
+    ///         Conflation is per (subscriber, event type), so it never merges across event types, and each publish
+    ///         still holds its place in the subscriber's FIFO relative to other event types. What a superseded
+    ///         publish loses is its <i>own</i> run, not the lane's ordering. Note the collapse is forwards: the
+    ///         newest value takes effect at the earliest queued position, not the latest.
+    ///     </para>
+    ///     The default implementation forwards to <see cref="Publish{T}" />, so an implementation without queues
+    ///     (a synchronous test bus) needs no conflation of its own — delivering every event is always correct,
+    ///     just not coalesced.
+    /// </summary>
+    /// <param name="domainEvent">The event to publish.</param>
+    /// <param name="conflationKey">
+    ///     Narrows what supersedes what. By default every <typeparamref name="T" /> supersedes every other, which
+    ///     is right when the subscriber acts on whatever arrives. Pass a key when the event carries a <b>routing
+    ///     value the subscriber filters on</b> (a library id, a collection id): without one, an event addressed
+    ///     elsewhere would supersede — and so silently drop — a request the subscriber was going to act on.
+    /// </param>
+    void PublishLatest<T>(T domainEvent, object? conflationKey = null) where T : class => Publish(domainEvent);
+
+    /// <summary>
     ///     Publishes, running <i>synchronous</i> handlers inline on the caller (for high-frequency callers such
     ///     as audio callbacks); async handlers are still dispatched to their serial queue. Inline sync handlers
     ///     bypass the queues, so PublishSync gives no ordering guarantee relative to <see cref="Publish{T}" /> —

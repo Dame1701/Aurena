@@ -195,7 +195,7 @@ public class MediaPluginsHostViewModel : ViewModelBase
             SelectedMediaBrowserView = MediaBrowserViewType.Tracks;
         }
 
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(TrackCollectionSnapshot.From(collection), focusTrackId));
+        _messageBus.PublishLatest(new MediaBrowserTrackCollectionChangedEvent(TrackCollectionSnapshot.From(collection), focusTrackId));
     }
 
     /// <summary>

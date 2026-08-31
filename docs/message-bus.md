@@ -136,6 +136,43 @@ handlers are still routed to their serial queue exactly like `Publish`.
 Because the inline sync handlers bypass the queues, `PublishSync` offers **no ordering guarantee
 relative to `Publish`**. Only use it for subscribers that share no state with `Publish` handlers.
 
+## `PublishLatest` — latest-wins publishing
+
+The serial queue is unbounded and never drops anything, so a slow handler makes its subscriber's queue
+back up — and once it clears, the pump drains the backlog at full speed. For a burst of rapid user
+gestures that replays the whole backlog instead of landing on the newest one. Switching tracks quickly
+while a resolve is slow is the audible case: every track skipped past is heard starting in turn.
+
+`PublishLatest<T>` is the opt-in fix. While a delivery of `T` is still pending on a subscriber's queue,
+a newer publish **replaces** it rather than queueing behind it, so a burst costs that subscriber one
+handler run — of the newest value — instead of one per publish.
+
+**Only for a state signal.** Use it when the payload fully describes the desired end state, so acting on
+the newest and discarding the superseded ones reaches the same place: *open this collection*, *play this
+track*, *reload this list*. Never for a per-item command — *enqueue*, *rescan*, *skip*. Each of those
+must run, and a dropped one is lost work. This is why conflation is chosen at the publish site rather
+than configured on the bus: which events may be dropped is a property of the event, not of the transport.
+
+**What it does not change.** Conflation is per (subscriber, event type), so it never merges across event
+types, and it is O(1) — the dispatcher keeps a slot per key and enqueues a token per publish, rather than
+scanning the queue. Each publish keeps its place in the subscriber's FIFO relative to other event types;
+what a superseded publish loses is its *own* run, not the lane's ordering. Note the collapse is forwards:
+the newest value takes effect at the **earliest** queued position, not the latest.
+
+**Keyed conflation.** If the event carries a routing value the subscriber filters on — a library id, a
+collection id — pass it as the `conflationKey`:
+
+```csharp
+// Without the key, a request addressed to the retro library would supersede (and so silently drop)
+// one the albums library was about to act on.
+bus.PublishLatest(new MediaLibraryRequestItemsEvent(Id), Id);
+```
+
+`IMemoryMessageBus`'s default implementation forwards to `Publish`, so a bus without queues (the
+synchronous test bus) needs no conflation of its own — delivering every event is always correct, just not
+coalesced. That also means **conflation is not observable through `SyncBus`**; tests that pin it run
+against the real `MemoryMessageBus` (see `MemoryMessageBusConflationTests`).
+
 ## Lifetime
 
 Handlers are held **strongly**, so lifetime is governed solely by the `IDisposable` that `Subscribe`

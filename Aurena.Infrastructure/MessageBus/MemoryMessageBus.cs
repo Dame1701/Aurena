@@ -63,6 +63,21 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
 
     public void Publish<T>(T domainEvent) where T : class
     {
+        PublishCore(domainEvent, conflationKey: null);
+    }
+
+    public void PublishLatest<T>(T domainEvent, object? conflationKey = null) where T : class
+    {
+        // Keyed on the event type, optionally narrowed by the caller's routing value, so conflation
+        // never merges two events the subscriber would treat differently.
+        PublishCore(domainEvent, conflationKey is null ? typeof(T) : (typeof(T), conflationKey));
+    }
+
+    // Shared fan-out. When a conflation key is given, each subscriber's queue keeps at most one pending
+    // delivery for that key: a newer publish replaces the older one before it runs (see
+    // SerialDispatcher.EnqueueLatest). Otherwise every publish is delivered.
+    private void PublishCore<T>(T domainEvent, object? conflationKey) where T : class
+    {
         if (!TrySnapshot(typeof(T), out var snapshot))
         {
             return;
@@ -86,13 +101,19 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
         foreach (var handler in snapshot)
         {
             var dispatcher = DispatcherFor(handler);
-            if (traced)
+            var work = traced
+                ? () => InvokeTracedAsync(handler, domainEvent, typeof(T), parentContext)
+                : (Func<Task>)(() => handler.InvokeAsync(domainEvent));
+
+            if (conflationKey is not null)
             {
-                dispatcher.Enqueue(() => InvokeTracedAsync(handler, domainEvent, typeof(T), parentContext));
+                // The slot lives in this subscriber's own dispatcher, so conflation is always per
+                // subscriber as well as per key.
+                dispatcher.EnqueueLatest(conflationKey, work);
             }
             else
             {
-                dispatcher.Enqueue(() => handler.InvokeAsync(domainEvent));
+                dispatcher.Enqueue(work);
             }
         }
     }
@@ -245,10 +266,41 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
     private sealed class SerialDispatcher(CancellationToken shutdown, ILogger logger)
     {
         private readonly Lock _gate = new();
+
+        // Conflation slots for EnqueueLatest, one per key (the event type). Holds at most one
+        // pending work item per key: a newer publish overwrites the older one before it ever runs.
+        private readonly Dictionary<object, Func<Task>> _latest = [];
         private readonly Queue<Func<Task>> _queue = new();
         private bool _draining;
 
         public void Enqueue(Func<Task> work)
+        {
+            EnqueueCore(work);
+        }
+
+        /// <summary>
+        ///     Enqueues work that supersedes any not-yet-run work with the same <paramref name="key" /> — a
+        ///     "latest wins" publish. A burst therefore costs one execution (of the newest value) instead of one
+        ///     per publish.
+        ///     <para>
+        ///         A token is enqueued on the FIFO for every call, so this event type keeps its position relative
+        ///         to the other event types sharing this subscriber's lane. The first token reached runs the
+        ///         newest work available at that moment; the superseded tokens find the slot empty and are no-ops.
+        ///         The consequence worth knowing: the newest value takes effect at the <i>earliest</i> queued
+        ///         position, not the latest — so a burst is collapsed forwards, not deferred.
+        ///     </para>
+        /// </summary>
+        public void EnqueueLatest(object key, Func<Task> work)
+        {
+            lock (_gate)
+            {
+                _latest[key] = work;
+            }
+
+            EnqueueCore(() => RunLatest(key));
+        }
+
+        private void EnqueueCore(Func<Task> work)
         {
             lock (_gate)
             {
@@ -262,6 +314,22 @@ public class MemoryMessageBus(ILogger<MemoryMessageBus> logger, IConfiguration? 
             }
 
             _ = Task.Run(DrainAsync, shutdown);
+        }
+
+        // Runs the newest work pending for this key, if this token is the one that got there first.
+        // A superseded token finds the slot already emptied and does nothing.
+        private Task RunLatest(object key)
+        {
+            Func<Task>? work;
+            lock (_gate)
+            {
+                if (!_latest.Remove(key, out work))
+                {
+                    return Task.CompletedTask;
+                }
+            }
+
+            return work();
         }
 
         private async Task DrainAsync()
