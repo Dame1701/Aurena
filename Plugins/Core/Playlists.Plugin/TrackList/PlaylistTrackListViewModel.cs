@@ -56,15 +56,9 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 
         // Navigation comes through ShowCollection (called directly by the host); live edits to the
         // open playlist arrive via PlaylistUpdatedEvent. So this VM no longer needs to observe the
-        // collection-change broadcast. Track-change / player-state glow is handled by the base.
+        // collection-change broadcast. Glow, and the shared rating/favourite row updates, are the base's.
         MessageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         MessageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
-
-        // Rating/favourite are the song's, not the row's — a change from any view (or a Subsonic client)
-        // reflects on every matching row. Playlist rows span multiple sources, so match on SourceId+Id
-        // (unlike the album/retro lists, which filter to their single source).
-        MessageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
-        MessageBus.Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
 
         BackToMainViewCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
@@ -273,22 +267,6 @@ public class PlaylistTrackListViewModel : TrackDetailsViewModelBase
 
         return vm;
     }
-
-    private void OnTrackRatingChanged(TrackRatingChangedEvent e) => OnUi(() =>
-    {
-        foreach (var item in _items.Where(i => i.Track.SourceId == e.SourceId && i.Track.Id == e.TrackId))
-        {
-            item.Rating = e.Rating;
-        }
-    });
-
-    private void OnTrackFavouriteChanged(TrackFavouriteChangedEvent e) => OnUi(() =>
-    {
-        foreach (var item in _items.Where(i => i.Track.SourceId == e.SourceId && i.Track.Id == e.TrackId))
-        {
-            item.IsFavourite = e.IsFavourite;
-        }
-    });
 
     private void ItemDoubleClicked(int selectedTrackIndex)
     {

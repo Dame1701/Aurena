@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core.Abstractions;
-using Aurena.Core.TypedIds;
 using Aurena.UI.TrackList;
 using ReactiveUI;
 
@@ -49,8 +48,6 @@ public class PlaylistTrackItemViewModel(
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
-
-    public TrackId TrackId => Track.Id;
 
     // True only for the row that is the currently-playing track while playback is active and this is the
     // playing playlist. Drives the breathing row-highlight animation in the view.

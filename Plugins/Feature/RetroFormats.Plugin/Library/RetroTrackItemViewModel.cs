@@ -3,8 +3,8 @@
 // ---------------------------------------------------------
 // -
 using System.Text.RegularExpressions;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
-using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
 using Aurena.UI.TrackList;
 using Avalonia;
@@ -17,13 +17,16 @@ namespace RetroFormats.Plugin.Library;
 internal sealed class RetroTrackItemViewModel(
     RetroTrack track,
     IReadOnlyList<TrackContextActionViewModel> contextActions)
-    : ReactiveObject, ITrackRowViewModel
+    : ReactiveObject, ILoudnessTrackRowViewModel
 {
     private static readonly Regex SubsongSuffix = new(@" \(\d+\)$", RegexOptions.Compiled);
 
     private bool _isEditMode;
 
     public RetroTrack Track { get; } = track;
+
+    // The row contract wants the shared ITrack; the concrete RetroTrack is what the retro view binds to.
+    ITrack ITrackRowViewModel.Track => Track;
 
     // The row's context-menu entries (Play Next / Add to Queue / any contributed action). Empty ⇒ no menu
     // (the code-behind cancels opening). Populated with their icons by the shared TrackContextMenu.
@@ -94,8 +97,6 @@ internal sealed class RetroTrackItemViewModel(
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = track.CustomName ?? track.Name;
-
-    public TrackId TrackId => Track.Id;
 
     // True only for the row that is the currently-playing track while playback is active and this
     // is the playing collection. Drives the breathing row-highlight animation in the view.
