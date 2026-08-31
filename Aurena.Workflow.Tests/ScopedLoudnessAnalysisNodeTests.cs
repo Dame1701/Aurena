@@ -132,6 +132,50 @@ public sealed class ScopedLoudnessAnalysisNodeTests
     }
 
     [Fact]
+    public async Task StartAsync_announces_the_start_with_its_workflow_id()
+    {
+        // The collection's own detail footer follows this run's progress, and the status stream identifies
+        // workflows only by id — so the start has to name both the scope and the workflow carrying it.
+        var bus = new CapturingBus();
+        var source = new FakeGroupSource(AlbumSource, new LoudnessAnalysisGroup(
+            AlbumSource, [new LoudnessAnalysisTrack(TrackId.Generate(), "/a.flac", TimeSpan.FromSeconds(90))]));
+
+        var node = Node(
+            Measurer(new FakeStore()), [source],
+            new ScopedLoudnessAnalysisNodeParameters(AlbumSource, "alb-x", true), bus);
+
+        var context = new IdentifiedContext();
+        await node.StartAsync(context, CancellationToken.None);
+
+        var started = Assert.Single(bus.PublishedOf<ScopedLoudnessAnalysisStartedEvent>());
+        Assert.Equal(AlbumSource, started.SourceId);
+        Assert.Equal("alb-x", started.ScopeKey);
+        Assert.Equal(context.WorkflowId, started.WorkflowId);
+    }
+
+    [Fact]
+    public async Task StartAsync_announces_the_start_before_measuring_anything()
+    {
+        // The footer has to light as the run begins, not once it is over — so the announcement precedes the
+        // work, and a cancelled run that never completes has still been seen to start.
+        var bus = new CapturingBus();
+        var source = new FakeGroupSource(AlbumSource, new LoudnessAnalysisGroup(
+            AlbumSource, [new LoudnessAnalysisTrack(TrackId.Generate(), "/a.flac", TimeSpan.FromSeconds(90))]));
+
+        var node = Node(
+            Measurer(new FakeStore()), [source],
+            new ScopedLoudnessAnalysisNodeParameters(AlbumSource, "alb-x", true), bus);
+
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => node.StartAsync(new NoopContext(), cancelled.Token));
+
+        Assert.Single(bus.PublishedOf<ScopedLoudnessAnalysisStartedEvent>());
+        Assert.Empty(bus.PublishedOf<ScopedLoudnessAnalysisCompletedEvent>());
+    }
+
+    [Fact]
     public async Task StartAsync_announces_completion_carrying_the_scope_it_was_given()
     {
         // The submitting plugin's "your request is done" signal — it flashes the collection's artwork on it.
@@ -280,6 +324,15 @@ public sealed class ScopedLoudnessAnalysisNodeTests
     private sealed class NoopContext : IWorkflowNodeContext
     {
         public WorkflowId WorkflowId => default;
+
+        public void ReportProgress(WorkflowNodeProgress progress)
+        {
+        }
+    }
+
+    private sealed class IdentifiedContext : IWorkflowNodeContext
+    {
+        public WorkflowId WorkflowId { get; } = WorkflowId.Generate();
 
         public void ReportProgress(WorkflowNodeProgress progress)
         {

@@ -30,9 +30,11 @@ internal sealed class ScopedLoudnessAnalysisNodeIdentity() : NodeIdentity(
 ///         collection, so 3-of-12 means three of its twelve tracks, not a percentage of some larger pool.
 ///     </para>
 ///     <para>
-///         On completion it publishes <see cref="ScopedLoudnessAnalysisCompletedEvent" /> carrying the same
-///         opaque (source, scope) pair it was given, so the plugin that asked can acknowledge the finished run
-///         on screen. Cancelling or faulting never reaches it.
+///         It brackets the work with <see cref="ScopedLoudnessAnalysisStartedEvent" /> and
+///         <see cref="ScopedLoudnessAnalysisCompletedEvent" />, both carrying the same opaque (source, scope)
+///         pair it was given — the started one adding this workflow's id, so the collection's own view can
+///         follow its progress on the status stream and acknowledge it when it lands. A cancelled or faulted
+///         run announces its start but never its completion.
 ///     </para>
 /// </summary>
 internal sealed class ScopedLoudnessAnalysisNode(
@@ -44,6 +46,12 @@ internal sealed class ScopedLoudnessAnalysisNode(
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)
     {
+        // Announce the run before any work, carrying the workflow id alongside the scope: the status stream
+        // that follows identifies workflows by id and knows nothing of collections, so this is what lets the
+        // collection's own view recognise the progress as its own.
+        messageBus.Publish(new ScopedLoudnessAnalysisStartedEvent(
+            Parameters.SourceId, Parameters.ScopeKey, context.WorkflowId));
+
         if (groupSources.FirstOrDefault(s => s.SourceId == Parameters.SourceId) is { } source)
         {
             var set = await source.BuildScopeGroupsAsync(
