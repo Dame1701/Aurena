@@ -161,7 +161,7 @@ internal sealed class RetroScanService(
         }
 
         settings.HvscPath = detected;
-        messageBus.Publish(RetroSettingsChangedEvent.From(settings));
+        messageBus.PublishLatest(RetroSettingsChangedEvent.From(settings));
         logger.LogInformation("Retro: auto-detected HVSC at {Path}", detected);
     }
 
@@ -172,7 +172,7 @@ internal sealed class RetroScanService(
     {
         if (ExternalDurationRefresh.RecordScanned(settings))
         {
-            messageBus.Publish(RetroSettingsChangedEvent.From(settings));
+            messageBus.PublishLatest(RetroSettingsChangedEvent.From(settings));
         }
     }
 

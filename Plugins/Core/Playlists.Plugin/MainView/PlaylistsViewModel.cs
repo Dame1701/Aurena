@@ -94,7 +94,7 @@ public class PlaylistsViewModel : MediaPluginViewModel
     // on every tab switch re-streamed the whole set needlessly.
     protected override Task InitialiseOnceAsync()
     {
-        _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
+        _messageBus.PublishLatest(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId), MediaLibraryIds.PlaylistMediaLibraryId);
         return Task.CompletedTask;
     }
 

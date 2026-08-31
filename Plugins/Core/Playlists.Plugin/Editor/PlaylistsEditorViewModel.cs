@@ -297,7 +297,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     public override Task InitialiseAsync()
     {
-        _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
+        _messageBus.PublishLatest(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId), MediaLibraryIds.PlaylistMediaLibraryId);
 
         // Ask the host which tab is in front: at launch the SelectedPluginChangedEvent may have been
         // published before this editor subscribed (or not at all for the default tab), so without this
@@ -602,7 +602,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         var refreshed = (PlaylistSnapshot)await _refresher.RefreshAsync(playlist.Snapshot);
         playlist.Snapshot = refreshed;
 
-        _messageBus.Publish(new OpenCollectionEvent(refreshed, PluginName: refreshed.SourcePluginName));
+        _messageBus.PublishLatest(new OpenCollectionEvent(refreshed, PluginName: refreshed.SourcePluginName));
     }
 
     // Fresh row copies (new identity, same keys + display facts) for duplicating a playlist's tracks.

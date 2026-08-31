@@ -83,5 +83,5 @@ public abstract class TrackDetailsViewModelBase : ViewModelBase, IPluginDetailsV
 
     // Steps back from the details view to the plugin's grid (media-panels) view.
     protected void NavigateBackToMediaPanels()
-        => MessageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+        => MessageBus.PublishLatest(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
 }

@@ -173,7 +173,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
 
     private void RequestCollections()
     {
-        _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.RetroMediaLibraryId));
+        _messageBus.PublishLatest(new MediaLibraryRequestItemsEvent(MediaLibraryIds.RetroMediaLibraryId), MediaLibraryIds.RetroMediaLibraryId);
     }
 
     private RetroCollectionViewModel CreateCollectionViewModel(RetroCollectionSummary summary)

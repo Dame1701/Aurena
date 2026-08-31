@@ -314,7 +314,7 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
 
     private void BackToSubscriptions()
     {
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+        _messageBus.PublishLatest(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
 
     private PodcastEpisodeViewModel BuildRow(PodcastEpisode episode, ListenState? listenState)

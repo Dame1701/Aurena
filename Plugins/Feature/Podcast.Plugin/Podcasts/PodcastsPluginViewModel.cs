@@ -308,7 +308,7 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
     private async Task UnsubscribeFromDetailsAsync(PodcastFeed feed)
     {
         await UnsubscribeFeedAsync(feed);
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+        _messageBus.PublishLatest(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
 
     private async Task UnsubscribeFeedAsync(PodcastFeed feed)

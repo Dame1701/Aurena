@@ -189,7 +189,7 @@ public class PlaylistViewModel : ViewModelBase
 
         // One orchestrated navigation: the host loads the playlist into the detail view and switches
         // the view in sequence, so the tracks view never briefly shows the previously-opened playlist.
-        _messageBus.Publish(new OpenCollectionEvent(Snapshot));
+        _messageBus.PublishLatest(new OpenCollectionEvent(Snapshot));
     }
 
     // Loads the full collection for a contributed export action. A playlist row is path-less — its FilePath is

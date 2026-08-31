@@ -102,7 +102,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         // persisted index is already current, and resumes mid-build after a crash.
         await _indexBuilder.BuildAsync(albumRepository, cancellationToken);
 
-        _messageBus.Publish(new MediaLibraryRequestItemsEvent(Id));
+        _messageBus.PublishLatest(new MediaLibraryRequestItemsEvent(Id), Id);
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
