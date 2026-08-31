@@ -73,9 +73,9 @@
         <!--
             While the engine runs a slow seek (e.g. SID re-running emulation up to the target) the
             position bar is frozen at the target. Pulse its opacity so it's clearly "working" rather
-            than hung. The class is toggled by the IsSeeking binding on the slider below.
+            than hung. The class is toggled by the IsSeeking binding on the bar below.
         -->
-        <Style Selector="Slider.seeking">
+        <Style Selector="common|PlaybackProgressBar.seeking">
             <Style.Animations>
                 <Animation
                     Duration="0:0:0.9"
@@ -96,12 +96,12 @@
 
         <!--  ── VU meter background — behind the main control row ──────────  -->
         <vuMeter:VuMeterView
-            BarCount="160"
+            BarCount="56"
             DataContext="{CompiledBinding VuMeter}"
+            DimOpacity="0.1"
             Grid.Row="0"
             IsHitTestVisible="False"
             Margin="36,0,32,0"
-            Opacity="0.1"
             ShowBarBackground="False"
             ShowLabels="False" />
 
@@ -462,18 +462,18 @@
                 Margin="4,0,0,0"
                 Text="{CompiledBinding ElapsedTime}"
                 VerticalAlignment="Center" />
-            <Slider
+            <!--
+                A drawn bar rather than a Slider: Slider's Track registers Value with AffectsArrange, so
+                every position update cost a layout pass. See PlaybackProgressBar.
+            -->
+            <common:PlaybackProgressBar
                 Classes.seeking="{CompiledBinding IsSeeking}"
                 Grid.Column="1"
                 IsEnabled="{CompiledBinding IsEnabled}"
                 Margin="10,0,10,0"
-                Maximum="100"
-                Minimum="0"
                 ToolTip.Tip="{CompiledBinding SeekTooltip}"
-                Value="{CompiledBinding Position,
-                                        Mode=OneWay}"
                 VerticalAlignment="Center"
-                x:Name="PositionSlider" />
+                x:Name="PositionBar" />
             <TextBlock
                 Classes="duration"
                 FontFamily="{DynamicResource AurenaMonoFont}"

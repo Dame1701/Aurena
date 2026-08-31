@@ -17,13 +17,16 @@ namespace Aurena.UI.Common;
 
 public class VuMeterViewModel : ViewModelBase
 {
-    private const float DecayPerTick = 0.025f; // bar fall per 33 ms tick  (~0.75/s)
-    private const float PeakFallPerTick = 0.014f; // peak fall per 33 ms tick (~0.42/s)
+    // Rates, not per-frame steps: the frame clock's interval is the display refresh rate and varies, so a
+    // fixed step per frame would decay at the wrong speed on any panel it wasn't calibrated for — and
+    // slowest exactly when the machine is dropping frames. Guarded by VuMeterDecayRateTests.
+    private const float DecayPerSecond = 0.75f; // full-scale bar reaches silence in ~1.33 s
+    private const float PeakFallPerSecond = 0.42f; // peak marker falls more slowly than the bar
     private const double SignalTimeoutSeconds = 0.15; // bar decay starts after this silence gap
 
-    private const double FadeOutPerTick = 0.04; // ~0.8 s fade out
-
-    private const double FadeInPerTick = 0.10; // ~0.3 s fade in (snappier)
+    // A frame delta longer than this is a stall (window occluded, machine wedged), not real elapsed
+    // animation time — clamp it so the meter eases back rather than snapping to where it "should" be.
+    private static readonly TimeSpan MaxFrameDelta = TimeSpan.FromMilliseconds(100);
 
     // Match the ISO octave-band labels used by the equaliser.
     private static readonly string[] FrequencyLabels =
@@ -37,13 +40,14 @@ public class VuMeterViewModel : ViewModelBase
         Enumerable.Range(0, 10).Select(i => i * 3f / 80f).ToArray();
 
     private readonly CompositeDisposable _busSubscriptions = new();
-    private readonly IDisposable _decaySubscription;
 
     private readonly DateTime[] _peakSetTimes; // when each band's peak was last raised
+    private readonly Func<DateTime> _utcNow;
+    private DateTime _lastAdvance = DateTime.MinValue;
+    private TimeSpan _lastFrameStamp = TimeSpan.MinValue;
+    private bool _needsMoreFrames = true;
     private DateTime _lastSpectrumUpdate = DateTime.MinValue;
-    private double _opacity = 1.0;
     private bool _pinkNoiseCorrection;
-    private double _targetOpacity = 1.0;
 
     // Designer constructor
     public VuMeterViewModel() : this(new NullMessageBus(), Dispatcher.UIThread, new VuMeterSettings())
@@ -51,9 +55,10 @@ public class VuMeterViewModel : ViewModelBase
     }
 
     public VuMeterViewModel(IMemoryMessageBus messageBus, IDispatcher dispatcher, VuMeterSettings settings,
-        IScheduler? tickScheduler = null)
+        Func<DateTime>? utcNow = null)
         : base(dispatcher)
     {
+        _utcNow = utcNow ?? (() => DateTime.UtcNow);
         _pinkNoiseCorrection = settings.PinkNoiseCorrection;
 
         Bands = FrequencyLabels.Select(l => new VuBandViewModel(l)).ToArray();
@@ -63,30 +68,25 @@ public class VuMeterViewModel : ViewModelBase
         _busSubscriptions.Add(messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnMediaPlayerStateChanged));
         _busSubscriptions.Add(messageBus.Subscribe<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChanged));
 
-        // ~30 fps tick drives bar decay, peak fall, and the opacity fade-out. It writes Opacity for the smooth
-        // fade; the Playing state handler also snaps Opacity to full, so a dead tick can no longer leave the
-        // meter stuck invisible while playing (the "faded out and never comes back" report). ResilientTicker
-        // still guards each tick so a throw out of TickDecay can't tear the sequence down. Scheduler is
-        // injectable for deterministic tests.
-        _decaySubscription = ResilientTicker.Start(
-            TimeSpan.FromMilliseconds(33),
-            tickScheduler ?? AvaloniaScheduler.Instance,
-            TickDecay,
-            "VU meter decay");
     }
 
     internal VuBandViewModel[] Bands { get; }
 
-    public double Opacity
+    /// <summary>
+    ///     Whether the meter is live (playback is running). The view fades on this via a compositor
+    ///     transition rather than the view model stepping an opacity value frame by frame — so visibility
+    ///     no longer depends on a tick being alive, which is what previously left the meter stuck invisible
+    ///     when its tick died.
+    /// </summary>
+    public bool IsActive
     {
-        get => _opacity;
-        private set => this.RaiseAndSetIfChanged(ref _opacity, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public override void Dispose()
     {
         _busSubscriptions.Dispose();
-        _decaySubscription.Dispose();
         base.Dispose();
     }
 
@@ -98,7 +98,7 @@ public class VuMeterViewModel : ViewModelBase
     {
         OnUi(() =>
         {
-            var now = DateTime.UtcNow;
+            var now = _utcNow();
             _lastSpectrumUpdate = now;
 
             for (var i = 0; i < Math.Min(e.Levels.Length, Bands.Length); i++)
@@ -122,22 +122,7 @@ public class VuMeterViewModel : ViewModelBase
 
     private void OnMediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
-        OnUi(() =>
-        {
-            var playing = e.State == PlayerState.Playing;
-            _targetOpacity = playing ? 1.0 : 0.0;
-
-            // Snap the meter visible the instant playback starts, instead of leaving the fade-in solely to the
-            // decay tick. The tick is the sole writer of Opacity for the smooth fade-OUT, so if it ever stops
-            // (its Rx sequence torn down by a scheduler fault) Opacity would otherwise be pinned wherever it
-            // last sat — the "meter faded out and never comes back, not even on a new track" report. Driving
-            // Opacity straight to full here makes a playing meter always visible, tick alive or not; the
-            // fade-out still eases down through the tick when playback stops.
-            if (playing)
-            {
-                Opacity = 1.0;
-            }
-        });
+        OnUi(() => IsActive = e.State == PlayerState.Playing);
     }
 
     private void OnVuMeterSettingsChanged(VuMeterSettingsChangedEvent e)
@@ -149,39 +134,67 @@ public class VuMeterViewModel : ViewModelBase
     //  Decay / peak fall / opacity fade
     // ─────────────────────────────────────────────────────────────────────────
 
-    private void TickDecay()
+    /// <summary>
+    ///     Advance the meter simulation to this frame, returning whether it still has something to
+    ///     animate — the driving <c>FrameTicker</c> stops once it does not, so an idle window settles
+    ///     instead of being kept rendering forever.
+    ///     <para>
+    ///         Idempotent for a given frame stamp: this view model is a single shared instance
+    ///         (transport and equaliser settings both hold it), so two attached meters must not
+    ///         double-advance the decay in one frame.
+    ///     </para>
+    /// </summary>
+    internal bool Advance(TimeSpan frameStamp)
     {
-        var now = DateTime.UtcNow;
-        var timeSinceSignal = (now - _lastSpectrumUpdate).TotalSeconds;
-        var barsDecaying = timeSinceSignal >= SignalTimeoutSeconds;
+        if (frameStamp == _lastFrameStamp)
+        {
+            return _needsMoreFrames;
+        }
+
+        _lastFrameStamp = frameStamp;
+
+        var now = _utcNow();
+        var delta = _lastAdvance == DateTime.MinValue
+            ? TimeSpan.Zero
+            : Min(now - _lastAdvance, MaxFrameDelta);
+        _lastAdvance = now;
+
+        _needsMoreFrames = AdvanceCore(now, delta);
+        return _needsMoreFrames;
+    }
+
+    // Returns true while anything is still moving (a bar above silence, or a peak marker still to fall).
+    private bool AdvanceCore(DateTime now, TimeSpan delta)
+    {
+        var seconds = (float)delta.TotalSeconds;
+        var barsDecaying = (now - _lastSpectrumUpdate).TotalSeconds >= SignalTimeoutSeconds;
+        var moving = false;
 
         for (var i = 0; i < Bands.Length; i++)
         {
             var band = Bands[i];
 
             // Bar falls once signal goes quiet.
-            if (barsDecaying)
+            if (barsDecaying && band.Level > 0f)
             {
-                band.Level = Math.Max(0f, band.Level - DecayPerTick);
+                band.Level = Math.Max(0f, band.Level - (DecayPerSecond * seconds));
             }
 
-            // Peak: hold for PeakHoldDuration after it was last pushed higher,
-            // then fall steadily regardless of whether signal is active.
+            // Peak: hold for PeakHoldDuration after it was last pushed higher, then fall steadily
+            // regardless of whether signal is active.
             if (band.PeakLevel > 0f && now - _peakSetTimes[i] > PeakHoldDuration)
             {
-                band.PeakLevel = Math.Max(0f, band.PeakLevel - PeakFallPerTick);
+                band.PeakLevel = Math.Max(0f, band.PeakLevel - (PeakFallPerSecond * seconds));
             }
+
+            moving |= band.Level > 0f || band.PeakLevel > 0f;
         }
 
-        // Opacity fade toward target.
-        if (_opacity != _targetOpacity)
-        {
-            var step = _targetOpacity > _opacity ? FadeInPerTick : FadeOutPerTick;
-            Opacity = _targetOpacity > _opacity
-                ? Math.Min(_targetOpacity, _opacity + step)
-                : Math.Max(_targetOpacity, _opacity - step);
-        }
+        return moving;
     }
+
+    private static TimeSpan Min(TimeSpan a, TimeSpan b)
+        => a < b ? a : b;
 
     // ─────────────────────────────────────────────────────────────────────────
     //  Designer stub

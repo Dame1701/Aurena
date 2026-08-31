@@ -20,6 +20,7 @@ using Aurena.UI.Editors;
 using Aurena.Workflow;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Rendering;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
@@ -69,6 +70,7 @@ public class App : Application
         var kioskMode = IsKioskMode(desktop.Args);
         var testMode = IsTestMode(desktop.Args);
         var screenRecordMode = IsScreenRecordMode(desktop.Args);
+        var renderDiagnostics = IsRenderDiagnosticsMode(desktop.Args);
 
         // The Pi's V3D GPU can't render Skia's BoxShadow blur (it shows as a hard black rectangle) and
         // software rendering is too slow, so kiosk drops blurred shadows for the panels' flat borders.
@@ -166,7 +168,8 @@ public class App : Application
 
         Log.Logger.Debug("Media engine configured: GStreamer");
 
-        var view = new SplashStartupView(splash, dataContext, desktop, kioskMode, screenRecordMode);
+        var view = new SplashStartupView(splash, dataContext, desktop, kioskMode, screenRecordMode,
+            renderDiagnostics);
         var orchestrator = new StartupOrchestrator(
             collection,
             DataTemplates,
@@ -201,6 +204,15 @@ public class App : Application
     {
         return (args?.Any(arg => string.Equals(arg, "--testmode", StringComparison.OrdinalIgnoreCase)) ?? false)
                || string.Equals(Environment.GetEnvironmentVariable("AURENA_TESTMODE"), "1", StringComparison.Ordinal);
+    }
+
+    // Renderer diagnostics draws Avalonia's own overlays on the main window: an FPS counter, the
+    // invalidated rectangles each frame, and graphs of recent layout and render times. The one way to tell
+    // whether a stutter is layout work, render work, or neither — turn it on rather than guessing.
+    private static bool IsRenderDiagnosticsMode(string[]? args)
+    {
+        return (args?.Any(arg => string.Equals(arg, "--renderdiag", StringComparison.OrdinalIgnoreCase)) ?? false)
+               || string.Equals(Environment.GetEnvironmentVariable("AURENA_RENDERDIAG"), "1", StringComparison.Ordinal);
     }
 
     // Screen-record mode opens the main window at a fixed 1920x1080, centred, ignoring any persisted
@@ -248,7 +260,8 @@ public class App : Application
         SplashWindowViewModel? dataContext,
         IClassicDesktopStyleApplicationLifetime desktop,
         bool kioskMode,
-        bool screenRecordMode)
+        bool screenRecordMode,
+        bool renderDiagnostics)
         : IStartupView
     {
 
@@ -339,6 +352,15 @@ public class App : Application
                             true,
                             () => mainWindow.IsInMiniMode,
                             () => mainWindow.FullSize);
+                    }
+
+                    if (renderDiagnostics)
+                    {
+                        mainWindow.RendererDiagnostics.DebugOverlays =
+                            RendererDebugOverlays.Fps
+                            | RendererDebugOverlays.DirtyRects
+                            | RendererDebugOverlays.LayoutTimeGraph
+                            | RendererDebugOverlays.RenderTimeGraph;
                     }
 
                     desktop.MainWindow = mainWindow;

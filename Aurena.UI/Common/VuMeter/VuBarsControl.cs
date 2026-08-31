@@ -3,18 +3,26 @@
 // ---------------------------------------------------------
 // -
 using System.Globalization;
+using Aurena.UI.Threading;
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Media;
-using ReactiveUI;
+using Avalonia.Styling;
 
 namespace Aurena.UI.Common;
 
 /// <summary>
-///     A scalable, custom-drawn control that renders 10 vertical VU bars.
-///     Set <see cref="Bands" /> to the array exposed by <see cref="VuMeterViewModel" />.
-///     The control subscribes to each band's level / peak and calls
-///     <see cref="Avalonia.Visual.InvalidateVisual" /> automatically.
+///     A scalable, custom-drawn control that renders the VU bars for a <see cref="VuMeterViewModel" />.
+///     <para>
+///         Driven by the compositor's frame clock: each rendered frame advances the meter's decay
+///         simulation once and repaints once. It previously subscribed to every band's level and peak and
+///         invalidated per change — 10–20 invalidations for each of the ~62 spectrum messages a second,
+///         all landing on the UI thread ahead of whatever else needed to draw. Now spectrum messages only
+///         store levels, and the frame clock decides when they are drawn: two messages arriving between
+///         frames means the newer one is drawn and the older skipped, which for a meter is exactly right.
+///     </para>
 /// </summary>
 internal class VuBarsControl : Control
 {
@@ -24,8 +32,11 @@ internal class VuBarsControl : Control
     private const double PeakMarkerHeight = 2.0;
     private const double BarGap = 1.5;
 
-    public static readonly StyledProperty<IReadOnlyList<VuBandViewModel>?> BandsProperty =
-        AvaloniaProperty.Register<VuBarsControl, IReadOnlyList<VuBandViewModel>?>(nameof(Bands));
+    private static readonly TimeSpan FadeInDuration = TimeSpan.FromSeconds(0.3); // snappier than the fade out
+    private static readonly TimeSpan FadeOutDuration = TimeSpan.FromSeconds(0.8);
+
+    public static readonly StyledProperty<VuMeterViewModel?> MeterProperty =
+        AvaloniaProperty.Register<VuBarsControl, VuMeterViewModel?>(nameof(Meter));
 
     public static readonly StyledProperty<bool> ShowLabelsProperty =
         AvaloniaProperty.Register<VuBarsControl, bool>(nameof(ShowLabels), true);
@@ -34,7 +45,7 @@ internal class VuBarsControl : Control
         AvaloniaProperty.Register<VuBarsControl, bool>(nameof(ShowBarBackground), true);
 
     /// <summary>
-    ///     Number of bars to display.  0 (default) uses one bar per entry in <see cref="Bands" />.
+    ///     Number of bars to display.  0 (default) uses one bar per source band.
     ///     Any other positive value resamples the source band data to that count via linear
     ///     interpolation, so you can set e.g. 40 or 100 for a denser decorative display.
     /// </summary>
@@ -49,22 +60,55 @@ internal class VuBarsControl : Control
     public static readonly StyledProperty<double> BarWidthRatioProperty =
         AvaloniaProperty.Register<VuBarsControl, double>(nameof(BarWidthRatio), 1.0);
 
-    private readonly List<IDisposable> _bandSubscriptions = [];
+    /// <summary>
+    ///     The opacity the meter fades <i>to</i> when live — the decorative dimming for this usage
+    ///     (the transport meter sits far back behind the controls; the equaliser one is more present).
+    ///     Applied as the control's own <see cref="Visual.Opacity" /> rather than by a second opacity on a
+    ///     wrapper, so only one opacity is composited.
+    /// </summary>
+    public static readonly StyledProperty<double> DimOpacityProperty =
+        AvaloniaProperty.Register<VuBarsControl, double>(nameof(DimOpacity), 1.0);
+
+    /// <summary>Whether the meter is live. Fades in/out on the compositor when it changes.</summary>
+    public static readonly StyledProperty<bool> IsActiveProperty =
+        AvaloniaProperty.Register<VuBarsControl, bool>(nameof(IsActive));
+
+    private readonly FrameTicker _ticker;
+
+    // Per-frame drawing apparatus, rebuilt only when something it depends on changes rather than on
+    // every Render: at 60 fps with two meters attached this was several hundred short-lived objects a
+    // second, all identical, and the GC pressure landed on the UI thread.
+    private IBrush? _backgroundBrush;
+    private int _cachedBarCount = -1;
+    private ThemeVariant? _cachedTheme;
+    private IBrush? _fillBrush;
+    private IBrush? _labelBrush;
+    private float[]? _levelBuffer;
+    private float[]? _peakBuffer;
+    private IBrush? _peakBrush;
+    private Typeface _typeface;
+
+    public VuBarsControl()
+    {
+        _ticker = FrameTicker.ForVisual(this, OnFrame, "VU meter");
+    }
 
     static VuBarsControl()
     {
-        BandsProperty.Changed.AddClassHandler<VuBarsControl>((o, e) => o.OnBandsChanged(e));
-        AffectsRender<VuBarsControl>(BandsProperty);
+        AffectsRender<VuBarsControl>(MeterProperty);
         AffectsRender<VuBarsControl>(ShowLabelsProperty);
         AffectsRender<VuBarsControl>(ShowBarBackgroundProperty);
         AffectsRender<VuBarsControl>(BarCountProperty);
         AffectsRender<VuBarsControl>(BarWidthRatioProperty);
+        IsActiveProperty.Changed.AddClassHandler<VuBarsControl>((o, e) => o.OnIsActiveChanged((bool)e.NewValue!));
+        DimOpacityProperty.Changed.AddClassHandler<VuBarsControl>((o, _) => o.ApplyFade(instant: true));
     }
 
-    public IReadOnlyList<VuBandViewModel>? Bands
+    /// <summary>The meter this control draws. Supplies both the band data and the decay simulation.</summary>
+    public VuMeterViewModel? Meter
     {
-        get => GetValue(BandsProperty);
-        set => SetValue(BandsProperty, value);
+        get => GetValue(MeterProperty);
+        set => SetValue(MeterProperty, value);
     }
 
     /// <summary>When <c>false</c> the frequency labels are omitted and bars fill the full height.</summary>
@@ -95,14 +139,98 @@ internal class VuBarsControl : Control
         set => SetValue(BarWidthRatioProperty, value);
     }
 
+    /// <inheritdoc cref="DimOpacityProperty" />
+    public double DimOpacity
+    {
+        get => GetValue(DimOpacityProperty);
+        set => SetValue(DimOpacityProperty, value);
+    }
+
+    /// <inheritdoc cref="IsActiveProperty" />
+    public bool IsActive
+    {
+        get => GetValue(IsActiveProperty);
+        set => SetValue(IsActiveProperty, value);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Frame clock
+    // ─────────────────────────────────────────────────────────────────────────
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ApplyFade(instant: true);
+        _ticker.EnsureRequested();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _ticker.Stop();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnIsActiveChanged(bool active)
+    {
+        ApplyFade(instant: false);
+
+        if (active)
+        {
+            _ticker.Start();
+            _ticker.EnsureRequested();
+        }
+        // Not stopping here: the bars must keep animating down to silence after playback stops. OnFrame
+        // stops the ticker once the simulation reports nothing left to move.
+    }
+
+    // The fade runs as a compositor transition rather than the view model stepping opacity frame by frame.
+    // Asymmetric durations are kept by swapping the transition before the value changes.
+    private void ApplyFade(bool instant)
+    {
+        var target = IsActive ? DimOpacity : 0.0;
+
+        if (instant)
+        {
+            Transitions = null;
+            Opacity = target;
+            return;
+        }
+
+        Transitions =
+        [
+            new DoubleTransition
+            {
+                Property = OpacityProperty,
+                Duration = IsActive ? FadeInDuration : FadeOutDuration,
+                Easing = new CubicEaseInOut()
+            }
+        ];
+
+        Opacity = target;
+    }
+
+    private void OnFrame(TimeSpan frameStamp)
+    {
+        var moving = Meter?.Advance(frameStamp) ?? false;
+
+        InvalidateVisual();
+
+        // Requesting frames keeps the compositor rendering, so stop as soon as there is nothing left to
+        // animate — an idle window must be allowed to settle.
+        if (!IsActive && !moving)
+        {
+            _ticker.Stop();
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     //  Rendering
     // ─────────────────────────────────────────────────────────────────────────
 
     public override void Render(DrawingContext context)
     {
-        var bands = Bands;
-        if (bands == null || bands.Count == 0)
+        var bands = Meter?.Bands;
+        if (bands == null || bands.Length == 0)
         {
             return;
         }
@@ -124,9 +252,13 @@ internal class VuBarsControl : Control
 
         // Resolve display count and resample source band data if needed.
         var requestedCount = BarCount;
-        var n = requestedCount > 0 ? requestedCount : bands.Count;
-        var levels = ResampleLevels(bands, n, false);
-        var peaks = ResampleLevels(bands, n, true);
+        var n = requestedCount > 0 ? requestedCount : bands.Length;
+
+        EnsureBuffers(n);
+        var levels = _levelBuffer!;
+        var peaks = _peakBuffer!;
+        ResampleLevels(bands, levels, peak: false);
+        ResampleLevels(bands, peaks, peak: true);
 
         var totalGap = BarGap * (n - 1);
         var slotW = (w - totalGap) / n;
@@ -140,12 +272,45 @@ internal class VuBarsControl : Control
         var barW = slotW * Math.Clamp(BarWidthRatio, 0.05, 1.0);
         var barInset = (slotW - barW) / 2.0;
 
+        EnsureBrushes();
+
+        for (var i = 0; i < n; i++)
+        {
+            var x = i * (slotW + BarGap) + barInset;
+
+            if (showBarBackground)
+            {
+                DrawBackgroundTrack(context, _backgroundBrush!, x, barW, barAreaH);
+            }
+
+            DrawFillBar(context, _fillBrush!, x, barW, barAreaH, levels[i]);
+            DrawPeakMarker(context, _peakBrush!, x, barW, barAreaH, peaks[i]);
+
+            if (showLabels && n == bands.Length)
+            {
+                DrawFrequencyLabel(context, _labelBrush!, _typeface, bands[i].FrequencyLabel, x, barW, barAreaH);
+            }
+        }
+    }
+
+    // The gradient is relative to each bar's bounding box, so a single brush instance is correct for every
+    // bar — it never needed to be rebuilt per bar, let alone per frame.
+    private void EnsureBrushes()
+    {
+        if (_fillBrush != null && Equals(_cachedTheme, ActualThemeVariant))
+        {
+            return;
+        }
+
+        _cachedTheme = ActualThemeVariant;
+
         var accent = (ResolveBrush("SemiColorPrimary") as ISolidColorBrush)?.Color
                      ?? Color.Parse("#6495ED");
+
         // Vertical accent gradient per bar: hot at the top of the fill, fading to a dimmer
         // base. RelativeToBoundingBox maps the gradient onto each drawn rectangle, so every
         // bar reads top-bright→bottom-dim regardless of its height.
-        var fillBrush = new LinearGradientBrush
+        _fillBrush = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
             EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
@@ -155,32 +320,26 @@ internal class VuBarsControl : Control
                 new GradientStop(accent, 0.55),
                 new GradientStop(Darken(accent, 0.38), 1.0)
             }
-        };
-        var bgBrush = ResolveBrush("AurenaVuMeterBackgroundBrush")
-                      ?? new SolidColorBrush(Color.Parse("#252528"));
-        var peakBrush = ResolveBrush("SemiColorPrimaryPointerover")
-                        ?? new SolidColorBrush(Color.Parse("#90B8FF"));
-        IBrush labelBrush = Brushes.Gray;
+        }.ToImmutable();
 
-        var typeface = new Typeface(FontFamily.Default);
+        _backgroundBrush = ResolveBrush("AurenaVuMeterBackgroundBrush")
+                           ?? new SolidColorBrush(Color.Parse("#252528"));
+        _peakBrush = ResolveBrush("SemiColorPrimaryPointerover")
+                     ?? new SolidColorBrush(Color.Parse("#90B8FF"));
+        _labelBrush = Brushes.Gray;
+        _typeface = new Typeface(FontFamily.Default);
+    }
 
-        for (var i = 0; i < n; i++)
+    private void EnsureBuffers(int n)
+    {
+        if (_cachedBarCount == n && _levelBuffer != null && _peakBuffer != null)
         {
-            var x = i * (slotW + BarGap) + barInset;
-
-            if (showBarBackground)
-            {
-                DrawBackgroundTrack(context, bgBrush, x, barW, barAreaH);
-            }
-
-            DrawFillBar(context, fillBrush, x, barW, barAreaH, levels[i]);
-            DrawPeakMarker(context, peakBrush, x, barW, barAreaH, peaks[i]);
-
-            if (showLabels && n == bands.Count)
-            {
-                DrawFrequencyLabel(context, labelBrush, typeface, bands[i].FrequencyLabel, x, barW, barAreaH);
-            }
+            return;
         }
+
+        _cachedBarCount = n;
+        _levelBuffer = new float[n];
+        _peakBuffer = new float[n];
     }
 
     private static void DrawBackgroundTrack(DrawingContext context, IBrush brush, double x, double barW,
@@ -235,26 +394,25 @@ internal class VuBarsControl : Control
     }
 
     /// <summary>
-    ///     Linearly resamples band levels to <paramref name="targetCount" /> values.
-    ///     When <paramref name="targetCount" /> equals the source count the source values
-    ///     are returned directly with no allocation.
+    ///     Linearly resamples band levels into <paramref name="destination" />, whose length is the bar
+    ///     count. Fills a reused buffer rather than returning a new array — at 160 bars and 60 fps the old
+    ///     two-arrays-per-render cost tens of thousands of floats a second on the UI thread.
     /// </summary>
-    private static float[] ResampleLevels(IReadOnlyList<VuBandViewModel> bands, int targetCount, bool peak)
+    private static void ResampleLevels(VuBandViewModel[] bands, float[] destination, bool peak)
     {
-        var src = bands.Count;
+        var src = bands.Length;
+        var targetCount = destination.Length;
+
         if (targetCount == src)
         {
-            // Fast path — no resampling needed.
-            var direct = new float[src];
             for (var i = 0; i < src; i++)
             {
-                direct[i] = peak ? bands[i].PeakLevel : bands[i].Level;
+                destination[i] = peak ? bands[i].PeakLevel : bands[i].Level;
             }
 
-            return direct;
+            return;
         }
 
-        var result = new float[targetCount];
         for (var i = 0; i < targetCount; i++)
         {
             var t = (double)i / (targetCount - 1) * (src - 1);
@@ -263,35 +421,7 @@ internal class VuBarsControl : Control
             var frac = (float)(t - lo);
             var loVal = peak ? bands[lo].PeakLevel : bands[lo].Level;
             var hiVal = peak ? bands[hi].PeakLevel : bands[hi].Level;
-            result[i] = loVal * (1f - frac) + hiVal * frac;
-        }
-
-        return result;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Band subscription management
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private void OnBandsChanged(AvaloniaPropertyChangedEventArgs e)
-    {
-        foreach (var sub in _bandSubscriptions)
-        {
-            sub.Dispose();
-        }
-
-        _bandSubscriptions.Clear();
-
-        if (e.NewValue is not IReadOnlyList<VuBandViewModel> newBands)
-        {
-            return;
-        }
-
-        foreach (var band in newBands)
-        {
-            _bandSubscriptions.Add(
-                band.WhenAnyValue(b => b.Level, b => b.PeakLevel)
-                    .Subscribe(_ => InvalidateVisual()));
+            destination[i] = loVal * (1f - frac) + hiVal * frac;
         }
     }
 

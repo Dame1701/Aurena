@@ -696,7 +696,10 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             spectrum[GStreamerNames.Properties.Bands] = (uint)10;
             spectrum[GStreamerNames.Properties.Threshold] = -80;
             spectrum[GStreamerNames.Properties.PostMessages] = true;
-            spectrum[GStreamerNames.Properties.Interval] = (ulong)16_000_000;
+            // ~30 Hz. Each message is parsed and published, and every one of them lands on the UI thread;
+            // at the previous 16 ms the meter received two messages per displayed frame and could only ever
+            // draw the newer, so half of that work was invisible by construction.
+            spectrum[GStreamerNames.Properties.Interval] = (ulong)33_000_000;
             spectrum[GStreamerNames.Properties.MessageMagnitude] = true;
             spectrum[GStreamerNames.Properties.MessagePhase] = false;
             try

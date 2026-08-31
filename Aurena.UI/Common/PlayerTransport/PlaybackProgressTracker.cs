@@ -54,8 +54,10 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
     private TimeSpan _currentTrackDuration; // UI duration (= real − crossfade window)
     private TrackId _currentTrackId;
     private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
+    private long _lastElapsedSeconds = -1; // last whole second rendered into the labels
     private DateTime _lastSeekTime = DateTime.MinValue;
     private float _lastSeekUiPosition;
+    private long _lastTotalSeconds = -1;
     private bool _pauseSmoothUpdates;
 
     /// <summary>The smooth, extrapolated bar position in UI space (0–100).</summary>
@@ -342,7 +344,22 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
     {
-        ElapsedTime = (duration / 100 * Math.Max(0, position)).ToFormattedTime();
+        var elapsed = duration / 100 * Math.Max(0, position);
+
+        // The labels are second-granularity, so only reformat and notify when the second actually turns.
+        // This runs on every position update — once per frame during a crossfade — and previously
+        // allocated two strings and raised two property notifications each time to produce identical text.
+        var elapsedSeconds = (long)elapsed.TotalSeconds;
+        var totalSeconds = (long)duration.TotalSeconds;
+        if (elapsedSeconds == _lastElapsedSeconds && totalSeconds == _lastTotalSeconds)
+        {
+            return;
+        }
+
+        _lastElapsedSeconds = elapsedSeconds;
+        _lastTotalSeconds = totalSeconds;
+
+        ElapsedTime = elapsed.ToFormattedTime();
         TotalTime = duration.ToFormattedTime();
         TimeLabelsChanged?.Invoke();
     }
