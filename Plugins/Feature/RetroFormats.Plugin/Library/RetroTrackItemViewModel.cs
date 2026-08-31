@@ -65,6 +65,15 @@ internal sealed class RetroTrackItemViewModel(
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = track.Loudness;
 
+    // Lit by the running analysis the moment this track is measured, ahead of its group's commit — the
+    // badge shows the work as done while the stored value (and its figures) follow. Display only; a
+    // cancelled run simply leaves it as it was found on the next load.
+    public bool LoudnessMeasured
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public int DisplayTrackNumber => Track.SubsongIndex + 1;
 
     public string DisplayName => Track.CustomName ?? SubsongSuffix.Replace(Track.Name, "");

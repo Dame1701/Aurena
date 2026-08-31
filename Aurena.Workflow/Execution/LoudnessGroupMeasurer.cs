@@ -127,6 +127,12 @@ internal sealed class LoudnessGroupMeasurer(
                     else
                     {
                         measured.Add((track.TrackId, measurement, track.Duration));
+
+                        // Light this row now. The group's figures are not computable until every track is
+                        // measured, so the store — and the real TrackLoudnessChangedEvent — wait for the
+                        // commit below; without this the open track list sits entirely unlit for the whole
+                        // run. Display only: nothing is written, so a cancelled run leaves no trace.
+                        messageBus.Publish(new TrackLoudnessMeasuredEvent(group.SourceId, track.TrackId));
                     }
 
                     // Increment across lanes atomically; the bar counts finished tracks, not which one ticked.

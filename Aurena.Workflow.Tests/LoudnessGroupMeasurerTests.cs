@@ -29,6 +29,64 @@ public sealed class LoudnessGroupMeasurerTests
         => new(id, path, TimeSpan.FromSeconds(seconds));
 
     [Fact]
+    public async Task MeasureAsync_announces_each_track_as_it_is_measured_ahead_of_the_groups_commit()
+    {
+        // A group commits as a unit (album gain needs every track), so the store — and the value-carrying
+        // TrackLoudnessChangedEvent — say nothing until the whole album is done. Without this per-track
+        // signal an open track list stays entirely unlit for the length of the run.
+        var first = TrackId.Generate();
+        var second = TrackId.Generate();
+        var analyser = new FakeAnalyser
+        {
+            ["/1.flac"] = Measure(-6.0, 0.9),
+            ["/2.flac"] = Measure(-4.0, 0.8)
+        };
+        var bus = new CapturingBus();
+        var measurer = new LoudnessGroupMeasurer(
+            analyser, new FakeLoudnessService(), [], bus, new MediaScanSettings(),
+            NullLogger<LoudnessGroupMeasurer>.Instance);
+
+        await measurer.MeasureAsync(
+            [
+                new LoudnessAnalysisGroup(Source,
+                    [Track(first, "/1.flac", 200), Track(second, "/2.flac", 200)])
+            ],
+            new NoopContext(), CancellationToken.None);
+
+        var measured = bus.PublishedOf<TrackLoudnessMeasuredEvent>().ToList();
+        Assert.Equal(2, measured.Count);
+        Assert.All(measured, m => Assert.Equal(Source, m.SourceId));
+        Assert.Equal([first, second], measured.Select(m => m.TrackId));
+    }
+
+    [Fact]
+    public async Task MeasureAsync_announces_no_measurement_for_a_track_that_would_not_decode()
+    {
+        // A failed track is recorded Failed and stays unlit — lighting it would claim work that produced
+        // nothing.
+        var good = TrackId.Generate();
+        var bad = TrackId.Generate();
+        var analyser = new FakeAnalyser
+        {
+            ["/good.flac"] = Measure(-6.0, 0.9)
+        };
+        var bus = new CapturingBus();
+        var measurer = new LoudnessGroupMeasurer(
+            analyser, new FakeLoudnessService(), [], bus, new MediaScanSettings(),
+            NullLogger<LoudnessGroupMeasurer>.Instance);
+
+        await measurer.MeasureAsync(
+            [
+                new LoudnessAnalysisGroup(Source,
+                    [Track(good, "/good.flac", 200), Track(bad, "/bad.flac", 200)])
+            ],
+            new NoopContext(), CancellationToken.None);
+
+        var measured = Assert.Single(bus.PublishedOf<TrackLoudnessMeasuredEvent>());
+        Assert.Equal(good, measured.TrackId);
+    }
+
+    [Fact]
     public async Task MeasureAsync_announces_a_labelled_group_it_analysed_for_the_scan_found_list()
     {
         var t = TrackId.Generate();

@@ -100,6 +100,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         MessageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
         MessageBus.Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
         MessageBus.Subscribe<TrackLoudnessChangedEvent>(OnTrackLoudnessChanged);
+        MessageBus.Subscribe<TrackLoudnessMeasuredEvent>(OnTrackLoudnessMeasured);
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
@@ -396,6 +397,29 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
                 {
                     vm.Loudness = e.Loudness;
                     vm.Track.Loudness = e.Loudness;
+                }
+            }
+        });
+    }
+
+    // A running analysis has just measured this track. Light its badge now rather than at the group's
+    // commit — an album is committed as a unit, so every row would otherwise stay dark until the whole
+    // album finished. The stored value follows in OnTrackLoudnessChanged; the glyph does not flicker
+    // between the two, since both light it.
+    private void OnTrackLoudnessMeasured(TrackLoudnessMeasuredEvent e)
+    {
+        if (e.SourceId != AlbumFacetMapper.Source)
+        {
+            return;
+        }
+
+        OnUi(() =>
+        {
+            foreach (var vm in Tracks)
+            {
+                if (vm.Track.Id == e.TrackId)
+                {
+                    vm.LoudnessMeasured = true;
                 }
             }
         });

@@ -111,6 +111,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged);
         messageBus.Subscribe<TrackFavouriteChangedEvent>(OnTrackFavouriteChanged);
         messageBus.Subscribe<TrackLoudnessChangedEvent>(OnTrackLoudnessChanged);
+        messageBus.Subscribe<TrackLoudnessMeasuredEvent>(OnTrackLoudnessMeasured);
         messageBus.Subscribe<ScopedLoudnessAnalysisCompletedEvent>(OnLoudnessAnalysisCompleted);
 
         BackCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
@@ -690,6 +691,28 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
                 {
                     item.Loudness = e.Loudness;
                     item.Track.Loudness = e.Loudness;
+                }
+            }
+        });
+    }
+
+    // A running analysis has just measured this subsong. Light its badge now rather than at the module's
+    // commit — a module is committed as a unit, so a long multi-subsong tune would otherwise stay dark
+    // until all of it finished. The stored value follows in OnTrackLoudnessChanged.
+    private void OnTrackLoudnessMeasured(TrackLoudnessMeasuredEvent e)
+    {
+        if (e.SourceId != RetroTrack.Source)
+        {
+            return;
+        }
+
+        OnUi(() =>
+        {
+            foreach (var item in Items.OfType<RetroTrackItemViewModel>())
+            {
+                if (item.Track.Id == e.TrackId)
+                {
+                    item.LoudnessMeasured = true;
                 }
             }
         });

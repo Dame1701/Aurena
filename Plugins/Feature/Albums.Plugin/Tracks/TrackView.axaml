@@ -141,6 +141,7 @@
                     <!--  Loudness (read-only): lit when analysed, gain in the tooltip  -->
                     <common:LoudnessBadge
                         IconSize="14"
+                        IsMeasured="{CompiledBinding LoudnessMeasured}"
                         Loudness="{CompiledBinding Loudness}"
                         VerticalAlignment="Center" />
                     <!--  Favourite (heart) toggle  -->

@@ -88,6 +88,7 @@
                           edit mode (it isn't editable) while the star rating hides.  -->
                     <common:LoudnessBadge
                         IconSize="14"
+                        IsMeasured="{CompiledBinding LoudnessMeasured}"
                         Loudness="{CompiledBinding Loudness}"
                         VerticalAlignment="Center" />
                     <common:FavouriteToggleControl

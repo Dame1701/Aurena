@@ -16,13 +16,30 @@ namespace Aurena.UI.Common;
 // it hasn't, with the numeric detail in the tooltip. Machine-produced and never edited here, so — unlike
 // StarRatingControl — there is no pointer handling or two-way write-back. Drawn directly (no child
 // controls) so it stays cheap inside virtualized track rows.
+//
+// IsMeasured covers the middle state: a track the running analysis has just measured, but whose group has not
+// committed yet (album gain needs every track first, so the value lands a moment later). It draws the same
+// filled "analysed" glyph at half brightness — the work on that track really is done, so it reads as done,
+// while the softer fill distinguishes it from a row whose figures are actually stored. It goes to full
+// strength the moment the group commits. The tooltip says as much rather than claiming figures it lacks.
 public class LoudnessBadge : Control
 {
     // Phosphor icons are authored on a 256x256 canvas.
     private const double IconCanvas = 256;
 
+    // How bright the glyph is for a measured-but-not-yet-committed track: half the lit strength, which sits
+    // clearly between the unlit grey and a stored measurement. One place to tune the middle state.
+    private const double MeasuredOpacity = 0.5;
+
     public static readonly StyledProperty<Loudness?> LoudnessProperty =
         AvaloniaProperty.Register<LoudnessBadge, Loudness?>(nameof(Loudness));
+
+    /// <summary>
+    ///     Light the glyph for a track measured by a run whose group has yet to commit — see the note above.
+    ///     Ignored once <see cref="Loudness" /> arrives, which lights it anyway and brings the real tooltip.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsMeasuredProperty =
+        AvaloniaProperty.Register<LoudnessBadge, bool>(nameof(IsMeasured));
 
     public static readonly StyledProperty<double> IconSizeProperty =
         AvaloniaProperty.Register<LoudnessBadge, double>(nameof(IconSize), 14);
@@ -46,19 +63,26 @@ public class LoudnessBadge : Control
 
     static LoudnessBadge()
     {
-        AffectsRender<LoudnessBadge>(LoudnessProperty, IconSizeProperty, LitBrushProperty, UnlitBrushProperty);
+        AffectsRender<LoudnessBadge>(
+            LoudnessProperty, IsMeasuredProperty, IconSizeProperty, LitBrushProperty, UnlitBrushProperty);
         AffectsMeasure<LoudnessBadge>(IconSizeProperty);
     }
 
     public LoudnessBadge()
     {
-        ToolTip.SetTip(this, DescribeTooltip(Loudness));
+        ToolTip.SetTip(this, DescribeTooltip(Loudness, IsMeasured));
     }
 
     public Loudness? Loudness
     {
         get => GetValue(LoudnessProperty);
         set => SetValue(LoudnessProperty, value);
+    }
+
+    public bool IsMeasured
+    {
+        get => GetValue(IsMeasuredProperty);
+        set => SetValue(IsMeasuredProperty, value);
     }
 
     public double IconSize
@@ -79,14 +103,39 @@ public class LoudnessBadge : Control
         set => SetValue(UnlitBrushProperty, value);
     }
 
+    // Which of the three things the glyph can be saying, chosen here rather than inside Render so the choice
+    // is unit-testable (the drawing itself is not, as with StarRatingControl).
+    internal enum GlyphState
+    {
+        /// <summary>No measurement, and none in progress — the dim outline glyph.</summary>
+        Unanalysed,
+
+        /// <summary>Measured by a run whose group has yet to commit — the filled glyph at half strength.</summary>
+        Measured,
+
+        /// <summary>A stored measurement — the filled glyph at full strength.</summary>
+        Analysed
+    }
+
+    // A stored value always wins: once the group commits, the row is analysed outright, whatever the
+    // transient flag still says.
+    internal static GlyphState StateOf(Loudness? loudness, bool isMeasured)
+        => loudness is not null
+            ? GlyphState.Analysed
+            : isMeasured
+                ? GlyphState.Measured
+                : GlyphState.Unanalysed;
+
     // The tooltip copy — the whole reason the badge is more than a coloured dot. Leads with the track
     // gain (the figure that matters at playback), then names where the measurement came from so a rough
     // tag value reads differently from a deep analysis; "Not analysed" when there is no measurement.
-    internal static string DescribeTooltip(Loudness? loudness)
+    internal static string DescribeTooltip(Loudness? loudness, bool isMeasured = false)
     {
         if (loudness is null)
         {
-            return "Gain: Not analysed";
+            // Measured a moment ago but not yet committed with its group: the glyph is lit, so the tooltip
+            // must not read "Not analysed" — it says the work is done and the figures are on their way.
+            return isMeasured ? "Gain: Just measured…" : "Gain: Not analysed";
         }
 
         var gain = loudness.TrackGainDb.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture);
@@ -114,9 +163,11 @@ public class LoudnessBadge : Control
         // tooltip appears anywhere over it, not only on the painted glyph pixels (as StarRatingControl does).
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
 
-        var analysed = Loudness is not null;
-        var geometry = analysed ? AnalysedGeometry.Value : UnanalysedGeometry.Value;
-        var brush = analysed ? LitBrush : UnlitBrush;
+        // The run's rows fill in at half strength as it works, then come up to full together when the group
+        // commits — the same filled glyph throughout, so nothing swaps shape as the value lands.
+        var state = StateOf(Loudness, IsMeasured);
+        var geometry = state == GlyphState.Unanalysed ? UnanalysedGeometry.Value : AnalysedGeometry.Value;
+        var brush = state == GlyphState.Unanalysed ? UnlitBrush : LitBrush;
         if (brush is null)
         {
             return;
@@ -124,6 +175,7 @@ public class LoudnessBadge : Control
 
         var scale = IconSize / IconCanvas;
         var yOffset = Math.Max(0, (Bounds.Height - IconSize) / 2);
+        using (context.PushOpacity(state == GlyphState.Measured ? MeasuredOpacity : 1d))
         using (context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(0, yOffset)))
         {
             context.DrawGeometry(brush, null, geometry);
@@ -133,9 +185,9 @@ public class LoudnessBadge : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == LoudnessProperty)
+        if (change.Property == LoudnessProperty || change.Property == IsMeasuredProperty)
         {
-            ToolTip.SetTip(this, DescribeTooltip(Loudness));
+            ToolTip.SetTip(this, DescribeTooltip(Loudness, IsMeasured));
         }
     }
 }
