@@ -75,6 +75,39 @@ public sealed class RetroCollectionFilterTests
         Assert.Same(spectrumAy, kept);
     }
 
+    [Fact]
+    public void A_collection_the_filter_excludes_is_returned_untouched()
+    {
+        // Opened from outside the filtered grid — a global-search hit while an Amstrad chip is held. The grid's
+        // selection excludes this collection altogether, so it has no say over which subsongs show: the
+        // collection opens in full rather than as an empty list.
+        var collection = Collection(
+            Track("tune.sid", ComputerPlatform.C64),
+            Track("other.sid", ComputerPlatform.C64));
+
+        var result = RetroCollectionFilter.Apply(
+            collection, Filter(RetroBadges.Platform(ComputerPlatform.AmstradCpc)!));
+
+        Assert.Same(collection, result);
+    }
+
+    [Fact]
+    public void A_collection_the_filter_admits_is_still_narrowed()
+    {
+        // The other side of the same rule: a collection the grid does show is narrowed as before, so opening a
+        // visible tile still lists only the matching subsongs.
+        var amstrad = Track("chip.ay", ComputerPlatform.AmstradCpc);
+        var collection = Collection(
+            Track("tune.sid", ComputerPlatform.C64),
+            amstrad);
+
+        var result = RetroCollectionFilter.Apply(
+            collection, Filter(RetroBadges.Platform(ComputerPlatform.AmstradCpc)!));
+
+        var kept = Assert.Single(result.Tracks);
+        Assert.Same(amstrad, kept);
+    }
+
     private static BadgeFilter Filter(params MediaBadge[] badges)
         => new()
         {
