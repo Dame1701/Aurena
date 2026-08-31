@@ -25,7 +25,7 @@ public sealed class PoolScanTabViewModelTests
     [Fact]
     public void Rechecking_APool_RestoresADefaultOnStep_TheWayItRestoresTheFileScan()
     {
-        var artwork = Step("artwork", true);
+        var artwork = Step("artwork");
         var tab = TabWith(artwork);
         Assert.True(artwork.IsEnabled); // default on
 

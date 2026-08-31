@@ -79,7 +79,7 @@ public sealed class FrameTickerTests
         using var ticker = new FrameTicker(() => source, _ => { }, "test");
 
         ticker.Start();
-        ticker.Start();          // redundant start
+        ticker.Start(); // redundant start
         ticker.EnsureRequested(); // and a redundant re-request
 
         Assert.Equal(1, source.PendingCount);

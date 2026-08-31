@@ -12,7 +12,12 @@ internal static class PodcastBadges
 {
     // The collection-kind badge for a feed-level hit — a show has no single file format.
     internal static readonly MediaBadge PodcastKind =
-        new() { Key = "podcast", Label = "Podcast", Category = BadgeCategory.Kind };
+        new()
+        {
+            Key = "podcast",
+            Label = "Podcast",
+            Category = BadgeCategory.Kind
+        };
 
     // The audio formats a downloaded episode can carry — the file-format facet the catalogue registers.
     internal static readonly IReadOnlyList<string> EpisodeFormats = ["mp3", "m4a", "aac", "ogg", "opus"];

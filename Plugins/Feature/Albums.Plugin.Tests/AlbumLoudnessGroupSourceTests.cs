@@ -114,8 +114,10 @@ public sealed class AlbumLoudnessGroupSourceTests : IDisposable
 
         var group = Assert.Single(set.Groups);
         Assert.Equal(
-            [Path.Combine("/music", "01.flac"), Path.Combine("/music", "02.flac"),
-                Path.Combine("/music", "03.flac"), Path.Combine("/music", "d2-01.flac")],
+            [
+                Path.Combine("/music", "01.flac"), Path.Combine("/music", "02.flac"),
+                Path.Combine("/music", "03.flac"), Path.Combine("/music", "d2-01.flac")
+            ],
             group.Tracks.Select(t => t.FilePath));
     }
 
@@ -228,9 +230,6 @@ public sealed class AlbumLoudnessGroupSourceTests : IDisposable
     {
         private readonly Dictionary<TrackId, Loudness> _stored = [];
 
-        public void MarkDeepAnalysed(TrackId trackId)
-            => _stored[trackId] = new Loudness(-5, -5, 0.9, 0.9, -13, -18, LoudnessOrigin.DeepAnalysis);
-
         public Loudness? GetLoudness(SourceId sourceId, TrackId trackId) => _stored.GetValueOrDefault(trackId);
 
         public LoudnessState GetState(SourceId sourceId, TrackId trackId)
@@ -242,5 +241,8 @@ public sealed class AlbumLoudnessGroupSourceTests : IDisposable
         public Task SetFailedAsync(SourceId sourceId, TrackId trackId) => Task.CompletedTask;
 
         public Task LoadAsync() => Task.CompletedTask;
+
+        public void MarkDeepAnalysed(TrackId trackId)
+            => _stored[trackId] = new Loudness(-5, -5, 0.9, 0.9, -13, -18, LoudnessOrigin.DeepAnalysis);
     }
 }

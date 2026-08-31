@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-
 using Aurena.Core.Platforms;
 using Polycode.NostalgicPlayer.Agent.Player.Actionamics;
 using Polycode.NostalgicPlayer.Agent.Player.ActivisionPro;

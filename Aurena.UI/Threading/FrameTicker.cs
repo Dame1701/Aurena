@@ -47,7 +47,6 @@ internal sealed class FrameTicker : IDisposable
     private readonly Func<IFrameSource?> _resolveSource;
     private bool _disposed;
     private bool _requested; // a frame is already pending — never queue two for one frame
-    private bool _running;
 
     public FrameTicker(Func<IFrameSource?> resolveSource, Action<TimeSpan> onFrame, string description)
     {
@@ -57,12 +56,12 @@ internal sealed class FrameTicker : IDisposable
     }
 
     /// <summary>Whether frames are currently being requested.</summary>
-    public bool IsRunning => _running;
+    public bool IsRunning { get; private set; }
 
     public void Dispose()
     {
         _disposed = true;
-        _running = false;
+        IsRunning = false;
     }
 
     /// <summary>
@@ -78,25 +77,25 @@ internal sealed class FrameTicker : IDisposable
 
     public void Start()
     {
-        if (_running || _disposed)
+        if (IsRunning || _disposed)
         {
             return;
         }
 
-        _running = true;
+        IsRunning = true;
         RequestNext();
     }
 
     public void Stop()
     {
-        _running = false;
+        IsRunning = false;
     }
 
     // Called on attach (and any other point a previously-absent frame source may have appeared) to pick the
     // sequence back up: Start() while detached leaves _running true but unable to request.
     public void EnsureRequested()
     {
-        if (_running)
+        if (IsRunning)
         {
             RequestNext();
         }
@@ -104,7 +103,7 @@ internal sealed class FrameTicker : IDisposable
 
     private void RequestNext()
     {
-        if (!_running || _disposed || _requested)
+        if (!IsRunning || _disposed || _requested)
         {
             return;
         }
@@ -123,7 +122,7 @@ internal sealed class FrameTicker : IDisposable
     {
         _requested = false;
 
-        if (!_running || _disposed)
+        if (!IsRunning || _disposed)
         {
             return;
         }

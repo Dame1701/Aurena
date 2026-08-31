@@ -53,7 +53,7 @@ internal sealed class AlbumLoudnessGroupSource(
             return LoudnessGroupSet.Empty;
         }
 
-        Func<TrackId, bool> needsDeep = scope.Force
+        var needsDeep = scope.Force
             ? _ => true
             : LoudnessResume.NeedsDeep(loudnessService);
 
@@ -62,7 +62,12 @@ internal sealed class AlbumLoudnessGroupSource(
 
         return group is null
             ? LoudnessGroupSet.Empty
-            : new LoudnessGroupSet([group with { Label = null }], album.Tracks.Count);
+            : new LoudnessGroupSet([
+                group with
+                {
+                    Label = null
+                }
+            ], album.Tracks.Count);
     }
 
     public async Task<LoudnessGroupSet> BuildGroupsAsync(

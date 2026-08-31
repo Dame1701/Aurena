@@ -205,11 +205,6 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 
     protected override Guid? OpenCollectionId => SelectedTrackCollection?.CollectionId;
 
-    public TrackCollection? SelectedTrackCollection { get; private set; }
-
-    // Flat list of TrackViewModels — used for all editing / save logic.
-    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
-
     /// <summary>
     ///     The open album's loudness-analysis readout — live while a run for <i>this</i> album is in flight,
     ///     idle otherwise. Shared with the retro track list (see <see cref="ScopedLoudnessStatusViewModel" />),
@@ -219,6 +214,11 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 
     /// <summary>The footer's caption. Yields the centre to the readout above while an analysis runs.</summary>
     public string TrackCountLabel => Tracks.Count == 1 ? "1 track" : $"{Tracks.Count} tracks";
+
+    public TrackCollection? SelectedTrackCollection { get; private set; }
+
+    // Flat list of TrackViewModels — used for all editing / save logic.
+    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
     public void RebuildItems()
     {

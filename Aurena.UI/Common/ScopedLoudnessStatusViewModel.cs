@@ -31,9 +31,9 @@ namespace Aurena.UI.Common;
 /// </summary>
 public sealed class ScopedLoudnessStatusViewModel : ViewModelBase
 {
-    private WorkflowId? _workflowId;
-    private SourceId _sourceId;
     private string? _scopeKey;
+    private SourceId _sourceId;
+    private WorkflowId? _workflowId;
 
     public ScopedLoudnessStatusViewModel(IMemoryMessageBus messageBus, IDispatcher dispatcher)
         : base(dispatcher, messageBus)

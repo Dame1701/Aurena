@@ -13,7 +13,12 @@ internal static class AlbumBadges
 {
     // The collection-kind badge for an album-level hit — an album has no single file format of its own.
     internal static readonly MediaBadge AlbumKind =
-        new() { Key = "album", Label = "Album", Category = BadgeCategory.Kind };
+        new()
+        {
+            Key = "album",
+            Label = "Album",
+            Category = BadgeCategory.Kind
+        };
 
     // The file-format badge for a track, from its path (e.g. "…/track.flac" → FLAC).
     internal static MediaBadge FileFormat(string filePath)

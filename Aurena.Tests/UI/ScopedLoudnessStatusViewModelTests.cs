@@ -5,7 +5,6 @@
 using System.Collections.Immutable;
 using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
-using Aurena.Testing;
 using Aurena.UI.Common;
 
 namespace Aurena.Tests.UI;
@@ -17,9 +16,9 @@ namespace Aurena.Tests.UI;
 // follows that id alone.
 public sealed class ScopedLoudnessStatusViewModelTests : IDisposable
 {
+    private const string OpenCollection = "alb-8a1d1a3f-2b6e-4a1f-9f77-1c3a9a4c0e11";
     private static readonly SourceId AlbumSource = (SourceId)new Guid("4acbfecd-1114-4813-afeb-220fc1ab263f");
     private static readonly SourceId RetroSource = (SourceId)new Guid("f347d0d8-7034-46fd-ac2d-4ffb6018df56");
-    private const string OpenCollection = "alb-8a1d1a3f-2b6e-4a1f-9f77-1c3a9a4c0e11";
 
     private readonly SyncBus _bus = new();
     private readonly ScopedLoudnessStatusViewModel _vm;

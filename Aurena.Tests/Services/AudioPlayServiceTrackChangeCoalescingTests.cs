@@ -8,11 +8,9 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
-using Aurena.Core.Playback;
 using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.MessageBus;
-using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 

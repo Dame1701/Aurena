@@ -5,7 +5,6 @@
 using System.Reactive;
 using System.Reactive.Linq;
 using Albums.Plugin.Albums;
-using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.MessageBus;

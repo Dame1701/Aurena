@@ -68,8 +68,12 @@ public interface IMemoryMessageBus
     /// <param name="domainEvent">The event to publish.</param>
     /// <param name="conflationKey">
     ///     Narrows what supersedes what. By default every <typeparamref name="T" /> supersedes every other, which
-    ///     is right when the subscriber acts on whatever arrives. Pass a key when the event carries a <b>routing
-    ///     value the subscriber filters on</b> (a library id, a collection id): without one, an event addressed
+    ///     is right when the subscriber acts on whatever arrives. Pass a key when the event carries a
+    ///     <b>
+    ///         routing
+    ///         value the subscriber filters on
+    ///     </b>
+    ///     (a library id, a collection id): without one, an event addressed
     ///     elsewhere would supersede — and so silently drop — a request the subscriber was going to act on.
     /// </param>
     void PublishLatest<T>(T domainEvent, object? conflationKey = null) where T : class => Publish(domainEvent);

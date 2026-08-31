@@ -103,20 +103,6 @@ public class LoudnessBadge : Control
         set => SetValue(UnlitBrushProperty, value);
     }
 
-    // Which of the three things the glyph can be saying, chosen here rather than inside Render so the choice
-    // is unit-testable (the drawing itself is not, as with StarRatingControl).
-    internal enum GlyphState
-    {
-        /// <summary>No measurement, and none in progress — the dim outline glyph.</summary>
-        Unanalysed,
-
-        /// <summary>Measured by a run whose group has yet to commit — the filled glyph at half strength.</summary>
-        Measured,
-
-        /// <summary>A stored measurement — the filled glyph at full strength.</summary>
-        Analysed
-    }
-
     // A stored value always wins: once the group commits, the row is analysed outright, whatever the
     // transient flag still says.
     internal static GlyphState StateOf(Loudness? loudness, bool isMeasured)
@@ -189,5 +175,19 @@ public class LoudnessBadge : Control
         {
             ToolTip.SetTip(this, DescribeTooltip(Loudness, IsMeasured));
         }
+    }
+
+    // Which of the three things the glyph can be saying, chosen here rather than inside Render so the choice
+    // is unit-testable (the drawing itself is not, as with StarRatingControl).
+    internal enum GlyphState
+    {
+        /// <summary>No measurement, and none in progress — the dim outline glyph.</summary>
+        Unanalysed,
+
+        /// <summary>Measured by a run whose group has yet to commit — the filled glyph at half strength.</summary>
+        Measured,
+
+        /// <summary>A stored measurement — the filled glyph at full strength.</summary>
+        Analysed
     }
 }

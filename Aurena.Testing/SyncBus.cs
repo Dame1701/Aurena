@@ -17,15 +17,6 @@ public sealed class SyncBus : IMemoryMessageBus
     public IDisposable Subscribe<T>(Action<T> handler)
         => Register(typeof(T), handler);
 
-    /// <summary>
-    ///     The handlers registered for <typeparamref name="T" />, so a test can assert <i>how</i> a subscriber
-    ///     registered. A <see cref="Func{T,TResult}" /> returning a <see cref="Task" /> is awaited by the real
-    ///     bus and so runs under its per-subscriber serial guard; an <see cref="Action{T}" /> that starts the
-    ///     work and returns escapes that guard. See <c>docs/message-bus.md</c>.
-    /// </summary>
-    public IReadOnlyList<Delegate> HandlersFor<T>()
-        => _handlers.TryGetValue(typeof(T), out var list) ? [.. list] : [];
-
     public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
         => Register(typeof(T), handler);
 
@@ -38,6 +29,15 @@ public sealed class SyncBus : IMemoryMessageBus
     {
         Dispatch(domainEvent);
     }
+
+    /// <summary>
+    ///     The handlers registered for <typeparamref name="T" />, so a test can assert <i>how</i> a subscriber
+    ///     registered. A <see cref="Func{T,TResult}" /> returning a <see cref="Task" /> is awaited by the real
+    ///     bus and so runs under its per-subscriber serial guard; an <see cref="Action{T}" /> that starts the
+    ///     work and returns escapes that guard. See <c>docs/message-bus.md</c>.
+    /// </summary>
+    public IReadOnlyList<Delegate> HandlersFor<T>()
+        => _handlers.TryGetValue(typeof(T), out var list) ? [.. list] : [];
 
     private void Dispatch<T>(T domainEvent) where T : class
     {

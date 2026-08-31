@@ -27,7 +27,10 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"aurena-fdleak-{Guid.NewGuid():N}");
 
-    public GStreamerPipelineDescriptorLeakTests() => Directory.CreateDirectory(_root);
+    public GStreamerPipelineDescriptorLeakTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
 
     public void Dispose()
     {
@@ -61,12 +64,14 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         var run = 0;
 
         async Task EncodeOnce()
-            => await encoder.EncodeAsync(
+        {
+            await encoder.EncodeAsync(
                 source,
                 Path.Combine(_root, $"out-{Interlocked.Increment(ref run)}.flac"),
                 profile,
                 new Progress<double>(_ => { }),
                 CancellationToken.None);
+        }
 
         // The first few encodes pull in plugin dylibs and the registry, which open descriptors that
         // legitimately stay open for the process. Let them settle before taking the baseline.

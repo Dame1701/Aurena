@@ -48,12 +48,15 @@ internal sealed class RetroLoudnessGroupSource(
                 .GetLoudnessTracksInCollectionAsync(collectionId, cancellationToken);
         }
 
-        Func<TrackId, bool> needsDeep = scope.Force
+        var needsDeep = scope.Force
             ? _ => true
             : RetroLoudnessResume.NeedsDeep(loudnessService);
 
         var groups = RetroLoudnessGroups.Build(tracks, needsDeep)
-            .Select(group => group with { Label = null })
+            .Select(group => group with
+            {
+                Label = null
+            })
             .ToImmutableArray();
 
         // Only subsongs with a known length can be rendered, so they are this collection's eligible total —

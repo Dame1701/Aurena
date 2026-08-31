@@ -4,7 +4,6 @@
 // -
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
-using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.UI.Common;
@@ -25,8 +24,8 @@ public sealed class VuMeterDecayRateTests
     {
         // 30 Hz vs 120 Hz over the same half second — the spread a real display and a loaded machine
         // produce. Both must land in the same place.
-        var coarse = DecayAfter(TimeSpan.FromSeconds(0.5), frames: 15);
-        var fine = DecayAfter(TimeSpan.FromSeconds(0.5), frames: 60);
+        var coarse = DecayAfter(TimeSpan.FromSeconds(0.5), 15);
+        var fine = DecayAfter(TimeSpan.FromSeconds(0.5), 60);
 
         Assert.Equal(coarse, fine, 3);
     }
@@ -34,8 +33,8 @@ public sealed class VuMeterDecayRateTests
     [Fact]
     public void PeakFall_OverTheSameElapsedTime_IsIndependentOfHowManyFramesItTook()
     {
-        var coarse = PeakAfter(TimeSpan.FromSeconds(1), frames: 30);
-        var fine = PeakAfter(TimeSpan.FromSeconds(1), frames: 120);
+        var coarse = PeakAfter(TimeSpan.FromSeconds(1), 30);
+        var fine = PeakAfter(TimeSpan.FromSeconds(1), 120);
 
         Assert.Equal(coarse, fine, 3);
     }
@@ -46,8 +45,8 @@ public sealed class VuMeterDecayRateTests
         // A frame gap of seconds means the window was occluded or the machine wedged — not that seconds of
         // animation are owed. Advancing the full gap would snap the bars to silence in one visible jump, so
         // the delta is clamped and the meter eases down from where it was instead.
-        var stalled = DecayAfter(TimeSpan.FromSeconds(5), frames: 1);
-        var smooth = DecayAfter(TimeSpan.FromSeconds(5), frames: 100);
+        var stalled = DecayAfter(TimeSpan.FromSeconds(5), 1);
+        var smooth = DecayAfter(TimeSpan.FromSeconds(5), 100);
 
         Assert.True(stalled > smooth,
             $"a single stalled frame should not decay as far as 5 s of real frames (stalled {stalled}, smooth {smooth})");
@@ -58,7 +57,7 @@ public sealed class VuMeterDecayRateTests
     public void BarDecay_RunsAtTheDocumentedRate()
     {
         // ~0.75/s: a full-scale bar takes ~1.33 s to reach silence, so after 0.5 s it should sit near 0.62.
-        var level = DecayAfter(TimeSpan.FromSeconds(0.5), frames: 30);
+        var level = DecayAfter(TimeSpan.FromSeconds(0.5), 30);
 
         Assert.Equal(0.625f, level, 2);
     }
@@ -105,7 +104,7 @@ public sealed class VuMeterDecayRateTests
     }
 
     private VuMeterViewModel CreateViewModel(TestClock clock)
-        => new(_bus, new ImmediateDispatcher(), new VuMeterSettings(), utcNow: clock.Now);
+        => new(_bus, new ImmediateDispatcher(), new VuMeterSettings(), clock.Now);
 
     private static ImmutableArray<float> Levels(int band, float level)
     {

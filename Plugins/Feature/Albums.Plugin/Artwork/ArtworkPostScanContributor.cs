@@ -32,7 +32,7 @@ internal sealed class ArtworkPostScanContributor : IPostScanContributor
     // shows on every pool while this plugin is loaded — a pool that turns out to hold no albums just makes the
     // sweep a no-op there, and its toggle never breathes (no album in that pool is ever fetched).
     public PostScanStepDescriptor Step { get; } = new(
-        StepId, "Fetch missing cover art for this pool's albums after scanning", "Image", DefaultOn: true);
+        StepId, "Fetch missing cover art for this pool's albums after scanning", "Image", true);
 
     public ImmutableArray<WorkflowNodeDefinition> BuildPostScanNodes(ImmutableArray<MediaPoolId> enabledPoolIds) =>
         enabledPoolIds.IsDefaultOrEmpty
