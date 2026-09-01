@@ -17,18 +17,15 @@
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
     <Panel>
-        <Border
-            x:Name="DropBeforeIndicator"
-            Background="{DynamicResource AurenaInfoForegroundBrush}"
-            Height="2"
-            IsVisible="False"
-            VerticalAlignment="Top"
-            ZIndex="10" />
+        <!--  Margin's top/left is the room a reorder drag's lift moves into: the row is drawn 5px up and left
+              while it is being carried, and a list clips to its viewport, so without slack the lift would be
+              shaved off. Padding gives the height back so rows sit as they did. Matches
+              ListReorderPreview's LiftOffsetX/Y — change both together.  -->
         <Border
             BorderThickness="0,0,0,1"
-            Margin="0,5,0,5"
+            Margin="5,5,0,5"
             VerticalAlignment="Stretch">
-            <Grid ColumnDefinitions="Auto,*,auto,auto">
+            <Grid ColumnDefinitions="Auto,*,auto,auto,Auto">
                 <TextBlock
                     FontFamily="{DynamicResource AurenaMonoFont}"
                     FontSize="{DynamicResource BodyTextMono}"
@@ -81,14 +78,13 @@
                             Size="Large" />
                     </Button>
                 </Border>
+                <!--  Reorder grip: the one surface that picks the row up, as in the album track editor.  -->
+                <common:ReorderHandle
+                    Grid.Column="4"
+                    IsVisible="{CompiledBinding IsEditable}"
+                    Margin="4,0,0,0"
+                    x:Name="ReorderHandle" />
             </Grid>
         </Border>
-        <Border
-            x:Name="DropAfterIndicator"
-            Background="{DynamicResource AurenaInfoForegroundBrush}"
-            Height="2"
-            IsVisible="False"
-            VerticalAlignment="Bottom"
-            ZIndex="10" />
     </Panel>
 </UserControl>

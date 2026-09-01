@@ -114,6 +114,38 @@ internal sealed class PlayQueueService : IPlayQueue
         }
     }
 
+    // Moves one queued entry beside another (the "Up Next" panel's drag gesture). Both ends are named by
+    // their stable ids rather than by position, so a drag that raced the queue draining — the panel's view
+    // is a snapshot, and the head can finish while a row is in flight — is dropped rather than applied to
+    // whatever now occupies that index. Leaves the frozen context untouched.
+    public void Move(Guid entryId, Guid targetEntryId, bool insertBefore)
+    {
+        var from = _entries.FindIndex(e => e.EntryId == entryId);
+        var targetIndex = _entries.FindIndex(e => e.EntryId == targetEntryId);
+        if (from < 0 || targetIndex < 0 || from == targetIndex)
+        {
+            return;
+        }
+
+        var to = insertBefore ? targetIndex : targetIndex + 1;
+
+        // The entry comes out before it goes back in, so every position below it shifts up one.
+        if (to > from)
+        {
+            to--;
+        }
+
+        if (to == from)
+        {
+            return;
+        }
+
+        var entry = _entries[from];
+        _entries.RemoveAt(from);
+        _entries.Insert(to, entry);
+        PublishState();
+    }
+
     // Removes and returns the head so the audio service can start it as a fresh load — used to kick off a
     // restored queue when nothing is playing (there is no current track for the normal peek/advance to run
     // from). false when the queue is empty. The started track becomes the new "current"; the rest drain after

@@ -245,6 +245,31 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
+    <!--  ── Reorder drag: suppress selection/hover tint ─────────────────────────  -->
+    <!--  A reorder drag slides the rows past a still pointer, so every row it passes lights up under it —
+          highlighting rows nobody is pointing at, and drowning out the one row that is tilted to show what
+          is actually being moved. ListReorderPreview puts .reordering on each row for the life of the drag.
+          Note the class is on the rows, not on the list with a descendant selector as the edit-mode block
+          above does: that one only works because entering edit mode rebuilds the items, so the containers
+          are created with the class already on their ancestor. A class added to an ancestor mid-drag, with
+          the containers long since realized, does not reliably re-evaluate them.  -->
+    <Style Selector="ListBoxItem.reordering:selected">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem.reordering /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem.reordering:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem.reordering:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem.reordering:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
     <!--  ── Full-bleed footer bar ───────────────────────────────────────────────  -->
     <!--  The bottom action/status bar shared by the Album, Retro and Podcast tabs: a top divider that
           runs edge-to-edge (no inset) above a 9px-padded toolbar. Centralised here so the divider

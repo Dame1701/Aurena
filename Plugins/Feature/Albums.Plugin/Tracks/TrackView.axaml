@@ -22,10 +22,14 @@
     <Panel>
         <!--  Breathing highlight for the currently-playing track (animates only while playing).  -->
         <common:PlayingTrackGlow IsActive="{CompiledBinding IsBreathing}" />
+        <!--  Margin's top/left is the room a reorder drag's lift moves into: the row is drawn 5px up and left
+              while it is being carried, and a list clips to its viewport, so without slack the lift would be
+              shaved off. Padding gives the height back so rows sit as they did. Matches
+              ListReorderPreview's LiftOffsetX/Y — change both together.  -->
         <Border
             BorderThickness="0,0,0,1"
-            Margin="0,0,12,0"
-            Padding="0,8,0,8"
+            Margin="5,5,12,0"
+            Padding="0,3,0,8"
             VerticalAlignment="Stretch">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -250,49 +254,23 @@
                         VerticalAlignment="Center" />
                 </Panel>
 
-                <!--  Reorder buttons (edit mode only)  -->
-                <StackPanel
+                <!--
+                Drag handle (edit mode only) — the one place a row can be picked up. The rest of the
+                row is a form: pressing a cell opens its editor, which is why the row itself can't be
+                the drag surface. Alt+Up / Alt+Down does the same job from the keyboard.
+            -->
+                <common:ReorderHandle
                     Grid.Column="5"
                     IsVisible="{CompiledBinding IsEditMode}"
                     Margin="4,0,8,0"
-                    Orientation="Horizontal"
-                    VerticalAlignment="Center">
-                    <Button
-                        Command="{CompiledBinding MoveUpCommand}"
-                        Height="28"
-                        IsEnabled="{CompiledBinding CanMoveUp}"
-                        IsTabStop="False"
-                        Padding="0"
-                        Width="28">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Move Up" />
-                                <TextBlock Text="Move this track one position earlier in the list" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor ArrowCircleUp}"
-                            Size="Medium" />
-                    </Button>
-                    <Button
-                        Command="{CompiledBinding MoveDownCommand}"
-                        Height="28"
-                        IsEnabled="{CompiledBinding CanMoveDown}"
-                        IsTabStop="False"
-                        Margin="4,0,0,0"
-                        Padding="0"
-                        Width="28">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Move Down" />
-                                <TextBlock Text="Move this track one position later in the list" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor ArrowCircleDown}"
-                            Size="Medium" />
-                    </Button>
-                </StackPanel>
+                    x:Name="ReorderHandle">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Reorder" />
+                            <TextBlock Text="Drag to move this track, or press Alt+Up / Alt+Down" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </common:ReorderHandle>
             </Grid>
         </Border>
     </Panel>

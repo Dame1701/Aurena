@@ -23,7 +23,4 @@ internal interface IAlbumEditorHost
 
     // Sorts the tracks by disc/index and rebuilds the item list (edit-mode "re-sort" applied on save).
     void ResortTracks();
-
-    // Recomputes per-track move-up/down enablement after the track set or order changes.
-    void UpdateMoveability();
 }

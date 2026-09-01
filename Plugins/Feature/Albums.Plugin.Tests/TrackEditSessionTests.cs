@@ -505,6 +505,46 @@ public class TrackEditSessionTests
         Assert.Equal("renamed", track.ProposedSidecar.Title);
     }
 
+    [Fact]
+    public void RestoreOriginalOrder_PutsADiscardedReorderBack()
+    {
+        // Arrange — the rows are reordered live as they are dragged, so leaving edit mode without
+        // saving has to undo it; otherwise the list keeps an order the album never got.
+        var a = Track("a", path: "/pool/a.flac");
+        var b = Track("b", path: "/pool/b.flac");
+        var c = Track("c", path: "/pool/c.flac");
+        var (session, tracks) = NewSession(a, b, c);
+        session.CaptureOriginals(string.Empty, string.Empty, string.Empty);
+        session.IsActive = true;
+        tracks.Move(2, 0);
+
+        // Act
+        session.RestoreOriginalOrder();
+
+        // Assert
+        Assert.Equal([a, b, c], tracks);
+        Assert.False(session.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void RestoreOriginalOrder_KeepsRowsTheBaselineNeverSaw()
+    {
+        // Arrange — a rescan can add a row mid-edit, and it has no captured position to go back to.
+        var a = Track("a", path: "/pool/a.flac");
+        var b = Track("b", path: "/pool/b.flac");
+        var (session, tracks) = NewSession(a, b);
+        session.CaptureOriginals(string.Empty, string.Empty, string.Empty);
+        session.IsActive = true;
+        var added = Track("c", path: "/pool/c.flac");
+        tracks.Insert(0, added);
+
+        // Act
+        session.RestoreOriginalOrder();
+
+        // Assert — the captured rows lead in their original order, the newcomer trails
+        Assert.Equal([a, b, added], tracks);
+    }
+
     private static TrackViewModel Track(string name, int index = 1, int disc = 1, string path = "/pool/song.flac")
         => new(new AlbumTrack(path)
         {

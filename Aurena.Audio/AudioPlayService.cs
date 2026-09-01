@@ -125,6 +125,7 @@ internal class AudioPlayService : IAudioPlayService
         _messageBus.Subscribe<EnqueueTrackRequestedEvent>(OnEnqueueRequested);
         // The "Up Next" panel's edit gestures, applied on the same lane for the same reason.
         _messageBus.Subscribe<RemoveFromPlayQueueRequestedEvent>(OnRemoveFromQueueRequested);
+        _messageBus.Subscribe<ReorderPlayQueueRequestedEvent>(OnReorderQueueRequested);
         _messageBus.Subscribe<ClearPlayQueueRequestedEvent>(OnClearQueueRequested);
         // Restore the persisted queue onto this lane at startup (the persister rebuilt the entries off-lane).
         _messageBus.Subscribe<RestorePlayQueueRequestedEvent>(OnRestoreQueueRequested);
@@ -638,6 +639,14 @@ internal class AudioPlayService : IAudioPlayService
     private void OnRemoveFromQueueRequested(RemoveFromPlayQueueRequestedEvent e)
     {
         _playQueue.Remove(e.EntryId);
+        _messageBus.Publish(new PreloadNextRequestedEvent());
+    }
+
+    // Reorders the queue on the serial lane, then re-evaluates the prerolled next — moving an entry to or
+    // from the head changes what plays next, so the engine's next slot must be refreshed.
+    private void OnReorderQueueRequested(ReorderPlayQueueRequestedEvent e)
+    {
+        _playQueue.Move(e.EntryId, e.TargetEntryId, e.InsertBefore);
         _messageBus.Publish(new PreloadNextRequestedEvent());
     }
 

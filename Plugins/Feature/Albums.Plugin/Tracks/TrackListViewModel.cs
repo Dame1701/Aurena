@@ -193,6 +193,10 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 
     public bool IsNotEditMode => !Editor.IsActive;
 
+    // The one rule the drag-reorder drop handler asks: the list is being edited and no mutating
+    // operation (a fingerprint scan) holds the lock — the same gate the reorder commands bind to.
+    public bool CanReorderTracks => IsEditMode && !Editor.EditSession.IsLocked;
+
     public bool CanEdit => SelectedTrackCollection?.IsEditable ?? false;
 
     public bool ShowEditButton => CanEdit && !Editor.IsActive;
@@ -241,9 +245,15 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         RebuildItems();
     }
 
-    public void UpdateMoveability()
+    // A drop lands the dragged row beside the row it was dropped on (and in that row's disc). The view
+    // decides which side from the pointer position; everything downstream of that is the move itself.
+    public void MoveTrackTo(TrackViewModel vm, TrackViewModel target, bool insertBefore)
     {
-        _reorder.UpdateMoveability();
+        if (_reorder.MoveTo(vm, target, insertBefore))
+        {
+            RebuildItems();
+            Editor.EditSession.RaiseDirtyChanged();
+        }
     }
 
     protected override void ClearSelection() => SelectedTrackIndex = -1;

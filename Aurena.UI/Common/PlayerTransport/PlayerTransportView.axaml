@@ -341,36 +341,7 @@
                                         IsVisible="{CompiledBinding !PlayQueue.HasEntries}"
                                         Margin="4,8"
                                         Text="The queue is empty." />
-                                    <ScrollViewer>
-                                        <ItemsControl Classes="track-list"
-                                                      ItemsSource="{CompiledBinding PlayQueue.Entries}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="common:PlayQueueItemViewModel">
-                                                    <Grid ColumnDefinitions="*,Auto" Margin="4,3">
-                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                            <TextBlock
-                                                                Text="{CompiledBinding TrackName}"
-                                                                TextTrimming="CharacterEllipsis" />
-                                                            <TextBlock
-                                                                FontSize="11"
-                                                                Foreground="{DynamicResource SecondaryTextBrush}"
-                                                                Text="{CompiledBinding CollectionName}"
-                                                                TextTrimming="CharacterEllipsis" />
-                                                        </StackPanel>
-                                                        <Button
-                                                            Classes="icon"
-                                                            Command="{CompiledBinding RemoveCommand}"
-                                                            Grid.Column="1"
-                                                            Margin="8,0,0,0"
-                                                            ToolTip.Tip="Remove from queue"
-                                                            VerticalAlignment="Center">
-                                                            <common:AppIcon Kind="{icons:Phosphor X}" Size="Small" />
-                                                        </Button>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </ScrollViewer>
+                                    <common:PlayQueueView DataContext="{CompiledBinding PlayQueue}" />
                                 </DockPanel>
                             </Border>
                         </Flyout>

@@ -16,13 +16,19 @@ using ReactiveUI.Avalonia;
 
 namespace Playlists.Plugin.TrackList;
 
-public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackListViewModel>
+public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackListViewModel>, IReorderableList
 {
-    private PlaylistTrackItemView? _currentDropTarget;
+    private readonly ListReorderPreview _preview;
+
+    // What the preview is currently showing, and therefore exactly what a drop commits — the rows have
+    // visually moved by drop time, so re-reading the pointer position then would not agree with what the
+    // user is looking at.
+    private (PlaylistTrackItemViewModel Target, bool InsertBefore)? _pending;
 
     public PlaylistTrackListView()
     {
         InitializeComponent();
+        _preview = new ListReorderPreview(TrackListBox);
 
         // Bring the playing (or searched) row into view as the shared presenter requests it.
         this.WhenActivated(d => ViewModel?.ScrollToItemIndex
@@ -61,131 +67,61 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
         }
     }
 
-    // ReSharper disable once UnusedMember.Local
-    private void OnDragOver(object? sender, DragEventArgs e)
+    /// <summary>Shows a row as picked up, on the press that starts a reorder.</summary>
+    public bool LiftRow(object row)
     {
-        var hasTrackReorder = e.DataTransfer.TryGetValue(PlaylistDragFormats.PlaylistTrackItem) is not null;
-        var hasAlbumTrack = e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is not null;
+        _preview.Lift(row);
+        return true;
+    }
 
-        if (!hasTrackReorder && !hasAlbumTrack)
+    /// <summary>
+    ///     Follows the pointer for the row in hand: the preview opens the space where it would land, and
+    ///     hands back that position for the release to commit.
+    /// </summary>
+    public void UpdateReorder(PointerEventArgs e)
+    {
+        if (_preview.Update(e.GetPosition(TrackListBox)) is { Item: PlaylistTrackItemViewModel target } resolved)
         {
-            e.DragEffects = DragDropEffects.None;
-            return;
-        }
-
-        e.DragEffects = DragDropEffects.Move;
-
-        if (hasAlbumTrack)
-        {
-            return;
-        }
-
-        if (sender is not ListBox listBox)
-        {
-            return;
-        }
-
-        var (itemView, insertBefore) = FindInsertionTarget(listBox, e);
-
-        if (_currentDropTarget != itemView)
-        {
-            _currentDropTarget?.ClearDropIndicator();
-            _currentDropTarget = itemView;
-        }
-
-        if (itemView is not null)
-        {
-            if (insertBefore)
-            {
-                itemView.ShowDropBefore();
-            }
-            else
-            {
-                itemView.ShowDropAfter();
-            }
+            _pending = (target, resolved.InsertBefore);
         }
     }
 
-    // ReSharper disable once UnusedMember.Local
-    private void OnDragLeave(object? sender, DragEventArgs e)
+    /// <summary>Applies the move the preview has been showing, then puts the rows back to plain.</summary>
+    public void CommitReorder(object row)
     {
-        _currentDropTarget?.ClearDropIndicator();
-        _currentDropTarget = null;
+        var move = _pending;
+        CancelReorder();
+
+        if (move is { } target && row is PlaylistTrackItemViewModel dragged && ViewModel is { } viewModel)
+        {
+            viewModel.MoveTrack(dragged, target.Target, target.InsertBefore);
+        }
+    }
+
+    /// <summary>Puts the rows back with nothing moved.</summary>
+    public void CancelReorder()
+    {
+        _preview.End();
+        _pending = null;
+    }
+
+    // Only tracks arriving from another list reach these: reordering never leaves this list, so it is a
+    // pointer gesture rather than a drag session.
+    // ReSharper disable once UnusedMember.Local
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is not null
+            ? DragDropEffects.Move
+            : DragDropEffects.None;
     }
 
     // ReSharper disable once UnusedMember.Local
     private void OnDrop(object? sender, DragEventArgs e)
     {
-        _currentDropTarget?.ClearDropIndicator();
-        _currentDropTarget = null;
-
-        if (sender is not ListBox target || target.DataContext is not PlaylistTrackListViewModel vm)
+        if (sender is ListBox { DataContext: PlaylistTrackListViewModel vm }
+            && e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is ITrack droppedTrack)
         {
-            return;
+            vm.AddTrack(droppedTrack);
         }
-
-        if (TryAppendExternalTrack(vm, e))
-        {
-            return;
-        }
-
-        ReorderWithinPlaylist(target, vm, e);
-    }
-
-    private static bool TryAppendExternalTrack(PlaylistTrackListViewModel vm, DragEventArgs e)
-    {
-        if (e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is not ITrack droppedTrack)
-        {
-            return false;
-        }
-
-        vm.AddTrack(droppedTrack);
-        return true;
-    }
-
-    private static void ReorderWithinPlaylist(ListBox target, PlaylistTrackListViewModel vm, DragEventArgs e)
-    {
-        if (e.DataTransfer.TryGetValue(DragFormats.Source) is not ListBox source || source != target)
-        {
-            return;
-        }
-
-        if (e.DataTransfer.TryGetValue(PlaylistDragFormats.PlaylistTrackItem) is not PlaylistTrackItemViewModel oldItem)
-        {
-            return;
-        }
-
-        var (itemView, insertBefore) = FindInsertionTarget(target, e);
-        var newItem = itemView?.DataContext as PlaylistTrackItemViewModel;
-
-        vm.MoveTrack(oldItem, newItem, insertBefore);
-    }
-
-    private static (PlaylistTrackItemView? view, bool insertBefore) FindInsertionTarget(ListBox listBox,
-        DragEventArgs e)
-    {
-        var listBoxPos = e.GetPosition(listBox);
-        var element = listBox.InputHitTest(listBoxPos) as Control;
-
-        var current = element;
-        while (current is not null && current is not PlaylistTrackItemView)
-        {
-            current = current.Parent as Control;
-        }
-
-        if (current is not PlaylistTrackItemView itemView)
-        {
-            return (null, false);
-        }
-
-        var itemOrigin = itemView.TranslatePoint(new Point(0, 0), listBox);
-        if (!itemOrigin.HasValue)
-        {
-            return (itemView, true);
-        }
-
-        var relY = listBoxPos.Y - itemOrigin.Value.Y;
-        var insertBefore = relY < itemView.Bounds.Height / 2;
-        return (itemView, insertBefore);
     }
 }

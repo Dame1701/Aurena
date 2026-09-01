@@ -103,7 +103,6 @@
                 Classes="track-list"
                 CornerRadius="5"
                 DragDrop.AllowDrop="True"
-                DragDrop.DragLeave="OnDragLeave"
                 DragDrop.DragOver="OnDragOver"
                 DragDrop.Drop="OnDrop"
                 Grid.Row="1"

@@ -13,11 +13,11 @@
         <ListBox
             Classes="track-list"
             DragDrop.AllowDrop="True"
-            DragDrop.DragLeave="OnDragLeave"
             DragDrop.DragOver="OnDragOver"
             DragDrop.Drop="OnDrop"
             Grid.Row="0"
-            ItemsSource="{CompiledBinding PlaylistTracks}">
+            ItemsSource="{CompiledBinding PlaylistTracks}"
+            x:Name="TrackListBox">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />

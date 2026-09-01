@@ -3,93 +3,44 @@
 // ---------------------------------------------------------
 // -
 using Aurena.UI.Input;
-using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.VisualTree;
-using Playlists.Plugin.Shared;
 using ReactiveUI.Avalonia;
 
 namespace Playlists.Plugin.Editor;
 
+// One row of the playlist editor. Its only gesture is the handle's reorder, which the shared gesture
+// drives — the row never leaves this list, so it needs none of the platform's drag machinery.
 public partial class TrackItemView : ReactiveUserControl<TrackItemViewModel>
 {
-    private const double DragThreshold = 5.0;
-    private PointerPressedEventArgs? _pressArgs;
-    private Point? _pressPosition;
+    private readonly RowReorderGesture _reorder;
 
     public TrackItemView()
     {
         InitializeComponent();
+        _reorder = new RowReorderGesture(this, ReorderHandle);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            _pressPosition = e.GetPosition(this);
-            _pressArgs = e;
-        }
+        _reorder.TryBegin(e);
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        // A smart playlist's tracks can't be reordered (order comes from the query), so don't start a drag.
-        if (_pressPosition is null || _pressArgs is null
-                                   || this.FindAncestorOfType<ListBox>() is not { } parentListBox
-                                   || DataContext is not TrackItemViewModel { IsEditable: true } draggedItem)
-        {
-            return;
-        }
-
-        var pos = e.GetPosition(this);
-        if (Math.Abs(pos.X - _pressPosition.Value.X) <= DragThreshold
-            && Math.Abs(pos.Y - _pressPosition.Value.Y) <= DragThreshold)
-        {
-            return;
-        }
-
-        var args = _pressArgs;
-        _pressPosition = null;
-        _pressArgs = null;
-
-        var item = new DataTransferItem();
-        item.Set(DragFormats.Source, parentListBox);
-        item.Set(PlaylistDragFormats.TrackItem, draggedItem);
-        // In-process formats never reach the native pasteboard, so on macOS the drag session would
-        // have a drag image but zero pasteboard items and AppKit aborts the app. A text format gives
-        // the backend one real pasteboard item.
-        item.SetText(draggedItem.Name);
-        var data = new DataTransfer();
-        data.Add(item);
-
-        _ = DragHelper.StartAsync(args, data, nameof(TrackItemView));
+        _reorder.Update(e);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        _pressPosition = null;
-        _pressArgs = null;
+        _reorder.Complete(e);
     }
 
-    public void ShowDropBefore()
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
-        DropBeforeIndicator.IsVisible = true;
-        DropAfterIndicator.IsVisible = false;
-    }
-
-    public void ShowDropAfter()
-    {
-        DropBeforeIndicator.IsVisible = false;
-        DropAfterIndicator.IsVisible = true;
-    }
-
-    public void ClearDropIndicator()
-    {
-        DropBeforeIndicator.IsVisible = false;
-        DropAfterIndicator.IsVisible = false;
+        base.OnPointerCaptureLost(e);
+        _reorder.Abandon();
     }
 }

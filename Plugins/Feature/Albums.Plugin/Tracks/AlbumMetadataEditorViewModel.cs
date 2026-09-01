@@ -154,7 +154,6 @@ internal sealed class AlbumMetadataEditorViewModel : ViewModelBase
         EditSession.ResetSubscriptions();
         EditSession.SubscribeAll();
 
-        _host.UpdateMoveability();
         IsActive = true;
 
         // Load the saved sidecar/folder state in the background — edit mode is already active so the UI
@@ -180,11 +179,16 @@ internal sealed class AlbumMetadataEditorViewModel : ViewModelBase
         EditSession.ProposedAlbumSidecar = null;
         EditSession.ResetSubscriptions();
 
+        // Leaving without saving discards the reordering too — the rows moved live as they were
+        // dragged, so they have to go back to the order the album is actually stored in.
+        EditSession.RestoreOriginalOrder();
+
         foreach (var vm in _host.Tracks)
         {
             vm.IsEditMode = false;
         }
 
         IsActive = false;
+        _host.RebuildItems();
     }
 }
