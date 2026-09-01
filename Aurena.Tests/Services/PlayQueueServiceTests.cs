@@ -33,6 +33,106 @@ public sealed class PlayQueueServiceTests
     private static PlaybackCursor Cursor(TrackCollectionSnapshot collection, int index)
         => new(collection.OrderedTracks, index, collection);
 
+    // ── Reordering ───────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Move_PlacesTheEntryBeforeItsTarget()
+    {
+        // Arrange — three queued tracks, head first.
+        var c = Collection(3);
+        var queue = NewQueue();
+        queue.Enqueue(c, 0, QueuePosition.End);
+        queue.Enqueue(c, 1, QueuePosition.End);
+        queue.Enqueue(c, 2, QueuePosition.End);
+        var ids = queue.CurrentEntries.Select(entry => entry.EntryId).ToList();
+
+        // Act — drag the last entry onto the top half of the first.
+        queue.Move(ids[2], ids[0], true);
+
+        // Assert
+        Assert.Equal([ids[2], ids[0], ids[1]], queue.CurrentEntries.Select(entry => entry.EntryId));
+    }
+
+    [Fact]
+    public void Move_DownwardsInsertAfter_AccountsForTheGapTheEntryLeaves()
+    {
+        // Arrange
+        var c = Collection(3);
+        var queue = NewQueue();
+        queue.Enqueue(c, 0, QueuePosition.End);
+        queue.Enqueue(c, 1, QueuePosition.End);
+        queue.Enqueue(c, 2, QueuePosition.End);
+        var ids = queue.CurrentEntries.Select(entry => entry.EntryId).ToList();
+
+        // Act — drag the head onto the bottom half of the second. Taking the target's index as the
+        // destination would land it last, because removing the head shifts everything up one.
+        queue.Move(ids[0], ids[1], false);
+
+        // Assert
+        Assert.Equal([ids[1], ids[0], ids[2]], queue.CurrentEntries.Select(entry => entry.EntryId));
+    }
+
+    [Fact]
+    public void Move_AnnouncesTheNewOrder()
+    {
+        // Arrange
+        var c = Collection(2);
+        var queue = NewQueue();
+        queue.Enqueue(c, 0, QueuePosition.End);
+        queue.Enqueue(c, 1, QueuePosition.End);
+        var ids = queue.CurrentEntries.Select(entry => entry.EntryId).ToList();
+        var announced = new List<PlayQueueChangedEvent>();
+        _bus.Subscribe<PlayQueueChangedEvent>(announced.Add);
+
+        // Act
+        queue.Move(ids[1], ids[0], true);
+
+        // Assert — the panel and the persister both learn the queue changed, with the order applied.
+        var last = Assert.Single(announced);
+        Assert.Equal([ids[1], ids[0]], last.Entries.Select(entry => entry.EntryId));
+    }
+
+    [Fact]
+    public void Move_WithAnEntryThatHasAlreadyDrained_IsIgnored()
+    {
+        // Arrange — a stale drag from a panel that has not caught up with the queue.
+        var c = Collection(2);
+        var queue = NewQueue();
+        queue.Enqueue(c, 0, QueuePosition.End);
+        queue.Enqueue(c, 1, QueuePosition.End);
+        var ids = queue.CurrentEntries.Select(entry => entry.EntryId).ToList();
+        var announced = 0;
+        _bus.Subscribe<PlayQueueChangedEvent>(_ => announced++);
+
+        // Act
+        queue.Move(Guid.NewGuid(), ids[0], true);
+        queue.Move(ids[0], Guid.NewGuid(), true);
+
+        // Assert
+        Assert.Equal(0, announced);
+        Assert.Equal(ids, queue.CurrentEntries.Select(entry => entry.EntryId));
+    }
+
+    [Fact]
+    public void Move_ToWhereTheEntryAlreadySits_AnnouncesNothing()
+    {
+        // Arrange
+        var c = Collection(2);
+        var queue = NewQueue();
+        queue.Enqueue(c, 0, QueuePosition.End);
+        queue.Enqueue(c, 1, QueuePosition.End);
+        var ids = queue.CurrentEntries.Select(entry => entry.EntryId).ToList();
+        var announced = 0;
+        _bus.Subscribe<PlayQueueChangedEvent>(_ => announced++);
+
+        // Act — the head is already immediately before the second entry.
+        queue.Move(ids[0], ids[1], true);
+
+        // Assert
+        Assert.Equal(0, announced);
+        Assert.Equal(ids, queue.CurrentEntries.Select(entry => entry.EntryId));
+    }
+
     // ── Passthrough ──────────────────────────────────────────────────────────
 
     [Fact]

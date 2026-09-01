@@ -115,18 +115,6 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ILoudnessTrack
         }
     } = Math.Clamp(track.DiscNumber, 1, 99).ToString();
 
-    public bool CanMoveUp
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public bool CanMoveDown
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public ICommand MoveUpCommand
     {
         get;

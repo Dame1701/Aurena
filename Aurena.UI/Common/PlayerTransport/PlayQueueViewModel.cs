@@ -53,6 +53,14 @@ public sealed class PlayQueueViewModel : ViewModelBase
 
     public ICommand ClearCommand { get; }
 
+    /// <summary>
+    ///     Asks for a queued entry to be moved beside another. Like every other queue edit this is a command
+    ///     onto the audio lane, which owns the entries — the panel never reorders its own list, it waits to
+    ///     be rebuilt from the queue that results (AURBUS002).
+    /// </summary>
+    public void RequestMove(Guid entryId, Guid targetEntryId, bool insertBefore)
+        => _messageBus.Publish(new ReorderPlayQueueRequestedEvent(entryId, targetEntryId, insertBefore));
+
     private void Rebuild(ImmutableArray<PlayQueueEntrySnapshot> entries)
     {
         Entries.Clear();

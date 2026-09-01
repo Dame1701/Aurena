@@ -217,6 +217,35 @@ internal sealed class TrackEditSession(ObservableCollection<TrackViewModel> trac
             .ToList();
     }
 
+    // The discard half of reordering: rows are moved live as they are dragged, so leaving edit mode
+    // without saving has to put them back where they were captured — otherwise the list keeps an order
+    // the album never got, and the row positions no longer agree with the album's own track order.
+    // Rows the baseline never saw (a rescan added one mid-edit) have no captured position, so they end
+    // up after the ones that do.
+    public void RestoreOriginalOrder()
+    {
+        var restored = 0;
+
+        foreach (var original in _originalTrackState)
+        {
+            for (var i = restored; i < tracks.Count; i++)
+            {
+                if (tracks[i].Track.FilePath != original.FilePath)
+                {
+                    continue;
+                }
+
+                if (i != restored)
+                {
+                    tracks.Move(i, restored);
+                }
+
+                restored++;
+                break;
+            }
+        }
+    }
+
     public void ResetSubscriptions()
     {
         _trackEditSubscriptions.Dispose();

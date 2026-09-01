@@ -148,7 +148,6 @@ internal sealed class AlbumSaveWorkflow(
             vm.IsEditMode = true;
         }
 
-        host.UpdateMoveability();
         editSession.CaptureOriginals(name, artist, year > 0 ? year.ToString() : string.Empty);
         editSession.SubscribeAll();
     }
