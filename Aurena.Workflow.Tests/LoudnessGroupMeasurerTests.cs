@@ -110,6 +110,34 @@ public sealed class LoudnessGroupMeasurerTests
         Assert.Equal("Albums", analysed.Source);
         Assert.Equal("Abbey Road", analysed.Name);
         Assert.Equal("Beatles/Abbey Road", analysed.RelativePath);
+        Assert.Equal(1, analysed.TrackCount);
+    }
+
+    [Fact]
+    public async Task MeasureAsync_counts_only_the_tracks_that_measured_on_the_analysed_announcement()
+    {
+        // The Scan tab tallies analysed *tracks* from this count, so a group that commits with one of its
+        // tracks unmeasurable must report the one that measured — not the group's size.
+        var pool = MediaPoolId.Generate();
+        var label = new LoudnessGroupLabel(pool, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road");
+        var analyser = new FakeAnalyser
+        {
+            ["/a.flac"] = Measure(-6.0, 0.9)
+        }; // "/bad.flac" absent → null → failed
+        var store = new FakeLoudnessService();
+        var bus = new CapturingBus();
+        var measurer = new LoudnessGroupMeasurer(
+            analyser, store, [], bus, new MediaScanSettings(), NullLogger<LoudnessGroupMeasurer>.Instance);
+
+        await measurer.MeasureAsync(
+        [
+            new LoudnessAnalysisGroup(
+                Source,
+                [Track(TrackId.Generate(), "/a.flac", 200), Track(TrackId.Generate(), "/bad.flac", 200)],
+                label)
+        ], new NoopContext(), CancellationToken.None);
+
+        Assert.Equal(1, Assert.Single(bus.PublishedOf<LoudnessGroupAnalysedEvent>()).TrackCount);
     }
 
     [Fact]

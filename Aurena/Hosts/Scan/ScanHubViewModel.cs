@@ -467,6 +467,14 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
             pool.Reset();
         }
 
+        // The analysed-track tally is this run's alone, so it clears for a loudness-only pool too — its found
+        // list is deliberately kept above, but carrying the last run's track count into this one would make the
+        // footer's "this run" caption a lie.
+        foreach (var pool in Pools.Where(p => p is { ScanFiles: false, AnalyseLoudness: true }))
+        {
+            pool.ResetAnalysedTracks();
+        }
+
         // Bring the first pool being scanned into view straight away, so pressing Start jumps to what's about
         // to happen — including an analysis-only pool, which the file-scan walk (and its per-pool follow) never
         // announces. The walk then follows along, advancing the selection as it enters each subsequent pool.
@@ -800,7 +808,8 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     {
         OnUi(() =>
         {
-            Pools.FirstOrDefault(p => p.PoolId == e.PoolId)?.Add(e.Source, e.Name, e.Subtitle, e.RelativePath, MediaScanItemStatus.Analysed);
+            Pools.FirstOrDefault(p => p.PoolId == e.PoolId)
+                ?.AddAnalysedGroup(e.Source, e.Name, e.Subtitle, e.RelativePath, e.TrackCount);
         });
     }
 

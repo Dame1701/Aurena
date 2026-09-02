@@ -150,7 +150,7 @@ public sealed class ScanHubViewModelTests
         StartScan(vm);
 
         _bus.Publish(new LoudnessGroupAnalysedEvent(
-            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road"));
+            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road", 12));
 
         var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
         var item = Assert.Single(tabB.Items);
@@ -158,6 +158,48 @@ public sealed class ScanHubViewModelTests
         Assert.Equal(MediaScanItemStatus.Analysed, item.Status);
         // The Analysed row shows, but the "found" tally counts only scanned (New/Updated) items.
         Assert.Equal(0, tabB.SourceCounts.Single(s => s.Label == "Albums").Count);
+    }
+
+    [Fact]
+    public void GroupAnalysed_TalliesItsMeasuredTracks_ForTheRunOnly()
+    {
+        // A resumed sweep's progress reads against the pool's whole total, so the tab keeps its own count of
+        // what *this* run measured. It counts tracks (from the group, which commits as a unit), not rows.
+        var vm = CreateViewModel();
+        StartScan(vm);
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+
+        _bus.Publish(new LoudnessGroupAnalysedEvent(
+            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road", 12));
+        _bus.Publish(new LoudnessGroupAnalysedEvent(
+            _poolB.Id, "Albums", "Revolver", "The Beatles", "Beatles/Revolver", 4));
+
+        Assert.Equal(16, tabB.AnalysedTrackCount);
+        Assert.True(tabB.HasAnalysedTracks);
+        Assert.Equal(2, tabB.Items.Count); // one row per group, whatever its track count
+        Assert.Equal(0, vm.Pools.Single(p => p.PoolId == _poolA.Id).AnalysedTrackCount);
+    }
+
+    [Fact]
+    public void StartingARun_ClearsTheAnalysedTally_EvenForAPoolWhoseFoundListIsKept()
+    {
+        // A loudness-only pool deliberately keeps its last scan's found rows (nothing re-walks it), but the
+        // analysed tally is "this run" — carrying the previous run's tracks in would make that caption wrong.
+        var vm = CreateViewModel();
+        StartScan(vm);
+        var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
+        tabB.ScanFiles = false;
+        tabB.AnalyseLoudness = true;
+
+        _bus.Publish(new LoudnessGroupAnalysedEvent(
+            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road", 12));
+        Assert.Equal(12, tabB.AnalysedTrackCount);
+
+        StartScan(vm);
+
+        Assert.Equal(0, tabB.AnalysedTrackCount);
+        Assert.False(tabB.HasAnalysedTracks);
+        Assert.NotEmpty(tabB.Items); // …while the kept found list is untouched
     }
 
     [Fact]
@@ -560,7 +602,7 @@ public sealed class ScanHubViewModelTests
             new ImmediateDispatcher(), () => _now);
 
         _bus.Publish(new LoudnessGroupAnalysedEvent(
-            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road"));
+            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road", 12));
 
         var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
         var item = Assert.Single(tabB.Items);
@@ -936,7 +978,7 @@ public sealed class ScanHubViewModelTests
         var tabB = vm.Pools.Single(p => p.PoolId == _poolB.Id);
 
         _bus.Publish(new LoudnessGroupAnalysedEvent(
-            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road"));
+            _poolB.Id, "Albums", "Abbey Road", "The Beatles", "Beatles/Abbey Road", 12));
 
         Assert.False(tabB.IsActivelyScanning);
         Assert.Single(tabB.Items); // the row still lands

@@ -253,6 +253,23 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
 
     public bool HasWarnings => WarningCount > 0;
 
+    // Tracks the deep-loudness pass has measured in this pool since the current run started (or, for a run
+    // adopted at launch, since the app started tracking it). Counts tracks, not the group rows in the list —
+    // a resumed sweep's progress bar reads against the pool's whole total, so without this there is nothing
+    // that says how much *this* run got through. Deliberately run-scoped: the found list it sits under is
+    // never persisted either, and the footer's caption says as much.
+    public int AnalysedTrackCount
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasAnalysedTracks));
+        }
+    }
+
+    public bool HasAnalysedTracks => AnalysedTrackCount > 0;
+
     // Drives the footer's "New / updated:" tally band. Gated on the tallies themselves — not HasResults —
     // so a loudness-only run (which streams Analysed/Failed rows but finds nothing new) never shows a band
     // of zeroes; it appears the moment the file scan actually turns up a New or Updated item and hides again
@@ -293,11 +310,27 @@ internal sealed class PoolScanTabViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(HasNewOrUpdated));
     }
 
+    // One measured group: its "Analysed" row, plus the tracks it measured on this run's tally. The count comes
+    // from the group (which commits as a unit) rather than the row, because a group is many tracks.
+    public void AddAnalysedGroup(string source, string name, string subtitle, string relativePath, int trackCount)
+    {
+        Add(source, name, subtitle, relativePath, MediaScanItemStatus.Analysed);
+        AnalysedTrackCount += trackCount;
+    }
+
+    // Clears just this run's analysed-track tally, for a pool whose found list is deliberately kept (a
+    // loudness-only run leaves the last scan's rows in place — see ScanHubViewModel.StartScanAsync).
+    public void ResetAnalysedTracks()
+    {
+        AnalysedTrackCount = 0;
+    }
+
     public void Reset()
     {
         Items.Clear();
         FoundCount = 0;
         WarningCount = 0;
+        AnalysedTrackCount = 0;
         IsScanningFiles = false;
         IsAnalysingLoudness = false;
         foreach (var step in PostScanSteps)
