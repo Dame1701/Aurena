@@ -215,6 +215,100 @@ public class TrackReorderControllerTests
         Assert.Equal("1", movedToDisc2.EditIndex);
     }
 
+    // The order a reorder produces is only persisted through EditIndex — the save writes it as Track.Index
+    // and the album is re-read ordered by (DiscNumber, Index). A move that leaves the numbers alone is
+    // therefore purely cosmetic: it survives until the save, then the reload puts every track back where it
+    // started. These pin each move path to renumbering, which is what makes the new order real.
+    [Fact]
+    public void MoveTo_RenumbersSoTheNewOrderSurvivesASave()
+    {
+        // Arrange
+        var a = Track(1, 1);
+        var b = Track(1, 2);
+        var c = Track(1, 3);
+        var (tracks, reorder) = Build(a, b, c);
+
+        // Act — drag the last track to the top
+        reorder.MoveTo(c, a, true);
+
+        // Assert — the list order is the saved order, so the numbers have to follow it
+        Assert.Equal([c, a, b], tracks);
+        Assert.Equal("1", c.EditIndex);
+        Assert.Equal("2", a.EditIndex);
+        Assert.Equal("3", b.EditIndex);
+    }
+
+    [Fact]
+    public void MoveUp_RenumbersSoTheNewOrderSurvivesASave()
+    {
+        // Arrange
+        var a = Track(1, 1);
+        var b = Track(1, 2);
+        var (_, reorder) = Build(a, b);
+
+        // Act
+        reorder.MoveUp(b);
+
+        // Assert
+        Assert.Equal("1", b.EditIndex);
+        Assert.Equal("2", a.EditIndex);
+    }
+
+    [Fact]
+    public void MoveDown_RenumbersSoTheNewOrderSurvivesASave()
+    {
+        // Arrange
+        var a = Track(1, 1);
+        var b = Track(1, 2);
+        var (_, reorder) = Build(a, b);
+
+        // Act
+        reorder.MoveDown(a);
+
+        // Assert
+        Assert.Equal("1", b.EditIndex);
+        Assert.Equal("2", a.EditIndex);
+    }
+
+    [Fact]
+    public void MoveTo_AcrossADiscBoundary_RenumbersBothDiscs()
+    {
+        // Arrange — the dragged track adopts disc 2, so it has to take disc 2's numbering and disc 1 has to
+        // close the gap it left behind.
+        // Gappy starting numbers, so every assertion below has to be produced by the renumber rather than
+        // happening to match what the track already had.
+        var d1t1 = Track(1, 1);
+        var d1t2 = Track(1, 7);
+        var d2t1 = Track(2, 4);
+        var tracks = new ObservableCollection<TrackViewModel>([d1t1, d1t2, d2t1]);
+        var reorder = new TrackReorderController(
+            tracks, vm => int.TryParse(vm.EditDiscNumber, out var d) ? d : vm.Track.DiscNumber);
+
+        // Act — drag the last track of disc 1 below the first track of disc 2
+        reorder.MoveTo(d1t2, d2t1, false);
+
+        // Assert
+        Assert.Equal("1", d1t1.EditIndex); // disc 1, alone now
+        Assert.Equal("1", d2t1.EditIndex); // disc 2 restarts
+        Assert.Equal("2", d1t2.EditIndex);
+    }
+
+    [Fact]
+    public void ANoOpMove_LeavesTheNumbersAlone()
+    {
+        // A move that changes nothing must not renumber — otherwise a stray drag would rewrite a hand-typed
+        // numbering (and mark the album dirty) without moving anything.
+        var a = Track(1, 5);
+        var b = Track(1, 9);
+        var (_, reorder) = Build(a, b);
+
+        Assert.False(reorder.MoveTo(b, b, true)); // onto itself
+        Assert.False(reorder.MoveUp(a)); // already at the top
+
+        Assert.Equal("5", a.EditIndex);
+        Assert.Equal("9", b.EditIndex);
+    }
+
     private static TrackViewModel Track(int disc, int index)
         => new(new AlbumTrack($"d{disc}t{index}.flac")
         {

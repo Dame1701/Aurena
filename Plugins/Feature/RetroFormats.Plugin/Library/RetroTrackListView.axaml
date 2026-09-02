@@ -16,11 +16,11 @@
                 <common:CollectionHeader.Artwork>
                     <Panel>
                         <artwork:MachineArtworkTile
-                            IsVisible="{CompiledBinding CurrentCollectionViewModel.ShowMachineArtwork, FallbackValue=False}"
-                            Platforms="{CompiledBinding CurrentCollectionViewModel.ArtworkPlatforms}" />
+                            IsVisible="{CompiledBinding CurrentCollectionViewModel?.ShowMachineArtwork, TargetNullValue=False}"
+                            Platforms="{CompiledBinding CurrentCollectionViewModel?.ArtworkPlatforms}" />
                         <common:AppIcon
                             HorizontalAlignment="Center"
-                            IsVisible="{CompiledBinding CurrentCollectionViewModel.ShowFallbackIcon, FallbackValue=True}"
+                            IsVisible="{CompiledBinding CurrentCollectionViewModel?.ShowFallbackIcon, TargetNullValue=True}"
                             Kind="{icons:Phosphor Cpu}"
                             Opacity="0.2"
                             Size="Huge"

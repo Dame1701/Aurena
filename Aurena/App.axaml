@@ -38,6 +38,16 @@
             <x:Double x:Key="LabelTextMono">12</x:Double>
             <x:Double x:Key="CaptionTextMono">11</x:Double>
 
+            <!--  Width of the leading number column shared by every media list — album and retro track
+                  numbers, playlist positions, podcast episode numbers. Fixed rather than auto-sized so a
+                  title starts at the same x on every tab and in every feed, whatever that row's number.
+                  39 is five mono characters at BodyTextMono (IBM Plex Mono is 0.6em, so 7.8px each): enough
+                  for a four-digit track number or a half-episode ("199.5"), which is the widest thing any
+                  list puts here. Sized in one place because a wider number on one tab must not shunt the
+                  titles on it out of line with every other tab — and kept to the real worst case, because
+                  every character it carries is leading blank on the rows that don't need it.  -->
+            <x:Double x:Key="TrackNumberColumnWidth">39</x:Double>
+
             <!--  Media-grid tile name (album / podcast / module / playlist). A component token, not a pure
                   role, so a skin can size the grid names on their own via the "tileTitle" role. Default 14
                   matches the theme's inherited size the tiles used before this was made explicit.  -->

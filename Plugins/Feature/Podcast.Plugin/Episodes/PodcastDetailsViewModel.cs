@@ -188,11 +188,18 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
                 return;
             }
 
+            // A property of the show, not of an episode, so it's settled once for the whole feed: if any
+            // title leads with a number, this publisher numbers its titles and those numbers win over
+            // <itunes:episode> for every row — including the unnumbered bonus items, which then read as
+            // having no number rather than borrowing the tag's unrelated running count.
+            var episodes = feed.OrderedTracks.OfType<PodcastEpisode>().ToList();
+            var feedNumbersTitles = episodes.Exists(e => EpisodeTitleNumber.Parse(e.Name) is not null);
+
             var rows = new List<PodcastEpisodeViewModel>();
-            foreach (var episode in feed.OrderedTracks.OfType<PodcastEpisode>())
+            foreach (var episode in episodes)
             {
                 var listenState = await repository.GetListenStateAsync(episode.EpisodeGuid);
-                rows.Add(BuildRow(episode, listenState));
+                rows.Add(BuildRow(episode, listenState, feedNumbersTitles));
             }
 
             var artworkPath = await _artworkCache.GetLocalPathAsync(feed.ImageUrl);
@@ -317,10 +324,11 @@ internal sealed class PodcastDetailsViewModel : ViewModelBase, IPluginDetailsVie
         _messageBus.PublishLatest(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
 
-    private PodcastEpisodeViewModel BuildRow(PodcastEpisode episode, ListenState? listenState)
+    private PodcastEpisodeViewModel BuildRow(PodcastEpisode episode, ListenState? listenState, bool feedNumbersTitles)
     {
         var row = new PodcastEpisodeViewModel(episode, TogglePlayed, DownloadAsync)
         {
+            FeedNumbersTitles = feedNumbersTitles,
             Played = listenState?.Played ?? false,
             ResumeSeconds = listenState?.PositionSeconds ?? 0,
             IsDownloaded = episode.LocalPath is { Length: > 0 } path && File.Exists(path)

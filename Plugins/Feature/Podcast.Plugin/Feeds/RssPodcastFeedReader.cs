@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Globalization;
 using System.Xml.Linq;
 using Aurena.Core;
 using Microsoft.Extensions.Logging;
@@ -81,12 +82,22 @@ internal sealed class RssPodcastFeedReader(IHttpClientFactory httpClientFactory,
             EpisodeGuid = guid.OrFallback(enclosureUrl),
             Name = title,
             Index = index,
+            EpisodeNumber = ParseTagNumber((string?)item.Element(Itunes + "episode")),
+            SeasonNumber = ParseTagNumber((string?)item.Element(Itunes + "season")),
             Duration = ParseDuration((string?)item.Element(Itunes + "duration")),
             EnclosureUrl = enclosureUrl,
             PublishedAt = ParseDate((string?)item.Element("pubDate")) ?? default,
             Description = (string?)item.Element(Itunes + "summary") ?? (string?)item.Element("description")
         };
     }
+
+    // <itunes:episode> and <itunes:season> are both spec'd as integers, but feeds put "Bonus" or "S2E4"
+    // in them — anything that isn't a plain number has no number to show, so it reads as absent rather
+    // than failing the parse.
+    private static int? ParseTagNumber(string? value) =>
+        int.TryParse(value?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : null;
 
     private static string? ReadImageUrl(XElement channel)
     {

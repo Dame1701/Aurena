@@ -255,6 +255,84 @@ public sealed class GlobalSearchViewModelTests
         Assert.Empty(vm.RecentSearches);
     }
 
+    [Fact]
+    public async Task RunSearchAsync_showsTheWaitAnimation_whileTheProvidersAreStillAnswering()
+    {
+        // A query fans out to every provider, so until they answer an in-flight search is indistinguishable
+        // from one that found nothing. The spinner is what tells those apart.
+        var provider = new GatedProvider(Result("Dark Side"));
+        var vm = CreateViewModel([provider]);
+
+        var search = vm.RunSearchAsync("Dark");
+
+        Assert.True(vm.IsSearching);
+        Assert.True(vm.ShowSearchingSpinner); // nothing to show yet, so the animation stands in
+
+        provider.Release();
+        await search;
+
+        Assert.False(vm.IsSearching);
+        Assert.False(vm.ShowSearchingSpinner);
+    }
+
+    [Fact]
+    public async Task RunSearchAsync_doesNotCoverResultsItAlreadyHas()
+    {
+        // Refining a query that already has hits leaves them on screen — the animation stands in for
+        // results, so it must not blank them behind a spinner on every keystroke.
+        var provider = new GatedProvider(Result("Dark Side"));
+        var vm = CreateViewModel([provider]);
+
+        var first = vm.RunSearchAsync("Dark");
+        provider.Release();
+        await first;
+        Assert.Equal(1, vm.ResultCount);
+
+        // A second query is out, but the previous hits are still listed.
+        var refining = vm.RunSearchAsync("Dark S");
+
+        Assert.True(vm.IsSearching);
+        Assert.False(vm.ShowSearchingSpinner); // there is something to show, so no spinner over it
+
+        provider.Release();
+        await refining;
+    }
+
+    [Fact]
+    public async Task RunSearchAsync_supersededMidFlight_leavesTheAnimationRunningForTheNewerQuery()
+    {
+        // The superseding search cancels the first one's token. If the cancelled search cleared the flag on
+        // its way out, it would switch the spinner off a moment after the newer query turned it on — the
+        // user would see the animation blink out while a search was still running.
+        var provider = new GatedProvider(Result("Dark Side"));
+        var vm = CreateViewModel([provider]);
+
+        var first = vm.RunSearchAsync("Dark");
+        Assert.True(vm.IsSearching);
+
+        var second = vm.RunSearchAsync("Wish"); // cancels the first's token
+        await first; // the cancelled search unwinds
+
+        // The first search is done, but the second is still out — the animation has to keep running.
+        Assert.True(vm.IsSearching);
+
+        provider.Release();
+        await second;
+        Assert.False(vm.IsSearching);
+    }
+
+    [Fact]
+    public async Task RunSearchAsync_blankQuery_stopsTheWaitAnimation()
+    {
+        var vm = CreateViewModel([new StubProvider(Result("Dark Side"))]);
+        await vm.RunSearchAsync("Dark");
+
+        await vm.RunSearchAsync("   ");
+
+        Assert.False(vm.IsSearching);
+        Assert.False(vm.ShowSearchingSpinner);
+    }
+
     private GlobalSearchViewModel CreateViewModel(
         IEnumerable<IGlobalSearchProvider> providers, params ITrackStore[] stores)
         => new(providers, stores, [], _bus, new ConfigurationBuilder().Build(), new ImmediateDispatcher(),
@@ -393,6 +471,21 @@ public sealed class GlobalSearchViewModelTests
     }
 
     private static ITrack Track() => new FakeTrack();
+
+    // A provider whose search blocks until the test releases it, so the in-flight window is observable.
+    // Each release re-arms the gate, so one provider can hold a succession of searches.
+    private sealed class GatedProvider(params GlobalSearchResult[] results) : IGlobalSearchProvider
+    {
+        private TaskCompletionSource _gate = new();
+
+        public async Task<IReadOnlyList<GlobalSearchResult>> SearchAsync(string query, CancellationToken ct)
+        {
+            await Volatile.Read(ref _gate).Task.WaitAsync(ct);
+            return results;
+        }
+
+        public void Release() => Interlocked.Exchange(ref _gate, new TaskCompletionSource()).TrySetResult();
+    }
 
     private sealed class StubProvider(params GlobalSearchResult[] results) : IGlobalSearchProvider
     {

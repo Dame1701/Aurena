@@ -55,6 +55,9 @@ namespace Podcast.Plugin.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("EpisodeNumber")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid>("FeedId")
                         .HasColumnType("TEXT");
 
@@ -70,6 +73,9 @@ namespace Podcast.Plugin.Data.Migrations
 
                     b.Property<DateTimeOffset>("PublishedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("SeasonNumber")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

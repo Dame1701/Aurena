@@ -47,8 +47,13 @@ public class LibraryEmptyState : TemplatedControl
     public static readonly StyledProperty<ICommand?> OpenMediaPoolsCommandProperty =
         AvaloniaProperty.Register<LibraryEmptyState, ICommand?>(nameof(OpenMediaPoolsCommand));
 
-    public static readonly StyledProperty<IconDescriptor?> ContentIconProperty =
-        AvaloniaProperty.Register<LibraryEmptyState, IconDescriptor?>(nameof(ContentIcon));
+    // Not nullable: the template hands this straight to EmptyState.Icon, which (like AppIcon.Kind) takes a
+    // non-nullable IconDescriptor. A tab that shows no content state at all — Podcasts, which has no scan to
+    // invite — simply never sets it, and the default descriptor rides along into a template branch that is
+    // never visible. Declared nullable, that same tab bound a null the target type cannot convert, and every
+    // load logged a binding error for an icon nothing was going to draw.
+    public static readonly StyledProperty<IconDescriptor> ContentIconProperty =
+        AvaloniaProperty.Register<LibraryEmptyState, IconDescriptor>(nameof(ContentIcon));
 
     public static readonly StyledProperty<string> ContentHeadingProperty =
         AvaloniaProperty.Register<LibraryEmptyState, string>(nameof(ContentHeading), string.Empty);
@@ -97,7 +102,7 @@ public class LibraryEmptyState : TemplatedControl
         set => SetValue(OpenMediaPoolsCommandProperty, value);
     }
 
-    public IconDescriptor? ContentIcon
+    public IconDescriptor ContentIcon
     {
         get => GetValue(ContentIconProperty);
         set => SetValue(ContentIconProperty, value);

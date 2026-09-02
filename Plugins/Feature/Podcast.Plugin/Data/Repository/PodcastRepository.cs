@@ -184,6 +184,8 @@ internal sealed class PodcastRepository(PodcastContext context) : IPodcastReposi
             {
                 current.Name = fresh.Name;
                 current.Index = fresh.Index;
+                current.EpisodeNumber = fresh.EpisodeNumber;
+                current.SeasonNumber = fresh.SeasonNumber;
                 current.Duration = fresh.Duration;
                 current.EnclosureUrl = fresh.EnclosureUrl;
                 current.PublishedAt = fresh.PublishedAt;

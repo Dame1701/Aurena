@@ -287,6 +287,13 @@ internal sealed class TrackScanService(
         // the existing track, the file is unchanged since the last scan — its tags and sidecar were read into
         // that row then, so there is nothing to re-read. Skips the TagLib parse + sidecar read that ran for
         // every file on every scan and dominated a re-scan of a large library.
+        //
+        // …unless the track's sidecar has gone missing (deleted by hand, or never written because the file
+        // carried no tags when it was first scanned). The sidecar is the authoritative metadata store, so a
+        // rescan is what has to put it back — and since an unchanged file never trips the signature again,
+        // skipping here would leave it missing however many times the album is rescanned. The probe is a
+        // File.Exists, far cheaper than the parse it guards, and only a genuinely missing sidecar pays for
+        // the full re-read. (EnsureAlbumSidecarAsync already restores album.json this way.)
         var backingFile = new FileInfo(filePath);
         var modifiedTicks = backingFile.LastWriteTimeUtc.Ticks;
         var sizeBytes = backingFile.Length;
@@ -294,7 +301,8 @@ internal sealed class TrackScanService(
         var existingTrack = album.Tracks.FirstOrDefault(t => t.FilePath == relativeFilePath);
         if (existingTrack is not null
             && existingTrack.FileModifiedTicks == modifiedTicks
-            && existingTrack.FileSizeBytes == sizeBytes)
+            && existingTrack.FileSizeBytes == sizeBytes
+            && sidecarService.Exists(filePath))
         {
             return;
         }

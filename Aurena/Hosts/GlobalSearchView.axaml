@@ -33,41 +33,46 @@
                 BackDescription="Clear the search and return to the library"
                 CentreText="{CompiledBinding ResultCount, StringFormat='Items found: {0}'}" />
         </common:DetailPageLayout.Footer>
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <ItemsRepeater
-                    HorizontalAlignment="Stretch"
-                    IsVisible="{CompiledBinding HasCollectionResults}"
-                    ItemsSource="{CompiledBinding CollectionResults}"
-                    Margin="0,0,0,8">
-                    <ItemsRepeater.Layout>
-                        <UniformGridLayout
-                            ItemsStretch="Fill"
-                            MinItemWidth="200"
-                            Orientation="Horizontal" />
-                    </ItemsRepeater.Layout>
-                    <ItemsRepeater.ItemTemplate>
-                        <DataTemplate x:DataType="aurena:SearchCollectionTile">
-                            <common:CollectionTile
-                                Command="{CompiledBinding OpenCommand}"
-                                HasArtwork="{CompiledBinding HasArtwork}"
-                                Subtitle="{CompiledBinding Subtitle}"
-                                Title="{CompiledBinding Title}"
-                                behaviors:DoubleClickedBehavior.Command="{CompiledBinding PlayCommand}">
-                                <common:CollectionTile.Artwork>
-                                    <Panel>
-                                        <common:ArtworkImage
-                                            AlbumIdAndService="{CompiledBinding Artwork}"
-                                            Stretch="UniformToFill" />
-                                        <!--  Coverless tiles show their source's identity glyph (retro Cpu, album,
-                                          podcast) over the backing card, as the Retro tab does.  -->
-                                        <common:AppIcon
-                                            HorizontalAlignment="Center"
-                                            IsVisible="{CompiledBinding ShowFallbackIcon}"
-                                            Kind="{CompiledBinding FallbackIcon}"
-                                            Opacity="0.25"
-                                            Size="Huge"
-                                            VerticalAlignment="Center" />
+        <!--  The results, with the shared wait animation overlaid for the gap before they arrive: a query
+              fans out to every provider, so without it an in-flight search is indistinguishable from one
+              that found nothing. It shows only while there is nothing to show (ShowSearchingSpinner), and
+              fades in and out — a search that answers quickly never reaches full opacity.  -->
+        <Panel>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <ItemsRepeater
+                        HorizontalAlignment="Stretch"
+                        IsVisible="{CompiledBinding HasCollectionResults}"
+                        ItemsSource="{CompiledBinding CollectionResults}"
+                        Margin="0,0,0,8">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout
+                                ItemsStretch="Fill"
+                                MinItemWidth="200"
+                                Orientation="Horizontal" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="aurena:SearchCollectionTile">
+                                <common:CollectionTile
+                                    Command="{CompiledBinding OpenCommand}"
+                                    HasArtwork="{CompiledBinding HasArtwork}"
+                                    Subtitle="{CompiledBinding Subtitle}"
+                                    Title="{CompiledBinding Title}"
+                                    behaviors:DoubleClickedBehavior.Command="{CompiledBinding PlayCommand}">
+                                    <common:CollectionTile.Artwork>
+                                        <Panel>
+                                            <common:ArtworkImage
+                                                AlbumIdAndService="{CompiledBinding Artwork}"
+                                                Stretch="UniformToFill" />
+                                            <!--  Coverless tiles show their source's identity glyph (retro Cpu, album,
+                                              podcast) over the backing card, as the Retro tab does.  -->
+                                            <common:AppIcon
+                                                HorizontalAlignment="Center"
+                                                IsVisible="{CompiledBinding ShowFallbackIcon}"
+                                                Kind="{CompiledBinding FallbackIcon}"
+                                                Opacity="0.25"
+                                                Size="Huge"
+                                                VerticalAlignment="Center" />
                                     </Panel>
                                 </common:CollectionTile.Artwork>
                             </common:CollectionTile>
@@ -140,7 +145,12 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </StackPanel>
-        </ScrollViewer>
+                </StackPanel>
+            </ScrollViewer>
+
+            <common:LoadingSpinner
+                IsHitTestVisible="False"
+                IsLoading="{CompiledBinding ShowSearchingSpinner}" />
+        </Panel>
     </common:DetailPageLayout>
 </UserControl>

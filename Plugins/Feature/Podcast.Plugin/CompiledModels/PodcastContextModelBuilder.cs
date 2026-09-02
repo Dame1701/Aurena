@@ -11,7 +11,7 @@ namespace Podcast.Plugin.CompiledModels
     public partial class PodcastContextModel
     {
         private PodcastContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("9070fa99-7ede-46de-b806-11d76fbc7ad9"), entityTypeCount: 3)
+            : base(skipDetectChanges: false, modelId: new Guid("0c9a69b1-f101-40ac-8e02-ebbcd9668e0a"), entityTypeCount: 3)
         {
         }
 
@@ -27,7 +27,7 @@ namespace Podcast.Plugin.CompiledModels
             PodcastEpisodeEntityType.CreateAnnotations(podcastEpisode);
             PodcastFeedEntityType.CreateAnnotations(podcastFeed);
 
-            AddAnnotation("ProductVersion", "10.0.6");
+            AddAnnotation("ProductVersion", "10.0.9");
         }
     }
 }
