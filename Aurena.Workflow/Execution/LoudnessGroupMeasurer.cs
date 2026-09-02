@@ -155,7 +155,7 @@ internal sealed class LoudnessGroupMeasurer(
                 if (measured.Count > 0)
                 {
                     messageBus.Publish(new LoudnessGroupAnalysedEvent(
-                        label.PoolId, label.Source, label.Name, label.Subtitle, label.RelativePath));
+                        label.PoolId, label.Source, label.Name, label.Subtitle, label.RelativePath, measured.Count));
                 }
                 else if (failed.Count > 0)
                 {

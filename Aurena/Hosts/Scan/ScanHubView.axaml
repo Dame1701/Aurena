@@ -472,6 +472,30 @@
                                                 </ItemsControl>
                                             </StackPanel>
 
+                                            <!--  Deep-analysis tally: how many tracks this run has measured. The
+                                                  phase progress in the page footer reads against the *pool's*
+                                                  whole total (a resumed sweep starts part-way along), so this is
+                                                  the only readout of what the current run got through — and, like
+                                                  the found list it sits under, it is not kept across restarts,
+                                                  which the caption and tooltip say outright.  -->
+                                            <StackPanel
+                                                IsVisible="{CompiledBinding HasAnalysedTracks}"
+                                                Orientation="Horizontal"
+                                                Spacing="4"
+                                                ToolTip.Tip="Tracks deep-analysed since this scan started or resumed. Nothing here is kept across restarts, so the count starts again each run."
+                                                VerticalAlignment="Center">
+                                                <TextBlock
+                                                    FontSize="{DynamicResource HeadingTextRegular}"
+                                                    Foreground="{DynamicResource SemiColorPrimary}"
+                                                    Text="Analysed this session:"
+                                                    VerticalAlignment="Center" />
+                                                <TextBlock
+                                                    FontFamily="{DynamicResource AurenaMonoFont}"
+                                                    FontSize="{DynamicResource HeadingTextRegular}"
+                                                    Text="{CompiledBinding AnalysedTrackCount}"
+                                                    VerticalAlignment="Center" />
+                                            </StackPanel>
+
                                             <!--  Warnings: files the scan could not read, in the warning colour.  -->
                                             <StackPanel
                                                 IsVisible="{CompiledBinding HasWarnings}"
