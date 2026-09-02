@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Rendering;
 
 namespace Aurena.UI.Common;
 
@@ -24,6 +25,12 @@ namespace Aurena.UI.Common;
 ///         uses, so it stays visually in step with the theme (and with the volume slider beside it).
 ///     </para>
 ///     <para>
+///         It is also <see cref="ICustomHitTest" />: Avalonia hit-tests a drawn visual against the geometry
+///         it actually painted, which here is a 4px track line and the thumb — so a click a few pixels off
+///         the line missed the bar entirely and nothing seeked, however tall the control measured. Claiming
+///         the whole box is what makes <see cref="MinimumHitHeight" /> mean anything.
+///     </para>
+///     <para>
 ///         Deliberately not focusable: it is scrubbed with the pointer and has no keyboard behaviour, so a
 ///         tab stop here would be a focus trap that does nothing. (The <c>Slider</c> it replaced was
 ///         focusable, but its arrow keys only moved the thumb — the position binding was one-way and
@@ -31,11 +38,19 @@ namespace Aurena.UI.Common;
 ///         focusable again.
 ///     </para>
 /// </summary>
-internal sealed class PlaybackProgressBar : Control
+internal sealed class PlaybackProgressBar : Control, ICustomHitTest
 {
     /// <summary>Playback position as a fraction of the track, 0–1.</summary>
     public static readonly StyledProperty<double> FractionProperty =
         AvaloniaProperty.Register<PlaybackProgressBar, double>(nameof(Fraction));
+
+    /// <summary>
+    ///     The drawn bar is only a thumb tall (~14px), which is a fiddly target for a click-to-seek. We
+    ///     measure this much instead, so the pointer gets a comfortable band above and below the track;
+    ///     the track and thumb stay centred in it, so nothing moves visually. Only useful together with
+    ///     the <see cref="HitTest" /> below — an unpainted band is not hit-tested.
+    /// </summary>
+    private const double MinimumHitHeight = 28;
 
     private bool _isScrubbing;
     private double _scrubFraction;
@@ -65,11 +80,19 @@ internal sealed class PlaybackProgressBar : Control
     protected override Size MeasureOverride(Size availableSize)
     {
         // Tall enough to give the thumb a comfortable hit target; the width is whatever the host offers.
-        var height = Math.Max(ThumbHeight(), TrackThickness());
+        var height = Math.Max(MinimumHitHeight, Math.Max(ThumbHeight(), TrackThickness()));
         return new Size(
             double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width,
             height);
     }
+
+    /// <summary>
+    ///     The whole control seeks, not just the pixels it painted. Without this the click target is the
+    ///     drawn geometry: a 4px track line, plus the thumb.
+    /// </summary>
+    /// <param name="point">The point in this control's own coordinates.</param>
+    public bool HitTest(Point point)
+        => new Rect(Bounds.Size).Contains(point);
 
     // ─────────────────────────────────────────────────────────────────────────
     //  Scrubbing
