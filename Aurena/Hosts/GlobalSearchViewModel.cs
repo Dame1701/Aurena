@@ -143,8 +143,30 @@ public sealed class GlobalSearchViewModel : ViewModelBase
     public int ResultCount
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowSearchingSpinner));
+        }
     }
+
+    // True while a query is out with the providers. Set as the fan-out begins and cleared when its results
+    // land — but only by the search that is still the current one, so a query superseded mid-flight leaves
+    // the flag to its replacement rather than switching the spinner off underneath it.
+    public bool IsSearching
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowSearchingSpinner));
+        }
+    }
+
+    // The wait animation stands in for results, so it shows only while there are none to show. Refining a
+    // query that already has hits leaves them on screen (and re-ranks in place) rather than blanking them
+    // behind a spinner on every keystroke.
+    public bool ShowSearchingSpinner => IsSearching && ResultCount == 0;
 
     // Clicking a recent term re-runs its search.
     public ReactiveCommand<string, Unit> SelectRecentCommand { get; }
@@ -221,6 +243,8 @@ public sealed class GlobalSearchViewModel : ViewModelBase
             return;
         }
 
+        await RunOnUi(() => IsSearching = true);
+
         try
         {
             var hits = await Task.WhenAll(_providers.Select(p => SafeSearchAsync(p, query, token)));
@@ -252,6 +276,16 @@ public sealed class GlobalSearchViewModel : ViewModelBase
         catch (OperationCanceledException)
         {
         }
+        finally
+        {
+            // Only the search still in flight clears the flag. A superseded one has already had its token
+            // cancelled and _searchCts swapped for its replacement's, so it leaves the spinner running for
+            // the newer query instead of stopping it a moment after that query started.
+            if (ReferenceEquals(Volatile.Read(ref _searchCts), cts))
+            {
+                await RunOnUi(() => IsSearching = false);
+            }
+        }
     }
 
     // Wraps a collection-level hit as a grid tile: resolves its cover art through the owning plugin and binds
@@ -275,6 +309,7 @@ public sealed class GlobalSearchViewModel : ViewModelBase
 
     private void ClearResults()
     {
+        IsSearching = false;
         _allTrackHits = [];
         CollectionResults.Clear();
         TrackResults.Clear();

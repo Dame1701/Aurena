@@ -20,6 +20,7 @@ using AlbumEntity = Albums.Plugin.Data.Models.Album;
 using AlbumSidecar = Albums.Plugin.Data.Models.AlbumSidecar;
 using ISidecarService = Albums.Plugin.Metadata.ISidecarService;
 using ScanProgressReporter = Albums.Plugin.MediaScan.ScanProgressReporter;
+using TrackSidecar = Albums.Plugin.Data.Models.TrackSidecar;
 using TrackScanService = Albums.Plugin.MediaScan.TrackScanService;
 
 namespace Albums.Plugin.Tests;
@@ -63,6 +64,10 @@ public sealed class TrackScanServiceTests : IDisposable
             Name = "Test",
             RootPath = _root
         };
+
+        // A scanned track always ends up with a sidecar (the scan writes a baseline from its tags), so
+        // "present" is the default here; a test that needs one missing says so explicitly.
+        _sidecars.Exists(Arg.Any<string>()).Returns(true);
 
         _sidecars.ReadAlbumAsync(Arg.Any<string>())
             .Returns(ci => _albumSidecars.GetValueOrDefault((string)ci[0]));
@@ -282,6 +287,28 @@ public sealed class TrackScanServiceTests : IDisposable
         // Assert — the signature still matches, so the walk returns before the per-track sidecar read (and,
         // with it, the TagLib parse): a clean re-scan does no per-file work. This is the optimisation.
         await _sidecars.DidNotReceive().ReadAsync(track);
+    }
+
+    [Fact]
+    public async Task Rescan_UnchangedFileWhoseSidecarIsMissing_WritesTheBaselineBackFromTheTags()
+    {
+        // The sidecar is the authoritative metadata store, so a rescan is what has to put a missing one
+        // back — deleted by hand, or never written because the file carried no tags when it was first
+        // scanned. The file itself never changes again, so skipping it on the unchanged-file fast path
+        // would leave the sidecar missing forever, however many times the album is rescanned. (The album
+        // sidecar is already restored this way, which is why album.json comes back and these did not.)
+        var track = TrackPath("Artist/Album", "01.wav");
+        WavFixture.Write(track, "One", "An Album", "An Artist", 1);
+        await ScanAsync();
+
+        // Act — the audio file is untouched, but its sidecar has gone.
+        _sidecars.Exists(track).Returns(false);
+        _sidecars.ClearReceivedCalls();
+        await ScanAsync();
+
+        // Assert — the fast path stands aside and the baseline is rewritten from the file's tags.
+        await _sidecars.Received().WriteAsync(track, Arg.Is<TrackSidecar>(sc =>
+            sc.Title == "One" && sc.TrackNumber == 1));
     }
 
     [Fact]

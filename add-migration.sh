@@ -89,6 +89,32 @@ stage_design_time_deps() {
     fi
 }
 
+# The host-bin top-up can't supply an assembly the host itself never copies to bin — one it resolves
+# from a framework reference rather than a package. A plugin that sets ExcludeAssets="runtime" on that
+# same package (Podcast does, for the Configuration ones) then has it in neither place, and EF's
+# reflective DbContext creation fails with "Could not load file or assembly 'X'". EfTooling deliberately
+# does NOT clear ExcludeAssets the way R2RPluginPublish does — re-including every runtime asset would
+# leave Avalonia and friends in the plugin bin, which CopyPluginAfterBuild then stages into the host
+# Plugins folder on the next ordinary build (the assembly-collision trap documented in
+# Plugins/Directory.Build.targets). So recover just the assembly the failure actually names, from the
+# NuGet cache, and retry — nothing else gets added to the bin.
+recover_named_assembly() {
+    local output="$1" dst="$2"
+    local name
+    name=$(printf '%s' "$output" | sed -n "s/.*Could not load file or assembly '\([^,']*\).*/\1/p" | head -1)
+    [ -n "$name" ] || return 1
+    [ -f "$dst/$name.dll" ] && return 1        # already staged — a retry would loop
+    local pkg_dir
+    pkg_dir="$HOME/.nuget/packages/$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+    [ -d "$pkg_dir" ] || return 1
+    # Highest package version wins; these are framework libs, so the newest cached one is compatible.
+    local src
+    src=$(find "$pkg_dir" -path "*/lib/$TFM/$name.dll" 2>/dev/null | sort -V | tail -1)
+    [ -n "$src" ] || return 1
+    cp "$src" "$dst/"
+    echo "    recovered $name.dll from the NuGet cache"
+}
+
 # Pull the --project value out of the ef args so we can locate its design-time output dir.
 project_dir_from_args() {
     local prev=""
@@ -128,7 +154,22 @@ run_migration() {
         stage_design_time_deps "$project_dir/bin/$CONFIG/$TFM"
     fi
 
-    if ! dotnet ef migrations add "$MIGRATION_NAME" "$@" 2>&1; then
+    # Each pass can only surface one missing assembly, so recover-and-retry until it either scaffolds
+    # or stops naming something new. The bound keeps a genuinely broken context from spinning.
+    local attempt ef_output ef_ok=0
+    for attempt in 1 2 3 4 5; do
+        if ef_output=$(dotnet ef migrations add "$MIGRATION_NAME" "$@" 2>&1); then
+            echo "$ef_output"
+            ef_ok=1
+            break
+        fi
+        echo "$ef_output"
+        if [ -z "$project_dir" ] || ! recover_named_assembly "$ef_output" "$project_dir/bin/$CONFIG/$TFM"; then
+            break
+        fi
+    done
+
+    if [ "$ef_ok" -ne 1 ]; then
         echo "    FAILED (see above)"
         FAILED=1
         return
@@ -161,8 +202,8 @@ run_migration "PlaylistContext" "Plugins/Core/Playlists.Plugin/Data/Migrations" 
     --context PlaylistContext \
     --output-dir Data/Migrations
 
-run_migration "AlbumContext" "Plugins/Feature/Album.Plugin/Data/Migrations" \
-    --project Plugins/Feature/Album.Plugin \
+run_migration "AlbumContext" "Plugins/Feature/Albums.Plugin/Data/Migrations" \
+    --project Plugins/Feature/Albums.Plugin \
     --context AlbumContext \
     --output-dir Data/Migrations
 

@@ -1,0 +1,43 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── LoadingSpinner ──────────────────────────────────────────────────────────
+          The shared wait animation. Hidden and idle by default, fading up to a subtle 0.5 while
+          IsLoading. Keying IsIndeterminate on the same flag means the ring's spin timer only runs
+          during the wait (it stops itself when not indeterminate), so an idle host costs nothing.
+          The fade is deliberate: a wait that resolves quickly never reaches full opacity, so a fast
+          answer doesn't flash a spinner.  -->
+    <Style Selector="common|LoadingSpinner">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:LoadingSpinner">
+                <common:ProgressRing
+                    Diameter="32"
+                    Foreground="{DynamicResource SemiColorPrimary}"
+                    HorizontalAlignment="Center"
+                    Thickness="3"
+                    VerticalAlignment="Center"
+                    x:Name="PART_Ring" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="common|LoadingSpinner /template/ common|ProgressRing#PART_Ring">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="IsIndeterminate" Value="False" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition
+                    Duration="0:0:0.2"
+                    Easing="CubicEaseOut"
+                    Property="Opacity" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="common|LoadingSpinner[IsLoading=True] /template/ common|ProgressRing#PART_Ring">
+        <Setter Property="Opacity" Value="0.5" />
+        <Setter Property="IsIndeterminate" Value="True" />
+    </Style>
+
+</Styles>

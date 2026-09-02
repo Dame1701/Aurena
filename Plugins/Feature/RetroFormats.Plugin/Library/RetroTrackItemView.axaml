@@ -18,11 +18,7 @@
     <Panel>
         <!--  Breathing highlight for the currently-playing track (animates only while playing).  -->
         <common:PlayingTrackGlow IsActive="{CompiledBinding IsBreathing}" />
-        <Border
-            BorderThickness="0,0,0,1"
-            Margin="0,0,12,0"
-            Padding="{CompiledBinding RowPadding}"
-            VerticalAlignment="Stretch">
+        <Border Classes="track-row">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -33,19 +29,15 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock
-                    FontFamily="{DynamicResource AurenaMonoFont}"
-                    FontSize="{DynamicResource BodyTextMono}"
+                    Classes="track-number"
                     Grid.Column="0"
                     IsVisible="{CompiledBinding IsNotEditMode}"
-                    Margin="0,0,10,0"
-                    Text="{CompiledBinding DisplayTrackNumber}"
-                    TextAlignment="Right"
-                    VerticalAlignment="Center"
-                    Width="24" />
+                    Text="{CompiledBinding DisplayTrackNumber,
+                                   Converter={x:Static valueConverters:TrackNumberConverter.Instance}}" />
                 <Panel
                     Grid.Column="0"
                     IsVisible="{CompiledBinding IsEditMode}"
-                    Width="24" />
+                    Width="{DynamicResource TrackNumberColumnWidth}" />
                 <TextBlock
                     FontSize="{DynamicResource BodyTextRegular}"
                     Grid.Column="1"

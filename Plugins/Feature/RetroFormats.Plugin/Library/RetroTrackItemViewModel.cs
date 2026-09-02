@@ -7,7 +7,6 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Extensibility;
 using Aurena.UI.TrackList;
-using Avalonia;
 using ReactiveUI;
 using RetroFormats.Plugin.Badges;
 using RetroFormats.Plugin.Data.Models;
@@ -39,12 +38,10 @@ internal sealed class RetroTrackItemViewModel(
         {
             this.RaiseAndSetIfChanged(ref _isEditMode, value);
             this.RaisePropertyChanged(nameof(IsNotEditMode));
-            this.RaisePropertyChanged(nameof(RowPadding));
         }
     }
 
     public bool IsNotEditMode => !_isEditMode;
-    public Thickness RowPadding => _isEditMode ? new Thickness(0, 3, 0, 3) : new Thickness(0, 10, 0, 10);
 
     public int Rating
     {

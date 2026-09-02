@@ -15,16 +15,10 @@
         <Setter Property="Template">
             <ControlTemplate TargetType="common:LibraryEmptyState">
                 <Panel>
-                    <!--  First load still in flight: a subtle accent spinner stands in for the prompts, so
-                          an incoming library reads as "loading" rather than flashing an empty-state
-                          message. Fades in/out and spins only while Loading (see styles below).  -->
-                    <common:ProgressRing
-                        Diameter="32"
-                        Foreground="{DynamicResource SemiColorPrimary}"
-                        HorizontalAlignment="Center"
-                        Thickness="3"
-                        VerticalAlignment="Center"
-                        x:Name="PART_LoadingSpinner" />
+                    <!--  First load still in flight: the shared wait animation stands in for the prompts,
+                          so an incoming library reads as "loading" rather than flashing an empty-state
+                          message. It owns its own fade and spin gating.  -->
+                    <common:LoadingSpinner IsLoading="{TemplateBinding Loading}" />
 
                     <!--  No media pool: the prerequisite for any content.  -->
                     <common:EmptyState
@@ -55,28 +49,6 @@
                 </Panel>
             </ControlTemplate>
         </Setter>
-    </Style>
-
-    <!--
-        Loading spinner fade: hidden and idle by default, fading up to a subtle 0.5 while Loading. Keying
-        IsIndeterminate on Loading too means the ring's spin timer only runs during the load (it stops
-        itself when not indeterminate), so an idle tab's spinner costs nothing.
-    -->
-    <Style Selector="common|LibraryEmptyState /template/ common|ProgressRing#PART_LoadingSpinner">
-        <Setter Property="Opacity" Value="0" />
-        <Setter Property="IsIndeterminate" Value="False" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <DoubleTransition
-                    Duration="0:0:0.2"
-                    Easing="CubicEaseOut"
-                    Property="Opacity" />
-            </Transitions>
-        </Setter>
-    </Style>
-    <Style Selector="common|LibraryEmptyState[Loading=True] /template/ common|ProgressRing#PART_LoadingSpinner">
-        <Setter Property="Opacity" Value="0.5" />
-        <Setter Property="IsIndeterminate" Value="True" />
     </Style>
 
 </Styles>

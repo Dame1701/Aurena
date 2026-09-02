@@ -1,33 +1,26 @@
 #!/usr/bin/env bash
 # Regenerates the AlbumContext EF compiled model.
 #
-# Two AlbumContext-specific EF generator bugs are patched here (see native_aot_roadmap memory):
-#   1. CS0118 — the entity type Album.Plugin.Data.Models.Album shares its simple
-#      name with the top-level `Album` namespace. That namespace is always in scope
-#      and shadows the using-imported type, so EF's emitted `typeof(Album)` won't
-#      compile. EF has no option to fully-qualify, so we sed it to global:: form.
-#   2. CS0019 — EF generates its own default List<string> comparer (it ignores the
-#      one in AlbumEntityConfiguration) and emits it with an operator-precedence bug:
-#      `a ?? new List<string>().SequenceEqual(...)` parses as List<string> ?? bool.
-#      We sed the missing parens back in.
+# Re-run this whenever AlbumContext's model/entities/converters change — EF10 auto-discovers the
+# compiled model and it is authoritative even in tests, so a column added without a regen is invisible
+# at runtime.
 #
-# Re-run this whenever AlbumContext's model/entities/converters change.
+# This used to sed two EF-generator bugs back out of the output; both are gone and the fixups with them:
+#   - CS0118, where the entity type Album shared its simple name with a top-level `Album` namespace that
+#     shadowed the using-imported type. The namespace is now `Albums.Plugin`, so `typeof(Album)` resolves
+#     and the generated file compiles as emitted.
+#   - CS0019, from EF emitting its own default List<string> comparer with an operator-precedence bug.
+#     The model no longer has a List<string> property, so nothing generates that comparer.
+# If either reappears after an EF upgrade, the fixups are in this file's git history.
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$REPO_ROOT"
 
 EfTooling=true dotnet ef dbcontext optimize \
-    --project Plugins/Feature/Album.Plugin \
+    --project Plugins/Feature/Albums.Plugin \
     --context AlbumContext \
     --output-dir CompiledModels \
-    --namespace Album.Plugin.CompiledModels
+    --namespace Albums.Plugin.CompiledModels
 
-GEN_DIR="Plugins/Feature/Album.Plugin/CompiledModels"
-sed -i 's/typeof(Album)/typeof(global::Album.Plugin.Data.Models.Album)/g' \
-    "$GEN_DIR/AlbumEntityType.cs" \
-    "$GEN_DIR/AlbumTrackEntityType.cs"
-sed -i 's/=> a ?? new List<string>()\.SequenceEqual(/=> (a ?? new List<string>()).SequenceEqual(/' \
-    "$GEN_DIR/AlbumEntityType.cs"
-
-echo "AlbumContext compiled model regenerated and CS0118 + CS0019 fixups applied."
+echo "AlbumContext compiled model regenerated."

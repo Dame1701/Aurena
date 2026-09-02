@@ -12,6 +12,12 @@ namespace Albums.Plugin.Metadata;
 internal interface ISidecarService
 {
     Task<TrackSidecar?> ReadAsync(string trackFilePath);
+
+    /// <summary>
+    ///     Whether this track has a sidecar on disk, without reading or parsing it. A cheap probe for the
+    ///     scan's unchanged-file fast path, which must not skip a file whose sidecar has gone missing.
+    /// </summary>
+    bool Exists(string trackFilePath);
     Task WriteAsync(string trackFilePath, TrackSidecar sidecar);
     Task WriteBaselineAsync(string trackFilePath, TrackTags tags);
     Task<MusicBrainzRecording?> ReadAsRecordingAsync(string trackFilePath);
@@ -49,6 +55,8 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
             return null;
         }
     }
+
+    public bool Exists(string trackFilePath) => File.Exists(GetTrackSidecarPath(trackFilePath));
 
     public async Task WriteAsync(string trackFilePath, TrackSidecar sidecar)
     {

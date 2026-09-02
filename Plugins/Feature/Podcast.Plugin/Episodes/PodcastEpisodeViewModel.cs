@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Globalization;
 using System.Windows.Input;
 using Aurena.UI;
 using Podcast.Plugin.Data.Models;
@@ -28,9 +29,42 @@ internal sealed class PodcastEpisodeViewModel : ViewModelBase
 
     public string Name => Episode.Name;
 
-    public string PublishedText => Episode.PublishedAt == default
-        ? string.Empty
-        : Episode.PublishedAt.LocalDateTime.ToString("d MMM yyyy");
+    // Set by the details VM once per feed: true when this show numbers its episode titles, in which case
+    // those numbers win over <itunes:episode> (see EpisodeTitleNumber for why the tag can't be trusted
+    // alone). A show that numbers its titles but leaves one unnumbered means it — that item is a bonus
+    // or trailer, and a dash is the honest answer rather than the tag's running count.
+    public bool FeedNumbersTitles { get; init; }
+
+    // The episode's number, or a dash when it has none — the column keeps its width either way so titles
+    // stay aligned down the list whether or not a given episode is numbered. Invariant formatting keeps a
+    // half-episode reading as "97.5" rather than "97,5" in a comma-decimal locale.
+    public string EpisodeNumberText =>
+        (FeedNumbersTitles ? EpisodeTitleNumber.Parse(Episode.Name) : Episode.EpisodeNumber)
+        ?.ToString("0.##", CultureInfo.InvariantCulture) ?? "--";
+
+    // The line under the title. The season lives here rather than in the number column: it is near-constant
+    // within a feed, so "S2" on every row said little while widening the number column — shared by every
+    // media list — by a character for it. As words beside the date it reads as the context it is.
+    public string MetadataText
+    {
+        get
+        {
+            var season = Episode.SeasonNumber is { } number
+                ? $"Season {number.ToString(CultureInfo.CurrentCulture)}"
+                : null;
+            var published = Episode.PublishedAt == default
+                ? null
+                : Episode.PublishedAt.LocalDateTime.ToString("d MMM yyyy");
+
+            return (season, published) switch
+            {
+                (not null, not null) => $"{season} · {published}",
+                (not null, null) => season,
+                (null, not null) => published,
+                _ => string.Empty
+            };
+        }
+    }
 
     public string DurationText => Episode.Duration == TimeSpan.Zero
         ? string.Empty

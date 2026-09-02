@@ -22,6 +22,8 @@ public class RssPodcastFeedReaderTests
               <title>Episode One</title>
               <enclosure url="https://example.com/ep1.mp3" length="1234" type="audio/mpeg"/>
               <itunes:duration>1:02:03</itunes:duration>
+              <itunes:episode>12</itunes:episode>
+              <itunes:season>2</itunes:season>
               <pubDate>Wed, 01 Jan 2025 10:00:00 +0000</pubDate>
               <guid>guid-1</guid>
             </item>
@@ -96,5 +98,82 @@ public class RssPodcastFeedReaderTests
         Assert.Equal("https://example.com/ep2.mp3", feed.Episodes[1].EpisodeGuid);
         Assert.Equal(0, feed.Episodes[0].Index);
         Assert.Equal(1, feed.Episodes[1].Index);
+    }
+
+    [Fact]
+    public void ParseChannel_ReadsItunesEpisodeNumber()
+    {
+        // Arrange
+        var channel = XDocument.Parse(SampleRss).Root!.Element("channel")!;
+
+        // Act
+        var feed = RssPodcastFeedReader.ParseChannel(channel, "https://example.com/feed.xml");
+
+        // Assert
+        Assert.Equal(12, feed.Episodes[0].EpisodeNumber);
+    }
+
+    [Fact]
+    public void ParseChannel_LeavesEpisodeNumberUnsetWhenTagMissing()
+    {
+        // Arrange  (many feeds omit itunes:episode entirely)
+        var channel = XDocument.Parse(SampleRss).Root!.Element("channel")!;
+
+        // Act
+        var feed = RssPodcastFeedReader.ParseChannel(channel, "https://example.com/feed.xml");
+
+        // Assert
+        Assert.Null(feed.Episodes[1].EpisodeNumber);
+    }
+
+    [Fact]
+    public void ParseChannel_LeavesEpisodeNumberUnsetWhenTagIsNotANumber()
+    {
+        // Arrange  (the tag is spec'd as an integer, but feeds put "Bonus"/"S2E4" in it)
+        const string rss =
+            """
+            <rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+              <channel>
+                <title>Test Show</title>
+                <item>
+                  <title>Bonus Episode</title>
+                  <enclosure url="https://example.com/bonus.mp3" length="1234" type="audio/mpeg"/>
+                  <itunes:episode>Bonus</itunes:episode>
+                </item>
+              </channel>
+            </rss>
+            """;
+        var channel = XDocument.Parse(rss).Root!.Element("channel")!;
+
+        // Act
+        var feed = RssPodcastFeedReader.ParseChannel(channel, "https://example.com/feed.xml");
+
+        // Assert
+        Assert.Null(feed.Episodes[0].EpisodeNumber);
+    }
+    [Fact]
+    public void ParseChannel_ReadsItunesSeasonNumber()
+    {
+        // Arrange
+        var channel = XDocument.Parse(SampleRss).Root!.Element("channel")!;
+
+        // Act
+        var feed = RssPodcastFeedReader.ParseChannel(channel, "https://example.com/feed.xml");
+
+        // Assert
+        Assert.Equal(2, feed.Episodes[0].SeasonNumber);
+    }
+
+    [Fact]
+    public void ParseChannel_LeavesSeasonUnsetWhenTagMissing()
+    {
+        // Arrange  (a show with no seasons omits the tag entirely)
+        var channel = XDocument.Parse(SampleRss).Root!.Element("channel")!;
+
+        // Act
+        var feed = RssPodcastFeedReader.ParseChannel(channel, "https://example.com/feed.xml");
+
+        // Assert
+        Assert.Null(feed.Episodes[1].SeasonNumber);
     }
 }

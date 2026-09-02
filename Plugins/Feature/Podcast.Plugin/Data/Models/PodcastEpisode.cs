@@ -31,6 +31,16 @@ internal sealed class PodcastEpisode : ITrack
 
     public int Index { get; set; }
 
+    // The publisher's own episode number, from <itunes:episode>. Null when the feed omits the tag
+    // (most do) or fills it with something non-numeric — unlike Index, which is only this episode's
+    // position in the feed and shifts every time a newer one is published.
+    public int? EpisodeNumber { get; set; }
+
+    // The season from <itunes:season>. Null for the great majority of shows, which run unseasoned.
+    // Where it is set, EpisodeNumber restarts at 1 each season, so the two only identify an episode
+    // together — a season-numbered show has as many episode 1s as it has seasons.
+    public int? SeasonNumber { get; set; }
+
     public TimeSpan Duration { get; set; }
 
     public SourceId SourceId => Source;

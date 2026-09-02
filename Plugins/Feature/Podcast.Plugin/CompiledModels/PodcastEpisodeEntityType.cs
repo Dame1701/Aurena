@@ -23,7 +23,7 @@ namespace Podcast.Plugin.CompiledModels
                 "Podcast.Plugin.Data.Models.PodcastEpisode",
                 typeof(PodcastEpisode),
                 baseEntityType,
-                propertyCount: 10,
+                propertyCount: 12,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 2,
                 keyCount: 1);
@@ -63,6 +63,13 @@ namespace Podcast.Plugin.CompiledModels
                 propertyInfo: typeof(PodcastEpisode).GetProperty("EpisodeGuid", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(PodcastEpisode).GetField("<EpisodeGuid>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
+            var episodeNumber = runtimeEntityType.AddProperty(
+                "EpisodeNumber",
+                typeof(int?),
+                propertyInfo: typeof(PodcastEpisode).GetProperty("EpisodeNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PodcastEpisode).GetField("<EpisodeNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
             var feedId = runtimeEntityType.AddProperty(
                 "FeedId",
                 typeof(Guid),
@@ -96,6 +103,13 @@ namespace Podcast.Plugin.CompiledModels
                 propertyInfo: typeof(PodcastEpisode).GetProperty("PublishedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(PodcastEpisode).GetField("<PublishedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)));
+
+            var seasonNumber = runtimeEntityType.AddProperty(
+                "SeasonNumber",
+                typeof(int?),
+                propertyInfo: typeof(PodcastEpisode).GetProperty("SeasonNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PodcastEpisode).GetField("<SeasonNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
 
             var key = runtimeEntityType.AddKey(
                 new[] { id });

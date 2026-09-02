@@ -10,6 +10,12 @@ namespace Albums.Plugin.Tracks;
 // disc + index, and renumber per disc. Pure collection mutation — the view model drives the UI rebuild
 // and dirty-state after calling these. effectiveDiscNumber resolves a track's disc accounting for
 // in-progress edits (the view model knows whether edit mode is active).
+//
+// Every move renumbers. The list's order is not persisted anywhere: the save writes each track's EditIndex
+// as Track.Index, and the album is read back ordered by (DiscNumber, Index) — so a move that left the
+// numbers alone would hold until the save and then be undone by the reload. Renumbering is what makes the
+// new order real, which is why it belongs to the move rather than to the caller. A move that changes
+// nothing renumbers nothing, so a stray drag can't rewrite a hand-typed numbering.
 internal sealed class TrackReorderController(
     ObservableCollection<TrackViewModel> tracks,
     Func<TrackViewModel, int> effectiveDiscNumber)
@@ -23,6 +29,7 @@ internal sealed class TrackReorderController(
         }
 
         tracks.Move(index, index - 1);
+        Renumber();
         return true;
     }
 
@@ -35,6 +42,7 @@ internal sealed class TrackReorderController(
         }
 
         tracks.Move(index, index + 1);
+        Renumber();
         return true;
     }
 
@@ -42,7 +50,7 @@ internal sealed class TrackReorderController(
     ///     Drops <paramref name="vm" /> immediately before or after <paramref name="target" />, and gives it
     ///     the target's disc — so dragging a row past a disc header moves it to that disc as well as to that
     ///     position. Either half can be the whole change: a drop at a disc boundary re-discs a track that is
-    ///     already in the right place.
+    ///     already in the right place. Renumbers on any change, so the new order is the saved order.
     /// </summary>
     /// <returns>True if the order or the disc changed.</returns>
     public bool MoveTo(TrackViewModel vm, TrackViewModel target, bool insertBefore)
@@ -80,7 +88,15 @@ internal sealed class TrackReorderController(
             vm.EditDiscNumber = disc.ToString();
         }
 
-        return moved || discChanged;
+        if (!moved && !discChanged)
+        {
+            return false;
+        }
+
+        // After the disc is settled, so a track that crossed a boundary takes its new disc's numbering and
+        // the disc it left closes the gap behind it.
+        Renumber();
+        return true;
     }
 
     public void Resort()
