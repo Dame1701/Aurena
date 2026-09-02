@@ -154,19 +154,15 @@
                             VerticalAlignment="Center"
                             ZIndex="1" />
                         <Button
-                            Background="Transparent"
-                            BorderThickness="0"
+                            Classes="icon flat"
                             Command="{CompiledBinding ClearSearchCommand}"
                             Height="24"
                             HorizontalAlignment="Right"
-                            HorizontalContentAlignment="Center"
                             IsVisible="{CompiledBinding GlobalSearch.Query,
                                                     Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                             Margin="0,0,2,0"
-                            Padding="0"
                             ToolTip.Tip="Clear search"
                             VerticalAlignment="Center"
-                            VerticalContentAlignment="Center"
                             Width="24"
                             ZIndex="1">
                             <common:AppIcon

@@ -28,7 +28,7 @@
                 TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <Button
-            Background="Transparent"
+            Classes="icon flat"
             Command="{CompiledBinding RemoveCommand}"
             Foreground="{DynamicResource AurenaErrorForegroundBrush}"
             Grid.Column="1"

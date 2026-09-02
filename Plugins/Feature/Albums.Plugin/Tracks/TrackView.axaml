@@ -98,7 +98,7 @@
                         VerticalAlignment="Center" />
                 </Panel>
 
-                <!--  View-mode right block: fingerprint, info, rating, duration  -->
+                <!--  View-mode right block: format badge, info, fingerprint, rating, duration  -->
                 <StackPanel
                     Grid.Column="2"
                     IsVisible="{CompiledBinding IsNotEditMode}"
@@ -106,9 +106,40 @@
                     Orientation="Horizontal"
                     Spacing="6"
                     VerticalAlignment="Center">
+                    <!--  File-type badge (e.g. MP3 / FLAC), coloured by category via the central registry.
+                          The extra right margin sets the pill apart from the indicators that follow, so the
+                          format reads as its own thing rather than the first of a row of icons (the Badge
+                          theme carries no margin of its own, so this is local to the track row).  -->
+                    <common:Badge
+                        IsVisible="{CompiledBinding Format,
+                                                Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Margin="0,0,4,0"
+                        Text="{CompiledBinding Format.Label}"
+                        Tint="{CompiledBinding Format,
+                                           Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
+                        ToolTip.Tip="{CompiledBinding Format.Label}"
+                        VerticalAlignment="Center" />
+                    <!--
+                    Track info button. Padding=0 collapses the box to the icon's width, but Semi's Button
+                    keeps its full control-height MinHeight — which left a 15-wide, 35-tall button: a tall
+                    pill on hover, and the tallest thing in the row. MinHeight/MinWidth clear that chrome
+                    (as Button.link does in Aurena.axaml) so the explicit square footprint holds.
+                -->
+                    <Button
+                        Classes="icon flat"
+                        Command="{CompiledBinding ShowInfoCommand}"
+                        Height="20"
+                        IsTabStop="False"
+                        Opacity="0.4"
+                        VerticalAlignment="Center"
+                        Width="20">
+                        <ToolTip.Tip>Track Info</ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor Info}" />
+                    </Button>
                     <!--
                     Fingerprint indicator in a fixed-width slot so its presence/absence never shifts the
-                    info/rating/duration that follow — they stay aligned across rows.
+                    loudness/rating/duration that follow — they stay aligned across rows.
                 -->
                     <Panel VerticalAlignment="Center" Width="16">
                         <common:AppIcon
@@ -120,28 +151,6 @@
                             <ToolTip.Tip>Track has been identified via MusicBrainz fingerprinting</ToolTip.Tip>
                         </common:AppIcon>
                     </Panel>
-                    <!--  File-type badge (e.g. MP3 / FLAC), coloured by category via the central registry  -->
-                    <common:Badge
-                        IsVisible="{CompiledBinding Format,
-                                                Converter={x:Static ObjectConverters.IsNotNull}}"
-                        Text="{CompiledBinding Format.Label}"
-                        Tint="{CompiledBinding Format,
-                                           Converter={x:Static valueConverters:MediaBadgeToBrushConverter.Instance}}"
-                        ToolTip.Tip="{CompiledBinding Format.Label}"
-                        VerticalAlignment="Center" />
-                    <!--  Track info button  -->
-                    <Button
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Command="{CompiledBinding ShowInfoCommand}"
-                        IsTabStop="False"
-                        Opacity="0.4"
-                        Padding="0"
-                        VerticalAlignment="Center">
-                        <ToolTip.Tip>Track Info</ToolTip.Tip>
-                        <common:AppIcon
-                            Kind="{icons:Phosphor Info}" />
-                    </Button>
                     <!--  Loudness (read-only): lit when analysed, gain in the tooltip  -->
                     <common:LoudnessBadge
                         IconSize="14"
@@ -258,11 +267,16 @@
                 Drag handle (edit mode only) — the one place a row can be picked up. The rest of the
                 row is a form: pressing a cell opens its editor, which is why the row itself can't be
                 the drag surface. Alt+Up / Alt+Down does the same job from the keyboard.
+
+                Sits at the far right of the row, its left margin holding it clear of the fingerprint
+                result icon beside it (which it otherwise crowds). The negative right margin reaches back
+                into the row border's own right inset so the grip lands against the list's edge rather
+                than the rule's — a few pixels of that inset are left as clearance.
             -->
                 <common:ReorderHandle
                     Grid.Column="5"
                     IsVisible="{CompiledBinding IsEditMode}"
-                    Margin="4,0,8,0"
+                    Margin="12,0,-8,0"
                     x:Name="ReorderHandle">
                     <ToolTip.Tip>
                         <StackPanel>
