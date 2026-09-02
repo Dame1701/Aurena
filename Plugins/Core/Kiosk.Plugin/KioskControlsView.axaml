@@ -17,16 +17,14 @@
             <Setter Property="BorderThickness" Value="2" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
+        <!--  The shared icon/chromeless classes (Aurena.axaml) carry the look; the kiosk keeps its own
+              padding and a touch-sized floor, so clearing Semi's minimum doesn't shrink a target that
+              is pressed with a finger rather than a pointer. Square either way — the floor is equal on
+              both axes.  -->
         <Style Selector="Button.icon">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="4" />
-        </Style>
-        <Style Selector="Button.icon:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.icon:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="MinWidth" Value="{StaticResource StandardControlHeight}" />
+            <Setter Property="MinHeight" Value="{StaticResource StandardControlHeight}" />
         </Style>
         <!--
             Dim backdrop: a full-screen, click-through-when-closed layer that fades in with the menu.
@@ -186,7 +184,7 @@
                                 VerticalAlignment="Center"
                                 Width="40" />
                             <Button
-                                Classes="icon"
+                                Classes="icon chromeless"
                                 Command="{CompiledBinding Audio.ScanBluetoothCommand}"
                                 ToolTip.Tip="Scan for Bluetooth speakers">
                                 <common:AppIcon
@@ -230,7 +228,7 @@
                     </ItemsControl>
                     <Grid ColumnDefinitions="Auto,*" Margin="2,4,2,2">
                         <Button
-                            Classes="icon"
+                            Classes="icon chromeless"
                             Command="{CompiledBinding Audio.ToggleMuteCommand}"
                             Grid.Column="0"
                             Margin="0,0,4,0"
@@ -290,7 +288,7 @@
                         TextWrapping="Wrap" />
                 </StackPanel>
                 <Button
-                    Classes="icon"
+                    Classes="icon chromeless"
                     Command="{CompiledBinding CloseMenuCommand}"
                     HorizontalAlignment="Right"
                     Margin="0,4,0,0"
@@ -344,7 +342,7 @@
                                 VerticalAlignment="Center"
                                 Width="70" />
                             <Button
-                                Classes="icon"
+                                Classes="icon chromeless"
                                 Command="{CompiledBinding Wifi.ScanCommand}"
                                 ToolTip.Tip="Refresh">
                                 <common:AppIcon
@@ -434,7 +432,7 @@
                                                         Opacity="0.7"
                                                         VerticalAlignment="Center" />
                                                     <Button
-                                                        Classes="icon"
+                                                        Classes="icon chromeless"
                                                         Command="{CompiledBinding ToggleCommand}"
                                                         Grid.Column="3"
                                                         HorizontalAlignment="Center"
@@ -445,7 +443,7 @@
                                                             Size="Medium" />
                                                     </Button>
                                                     <Button
-                                                        Classes="icon"
+                                                        Classes="icon chromeless"
                                                         Command="{CompiledBinding ForgetCommand}"
                                                         Grid.Column="4"
                                                         HorizontalAlignment="Center"

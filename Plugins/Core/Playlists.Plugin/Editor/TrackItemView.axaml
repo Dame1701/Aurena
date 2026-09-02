@@ -60,7 +60,7 @@
                     VerticalAlignment="Center" />
                 <Border Grid.Column="3" Margin="10,0,0,0">
                     <Button
-                        Background="Transparent"
+                        Classes="icon flat"
                         Command="{CompiledBinding DeleteTrackCommand}"
                         Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                         Height="30"

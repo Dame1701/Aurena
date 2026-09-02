@@ -32,40 +32,6 @@
         <Style Selector="ItemsControl.track-list ContentPresenter">
             <Setter Property="Margin" Value="4,0" />
         </Style>
-        <Style Selector="Button.icon">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
-        </Style>
-        <Style Selector="Button.icon:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.icon:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ToggleButton.icon">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
-        </Style>
-        <Style Selector="ToggleButton.icon:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ToggleButton.icon:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ToggleButton.icon:checked:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.icon:disabled /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ToggleButton.icon:disabled /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
         <!--  No media loaded: show the "00:00 / 00:00" placeholder in the subtle/disabled colour.  -->
         <Style Selector="TextBlock.duration:disabled">
             <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
@@ -156,7 +122,7 @@
                 Spacing="24"
                 VerticalAlignment="Center">
                 <Button
-                    Classes="icon"
+                    Classes="icon chromeless"
                     Command="{CompiledBinding SkipPreviousCommand}"
                     Height="26"
                     IsEnabled="{CompiledBinding IsSkipPreviousEnabled}"
@@ -172,7 +138,7 @@
                 </Button>
                 <!--  Filled circular Play/Pause. The two icons cross-fade (driven from code-behind).  -->
                 <Button
-                    Classes="icon"
+                    Classes="icon chromeless"
                     Command="{CompiledBinding PlayPauseCommand}"
                     Height="46"
                     IsEnabled="{CompiledBinding CanStartPlayback}"
@@ -255,7 +221,7 @@
                     </Border>
                 </Button>
                 <Button
-                    Classes="icon"
+                    Classes="icon chromeless"
                     Command="{CompiledBinding SkipNextCommand}"
                     Height="26"
                     IsEnabled="{CompiledBinding IsSkipNextEnabled}"
@@ -283,7 +249,7 @@
                 VerticalAlignment="Center">
                 <!--  Up Next: the play queue. Hidden while a take-over shell (Jukebox) owns playback.  -->
                 <Button
-                    Classes="icon"
+                    Classes="icon chromeless"
                     Grid.Column="0"
                     Height="40"
                     IsVisible="{CompiledBinding PlayQueue.IsAvailable}"
@@ -327,8 +293,10 @@
                                             FontWeight="Bold"
                                             Text="Up Next"
                                             VerticalAlignment="Center" />
+                                        <!--  Text, not an icon: "chromeless" alone — the icon class would strip
+                                              the padding and height this label needs.  -->
                                         <Button
-                                            Classes="icon"
+                                            Classes="chromeless"
                                             Command="{CompiledBinding PlayQueue.ClearCommand}"
                                             Content="Clear"
                                             Grid.Column="1"
@@ -348,7 +316,7 @@
                     </Button.Flyout>
                 </Button>
                 <ToggleButton
-                    Classes="icon"
+                    Classes="icon chromeless"
                     Grid.Column="1"
                     Height="40"
                     IsChecked="{CompiledBinding IsShuffle, Mode=TwoWay}"
@@ -363,7 +331,7 @@
                     <common:AppIcon Kind="{icons:Phosphor Shuffle}" Size="Large" />
                 </ToggleButton>
                 <ToggleButton
-                    Classes="icon"
+                    Classes="icon chromeless"
                     Command="{CompiledBinding CycleLoopCommand}"
                     Grid.Column="2"
                     Height="40"
@@ -380,7 +348,7 @@
                     <common:AppIcon Kind="{CompiledBinding LoopIcon}" Size="Large" />
                 </ToggleButton>
                 <Button
-                    Classes="icon"
+                    Classes="icon chromeless"
                     Command="{CompiledBinding MuteToggleCommand}"
                     Grid.Column="3"
                     Height="24"

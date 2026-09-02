@@ -118,6 +118,7 @@
                             VerticalAlignment="Center" />
                         <!--  Stop — resets position cursor  -->
                         <Button
+                            Classes="icon"
                             Command="{CompiledBinding StopCommand}"
                             Grid.Column="5"
                             Height="30"
@@ -130,6 +131,7 @@
                         </Button>
                         <!--  Play / Pause toggle  -->
                         <Button
+                            Classes="icon"
                             Command="{CompiledBinding PlayCommand}"
                             Grid.Column="6"
                             Height="30"

@@ -268,13 +268,13 @@
                         Value="{CompiledBinding Editor.Fingerprint.Progress}"
                         VerticalAlignment="Center" />
                     <Button
+                        Classes="icon"
                         Command="{CompiledBinding Editor.Fingerprint.CancelCommand}"
                         Grid.Column="1"
                         Grid.Row="0"
                         Grid.RowSpan="2"
                         Height="28"
                         Margin="8,0,0,0"
-                        Padding="0"
                         VerticalAlignment="Top"
                         Width="28">
                         <ToolTip.Tip>

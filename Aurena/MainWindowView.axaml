@@ -127,12 +127,10 @@
                 </Style>
             </StackPanel.Styles>
             <Button
-                Background="Transparent"
-                BorderThickness="0"
+                Classes="icon flat"
                 Click="OnMiniPlayerClicked"
                 Height="28"
                 IsVisible="{CompiledBinding !IsKiosk}"
-                Padding="0"
                 ToolTip.Tip="Mini player"
                 Width="28">
                 <common:AppIcon
@@ -146,12 +144,10 @@
                 exclusive), and only appears when the kiosk plugin contributed a system menu to toggle.
             -->
             <Button
-                Background="Transparent"
-                BorderThickness="0"
+                Classes="icon flat"
                 Command="{CompiledBinding ToggleSystemMenuCommand}"
                 Height="28"
                 IsVisible="{CompiledBinding HasSystemMenu}"
-                Padding="0"
                 ToolTip.Tip="System menu"
                 Width="28">
                 <common:AppIcon
@@ -161,11 +157,9 @@
                     Size="Medium" />
             </Button>
             <Button
-                Background="Transparent"
-                BorderThickness="0"
+                Classes="icon flat"
                 Click="OnAboutClicked"
                 Height="28"
-                Padding="0"
                 ToolTip.Tip="About Aurena"
                 Width="28">
                 <common:AppIcon

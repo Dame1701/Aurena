@@ -320,6 +320,48 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
+    <!--  ── IconButton: a button whose whole content is one icon ────────────────
+          Semi's Button carries a full control-height MinHeight (35 — StandardControlHeight), and
+          MinHeight beats Height in Avalonia's measure. So a square Width/Height on the instance is
+          silently ignored below 35px and the button comes out taller than it is wide: a tall pill
+          under the hover chrome, and the tallest thing in whatever row it sits in (which then sets
+          that row's height). Clearing the minimums is what this class is *for*; the padding and
+          content alignment just stop the button's own chrome squeezing the glyph off-centre.
+
+          Deliberately no colours — a button keeps whatever chrome it had. Pair with "flat" for the
+          borderless, background-free variant, or "chromeless" for one with no hover state either.
+          Size stays per-instance (they legitimately run 20–40px); a sizeless icon button hugs its
+          glyph.  -->
+    <Style Selector="Button.icon, ToggleButton.icon, RepeatButton.icon">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!--  Flat: no fill or border at rest, but Semi's hover/pressed chrome still answers the pointer.  -->
+    <Style Selector="Button.flat, ToggleButton.flat, Button.chromeless, ToggleButton.chromeless">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <!--  Chromeless: flat in every state too, for a button that must not light up at all — the
+          transport controls and the kiosk pad, where the icon's own colour is the whole affordance.
+          Each state is listed because that is how Semi paints them (on the templated ContentPresenter).  -->
+    <Style Selector="Button.chromeless /template/ ContentPresenter,
+                     Button.chromeless:pointerover /template/ ContentPresenter,
+                     Button.chromeless:pressed /template/ ContentPresenter,
+                     Button.chromeless:disabled /template/ ContentPresenter,
+                     ToggleButton.chromeless /template/ ContentPresenter,
+                     ToggleButton.chromeless:pointerover /template/ ContentPresenter,
+                     ToggleButton.chromeless:pressed /template/ ContentPresenter,
+                     ToggleButton.chromeless:disabled /template/ ContentPresenter,
+                     ToggleButton.chromeless:checked /template/ ContentPresenter,
+                     ToggleButton.chromeless:checked:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
     <!--  ── Global ComboBox item highlight ──────────────────────────────────────  -->
     <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource ListBoxHoverBrush}" />
