@@ -19,6 +19,22 @@
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="Background" Value="{DynamicResource PanelBackgroundTranslucentBrush}" />
         </Style>
+        <!--
+            Widen the band sliders' click target. Avalonia hit-tests a control by the geometry it actually
+            painted, so a slider only takes a click on its 4px track line and 16px thumb. Semi's repeat
+            buttons do carry a transparent hit band for this (Border#FocusTarget), but its ±10px sits on
+            the vertical axis in the vertical template too — which lengthens the band rather than widening
+            it, and length is the one dimension a 150px-tall band already has.
+
+            Track measures only its Thumb, so the template's Auto track column comes out thumb-wide; a
+            MinWidth on PART_Track widens the column instead, and Track arranges the repeat buttons across
+            its whole width, so the transparent band (and the click) follows. 28 plus the 8px tick gutter
+            each side is exactly the 44px band, so no slider overhangs its neighbour and steals its clicks.
+            The visible line and thumb are centred and fixed-size, so nothing moves.
+        -->
+        <Style Selector="Slider.band /template/ Track#PART_Track">
+            <Setter Property="MinWidth" Value="28" />
+        </Style>
     </UserControl.Styles>
     <common:SectionPanel IsExpandable="False" Title="Equaliser">
         <!--  EQ area: dB scale + sliders, side by side  -->
@@ -87,6 +103,7 @@
                                     VerticalAlignment="Top" />
                                 <Slider
                                     Background="{DynamicResource SemiColorPrimary}"
+                                    Classes="band"
                                     Height="150"
                                     HorizontalAlignment="Center"
                                     Margin="0,9,0,9"
