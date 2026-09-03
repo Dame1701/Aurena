@@ -8,8 +8,7 @@ namespace Aurena;
 
 internal sealed class AboutWindowViewModel
 {
-    public string Version { get; } =
-        Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
+    public string Version { get; } = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "--";
 
     public string Author => "Written by Damien Green";
 
