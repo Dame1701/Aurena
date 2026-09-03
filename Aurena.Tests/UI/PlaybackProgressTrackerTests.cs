@@ -67,7 +67,7 @@ public sealed class PlaybackProgressTrackerTests
     }
 
     [Fact]
-    public void ApplyLocalSeek_MovesAndFreezesTheBarUntilConfirmed()
+    public void ApplyLocalSeek_MovesToTheTargetAndPlaysOnFromIt()
     {
         var tracker = Create();
         Play(tracker, TimeSpan.FromSeconds(200));
@@ -75,10 +75,54 @@ public sealed class PlaybackProgressTrackerTests
         tracker.ApplyLocalSeek(50f);
         Assert.Equal(50f, tracker.SmoothPosition, 2);
 
-        // Frozen at the target while awaiting confirmation, even as the clock advances.
-        Advance(TimeSpan.FromSeconds(30));
+        // A quick seek (the GStreamer path) resumes playing straight away, and the engine holds its
+        // position reports back for half a second afterwards. Freezing the bar until one arrives left it
+        // dead in the water and then stepped it forward to catch up; it plays on from the target instead.
+        Advance(TimeSpan.FromSeconds(30)); // +15% of a 200s track
         tracker.Tick(true, false);
+        Assert.Equal(65f, tracker.SmoothPosition, 2);
+    }
+
+    [Fact]
+    public void ApplyLocalSeek_FreezesTheBarWhileTheEngineRendersTheSeek()
+    {
+        var tracker = Create();
+        Play(tracker, TimeSpan.FromSeconds(200));
+
+        tracker.ApplyLocalSeek(50f);
+
+        // A slow seek (SID re-running emulation up to the target) plays no audio while it calculates, so
+        // anything extrapolated here would have to be taken back. Hold at the target until it lands.
+        Advance(TimeSpan.FromSeconds(30));
+        tracker.Tick(true, true);
         Assert.Equal(50f, tracker.SmoothPosition, 2);
+    }
+
+    [Fact]
+    public void OnPositionReported_GlidesASmallCorrectionInsteadOfSteppingTheBar()
+    {
+        var tracker = Create();
+        var id = Play(tracker, TimeSpan.FromSeconds(200));
+
+        Advance(TimeSpan.FromSeconds(10)); // the bar is drawn at 5%
+        tracker.Tick(true, false);
+        Assert.Equal(5f, tracker.SmoothPosition, 2);
+
+        // The engine confirms a position a second ahead of where the bar is drawn (reports are throttled,
+        // and a seek costs the pipeline a flush). Adopting it outright is the visible jump.
+        tracker.OnPositionReported(id, 5.5f, TimeSpan.FromSeconds(200));
+        tracker.Tick(true, false);
+        Assert.Equal(5f, tracker.SmoothPosition, 2);
+
+        // It is absorbed over the next few frames instead: after the glide the bar is back on the truth
+        // (5.5% confirmed + 400ms of play = 5.7%), having got there without a step.
+        Advance(TimeSpan.FromMilliseconds(200));
+        tracker.Tick(true, false);
+        Assert.InRange(tracker.SmoothPosition, 5.3f, 5.5f);
+
+        Advance(TimeSpan.FromMilliseconds(200));
+        tracker.Tick(true, false);
+        Assert.Equal(5.7f, tracker.SmoothPosition, 2);
     }
 
     [Fact]
@@ -110,9 +154,9 @@ public sealed class PlaybackProgressTrackerTests
         Advance(TimeSpan.FromMilliseconds(100));
         tracker.OnPositionReported(id, 70f, TimeSpan.FromSeconds(200));
 
-        // Still awaiting confirmation, so the bar stays frozen at 50.
+        // The stale 70 was not adopted: the bar is still playing on from the target it was given.
         tracker.Tick(true, false);
-        Assert.Equal(50f, tracker.SmoothPosition, 2);
+        Assert.InRange(tracker.SmoothPosition, 50f, 50.1f);
     }
 
     [Fact]
@@ -127,7 +171,7 @@ public sealed class PlaybackProgressTrackerTests
         tracker.OnPositionReported(id, 48f, TimeSpan.FromSeconds(200));
 
         tracker.Tick(true, false);
-        Assert.Equal(50f, tracker.SmoothPosition, 2);
+        Assert.InRange(tracker.SmoothPosition, 50f, 50.1f);
     }
 
     [Fact]

@@ -26,9 +26,15 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
     // settle window, is a stale pre-seek leak rather than a confirmation — hold rather than jump to it.
     private const float SeekStaleForwardThreshold = 5f;
 
-    // A seek-requested echo within this many UI % of where we already hold the bar is our own local
-    // scrub coming back round the bus; ApplyLocalSeek already applied it, so OnSeekRequestedElsewhere ignores it.
+    // A seek-requested echo within this many UI % of the target we just applied is our own local scrub
+    // coming back round the bus; ApplyLocalSeek already applied it, so OnSeekRequestedElsewhere ignores it.
     private const float SeekEchoTolerance = 0.01f;
+
+    // A confirmed position this far (in UI %) from where the bar is drawn is a drift to absorb, not a
+    // move to make: the bar keeps its own rate and soaks the difference up over CorrectionMs. Anything
+    // larger is a real jump (a track change, a seek from elsewhere) and lands immediately.
+    private const float MaxGlidedCorrection = 2f;
+    private const int CorrectionMs = 400;
 
     private readonly Func<DateTime> _utcNow = utcNow ?? (() => DateTime.UtcNow);
 
@@ -37,11 +43,15 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
     private float _anchorPosition; // last confirmed position (0–100 in UI space)
     private DateTime _anchorTime; // when _anchorPosition was confirmed
 
-    // True from a seek until the first engine position event confirms it. While set, the bar
-    // holds at the seek target instead of extrapolating forward — engines that seek slowly
-    // (e.g. SID, which re-runs emulation up to the target) emit no position events during the
-    // calculation, so extrapolating would run the bar ahead and then snap it back on confirmation.
+    // True from a seek until the first engine position event confirms it. Its one job is to recognise
+    // our own seek coming back round the bus (see OnSeekRequestedElsewhere) — the bar itself is frozen
+    // by the engine's IsSeeking, not by this, so a quick seek plays straight on from the target.
     private bool _awaitingSeekConfirmation;
+
+    // The part of a confirmed position the bar has yet to absorb (drawn − confirmed), and when it was
+    // taken on. Decays to zero over CorrectionMs so a correction arrives as a rate change, not a step.
+    private float _correction;
+    private DateTime _correctionTime;
 
     private int _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
 
@@ -98,10 +108,11 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
     //  Seek
     // ─────────────────────────────────────────────────────────────────────────
 
-    // Moves the bar (and time label) to a seek target in UI space and freezes it there until the engine
-    // confirms the new position. The single place a seek is applied, whatever its source: the local
-    // Position setter calls it directly, OnSeekRequestedElsewhere calls it for seeks made elsewhere. A
-    // reseek simply re-enters with a new target and the engine cancels the in-flight calc.
+    // Moves the bar (and time label) to a seek target in UI space and re-anchors playback there, so it
+    // plays on from the target while the engine catches up. The single place a seek is applied, whatever
+    // its source: the local Position setter calls it directly, OnSeekRequestedElsewhere calls it for
+    // seeks made elsewhere. A reseek simply re-enters with a new target and the engine cancels the
+    // in-flight calc.
     public void ApplyLocalSeek(float uiPosition)
     {
         _lastSeekUiPosition = uiPosition;
@@ -109,6 +120,7 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
         _anchorPosition = uiPosition;
         _anchorTime = _utcNow();
         SmoothPosition = uiPosition;
+        _correction = 0f; // a deliberate move: land on it exactly, don't glide in from the old position
         _awaitingSeekConfirmation = true;
         UpdateTrackPlayedDuration(uiPosition, _currentTrackDuration);
         PositionChanged?.Invoke();
@@ -120,8 +132,10 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
     // where the bar is otherwise left sitting at the old position while the engine renders the seek.
     public void OnSeekRequestedElsewhere(float enginePosition)
     {
+        // Against the target we applied, not against the bar: the bar plays on from that target while the
+        // engine renders the seek, so by the time the echo arrives it has already moved off it.
         var uiPosition = EngineToUiPosition(enginePosition);
-        if (_awaitingSeekConfirmation && Math.Abs(uiPosition - SmoothPosition) < SeekEchoTolerance)
+        if (_awaitingSeekConfirmation && Math.Abs(uiPosition - _lastSeekUiPosition) < SeekEchoTolerance)
         {
             return;
         }
@@ -143,6 +157,7 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
         _anchorPosition = 0;
         _anchorTime = _utcNow();
         SmoothPosition = 0;
+        _correction = 0f;
         UpdateTrackPlayedDuration(0, _currentTrackDuration);
     }
 
@@ -155,6 +170,7 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
         _anchorPosition = 0;
         _anchorTime = _utcNow();
         SmoothPosition = 0;
+        _correction = 0f;
         UpdateTrackPlayedDuration(0, TimeSpan.Zero);
         PositionChanged?.Invoke();
     }
@@ -188,9 +204,17 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
             return;
         }
 
-        // A real position for the current track confirms any pending seek; the bar may now
-        // resume extrapolating from this anchor.
+        // A real position for the current track confirms any pending seek.
         _awaitingSeekConfirmation = false;
+
+        // The confirmed position is rarely exactly where the bar is drawn — reports are throttled to a
+        // few a second, and the engine holds them back entirely for half a second after a seek while the
+        // pipeline flushes. Re-anchoring on the truth and leaving it there is what made a seek land as a
+        // visible step. Anchor on the truth, but carry the difference as a correction that decays over
+        // the next few frames, so the bar closes the gap by running a shade fast rather than jumping.
+        var drift = SmoothPosition - uiPosition;
+        _correction = Math.Abs(drift) <= MaxGlidedCorrection ? drift : 0f;
+        _correctionTime = _utcNow();
 
         _anchorPosition = uiPosition;
         _anchorTime = _utcNow();
@@ -250,11 +274,11 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
             return;
         }
 
-        // Freeze the bar while a seek is in flight rather than letting it drift on. _awaitingSeekConfirmation
-        // covers a seek started via ApplyLocalSeek; IsSeeking (polled above) additionally covers one the
-        // engine is rendering that never went through this VM — e.g. a seek requested from the Remote Web —
-        // so the bar freezes and glows the same way instead of marching past the target.
-        if (_awaitingSeekConfirmation || IsSeeking)
+        // Freeze only while the engine itself is rendering a seek (SID re-runs emulation up to the target):
+        // it plays no audio and reports no position while it calculates, so anything extrapolated would
+        // have to be taken back. A quick seek resumes playing immediately, so the bar plays on from the
+        // target and the engine's confirmation lands within a frame or two of where it already is.
+        if (IsSeeking)
         {
             return;
         }
@@ -266,7 +290,7 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
 
         var elapsed = (_utcNow() - _anchorTime).TotalSeconds;
         var rate = 100.0 / _currentTrackDuration.TotalSeconds;
-        SmoothPosition = Math.Clamp(_anchorPosition + (float)(elapsed * rate), 0, 100);
+        SmoothPosition = Math.Clamp(_anchorPosition + (float)(elapsed * rate) + RemainingCorrection(), 0, 100);
 
         PositionChanged?.Invoke();
 
@@ -277,6 +301,26 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
         {
             UpdateTrackPlayedDuration(SmoothPosition, _currentTrackDuration);
         }
+    }
+
+    // What is left of the correction taken on at the last confirmed position, decaying linearly to zero
+    // over CorrectionMs. At 60fps that is ~24 frames sharing a sub-pixel nudge each, which reads as the
+    // bar simply carrying on.
+    private float RemainingCorrection()
+    {
+        if (_correction == 0f)
+        {
+            return 0f;
+        }
+
+        var age = (_utcNow() - _correctionTime).TotalMilliseconds;
+        if (age >= CorrectionMs)
+        {
+            _correction = 0f;
+            return 0f;
+        }
+
+        return _correction * (float)(1.0 - age / CorrectionMs);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
