@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Albums;
 using Albums.Plugin.Metadata;
 using Aurena.Core;
 using Aurena.Core.Models;
@@ -42,8 +43,15 @@ internal sealed class EditorStateLoader(
             var poolRoot = album.MediaPool.RootPath;
             var artistFolder = FileUtilities.SanitizeFileName(album.Artist, "Unknown Artist");
             var albumFolder = FileUtilities.SanitizeFileName(album.Name, "Unknown Album");
-            var expectedDir = Path.Combine(poolRoot, artistFolder, albumFolder);
             var actualDir = FileUtilities.ToAbsolutePath(poolRoot, album.DirectoryPath);
+
+            // Compared against where a rename would put the album, which is inside whatever sub-folder of
+            // the pool it is filed in today — not the pool root. Otherwise every album kept in a sub-folder
+            // reads as out of sync, and accepting the offered sync hoists it out of that sub-folder.
+            var expectedDir = Path.Combine(
+                AlbumFolderSyncService.ResolveArtistParentDirectory(poolRoot, actualDir),
+                artistFolder,
+                albumFolder);
             return !string.IsNullOrEmpty(album.DirectoryPath)
                    && !string.Equals(actualDir, expectedDir, StringComparison.OrdinalIgnoreCase);
         }
