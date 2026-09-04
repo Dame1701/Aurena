@@ -75,6 +75,34 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         Assert.Null(newDir);
     }
 
+    [Fact]
+    public void ComputeNewAlbumDirectory_KeepsTheAlbumInItsSubFolder()
+    {
+        // Arrange — the album is filed in a sub-folder of the pool ("<pool>/Albums/<artist>/<album>"),
+        // not directly at the pool root.
+        var oldDir = Path.Combine(_root, "Albums", "Old Artist", "Album");
+
+        // Act
+        var newDir = AlbumFolderSyncService.ComputeNewAlbumDirectory(_root, oldDir, "New Artist", "New Album");
+
+        // Assert — the rename stays inside "Albums" rather than hoisting the album to the pool root.
+        Assert.Equal(Path.Combine(_root, "Albums", "New Artist", "New Album"), newDir);
+    }
+
+    [Fact]
+    public void ComputeNewAlbumDirectory_ReturnsNull_WhenTargetMatchesCurrentFolderOnDisk()
+    {
+        // Arrange — the target resolves to the folder the album already occupies, and that folder exists.
+        var current = Path.Combine(_root, "Artist", "Album");
+        Directory.CreateDirectory(current);
+
+        // Act
+        var newDir = AlbumFolderSyncService.ComputeNewAlbumDirectory(_root, current, "Artist", "Album");
+
+        // Assert — the album's own folder is not a naming conflict with itself.
+        Assert.Null(newDir);
+    }
+
     // ── ComputeRenames (pure) ────────────────────────────────────────────────────
 
     [Fact]

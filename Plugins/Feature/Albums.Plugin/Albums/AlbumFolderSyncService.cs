@@ -92,22 +92,53 @@ internal sealed class AlbumFolderSyncService(
         await pendingDeletes.AddAsync(path);
         DeleteEmptyAncestors(Path.GetDirectoryName(path), poolRoot);
     }
-    // The absolute folder a rename would move the album to (pool/artist/album, sanitised, conflict-resolved),
+    // The absolute folder a rename would move the album to ("<base>/artist/album", sanitised,
+    // conflict-resolved, where <base> is where the album is filed today — see ResolveArtistParentDirectory),
     // or null when it already matches the current folder. The relocation workflow computes this once at
     // submission and carries it into its nodes; the actual copy is the engine's copy node driven by the
     // album relocate descriptor (§12.2).
     public static string? ComputeNewAlbumDirectory(
         string poolRoot, string oldDirectory, string newArtist, string newAlbumName)
     {
+        var baseDir = ResolveArtistParentDirectory(poolRoot, oldDirectory);
         var artistFolder = FileUtilities.SanitizeFileName(newArtist, "Unknown Artist");
         var rawAlbumFolder = FileUtilities.SanitizeFileName(newAlbumName, "Unknown Album");
+
+        // The album's own folder is not a conflict with itself: a rename whose names sanitise back to the
+        // current folder (e.g. "A/B" → "A:B", both "A_B") would otherwise be pushed to "…_1" and move the
+        // album for nothing.
         var albumFolder = FileUtilities.ResolveNameConflict(
             rawAlbumFolder,
-            n => Directory.Exists(Path.Combine(poolRoot, artistFolder, n)));
+            n => !IsSameDirectory(oldDirectory, Path.Combine(baseDir, artistFolder, n))
+                 && Directory.Exists(Path.Combine(baseDir, artistFolder, n)));
 
-        var newDir = Path.Combine(poolRoot, artistFolder, albumFolder);
-        return string.Equals(oldDirectory, newDir, StringComparison.OrdinalIgnoreCase) ? null : newDir;
+        var newDir = Path.Combine(baseDir, artistFolder, albumFolder);
+        return IsSameDirectory(oldDirectory, newDir) ? null : newDir;
     }
+
+    // The folder the album's "{artist}/{album}" pair hangs off — its grandparent, clamped to the pool root.
+    // An album filed in a sub-folder of the pool (…/Music/Albums/Artist/Album) is renamed *within* that
+    // sub-folder rather than hoisted to the pool root. The grandparent is the right anchor because it is the
+    // same layout the scanner reads back: TrackScanService takes an album's folder name as the album and its
+    // parent's as the artist, whatever sits above them. An album folder sitting directly in the pool root
+    // (or outside it) gets its artist folder created at the root.
+    internal static string ResolveArtistParentDirectory(string poolRoot, string albumDirectory)
+    {
+        var rootFull = Normalise(poolRoot);
+        var grandparent = Path.GetDirectoryName(Path.GetDirectoryName(Normalise(albumDirectory)));
+
+        return grandparent is not null && IsInsideRoot(grandparent, rootFull) ? grandparent : rootFull;
+    }
+
+    // Whether a normalised path sits strictly below the (normalised) pool root.
+    private static bool IsInsideRoot(string path, string rootFull)
+        => path.StartsWith(rootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsSameDirectory(string left, string right)
+        => string.Equals(Normalise(left), Normalise(right), StringComparison.OrdinalIgnoreCase);
+
+    private static string Normalise(string path)
+        => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 
     // Moving an album out of its folder can leave the parent (e.g. the artist folder) behind empty when
     // it held only that album — as happens on an artist rename. Walk up removing now-empty directories,
@@ -116,15 +147,14 @@ internal sealed class AlbumFolderSyncService(
     // correctly left in place.
     private void DeleteEmptyAncestors(string? dir, string poolRoot)
     {
-        var rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(poolRoot));
+        var rootFull = Normalise(poolRoot);
 
         while (!string.IsNullOrEmpty(dir))
         {
-            var dirFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
+            var dirFull = Normalise(dir);
 
             // Never delete the pool root, or anything at or outside it.
-            if (string.Equals(dirFull, rootFull, StringComparison.OrdinalIgnoreCase)
-                || !dirFull.StartsWith(rootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            if (!IsInsideRoot(dirFull, rootFull))
             {
                 return;
             }

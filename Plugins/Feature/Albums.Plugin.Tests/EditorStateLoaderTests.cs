@@ -56,6 +56,21 @@ public sealed class EditorStateLoaderTests
     }
 
     [Fact]
+    public async Task LoadSavedState_FolderInSubFolderMatchesMetadata_ReturnsFalse()
+    {
+        // Arrange — the album is filed under a sub-folder of the pool, and its "{Artist}/{Album}" tail
+        // already matches its metadata.
+        var (album, session) = AlbumWithFolder("/pool", Path.Combine("Albums", "Artist", "Album"));
+
+        // Act
+        var folderSyncRequired = await CreateLoader().LoadSavedStateAsync([], album, session);
+
+        // Assert — living in a sub-folder is not a mismatch; offering a sync here would hoist the album
+        // out of that sub-folder.
+        Assert.False(folderSyncRequired);
+    }
+
+    [Fact]
     public async Task LoadSavedState_FolderDiffersFromMetadata_ReturnsTrue()
     {
         // Arrange — the folder no longer matches the album's name/artist, so a sync is offered.
