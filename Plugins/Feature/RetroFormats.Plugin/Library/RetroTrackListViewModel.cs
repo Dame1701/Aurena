@@ -48,6 +48,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
     // Rows and the collection handed to playback are both built from this, so their indices stay consistent,
     // while _collection stays the authoritative full object edits and save act on. Equal to _collection when no
     // filter is active.
+    private readonly IFolderContentRemover _folderContentRemover;
     private readonly IWorkflowEngine _workflowEngine;
     private RetroCollection? _collection;
     private bool _isEditMode;
@@ -72,11 +73,13 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         TrackContextActions contextActions,
         RetroFormatsSettings settings,
         IWorkflowEngine workflowEngine,
+        IFolderContentRemover folderContentRemover,
         ILogger<RetroTrackListViewModel> logger,
         IDispatcher dispatcher)
         : base(messageBus, audioPlayService, dispatcher)
     {
         _workflowEngine = workflowEngine;
+        _folderContentRemover = folderContentRemover;
         LoudnessStatus = new ScopedLoudnessStatusViewModel(messageBus, dispatcher);
         _collectionLoader = collectionLoader;
         _settings = settings;
@@ -596,7 +599,7 @@ internal sealed class RetroTrackListViewModel : TrackDetailsViewModelBase
         // This is the track list's own header menu, so it acts on whatever rows are selected below it.
         return new RetroCollectionViewModel(
             summary, _collectionActions, _collectionLoader.LoadAsync, _mediaPoolService, MessageBus,
-            _workflowEngine, () => SelectedTrackIds, _settings.UseMachineArtwork);
+            _workflowEngine, _folderContentRemover, () => SelectedTrackIds, _settings.UseMachineArtwork);
     }
 
     private RetroTrackItemViewModel CreateTrackItemViewModel(RetroTrack track, TrackCollection collection, int index)

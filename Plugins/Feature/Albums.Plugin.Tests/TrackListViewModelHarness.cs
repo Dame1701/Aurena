@@ -186,6 +186,7 @@ internal sealed class TrackListViewModelHarness : IDisposable
             [],
             scopeFactory,
             Substitute.For<IWorkflowEngine>(),
+            Substitute.For<IFolderContentRemover>(),
             snapshot);
 
     private Func<IAlbumEditorHost, AlbumMetadataEditorViewModel> BuildEditorFactory()

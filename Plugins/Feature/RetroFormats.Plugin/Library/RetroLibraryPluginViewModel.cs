@@ -44,6 +44,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroFormatsSettings _settings;
     private readonly RetroTrackListViewModel _trackListViewModel;
+    private readonly IFolderContentRemover _folderContentRemover;
     private readonly IWorkflowEngine _workflowEngine;
 
     public RetroLibraryPluginViewModel(
@@ -55,10 +56,12 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
         IAudioPlayService audioPlayService,
         IEnumerable<ICollectionContextAction> collectionActions,
         IWorkflowEngine workflowEngine,
+        IFolderContentRemover folderContentRemover,
         IDispatcher dispatcher)
         : base(mediaPoolService, messageBus, dispatcher)
     {
         _workflowEngine = workflowEngine;
+        _folderContentRemover = folderContentRemover;
         _messageBus = messageBus;
         _collectionLoader = collectionLoader;
         _audioPlayService = audioPlayService;
@@ -180,7 +183,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
     {
         var vm = new RetroCollectionViewModel(
             summary, _collectionActions, _collectionLoader.LoadAsync, MediaPoolService, _messageBus,
-            _workflowEngine, useMachineArtwork: _settings.UseMachineArtwork);
+            _workflowEngine, _folderContentRemover, useMachineArtwork: _settings.UseMachineArtwork);
         // Fire-and-forget: OpenCollectionAsync owns its own error handling.
         vm.SelectCommand.Subscribe(unit => { _ = OpenCollectionAsync(vm); });
         return vm;

@@ -30,7 +30,11 @@ public sealed class AlbumCommandHandlerTests : IDisposable
     private readonly IArtworkService _artwork = Substitute.For<IArtworkService>();
     private readonly SyncBus _bus = new();
     private readonly AlbumCache _cache;
-    private readonly IFileRemover _fileRemover = Substitute.For<IFileRemover>();
+
+    // What the album owns is this plugin's knowledge, so these pin the handoff: the paths and the user's
+    // scope the handler passes on. What the remover then does with them (keep the folder's other occupants,
+    // prune what empties) is pinned on the real implementation in FolderContentRemoverTests.
+    private readonly IFolderContentRemover _folderContentRemover = Substitute.For<IFolderContentRemover>();
 
     private readonly AlbumCommandHandler _handler;
     private readonly IMediaPoolService _pools = Substitute.For<IMediaPoolService>();
@@ -55,7 +59,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
 
         _handler = new AlbumCommandHandler(
             _scopeFactory, _bus, _artwork, _search, _scanner,
-            _tagWriter, _pools, _fileRemover, _cache, NullLogger<AlbumCommandHandler>.Instance);
+            _tagWriter, _pools, _folderContentRemover, _cache, NullLogger<AlbumCommandHandler>.Instance);
     }
 
     public void Dispose()
@@ -118,7 +122,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         _pools.Resolve(album.MediaPoolId, album.DirectoryPath).Returns(string.Empty);
 
         // Act
-        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, false));
+        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, FileDeletionScope.None));
 
         // Assert
         Assert.False(_cache.TryGet(album.Id, out _));
@@ -135,7 +139,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         var unknownId = AlbumId.Generate();
 
         // Act
-        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(unknownId, true));
+        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(unknownId, FileDeletionScope.EntireFolder));
 
         // Assert
         await _repository.DidNotReceive().DeleteAlbumAsync(Arg.Any<AlbumId>());
@@ -143,7 +147,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteAlbum_WithDeleteFiles_UnresolvedRelativePath_IsNotDeleted()
+    public async Task DeleteAlbum_UnresolvedRelativePath_IsNotDeleted()
     {
         // Arrange — Resolve returning a relative path signals resolution failure; the guard must never
         // delete it (a relative path would target the process working directory).
@@ -156,7 +160,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         _pools.Resolve(album.MediaPoolId, album.DirectoryPath).Returns(Path.Combine("relative", "dir"));
 
         // Act
-        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, true));
+        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, FileDeletionScope.EntireFolder));
 
         // Assert — library removal still happened, but no failed-delete was reported (nothing was attempted)
         Assert.False(_cache.TryGet(album.Id, out _));
@@ -164,24 +168,102 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         Assert.DoesNotContain(_bus.Published, e => e is AlbumDeleteFailedEvent);
     }
 
+    // The reported bug: an album sharing its folder with files that are not its own — a few wavs among a pile
+    // of retro tunes — took the whole folder with it, destroying the other plugin's media and leaving its
+    // library rows pointing at nothing. The album now names what it owns and the user's scope decides the rest.
     [Fact]
-    public async Task DeleteAlbum_WithDeleteFiles_RoutesTheFolderThroughTheFileRemover()
+    public async Task DeleteAlbum_OwnedFilesOnly_HandsOverEveryFileTheAlbumOwns_AndTheUsersScope()
     {
-        // The file delete must go through IFileRemover (which honours the "move to Trash" preference), not a
-        // raw Directory.Delete. A real rooted, existing folder so the safety guard passes and a delete is attempted.
-        var albumDir = Path.Combine(_tempRoot, "Rooted Album");
-        Directory.CreateDirectory(albumDir);
-        var album = new Models.Album(AlbumId.Generate(), "Rooted Album")
+        var (album, albumDir) = ArrangeAlbumOnDisk("Mixed Folder", "01 One.wav");
+
+        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, FileDeletionScope.OwnedFilesOnly));
+
+        var owned = await CapturedOwnedPathsAsync(albumDir, FileDeletionScope.OwnedFilesOnly);
+        Assert.Contains(Path.Combine(albumDir, "01 One.wav"), owned);
+        Assert.Contains(Path.Combine(albumDir, FileTypes.MetadataStoreName, "01 One.wav.json"), owned);
+        Assert.Contains(Path.Combine(albumDir, FileTypes.MetadataStoreName, "album.json"), owned);
+        Assert.Contains(FileTypes.CreateArtworkFilename(albumDir), owned);
+
+        // The cover the grid draws lives in the pool's artwork store, outside the album's folder — a folder
+        // delete never reached it, so every deleted album used to leak its artwork there for good.
+        Assert.Contains(FileTypes.GetArtworkStorePath(_tempRoot, album.Id), owned);
+    }
+
+    [Fact]
+    public async Task DeleteAlbum_EntireFolder_PassesThatScopeStraightThrough()
+    {
+        var (album, albumDir) = ArrangeAlbumOnDisk("Doomed Folder", "01 One.wav");
+
+        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, FileDeletionScope.EntireFolder));
+
+        await CapturedOwnedPathsAsync(albumDir, FileDeletionScope.EntireFolder);
+    }
+
+    [Fact]
+    public async Task DeleteAlbum_WithoutFileDeletion_NeverTouchesDisk()
+    {
+        var (album, _) = ArrangeAlbumOnDisk("Library Only", "01 One.wav");
+
+        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, FileDeletionScope.None));
+
+        await _folderContentRemover.DidNotReceiveWithAnyArgs()
+            .RemoveAsync(default!, default!, default, default!);
+        Assert.Contains(_bus.Published, e => e is AlbumRemovedEvent);
+    }
+
+    // The one call the handler should have made, with the folder, scope and pool root it should have named,
+    // returning the owned paths it declared so a test can say what had to be in them.
+    private async Task<IReadOnlyCollection<string>> CapturedOwnedPathsAsync(
+        string albumDir, FileDeletionScope scope)
+    {
+        await _folderContentRemover.Received(1).RemoveAsync(
+            albumDir,
+            Arg.Any<IReadOnlyCollection<string>>(),
+            scope,
+            _tempRoot,
+            Arg.Any<CancellationToken>());
+
+        return (IReadOnlyCollection<string>)_folderContentRemover.ReceivedCalls()
+            .Single(c => c.GetMethodInfo().Name == nameof(IFolderContentRemover.RemoveAsync))
+            .GetArguments()[1]!;
+    }
+
+    // An album on disk with one track, cached (track-less, as the grid holds it) and loadable with its
+    // tracks — the shape the delete reads to work out what the album owns.
+    private (Models.Album Album, string AlbumDir) ArrangeAlbumOnDisk(string folderName, string trackFileName)
+    {
+        var poolId = MediaPoolId.Generate();
+        var pool = new MediaPool
         {
-            MediaPool = new MediaPool()
+            Id = poolId,
+            RootPath = _tempRoot
         };
+        _pools.GetById(poolId).Returns(pool);
+
+        var albumDir = Path.Combine(_tempRoot, folderName);
+        Directory.CreateDirectory(albumDir);
+        var relativeTrackPath = Path.Combine(folderName, trackFileName);
+
+        var album = new Models.Album(AlbumId.Generate(), folderName)
+        {
+            MediaPoolId = poolId,
+            MediaPool = pool,
+            DirectoryPath = folderName,
+            Tracks =
+            {
+                new Models.AlbumTrack(relativeTrackPath)
+                {
+                    MediaPoolId = poolId
+                }
+            }
+        };
+
+        _pools.Resolve(poolId, folderName).Returns(albumDir);
+        _pools.Resolve(poolId, relativeTrackPath).Returns(Path.Combine(albumDir, trackFileName));
         _cache.Cache(Models.AlbumSnapshot.From(album));
+        _repository.GetAlbumByIdReadOnlyAsync(album.Id).Returns(album);
         _repository.DeleteAlbumAsync(album.Id).Returns(new List<TrackId>());
-        _pools.Resolve(album.MediaPoolId, album.DirectoryPath).Returns(albumDir);
-
-        await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, true));
-
-        await _fileRemover.Received(1).RemoveAsync(albumDir);
+        return (album, albumDir);
     }
 
     [Fact]

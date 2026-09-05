@@ -111,6 +111,12 @@ public static class AurenaDataServiceCollectionExtensions
             }
 
             services.AddSingleton<IFileRemover, FileRemover>();
+
+            // Deleting a whole collection goes through FolderContentRemover, which removes only the files the
+            // collection owns (unless the user asked for the whole folder) so a folder shared with another
+            // plugin's media, or with the user's own files, survives the delete. It removes via IFileRemover
+            // above, so the Trash preference applies to every file it takes.
+            services.AddSingleton<IFolderContentRemover, FolderContentRemover>();
         }
     }
 }

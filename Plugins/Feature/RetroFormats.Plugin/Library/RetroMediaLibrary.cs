@@ -43,7 +43,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
     // Keeps a whole-pool TracksRemovedEvent under SQLite's WHERE-IN parameter ceiling: a retro pool can hold
     // a hundred thousand subsongs, and the playlist cleanup that consumes the event runs a WHERE-IN.
     private const int TrackRemovalBatchSize = 500;
-    private readonly IFileRemover _fileRemover;
+    private readonly IFolderContentRemover _folderContentRemover;
     private readonly ILogger<RetroMediaLibrary> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -62,7 +62,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         IServiceScopeFactory serviceScopeFactory,
         IMemoryMessageBus messageBus,
         IMediaPoolService mediaPoolService,
-        IFileRemover fileRemover,
+        IFolderContentRemover folderContentRemover,
         ILogger<RetroMediaLibrary> logger)
     {
         _scanService = scanService;
@@ -71,7 +71,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _serviceScopeFactory = serviceScopeFactory;
         _messageBus = messageBus;
         _mediaPoolService = mediaPoolService;
-        _fileRemover = fileRemover;
+        _folderContentRemover = folderContentRemover;
         _logger = logger;
 
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
@@ -232,8 +232,9 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         using var scope = _serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
 
-        // Read the directory + pool before the delete stages the row away — the file cleanup below needs them.
-        var collection = await repo.FindCollectionAsync(e.Id);
+        // Read the directory, pool and module files before the delete stages the rows away — the file
+        // cleanup below needs all three, and the subsong rows are where the file paths live.
+        var collection = await repo.GetCollectionWithTracksAsync(e.Id);
         if (collection is null)
         {
             _logger.LogWarning("DeleteCollection: collection {Id} not found", e.Id);
@@ -242,6 +243,9 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
 
         var directoryPath = collection.DirectoryPath;
         var poolId = collection.MediaPoolId;
+        var ownedPaths = e.Scope == FileDeletionScope.None
+            ? []
+            : RetroFileInventory.OwnedPaths(collection.Tracks, _mediaPoolService);
 
         var removedTrackIds = await repo.DeleteCollectionAsync(e.Id);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<RetroContext>>().SaveChangesAsync();
@@ -258,28 +262,32 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
             _messageBus.Publish(new TracksRemovedEvent([..batch]));
         }
 
-        if (!e.DeleteFiles || poolId is not { } pool)
+        if (e.Scope == FileDeletionScope.None || poolId is not { } poolIdValue)
         {
             return;
         }
 
-        var directory = _mediaPoolService.Resolve(pool, directoryPath);
+        var directory = _mediaPoolService.Resolve(poolIdValue, directoryPath);
 
-        // Safety: only ever delete a fully-resolved absolute path. A relative path here would mean resolution
-        // failed, and deleting it would target the process CWD.
-        if (Path.IsPathRooted(directory) && Directory.Exists(directory))
+        // Safety: only ever delete a fully-resolved absolute path. A relative path (or a pool that has gone)
+        // means resolution failed, and deleting it would target the process working directory.
+        if (_mediaPoolService.GetById(poolIdValue) is not { } pool || !Path.IsPathRooted(directory))
         {
-            try
-            {
-                // Honours the user's "move deleted files to the Trash" preference; permanent delete when off.
-                await _fileRemover.RemoveAsync(directory);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "DeleteCollection: failed to delete directory '{Path}'", directory);
-                _messageBus.Publish(new RetroCollectionDeleteFailedEvent(e.Id,
-                    $"The collection was removed from your library, but its files could not be deleted: {ex.Message}"));
-            }
+            return;
+        }
+
+        try
+        {
+            // Removes the collection's own modules and, unless the user asked for the whole folder, nothing
+            // else — a folder shared with an album's tracks or the user's own files keeps them. Each removal
+            // honours the "move deleted files to the Trash" preference; permanent delete when off.
+            await _folderContentRemover.RemoveAsync(directory, ownedPaths, e.Scope, pool.RootPath);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "DeleteCollection: failed to delete files under '{Path}'", directory);
+            _messageBus.Publish(new RetroCollectionDeleteFailedEvent(e.Id,
+                $"The collection was removed from your library, but its files could not be deleted: {ex.Message}"));
         }
     }
 

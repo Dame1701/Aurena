@@ -20,6 +20,7 @@ namespace RetroFormats.Plugin.Library;
 
 internal sealed class RetroCollectionViewModel : ViewModelBase
 {
+    private readonly IFolderContentRemover _folderContentRemover;
     private readonly Func<RetroCollectionId, Task<RetroTrackCollection?>> _hydrate;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -39,6 +40,7 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         IWorkflowEngine workflowEngine,
+        IFolderContentRemover folderContentRemover,
         Func<IReadOnlyCollection<TrackId>>? selectedTrackIds = null,
         bool useMachineArtwork = false)
     {
@@ -47,6 +49,7 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
         _workflowEngine = workflowEngine;
+        _folderContentRemover = folderContentRemover;
         _selectedTrackIds = selectedTrackIds;
 
         // The distinct machines that have tile artwork (Unknown / not-yet-illustrated machines drop out).
@@ -116,9 +119,11 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
 
     /// <summary>
     ///     Set by the view to raise the delete confirmation dialog (owned by a control, so it can't live in the
-    ///     view-model). Null falls back to a files-and-all delete without a prompt, matching the album path.
+    ///     view-model), handed what the collection's folder holds that the collection does not own so it can
+    ///     warn before anything is destroyed. Null falls back to deleting the collection's own modules without
+    ///     a prompt, matching the album path.
     /// </summary>
-    public Func<Task<DeleteCollectionOptions?>>? ConfirmDelete { get; set; }
+    public Func<FolderContentReport, Task<DeleteCollectionOptions?>>? ConfirmDelete { get; set; }
 
     /// <summary>
     ///     Pulse the artwork to acknowledge a completed analysis. Call on the UI thread: the bus handlers that
@@ -165,7 +170,7 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         DeleteCollectionOptions options;
         if (ConfirmDelete is not null)
         {
-            var result = await ConfirmDelete();
+            var result = await ConfirmDelete(await InspectFolderAsync());
             if (result is null)
             {
                 return;
@@ -175,10 +180,26 @@ internal sealed class RetroCollectionViewModel : ViewModelBase
         }
         else
         {
-            options = new DeleteCollectionOptions(true);
+            // No view to confirm with (headless): take the collection's own modules and leave anything else in
+            // the folder standing — the half of the choice that cannot destroy someone else's content unasked.
+            options = new DeleteCollectionOptions(FileDeletionScope.OwnedFilesOnly);
         }
 
-        _messageBus.Publish(new DeleteCollectionRequestEvent(Id, options.DeleteFiles));
+        _messageBus.Publish(new DeleteCollectionRequestEvent(Id, options.Scope));
+    }
+
+    // What the collection's folder holds that the collection does not own, for the confirmation to warn
+    // about. The grid tile holds a track-less summary, so it is hydrated to learn which modules are ours.
+    private async Task<FolderContentReport> InspectFolderAsync()
+    {
+        if (Summary.MediaPoolId is not { } poolId || await _hydrate(Id) is not { } hydrated)
+        {
+            return FolderContentReport.Empty;
+        }
+
+        return await _folderContentRemover.InspectAsync(
+            _mediaPoolService.Resolve(poolId, Summary.DirectoryPath),
+            RetroFileInventory.OwnedPaths(hydrated.OrderedTracks, _mediaPoolService));
     }
 
     // Loads the collection with its tracks for a contributor. The grid tile holds a track-less summary, so a

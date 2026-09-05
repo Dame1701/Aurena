@@ -25,9 +25,25 @@
             </StackPanel>
         </local:DialogLayout.Footer>
         <local:MessageDialogContent Severity="Warning" x:Name="Body">
-            <CheckBox
-                IsChecked="True"
-                x:Name="DeleteFilesCheckBox" />
+            <StackPanel Spacing="8">
+                <CheckBox
+                    IsChecked="True"
+                    x:Name="DeleteFilesCheckBox" />
+                <!--  Shown only when the folder holds files the collection does not own.  -->
+                <StackPanel
+                    IsVisible="False"
+                    Spacing="6"
+                    x:Name="ForeignContentPanel">
+                    <TextBlock
+                        Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                        TextWrapping="Wrap"
+                        x:Name="ForeignContentMessage" />
+                    <CheckBox
+                        IsChecked="False"
+                        IsEnabled="{CompiledBinding #DeleteFilesCheckBox.IsChecked}"
+                        x:Name="DeleteEverythingCheckBox" />
+                </StackPanel>
+            </StackPanel>
         </local:MessageDialogContent>
     </local:DialogLayout>
 </local:WindowDialog>

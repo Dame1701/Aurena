@@ -42,5 +42,6 @@ public sealed class RetroCollectionFlashTests
             _ => Task.FromResult<RetroTrackCollection?>(null),
             Substitute.For<IMediaPoolService>(),
             Substitute.For<IMemoryMessageBus>(),
-            Substitute.For<IWorkflowEngine>());
+            Substitute.For<IWorkflowEngine>(),
+            Substitute.For<IFolderContentRemover>());
 }
