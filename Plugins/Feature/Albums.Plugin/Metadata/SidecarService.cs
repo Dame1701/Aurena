@@ -4,7 +4,6 @@
 // -
 using System.Text.Json;
 using Albums.Plugin.Data.Models;
-using Aurena.Core;
 using Microsoft.Extensions.Logging;
 
 namespace Albums.Plugin.Metadata;
@@ -36,7 +35,7 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
 {
     public async Task<TrackSidecar?> ReadAsync(string trackFilePath)
     {
-        var path = GetTrackSidecarPath(trackFilePath);
+        var path = SidecarPaths.ForTrack(trackFilePath);
         if (!File.Exists(path))
         {
             return null;
@@ -56,13 +55,12 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
         }
     }
 
-    public bool Exists(string trackFilePath) => File.Exists(GetTrackSidecarPath(trackFilePath));
+    public bool Exists(string trackFilePath) => File.Exists(SidecarPaths.ForTrack(trackFilePath));
 
     public async Task WriteAsync(string trackFilePath, TrackSidecar sidecar)
     {
-        var dir = Path.GetDirectoryName(trackFilePath) ?? string.Empty;
-        Directory.CreateDirectory(Path.Combine(dir, FileTypes.MetadataStoreName));
-        var path = GetTrackSidecarPath(trackFilePath);
+        Directory.CreateDirectory(SidecarPaths.StoreIn(Path.GetDirectoryName(trackFilePath) ?? string.Empty));
+        var path = SidecarPaths.ForTrack(trackFilePath);
         await using var stream = File.Create(path);
         await JsonSerializer.SerializeAsync(stream, sidecar, SidecarJsonContext.Default.TrackSidecar);
     }
@@ -93,7 +91,7 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
 
     public async Task<AlbumSidecar?> ReadAlbumAsync(string albumDirectoryPath)
     {
-        var path = GetAlbumSidecarPath(albumDirectoryPath);
+        var path = SidecarPaths.ForAlbum(albumDirectoryPath);
         if (!File.Exists(path))
         {
             return null;
@@ -113,8 +111,8 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
 
     public async Task WriteAlbumAsync(string albumDirectoryPath, AlbumSidecar sidecar)
     {
-        Directory.CreateDirectory(Path.Combine(albumDirectoryPath, FileTypes.MetadataStoreName));
-        var path = GetAlbumSidecarPath(albumDirectoryPath);
+        Directory.CreateDirectory(SidecarPaths.StoreIn(albumDirectoryPath));
+        var path = SidecarPaths.ForAlbum(albumDirectoryPath);
         await using var stream = File.Create(path);
         await JsonSerializer.SerializeAsync(stream, sidecar, SidecarJsonContext.Default.AlbumSidecar);
     }
@@ -163,16 +161,5 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
             .OrderByDescending(g => g.Count())
             .Select(g => g.Key)
             .ToList();
-    }
-
-    private string GetAlbumSidecarPath(string albumDirectoryPath)
-        => Path.Combine(albumDirectoryPath, FileTypes.MetadataStoreName, "album.json");
-
-    private string GetTrackSidecarPath(string trackFilePath)
-    {
-        var dir = Path.GetDirectoryName(trackFilePath) ?? string.Empty;
-        var filename = Path.GetFileName(trackFilePath);
-
-        return Path.Combine(dir, FileTypes.MetadataStoreName, $"{filename}.json");
     }
 }

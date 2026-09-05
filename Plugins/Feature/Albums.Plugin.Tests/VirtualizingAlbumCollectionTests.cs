@@ -231,7 +231,8 @@ public sealed class VirtualizingAlbumCollectionTests
                 _created.Add(album.Id);
                 return new AlbumGridItemViewModel(
                     _artwork, _mediaPool, _bus, [], [],
-                    Substitute.For<IServiceScopeFactory>(), Substitute.For<IWorkflowEngine>(), album);
+                    Substitute.For<IServiceScopeFactory>(), Substitute.For<IWorkflowEngine>(),
+                    Substitute.For<IFolderContentRemover>(), album);
             },
             album => album.Id,
             (vm, album) => vm.Album = album);

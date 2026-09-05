@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Metadata;
 using Aurena.Core;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging;
@@ -223,24 +224,15 @@ internal sealed class AlbumFolderSyncService(
 
     private static void MoveSidecar(string oldAudioPath, string newAudioPath)
     {
-        var oldSidecarPath = Path.Combine(
-            Path.GetDirectoryName(oldAudioPath)!,
-            FileTypes.MetadataStoreName,
-            $"{Path.GetFileName(oldAudioPath)}.json");
-
+        var oldSidecarPath = SidecarPaths.ForTrack(oldAudioPath);
         if (!File.Exists(oldSidecarPath))
         {
             return;
         }
 
-        var newSidecarPath = Path.Combine(
-            Path.GetDirectoryName(newAudioPath)!,
-            FileTypes.MetadataStoreName,
-            $"{Path.GetFileName(newAudioPath)}.json");
-
         try
         {
-            File.Move(oldSidecarPath, newSidecarPath);
+            File.Move(oldSidecarPath, SidecarPaths.ForTrack(newAudioPath));
         }
         catch
         {

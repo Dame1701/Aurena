@@ -49,9 +49,10 @@ internal partial class RetroContextMenuButton : ReactiveUserControl<RetroCollect
 
         // The delete confirmation is owned by a control (a dialog needs a window owner), so wire it onto the
         // view-model each time the menu opens — mirroring AlbumContextMenuButton.
-        vm.ConfirmDelete = () => DeleteCollectionDialog.ShowAsync(this, "Delete Collection",
+        vm.ConfirmDelete = foreignContent => DeleteCollectionDialog.ShowAsync(this, "Delete Collection",
             $"\"{vm.Name}\" will be removed from the library. Optionally delete the files from disk too.",
-            "Delete collection files from disk");
+            "Delete collection files from disk",
+            ForeignContentWarning.For(foreignContent, "collection"));
 
         // Contributed actions first (e.g. "Export…" when AudioTransformation is present).
         foreach (var action in vm.ContextActions)

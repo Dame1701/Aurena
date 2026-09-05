@@ -30,6 +30,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly IReadOnlyList<IAlbumContextAction> _contextActions;
+    private readonly IFolderContentRemover _folderContentRemover;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -45,9 +46,11 @@ internal class AlbumGridItemViewModel : ViewModelBase
         IEnumerable<ICollectionContextAction> collectionActions,
         IServiceScopeFactory scopeFactory,
         IWorkflowEngine workflowEngine,
+        IFolderContentRemover folderContentRemover,
         Models.AlbumSnapshot album)
     {
         _mediaPoolService = mediaPoolService;
+        _folderContentRemover = folderContentRemover;
         _albumArtworkCache = albumArtworkCache;
         _contextActions = contextActions.ToList();
         _collectionActions = collectionActions.ToList();
@@ -145,7 +148,12 @@ internal class AlbumGridItemViewModel : ViewModelBase
 
     public Func<Task<bool>>? ConfirmReplaceArtwork { get; set; }
 
-    public Func<Task<DeleteCollectionOptions?>>? ConfirmDeleteAlbum { get; set; }
+    /// <summary>
+    ///     The view-supplied delete confirmation, handed what the album's folder holds that the album does not
+    ///     own so it can warn before anything is destroyed. Null in headless use, where the delete goes ahead
+    ///     against the album's own files only.
+    /// </summary>
+    public Func<FolderContentReport, Task<DeleteCollectionOptions?>>? ConfirmDeleteAlbum { get; set; }
 
     // Acknowledges a completed rescan by pulsing the artwork. Must be called on the UI thread (the flash
     // token is bound into the visual tree); the bus subscribers that route rescan-completion here do so
@@ -277,7 +285,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
         DeleteCollectionOptions options;
         if (ConfirmDeleteAlbum is not null)
         {
-            var result = await ConfirmDeleteAlbum();
+            var result = await ConfirmDeleteAlbum(await InspectFolderAsync());
             if (result is null)
             {
                 return;
@@ -287,10 +295,29 @@ internal class AlbumGridItemViewModel : ViewModelBase
         }
         else
         {
-            options = new DeleteCollectionOptions(true);
+            // No view to confirm with (headless): take the album's own files and leave anything else in the
+            // folder standing — the half of the choice that cannot destroy someone else's content unasked.
+            options = new DeleteCollectionOptions(FileDeletionScope.OwnedFilesOnly);
         }
 
-        _messageBus.Publish(new DeleteAlbumRequestEvent(Album.Id, options.DeleteFiles));
+        _messageBus.Publish(new DeleteAlbumRequestEvent(Album.Id, options.Scope));
+    }
+
+    // What the album's folder holds that the album does not own, for the confirmation to warn about. The grid
+    // holds a track-less snapshot, so the album is re-read with its tracks to work out what is ours.
+    private async Task<FolderContentReport> InspectFolderAsync()
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var album = await scope.ServiceProvider.GetRequiredService<IAlbumRepository>()
+            .GetAlbumByIdReadOnlyAsync(Album.Id);
+        if (album is null)
+        {
+            return FolderContentReport.Empty;
+        }
+
+        return await _folderContentRemover.InspectAsync(
+            _mediaPoolService.Resolve(Album.MediaPoolId, Album.DirectoryPath),
+            AlbumFileInventory.OwnedPaths(album, _mediaPoolService));
     }
 
     private Models.AlbumContextInfo ToContextInfo()

@@ -67,7 +67,7 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
     {
         Directory.CreateDirectory(targetDir);
 
-        var metaDir = Path.Combine(targetDir, FileTypes.MetadataStoreName);
+        var metaDir = SidecarPaths.StoreIn(targetDir);
         Directory.CreateDirectory(metaDir);
 
         var totalFiles = tracks.Count;
@@ -78,7 +78,7 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
             var fileName = Path.GetFileName(track.OriginalFilePath);
             File.Copy(track.OriginalFilePath, Path.Combine(targetDir, fileName));
 
-            var sidecarSrc = SidecarPathFor(track.OriginalFilePath);
+            var sidecarSrc = SidecarPaths.ForTrack(track.OriginalFilePath);
             if (File.Exists(sidecarSrc))
             {
                 File.Copy(sidecarSrc, Path.Combine(metaDir, $"{fileName}.json"), true);
@@ -91,7 +91,7 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
         {
             File.Copy(track.OriginalFilePath, Path.Combine(targetDir, track.FileName));
 
-            var sidecarSrc = SidecarPathFor(track.OriginalFilePath);
+            var sidecarSrc = SidecarPaths.ForTrack(track.OriginalFilePath);
             if (File.Exists(sidecarSrc))
             {
                 File.Copy(sidecarSrc, Path.Combine(metaDir, $"{track.FileName}.json"), true);
@@ -153,13 +153,6 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
                 return candidate;
             }
         }
-    }
-
-    private static string SidecarPathFor(string filePath)
-    {
-        var dir = Path.GetDirectoryName(filePath) ?? string.Empty;
-        var filename = Path.GetFileName(filePath);
-        return Path.Combine(dir, FileTypes.MetadataStoreName, $"{filename}.json");
     }
 
     private static void CopyArtwork(string sourceDir, IReadOnlyList<string> additionalDirs, string newDir)

@@ -33,7 +33,7 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
     ITrackScanService scanner,
     IAlbumTagWriter tagWriter,
     IMediaPoolService mediaPoolService,
-    IFileRemover fileRemover,
+    IFolderContentRemover folderContentRemover,
     AlbumCache cache,
     ILogger<AlbumCommandHandler> logger)
 {
@@ -185,6 +185,15 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
             return;
         }
 
+        // Work out what the album owns on disk BEFORE its rows go: the paths come from the track rows, and
+        // the grid's cached snapshot is track-less. Only needed when files are to be deleted.
+        var ownedPaths = e.Scope == FileDeletionScope.None
+            ? []
+            : await WithRepositoryAsync(async (repo, _) =>
+                await repo.GetAlbumByIdReadOnlyAsync(e.Id) is { } withTracks
+                    ? AlbumFileInventory.OwnedPaths(withTracks, mediaPoolService)
+                    : (IReadOnlyList<string>) []);
+
         // DB-first: removing the library entry is the atomic step. If the optional file
         // delete then fails we are left with orphaned files (harmless, recoverable) rather
         // than a ghost album row pointing at missing files.
@@ -203,23 +212,32 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
 
         messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
 
+        if (e.Scope == FileDeletionScope.None)
+        {
+            return;
+        }
+
         var albumDir = mediaPoolService.Resolve(albumToDelete.MediaPoolId, albumToDelete.DirectoryPath);
 
-        // Safety: only ever delete a fully-resolved absolute path. A relative path here
-        // would mean resolution failed, and deleting it would target the process CWD.
-        if (e.DeleteFiles && Path.IsPathRooted(albumDir) && Directory.Exists(albumDir))
+        // Safety: only ever delete a fully-resolved absolute path. A relative path (or a pool that has gone)
+        // means resolution failed, and deleting it would target the process working directory.
+        if (mediaPoolService.GetById(albumToDelete.MediaPoolId) is not { } pool || !Path.IsPathRooted(albumDir))
         {
-            try
-            {
-                // Honours the user's "move deleted files to the Trash" preference; permanent delete when off.
-                await fileRemover.RemoveAsync(albumDir);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "DeleteAlbum: failed to delete directory '{Path}'", albumDir);
-                messageBus.Publish(new AlbumDeleteFailedEvent(albumToDelete.Id,
-                    $"The album was removed from your library, but its files could not be deleted: {ex.Message}"));
-            }
+            return;
+        }
+
+        try
+        {
+            // Removes what the album owns and, unless the user asked for the whole folder, nothing else —
+            // a folder shared with retro tunes or the user's own files keeps them. Each removal honours the
+            // "move deleted files to the Trash" preference; permanent delete when off.
+            await folderContentRemover.RemoveAsync(albumDir, ownedPaths, e.Scope, pool.RootPath);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "DeleteAlbum: failed to delete files under '{Path}'", albumDir);
+            messageBus.Publish(new AlbumDeleteFailedEvent(albumToDelete.Id,
+                $"The album was removed from your library, but its files could not be deleted: {ex.Message}"));
         }
     }
 

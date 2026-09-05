@@ -85,6 +85,7 @@ public sealed class AlbumAnalyseLoudnessCommandTests
             [],
             Substitute.For<IServiceScopeFactory>(),
             engine,
+            Substitute.For<IFolderContentRemover>(),
             Models.AlbumSnapshot.From(new Models.Album(albumId, "Rumours")
             {
                 Artist = "Fleetwood Mac",
