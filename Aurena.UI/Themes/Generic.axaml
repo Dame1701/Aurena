@@ -19,6 +19,7 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/LoadingSpinner.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/CollectionGrid.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/CollectionTile.axaml" />
+    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/CollectionTileTip.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/CollectionHeader.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/PlayingTrackGlow.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/DetailFooterBar.axaml" />

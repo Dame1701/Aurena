@@ -59,7 +59,15 @@
                                     VerticalAlignment="Top"
                                     ZIndex="1" />
                             </Panel>
-                            <Panel Grid.Row="1" Margin="0,9,0,0">
+                            <!--  Caption. Hovering it shows the title and subtitle in full, for the
+                                  columns too narrow to hold them: Background makes the whole caption
+                                  block hoverable, since a bare TextBlock is only hit-testable over the
+                                  ink of its glyphs.  -->
+                            <Panel
+                                Background="Transparent"
+                                Grid.Row="1"
+                                Margin="0,9,0,0"
+                                ToolTip.Tip="{TemplateBinding CaptionTip}">
                                 <!--  Default two-line caption — shown unless a consumer supplies its own Caption  -->
                                 <Grid
                                     IsVisible="{TemplateBinding Caption,

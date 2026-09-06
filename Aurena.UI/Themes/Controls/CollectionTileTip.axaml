@@ -1,0 +1,42 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── CollectionTileTip ───────────────────────────────────────────────────  -->
+    <!--
+        The hover text of a media-grid tile's caption: the name, and under it the tile's
+        second line (artist / track count).  Sized from the global type scale — Heading for
+        the name, one step above the tile's own 14px caption, and Label for the line beneath
+        — so the pair reads as a heading and its detail rather than two equal lines.
+
+        Colours: the name takes the accent, the line beneath the tooltip surface's own text
+        colour, so the two are told apart at a glance and both follow the skin.
+
+        Wrapped, not trimmed: a tooltip that trimmed the text would defeat the point of it.
+        MaxWidth stops a pathological name spanning the display.
+    -->
+    <Style Selector="common|CollectionTileTip">
+        <Setter Property="MaxWidth" Value="340" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:CollectionTileTip">
+                <StackPanel Spacing="6">
+                    <TextBlock
+                        FontSize="{DynamicResource HeadingTextRegular}"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource SemiColorPrimary}"
+                        Text="{TemplateBinding Title}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        FontSize="{DynamicResource LabelTextRegular}"
+                        Foreground="{DynamicResource AurenaToolTipForegroundBrush}"
+                        IsVisible="{TemplateBinding Subtitle,
+                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Text="{TemplateBinding Subtitle}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+</Styles>
