@@ -79,14 +79,33 @@ so no further configuration is needed.
 > CD ripping is **not** available on macOS — it relies on Linux `ioctl` calls. Playback, library
 > management, the web remote, and acoustic fingerprinting all work.
 
-For acoustic fingerprinting (`fpcalc`), see the macOS note in the next section.
+`fpcalc` for acoustic fingerprinting ships inside the `.app` — no `brew install chromaprint`
+needed. See the next section only if you're running from a source build.
+
+---
+
+## Windows
+
+Nothing to install. The distributable zip is self-contained: unpack it anywhere and run
+`Aurena.exe`. The .NET runtime, the GStreamer audio runtime (under `gstreamer\win-x64\`) and
+`fpcalc.exe` for acoustic fingerprinting all ship inside it.
+
+> CD ripping is **not** available on Windows — it relies on Linux `ioctl` calls. Playback, library
+> management, the web remote, and acoustic fingerprinting all work.
 
 ---
 
 ## Acoustic Fingerprinting (AcoustID / MusicBrainz)
 
 The Album plugin identifies tracks by acoustic fingerprint. It shells out to the `fpcalc`
-command-line tool (part of Chromaprint), so the `fpcalc` binary must be on your `PATH`.
+command-line tool (part of Chromaprint), so the `fpcalc` binary must be available.
+
+**Running a release build? Skip this section.** Every distributable — the Windows zip, the macOS
+`.app`/`.dmg`, the Linux AppImage and Flatpak, and the Pi 5 image — ships `fpcalc` beside the
+executable, and Aurena prefers that copy over anything on `PATH`.
+
+You only need to install it yourself when running from a **source build** (`dotnet run`), which
+stages no bundled copy:
 
 ### Ubuntu / Debian / Linux Mint
 
@@ -118,16 +137,18 @@ brew install chromaprint
 A GUI app launched from Finder does **not** inherit your shell `PATH`, so a Homebrew-installed
 `fpcalc` can't be found by name alone. Aurena handles this by also probing the standard Homebrew
 locations directly, so a normal Homebrew install just works. If yours lives somewhere else, set an
-explicit path — see *Overriding the fpcalc path* below.
+explicit path — see *Overriding the fpcalc path* below. (The `.app` from a release build sidesteps
+all of this: its bundled copy is found by absolute path.)
 
 ### Overriding the fpcalc path
 
 By default Aurena locates `fpcalc` automatically, in this order:
 
-| Platform | Locations checked                                                                             |
-|----------|-----------------------------------------------------------------------------------------------|
-| All      | A copy next to the Aurena executable, then your `PATH` (`fpcalc`, or `fpcalc.exe` on Windows) |
-| macOS    | Additionally `/opt/homebrew/bin/fpcalc` (Apple Silicon) and `/usr/local/bin/fpcalc` (Intel)   |
+| Platform | Locations checked                                                                              |
+|----------|------------------------------------------------------------------------------------------------|
+| All      | A copy next to the Aurena executable, then your `PATH` (`fpcalc`, or `fpcalc.exe` on Windows)  |
+| All      | In a release build, the bundled copy **is** that first location, so resolution always succeeds  |
+| macOS    | Additionally `/opt/homebrew/bin/fpcalc` (Apple Silicon) and `/usr/local/bin/fpcalc` (Intel)    |
 
 If none of those match your install, set an explicit path in the **shared** `appsettings.json`
 (the one in your data folder next to the database — *not* the copy beside the executable):
@@ -166,7 +187,7 @@ Linux example:
 Run `which fpcalc` to find the right path. Restart Aurena after editing. Leave the setting out (or
 empty) to use automatic resolution.
 
-> Without `fpcalc` on the `PATH`, fingerprinting will fail at runtime.
+> In a source build with no `fpcalc` on the `PATH`, fingerprinting will fail at runtime.
 > You will also need an AcoustID API key (free, register at https://acoustid.org) which
 > is entered in the application's AcoustID settings.
 

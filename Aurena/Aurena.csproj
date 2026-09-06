@@ -344,6 +344,103 @@
               Command="$(_TrimPwshExe) -NoProfile -NonInteractive -File &quot;$(_TrimScript)&quot; -GstDir &quot;$(_GstBundleDir)&quot;$(_TrimKeepAll)"/>
     </Target>
 
+    <!-- Bundle Chromaprint's fpcalc next to the app so AcoustID fingerprinting works out of the box
+         on every distributable, with no package-manager step for the user. FpcalcService.ResolveFpcalcPath
+         already prefers a copy in AppContext.BaseDirectory over PATH, so staging the binary into
+         PublishDir is the whole wiring — no code change, and every downstream packaging script picks it
+         up for free (the macOS .app move, the AppImage/Flatpak/Pi5 `cp -a` of the publish dir).
+
+         The official release binaries are single self-contained executables (Windows/macOS link only
+         system libraries; the Linux ones are fully static, so they carry no glibc floor of their own and
+         stay safe inside the Ubuntu-22.04 AppImage container and the Flatpak sandbox). Each is fetched
+         from the upstream GitHub release, cached under ~/.cache/aurena/fpcalc so repeat publishes are
+         offline, and checksum-verified on every publish — a substituted or truncated download fails the
+         build rather than shipping. Too large (and too much a third-party artefact) to check into the
+         repo, hence the same fetch-and-cache shape as build-scripts/macos/fetch-gstreamer-framework.sh.
+
+         Ordering: listed in ZipWindowsPublish's and CreateMacAppBundle's DependsOnTargets so it has
+         staged the binary before the zip is taken / the payload is moved into Aurena.app/Contents/MacOS.
+         AfterTargets="Publish" covers Linux, which has no such packaging target (MSBuild runs a target
+         once per build, so the dependency edges only enforce order, they don't re-run it).
+
+         macOS note: the upstream binary is ad-hoc "linker-signed", which runs but is not notarizable —
+         build-dmg.sh re-signs it with the rest of the bundle's native code.
+
+         Set BundleFpcalc=false to publish without it (the app then falls back to PATH, and
+         fingerprinting is unavailable unless the user installs Chromaprint themselves). -->
+    <PropertyGroup>
+        <FpcalcVersion Condition="'$(FpcalcVersion)' == ''">1.6.1</FpcalcVersion>
+        <FpcalcCacheDir Condition="'$(FpcalcCacheDir)' == ''">$([System.IO.Path]::Combine($([System.Environment]::GetFolderPath(SpecialFolder.UserProfile)), '.cache', 'aurena', 'fpcalc'))</FpcalcCacheDir>
+    </PropertyGroup>
+
+    <!-- Publish RID -> upstream release asset. Sha256 is of the downloaded archive; re-take all of them
+         when bumping $(FpcalcVersion) (shasum -a 256 on each asset). A RID absent from this table simply
+         gets no bundled fpcalc — upstream ships no Windows arm64 build, so win-arm64 takes the x86_64
+         one and runs it under emulation. -->
+    <ItemGroup>
+        <FpcalcRelease Include="win-x64"      Platform="windows-x86_64"  Archive="zip"     Sha256="735d6182b38e9f364b84ce6f4ccd682c75e2851de89735711d6b762d12b92a4e"/>
+        <FpcalcRelease Include="win-arm64"    Platform="windows-x86_64"  Archive="zip"     Sha256="735d6182b38e9f364b84ce6f4ccd682c75e2851de89735711d6b762d12b92a4e"/>
+        <FpcalcRelease Include="osx-arm64"    Platform="macos-arm64"     Archive="tar.gz"  Sha256="254f23cb2d290069ba1d3d28199414fbf66d2054fc2f6821c2fc62ed39470a95"/>
+        <FpcalcRelease Include="osx-x64"      Platform="macos-x86_64"    Archive="tar.gz"  Sha256="0de8947c09dd93c44cece2f5947d408136a3b6692eed726d1f109506500bd773"/>
+        <FpcalcRelease Include="linux-x64"    Platform="linux-x86_64"    Archive="tar.gz"  Sha256="fc16cd37a70168040bc9ceb45f1d4d1216f5a75bc4c9cf8564bea70ac6a45733"/>
+        <FpcalcRelease Include="linux-arm64"  Platform="linux-arm64"     Archive="tar.gz"  Sha256="7eaf5d655c4aa172ab28e3c870b8bb61dd2c327ac94de145676f88842cf6215a"/>
+    </ItemGroup>
+
+    <Target Name="StageBundledFpcalc" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' != '' and '$(PublishDir)' != '' and '$(BundleFpcalc)' != 'false'">
+        <PropertyGroup>
+            <_FpcalcPlatform>@(FpcalcRelease->WithMetadataValue('Identity', '$(RuntimeIdentifier)')->'%(Platform)')</_FpcalcPlatform>
+            <_FpcalcArchiveExt>@(FpcalcRelease->WithMetadataValue('Identity', '$(RuntimeIdentifier)')->'%(Archive)')</_FpcalcArchiveExt>
+            <_FpcalcSha256>@(FpcalcRelease->WithMetadataValue('Identity', '$(RuntimeIdentifier)')->'%(Sha256)')</_FpcalcSha256>
+        </PropertyGroup>
+        <Warning Condition="'$(_FpcalcPlatform)' == ''"
+                 Text="StageBundledFpcalc: no upstream fpcalc build mapped for RID '$(RuntimeIdentifier)' — publishing without it (fingerprinting will need an fpcalc on PATH). Add the RID to the FpcalcRelease table if upstream ships one."/>
+
+        <PropertyGroup Condition="'$(_FpcalcPlatform)' != ''">
+            <_FpcalcAsset>chromaprint-fpcalc-$(FpcalcVersion)-$(_FpcalcPlatform)</_FpcalcAsset>
+            <_FpcalcUrl>https://github.com/acoustid/chromaprint/releases/download/v$(FpcalcVersion)/$(_FpcalcAsset).$(_FpcalcArchiveExt)</_FpcalcUrl>
+            <_FpcalcArchive>$([System.IO.Path]::Combine('$(FpcalcCacheDir)', '$(_FpcalcAsset).$(_FpcalcArchiveExt)'))</_FpcalcArchive>
+            <_FpcalcExeName>fpcalc</_FpcalcExeName>
+            <_FpcalcExeName Condition="'$(_FpcalcArchiveExt)' == 'zip'">fpcalc.exe</_FpcalcExeName>
+            <_FpcalcExe>$([System.IO.Path]::Combine('$(FpcalcCacheDir)', '$(_FpcalcAsset)', '$(_FpcalcExeName)'))</_FpcalcExe>
+        </PropertyGroup>
+
+        <DownloadFile Condition="'$(_FpcalcPlatform)' != '' and !Exists('$(_FpcalcArchive)')" SourceUrl="$(_FpcalcUrl)" DestinationFolder="$(FpcalcCacheDir)" DestinationFileName="$(_FpcalcAsset).$(_FpcalcArchiveExt)" Retries="2"/>
+
+        <!-- Verify every publish, not only on download: a cached file can rot, and the check is what
+             makes "fetch a binary from the internet and ship it" safe to do unattended. -->
+        <GetFileHash Condition="'$(_FpcalcPlatform)' != ''" Files="$(_FpcalcArchive)" Algorithm="SHA256">
+            <Output TaskParameter="Hash" PropertyName="_FpcalcActualSha256"/>
+        </GetFileHash>
+        <Error Condition="'$(_FpcalcPlatform)' != '' and '$(_FpcalcActualSha256.ToLowerInvariant())' != '$(_FpcalcSha256.ToLowerInvariant())'"
+               Text="fpcalc download failed verification: '$(_FpcalcArchive)' hashes to $(_FpcalcActualSha256), expected $(_FpcalcSha256). Delete the cached file and republish, or update the FpcalcRelease table if you bumped FpcalcVersion."/>
+
+        <!-- The .zip goes through MSBuild's Unzip task; .tar.gz has no MSBuild equivalent, so it shells
+             out to tar — present on macOS/Linux, and bsdtar ships as tar.exe on Windows 10+ for the
+             cross-publish case. tar also preserves the executable bit that the Unix binaries need. -->
+        <Unzip Condition="'$(_FpcalcArchiveExt)' == 'zip' and !Exists('$(_FpcalcExe)')" SourceFiles="$(_FpcalcArchive)" DestinationFolder="$(FpcalcCacheDir)"/>
+        <Exec Condition="'$(_FpcalcArchiveExt)' == 'tar.gz' and !Exists('$(_FpcalcExe)')" Command="tar -xzf &quot;$(_FpcalcArchive)&quot; -C &quot;$(FpcalcCacheDir)&quot;"/>
+        <Error Condition="'$(_FpcalcPlatform)' != '' and !Exists('$(_FpcalcExe)')" Text="fpcalc archive extracted but '$(_FpcalcExe)' is missing — the upstream asset layout changed."/>
+
+        <Copy Condition="'$(_FpcalcPlatform)' != ''" SourceFiles="$(_FpcalcExe)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true"/>
+        <!-- MSBuild's Copy does not carry the Unix mode across, and an fpcalc without +x is a
+             Win32Exception at the first fingerprint. Harmless where chmod does not apply. -->
+        <Exec Condition="'$(_FpcalcPlatform)' != '' and '$(_FpcalcArchiveExt)' != 'zip'" Command="chmod +x &quot;$(PublishDir)$(_FpcalcExeName)&quot;"/>
+
+        <!-- fpcalc is LGPL-2.1-or-later and statically links FFmpeg; we redistribute the upstream
+             binary verbatim and invoke it as a separate process, so the notice + source pointer travel
+             with it in every distributable. The text lives in build/fpcalc-NOTICE.txt with the version
+             and asset URL substituted in, so $(FpcalcVersion) above stays the only place a version bump
+             is edited. Escaping the semicolons keeps MSBuild from splitting the text into items. -->
+        <PropertyGroup Condition="'$(_FpcalcPlatform)' != ''">
+            <_FpcalcNoticeText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../build/fpcalc-NOTICE.txt').Replace('@FPCALC_EXE@', '$(_FpcalcExeName)').Replace('@FPCALC_VERSION@', '$(FpcalcVersion)').Replace('@FPCALC_URL@', '$(_FpcalcUrl)').Replace(';', '%3B'))</_FpcalcNoticeText>
+        </PropertyGroup>
+        <WriteLinesToFile Condition="'$(_FpcalcPlatform)' != ''" File="$(PublishDir)fpcalc-NOTICE.txt" Lines="$(_FpcalcNoticeText)" Overwrite="true" WriteOnlyWhenDifferent="true"/>
+        <!-- LGPL 2.1 §1 wants the licence itself to travel with the binary, not just a link to it. -->
+        <Copy Condition="'$(_FpcalcPlatform)' != ''" SourceFiles="$(MSBuildProjectDirectory)/../build/fpcalc-LICENSE.txt" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true"/>
+
+        <Message Condition="'$(_FpcalcPlatform)' != ''" Importance="high" Text="Bundled fpcalc $(FpcalcVersion) ($(_FpcalcPlatform)) into $(PublishDir)"/>
+    </Target>
+
     <!-- Windows only: zip the publish output for distribution.
          Runs after all post-publish targets (plugins, R2R copy-back, GStreamer trim) via DependsOnTargets,
          mirroring the same ordering pattern as CreateMacAppBundle. The zip is placed one level
@@ -351,7 +448,7 @@
          Directory.Build.props).
          The zip work (with an AV retry loop) lives in build-scripts/windows/zip-publish.ps1 — see that file for why
          a .ps1 rather than an inline command, and why PowerShell rather than a RoslynCodeTaskFactory task. -->
-    <Target Name="ZipWindowsPublish" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;TrimBundledGStreamer" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != ''">
+    <Target Name="ZipWindowsPublish" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;TrimBundledGStreamer;StageBundledFpcalc" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != ''">
         <PropertyGroup>
             <_PublishDirFull>$([System.IO.Path]::GetFullPath('$(PublishDir)'))</_PublishDirFull>
             <!-- $(Version) is the single source of truth (Directory.Build.props) — the same value that
@@ -434,7 +531,7 @@
          Aurena.app instead of inside it. AfterTargets ordering between those is unreliable, so depend on
          them explicitly: DependsOnTargets guarantees they have all completed before this body runs (they
          already ran via their own AfterTargets, so this just enforces order, not re-execution). -->
-    <Target Name="CreateMacAppBundle" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish" Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+    <Target Name="CreateMacAppBundle" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;StageBundledFpcalc" Condition="$(RuntimeIdentifier.StartsWith('osx'))">
         <BundleMacApp PublishDir="$(PublishDir)" AppName="$(AssemblyName)" PlistSource="$(MSBuildProjectDirectory)/macOS/Info.plist" IconSource="$(MSBuildProjectDirectory)/Assets/Aurena.icns" Version="$(Version)"/>
         <Message Importance="high" Text="Created macOS app bundle: $(PublishDir)$(AssemblyName).app"/>
         <CallTarget Targets="StageBundledGStreamerFramework"/>

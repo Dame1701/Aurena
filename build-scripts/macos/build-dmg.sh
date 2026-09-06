@@ -113,6 +113,12 @@ done < <(find "$APP/Contents" \( -name '*.dylib' -o -name '*.so' \) -type f -pri
     && sign "$FW/Versions/1.0/libexec/gstreamer-1.0/gst-plugin-scanner" --entitlements "$ENTITLEMENTS"
 sign "$FW"                                              # re-seal the framework bundle
 
+# The bundled fpcalc (staged by the csproj's StageBundledFpcalc) is a nested executable with no
+# extension, so the find above misses it. Upstream ships it ad-hoc "linker-signed" — that runs, but is
+# not notarizable, so re-sign it with ours. It links only system libraries and, though the app spawns
+# it as a child process, it needs no entitlements of its own.
+[[ -f "$APP/Contents/MacOS/fpcalc" ]] && sign "$APP/Contents/MacOS/fpcalc"
+
 # The app's main executable is signed by sealing the bundle. For ad-hoc that seal isn't needed for
 # local execution (and fails on the Contents/MacOS layout — see CAVEAT), so it's only done for the
 # Developer ID path. The apphost keeps its SDK ad-hoc signature in the ad-hoc case.
