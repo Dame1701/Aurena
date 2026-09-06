@@ -25,7 +25,12 @@
             Margin="10,10,10,0">
             <common:CollectionGrid.ItemTemplate>
                 <DataTemplate x:DataType="shared:PlaylistViewModel">
-                    <common:CollectionTile Command="{CompiledBinding PlaylistSelectedCommand}">
+                    <!--  Title is set even though the caption below is bespoke: it is what the tile's
+                          hover text reads, so a playlist whose name is too long for its column can
+                          still be read in full.  -->
+                    <common:CollectionTile
+                        Command="{CompiledBinding PlaylistSelectedCommand}"
+                        Title="{CompiledBinding Name}">
                         <common:CollectionTile.Overlay>
                             <shared:PlaylistContextMenuButton />
                         </common:CollectionTile.Overlay>

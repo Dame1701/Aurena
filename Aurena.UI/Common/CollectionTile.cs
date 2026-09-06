@@ -26,7 +26,9 @@ namespace Aurena.UI.Common;
 ///     Simple consumers set <see cref="Title" /> / <see cref="Subtitle" /> for the default
 ///     caption; consumers that need editable or otherwise bespoke caption content (e.g. an
 ///     inline rename field) supply the whole caption through the <see cref="Caption" /> slot,
-///     which replaces the default two-line caption when set.
+///     which replaces the default two-line caption when set. Either way <see cref="Title" /> and
+///     <see cref="Subtitle" /> are what the caption's tooltip reads, so a bespoke-caption consumer
+///     still sets them — they are the tile's identity, not only its default caption's text.
 ///     <para>
 ///         The tile measures its own slot inside the parent <see cref="ItemsRepeater" />
 ///         and drives <see cref="CalculatedHeight" /> so the artwork stays square as the
@@ -68,6 +70,13 @@ public class CollectionTile : TemplatedControl
     internal static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<CollectionTile, double>(nameof(CalculatedHeight), 100);
 
+    // What hovering the caption shows: the title and subtitle in full. A tile is only ever as wide as its
+    // column, so both lines are trimmed to fit and the long ones — the album nobody can read the end of,
+    // its artist — are exactly the ones worth hovering. Derived from Title/Subtitle, never set by a
+    // consumer; null when there is nothing to read, which is how a tile ends up with no tooltip at all.
+    internal static readonly StyledProperty<CollectionTileTip?> CaptionTipProperty =
+        AvaloniaProperty.Register<CollectionTile, CollectionTileTip?>(nameof(CaptionTip));
+
     // How long a tile takes to glide from the slot it had before the grid reflowed into its new one.
     // Short on purpose: this is a settle, not a journey — a tile that changes row can cross the whole
     // grid, and a slow crossing reads as the contents being shuffled rather than the window resizing.
@@ -80,6 +89,9 @@ public class CollectionTile : TemplatedControl
     private int _columnCount;
 
     private IDisposable? _repeaterBoundsSubscription;
+
+    // Made on the first title this tile is given, then refreshed rather than replaced.
+    private CollectionTileTip? _captionTip;
 
     public CollectionTile()
     {
@@ -137,6 +149,12 @@ public class CollectionTile : TemplatedControl
         set => SetValue(CalculatedHeightProperty, value);
     }
 
+    internal CollectionTileTip? CaptionTip
+    {
+        get => GetValue(CaptionTipProperty);
+        private set => SetValue(CaptionTipProperty, value);
+    }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -175,6 +193,31 @@ public class CollectionTile : TemplatedControl
             // Bounds change is raised, so the repeater reports its new width only afterwards.
             _previousSlot = change.GetOldValue<Rect>();
         }
+        else if (change.Property == TitleProperty || change.Property == SubtitleProperty)
+        {
+            UpdateCaptionTip();
+        }
+    }
+
+    // Whichever of the two lines there are: a tile with no subtitle (an album filed without an artist)
+    // hovers its name alone, and one with neither shows no tooltip at all rather than an empty popup.
+    // The tip control is made once and then refreshed in place, so a tile scrolled through a recycling
+    // repeater doesn't allocate one per item it is reused for.
+    private void UpdateCaptionTip()
+    {
+        var title = string.IsNullOrWhiteSpace(Title) ? null : Title;
+        var subtitle = string.IsNullOrWhiteSpace(Subtitle) ? null : Subtitle;
+
+        if (title is null && subtitle is null)
+        {
+            CaptionTip = null;
+            return;
+        }
+
+        _captionTip ??= new CollectionTileTip();
+        _captionTip.Title = title;
+        _captionTip.Subtitle = subtitle;
+        CaptionTip = _captionTip;
     }
 
     // The grid has been laid out: take the slot it gives this tile — which is what keeps the artwork
