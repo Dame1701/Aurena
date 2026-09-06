@@ -60,7 +60,7 @@ Aurena is **free**. Grab the latest build for your platform:
 | Platform | Notes |
 |----------|-------|
 | **Linux** | Primary target. Requires GStreamer (see below). Also runs as a Raspberry Pi 5 hi-fi kiosk appliance. |
-| **Windows** | The audio runtime is bundled — nothing extra to install. |
+| **Windows** | The audio runtime and `fpcalc` are bundled — nothing extra to install. |
 | **macOS** | Fully supported, on par with Linux. Uses your system's GStreamer. CD ripping is the one exception (not available on macOS). |
 
 ### Linux dependencies
@@ -72,12 +72,13 @@ sudo apt update
 sudo apt install \
     gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
     gstreamer1.0-plugins-ugly gstreamer1.0-plugins-bad gstreamer1.0-tools \
-    libchromaprint-tools       # acoustic fingerprinting (fpcalc)
+    libchromaprint-tools       # acoustic fingerprinting (fpcalc) — source builds only
 # Optional, for CD ripping:
 sudo apt install cdparanoia libcdparanoia0
 ```
 
-On **Windows**, the native audio runtime is bundled with the app — no separate install needed.
+On **Windows**, the native audio runtime and `fpcalc` (acoustic fingerprinting) are bundled with
+the app — no separate install needed.
 
 ### macOS dependencies
 
@@ -85,8 +86,10 @@ On macOS, Aurena uses your system's GStreamer (same model as Linux). Install via
 
 ```bash
 brew install gstreamer   # audio playback
-brew install chromaprint # acoustic fingerprinting (fpcalc)
+brew install chromaprint # acoustic fingerprinting (fpcalc) — source builds only
 ```
+
+> Release builds bundle `fpcalc`, so `chromaprint` is only needed when running from source.
 
 > CD ripping currently uses Linux `ioctl` calls and is Linux-only.
 

@@ -282,7 +282,17 @@ the platform sink. On Flatpak, declare the freedesktop runtime + an ffmpeg exten
 
 ## Other native deps (same bundling story, smaller)
 
-- **fpcalc / Chromaprint** — standalone binary; `FpcalcService` already resolves by path/override.
-  Trivial to drop into `Contents/MacOS`.
+- **fpcalc / Chromaprint** — ✅ **done, all platforms.** The `StageBundledFpcalc` target
+  (`Aurena.csproj`) fetches the official upstream release binary for the publish RID, checksum-verifies
+  it and stages it into `PublishDir` — which is `Contents/MacOS` after the `.app` move, `usr/bin` in
+  the AppImage, and the app root on Windows. `FpcalcService` already resolves a copy beside the
+  executable ahead of `PATH`, so no code changed. Unlike GStreamer this bundles on **every** channel,
+  Flatpak and Pi included: the binaries are single self-contained executables (the Linux ones fully
+  static, so no glibc floor), which makes "depend on the distro package" the weaker option. LGPL
+  redistribution is covered by `build/fpcalc-NOTICE.txt` + `build/fpcalc-LICENSE.txt`, both staged
+  alongside the binary. macOS re-signing happens in `build-dmg.sh` (upstream's ad-hoc linker signature
+  is not notarizable). ⚠️ **Flathub caveat:** a *submitted* Flatpak should build Chromaprint from source
+  as a manifest module (as libcdio/libsecret already are) rather than ship the prebuilt binary — publish
+  that build with `-p:BundleFpcalc=false`. Irrelevant to the locally-built `.flatpak` bundle.
 - **libcdio / cd-paranoia** — only relevant once a macOS CD ripper exists; relocatable with
   `dylibbundler`/`install_name_tool`.

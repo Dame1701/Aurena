@@ -1,0 +1,15 @@
+@FPCALC_EXE@ — Chromaprint @FPCALC_VERSION@ (acoustic fingerprinting)
+
+Aurena bundles the official, unmodified fpcalc build from Chromaprint and runs it as a
+separate process to fingerprint tracks for AcoustID / MusicBrainz lookup.
+
+Chromaprint is licensed under the GNU Lesser General Public License v2.1 or later, and
+this build statically links FFmpeg (also LGPL). The licence text is in fpcalc-LICENSE.txt
+beside this file; the source code and build scripts are available upstream:
+
+    https://github.com/acoustid/chromaprint
+    @FPCALC_URL@
+
+Deleting @FPCALC_EXE@ only disables acoustic fingerprinting; the rest of Aurena is
+unaffected. Aurena prefers this bundled copy over any fpcalc on PATH; to point it at a
+different one, set Fingerprinting:FpcalcPath in appsettings.json.

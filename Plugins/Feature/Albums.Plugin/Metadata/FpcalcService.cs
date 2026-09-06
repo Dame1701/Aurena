@@ -98,13 +98,15 @@ internal class FpcalcService(ILogger<FpcalcService> logger, FingerprintingSettin
 
     // A GUI .app launched from Finder gets only a minimal system PATH (no Homebrew bin dir), so the
     // bare name "fpcalc" fails to resolve even when it's installed. Probe known absolute locations
-    // first; otherwise return the bare name and let PATH resolve it (terminal/Linux/Windows launches,
-    // and a future fpcalc bundled next to the executable).
+    // first; otherwise return the bare name and let PATH resolve it (a source build with a
+    // system-installed Chromaprint).
     private static string ResolveFpcalcPath()
     {
         var exeName = OperatingSystem.IsWindows() ? "fpcalc.exe" : "fpcalc";
 
-        // A copy shipped next to the app wins (future: bundled into Aurena.app/Contents/MacOS).
+        // A copy shipped next to the app wins — and in a release build there always is one: every
+        // distributable stages fpcalc here (Aurena.csproj: StageBundledFpcalc). Only source builds
+        // fall through to the probes below.
         var bundled = Path.Combine(AppContext.BaseDirectory, exeName);
         if (File.Exists(bundled))
         {

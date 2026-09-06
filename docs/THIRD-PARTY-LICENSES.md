@@ -11,6 +11,23 @@ original license; this file reproduces the relevant notices.
 | IconPacks.Avalonia | Vendored icon enum + path-data source (`Avalonia/IconPacks.Avalonia-main/`) | MIT |
 | Git Credential Manager | OS credential-store interop derived under `Aurena.Infrastructure/Security/` | MIT |
 | Material Design Icons | Remaining play/pause + geometry icons | Apache License 2.0 |
+| Chromaprint (`fpcalc`) | Bundled binary shelled out to for acoustic fingerprinting | GNU LGPL v2.1 or later |
+
+---
+
+## GNU LGPL v2.1 or later — Chromaprint (`fpcalc`)
+
+Every Aurena distributable ships the official, **unmodified** `fpcalc` executable from
+[Chromaprint](https://github.com/acoustid/chromaprint) beside the app, and runs it as a separate
+process to fingerprint tracks for AcoustID / MusicBrainz lookup. The binary is fetched from the
+upstream GitHub release at publish time (`StageBundledFpcalc` in `Aurena/Aurena.csproj`) and
+checksum-verified; Aurena links against no part of it.
+
+Chromaprint is licensed under the GNU Lesser General Public License, version 2.1 or later, and the
+upstream builds statically link FFmpeg (also LGPL). Rather than reproduce the ~26 KB licence here,
+the full text is checked in at `build/fpcalc-LICENSE.txt` and staged next to the binary in every
+distributable, together with `build/fpcalc-NOTICE.txt` naming the exact release the binary came from.
+Corresponding source is at https://github.com/acoustid/chromaprint.
 
 ---
 

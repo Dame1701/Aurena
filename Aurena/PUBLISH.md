@@ -77,6 +77,17 @@ that's required. The plugin set is trimmed to the app's element inventory and ve
   `UseBundledWindowsGStreamer` in `Directory.Packages.props` (keyed off `PublishProfile`/RID/host OS,
   because NuGet restore can't see a profile's RID). AAC encoding via `fdkaacenc` is **not** in the
   bundle; on Windows it must fall back to `avenc_aac` (libav) or `mfaacenc` (Media Foundation).
+- **`fpcalc` is bundled on every platform.** The `StageBundledFpcalc` target fetches the official
+  Chromaprint release binary for the publish RID (the RID→asset table, version and per-asset SHA-256
+  all live in `Aurena.csproj`; the download is cached under `~/.cache/aurena/fpcalc`), verifies its
+  checksum and drops `fpcalc` + `fpcalc-NOTICE.txt` into the publish root — so AcoustID fingerprinting
+  works out of the box with no user install. `FpcalcService` already prefers a copy beside the
+  executable over `PATH`, so nothing else is wired, and every downstream packaging script inherits it
+  (the macOS `.app` move, the AppImage/Flatpak/Pi5 `cp -a` of the publish dir). On macOS
+  `build-dmg.sh` re-signs it with the rest of the bundle's native code — upstream ships it ad-hoc
+  "linker-signed", which runs but is not notarizable. A RID with no upstream build warns and publishes
+  without it. The first publish for a given RID needs network access; `-p:BundleFpcalc=false` opts out.
+  Source builds (`dotnet run`) stage nothing and still want a system `fpcalc` — see `INSTALL.md`.
 - **Plugins are only R2R-compiled on the `-R2R` profiles.** The plain profiles deliberately stage
   plugins as plain IL.
 - **Clean output is automatic.** The `CleanPublishDir` target (`Aurena.csproj`) wipes the profile's
