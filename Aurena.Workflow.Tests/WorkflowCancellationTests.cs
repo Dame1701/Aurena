@@ -44,7 +44,7 @@ public sealed class WorkflowCancellationTests
         await harness.WaitForStartsAsync(1);
 
         await harness.Engine.CancelAsync(id);
-        await harness.WaitForTerminalAsync(id);
+        await reporter.WaitForStatusAsync(id, WorkflowStatus.Cancelled);
 
         Assert.Contains(WorkflowStatus.Cancelled, reporter.StatusesFor(id));
     }
@@ -105,7 +105,7 @@ public sealed class WorkflowCancellationTests
         await harness.WaitForStartsAsync(1);
 
         await harness.Engine.CancelAsync(id);
-        await harness.WaitForTerminalAsync(id);
+        await reporter.WaitForStatusAsync(id, WorkflowStatus.Cancelled);
 
         Assert.Contains(WorkflowStatus.Cancelled, reporter.StatusesFor(id));
     }
