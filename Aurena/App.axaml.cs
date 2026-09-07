@@ -378,6 +378,11 @@ public class App : Application
 
                     await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
+                    // The frame is final, so the guard's first sample is a true one. It watches for the
+                    // client area collapsing inside an unchanged frame — what a macOS wake can leave behind —
+                    // and resizes it back rather than leaving the user to drag the window edge.
+                    ShellWindowSizeGuard.Attach(mainWindow);
+
                     // Collapse into mini mode while still invisible, so the shrink from full size isn't seen.
                     // Two-phase: flip the content, let a layout pass run so the visibility bindings settle, then
                     // measure and size — otherwise the compact height is measured off the still-visible editors.

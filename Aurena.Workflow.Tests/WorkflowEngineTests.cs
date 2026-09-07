@@ -132,6 +132,10 @@ public class WorkflowEngineTests
         var id = await harness.SubmitAsync("two-node", null, "a", "b");
         Assert.Equal(WorkflowRunState.Completed, await harness.WaitForTerminalAsync(id));
 
+        // The terminal state is persisted before it is reported, so the row can read Completed a moment
+        // before the reporter has been told — the assertions below are about the report, not the row.
+        await reporter.WaitForStatusAsync(id, WorkflowStatus.Completed);
+
         var statuses = reporter.StatusesFor(id);
         // Queued on submit, Running as each node starts, Completed at the end (progress ticks may interleave).
         Assert.Equal(WorkflowStatus.Queued, statuses[0]);

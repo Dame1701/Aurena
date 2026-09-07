@@ -26,4 +26,21 @@ internal sealed class RecordingStatusReporter : IWorkflowStatusReporter
 
     public IReadOnlyList<WorkflowStatus> StatusesFor(WorkflowId id) =>
         _snapshots.Where(s => s.Id == id).Select(s => s.Status).ToArray();
+
+    /// <summary>
+    ///     Wait until <paramref name="status" /> has actually been reported for the run. The engine persists a
+    ///     terminal state and reports it as two steps, in that order, so a test synchronised on the persisted
+    ///     state (<c>WaitForTerminalAsync</c>, which polls the row) can land in the window between the two and
+    ///     assert against a reporter that has not been told yet. Waiting on the reporter's own signal is what
+    ///     closes that window. Returns on timeout rather than throwing, so the caller's assertion is what
+    ///     reports the failure — this is synchronisation, not a check.
+    /// </summary>
+    public async Task WaitForStatusAsync(WorkflowId id, WorkflowStatus status, TimeSpan? timeout = null)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(5));
+        while (DateTime.UtcNow < deadline && !StatusesFor(id).Contains(status))
+        {
+            await Task.Delay(15);
+        }
+    }
 }
