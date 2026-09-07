@@ -70,6 +70,10 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
     private long _lastTotalSeconds = -1;
     private bool _pauseSmoothUpdates;
 
+    // When the engine's seek freeze began, so the wall-clock spent frozen can be discounted from the
+    // extrapolation anchor when it lifts. DateTime.MinValue when the bar is not frozen.
+    private DateTime _seekFreezeStart = DateTime.MinValue;
+
     /// <summary>The smooth, extrapolated bar position in UI space (0–100).</summary>
     public float SmoothPosition { get; private set; }
 
@@ -383,7 +387,44 @@ internal sealed class PlaybackProgressTracker(CrossfadeSettings crossfadeSetting
         }
 
         IsSeeking = engineIsSeeking;
+        if (engineIsSeeking)
+        {
+            _seekFreezeStart = _utcNow();
+        }
+        else
+        {
+            ReleaseSeekFreeze();
+        }
+
         SeekingChanged?.Invoke();
+    }
+
+    // A slow seek freezes the bar for as long as the engine takes — a retro engine re-runs emulation up
+    // to the target, which is seconds, not the frame or two a GStreamer seek costs. The anchor clock kept
+    // running underneath that freeze: extrapolation is _anchorPosition + (now - _anchorTime) x rate, so
+    // the frame the freeze lifted leapt the bar forward by the entire seek duration, and the engine's
+    // first real position — which is the target, playback having restarted there — then dragged it
+    // visibly back. Discount the frozen stretch from the anchor so the bar plays on from where it was held.
+    private void ReleaseSeekFreeze()
+    {
+        if (_seekFreezeStart == DateTime.MinValue)
+        {
+            return;
+        }
+
+        // Only the frozen time this anchor actually spans: a seek re-requested (or a position confirmed)
+        // mid-freeze re-anchors on its own target, and none of the freeze before that belongs to it.
+        var frozenSince = _anchorTime > _seekFreezeStart ? _anchorTime : _seekFreezeStart;
+        var frozen = _utcNow() - frozenSince;
+        if (frozen > TimeSpan.Zero)
+        {
+            _anchorTime += frozen;
+        }
+
+        // Nothing left to glide in: the bar stood still while the engine worked, and a correction taken
+        // on before the freeze is long stale by the time it lifts.
+        _correction = 0f;
+        _seekFreezeStart = DateTime.MinValue;
     }
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)

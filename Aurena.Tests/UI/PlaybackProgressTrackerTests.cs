@@ -275,6 +275,62 @@ public sealed class PlaybackProgressTrackerTests
     }
 
     [Fact]
+    public void SeekFreeze_DoesNotBankThePlaybackTimeItHeldTheBarStill()
+    {
+        var tracker = Create();
+        Play(tracker, TimeSpan.FromSeconds(200));
+
+        // Playing along, then a scrub to the halfway mark.
+        Advance(TimeSpan.FromSeconds(50));
+        tracker.Tick(true, false);
+        tracker.ApplyLocalSeek(50f);
+
+        // A retro engine renders the seek by re-running emulation to the target, which takes seconds.
+        // The bar is frozen throughout — and must not treat that wall-clock as playback.
+        for (var i = 0; i < 180; i++)
+        {
+            Advance(TimeSpan.FromMilliseconds(1000.0 / 60));
+            tracker.Tick(true, true);
+        }
+
+        Assert.Equal(50f, tracker.SmoothPosition, 2);
+
+        // The frame the freeze lifts must resume from the target, not leap forward by the 3s spent seeking.
+        Advance(TimeSpan.FromMilliseconds(1000.0 / 60));
+        tracker.Tick(true, false);
+
+        Assert.Equal(50f, tracker.SmoothPosition, 1);
+    }
+
+    [Fact]
+    public void SeekFreeze_LandsTheEnginesConfirmationWithoutSteppingBackwards()
+    {
+        var tracker = Create();
+        var id = Play(tracker, TimeSpan.FromSeconds(200));
+
+        tracker.ApplyLocalSeek(50f);
+
+        for (var i = 0; i < 180; i++)
+        {
+            Advance(TimeSpan.FromMilliseconds(1000.0 / 60));
+            tracker.Tick(true, true);
+        }
+
+        Advance(TimeSpan.FromMilliseconds(1000.0 / 60));
+        tracker.Tick(true, false);
+        var atThaw = tracker.SmoothPosition;
+
+        // The engine restarts playback at the target, so its first report is the target — which must
+        // not drag the bar backwards from where the thaw left it.
+        tracker.OnPositionReported(id, 50f, TimeSpan.FromSeconds(200));
+        Advance(TimeSpan.FromMilliseconds(1000.0 / 60));
+        tracker.Tick(true, false);
+
+        Assert.True(tracker.SmoothPosition >= atThaw,
+            $"bar stepped back from {atThaw} to {tracker.SmoothPosition} on the post-seek confirmation");
+    }
+
+    [Fact]
     public void OnTrackCleared_ResetsToZero()
     {
         var tracker = Create();
