@@ -8,8 +8,8 @@ using Aurena.Core;
 namespace Aurena.Tests.Services;
 
 // Exercises the stateless S16LE sample math the PCM bridge runs on every crossfade callback:
-// sample-aligning two co-playing streams (FitToBlock), summing them (MixS16Le), and scaling by
-// volume (ApplySoftwareVolume). Assertions read the audible result back as samples rather than
+// sample-aligning two co-playing streams (FitToBlock), summing them (MixS16Le), and scaling by the
+// pre-EQ loudness gain (ApplyGain). Assertions read the audible result back as samples rather than
 // inspecting byte layout, so they pin behaviour, not encoding mechanics.
 public class PcmMixTests
 {
@@ -86,13 +86,13 @@ public class PcmMixTests
     }
 
     [Fact]
-    public void ApplySoftwareVolume_UnityVolume_LeavesSamplesUntouched()
+    public void ApplyGain_UnityGain_LeavesSamplesUntouched()
     {
         // Arrange
         var data = Pcm(1000, -2000, 3000);
 
         // Act
-        PcmMix.ApplySoftwareVolume(data, 1f, false);
+        PcmMix.ApplyGain(data, 1f);
 
         // Assert
         Assert.Equal(new short[]
@@ -104,13 +104,13 @@ public class PcmMixTests
     }
 
     [Fact]
-    public void ApplySoftwareVolume_HalfVolume_ScalesSamples()
+    public void ApplyGain_HalfGain_ScalesSamples()
     {
         // Arrange
         var data = Pcm(1000, -2000);
 
         // Act
-        PcmMix.ApplySoftwareVolume(data, 0.5f, false);
+        PcmMix.ApplyGain(data, 0.5f);
 
         // Assert
         Assert.Equal(new short[]
@@ -121,31 +121,13 @@ public class PcmMixTests
     }
 
     [Fact]
-    public void ApplySoftwareVolume_Muted_SilencesEverySample()
-    {
-        // Arrange
-        var data = Pcm(1000, -2000, 3000);
-
-        // Act
-        PcmMix.ApplySoftwareVolume(data, 0.8f, true);
-
-        // Assert
-        Assert.Equal(new short[]
-        {
-            0,
-            0,
-            0
-        }, Samples(data));
-    }
-
-    [Fact]
-    public void ApplySoftwareVolume_ZeroVolume_SilencesEverySample()
+    public void ApplyGain_ZeroGain_SilencesEverySample()
     {
         // Arrange
         var data = Pcm(1000, -2000);
 
         // Act
-        PcmMix.ApplySoftwareVolume(data, 0f, false);
+        PcmMix.ApplyGain(data, 0f);
 
         // Assert
         Assert.Equal(new short[]
@@ -156,14 +138,14 @@ public class PcmMixTests
     }
 
     [Fact]
-    public void ApplySoftwareVolume_AboveUnityGain_ClampsToS16Bounds()
+    public void ApplyGain_AboveUnityGain_ClampsToS16Bounds()
     {
-        // A boost (e.g. loudness gain > 1, folded into volume by the bridge) can push a sample past the
-        // S16 range; it must clamp rather than wrap. Reachable in production via volume * loudnessGain.
+        // A loudness gain above 1 (a quiet track normalised up) can push a sample past the S16 range;
+        // it must clamp rather than wrap.
         var data = Pcm(20000, -20000);
 
         // Act
-        PcmMix.ApplySoftwareVolume(data, 2f, false);
+        PcmMix.ApplyGain(data, 2f);
 
         // Assert
         Assert.Equal(new[]

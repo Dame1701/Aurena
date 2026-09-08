@@ -29,6 +29,12 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private readonly int _sampleRate;
     private readonly Element _sinkSource;
     private readonly GStreamerSpectrumProcessor _spectrumProcessor;
+
+    // The user's fader, deliberately the LAST filter before the sink — downstream of the spectrum tap the
+    // VU meter reads, so the bars show the track's own level rather than tracking the volume slider (and
+    // keep moving while muted). Applying volume to the PCM before pushing it in would put the fader
+    // upstream of that tap; see the note on the chain in the constructor.
+    private readonly Element _volume;
     private Element _audioSink;
 
     // Pending-discontinuity signal: control-thread writers raise it, the streaming thread drains it once
@@ -106,6 +112,12 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         {
             chain.Add(spectrum);
         }
+
+        // After the spectrum, so the VU meter's tap sees the track at its own level and the fader only
+        // affects what reaches the sink. Required, not optional: `volume` ships in gst-plugins-base
+        // alongside audioconvert/audioresample, so a runtime without it could not build this chain at all.
+        _volume = GStreamerNames.Factories.Volume.MakeRequired(GStreamerNames.Elements.Volume);
+        chain.Add(_volume);
 
         _sinkSource = chain[^1];
         chain.Add(_audioSink);
@@ -209,6 +221,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         set
         {
             var clamped = Math.Clamp(value, 0f, 1f);
+            bool muted;
+            float level;
             lock (_lock)
             {
                 if (_isDisposed)
@@ -221,7 +235,16 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
                 {
                     _volumeLevel = clamped;
                 }
+
+                muted = _isMuted;
+                level = _volumeLevel;
             }
+
+            // Outside the lock: _lock is also taken by OnNeedData on the streaming thread, and the volume
+            // element takes its own object lock to apply the property — holding both here would order the
+            // two locks against each other.
+            _volume[GStreamerNames.Properties.Volume] = (double)level;
+            _volume[GStreamerNames.Properties.Mute] = muted;
         }
     }
 
@@ -380,8 +403,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private void OnNeedData(object? sender, NeedDataArgs e)
     {
         IPcmSampleProvider? primary, fade;
-        float primaryFactor, fadeFactor, volume, loudnessGain;
-        bool muted;
+        float primaryFactor, fadeFactor, loudnessGain;
         byte[] primaryLeftover, fadeLeftover;
         lock (_lock)
         {
@@ -389,9 +411,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             fade = _fadeProvider;
             primaryFactor = _primaryFactor;
             fadeFactor = _fadeFactor;
-            volume = _volumeLevel;
             loudnessGain = _loudnessGain;
-            muted = _isMuted;
             primaryLeftover = _primaryLeftover;
             fadeLeftover = _fadeLeftover;
         }
@@ -454,10 +474,10 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         if (output.Length > 0)
         {
             var samples = output.Length / (_channelCount * 2);
-            // Fold the per-track loudness gain into the volume multiply so the two scalars share one pass
-            // and one clamp — applying them separately would clamp twice and lose headroom on a boosted
-            // track. This runs before the EQ element downstream, so it is the pre-EQ gain stage.
-            PcmMix.ApplySoftwareVolume(output, volume * loudnessGain, muted);
+            // Per-track loudness normalisation only — it runs before the EQ element downstream, which is
+            // what makes it the pre-EQ gain stage. The user's fader is NOT applied here: it is the _volume
+            // element at the end of the chain, past the spectrum tap the VU meter reads.
+            PcmMix.ApplyGain(output, loudnessGain);
             WarnOnFlow(StampAndPush(output, samples, isDiscont));
         }
         else if (!primaryEnded)

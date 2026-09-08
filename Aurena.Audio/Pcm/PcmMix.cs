@@ -8,7 +8,7 @@ using Array = System.Array;
 namespace Aurena.Audio.Pcm;
 
 // Stateless S16LE sample math driving the PCM bridge's crossfade path: aligning two co-playing
-// streams to a common block, mixing them, and applying software volume. Pulled out of
+// streams to a common block, mixing them, and applying the pre-EQ loudness gain. Pulled out of
 // GStreamerPcmBridge so the arithmetic is exercisable without a live GStreamer pipeline.
 internal static class PcmMix
 {
@@ -75,15 +75,18 @@ internal static class PcmMix
         return output;
     }
 
-    internal static void ApplySoftwareVolume(byte[] data, float volume, bool muted)
+    // Scale a block in place by a linear gain. The bridge's pre-EQ stage — the user's fader is a pipeline
+    // element downstream of the spectrum tap, not a multiply here, so nothing on this path is allowed to
+    // depend on the volume setting.
+    internal static void ApplyGain(byte[] data, float gain)
     {
-        if (muted || volume <= 0f)
+        if (gain <= 0f)
         {
             Array.Clear(data);
             return;
         }
 
-        if (Math.Abs(volume - 1f) < 0.001f)
+        if (Math.Abs(gain - 1f) < 0.001f)
         {
             return;
         }
@@ -91,7 +94,7 @@ internal static class PcmMix
         for (var i = 0; i < data.Length - 1; i += 2)
         {
             var sample = (short)(data[i] | data[i + 1] << 8);
-            var scaled = (short)Math.Clamp((int)(sample * volume), short.MinValue, short.MaxValue);
+            var scaled = (short)Math.Clamp((int)(sample * gain), short.MinValue, short.MaxValue);
             data[i] = (byte)(scaled & 0xFF);
             data[i + 1] = (byte)(scaled >> 8 & 0xFF);
         }
