@@ -24,6 +24,7 @@ internal static class GStreamerNames
         internal const string AudioResample = "audioresample";
         internal const string Equaliser10Bands = "equalizer-10bands";
         internal const string Spectrum = "spectrum";
+        internal const string Volume = "volume";
         internal const string PulseSink = "pulsesink";
         internal const string AutoAudioSink = "autoaudiosink";
     }
@@ -35,6 +36,7 @@ internal static class GStreamerNames
         internal const string Convert = "convert";
         internal const string Resample = "resample";
         internal const string Equaliser = "eq";
+        internal const string Volume = "vol";
         internal const string Sink = "sink";
         internal const string Pipeline = "pcm";
     }
@@ -50,6 +52,8 @@ internal static class GStreamerNames
         internal const string MessageMagnitude = "message-magnitude";
         internal const string MessagePhase = "message-phase";
         internal const string FrequencyScale = "frequency-scale";
+        internal const string Volume = "volume";
+        internal const string Mute = "mute";
 
         // The 10-band equaliser exposes one gain property per band: band0 .. band9.
         internal static string Band(int index) => $"band{index}";
