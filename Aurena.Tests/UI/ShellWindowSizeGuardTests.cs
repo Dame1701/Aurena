@@ -6,58 +6,88 @@ using Avalonia;
 
 namespace Aurena.Tests.UI;
 
-// The guard's whole judgement is this one predicate: it decides whether a client area that no longer fills its
-// frame is the macOS wake fault (recover) or an ordinary decoration change (leave alone). Getting the second
-// case wrong would have it fighting the user mid-resize, so both sides are pinned here.
+// The guard makes two judgements, and both are about a notification that never arrived: the size Avalonia
+// arranges to no longer matching the size the platform reports, and the window's scaling no longer matching the
+// screen it is on. The first has to compare Avalonia's cached size against a live platform read — comparing two
+// values that are written by the same callback (as ClientSize and FrameSize are) can only ever say they agree.
 public class ShellWindowSizeGuardTests
 {
-    // A 1280x800 window with a macOS title bar: the frame is 28pt taller than the client area.
-    private static readonly Size Frame = new(1280, 828);
-    private static readonly Size Decoration = new(0, 28);
-
     [Fact]
-    public void Detects_the_client_area_halving_inside_an_unchanged_frame()
+    public void Reads_the_live_platform_client_size_on_this_avalonia()
     {
-        // The reported wake fault: the title bar keeps its size, the content lays out to a quarter of the area.
-        var collapsed = new Size(640, 400);
-
-        Assert.True(ShellWindowSizeGuard.IsClientCollapsed(Frame, collapsed, Decoration));
+        // Avalonia's reference assembly hides the platform interface's members, so that read is reflective.
+        // It is also the only live value the guard has: without it there is nothing to catch a resize
+        // notification that never arrived, and an Avalonia upgrade that renames the member would take the
+        // whole size check out silently.
+        Assert.True(ShellWindowSizeGuard.CanReadPlatformClientSize);
     }
 
     [Fact]
-    public void Leaves_a_healthy_client_area_alone()
+    public void Detects_an_arranged_size_the_platform_has_moved_past()
     {
-        Assert.False(ShellWindowSizeGuard.IsClientCollapsed(Frame, new Size(1280, 800), Decoration));
+        // The wake fault: macOS reports a 1280x800 window while Avalonia is still laying out into the quarter
+        // it last got told about.
+        Assert.True(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(640, 400), new Size(1280, 800), default));
     }
 
     [Fact]
-    public void Leaves_a_window_the_user_resized_alone()
+    public void Detects_a_stale_arranged_size_on_either_axis()
     {
-        // A real resize shrinks the frame with the client area, so the two still agree — however small it gets.
-        Assert.False(ShellWindowSizeGuard.IsClientCollapsed(new Size(400, 328), new Size(400, 300), Decoration));
+        Assert.True(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(640, 800), new Size(1280, 800), default));
+        Assert.True(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(1280, 400), new Size(1280, 800), default));
     }
 
     [Fact]
-    public void Leaves_a_decoration_change_alone()
+    public void Leaves_an_arranged_size_the_platform_agrees_with_alone()
     {
-        // Baselined while borderless (no decoration), then the title bar comes back: the client area loses those
-        // 28 points against the same frame, which must not read as a collapse.
-        Assert.False(ShellWindowSizeGuard.IsClientCollapsed(Frame, new Size(1280, 800), default));
+        Assert.False(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(1280, 800), new Size(1280, 800), default));
     }
 
     [Fact]
-    public void Detects_a_collapse_on_either_axis()
+    public void Leaves_the_gap_the_window_has_always_had_alone()
     {
-        Assert.True(ShellWindowSizeGuard.IsClientCollapsed(Frame, new Size(1280, 400), Decoration));
-        Assert.True(ShellWindowSizeGuard.IsClientCollapsed(Frame, new Size(640, 800), Decoration));
+        // Where Avalonia draws the decorations itself it arranges into the platform's client area less an
+        // inset, so the two never match exactly — that constant is the baseline, not a fault.
+        var inset = new Size(0, 28);
+
+        Assert.False(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(1280, 800), new Size(1280, 828), inset));
+        Assert.True(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(640, 400), new Size(1280, 828), inset));
+    }
+
+    [Fact]
+    public void Leaves_a_sub_pixel_difference_alone()
+    {
+        // Sizes cross the boundary as doubles and come back rounded; a fraction of a point is not a fault.
+        Assert.False(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(1279.5, 800), new Size(1280, 800), default));
     }
 
     [Theory]
     [InlineData(0, 0)]
-    [InlineData(1280, 28)]
-    public void Says_nothing_about_a_frame_with_no_room_in_it(double frameWidth, double frameHeight)
+    [InlineData(1280, 0)]
+    public void Says_nothing_about_a_window_that_is_not_mapped(double platformWidth, double platformHeight)
     {
-        // A window that isn't mapped yet has no usable frame, so there is no relationship to judge.
-        Assert.False(ShellWindowSizeGuard.IsClientCollapsed(new Size(frameWidth, frameHeight), default, Decoration));
+        Assert.False(ShellWindowSizeGuard.IsArrangedSizeStale(
+            new Size(1280, 800),
+            new Size(platformWidth, platformHeight),
+            default));
+    }
+
+    [Fact]
+    public void Detects_a_window_scaled_for_a_screen_it_is_no_longer_on()
+    {
+        Assert.True(ShellWindowSizeGuard.IsScalingStale(1, 2));
+        Assert.True(ShellWindowSizeGuard.IsScalingStale(2, 1));
+    }
+
+    [Fact]
+    public void Leaves_a_window_that_matches_its_screen_alone()
+    {
+        Assert.False(ShellWindowSizeGuard.IsScalingStale(2, 2));
+    }
+
+    [Fact]
+    public void Says_nothing_about_a_screen_that_reports_no_scaling()
+    {
+        Assert.False(ShellWindowSizeGuard.IsScalingStale(2, 0));
     }
 }

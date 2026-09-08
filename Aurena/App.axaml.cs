@@ -378,9 +378,10 @@ public class App : Application
 
                     await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
-                    // The frame is final, so the guard's first sample is a true one. It watches for the
-                    // client area collapsing inside an unchanged frame — what a macOS wake can leave behind —
-                    // and resizes it back rather than leaving the user to drag the window edge.
+                    // The frame is final, so the guard's first sample is a true one. It watches for the size
+                    // Avalonia lays out to drifting from the size macOS reports, or the scaling changing under
+                    // it — what a wake can leave behind — and resizes the window itself rather than leaving the
+                    // user to drag an edge.
                     ShellWindowSizeGuard.Attach(mainWindow);
 
                     // Collapse into mini mode while still invisible, so the shrink from full size isn't seen.
