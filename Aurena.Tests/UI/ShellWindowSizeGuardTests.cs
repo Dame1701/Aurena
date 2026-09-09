@@ -3,44 +3,63 @@
 // ---------------------------------------------------------
 // -
 using Avalonia;
+using Avalonia.Controls;
 
 namespace Aurena.Tests.UI;
 
-// The guard makes two judgements, and both are about a notification that never arrived: the size Avalonia
-// arranges to no longer matching the size the platform reports, and the window's scaling no longer matching the
-// screen it is on. The first has to compare Avalonia's cached size against a live platform read — comparing two
-// values that are written by the same callback (as ClientSize and FrameSize are) can only ever say they agree.
+// The guard resizes the shell window out from under the user, so what is pinned here is mostly the silence:
+// every state in which it must decide there is nothing wrong. A version that got one of these wrong resized
+// the window 14,340 times in a day, which is how the compact and fullscreen modes came apart.
 public class ShellWindowSizeGuardTests
 {
+    private static readonly Size Client = new(1800, 1007);
+
+    private static string? Diagnose(
+        Size? arranged = null,
+        Size? platform = null,
+        Size baselineOffset = default,
+        double renderScaling = 2,
+        double lastScaling = 2,
+        WindowState state = WindowState.Normal,
+        double minHeight = 0,
+        double maxHeight = double.PositiveInfinity) =>
+        ShellWindowSizeGuard.Diagnose(
+            arranged ?? Client,
+            platform ?? Client,
+            baselineOffset,
+            renderScaling,
+            lastScaling,
+            state,
+            minHeight,
+            maxHeight);
+
     [Fact]
-    public void Reads_the_live_platform_client_size_on_this_avalonia()
+    public void Leaves_a_retina_window_whose_sizes_agree_alone()
     {
-        // Avalonia's reference assembly hides the platform interface's members, so that read is reflective.
-        // It is also the only live value the guard has: without it there is nothing to catch a resize
-        // notification that never arrived, and an Avalonia upgrade that renames the member would take the
-        // whole size check out silently.
-        Assert.True(ShellWindowSizeGuard.CanReadPlatformClientSize);
+        // RenderScaling is the backing scale — 2 on Retina — and a macOS Screen reports the desktop scale,
+        // which is always 1. Reading one against the other made this window look permanently faulty.
+        Assert.Null(Diagnose());
     }
 
     [Fact]
     public void Detects_an_arranged_size_the_platform_has_moved_past()
     {
-        // The wake fault: macOS reports a 1280x800 window while Avalonia is still laying out into the quarter
-        // it last got told about.
-        Assert.True(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(640, 400), new Size(1280, 800), default));
+        // The wake fault: macOS reports the real window while Avalonia still lays out into the quarter it was
+        // last told about.
+        Assert.NotNull(Diagnose(arranged: new Size(900, 503)));
     }
 
     [Fact]
     public void Detects_a_stale_arranged_size_on_either_axis()
     {
-        Assert.True(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(640, 800), new Size(1280, 800), default));
-        Assert.True(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(1280, 400), new Size(1280, 800), default));
+        Assert.NotNull(Diagnose(arranged: new Size(900, 1007)));
+        Assert.NotNull(Diagnose(arranged: new Size(1800, 503)));
     }
 
     [Fact]
-    public void Leaves_an_arranged_size_the_platform_agrees_with_alone()
+    public void Detects_a_scaling_that_has_changed_since_the_last_tick()
     {
-        Assert.False(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(1280, 800), new Size(1280, 800), default));
+        Assert.NotNull(Diagnose(renderScaling: 1, lastScaling: 2));
     }
 
     [Fact]
@@ -48,46 +67,54 @@ public class ShellWindowSizeGuardTests
     {
         // Where Avalonia draws the decorations itself it arranges into the platform's client area less an
         // inset, so the two never match exactly — that constant is the baseline, not a fault.
-        var inset = new Size(0, 28);
-
-        Assert.False(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(1280, 800), new Size(1280, 828), inset));
-        Assert.True(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(640, 400), new Size(1280, 828), inset));
+        Assert.Null(Diagnose(platform: new Size(1800, 1035), baselineOffset: new Size(0, 28)));
     }
 
     [Fact]
     public void Leaves_a_sub_pixel_difference_alone()
     {
-        // Sizes cross the boundary as doubles and come back rounded; a fraction of a point is not a fault.
-        Assert.False(ShellWindowSizeGuard.IsArrangedSizeStale(new Size(1279.5, 800), new Size(1280, 800), default));
+        Assert.Null(Diagnose(arranged: new Size(1799.5, 1007)));
+    }
+
+    [Fact]
+    public void Says_nothing_about_a_window_that_is_not_mapped()
+    {
+        Assert.Null(Diagnose(platform: new Size(0, 0)));
+        Assert.Null(Diagnose(platform: new Size(1800, 0)));
     }
 
     [Theory]
-    [InlineData(0, 0)]
-    [InlineData(1280, 0)]
-    public void Says_nothing_about_a_window_that_is_not_mapped(double platformWidth, double platformHeight)
+    [InlineData(WindowState.FullScreen)]
+    [InlineData(WindowState.Maximized)]
+    [InlineData(WindowState.Minimized)]
+    public void Leaves_a_window_the_platform_is_sizing_alone(WindowState state)
     {
-        Assert.False(ShellWindowSizeGuard.IsArrangedSizeStale(
-            new Size(1280, 800),
-            new Size(platformWidth, platformHeight),
-            default));
+        // Entering fullscreen moves the sizes apart for as long as the transition takes, and a resize sent
+        // into that is a resize the shell has to fight.
+        Assert.Null(Diagnose(arranged: new Size(900, 503), state: state));
+        Assert.Null(Diagnose(renderScaling: 1, lastScaling: 2, state: state));
     }
 
     [Fact]
-    public void Detects_a_window_scaled_for_a_screen_it_is_no_longer_on()
+    public void Leaves_a_window_the_app_has_locked_to_a_height_alone()
     {
-        Assert.True(ShellWindowSizeGuard.IsScalingStale(1, 2));
-        Assert.True(ShellWindowSizeGuard.IsScalingStale(2, 1));
+        // Compact mode locks min and max height together and sets an explicit width; a guard resizing on top
+        // of that is what collapsed the shell on every mode change.
+        Assert.Null(Diagnose(arranged: new Size(900, 503), minHeight: 96, maxHeight: 96));
     }
 
     [Fact]
-    public void Leaves_a_window_that_matches_its_screen_alone()
+    public void Still_watches_a_window_that_is_merely_bounded()
     {
-        Assert.False(ShellWindowSizeGuard.IsScalingStale(2, 2));
+        // The expanded compact mode raises the ceiling rather than locking it — a real range, not a lock.
+        Assert.NotNull(Diagnose(arranged: new Size(900, 503), minHeight: 0, maxHeight: 10000));
     }
 
     [Fact]
-    public void Says_nothing_about_a_screen_that_reports_no_scaling()
+    public void Has_the_platform_calls_it_needs_on_this_avalonia()
     {
-        Assert.False(ShellWindowSizeGuard.IsScalingStale(2, 0));
+        // Both the live size read and the resize are reflective, because Avalonia's reference assembly hides
+        // them. An upgrade that moves either one leaves the guard inert, so it is caught here instead.
+        Assert.True(ShellWindowSizeGuard.IsSupported);
     }
 }
