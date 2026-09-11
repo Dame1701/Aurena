@@ -41,6 +41,15 @@ public abstract class EditorViewModel : ViewModelBase
     /// </summary>
     public virtual bool IsTabEditor => false;
 
+    /// <summary>
+    ///     True when this editor has something to show. An editor whose content is entirely <i>contributed</i>
+    ///     (a category-mapped settings editor with no host-owned panel) reports false once nothing contributes
+    ///     to it, and the host leaves it off the editor strip — a plugin's absence removes its menu entry
+    ///     rather than leaving a live icon in front of an empty panel. Defaults to true: an editor that owns
+    ///     its own content is always there.
+    /// </summary>
+    public virtual bool HasContent => true;
+
     public virtual double MinWidth => 660;
 
     public virtual bool Resizable => false;

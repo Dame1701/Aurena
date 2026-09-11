@@ -80,6 +80,27 @@ public sealed class SettingsSectionEditorTests
     }
 
     [Fact]
+    public void ACategoryOnlyEditor_HasContentOnlyWhileSomethingContributesToIt()
+    {
+        // Connectivity is contributed entirely by plugins (Subsonic, Remote Web, scrobbling). Strip those and
+        // the editor has nothing to show, so it must not claim a slot on the editor strip.
+        Assert.False(new ConnectivityEditorViewModel([]).HasContent);
+
+        // A section belonging to another editor's category is no reason for this one to appear.
+        Assert.False(new ConnectivityEditorViewModel([new FakeSection(SettingsSectionCategory.Ai)]).HasContent);
+
+        Assert.True(new ConnectivityEditorViewModel([new FakeSection(SettingsSectionCategory.Connectivity)]).HasContent);
+    }
+
+    [Fact]
+    public void TheLibraryEditor_HasContent_EvenWithNothingContributed()
+    {
+        // Its scan / index / backup / deletion panel is host-owned and pinned, so the editor stands on its own
+        // whether or not a plugin contributes a Library section.
+        Assert.True(NewLibrary([]).HasContent);
+    }
+
+    [Fact]
     public async Task Initialise_RunsEveryOwnedSection_AndSkipsOthers()
     {
         var connectivity = new FakeSection(SettingsSectionCategory.Connectivity);

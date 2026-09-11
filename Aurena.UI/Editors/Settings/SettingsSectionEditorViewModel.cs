@@ -28,6 +28,13 @@ public abstract class SettingsSectionEditorViewModel : EditorViewModel
     /// <summary>The owned-category sections, rendered one after another by the editor's view.</summary>
     internal IReadOnlyList<ISettingsSection> Sections { get; }
 
+    /// <summary>
+    ///     These editors are pure frames around contributed sections, so an editor whose categories nobody
+    ///     contributed to has nothing to render and drops off the strip. An editor that also carries a
+    ///     host-owned panel overrides this back to true.
+    /// </summary>
+    public override bool HasContent => Sections.Count > 0;
+
     public override Task InitialiseAsync()
     {
         foreach (var section in Sections)
