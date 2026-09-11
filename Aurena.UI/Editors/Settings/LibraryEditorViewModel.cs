@@ -44,6 +44,10 @@ public sealed class LibraryEditorViewModel : SettingsSectionEditorViewModel
     // restored last-tab still resolves after the General Settings split.
     public override string EditorName => "Settings";
 
+    // Unlike its category-only siblings this editor owns content of its own (the pinned panel below), so it
+    // stands whether or not a plugin contributes a Library section.
+    public override bool HasContent => true;
+
     // The pinned "Library" panel: media scanning + search-index maintenance + database backups, shown first.
     internal IndexingSettingsViewModel Indexing { get; }
     internal MediaScanSettingsViewModel MediaScan { get; }

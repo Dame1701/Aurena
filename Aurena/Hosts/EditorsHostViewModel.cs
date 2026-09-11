@@ -67,7 +67,11 @@ public class EditorsHostViewModel : ViewModelBase
         IsCollapsed = expandedRaw is not null && bool.TryParse(expandedRaw, out var expanded) && !expanded;
 
         var editorTabOrder = configuration["Shell:EditorTabOrder"];
-        AvailableEditors = SetupEditors(editors.ToList(), editorTabOrder);
+        // Only editors with something to show reach the strip. An editor built purely from contributed
+        // sections reports no content once nothing contributes to it, so pulling a plugin takes its settings
+        // icon with it instead of leaving one in front of an empty panel. The check is generic — the host
+        // names no editor and no plugin.
+        AvailableEditors = SetupEditors(editors.Where(e => e.HasContent).ToList(), editorTabOrder);
 
         // The strip is split into two groups: editors that are the face of a content tab stay up top in their
         // current order; the standalone settings/config editors are pinned to the bottom (above the collapse
