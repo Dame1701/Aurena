@@ -10,11 +10,14 @@
     <UseBundledWindowsGStreamer Condition="'$(RuntimeIdentifier)' == 'win-x64' or $(PublishProfile.StartsWith('Windows')) or ('$(RuntimeIdentifier)' == '' and '$(PublishProfile)' == '' and $([MSBuild]::IsOSPlatform('Windows')))">true</UseBundledWindowsGStreamer>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Avalonia" Version="12.0.5" />
-    <PackageVersion Include="Avalonia.Desktop" Version="12.0.5" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.0.5" />
-    <PackageVersion Include="Avalonia.Skia" Version="12.0.5" />
-    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.0.5" />
+    <PackageVersion Include="Avalonia" Version="12.1.2" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.1.2" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.1.2" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.1.2" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.2" />
+    <!-- Pinned to exactly what Avalonia.Skia asks for: 12.1.2 still declares SkiaSharp [3.119.4, ).
+         `dotnet list package` with the outdated flag will keep offering 4.x — do NOT take it. That hands Avalonia a
+         SkiaSharp major it was never built against; bump only when Avalonia's own floor moves. -->
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="coverlet.collector" Version="10.0.1" />
@@ -23,11 +26,11 @@
     <PackageVersion Include="GstSharpBundle.Windows.X64" Version="1.24.3-preview6" />
     <!-- Humanizer.Core (English only) rather than the Humanizer meta-package, which drags every culture's
          satellite assembly; the app is UK English. Used for relative-time phrasing ("3 days ago"). -->
-    <PackageVersion Include="Humanizer.Core" Version="2.14.1" />
+    <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
-    <PackageVersion Include="Lucene.Net" Version="4.8.0-beta00016" />
-    <PackageVersion Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00016" />
-    <PackageVersion Include="Lucene.Net.QueryParser" Version="4.8.0-beta00016" />
+    <PackageVersion Include="Lucene.Net" Version="4.8.0-beta00018" />
+    <PackageVersion Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00018" />
+    <PackageVersion Include="Lucene.Net.QueryParser" Version="4.8.0-beta00018" />
     <PackageVersion Include="MailKit" Version="4.17.0" />
     <PackageVersion Include="Material.Icons" Version="3.0.2" />
     <PackageVersion Include="Material.Icons.Avalonia" Version="3.0.2" />
@@ -36,49 +39,61 @@
          silently skip generation. Bump only when the minimum supported SDK's Roslyn moves up. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="5.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.5.2" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
-    <PackageVersion Include="ModelContextProtocol" Version="1.4.0" />
-    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="1.4.0" />
-    <PackageVersion Include="ModelContextProtocol.Core" Version="1.4.0" />
-    <PackageVersion Include="NSubstitute" Version="5.3.0" />
-    <PackageVersion Include="OpenTelemetry" Version="1.17.0" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.17.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.17.0" />
-    <PackageVersion Include="QRCoder" Version="1.6.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.10.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.2.0" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.2.0" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.2.0" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
+    <PackageVersion Include="OpenTelemetry" Version="1.18.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.18.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.18.0" />
+    <PackageVersion Include="QRCoder" Version="1.8.0" />
+    <!-- Held on the 23.x line deliberately. ReactiveUI 24 drops its System.Reactive and DynamicData
+         dependencies for its own ReactiveUI.Primitives/.Disposables stack, which fails to compile
+         115 files here (System.Reactive's Unit / CompositeDisposable / Subject<> / IScheduler).
+         That is a migration, not a version bump — and it drags ReactiveUI.Avalonia 12.1.x with it,
+         which is why that stays on 12.0.3 while Avalonia itself is on 12.1.2 (a floor, so it resolves). -->
     <PackageVersion Include="ReactiveUI" Version="23.2.28" />
     <PackageVersion Include="ReactiveUI.Avalonia" Version="12.0.3" />
     <PackageVersion Include="RetroSound.Ayumi" Version="0.9.4" />
     <PackageVersion Include="RetroSound.Core" Version="0.9.4" />
-    <PackageVersion Include="Semi.Avalonia" Version="12.0.3" />
-    <PackageVersion Include="Semi.Avalonia.ColorPicker" Version="12.0.3" />
-    <PackageVersion Include="Serilog" Version="4.3.1" />
+    <PackageVersion Include="Semi.Avalonia" Version="12.1.0.1" />
+    <PackageVersion Include="Semi.Avalonia.ColorPicker" Version="12.1.0.1" />
+    <PackageVersion Include="Serilog" Version="4.4.0" />
     <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
     <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
+    <!-- Held at 3.x deliberately. ImageSharp 4.x adds a build-time licence check
+         (SixLabors.ImageSharp.targets -> ValidateLicenseTask) that fails the build with
+         "No Six Labors license found" unless a purchased key is supplied. It is
+         ContinueOnError in Debug and a hard error in Release, so a Debug build will not
+         reveal it - CI caught this on PR 179. The LICENSE text is identical between 3.x
+         and 4.x; what 4.x adds is enforcement. Taking 4.x is a commercial purchasing
+         decision, not a version bump. -->
     <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
-    <PackageVersion Include="SimpleInjector" Version="5.5.2" />
+    <PackageVersion Include="SimpleInjector" Version="5.6.0" />
     <!-- Direct pins forcing the patched SQLitePCLRaw 3.x line over the 2.1.11 that EF Core Sqlite /
          Microsoft.Data.Sqlite transitively demand (GHSA-2m69-gcr7-jv3q, high severity in 2.1.x).
          No released EF/Microsoft.Data.Sqlite references the fixed line, so a direct override is the
          only remediation. The bundle drags provider 3.x and lib 3.50.x (patched native SQLite) along. -->
-    <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.3" />
-    <PackageVersion Include="SQLitePCLRaw.core" Version="3.0.3" />
-    <PackageVersion Include="System.Drawing.Common" Version="10.0.9" />
-    <PackageVersion Include="System.Runtime.Caching" Version="10.0.9" />
+    <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <PackageVersion Include="SQLitePCLRaw.core" Version="3.0.5" />
+    <PackageVersion Include="System.Drawing.Common" Version="10.0.12" />
+    <PackageVersion Include="System.Runtime.Caching" Version="10.0.12" />
     <PackageVersion Include="TagLibSharp" Version="2.3.0" />
-    <PackageVersion Include="Xaml.Behaviors.Interactivity" Version="12.0.0.1" />
+    <PackageVersion Include="Xaml.Behaviors.Interactivity" Version="12.0.7" />
     <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.0" />
   </ItemGroup>
 </Project>
