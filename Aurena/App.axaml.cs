@@ -322,11 +322,19 @@ public class App : Application
                     var vm = services.GetRequiredService<MainWindowViewModel>();
 
                     Log.Logger.Debug("Creating main window");
+
+                    // Decorations are settled here, before the window is ever shown, and never touched again:
+                    // adding the title bar to an already-mapped window leaves the macOS backend reporting the
+                    // whole frame as the client area, so the shell is arranged from the frame's top edge and
+                    // the top of it — the transport, in a skin that puts it there — is drawn behind the title
+                    // bar until some later real resize makes the backend report again. The window comes up at
+                    // Opacity 0 behind the splash either way, so there is nothing to hide by showing it bare.
+                    // Kiosk stays undecorated: it is borderless fullscreen and has no frame to draw.
                     var mainWindow = new MainWindowView
                     {
                         DataContext = vm,
                         Opacity = 0,
-                        WindowDecorations = WindowDecorations.None
+                        WindowDecorations = kioskMode ? WindowDecorations.None : WindowDecorations.Full
                     };
 
                     var restoreMini = false;
@@ -367,15 +375,6 @@ public class App : Application
                     mainWindow.Show();
 
                     // Yield until layout and the first render pass complete
-                    await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-
-                    // Restore frame while content is still at Opacity=0 so the snap is invisible.
-                    // Kiosk mode stays borderless fullscreen — no frame to restore.
-                    if (!kioskMode)
-                    {
-                        mainWindow.WindowDecorations = WindowDecorations.Full;
-                    }
-
                     await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
                     // The frame is final, so the guard's first sample is a true one. It watches for the size
