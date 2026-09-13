@@ -25,14 +25,13 @@ internal sealed class RemoteWebSettingsViewModel : NetworkedSettingsSectionViewM
     private bool _isCertificatePasswordVisible;
     private string _remoteApiCaCertificatePath = string.Empty;
     private string _remoteApiCaEmailRecipient = string.Empty;
-    private string _remoteApiCertificatePassword = string.Empty;
-    private string _remoteApiCertificatePath = string.Empty;
+    private string _remoteApiCertificatePassword;
+    private string _remoteApiCertificatePath;
     private bool _remoteApiHttpsEnabled;
     private int _remoteApiPort;
 
-    public RemoteWebSettingsViewModel(IMemoryMessageBus messageBus, RemoteWebSettings settings,
-        IEmailService emailService)
-        : base(settings.Enabled, messageBus: messageBus)
+    public RemoteWebSettingsViewModel(
+        IMemoryMessageBus messageBus, RemoteWebSettings settings, IEmailService emailService) : base(settings.Enabled, messageBus: messageBus)
     {
         _messageBus = messageBus;
         _emailService = emailService;
@@ -145,7 +144,6 @@ internal sealed class RemoteWebSettingsViewModel : NetworkedSettingsSectionViewM
     public Interaction<string, bool> ConfirmOverwriteInteraction { get; } = new();
     public Interaction<string, Unit> ShowConnectInteraction { get; } = new();
 
-    public ReactiveCommand<Unit, Unit> ApplyRemoteWebCommand { get; }
     public ReactiveCommand<Unit, Unit> BrowseCertCommand { get; }
     public ReactiveCommand<Unit, Unit> ClearCertificateCommand { get; }
     public ReactiveCommand<Unit, Unit> EmailCaCertificateCommand { get; }

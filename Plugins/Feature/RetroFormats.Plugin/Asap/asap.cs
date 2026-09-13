@@ -2,6 +2,11 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+// asap.cs is generated: the ASAP engine transpiled from Fusion to C#, so nothing in it is hand-authored
+// and any nullability fix here is lost on the next regeneration. Opt the generated source out of the
+// nullable context the repo enables by default; AsapAgent.cs and AsapWorker.cs, which we do write, keep it.
+#nullable disable
+
 using System.Text;
 
 namespace Sf.Asap;

@@ -105,9 +105,15 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         Stop();
     }
 
+    // CS0067: the router is the outermost engine. It subscribes to the inner engines' events and turns
+    // them into bus events (MediaPlayerStateChangedEvent and friends) rather than re-raising them, so its
+    // own three stay silent - they exist only because IMediaPlayerEngine, the interface it uses to talk to
+    // those inner engines, declares them.
+#pragma warning disable CS0067
     public event EventHandler<TrackId>? PlaybackFinished;
     public event EventHandler<PlayerState>? StateChanged;
     public event EventHandler<(float Position, TimeSpan Duration)>? PositionChanged;
+#pragma warning restore CS0067
 
     public PlayerState State
     {
