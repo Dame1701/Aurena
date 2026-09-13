@@ -2,15 +2,14 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Albums.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging;
 using GstState = Gst.State;
-using Task = System.Threading.Tasks.Task;
 
 namespace Albums.Plugin.Engine;
 
@@ -52,14 +51,14 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
             return;
         }
 
+        var trackId = track.Id;
         var provider = new AlbumPcmProvider(track.FilePath, track.Duration, _busFormat.Requested, _logger);
         provider.StateChanged += OnProviderStateChanged;
         provider.Error += OnProviderError;
+        provider.SourceFormatResolved += source => PublishSourceFormat(trackId, source);
 
         DisposeProvider(SetActiveProvider(provider, track));
         UpdateState(PlayerState.Paused);
-
-        ReportSourceFormat(track);
     }
 
     public override void Play()
@@ -107,40 +106,24 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
         album.Dispose();
     }
 
-    // Tell the transport what this track actually is — 16-bit FLAC at 44.1 kHz, 320 kbps MP3 — which no
-    // downstream stage can answer: the decoded audio reaching the bus has already been converted to the
-    // bus's float, and in fixed-rate mode resampled as well, so the file's own depth and rate only exist
-    // here. Probing opens and prerolls the file, so it runs off the load path; a track change while it is
-    // in flight makes the answer stale and it is dropped rather than published for the wrong track.
-    private void ReportSourceFormat(ITrack track)
+    // Tell the transport what this track actually is — 16-bit FLAC at 44.1 kHz, MP3 — which no downstream
+    // stage can answer: the audio reaching the bus has already been converted to the bus's float, and in
+    // fixed-rate mode resampled as well, so the file's own depth and rate survive nowhere else.
+    //
+    // The provider's own pipeline is what answers, on the GLib loop thread as it prerolls and tags arrive.
+    // Nothing else opens the file: a Discoverer over a file this engine already has playing meant a second
+    // decode chain built at the very moment the first one was, for a readout worth none of that.
+    //
+    // A report that arrives after the track has moved on describes the wrong track and is dropped.
+    private void PublishSourceFormat(TrackId trackId, AudioSourceFormat source)
     {
-        var trackId = track.Id;
-        var filePath = track.FilePath;
-
-        _ = Task.Run(() =>
+        if (IsDisposed || ActiveTrack?.Id != trackId)
         {
-            try
-            {
-                var probed = AudioFileProbe.Probe(filePath);
-                if (IsDisposed || ActiveTrack?.Id != trackId)
-                {
-                    return;
-                }
+            return;
+        }
 
-                _messageBus.Publish(new PlayingSourceFormatChangedEvent(trackId, ToSourceFormat(probed)));
-            }
-            catch (Exception ex)
-            {
-                // A readout is not worth a crash on the thread pool — the transport simply shows no source.
-                _logger.LogDebug(ex, "Album engine: could not probe '{FilePath}' for its source format", filePath);
-            }
-        });
+        _messageBus.Publish(new PlayingSourceFormatChangedEvent(trackId, source));
     }
-
-    // A failed probe reports null (an honest "could not tell") rather than a zeroed format. Bitrate is
-    // deliberately dropped: it is the file's average, not a property of the stream reaching the bus.
-    private static AudioSourceFormat? ToSourceFormat(TrackFileInfo? info)
-        => info is null ? null : new AudioSourceFormat(info.Codec, info.SampleRateHz, info.BitDepth, info.Channels);
 
     // Local tracks must exist on disk; streamed tracks (e.g. podcast enclosures) carry an
     // http(s) URL that playbin opens directly, so don't gate those on File.Exists.

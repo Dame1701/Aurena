@@ -10,10 +10,12 @@ using SystemUri = System.Uri;
 namespace Albums.Plugin.Tracks;
 
 // Reads what a file actually is — container, codec, bitrate, channels, rate and bit depth — by letting
-// GStreamer's Discoverer open it. Shared because two very different callers need the same truth: the track
-// info dialog shows it, and the engine reports it as the source end of the transport's signal chain (the
-// decoded stream reaching the bus has already been converted to the bus's float, so by then the file's own
-// depth is gone and this is the only place it survives).
+// GStreamer's Discoverer open it, for the track info dialog, which asks about one file at a time because
+// someone opened a dialog about it.
+//
+// Nothing on the playback path may use this. Discovery is a second decode pipeline over the file, and
+// pointing it at a file that is already playing builds that pipeline at the same moment playback is
+// building its own — see PipelineSourceFormat for where the transport's readout comes from instead.
 //
 // Synchronous and potentially slow — it opens and prerolls the file, and a network source can take the full
 // timeout — so every caller runs it off its own thread.
@@ -25,7 +27,7 @@ internal static class AudioFileProbe
         {
             var uri = ToUri(filePath);
             using var discoverer = new Discoverer(5 * GstConstants.SECOND);
-            var info = discoverer.DiscoverUri(uri);
+            using var info = discoverer.DiscoverUri(uri);
 
             if (info is null || info.Result != DiscovererResult.Ok)
             {
@@ -34,17 +36,34 @@ internal static class AudioFileProbe
 
             var audioStream = info.AudioStreams?.OfType<DiscovererAudioInfo>().FirstOrDefault();
 
+            // Caps arrive transfer-full — that reference is ours — while the structure read out of them is
+            // borrowed and stays valid only as long as the caps do. Released here rather than dropped on the
+            // floor: an unreachable wrapper is released only when a finalizer runs, and gstreamer-sharp then
+            // defers the unref onto the GLib loop on a 50 ms timeout, so the reference is held for an
+            // unbounded time by a probe that may run per dialog open.
+            //
+            // The structure survives that either way here — measured: the caps sit at refcount 2, the stream
+            // info owning the other, so our reference is never the last one. That is what makes this a leak
+            // rather than a use-after-free. Keep every read inside the using block regardless: where the
+            // wrapper does hold the only reference (Pad.CurrentCaps across a renegotiation, say) the same
+            // shape frees the caps under a structure still being read.
             var container = string.Empty;
             var containerStream = info.ContainerStreams?.OfType<DiscovererContainerInfo>().FirstOrDefault();
-            if (containerStream?.Caps?.GetStructure(0) is { } containerStructure)
+            using (var containerCaps = containerStream?.Caps)
             {
-                container = FormatContainer(containerStructure.Name);
+                if (containerCaps?.GetStructure(0) is { } containerStructure)
+                {
+                    container = FormatContainer(containerStructure.Name);
+                }
             }
 
             var codec = string.Empty;
-            if (audioStream?.Caps?.GetStructure(0) is { } audioStructure)
+            using (var audioCaps = audioStream?.Caps)
             {
-                codec = FormatCodec(audioStructure);
+                if (audioCaps?.GetStructure(0) is { } audioStructure)
+                {
+                    codec = FormatCodec(audioStructure);
+                }
             }
 
             var channels = (int)(audioStream?.Channels ?? 0u);

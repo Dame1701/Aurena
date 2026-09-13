@@ -46,6 +46,10 @@ public class SignalChainViewModel : ViewModelBase
     private readonly Queue<PlayingSourceFormatChangedEvent> _sourceReports = new();
     private PcmFormat _outputFormat;
     private TrackId _currentTrackId;
+
+    // The answer the readout is currently rendering. Held in a field rather than recomputed per getter
+    // because it outlives the reports it came from: see ResolveSource.
+    private AudioSourceFormat? _shownSource;
     private int _deviceSampleRate;
     private LoudnessGainAppliedEvent? _lastLoudness;
     private bool _oversampleEqualiser;
@@ -168,12 +172,27 @@ public class SignalChainViewModel : ViewModelBase
         }
     }
 
-    private int SourceSampleRate => PlayingSource()?.SampleRate ?? 0;
+    private int SourceSampleRate => _shownSource?.SampleRate ?? 0;
 
     // The report for the track actually playing, newest first — a track reported twice (a re-load, or a
     // preload that then became current) is described by its latest report.
-    private AudioSourceFormat? PlayingSource()
-        => _sourceReports.LastOrDefault(report => report.TrackId == _currentTrackId)?.Source;
+    //
+    // Between a track change and that track's first report there is no answer to give: an engine only
+    // learns what a file is once its pipeline prerolls, which is after the change reaches here. Clearing
+    // the readout for that gap is what made it blink to a dash and back on every skip, so the previous
+    // answer is held across it instead — replaced the moment the new track reports, and never held when
+    // nothing is playing at all. A report that carries no format is still an answer ("could not tell") and
+    // clears the readout like any other.
+    private AudioSourceFormat? ResolveSource()
+    {
+        if (_currentTrackId == default)
+        {
+            return null;
+        }
+
+        var report = _sourceReports.LastOrDefault(report => report.TrackId == _currentTrackId);
+        return report is not null ? report.Source : _shownSource;
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     //  Bus event handlers (delivered on the UI thread by SubscribeOnUi)
@@ -234,7 +253,7 @@ public class SignalChainViewModel : ViewModelBase
 
     private void RaiseSourceChanged()
     {
-        var source = PlayingSource();
+        var source = _shownSource = ResolveSource();
         HasSource = source is not null;
         SourceCodec = source is { Codec: { Length: > 0 } codec } ? codec : null;
         SourceRate = source is { SampleRate: > 0 } rated ? Khz(rated.SampleRate) : null;
@@ -290,7 +309,7 @@ public class SignalChainViewModel : ViewModelBase
 
     private string SourceDetail()
     {
-        if (PlayingSource() is not { } format)
+        if (_shownSource is not { } format)
         {
             return "unknown";
         }

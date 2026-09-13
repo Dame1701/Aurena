@@ -29,6 +29,17 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     private readonly ILogger _logger;
     private readonly Element _playbin;
     private readonly Queue<byte[]> _samples = new();
+
+    // playbin's audio-filter is the last point in its chain that still sees the decoder's own output:
+    // everything past it has been converted to the bus's float and upmixed to stereo. An identity is pure
+    // passthrough, so holding one there costs nothing and makes the file's real width, rate and channel
+    // count readable from the pipeline already playing it — no second pipeline over the same file.
+    //
+    // The element is kept in a field rather than dropped after it is installed: left to go out of scope,
+    // its wrapper is finalized at some later GC and the reference released from there, on the GLib loop.
+    // Deterministic release in Dispose is the point — a leaked element keeps its pads, and their parent.
+    private readonly Element _sourceProbe;
+    private readonly Pad? _sourceProbePad;
     private readonly PcmFormat _busFormat;
     private TimeSpan _effectiveDuration;
 
@@ -36,6 +47,11 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     // (IsValid == false) until then, which is the signal the bridge waits on before pushing this
     // provider's bytes — see IPcmSampleProvider.Format.
     private PcmFormat _negotiatedFormat;
+
+    // Both are touched only from bus message handlers, which GStreamer delivers on the one GLib loop
+    // thread, so they need no lock of their own.
+    private string? _sourceCodecTag;
+    private AudioSourceFormat? _reportedSource;
     private volatile bool _hasEnded;
     private bool _isDisposed;
 
@@ -66,6 +82,14 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
         _playbin["audio-sink"] = _appsink;
 
+        _sourceProbe = ElementFactory.Make("identity", "source-probe")
+                       ?? throw new InvalidOperationException("Failed to create GStreamer identity element");
+        _playbin["audio-filter"] = _sourceProbe;
+
+        // Taken once and held: each get/dispose cycle of a static pad leaves the element's reference count
+        // one higher than it found it, so asking per message would leak a reference per bus message.
+        _sourceProbePad = _sourceProbe.GetStaticPad("sink");
+
         _appsink.NewSample += OnNewSample;
         _appsink.Eos += OnAppsinkEos;
 
@@ -93,10 +117,23 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         _bus.Message -= OnBusMessage;
         _bus.RemoveSignalWatch();
 
+        // The references we were handed for the probe and its pad, released now the pipeline is stopped
+        // and no handler can still be reading caps through them. Pad first: it holds one on its element.
+        _sourceProbePad?.Dispose();
+        _sourceProbe.Dispose();
+
         _playbin.Dispose();
     }
 
     public event EventHandler? EndReached;
+
+    /// <summary>
+    ///     What the playing file actually is — codec, rate, width, channels — as the pipeline playing it
+    ///     reports itself. Raised on the GLib loop thread, once per distinct answer: the codec tag and the
+    ///     negotiated caps arrive in either order, so an early report carrying only the stream is followed
+    ///     by a fuller one when the tag lands.
+    /// </summary>
+    public event Action<AudioSourceFormat>? SourceFormatResolved;
 
     public PcmFormat Format
     {
@@ -300,6 +337,41 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         }
     }
 
+    // What the file is, read off the pipeline playing it. Called from the bus handlers as each half of the
+    // answer arrives — the codec tag and the negotiated caps, in either order — and reports only when the
+    // answer changes, so whichever lands second is what completes it.
+    private void TryReportSourceFormat()
+    {
+        if (_sourceProbePad is null)
+        {
+            return;
+        }
+
+        // Transfer-full: this reference is ours to release, and the structure below is borrowed from it —
+        // so every field must be read before the caps go, not after.
+        using var caps = _sourceProbePad.CurrentCaps;
+        if (caps is null || caps.Size == 0)
+        {
+            return;
+        }
+
+        var structure = caps.GetStructure(0);
+        if (!structure.GetInt("rate", out var rate) || !structure.GetInt("channels", out var channels))
+        {
+            return;
+        }
+
+        var source = PipelineSourceFormat.From(_sourceCodecTag, structure.GetString("format"), rate, channels);
+        if (source is null || source == _reportedSource)
+        {
+            return;
+        }
+
+        _reportedSource = source;
+        _logger.LogDebug("Album provider: source is {Source}", source);
+        SourceFormatResolved?.Invoke(source.Value);
+    }
+
     // Runs on the GLib loop thread as a native→managed signal callback. It must NEVER throw: an
     // exception unwinding into the native GLib frame can tear down the shared MainLoop, silently
     // killing all bus dispatch (including the output pipeline's spectrum/VU messages) for the rest
@@ -318,8 +390,29 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
                         {
                             StateChanged?.Invoke(newState);
                         }
+
+                        // Reaching PAUSED means preroll finished, so the decoder has negotiated and the
+                        // probe pad now carries the file's own format. PLAYING is asked too, for the case
+                        // where this provider was built straight into a running pipeline.
+                        if (newState is GstState.Paused or GstState.Playing)
+                        {
+                            TryReportSourceFormat();
+                        }
                     }
 
+                    break;
+
+                case MessageType.Tag:
+                    using (var tags = e.Message.ParseTag())
+                    {
+                        if (tags.GetString(GstConstants.TAG_AUDIO_CODEC, out var codec)
+                            && !string.IsNullOrWhiteSpace(codec))
+                        {
+                            _sourceCodecTag = codec;
+                        }
+                    }
+
+                    TryReportSourceFormat();
                     break;
 
                 case MessageType.Error:
