@@ -166,6 +166,9 @@ public sealed class GStreamerPcmBridgeOutputRateTests
         {
         }
 
+        // CS0067: the fake feeds silence forever, so it never reaches an end to announce.
+#pragma warning disable CS0067
         public event EventHandler? EndReached;
+#pragma warning restore CS0067
     }
 }

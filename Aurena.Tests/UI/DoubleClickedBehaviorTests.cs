@@ -27,7 +27,7 @@ public class DoubleClickedBehaviorTests
         DoubleClickedBehavior.SetCommand(element, firstCommand);
         DoubleClickedBehavior.SetCommand(element, secondCommand);
 
-        element.RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, null));
+        element.RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, null!));
 
         // The stale command must never fire, and the live one must fire exactly once — not once per
         // accumulated handler.

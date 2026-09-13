@@ -26,6 +26,12 @@ public static class SettingsRegistrationExtensions
         this IServiceCollection services, string section)
         where TSettings : class, new()
     {
+        // The binder source generator cannot see through `Get<TSettings>()` on an open generic, so
+        // this falls back to the reflection binder. That is the whole point of the helper - a plugin names its
+        // settings type once, with no per-type registration - and reflection binding is fine on the ReadyToRun
+        // builds we ship. It is one of the things Native AOT would have to answer for; see
+        // docs/native-aot-assessment.md. The SYSLIB1104 this earns is silenced in the .csproj - a source
+        // generator's diagnostics ignore #pragma, so there is nowhere narrower to put it.
         return services.AddSingleton(sp =>
             sp.GetRequiredService<IConfiguration>().GetSection(section).Get<TSettings>() ?? new TSettings());
     }

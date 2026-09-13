@@ -16,9 +16,14 @@ public sealed class DummyMediaPlayerEngine : IMediaPlayerEngine
     public bool IsMuted { get; set; }
     public float Position { get; set; }
 
+    // CS0067: the null engine loads nothing, so it never finishes a track and never has a position to
+    // report - only StateChanged has anything to say. The events stay because IMediaPlayerEngine declares
+    // them and a real engine raises them; a subscriber to this one is meant to hear nothing.
+#pragma warning disable CS0067
     public event EventHandler<TrackId>? PlaybackFinished;
     public event EventHandler<PlayerState>? StateChanged;
     public event EventHandler<(float Position, TimeSpan Duration)>? PositionChanged;
+#pragma warning restore CS0067
 
     public void Load(ITrack track)
     {

@@ -3,6 +3,11 @@
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <RootNamespace>Avalonia</RootNamespace>
+        <!-- Upstream Avalonia builds this source with nullable enabled; our vendored copy is shielded from the
+             repo-root defaults by Avalonia/Directory.Build.props, so the `?` annotations it carries land in a
+             disabled context and raise 144x CS8632. `annotations` restores the context the source was written
+             for without turning on nullability warnings we would never act on in third-party code. -->
+        <Nullable>annotations</Nullable>
     </PropertyGroup>
 
     <ItemGroup>

@@ -25,7 +25,12 @@ internal static class SqliteNativePreload
     private const int RtldGlobal = 0x0100;
     private const int RtldDeepBind = 0x0008;
 
+    // CA2255 warns that a module initializer in a library surprises its consumers by running work they
+    // never asked for. That is precisely the point here: the preload must beat SQLitePCLRaw to the first
+    // native load, and no consumer can be relied on to call it early enough. Deliberate, and documented above.
+#pragma warning disable CA2255
     [ModuleInitializer]
+#pragma warning restore CA2255
     internal static void Initialize()
     {
         if (!OperatingSystem.IsLinux())

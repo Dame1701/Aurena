@@ -324,7 +324,7 @@ internal partial class OnboardingOverlayView : UserControl
         Canvas.SetTop(PART_CardHost, top);
 
         using var stream = new MemoryStream();
-        rtb.Save(stream);
+        rtb.Save(stream, PngBitmapEncoderOptions.Default);
         return SKImage.FromEncodedData(stream.ToArray());
     }
 
