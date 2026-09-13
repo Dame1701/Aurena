@@ -44,8 +44,11 @@ internal sealed class TeeStream(Stream primary, Stream secondary) : Stream
         }
     }
 
-    public override void Write(byte[] buffer, int offset, int count)
-        => WriteAsync(buffer.AsMemory(offset, count)).AsTask().GetAwaiter().GetResult();
+    // The only writer is the encoder, which pushes buffers with WriteAsync, and the endpoint flushes with
+    // FlushAsync. Blocking on the async path here would sit a request thread on a client socket write, so the
+    // sync surface is unsupported rather than sync-over-async: a future sync writer fails loudly instead of
+    // silently stalling the transcode.
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 
     public override async Task FlushAsync(CancellationToken cancellationToken)
     {
@@ -65,7 +68,7 @@ internal sealed class TeeStream(Stream primary, Stream secondary) : Stream
         }
     }
 
-    public override void Flush() => FlushAsync(CancellationToken.None).GetAwaiter().GetResult();
+    public override void Flush() => throw new NotSupportedException();
 
     public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
