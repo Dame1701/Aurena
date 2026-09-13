@@ -110,7 +110,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
     // Output-format defaults are the CD standard the rest of the pipeline expects: 44100 Hz, 2 channels (stereo),
     // and stereoSeparation as a 0–100 percent (100 = full separation, the mixer's widest stereo image).
     public RetroPcmProvider(IModulePlayerAgent agent, string filePath, int subsongIndex, int sampleRate = 44100,
-        int channelCount = 2, int stereoSeparation = 100,
+        int channelCount = 2, int stereoSeparation = 100, PcmSampleFormat outputFormat = PcmSampleFormat.S16Le,
         ThreadPriority renderPriority = ThreadPriority.AboveNormal, ILogger? logger = null)
     {
         _agent = agent;
@@ -120,6 +120,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
         _renderPriority = renderPriority;
         SampleRate = sampleRate;
         ChannelCount = channelCount;
+        Format = new PcmFormat(sampleRate, channelCount, outputFormat);
 
         using var loader = new SimpleLoader(filePath);
         using var fileStream = loader.OpenFile();
@@ -239,6 +240,18 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
 
     public event EventHandler? EndReached;
 
+    // Widen the mixer's 16-bit output to the format this provider was asked for. Called once per rendered
+    // chunk on the render thread, before the chunk is queued or counted, so the queue holds exactly what
+    // FillBuffer hands out and there is only ever one byte-width in play downstream of it.
+    private byte[] ToOutputFormat(byte[] rendered)
+        => Format.SampleFormat switch
+        {
+            PcmSampleFormat.S16Le => rendered,
+            PcmSampleFormat.F32Le => PcmConvert.S16LeToF32Le(rendered),
+            _ => throw new NotSupportedException(
+                $"The retro mixer renders 16-bit; it cannot be widened to {Format.SampleFormat}")
+        };
+
     public (byte[] Data, bool HasEnded) FillBuffer()
     {
         if (_isDisposed)
@@ -283,7 +296,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
             bytes = _bytesConsumed;
         }
 
-        position = PcmTiming.TimeForBytes(bytes, SampleRate, ChannelCount);
+        position = PcmTiming.TimeForBytes(bytes, Format);
         if (duration > TimeSpan.Zero && position > duration)
         {
             position = duration;
@@ -409,7 +422,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
             _streamEnded = false;
             _endReachedFired = false;
             _suppressOneEnd = true;
-            _bytesConsumed = PcmTiming.BytesForTime(actualTime, SampleRate, ChannelCount);
+            _bytesConsumed = PcmTiming.BytesForTime(actualTime, Format);
         }
 
         StartRendering();
@@ -417,6 +430,12 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
 
     public int SampleRate { get; }
     public int ChannelCount { get; }
+
+    // The shape of the bytes FillBuffer hands out, and the single ruler every byte count in this class is
+    // measured against — the queue, the consumed counter and the primed-buffer check all use it. The mixer
+    // renders 16-bit whatever this says; conversion happens once on the render thread (see RenderLoop) so
+    // nothing downstream of the queue has to know two widths.
+    public PcmFormat Format { get; }
 
     public void Dispose()
     {
@@ -494,7 +513,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
                 }
             }
 
-            if (IsPrimed(PcmTiming.TimeForBytes(bufferedBytes, SampleRate, ChannelCount), ended, PrimeTarget))
+            if (IsPrimed(PcmTiming.TimeForBytes(bufferedBytes, Format), ended, PrimeTarget))
             {
                 return;
             }
@@ -652,6 +671,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
                 }
 
                 (data, ended) = _isBufferDirect ? FillDirectBatched() : FillNpMixerBatched();
+                data = ToOutputFormat(data);
             }
 
             // Swallow a single end-of-stream that lands before any healthy audio has flowed since a

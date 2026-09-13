@@ -1,4 +1,43 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  Everything about how a tooltip looks lives here: the popup surface, where it opens, and the
+          typography of the Tip control that fills it. It used to be split between this file (placement)
+          and SemiThemeOverrides (the surface), which is not a file anyone would think to look in for a
+          tooltip — it was parked there because it has to be applied after SemiTheme, which is now what
+          App.axaml's include comment says out loud.  -->
+    <Styles.Resources>
+        <!--  Tooltips share the same translucent themed surface as the context menus and flyouts
+              (PanelBackgroundTranslucentBrush + divider-toned border + rounded corners, see
+              Themes/Controls/ContextMenu.axaml) so every floating popup matches. The text keeps its own
+              per-theme AurenaToolTipForegroundBrush for contrast on the faded panel colour.  -->
+        <ControlTheme TargetType="ToolTip" x:Key="{x:Type ToolTip}">
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundTranslucentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AurenaToolTipForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                        <ContentPresenter
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Styles.Resources>
+
 
     <!--  ── Tooltip placement: stop the flicker ─────────────────────────────────────────────────────
           Avalonia's default ToolTip.Placement is `Pointer`, so the tooltip popup opens directly under the
@@ -16,6 +55,39 @@
     <Style Selector=":is(Control)">
         <Setter Property="ToolTip.Placement" Value="Bottom" />
         <Setter Property="ToolTip.VerticalOffset" Value="4" />
+    </Style>
+
+    <!--  ── Tip: the contents of a tooltip ──────────────────────────────────────────────────────────
+          A title naming the thing, accented so it reads as a title rather than as slightly heavier text,
+          and a wrapped line explaining it. The width cap is what stops a long description drawing one very
+          wide line across the screen; the title is left to wrap with it rather than being clipped.  -->
+    <Style Selector="common|Tip">
+        <Setter Property="MaxWidth" Value="320" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:Tip">
+                <StackPanel>
+                    <TextBlock
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource SemiColorPrimary}"
+                        IsVisible="{TemplateBinding Title,
+                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Text="{TemplateBinding Title}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        IsVisible="{TemplateBinding Description,
+                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Text="{TemplateBinding Description}"
+                        TextWrapping="Wrap" />
+                    <!--  For the tooltip that lists something, or whose explanation is two alternative
+                          lines rather than one. No margin: content following a description is another line
+                          of it, and anything wanting a gap (a list, say) brings its own.  -->
+                    <ContentPresenter
+                        Content="{TemplateBinding Content}"
+                        IsVisible="{TemplateBinding Content,
+                                                    Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
     </Style>
 
 </Styles>

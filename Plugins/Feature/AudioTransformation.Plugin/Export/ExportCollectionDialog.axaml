@@ -120,10 +120,9 @@
                             Width="{StaticResource StandardControlHeight}">
                             <common:AppIcon Kind="{icons:Phosphor FolderOpen}" Size="Large" />
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Browse" />
-                                    <TextBlock Text="Choose the folder to export into" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Choose the folder to export into"
+                                    Title="Browse" />
                             </ToolTip.Tip>
                         </Button>
                     </Grid>
@@ -215,10 +214,9 @@
                                     VerticalAlignment="Center"
                                     Width="22">
                                     <ToolTip.Tip>
-                                        <StackPanel>
-                                            <TextBlock FontWeight="Bold" Text="Remove" />
-                                            <TextBlock Text="Leave this file out of the export" />
-                                        </StackPanel>
+                                        <common:Tip
+                                            Description="Leave this file out of the export"
+                                            Title="Remove" />
                                     </ToolTip.Tip>
                                     <common:AppIcon Kind="{icons:Phosphor Trash}" Size="Small" />
                                 </Button>

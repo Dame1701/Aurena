@@ -683,10 +683,9 @@
                         IsVisible="{CompiledBinding !IsBusy}"
                         Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Scan" />
-                                <TextBlock Text="Scan the selected media pools for new and changed media" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Scan the selected media pools for new and changed media"
+                                Title="Scan" />
                         </ToolTip.Tip>
                         <common:AppIcon Kind="{icons:Phosphor MagnifyingGlass}" Size="Large" />
                     </Button>

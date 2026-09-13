@@ -55,10 +55,9 @@
                                 Kind="{icons:Phosphor Trash}"
                                 Size="Large" />
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Delete" />
-                                    <TextBlock Text="Permanently remove the selected encoding profile" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Permanently remove the selected encoding profile"
+                                    Title="Delete" />
                             </ToolTip.Tip>
                         </Button>
                     </StackPanel>
@@ -75,10 +74,9 @@
                                 Kind="{icons:Phosphor FloppyDisk}"
                                 Size="Large" />
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Save" />
-                                    <TextBlock Text="Save changes to the selected encoding profile" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Save changes to the selected encoding profile"
+                                    Title="Save" />
                             </ToolTip.Tip>
                         </Button>
                         <Button
@@ -89,10 +87,9 @@
                                 Kind="{icons:Phosphor Plus}"
                                 Size="Large" />
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="New Profile" />
-                                    <TextBlock Text="Create a new encoding profile with custom format settings" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Create a new encoding profile with custom format settings"
+                                    Title="New Profile" />
                             </ToolTip.Tip>
                         </Button>
                     </StackPanel>

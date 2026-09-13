@@ -78,7 +78,12 @@
         <semi:SemiTheme Locale="en-US" />
         <semi:ColorPickerSemiTheme />
         <materialIcons:MaterialIconStyles />
-        <StyleInclude Source="avares://Aurena.UI/Themes/DialogButtonStyles.axaml" />
+        <StyleInclude Source="avares://Aurena.UI/Themes/SemiThemeOverrides.axaml" />
+        <!--  After SemiTheme, and that is load-bearing: this file carries the ToolTip ControlTheme, and
+              Semi ships its own. Included with the other control styles (Themes/Generic.axaml) it would be
+              applied before Semi's and lose — which reads as a tooltip that ignores the theme and shows a
+              light surface in dark mode.  -->
+        <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ToolTip.axaml" />
 
         <!--  Semi tints a disabled Slider's track with fixed grey brushes (SliderTrackDisabled*) that neither
               the palette nor a skin recolours, so a disabled position bar stands out against every themed

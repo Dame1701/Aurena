@@ -1,0 +1,145 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.OutputSettingsView"
+    x:DataType="editors:AudioProcessingEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:conv="using:Aurena.UI.ValueConverters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel IsExpandable="False" Title="Output">
+        <StackPanel Spacing="10">
+
+            <!--  What the track actually is, which is the one thing here that changes with every track —
+                  the rest of the section describes the pipeline and the hardware, which mostly do not. The
+                  transport's own read-out answers this already, so it is shared rather than rebuilt.  -->
+            <common:SettingRow
+                Description="The file as it is on disk, before Aurena touches it"
+                Title="Playing">
+                <TextBlock
+                    Classes="Secondary"
+                    Text="{CompiledBinding SignalChain.PlayingSummary}"
+                    VerticalAlignment="Center" />
+            </common:SettingRow>
+
+            <!--  What the pipeline actually resolved to. Deliberately first and deliberately read-only:
+                  when the output follows the playing file that file picks the rate, so this is the only control on
+                  the page that answers "what is my DAC receiving right now".  -->
+            <common:SettingRow
+                Description="What Aurena works at internally — the playing file's own rate"
+                Title="Aurena is processing at">
+                <TextBlock
+                    Classes="Secondary"
+                    Text="{CompiledBinding OutputSummary}"
+                    VerticalAlignment="Center" />
+            </common:SettingRow>
+
+            <!--  What the hardware is actually running at — the one stage Aurena does not own. The system
+                  converts whatever it is sent to this rate, so it is the difference between a rate the user
+                  chose and a rate the user gets. Hidden where the platform cannot report it.  -->
+            <common:SettingRow
+                Description="What your hardware runs at — the one step Aurena has no say in"
+                IsVisible="{CompiledBinding HasDeviceRate}"
+                Title="Your device is running at">
+                <TextBlock
+                    Classes="Secondary"
+                    Text="{CompiledBinding DeviceSummary}"
+                    VerticalAlignment="Center">
+                    <ToolTip.Tip>
+                        <common:Tip
+                            Description="{CompiledBinding DeviceSupportedRatesSummary}"
+                            IsVisible="{CompiledBinding CanDriveDeviceRate}"
+                            Title="Rates this device offers" />
+                    </ToolTip.Tip>
+                </TextBlock>
+            </common:SettingRow>
+
+            <!--  One line, because each option now explains itself on hover. Spelling all three out here as
+                  well filled the column with six wrapped lines saying what the list beside it already says.  -->
+            <common:SettingRow
+                Description="The rate your device runs at while Aurena plays. Anything but the default sets it for your whole system"
+                Title="Output rate">
+                <ComboBox
+                    Height="{StaticResource StandardControlHeight}"
+                    ItemsSource="{CompiledBinding OutputRates}"
+                    MinWidth="180"
+                    SelectedItem="{CompiledBinding OutputRate,
+                                                   Mode=TwoWay}"
+                    VerticalAlignment="Center">
+                    <!--  On the control itself, so the whole closed box explains the current choice — its
+                          padding and its chevron included. A tooltip on the item template alone covers only
+                          what the template draws, which is the text and nothing around it.  -->
+                    <ToolTip.Tip>
+                        <common:Tip Description="{CompiledBinding OutputRate,
+                                                                  Converter={x:Static conv:OutputRateDescriptionConverter.Instance}}">
+                            <common:Tip.Title>
+                                <MultiBinding Converter="{x:Static conv:OutputRateLabelConverter.Instance}">
+                                    <Binding Path="OutputRate" />
+                                    <Binding Path="DeviceSampleRate" />
+                                </MultiBinding>
+                            </common:Tip.Title>
+                        </common:Tip>
+                    </ToolTip.Tip>
+                    <!--  The template renders the dropdown's items and the closed box alike, so each option
+                          explains itself while being chosen and the chosen one explains itself on hover.
+
+                          The tooltip hangs on a stretched, transparent Border rather than on the text: a
+                          TextBlock is only as wide as its letters, so hovering the rest of the row — most
+                          of it — found nothing to hover. Transparent rather than unset, because a null
+                          background is not hit-testable and the gap would still be dead.  -->
+                    <ComboBox.ItemTemplate>
+                        <!--  The rate each item names comes from the item; the device's own rate comes from
+                              the editor, so the default entry can say which rate it currently means.  -->
+                        <DataTemplate x:DataType="x:Int32">
+                            <Border
+                                Background="Transparent"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch">
+                                <ToolTip.Tip>
+                                    <common:Tip Description="{CompiledBinding Converter={x:Static conv:OutputRateDescriptionConverter.Instance}}">
+                                        <common:Tip.Title>
+                                            <MultiBinding Converter="{x:Static conv:OutputRateLabelConverter.Instance}">
+                                                <Binding Path="." />
+                                                <Binding Path="$parent[ComboBox].DataContext.DeviceSampleRate" />
+                                            </MultiBinding>
+                                        </common:Tip.Title>
+                                    </common:Tip>
+                                </ToolTip.Tip>
+                                <TextBlock VerticalAlignment="Center">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{x:Static conv:OutputRateLabelConverter.Instance}">
+                                            <Binding Path="." />
+                                            <Binding Path="$parent[ComboBox].DataContext.DeviceSampleRate" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Border>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </common:SettingRow>
+
+            <!--  The device's rate belongs to the machine, not to Aurena, so any setting that takes charge
+                  of it says so — and keeps saying so, for as long as it is in force. Absent for the default,
+                  which leaves the device alone, and where the platform cannot move it anyway.  -->
+            <common:SettingRow IsVisible="{CompiledBinding DrivesTheDeviceRate}">
+                <common:SettingRow.DescriptionContent>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <common:AppIcon
+                            Foreground="{DynamicResource SemiColorWarning}"
+                            Kind="{icons:Phosphor Warning}"
+                            Size="ExtraSmall"
+                            VerticalAlignment="Center" />
+                        <TextBlock Classes="description-line" Text="{CompiledBinding DeviceRateWarning}" />
+                    </StackPanel>
+                </common:SettingRow.DescriptionContent>
+            </common:SettingRow>
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>

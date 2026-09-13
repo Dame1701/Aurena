@@ -536,6 +536,17 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             return;
         }
 
+        // A fade mixes two streams into one block, which is only meaningful if both are in the same format.
+        // Following the source means consecutive tracks can genuinely differ (a 44.1 kHz rip into a 96 kHz
+        // master), and there is no honest way to blend them without resampling one — so decline the fade and
+        // let the track run to its end, where the gapless zero-length swap takes over and the bridge
+        // reconfigures to the incoming rate. Silently skipping a fade is the mild outcome; mixing mismatched
+        // blocks would be a burst of noise at the wrong pitch.
+        if (!CanFadeBetween(engine, _orchestrator.NextEngine))
+        {
+            return;
+        }
+
         var threshold = Math.Max(_crossfadeSettings.DurationSeconds, 1.0);
         var durationSeconds = duration.TotalSeconds;
         var pos = engine.Position;
@@ -548,6 +559,23 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
                 pos, durationSeconds, remainingSeconds, threshold);
             _orchestrator.Begin(userVol, _crossfadeSettings.DurationSeconds);
         }
+    }
+
+    // Whether two engines' live streams can be mixed together. Only PCM-provider engines reach the mix at
+    // all, and a provider that has not prerolled yet reports an invalid format — treated as "can't tell, so
+    // don't risk it", which costs one skipped fade on a track whose decoder was slow to start.
+    private static bool CanFadeBetween(IMediaPlayerEngine outgoing, IMediaPlayerEngine? incoming)
+    {
+        if (outgoing is not IPcmProviderEngine { Provider: { } outgoingProvider }
+            || incoming is not IPcmProviderEngine { Provider: { } incomingProvider })
+        {
+            return false;
+        }
+
+        var outgoingFormat = outgoingProvider.Format;
+        var incomingFormat = incomingProvider.Format;
+
+        return outgoingFormat.IsValid && incomingFormat.IsValid && outgoingFormat == incomingFormat;
     }
 
     private void OnFadeStarted(IMediaPlayerEngine incomingEngine)

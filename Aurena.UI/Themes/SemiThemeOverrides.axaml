@@ -1,4 +1,16 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── Styles that sit on top of Semi ───────────────────────────────────────────────────────────
+          Everything in this file either overrides something SemiTheme sets (the TextBox context flyout
+          and minimum height) or is built from one of its themes (the dialog buttons, via
+          BasedOn={StaticResource {x:Type Button}}). Either way it only works if SemiTheme has already
+          been applied, which is why App.axaml includes this file AFTER it and not with the control
+          styles in Themes/Generic.axaml.
+
+          That ordering is the whole reason this file exists as a unit. It was called
+          DialogButtonStyles, which described two of its five entries and hid the rule — a tooltip theme
+          parked here for the ordering alone gave no clue why, and moving it somewhere more sensible
+          silently handed the tooltip surface back to Semi.  -->
     <Styles.Resources>
 
         <!--  Override Semi's TextBox context flyout: keep paste always enabled so  -->
@@ -38,34 +50,6 @@
             <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
                 <Setter Property="Background" Value="{DynamicResource AurenaDangerButtonPressedBrush}" />
             </Style>
-        </ControlTheme>
-
-        <!--  Tooltips share the same translucent themed surface as the context menus and flyouts
-              (PanelBackgroundTranslucentBrush + divider-toned border + rounded corners, see
-              Themes/Controls/ContextMenu.axaml) so every floating popup matches. The text keeps its own
-              per-theme AurenaToolTipForegroundBrush for contrast on the faded panel colour.  -->
-        <ControlTheme TargetType="ToolTip" x:Key="{x:Type ToolTip}">
-            <Setter Property="Background" Value="{DynamicResource PanelBackgroundTranslucentBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource AurenaToolTipForegroundBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="8,5" />
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border
-                        Background="{TemplateBinding Background}"
-                        BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}"
-                        CornerRadius="{TemplateBinding CornerRadius}"
-                        Padding="{TemplateBinding Padding}">
-                        <ContentPresenter
-                            Content="{TemplateBinding Content}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}"
-                            Foreground="{TemplateBinding Foreground}" />
-                    </Border>
-                </ControlTemplate>
-            </Setter>
         </ControlTheme>
 
         <ControlTheme

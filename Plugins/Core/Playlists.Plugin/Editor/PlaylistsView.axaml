@@ -66,10 +66,9 @@
                             HorizontalAlignment="Left"
                             Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Delete Playlist" />
-                                    <TextBlock Text="Remove the selected playlist" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Remove the selected playlist"
+                                    Title="Delete Playlist" />
                             </ToolTip.Tip>
                             <common:AppIcon
                                 Kind="{icons:Phosphor Trash}"
@@ -87,10 +86,9 @@
                             HorizontalAlignment="Left"
                             Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Duplicate Playlist" />
-                                    <TextBlock Text="Create a copy of the selected playlist" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Create a copy of the selected playlist"
+                                    Title="Duplicate Playlist" />
                             </ToolTip.Tip>
                             <common:AppIcon
                                 Kind="{icons:Phosphor Copy}"
@@ -102,10 +100,9 @@
                             HorizontalAlignment="Left"
                             Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Edit Smart Playlist" />
-                                    <TextBlock Text="Edit the rules of the selected smart playlist" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Edit the rules of the selected smart playlist"
+                                    Title="Edit Smart Playlist" />
                             </ToolTip.Tip>
                             <common:AppIcon
                                 Kind="{icons:Phosphor Pencil}"
@@ -117,10 +114,9 @@
                             HorizontalAlignment="Left"
                             Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Convert to Static Playlist" />
-                                    <TextBlock Text="Snapshot the current tracks into a new editable playlist" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Snapshot the current tracks into a new editable playlist"
+                                    Title="Convert to Static Playlist" />
                             </ToolTip.Tip>
                             <common:AppIcon
                                 Kind="{icons:Phosphor Export}"
@@ -133,10 +129,9 @@
                             HorizontalAlignment="Left"
                             Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="New Smart Playlist" />
-                                    <TextBlock Text="Create a playlist from a query of rules" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Create a playlist from a query of rules"
+                                    Title="New Smart Playlist" />
                             </ToolTip.Tip>
                             <common:AppIcon
                                 Kind="{icons:Phosphor GearSix}"
@@ -149,10 +144,9 @@
                             IsVisible="{CompiledBinding IsAiAvailable}"
                             Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Generate with AI" />
-                                    <TextBlock Text="Create a playlist from a text prompt using AudioMuse" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Create a playlist from a text prompt using AudioMuse"
+                                    Title="Generate with AI" />
                             </ToolTip.Tip>
                             <common:AppIcon
                                 Kind="{icons:Phosphor Sparkle}"
@@ -164,10 +158,9 @@
                             HorizontalAlignment="Left"
                             Width="{StaticResource StandardControlHeight}">
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="New Playlist" />
-                                    <TextBlock Text="Create a new empty playlist" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Create a new empty playlist"
+                                    Title="New Playlist" />
                             </ToolTip.Tip>
                             <common:AppIcon
                                 Kind="{icons:Phosphor ListPlus}"
@@ -225,10 +218,9 @@
                                 Margin="5,0,0,0"
                                 Width="{StaticResource StandardControlHeight}">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Generate Playlist" />
-                                        <TextBlock Text="Send prompt to AudioMuse" />
-                                    </StackPanel>
+                                    <common:Tip
+                                        Description="Send prompt to AudioMuse"
+                                        Title="Generate Playlist" />
                                 </ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{icons:Phosphor PaperPlaneTilt}"

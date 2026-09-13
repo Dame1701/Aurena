@@ -81,10 +81,9 @@
                         Margin="0,0,2,0"
                         Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Scan Artwork" />
-                                <TextBlock Text="Download missing artwork for all albums" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Download missing artwork for all albums"
+                                Title="Scan Artwork" />
                         </ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor Image}"
@@ -101,10 +100,9 @@
                         Margin="0,0,2,0"
                         Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Cancel Artwork Scan" />
-                                <TextBlock Text="Stop fetching missing artwork" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Stop fetching missing artwork"
+                                Title="Cancel Artwork Scan" />
                         </ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor XCircle}"
@@ -126,10 +124,9 @@
                                     Margin="2,0,0,0"
                                     Width="{StaticResource StandardControlHeight}">
                                     <ToolTip.Tip>
-                                        <StackPanel>
-                                            <TextBlock FontWeight="Bold" Text="{CompiledBinding Label}" />
-                                            <TextBlock Text="{CompiledBinding ToolTip}" />
-                                        </StackPanel>
+                                        <common:Tip
+                                            Description="{CompiledBinding ToolTip}"
+                                            Title="{CompiledBinding Label}" />
                                     </ToolTip.Tip>
                                     <common:AppIcon
                                         Kind="{CompiledBinding Icon}"

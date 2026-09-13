@@ -78,10 +78,10 @@
             Margin="32,8,32,4">
 
             <!--
-                Title + EQ label. The album-name Button doubles as "Go to Album"; the subtle EQ line
-                below reserves its fixed Height so the row height stays put as auto-mode turns the label
-                on and off (and Opacity/IsHitTestVisible, not IsVisible, keeps the title line reserved
-                when the back button is hidden by the shell mode).
+                Title + signal chain. The album-name Button doubles as "Go to Album"; the strip below
+                reserves its fixed Height so the row height stays put as chips come and go with the track
+                and the settings (and Opacity/IsHitTestVisible, not IsVisible, keeps the title line
+                reserved when the back button is hidden by the shell mode).
             -->
             <StackPanel
                 Grid.Column="0"
@@ -100,18 +100,16 @@
                                               Converter={StaticResource BooleanToOpacityConverter}}"
                     Padding="4,1">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Go to Album" />
-                            <TextBlock Text="Open the album for the currently playing track" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Open the album for the currently playing track"
+                            Title="Go to Album" />
                     </ToolTip.Tip>
                 </Button>
-                <TextBlock
-                    Classes="subtle"
-                    FontSize="{DynamicResource MicroTextRegular}"
-                    Height="14"
+                <common:SignalChainView
+                    DataContext="{CompiledBinding SignalChain}"
+                    Height="16"
+                    HorizontalAlignment="Left"
                     Margin="4,0,0,0"
-                    Text="{CompiledBinding EqualiserLabel}"
                     VerticalAlignment="Center" />
             </StackPanel>
 
@@ -129,10 +127,9 @@
                     VerticalAlignment="Center"
                     Width="26">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Previous" />
-                            <TextBlock Text="Skip to the previous track" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Skip to the previous track"
+                            Title="Previous" />
                     </ToolTip.Tip>
                     <common:AppIcon Kind="{icons:Phosphor SkipBack}" Size="Medium" />
                 </Button>
@@ -145,10 +142,9 @@
                     VerticalAlignment="Center"
                     Width="46">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Play / Pause" />
-                            <TextBlock Text="Start or pause playback" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Start or pause playback"
+                            Title="Play / Pause" />
                     </ToolTip.Tip>
                     <Border
                         Background="{DynamicResource ListBoxHoverBrush}"
@@ -228,10 +224,9 @@
                     VerticalAlignment="Center"
                     Width="26">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Next" />
-                            <TextBlock Text="Skip to the next track" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Skip to the next track"
+                            Title="Next" />
                     </ToolTip.Tip>
                     <common:AppIcon Kind="{icons:Phosphor SkipForward}" Size="Medium" />
                 </Button>
@@ -256,10 +251,9 @@
                     MinWidth="40"
                     VerticalAlignment="Center">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Up Next" />
-                            <TextBlock Text="Tracks queued to play next" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Tracks queued to play next"
+                            Title="Up Next" />
                     </ToolTip.Tip>
                     <!--  Just the icon when empty; the icon gains a count pill beside it once tracks are queued.  -->
                     <StackPanel
@@ -323,10 +317,9 @@
                     VerticalAlignment="Center"
                     Width="40">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Shuffle" />
-                            <TextBlock Text="Play tracks in a random order" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Play tracks in a random order"
+                            Title="Shuffle" />
                     </ToolTip.Tip>
                     <common:AppIcon Kind="{icons:Phosphor Shuffle}" Size="Large" />
                 </ToggleButton>
@@ -340,10 +333,9 @@
                     VerticalAlignment="Center"
                     Width="40">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="{CompiledBinding LoopTooltipTitle}" />
-                            <TextBlock Text="{CompiledBinding LoopTooltipDescription}" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="{CompiledBinding LoopTooltipDescription}"
+                            Title="{CompiledBinding LoopTooltipTitle}" />
                     </ToolTip.Tip>
                     <common:AppIcon Kind="{CompiledBinding LoopIcon}" Size="Large" />
                 </ToggleButton>
@@ -356,10 +348,9 @@
                     VerticalAlignment="Center"
                     Width="24">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Mute / Unmute" />
-                            <TextBlock Text="Toggle audio mute" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Toggle audio mute"
+                            Title="Mute / Unmute" />
                     </ToolTip.Tip>
                     <Grid>
                         <common:AppIcon

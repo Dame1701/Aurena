@@ -178,10 +178,9 @@
                 IsEnabled="{CompiledBinding !IsQueueEmpty}"
                 Width="{StaticResource StandardControlHeight}">
                 <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Clear Queue" />
-                        <TextBlock Text="Stop playback and clear the jukebox queue" />
-                    </StackPanel>
+                    <common:Tip
+                        Description="Stop playback and clear the jukebox queue"
+                        Title="Clear Queue" />
                 </ToolTip.Tip>
                 <common:AppIcon
                     Kind="{icons:Phosphor Playlist}"

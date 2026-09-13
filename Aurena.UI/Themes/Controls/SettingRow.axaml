@@ -30,6 +30,13 @@
                             Margin="0,2,0,0"
                             Text="{TemplateBinding Description}"
                             TextWrapping="Wrap" />
+                        <!--  The rich-description slot: used instead of the line above when a row needs
+                              formatting inside its explanation. Collapses when nothing is set.  -->
+                        <ContentPresenter
+                            Content="{TemplateBinding DescriptionContent}"
+                            IsVisible="{TemplateBinding DescriptionContent,
+                                                        Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Margin="0,2,0,0" />
                     </StackPanel>
                     <!--  Bottom-aligned so a wrapped, multi-line description keeps the control on the row's
                           baseline instead of floating it in the vertical middle. On a single-line row the
@@ -42,6 +49,14 @@
                 </Grid>
             </ControlTemplate>
         </Setter>
+    </Style>
+
+    <!--  Typography for a rich description's own text, so a row supplying one inherits the description
+          look rather than restating the size and colour (and drifting from it later).  -->
+    <Style Selector="common|SettingRow TextBlock.description-line">
+        <Setter Property="FontSize" Value="{DynamicResource DescriptionTextRegular}" />
+        <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
 </Styles>

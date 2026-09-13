@@ -36,13 +36,15 @@ public class PlayerTransportViewModel : ViewModelBase
         CrossfadeSettings crossfadeSettings,
         VuMeterViewModel vuMeterViewModel,
         PlaybackWarningViewModel playbackWarningViewModel,
-        PlayQueueViewModel playQueue)
+        PlayQueueViewModel playQueue,
+        SignalChainViewModel signalChain)
         : base(dispatcher)
     {
         _audioPlayService = audioPlayService;
         VuMeter = vuMeterViewModel;
         PlaybackWarning = playbackWarningViewModel;
         PlayQueue = playQueue;
+        SignalChain = signalChain;
 
         _progress = new PlaybackProgressTracker(crossfadeSettings);
         _progress.PositionChanged += () => this.RaisePropertyChanged(nameof(Position));
@@ -68,7 +70,6 @@ public class PlayerTransportViewModel : ViewModelBase
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<ShellModeChangedEvent>(OnShellModeChanged));
-        _busSubscriptions.Add(_messageBus.Subscribe<EqualiserGainsChangedEvent>(OnEqualiserGainsChanged));
         // A queue change (including the restore on relaunch) can make the Play button live even with no media.
         _busSubscriptions.Add(_messageBus.Subscribe<PlayQueueChangedEvent>(
             _ => OnUi(() => this.RaisePropertyChanged(nameof(CanStartPlayback)))));
@@ -88,6 +89,9 @@ public class PlayerTransportViewModel : ViewModelBase
 
     /// <summary>The "Up Next" queue panel behind the transport's queue button.</summary>
     public PlayQueueViewModel PlayQueue { get; }
+
+    /// <summary>The source → output readout under the track title (equaliser caption included).</summary>
+    public SignalChainViewModel SignalChain { get; }
 
     // The order axis, two-way bound to the Shuffle toggle. Independent of the loop mode.
     public bool IsShuffle
@@ -140,9 +144,6 @@ public class PlayerTransportViewModel : ViewModelBase
     public string? SeekTooltip => IsSeeking ? "Calculating seek position…" : null;
 
     public string? AlbumTrackName { get; private set; }
-
-    /// <summary>The EQ curve currently applied, e.g. "Rock + Jazz" in auto-mode — blank when unset/off.</summary>
-    public string? EqualiserLabel { get; private set; }
 
     // Both slots read "00:00" (subtle, disabled colour) before any media loads, rather than sitting empty.
     public string ElapsedTime => _progress.ElapsedTime;
@@ -365,28 +366,6 @@ public class PlayerTransportViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
             this.RaisePropertyChanged(nameof(State));
         });
-    }
-
-    private void OnEqualiserGainsChanged(EqualiserGainsChangedEvent e)
-    {
-        OnUi(() =>
-        {
-            EqualiserLabel = ToTransportLabel(e.SourceLabel);
-            this.RaisePropertyChanged(nameof(EqualiserLabel));
-        });
-    }
-
-    // The gains event carries the source's own label: "Auto: …" from auto-mode, a preset name from the
-    // dropdown, "Off" on bypass, or null for a hand-tweaked curve. Render a compact transport caption.
-    private static string? ToTransportLabel(string? sourceLabel)
-    {
-        return sourceLabel switch
-        {
-            null => "EQ: Custom",
-            "Off" => null, // bypassed — show nothing
-            _ when sourceLabel.StartsWith("Auto:") => "EQ: " + sourceLabel["Auto:".Length..].Trim(),
-            _ => "EQ: " + sourceLabel
-        };
     }
 
     private void TrackChanged(TrackChangedEvent e)

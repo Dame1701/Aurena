@@ -36,10 +36,9 @@
                     Content="Load CD"
                     HorizontalAlignment="Center">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Load CD" />
-                            <TextBlock Text="Read the disc in the drive and load its track listing" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Read the disc in the drive and load its track listing"
+                            Title="Load CD" />
                     </ToolTip.Tip>
                 </Button>
             </StackPanel>

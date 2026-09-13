@@ -10,7 +10,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Panel>
         <ToolTip.Tip>
-            <TextBlock IsVisible="{CompiledBinding IsDisabled}" Text="{CompiledBinding DisabledTooltip}" />
+            <common:Tip Description="{CompiledBinding DisabledTooltip}" IsVisible="{CompiledBinding IsDisabled}" />
         </ToolTip.Tip>
         <Button
             Background="Transparent"
@@ -23,10 +23,9 @@
             <Panel>
                 <Border Margin="8,8,8,4">
                     <ToolTip.Tip>
-                        <StackPanel Spacing="2">
-                            <TextBlock FontWeight="SemiBold" Text="{CompiledBinding Item.Name}" />
-                            <TextBlock Text="{CompiledBinding Item.Artist}" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="{CompiledBinding Item.Artist}"
+                            Title="{CompiledBinding Item.Name}" />
                     </ToolTip.Tip>
                     <Grid RowDefinitions="*,Auto,Auto">
                         <Border

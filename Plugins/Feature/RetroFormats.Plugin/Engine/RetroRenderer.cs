@@ -85,12 +85,12 @@ internal sealed class NostalgicPlayerRetroRenderer(
         using var provider = new RetroPcmProvider(agent, filePath, subsongIndex,
             stereoSeparation: settings.StereoSeparation, renderPriority: ThreadPriority.Normal, logger: logger);
 
-        var targetBytes = PcmTiming.BytesForTime(duration, provider.SampleRate, provider.ChannelCount);
+        var targetBytes = PcmTiming.BytesForTime(duration, provider.Format);
 
         try
         {
             using var output = new FileStream(outputWavPath, FileMode.Create, FileAccess.Write, FileShare.None);
-            WriteWavHeader(output, provider.SampleRate, provider.ChannelCount);
+            WriteWavHeader(output, provider.Format);
 
             provider.StartRendering();
 
@@ -127,7 +127,7 @@ internal sealed class NostalgicPlayerRetroRenderer(
                     logger.LogDebug(
                         "'{Path}' subsong {Subsong} ended after {Rendered} of {Requested}",
                         filePath, subsongIndex,
-                        PcmTiming.TimeForBytes(written, provider.SampleRate, provider.ChannelCount), duration);
+                        PcmTiming.TimeForBytes(written, provider.Format), duration);
                     break;
                 }
 
@@ -162,12 +162,24 @@ internal sealed class NostalgicPlayerRetroRenderer(
         }
     }
 
-    // Canonical 44-byte RIFF/WAVE header for interleaved 16-bit PCM. The two length fields are written as zero
-    // and patched once the true rendered length is known (PatchWavSizes).
-    private static void WriteWavHeader(Stream stream, int sampleRate, int channelCount)
+    // Canonical 44-byte RIFF/WAVE header for interleaved integer PCM. The two length fields are written as
+    // zero and patched once the true rendered length is known (PatchWavSizes).
+    //
+    // The sample width is taken from the provider's own format rather than assumed: the same provider type
+    // also feeds the playback bus, which runs on float, and a header that hardcoded 16 would silently
+    // mislabel such a render as half its real length. Float renders are rejected outright — WAVE needs a
+    // different format tag for them, and nothing asks for one.
+    private static void WriteWavHeader(Stream stream, PcmFormat format)
     {
-        const short bitsPerSample = 16;
-        var blockAlign = (short)(channelCount * bitsPerSample / 8);
+        if (format.SampleFormat != PcmSampleFormat.S16Le)
+        {
+            throw new NotSupportedException(
+                $"The WAV renderer writes 16-bit PCM; it was handed {format.SampleFormat}");
+        }
+
+        var sampleRate = format.SampleRate;
+        var bitsPerSample = (short)(format.BytesPerSample * 8);
+        var blockAlign = (short)format.BytesPerFrame;
 
         using var writer = new BinaryWriter(stream, Encoding.ASCII, true);
         writer.Write("RIFF"u8);
@@ -176,7 +188,7 @@ internal sealed class NostalgicPlayerRetroRenderer(
         writer.Write("fmt "u8);
         writer.Write(16);
         writer.Write((short)1);
-        writer.Write((short)channelCount);
+        writer.Write((short)format.ChannelCount);
         writer.Write(sampleRate);
         writer.Write(sampleRate * blockAlign);
         writer.Write(blockAlign);

@@ -4,36 +4,36 @@
 // -
 namespace Aurena.Core;
 
-// Conversions between a PCM byte count and wall-clock time for interleaved 16-bit audio, so a
-// provider can derive playback position from the bytes it has handed out off a single ruler.
+// Conversions between a PCM byte count and wall-clock time, so a provider can derive playback position
+// from the bytes it has handed out off a single ruler. The sample encoding is part of the ruler — a byte
+// count only means a duration once you know how wide a sample is — so the byte conversions take the
+// PcmFormat the count was measured in. Frame counts are encoding-independent and take only the rate.
 public static class PcmTiming
 {
-    private const int BytesPerSample = sizeof(short);
-
-    public static long BytesForTime(TimeSpan time, int sampleRate, int channelCount)
+    public static long BytesForTime(TimeSpan time, PcmFormat format)
     {
         var seconds = time.TotalSeconds;
-        if (seconds <= 0 || sampleRate <= 0 || channelCount <= 0)
+        if (seconds <= 0 || !format.IsValid)
         {
             return 0;
         }
 
-        return (long)(seconds * sampleRate * channelCount * BytesPerSample);
+        return (long)(seconds * format.BytesPerSecond);
     }
 
-    public static TimeSpan TimeForBytes(long bytes, int sampleRate, int channelCount)
+    public static TimeSpan TimeForBytes(long bytes, PcmFormat format)
     {
-        var bytesPerSecond = sampleRate * channelCount * BytesPerSample;
-        if (bytes <= 0 || bytesPerSecond <= 0)
+        if (bytes <= 0 || !format.IsValid)
         {
             return TimeSpan.Zero;
         }
 
-        return TimeSpan.FromSeconds((double)bytes / bytesPerSecond);
+        return TimeSpan.FromSeconds((double)bytes / format.BytesPerSecond);
     }
 
     // Per-channel sample frames between two times — the budget for a fast-forward render that
     // discards audio to advance playback from one position to a later one. Never negative.
+    // Encoding-independent: a frame is a frame whatever width its samples are.
     public static long FramesBetween(TimeSpan from, TimeSpan to, int sampleRate)
     {
         if (sampleRate <= 0)

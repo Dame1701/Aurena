@@ -58,6 +58,10 @@ public static class ServiceCollectionExtensions
             .GetSection(CrossfadeSettings.SectionName)
             .Get<CrossfadeSettings>() ?? new CrossfadeSettings();
 
+        var audioOutputSettings = configuration
+            .GetSection(AudioOutputSettings.SectionName)
+            .Get<AudioOutputSettings>() ?? new AudioOutputSettings();
+
         var themeSettings = configuration
             .GetSection(ThemeSettings.SectionName)
             .Get<ThemeSettings>() ?? new ThemeSettings();
@@ -88,6 +92,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton(mediaEngineSettings);
         services.AddSingleton(crossfadeSettings);
+        services.AddSingleton(audioOutputSettings);
         services.AddSingleton(themeSettings);
         services.AddSingleton(vuMeterSettings);
         services.AddSingleton(audioMuseSettings);

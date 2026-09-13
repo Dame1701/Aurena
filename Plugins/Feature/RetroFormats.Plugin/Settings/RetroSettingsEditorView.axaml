@@ -295,10 +295,9 @@
                                 VerticalAlignment="Stretch"
                                 Width="{StaticResource StandardControlHeight}">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Browse" />
-                                        <TextBlock Text="Select the HVSC root directory" />
-                                    </StackPanel>
+                                    <common:Tip
+                                        Description="Select the HVSC root directory"
+                                        Title="Browse" />
                                 </ToolTip.Tip>
                                 <common:AppIcon Kind="{icons:Phosphor FolderOpen}" Size="Large" />
                             </Button>

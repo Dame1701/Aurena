@@ -27,10 +27,9 @@
                         Margin="0,0,2,0"
                         Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="{CompiledBinding Label}" />
-                                <TextBlock Text="{CompiledBinding Tooltip}" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="{CompiledBinding Tooltip}"
+                                Title="{CompiledBinding Label}" />
                         </ToolTip.Tip>
                         <common:AppIcon
                             Kind="{CompiledBinding IconKind}"

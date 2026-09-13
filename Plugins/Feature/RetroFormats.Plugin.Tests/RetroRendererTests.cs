@@ -82,7 +82,8 @@ public sealed class RetroRendererTests : IDisposable
         // Never longer than asked for: the provider synthesises in whole ticks, so the final chunk overshoots
         // and has to be trimmed to the exact byte budget. Shorter is legitimate — a module that plays through
         // once genuinely ends before its stated length, unlike a SID that loops.
-        var rendered = PcmTiming.TimeForBytes(dataBytes, sampleRate, channelCount);
+        // The renderer writes a 16-bit WAV, so the header's byte count is measured in that encoding.
+        var rendered = PcmTiming.TimeForBytes(dataBytes, new PcmFormat(sampleRate, channelCount, PcmSampleFormat.S16Le));
         Assert.True(rendered <= requested, $"rendered {rendered} exceeds the requested {requested}");
 
         // A WAV of the right length can still be pure silence: agents that advertise EnableChannels start with

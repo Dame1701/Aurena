@@ -19,7 +19,7 @@ internal sealed class RetroPcmStream(IRetroPcmSource provider, TimeSpan duration
     // ended has wedged, so fail rather than spin forever.
     private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(10);
 
-    private readonly long _targetBytes = PcmTiming.BytesForTime(duration, provider.SampleRate, provider.ChannelCount);
+    private readonly long _targetBytes = PcmTiming.BytesForTime(duration, provider.Format);
     private long _emitted;
     private bool _ended;
     private DateTime _lastData = DateTime.UtcNow;

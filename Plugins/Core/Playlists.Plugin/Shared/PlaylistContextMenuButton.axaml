@@ -31,10 +31,9 @@
         VerticalContentAlignment="Center"
         Width="{StaticResource StandardControlHeight}">
         <ToolTip.Tip>
-            <StackPanel>
-                <TextBlock FontWeight="Bold" Text="Playlist Options" />
-                <TextBlock Text="Actions for this playlist" />
-            </StackPanel>
+            <common:Tip
+                Description="Actions for this playlist"
+                Title="Playlist Options" />
         </ToolTip.Tip>
         <Button.ContextMenu>
             <!--  Populated in code-behind from the contributed actions; building MenuItems there avoids the

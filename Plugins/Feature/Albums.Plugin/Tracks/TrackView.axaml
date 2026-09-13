@@ -188,10 +188,9 @@
                         VerticalAlignment="Center"
                         Width="28">
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Edit Metadata" />
-                                <TextBlock Text="{CompiledBinding TrackSidecarEditorTooltip}" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="{CompiledBinding TrackSidecarEditorTooltip}"
+                                Title="Edit Metadata" />
                         </ToolTip.Tip>
                         <Panel>
                             <common:AppIcon
@@ -267,10 +266,9 @@
                     Margin="12,0,-8,0"
                     x:Name="ReorderHandle">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Reorder" />
-                            <TextBlock Text="Drag to move this track, or press Alt+Up / Alt+Down" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Drag to move this track, or press Alt+Up / Alt+Down"
+                            Title="Reorder" />
                     </ToolTip.Tip>
                 </common:ReorderHandle>
             </Grid>

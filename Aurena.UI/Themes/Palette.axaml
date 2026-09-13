@@ -127,7 +127,7 @@
                     <!--  ── Tooltip ──────────────────────────────────────────────────────
                           Tooltips render on the shared translucent popup surface
                           (PanelBackgroundTranslucentBrush + DividerForegroundBrush border, see
-                          DialogButtonStyles.axaml); only the text colour is tooltip-specific.  -->
+                          SemiThemeOverrides.axaml); only the text colour is tooltip-specific.  -->
                     <SolidColorBrush Color="#1C1C22" x:Key="AurenaToolTipForegroundBrush" />
 
                     <!--  ── Overlay / scrim (modal backdrops, kiosk overlays) ───────────────
@@ -251,7 +251,7 @@
                     <SolidColorBrush Color="#11FFFFFF" x:Key="AurenaFlyoutRowAlternateBrush" />
 
                     <!--  ── Tooltip ──────────────────────────────────────────────────────
-                          Shares the translucent popup surface (see DialogButtonStyles.axaml);
+                          Shares the translucent popup surface (see SemiThemeOverrides.axaml);
                           only the text colour is tooltip-specific.  -->
                     <SolidColorBrush Color="#eef2f1" x:Key="AurenaToolTipForegroundBrush" />
 

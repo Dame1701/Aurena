@@ -7,81 +7,103 @@ using Aurena.Core;
 
 namespace Aurena.Tests.Services;
 
-// Exercises the stateless S16LE sample math the PCM bridge runs on every crossfade callback:
-// sample-aligning two co-playing streams (FitToBlock), summing them (MixS16Le), and scaling by the
+// Exercises the stateless F32LE sample math the PCM bridge runs on every crossfade callback:
+// sample-aligning two co-playing streams (FitToBlock), summing them (MixF32Le), and scaling by the
 // pre-EQ loudness gain (ApplyGain). Assertions read the audible result back as samples rather than
 // inspecting byte layout, so they pin behaviour, not encoding mechanics.
 public class PcmMixTests
 {
     [Fact]
-    public void MixS16Le_TwoStreamsAtUnityGain_SumsSamples()
+    public void MixF32Le_TwoStreamsAtUnityGain_SumsSamples()
     {
         // Arrange
-        var primary = Pcm(1000, -500);
-        var fade = Pcm(2000, 250);
+        var primary = Pcm(0.1f, -0.05f);
+        var fade = Pcm(0.2f, 0.025f);
 
         // Act
-        var mixed = PcmMix.MixS16Le(primary, 1f, fade, 1f);
-
-        // Assert
-        Assert.Equal(new short[]
-        {
-            3000,
-            -250
-        }, Samples(mixed));
-    }
-
-    [Fact]
-    public void MixS16Le_FactorsBelowUnity_ScalesEachStreamBeforeSumming()
-    {
-        // Arrange
-        var primary = Pcm(1000);
-        var fade = Pcm(2000);
-
-        // Act
-        var mixed = PcmMix.MixS16Le(primary, 0.5f, fade, 0.25f);
-
-        // Assert
-        Assert.Equal(new short[]
-        {
-            1000
-        }, Samples(mixed));
-    }
-
-    [Fact]
-    public void MixS16Le_SumExceedsRange_ClampsToS16Bounds()
-    {
-        // Arrange
-        var primary = Pcm(30000, -30000);
-        var fade = Pcm(30000, -30000);
-
-        // Act
-        var mixed = PcmMix.MixS16Le(primary, 1f, fade, 1f);
+        var mixed = PcmMix.MixF32Le(primary, 1f, fade, 1f);
 
         // Assert
         Assert.Equal(new[]
         {
-            short.MaxValue,
-            short.MinValue
+            0.3f,
+            -0.025f
         }, Samples(mixed));
     }
 
     [Fact]
-    public void MixS16Le_StreamsOfUnequalLength_TreatsShorterAsSilencePastItsEnd()
+    public void MixF32Le_FactorsBelowUnity_ScalesEachStreamBeforeSumming()
     {
         // Arrange
-        var primary = Pcm(1000, 2000, 3000);
-        var fade = Pcm(500);
+        var primary = Pcm(0.1f);
+        var fade = Pcm(0.2f);
 
         // Act
-        var mixed = PcmMix.MixS16Le(primary, 1f, fade, 1f);
+        var mixed = PcmMix.MixF32Le(primary, 0.5f, fade, 0.25f);
 
         // Assert
-        Assert.Equal(new short[]
+        Assert.Equal(new[]
         {
-            1500,
-            2000,
-            3000
+            0.1f
+        }, Samples(mixed));
+    }
+
+    [Fact]
+    public void MixF32Le_SumExceedsFullScale_KeepsTheOvershootForTheGainStageToResolve()
+    {
+        // Two streams that each sit near full scale sum past it mid-crossfade. The float bus deliberately
+        // does NOT clamp here: the loudness gain applied immediately afterwards is usually below unity, so
+        // clamping at the mix would flatten peaks that the finished block never actually reaches. The one
+        // clamp lives at the end of ApplyGain, once the final level is known.
+        var primary = Pcm(0.9f, -0.9f);
+        var fade = Pcm(0.9f, -0.9f);
+
+        // Act
+        var mixed = PcmMix.MixF32Le(primary, 1f, fade, 1f);
+
+        // Assert
+        Assert.Equal(new[]
+        {
+            1.8f,
+            -1.8f
+        }, Samples(mixed));
+    }
+
+    [Fact]
+    public void MixF32Le_ThenApplyGainBackToRange_RecoversThePeakUnclipped()
+    {
+        // The pairing the previous test exists for, and the regression the S16 mix could not avoid: a
+        // crossfade summing past full scale, then normalised back down. Under the old integer path the mix
+        // clamped first and the peak came back as a flattened 1.0 * 0.5; carrying the overshoot in float
+        // means the sample survives at its true value.
+        var mixed = PcmMix.MixF32Le(Pcm(0.9f), 1f, Pcm(0.9f), 1f);
+
+        // Act
+        PcmMix.ApplyGain(mixed, 0.5f);
+
+        // Assert
+        Assert.Equal(new[]
+        {
+            0.9f
+        }, Samples(mixed));
+    }
+
+    [Fact]
+    public void MixF32Le_StreamsOfUnequalLength_TreatsShorterAsSilencePastItsEnd()
+    {
+        // Arrange
+        var primary = Pcm(0.1f, 0.2f, 0.3f);
+        var fade = Pcm(0.05f);
+
+        // Act
+        var mixed = PcmMix.MixF32Le(primary, 1f, fade, 1f);
+
+        // Assert
+        Assert.Equal(new[]
+        {
+            0.15f,
+            0.2f,
+            0.3f
         }, Samples(mixed));
     }
 
@@ -89,17 +111,17 @@ public class PcmMixTests
     public void ApplyGain_UnityGain_LeavesSamplesUntouched()
     {
         // Arrange
-        var data = Pcm(1000, -2000, 3000);
+        var data = Pcm(0.1f, -0.2f, 0.3f);
 
         // Act
         PcmMix.ApplyGain(data, 1f);
 
         // Assert
-        Assert.Equal(new short[]
+        Assert.Equal(new[]
         {
-            1000,
-            -2000,
-            3000
+            0.1f,
+            -0.2f,
+            0.3f
         }, Samples(data));
     }
 
@@ -107,16 +129,16 @@ public class PcmMixTests
     public void ApplyGain_HalfGain_ScalesSamples()
     {
         // Arrange
-        var data = Pcm(1000, -2000);
+        var data = Pcm(0.1f, -0.2f);
 
         // Act
         PcmMix.ApplyGain(data, 0.5f);
 
         // Assert
-        Assert.Equal(new short[]
+        Assert.Equal(new[]
         {
-            500,
-            -1000
+            0.05f,
+            -0.1f
         }, Samples(data));
     }
 
@@ -124,25 +146,26 @@ public class PcmMixTests
     public void ApplyGain_ZeroGain_SilencesEverySample()
     {
         // Arrange
-        var data = Pcm(1000, -2000);
+        var data = Pcm(0.1f, -0.2f);
 
         // Act
         PcmMix.ApplyGain(data, 0f);
 
         // Assert
-        Assert.Equal(new short[]
+        Assert.Equal(new[]
         {
-            0,
-            0
+            0f,
+            0f
         }, Samples(data));
     }
 
     [Fact]
-    public void ApplyGain_AboveUnityGain_ClampsToS16Bounds()
+    public void ApplyGain_AboveUnityGain_ClampsToFullScale()
     {
-        // A loudness gain above 1 (a quiet track normalised up) can push a sample past the S16 range;
-        // it must clamp rather than wrap.
-        var data = Pcm(20000, -20000);
+        // A loudness gain above 1 (a quiet track normalised up) can push a sample past full scale. This is
+        // the single bounding point on the float bus: downstream elements expect normalised float, so the
+        // block must leave here inside [-1, 1].
+        var data = Pcm(0.6f, -0.6f);
 
         // Act
         PcmMix.ApplyGain(data, 2f);
@@ -150,8 +173,8 @@ public class PcmMixTests
         // Assert
         Assert.Equal(new[]
         {
-            short.MaxValue,
-            short.MinValue
+            1f,
+            -1f
         }, Samples(data));
     }
 
@@ -168,7 +191,7 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(4));
 
         // Assert
-        Assert.Equal(new short[]
+        Assert.Equal(new float[]
         {
             1,
             2,
@@ -192,7 +215,7 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(6));
 
         // Assert
-        Assert.Equal(new short[]
+        Assert.Equal(new float[]
         {
             1,
             2,
@@ -217,14 +240,14 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(4));
 
         // Assert
-        Assert.Equal(new short[]
+        Assert.Equal(new float[]
         {
             1,
             2,
             3,
             4
         }, Samples(block));
-        Assert.Equal(new short[]
+        Assert.Equal(new float[]
         {
             5,
             6
@@ -244,7 +267,7 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(4));
 
         // Assert
-        Assert.Equal(new short[]
+        Assert.Equal(new float[]
         {
             7,
             8,
@@ -268,7 +291,7 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(6));
 
         // Assert
-        Assert.Equal(new short[]
+        Assert.Equal(new float[]
         {
             1,
             2,
@@ -292,7 +315,7 @@ public class PcmMixTests
         var block = PcmMix.FitToBlock(provider, head, ref ended, ref leftover, BytesFor(6));
 
         // Assert
-        Assert.Equal(new short[]
+        Assert.Equal(new float[]
         {
             1,
             2
@@ -301,31 +324,22 @@ public class PcmMixTests
         Assert.Empty(leftover);
     }
 
-    private static byte[] Pcm(params short[] samples)
+    private static byte[] Pcm(params float[] samples)
     {
-        var bytes = new byte[samples.Length * 2];
-        for (var i = 0; i < samples.Length; i++)
-        {
-            bytes[i * 2] = (byte)(samples[i] & 0xFF);
-            bytes[i * 2 + 1] = (byte)(samples[i] >> 8 & 0xFF);
-        }
-
+        var bytes = new byte[samples.Length * sizeof(float)];
+        Buffer.BlockCopy(samples, 0, bytes, 0, bytes.Length);
         return bytes;
     }
 
-    private static short[] Samples(byte[] bytes)
+    private static float[] Samples(byte[] bytes)
     {
-        var samples = new short[bytes.Length / 2];
-        for (var i = 0; i < samples.Length; i++)
-        {
-            samples[i] = (short)(bytes[i * 2] | bytes[i * 2 + 1] << 8);
-        }
-
+        var samples = new float[bytes.Length / sizeof(float)];
+        Buffer.BlockCopy(bytes, 0, samples, 0, bytes.Length);
         return samples;
     }
 
     private static int BytesFor(int sampleCount)
-        => sampleCount * 2;
+        => sampleCount * sizeof(float);
 
     private static EndedBuffer EndedChunk(byte[] data)
         => new(data);
@@ -353,6 +367,8 @@ public class PcmMixTests
         }
 
         public bool WasPulled { get; private set; }
+
+        public PcmFormat Format => PcmFormat.DefaultBus;
 
         public (byte[] Data, bool HasEnded) FillBuffer()
         {

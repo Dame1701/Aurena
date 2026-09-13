@@ -8,6 +8,7 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging;
 
 namespace Aurena.Audio;
@@ -26,9 +27,11 @@ internal sealed class LoudnessGainCoordinator
     private readonly IPcmBridge _bridge;
     private readonly ILogger<LoudnessGainCoordinator> _logger;
     private readonly ILoudnessService _loudnessService;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IAudioPlayService _playService;
 
     private Loudness? _currentLoudness;
+    private TrackId _currentTrackId;
     private string _currentTrackName = string.Empty;
     private bool _hasCurrent;
     private LoudnessSettings _settings;
@@ -42,6 +45,7 @@ internal sealed class LoudnessGainCoordinator
         ILogger<LoudnessGainCoordinator> logger)
     {
         _bridge = bridge;
+        _messageBus = messageBus;
         _loudnessService = loudnessService;
         _playService = playService;
         _settings = settings;
@@ -59,6 +63,7 @@ internal sealed class LoudnessGainCoordinator
             // A malformed event (out-of-range index) — forget the current track and run un-normalised.
             _hasCurrent = false;
             _currentLoudness = null;
+            _currentTrackId = default;
             _currentTrackName = string.Empty;
             _bridge.LoudnessGain = 1f;
             return;
@@ -66,6 +71,7 @@ internal sealed class LoudnessGainCoordinator
 
         var track = tracks[e.NewTrackIndex];
         _currentLoudness = _loudnessService.GetLoudness(track.SourceId, track.Id);
+        _currentTrackId = track.Id;
         _currentTrackName = track.Name;
         _hasCurrent = true;
         Apply();
@@ -104,5 +110,11 @@ internal sealed class LoudnessGainCoordinator
         _logger.LogDebug(
             "[Loudness] '{Track}' gain {GainDb:0.0} dB (shuffle {Shuffle}, loop {Loop}) -> x{Factor:0.000}",
             _currentTrackName, gainDb, shuffle, loop, gain);
+
+        // Report what was applied, not what was stored: the transport's readout is about the chain the audio
+        // is actually going through, and pre-amp and clip-prevention have already moved this off the measured
+        // figure. A track with no measurement carries a null origin — the gain is the fallback, not a reading.
+        _messageBus.Publish(new LoudnessGainAppliedEvent(
+            _currentTrackId, _settings.Enabled, gainDb, _currentLoudness?.Origin));
     }
 }

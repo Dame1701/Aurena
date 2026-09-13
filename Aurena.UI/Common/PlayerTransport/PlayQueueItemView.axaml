@@ -37,10 +37,9 @@
             VerticalAlignment="Center"
             Width="30">
             <ToolTip.Tip>
-                <StackPanel>
-                    <TextBlock FontWeight="Bold" Text="Remove Track" />
-                    <TextBlock Text="Take this track out of the queue" />
-                </StackPanel>
+                <common:Tip
+                    Description="Take this track out of the queue"
+                    Title="Remove Track" />
             </ToolTip.Tip>
             <common:AppIcon Kind="{icons:Phosphor Trash}" Size="Medium" />
         </Button>

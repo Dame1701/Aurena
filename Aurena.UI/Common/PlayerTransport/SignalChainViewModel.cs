@@ -1,0 +1,360 @@
+// ---------------------------------------------------------
+// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ---------------------------------------------------------
+// -
+using System.Globalization;
+using Aurena.Core;
+using Aurena.Core.Configuration;
+using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using Avalonia.Threading;
+using ReactiveUI;
+
+namespace Aurena.UI.Common;
+
+/// <summary>
+///     The transport's signal-chain strip: what the playing track is, what the bus is carrying it in, and
+///     what is being done to it on the way — resampling, equalisation (and its oversampling), loudness
+///     normalisation.
+///     <para>
+///         Everything here is reported by the stage that actually did it, never inferred from the settings:
+///         the bus format is what the pipeline adopted (not what was asked for), the source is what the
+///         engine opened, and the loudness gain is the figure applied after pre-amp and clip-prevention. In
+///         the settings cannot answer any of this once the playing file picks the rate, which is the reason the strip
+///         exists.
+///     </para>
+///     <para>
+///         The source and loudness lines are matched to the now-playing track by id rather than taken on
+///         arrival: a source can be reported asynchronously (the album engine probes the file off its load
+///         path), so a fast skip can land one engine's answer after the next track has already started.
+///         Holding the last report and matching it against the current track makes the strip self-correcting
+///         in both orders — a report that arrives early is kept until its track starts, and one that arrives
+///         for a track that has been skipped past is never shown.
+///     </para>
+/// </summary>
+public class SignalChainViewModel : ViewModelBase
+{
+    // More than one track is reported at a time: a gapless or crossfaded advance preloads the NEXT track
+    // while this one is still playing, and that preload reports its own source. Keeping only the latest
+    // report would let the preload displace the playing track's — which blanks the strip mid-track — so the
+    // last few are held and the one for the playing track is picked out by id. Two would do for the current
+    // preload depth; four costs nothing and survives a deeper one.
+    private const int TrackedReports = 4;
+
+    private readonly Queue<PlayingSourceFormatChangedEvent> _sourceReports = new();
+    private PcmFormat _outputFormat;
+    private TrackId _currentTrackId;
+    private int _deviceSampleRate;
+    private LoudnessGainAppliedEvent? _lastLoudness;
+    private bool _oversampleEqualiser;
+
+    public SignalChainViewModel(
+        IMemoryMessageBus messageBus,
+        IDispatcher dispatcher,
+        AudioOutputSettings outputSettings,
+        IOutputDeviceRate deviceRate)
+        : base(dispatcher, messageBus)
+    {
+        // Seeded until the first format lands, exactly as the Output editor is: nothing is playing yet, so
+        // the settings and the hardware are all there is to say. The device is asked directly here rather
+        // than waited for, because the event that carries it only arrives when something changes and the
+        // strip is on screen before that.
+        _deviceSampleRate = deviceRate.CurrentSampleRate();
+        _outputFormat = outputSettings.StartupOutputFormat(_deviceSampleRate);
+
+        SubscribeOnUi<AudioOutputFormatChangedEvent>(OnBusFormatChanged);
+        SubscribeOnUi<PlayingSourceFormatChangedEvent>(OnSourceFormatChanged);
+        SubscribeOnUi<LoudnessGainAppliedEvent>(OnLoudnessGainApplied);
+        SubscribeOnUi<EqualiserGainsChangedEvent>(OnEqualiserGainsChanged);
+        SubscribeOnUi<MediaEngineTrackChangedEvent>(OnTrackChanged);
+    }
+
+    // The readout is split into values and their units rather than pre-formatted strings, because the view
+    // accents the values: the numbers are what the eye is looking for, and "kHz"/"bit" are only there to say
+    // what the number means. A part a source genuinely hasn't got reads null and its run is not shown at all
+    // — a lossy codec has no bit depth, and a synthesised tune has no rate of its own.
+
+    /// <summary>The playing file's format as a listener names it — "MP3", "FLAC", "SID".</summary>
+    public string? SourceCodec { get; private set; }
+
+    /// <summary>The source's rate in kHz — "44.1" — or null when it has no rate of its own.</summary>
+    public string? SourceRate { get; private set; }
+
+    /// <summary>The source's bit depth — "16" — or null when its samples are not quantised to one.</summary>
+    public string? SourceDepth { get; private set; }
+
+    /// <summary>Whether anything is known about the playing track's source at all.</summary>
+    public bool HasSource { get; private set; }
+
+    public bool HasSourceCodec => SourceCodec is not null;
+
+    public bool HasSourceRate => SourceRate is not null;
+
+    public bool HasSourceDepth => SourceDepth is not null;
+
+    /// <summary>The bus rate in kHz — what the pipeline actually settled on, not what was configured.</summary>
+    public string OutputRate => Khz(_outputFormat.SampleRate);
+
+    public string OutputDepth => (_outputFormat.BytesPerSample * 8).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Names the encoding alongside the width, because 32-bit float is not 32-bit integer.</summary>
+    public string OutputDepthUnit => _outputFormat.SampleFormat == PcmSampleFormat.F32Le ? "bit float" : "bit";
+
+    /// <summary>The rate the hardware is running at, shown only when it is not the rate we are sending it.</summary>
+    public string DeviceRate => Khz(_deviceSampleRate);
+
+    /// <summary>
+    ///     Whether the OS is converting on the way out — the last resample in the chain and the one Aurena
+    ///     does not perform. Hidden when the two match, because then the stage does nothing and the strip
+    ///     has better uses for the width; the tooltip names the device rate either way.
+    /// </summary>
+    public bool IsDeviceConverting => _deviceSampleRate > 0 && _deviceSampleRate != _outputFormat.SampleRate;
+
+    /// <summary>
+    ///     Whether the source is being resampled on its way to the bus. False when the rates match and when
+    ///     the source has no rate of its own to resample from (synthesis renders at the bus rate directly).
+    /// </summary>
+    public bool IsResampling => SourceSampleRate > 0 && SourceSampleRate != _outputFormat.SampleRate;
+
+    /// <summary>The EQ curve in force, e.g. "Rock + Jazz" — null when the equaliser is bypassed.</summary>
+    public string? EqualiserLabel { get; private set; }
+
+    /// <summary>Shown beside the EQ label: the equaliser is running at double the bus rate.</summary>
+    public bool IsEqualiserOversampled => EqualiserLabel is not null && _oversampleEqualiser;
+
+    public bool HasEqualiser => EqualiserLabel is not null;
+
+    /// <summary>The gain normalisation is applying to this track, e.g. "−6.2" — null when it is off.</summary>
+    public string? LoudnessGain { get; private set; }
+
+    public bool HasLoudness => LoudnessGain is not null;
+
+    /// <summary>
+    ///     The playing file spelled out — "FLAC · 44.1 kHz · 16 bit · stereo" — for somewhere with room for
+    ///     it, as opposed to the strip's shorthand. Says so plainly when there is nothing to describe.
+    /// </summary>
+    public string PlayingSummary => HasSource ? SourceDetail() : SampleRateText.NothingPlaying;
+
+    /// <summary>The whole chain spelled out, for the hover tooltip the strip's shorthand stands in for.</summary>
+    public string ChainDetail
+    {
+        get
+        {
+            var lines = new List<string>
+            {
+                $"Source: {SourceDetail()}",
+                $"Output: {OutputRate} kHz · {OutputDepth} {OutputDepthUnit} · {Channels(_outputFormat.ChannelCount)}",
+                IsResampling
+                    ? "Resampled to the output rate"
+                    : "Not resampled — the output is already at the playing file's rate",
+                DeviceDetail()
+            };
+
+            if (EqualiserLabel is not null)
+            {
+                lines.Add(IsEqualiserOversampled
+                    ? $"Equaliser: {EqualiserLabel}, oversampled ×2"
+                    : $"Equaliser: {EqualiserLabel}");
+            }
+
+            if (LoudnessGain is not null)
+            {
+                lines.Add($"Loudness: {LoudnessGain} dB ({LoudnessOriginLabel(_lastLoudness?.Origin)})");
+            }
+
+            return string.Join(Environment.NewLine, lines);
+        }
+    }
+
+    private int SourceSampleRate => PlayingSource()?.SampleRate ?? 0;
+
+    // The report for the track actually playing, newest first — a track reported twice (a re-load, or a
+    // preload that then became current) is described by its latest report.
+    private AudioSourceFormat? PlayingSource()
+        => _sourceReports.LastOrDefault(report => report.TrackId == _currentTrackId)?.Source;
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Bus event handlers (delivered on the UI thread by SubscribeOnUi)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void OnBusFormatChanged(AudioOutputFormatChangedEvent e)
+    {
+        _outputFormat = e.OutputFormat;
+        _deviceSampleRate = e.DeviceSampleRate;
+        _oversampleEqualiser = e.EqualiserOversampled;
+        RaiseOutputChanged();
+    }
+
+    private void OnSourceFormatChanged(PlayingSourceFormatChangedEvent e)
+    {
+        _sourceReports.Enqueue(e);
+        while (_sourceReports.Count > TrackedReports)
+        {
+            _sourceReports.Dequeue();
+        }
+
+        RaiseSourceChanged();
+    }
+
+    private void OnLoudnessGainApplied(LoudnessGainAppliedEvent e)
+    {
+        _lastLoudness = e;
+        RaiseLoudnessChanged();
+    }
+
+    private void OnEqualiserGainsChanged(EqualiserGainsChangedEvent e)
+    {
+        EqualiserLabel = ToCurveLabel(e.SourceLabel);
+        this.RaisePropertyChanged(nameof(EqualiserLabel));
+        this.RaisePropertyChanged(nameof(HasEqualiser));
+        this.RaisePropertyChanged(nameof(IsEqualiserOversampled));
+        this.RaisePropertyChanged(nameof(ChainDetail));
+    }
+
+    private void OnTrackChanged(MediaEngineTrackChangedEvent e)
+    {
+        var tracks = e.TrackCollection.OrderedTracks;
+        _currentTrackId = e.NewTrackIndex >= 0 && e.NewTrackIndex < tracks.Count
+            ? tracks[e.NewTrackIndex].Id
+            : default;
+
+        // Re-resolve rather than clear: a report for this track has often already arrived — the retro engine
+        // publishes on the load path, ahead of the track change reaching here, and a preloaded track was
+        // reported while the previous one was still playing — and the report for the track we just left must
+        // stop being shown.
+        RaiseSourceChanged();
+        RaiseLoudnessChanged();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Formatting
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void RaiseSourceChanged()
+    {
+        var source = PlayingSource();
+        HasSource = source is not null;
+        SourceCodec = source is { Codec: { Length: > 0 } codec } ? codec : null;
+        SourceRate = source is { SampleRate: > 0 } rated ? Khz(rated.SampleRate) : null;
+        SourceDepth = source is { BitDepth: > 0 } deep
+            ? deep.BitDepth.ToString(CultureInfo.InvariantCulture)
+            : null;
+
+        this.RaisePropertyChanged(nameof(HasSource));
+        this.RaisePropertyChanged(nameof(SourceCodec));
+        this.RaisePropertyChanged(nameof(HasSourceCodec));
+        this.RaisePropertyChanged(nameof(SourceRate));
+        this.RaisePropertyChanged(nameof(HasSourceRate));
+        this.RaisePropertyChanged(nameof(SourceDepth));
+        this.RaisePropertyChanged(nameof(HasSourceDepth));
+        this.RaisePropertyChanged(nameof(PlayingSummary));
+        RaiseOutputChanged();
+    }
+
+    private void RaiseLoudnessChanged()
+    {
+        LoudnessGain = _lastLoudness is { IsNormalising: true } loudness && loudness.TrackId == _currentTrackId
+            ? FormatGain(loudness.GainDb)
+            : null;
+
+        this.RaisePropertyChanged(nameof(LoudnessGain));
+        this.RaisePropertyChanged(nameof(HasLoudness));
+        this.RaisePropertyChanged(nameof(ChainDetail));
+    }
+
+    private void RaiseOutputChanged()
+    {
+        this.RaisePropertyChanged(nameof(OutputRate));
+        this.RaisePropertyChanged(nameof(OutputDepth));
+        this.RaisePropertyChanged(nameof(OutputDepthUnit));
+        this.RaisePropertyChanged(nameof(DeviceRate));
+        this.RaisePropertyChanged(nameof(IsDeviceConverting));
+        this.RaisePropertyChanged(nameof(IsEqualiserOversampled));
+        this.RaisePropertyChanged(nameof(ChainDetail));
+        this.RaisePropertyChanged(nameof(IsResampling));
+        this.RaisePropertyChanged(nameof(ChainDetail));
+    }
+
+    // The stage Aurena does not own. Naming it either way is the point: an audiophile wants to know the
+    // hardware is receiving exactly what was sent as much as they want to be told when it is not.
+    private string DeviceDetail()
+        => _deviceSampleRate switch
+        {
+            <= 0 => "Device: rate unknown on this platform",
+            _ when IsDeviceConverting =>
+                $"Device: {DeviceRate} kHz — the system is converting on the way out",
+            _ => $"Device: {DeviceRate} kHz — receiving exactly what Aurena sends"
+        };
+
+    private string SourceDetail()
+    {
+        if (PlayingSource() is not { } format)
+        {
+            return "unknown";
+        }
+
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(format.Codec))
+        {
+            parts.Add(format.Codec);
+        }
+
+        // A synthesised tune has no rate of its own — it is rendered at whatever it is asked for, which is
+        // the rate leaving Aurena. Saying that rate is the point: "at the output rate" names a quantity the
+        // reader would then have to go and find, when we are holding it.
+        parts.Add(format.SampleRate > 0
+            ? $"{Khz(format.SampleRate)} kHz"
+            : $"rendered at {Khz(_outputFormat.SampleRate)} kHz");
+
+        if (format.BitDepth > 0)
+        {
+            parts.Add($"{format.BitDepth} bit");
+        }
+
+        if (format.ChannelCount > 0)
+        {
+            parts.Add(Channels(format.ChannelCount));
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    // The gains event carries the source's own label: "Auto: …" from auto-mode, a preset name from the
+    // dropdown, "Off" on bypass, or null for a hand-tweaked curve. The strip's equaliser icon says which
+    // stage this is, so the label is just the curve.
+    private static string? ToCurveLabel(string? sourceLabel)
+        => sourceLabel switch
+        {
+            null => "Custom",
+            "Off" => null, // bypassed — the stage isn't in the chain, so it isn't shown
+            _ when sourceLabel.StartsWith("Auto:") => sourceLabel["Auto:".Length..].Trim(),
+            _ => sourceLabel
+        };
+
+    // A true minus sign rather than a hyphen: this sits next to a "+" in the same strip at the same size.
+    // The unit is not baked in — the view sets it alongside, so the figure alone can take the accent.
+    private static string FormatGain(double gainDb)
+        => $"{(gainDb < 0 ? "−" : "+")}{Math.Abs(gainDb).ToString("0.0", CultureInfo.InvariantCulture)}";
+
+    private static string LoudnessOriginLabel(LoudnessOrigin? origin)
+        => origin switch
+        {
+            LoudnessOrigin.DeepAnalysis => "measured from the audio",
+            LoudnessOrigin.ReplayGainTag => "from a ReplayGain tag",
+            LoudnessOrigin.AppleSoundCheck => "from a Sound Check tag",
+            LoudnessOrigin.None => "provenance unknown",
+            _ => "no measurement — the configured fallback"
+        };
+
+    private static string Khz(int sampleRate) => SampleRateText.Kilohertz(sampleRate);
+
+    private static string Channels(int channelCount)
+        => channelCount switch
+        {
+            1 => "mono",
+            2 => "stereo",
+            _ => $"{channelCount} channels"
+        };
+}

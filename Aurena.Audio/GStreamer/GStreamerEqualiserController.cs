@@ -17,6 +17,11 @@ internal sealed class GStreamerEqualiserController
     private readonly ILogger<GStreamerEqualiserController> _logger;
     private readonly HashSet<Element> _registered = [];
 
+    // The bands near Nyquist, whose designed curve is the one the bilinear transform warps. Only these
+    // decide whether oversampling is worth its two conversions: a curve that leaves them alone has nothing
+    // to correct, however dramatic it is lower down.
+    private const int TopBandsAffectedByWarping = 2;
+
     public GStreamerEqualiserController(IMemoryMessageBus messageBus, EqualiserSettings settings,
         ILogger<GStreamerEqualiserController> logger)
     {
@@ -59,6 +64,27 @@ internal sealed class GStreamerEqualiserController
         }
     }
 
+    /// <summary>
+    ///     Whether the curve currently applied actually touches the bands the bilinear transform warps.
+    ///     <para>
+    ///         Raised whenever that answer changes, so the pipeline can bracket the equaliser only while
+    ///         there is something to fix. A flat top end — the default, and every bypassed curve — needs
+    ///         nothing, and neither does a curve that only shapes bass.
+    ///     </para>
+    /// </summary>
+    public bool TopBandsAreShaped
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return HasShapedTopBands();
+            }
+        }
+    }
+
+    public event Action? TopBandsShapedChanged;
+
     public void ApplyGains(Element? eq)
     {
         if (eq == null)
@@ -78,9 +104,12 @@ internal sealed class GStreamerEqualiserController
     private void OnGainsChanged(EqualiserGainsChangedEvent e)
     {
         List<Element> targets;
+        bool topBandsChanged;
         lock (_lock)
         {
+            var wasShaped = HasShapedTopBands();
             CopyGains(e.Gains.AsSpan());
+            topBandsChanged = HasShapedTopBands() != wasShaped;
             targets = [.. _registered];
         }
 
@@ -88,6 +117,29 @@ internal sealed class GStreamerEqualiserController
         {
             ApplyGains(eq);
         }
+
+        // Outside the lock: the handler rebuilds part of the pipeline, and the streaming thread takes this
+        // lock through ApplyGains.
+        if (topBandsChanged)
+        {
+            TopBandsShapedChanged?.Invoke();
+        }
+    }
+
+    // Under _lock. A band is "shaped" at anything the user could have meant — the gains arrive as doubles
+    // from a slider, so an exact zero is not something to rely on, but a tenth of a decibel is inaudible
+    // and not worth two conversions.
+    private bool HasShapedTopBands()
+    {
+        for (var i = _gains.Length - TopBandsAffectedByWarping; i < _gains.Length; i++)
+        {
+            if (i >= 0 && Math.Abs(_gains[i]) > 0.1)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Seed without taking the lock — only called from the constructor before any element is registered.

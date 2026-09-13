@@ -158,6 +158,49 @@ public sealed class LoudnessGainCoordinatorTests
         Assert.Equal(1f, _bridge.LoudnessGain);
     }
 
+    [Fact]
+    public void Applying_ReportsTheGainAndItsProvenance()
+    {
+        // Arrange — a measured track, so the origin travels with the figure.
+        _ = CreateCoordinator();
+        var track = new FakeTrack();
+        _loudness.GetLoudness(track.SourceId, track.Id).Returns(Sample(-6.0, -3.0));
+        LoudnessGainAppliedEvent? applied = null;
+        _bus.Subscribe<LoudnessGainAppliedEvent>(e => applied = e);
+
+        // Act
+        PlayTrack(track);
+
+        // Assert — the figure actually applied, attributed to the track it was computed for.
+        Assert.NotNull(applied);
+        Assert.Equal(track.Id, applied.TrackId);
+        Assert.True(applied.IsNormalising);
+        Assert.Equal(-3.0, applied.GainDb, 5);
+        Assert.Equal(LoudnessOrigin.DeepAnalysis, applied.Origin);
+    }
+
+    [Fact]
+    public void ApplyingToAnUnanalysedTrack_ReportsNoProvenance()
+    {
+        // Arrange — nothing measured, so the gain is the configured fallback rather than a reading.
+        _ = CreateCoordinator(new LoudnessSettings
+        {
+            FallbackGainDb = -4
+        });
+        var track = new FakeTrack();
+        _loudness.GetLoudness(track.SourceId, track.Id).Returns((Loudness?)null);
+        LoudnessGainAppliedEvent? applied = null;
+        _bus.Subscribe<LoudnessGainAppliedEvent>(e => applied = e);
+
+        // Act
+        PlayTrack(track);
+
+        // Assert
+        Assert.NotNull(applied);
+        Assert.Null(applied.Origin);
+        Assert.Equal(-4.0, applied.GainDb, 5);
+    }
+
     private sealed class FakeTrack : ITrack
     {
         public TrackId Id { get; } = TrackId.Generate();

@@ -33,7 +33,7 @@
                     Kind="{CompiledBinding Icon}"
                     Size="Large" />
                 <ToolTip.Tip>
-                    <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
+                    <common:Tip Title="{CompiledBinding FriendlyName}" />
                 </ToolTip.Tip>
             </common:ToggleRadioButton>
         </DataTemplate>

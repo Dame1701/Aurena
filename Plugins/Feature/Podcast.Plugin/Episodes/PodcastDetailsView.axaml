@@ -211,7 +211,7 @@
                             Orientation="Horizontal"
                             Spacing="6">
                             <ToolTip.Tip>
-                                <TextBlock Text="The media pool these episodes download into" />
+                                <common:Tip Description="The media pool these episodes download into" />
                             </ToolTip.Tip>
                             <TextBlock
                                 Classes="muted"

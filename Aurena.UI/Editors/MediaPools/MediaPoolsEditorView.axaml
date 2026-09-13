@@ -75,10 +75,9 @@
                                 Kind="{icons:Phosphor Trash}"
                                 Size="Large" />
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Delete" />
-                                    <TextBlock Text="Permanently remove the selected media pool" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Permanently remove the selected media pool"
+                                    Title="Delete" />
                             </ToolTip.Tip>
                         </Button>
                     </StackPanel>
@@ -95,10 +94,9 @@
                                 Kind="{icons:Phosphor FloppyDisk}"
                                 Size="Large" />
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Save" />
-                                    <TextBlock Text="Save changes to the selected media pool" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Save changes to the selected media pool"
+                                    Title="Save" />
                             </ToolTip.Tip>
                         </Button>
                         <Button
@@ -111,10 +109,9 @@
                                 Kind="{icons:Phosphor Plus}"
                                 Size="Large" />
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Add Pool" />
-                                    <TextBlock Text="Create a new media pool with a name and root path" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Create a new media pool with a name and root path"
+                                    Title="Add Pool" />
                             </ToolTip.Tip>
                         </Button>
                     </StackPanel>

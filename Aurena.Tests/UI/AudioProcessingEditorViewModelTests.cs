@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Equaliser;
 using Aurena.Core.Events;
@@ -18,11 +19,20 @@ public sealed class AudioProcessingEditorViewModelTests
     private readonly SyncBus _bus = new();
     private readonly JsonEqualiserPresetCatalog _catalog = new();
 
-    private AudioProcessingEditorViewModel CreateViewModel(EqualiserSettings? settings = null)
+    private AudioProcessingEditorViewModel CreateViewModel(
+        EqualiserSettings? settings = null,
+        AudioOutputSettings? outputSettings = null,
+        int deviceRate = 0,
+        IReadOnlyList<int>? deviceRates = null,
+        AudioDeviceRateControl rateControl = AudioDeviceRateControl.SetsRateDirectly)
         => new(
             _bus, new CrossfadeSettings(), new VuMeterSettings(),
-            settings ?? new EqualiserSettings(), new LoudnessSettings(), _catalog,
+            settings ?? new EqualiserSettings(), new LoudnessSettings(),
+            outputSettings ?? new AudioOutputSettings(),
+            new FakeOutputDeviceRate(deviceRate, supported: deviceRates, rateControl: rateControl), _catalog,
             new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
+            new SignalChainViewModel(_bus, new ImmediateDispatcher(), new AudioOutputSettings(),
+                new FakeOutputDeviceRate()),
             new ImmediateDispatcher());
 
     [Fact]
@@ -366,5 +376,114 @@ public sealed class AudioProcessingEditorViewModelTests
         // Assert — clamped, and the published event carries the clamped value.
         Assert.Equal(15, vm.LoudnessPreAmpDb);
         Assert.Equal(15, _bus.Published.OfType<LoudnessSettingsChangedEvent>().Last().PreAmpDb);
+    }
+
+    // ── The output-rate picker ────────────────────────────────────────────────
+
+    [Fact]
+    public void ThePicker_OffersFollowingTheFileAndTheDevicesOwnRates()
+    {
+        var vm = CreateViewModel(deviceRate: 48000, deviceRates: [44100, 48000, 88200, 96000]);
+
+        // Neither of the first two is a rate, so neither is in the device's list — but both are offered.
+        Assert.Equal(
+            [AudioOutputSettings.FollowDevice, AudioOutputSettings.FollowPlayingFile, 44100, 48000, 88200, 96000],
+            vm.OutputRates);
+    }
+
+    [Fact]
+    public void WhereTheDeviceCannotListItsRates_TheCommonOnesAreOffered()
+    {
+        // Windows and Linux: no way to enumerate what the hardware takes, but every way to put it on a rate
+        // — by taking the device. Not listing is not the same as not being able to, and conflating the two
+        // would hide the choice on exactly the platforms where making it costs the most.
+        var vm = CreateViewModel(
+            deviceRate: 48000, rateControl: AudioDeviceRateControl.RequiresExclusiveOutput);
+
+        Assert.True(vm.CanDriveDeviceRate);
+        Assert.True(vm.DeviceRateNeedsExclusiveAccess);
+        Assert.Equal(
+            [
+                AudioOutputSettings.FollowDevice, AudioOutputSettings.FollowPlayingFile,
+                ..AudioOutputSettings.StandardSampleRates
+            ],
+            vm.OutputRates);
+    }
+
+    [Fact]
+    public void TheDefault_ReportsItselfRatherThanTheRateItCurrentlyMeans()
+    {
+        // The picker binds two-way, so whatever the getter offers is liable to be written back through the
+        // setter. Reporting the device's rate here read well and quietly turned the default — which never
+        // touches the hardware — into an explicit pin that does.
+        var vm = CreateViewModel(deviceRate: 88200, deviceRates: [44100, 48000, 88200, 96000]);
+
+        Assert.Equal(AudioOutputSettings.FollowDevice, vm.OutputRate);
+        Assert.False(vm.DrivesTheDeviceRate);
+    }
+
+    [Fact]
+    public void WritingTheDefaultBackThroughTheSetter_DoesNotStartDrivingTheDevice()
+    {
+        // Exactly what the binding does on load. It must round-trip to the same state.
+        var vm = CreateViewModel(deviceRate: 88200, deviceRates: [44100, 48000, 88200, 96000]);
+
+        vm.OutputRate = vm.OutputRate;
+
+        Assert.Equal(AudioOutputSettings.FollowDevice, vm.OutputRate);
+        Assert.False(vm.DrivesTheDeviceRate);
+    }
+
+    [Fact]
+    public void ChoosingARate_IsWarnedAbout_AndStaysWarnedAbout()
+    {
+        // The warning is about Aurena taking charge of a machine-wide setting, which stays true after the
+        // device has been moved — including when the rate chosen is the one it was already on, because
+        // Aurena will now hold it there against anything else that tries to change it.
+        var vm = CreateViewModel(deviceRate: 48000, deviceRates: [44100, 48000, 88200, 96000]);
+
+        vm.OutputRate = 96000;
+        Assert.True(vm.DrivesTheDeviceRate);
+
+        vm.OutputRate = 48000;
+        Assert.True(vm.DrivesTheDeviceRate);
+    }
+
+    [Fact]
+    public void FollowingThePlayingFile_WarnsThatEveryTrackMovesTheDevice()
+    {
+        // A different warning in kind: not one rate held, but a new one per track.
+        var vm = CreateViewModel(deviceRate: 48000, deviceRates: [44100, 48000, 88200, 96000]);
+
+        vm.OutputRate = AudioOutputSettings.FollowPlayingFile;
+
+        Assert.True(vm.DrivesTheDeviceRate);
+        Assert.Contains("every track", vm.DeviceRateWarning);
+    }
+
+    [Fact]
+    public void WhereTheDeviceCannotBeDriven_NothingIsWarnedAbout()
+    {
+        // A platform with neither a writable rate nor an exclusive path. Choosing a rate only changes what
+        // Aurena sends — the machine is untouched, so the warning would be a lie.
+        var vm = CreateViewModel(deviceRate: 48000, rateControl: AudioDeviceRateControl.None);
+
+        vm.OutputRate = 96000;
+
+        Assert.False(vm.DrivesTheDeviceRate);
+    }
+
+    [Fact]
+    public void WhereTheRateNeedsExclusiveAccess_TheWarningSaysSo()
+    {
+        // "Everything on this machine follows along" and "nothing else on this machine can make a sound"
+        // are different bargains, and the second is the one worth spelling out.
+        var vm = CreateViewModel(
+            deviceRate: 48000, rateControl: AudioDeviceRateControl.RequiresExclusiveOutput);
+
+        vm.OutputRate = 96000;
+
+        Assert.True(vm.DrivesTheDeviceRate);
+        Assert.Contains("nothing else on this machine can make a sound", vm.DeviceRateWarning);
     }
 }

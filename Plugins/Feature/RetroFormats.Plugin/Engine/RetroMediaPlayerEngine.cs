@@ -4,6 +4,8 @@
 // -
 using Aurena.Core;
 using Aurena.Core.Abstractions;
+using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
 using Microsoft.Extensions.Logging;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Settings;
@@ -12,7 +14,9 @@ namespace RetroFormats.Plugin.Engine;
 
 internal sealed class RetroMediaPlayerEngine(ILogger<RetroMediaPlayerEngine> logger,
     RetroAgentRegistry registry,
-    RetroFormatsSettings settings) : PcmProviderEngineBase
+    IPcmBusFormat busFormat,
+    RetroFormatsSettings settings,
+    IMemoryMessageBus messageBus) : PcmProviderEngineBase
 {
 
     public IReadOnlySet<string> Extensions => registry.Extensions;
@@ -31,11 +35,17 @@ internal sealed class RetroMediaPlayerEngine(ILogger<RetroMediaPlayerEngine> log
             return;
         }
 
+        // Synthesis renders at whatever rate it is asked for rather than resampling afterwards, so the
+        // bus rate is handed straight to the emulator. A higher rate is a genuine quality gain here —
+        // SID and POKEY waveforms are hard-edged and alias badly at 44.1 kHz — not just a bigger number.
+        var requested = busFormat.Requested;
+
         RetroPcmProvider host;
         try
         {
             host = new RetroPcmProvider(agent, track.FilePath, track.SubsongIndex,
-                stereoSeparation: settings.StereoSeparation, logger: logger);
+                requested.SampleRate, requested.ChannelCount,
+                settings.StereoSeparation, requested.SampleFormat, logger: logger);
         }
         catch (Exception ex)
         {
@@ -52,6 +62,13 @@ internal sealed class RetroMediaPlayerEngine(ILogger<RetroMediaPlayerEngine> log
         // stuttery opening fraction of a second. Bounded, and off the audio thread.
         host.WaitUntilPrimed();
         UpdateState(PlayerState.Paused);
+
+        // The source end of the transport's signal-chain readout. A tune has a format but no recording: it
+        // is synthesised at whatever rate the bus asks for, so there is no native rate or bit depth to
+        // report and none is invented. The extension is the name the user knows the format by.
+        messageBus.Publish(new PlayingSourceFormatChangedEvent(
+            track.Id,
+            AudioSourceFormat.Synthesised(FormatName(track.FilePath), requested.ChannelCount)));
     }
 
     public override void Play()
@@ -86,6 +103,9 @@ internal sealed class RetroMediaPlayerEngine(ILogger<RetroMediaPlayerEngine> log
     {
         (provider as RetroPcmProvider)?.Dispose();
     }
+
+    private static string FormatName(string filePath)
+        => Path.GetExtension(filePath).TrimStart('.').ToUpperInvariant();
 
     // Seeking to the very start restarts the sound from scratch rather than seeking the grid.
     protected override bool OnSeekRequested(float positionPercent)
