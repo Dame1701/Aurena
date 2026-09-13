@@ -57,6 +57,20 @@ public sealed class TeeStreamTests
         Assert.Equal([1, 2, 3, 4, 5], primary.ToArray());
     }
 
+    // The transcode path is async end to end: the encoder pushes buffers with WriteAsync and the endpoint
+    // flushes with FlushAsync. The sync surface stays unsupported so nobody reintroduces a blocking
+    // sync-over-async write that would sit a request thread on the client socket.
+    [Fact]
+    public void TheSyncWriteSurface_IsUnsupported()
+    {
+        using var primary = new MemoryStream();
+        using var secondary = new MemoryStream();
+        var tee = new TeeStream(primary, secondary);
+
+        Assert.Throws<NotSupportedException>(() => tee.Write([1, 2, 3], 0, 3));
+        Assert.Throws<NotSupportedException>(() => tee.Flush());
+    }
+
     // A write-only sink that always fails — stands in for the cache temp hitting a disk error mid-stream.
     private sealed class ThrowingStream : Stream
     {
