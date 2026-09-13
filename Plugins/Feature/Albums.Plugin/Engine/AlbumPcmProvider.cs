@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Array = System.Array;
 using EventArgs = System.EventArgs;
 using EventHandler = System.EventHandler;
+using GstFormat = Gst.Format;
 using GstState = Gst.State;
 using GstConstants = Gst.Constants;
 using SeekType = Gst.SeekType;
@@ -28,15 +29,23 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     private readonly ILogger _logger;
     private readonly Element _playbin;
     private readonly Queue<byte[]> _samples = new();
+    private readonly PcmFormat _busFormat;
     private TimeSpan _effectiveDuration;
+
+    // What the decoder actually negotiated, learned from the appsink's caps once it prerolls. Zero-valued
+    // (IsValid == false) until then, which is the signal the bridge waits on before pushing this
+    // provider's bytes — see IPcmSampleProvider.Format.
+    private PcmFormat _negotiatedFormat;
     private volatile bool _hasEnded;
     private bool _isDisposed;
 
     // estimatedDuration is the scan-time estimate from track metadata — used as the timeline
-    // ruler only until the decoder prerolls and reports a real, queryable duration.
-    public AlbumPcmProvider(string filePath, TimeSpan estimatedDuration, ILogger logger)
+    // ruler only until the decoder prerolls and reports a real, queryable duration. busFormat is the shape
+    // the bridge wants the decoded audio in; its rate is a request, not a guarantee — see Format.
+    public AlbumPcmProvider(string filePath, TimeSpan estimatedDuration, PcmFormat busFormat, ILogger logger)
     {
         _estimatedDuration = estimatedDuration;
+        _busFormat = busFormat;
         _logger = logger;
 
         _playbin = ElementFactory.Make("playbin", null)
@@ -49,7 +58,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         _playbin["flags"] = 2;
 
         _appsink = new AppSink("audio-sink");
-        _appsink.Caps = Caps.FromString("audio/x-raw,format=S16LE,rate=44100,channels=2,layout=interleaved");
+        _appsink.Caps = Caps.FromString(RequestedCaps(busFormat));
         _appsink.EmitSignals = true;
         _appsink.MaxBuffers = 16;
         _appsink.Drop = false;
@@ -89,6 +98,17 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
     public event EventHandler? EndReached;
 
+    public PcmFormat Format
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _negotiatedFormat;
+            }
+        }
+    }
+
     public (byte[] Data, bool HasEnded) FillBuffer()
     {
         byte[]? data;
@@ -110,7 +130,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     public bool TryGetPosition(out TimeSpan position, out TimeSpan duration)
     {
         duration = ResolveEffectiveDuration();
-        if (duration <= TimeSpan.Zero || !_playbin.QueryPosition(Format.Time, out var ns))
+        if (duration <= TimeSpan.Zero || !_playbin.QueryPosition(GstFormat.Time, out var ns))
         {
             position = TimeSpan.Zero;
             return false;
@@ -136,7 +156,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
         _playbin.Seek(
             1.0,
-            Format.Time,
+            GstFormat.Time,
             SeekFlags.Flush | SeekFlags.Accurate,
             SeekType.Set, nanoseconds,
             SeekType.None, -1);
@@ -167,7 +187,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
             }
         }
 
-        if (_playbin.QueryDuration(Format.Time, out var ns) && ns > 0)
+        if (_playbin.QueryDuration(GstFormat.Time, out var ns) && ns > 0)
         {
             lock (_lock)
             {
@@ -205,6 +225,11 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
                 return;
             }
 
+            // The first sample is also where the negotiated format becomes knowable: caps are resolved by
+            // the time a buffer exists. Read it from the sample rather than the sink's static pad so it
+            // always describes the block being enqueued, even if a mid-stream renegotiation changes it.
+            CaptureNegotiatedFormat(sample.Caps);
+
             var data = new byte[mapInfo.Data.Length];
             Array.Copy(mapInfo.Data, data, data.Length);
             lock (_lock)
@@ -217,6 +242,55 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
             buffer.Unmap(mapInfo);
         }
     }
+
+    // The caps the decoder settled on for this block. The encoding and channel count are fixed by the
+    // appsink's own caps so only the rate can surprise us, but all three are read back rather than assumed —
+    // the bridge reconfigures itself from whatever this reports, so a wrong answer here is silent noise.
+    private void CaptureNegotiatedFormat(Caps? caps)
+    {
+        if (caps is null || caps.Size == 0)
+        {
+            return;
+        }
+
+        var structure = caps.GetStructure(0);
+        if (!structure.GetInt("rate", out var rate) || !structure.GetInt("channels", out var channels))
+        {
+            return;
+        }
+
+        var sampleFormat = PcmSampleFormatExtensions.FromGStreamerFormat(structure.GetString("format"));
+        if (sampleFormat is null)
+        {
+            return;
+        }
+
+        var negotiated = new PcmFormat(rate, channels, sampleFormat.Value);
+        lock (_lock)
+        {
+            if (_negotiatedFormat == negotiated)
+            {
+                return;
+            }
+
+            _negotiatedFormat = negotiated;
+        }
+
+        _logger.LogDebug("Album provider: decoder negotiated {Format}", negotiated);
+    }
+
+    // What we ask the decoder to hand us. The encoding and channel count are always pinned — the bus carries
+    // interleaved stereo float, and a mono file is upmixed rather than played through a narrower bus — so
+    // the rate is the one field left out, always.
+    //
+    // Left unconstrained, playbin's converter chain resolves the rate to the decoder's own and no resampling
+    // happens here at all. Naming one instead would hand the conversion to a resampler nobody configures —
+    // playbin builds its own, at GStreamer's default quality — and do it per file. Where the user has pinned
+    // an output rate the bridge converts into it once, at the end of its chain, under the quality the user
+    // actually set.
+    private static string RequestedCaps(PcmFormat busFormat)
+        => $"audio/x-raw,format={busFormat.SampleFormat.ToGStreamerFormat()},"
+           + $"channels={busFormat.ChannelCount},layout=interleaved";
 
     private void OnAppsinkEos(object? sender, EventArgs e)
     {

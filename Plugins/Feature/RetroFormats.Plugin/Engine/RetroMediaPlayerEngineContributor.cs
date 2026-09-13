@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core;
+using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Microsoft.Extensions.Logging;
 using RetroFormats.Plugin.Registry;
@@ -11,7 +13,9 @@ namespace RetroFormats.Plugin.Engine;
 
 internal sealed class RetroMediaPlayerEngineContributor(
     RetroAgentRegistry registry,
+    IPcmBusFormat busFormat,
     RetroFormatsSettings settings,
+    IMemoryMessageBus messageBus,
     ILoggerFactory loggerFactory) : IEngineContributor
 {
     public IReadOnlySet<string> Extensions => registry.Extensions;
@@ -20,5 +24,7 @@ internal sealed class RetroMediaPlayerEngineContributor(
         => new RetroMediaPlayerEngine(
             loggerFactory.CreateLogger<RetroMediaPlayerEngine>(),
             registry,
-            settings);
+            busFormat,
+            settings,
+            messageBus);
 }

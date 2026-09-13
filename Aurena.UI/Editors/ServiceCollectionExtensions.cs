@@ -27,8 +27,11 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<VuMeterSettings>(),
                 sp.GetRequiredService<EqualiserSettings>(),
                 sp.GetRequiredService<LoudnessSettings>(),
+                sp.GetRequiredService<AudioOutputSettings>(),
+                sp.GetRequiredService<IOutputDeviceRate>(),
                 sp.GetRequiredService<IEqualiserPresetCatalog>(),
                 sp.GetRequiredService<VuMeterViewModel>(),
+                sp.GetRequiredService<SignalChainViewModel>(),
                 sp.GetRequiredService<IDispatcher>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
 

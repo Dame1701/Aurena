@@ -1,0 +1,165 @@
+<UserControl
+    d:DesignHeight="16"
+    d:DesignWidth="400"
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Common.SignalChainView"
+    x:DataType="common:SignalChainViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <!--  One tier dimmer than the track title above it: this is reference information, read on purpose
+              rather than at a glance, and it sits over the VU meter.  -->
+        <Style Selector="TextBlock.chain">
+            <Setter Property="FontSize" Value="{DynamicResource MicroTextRegular}" />
+            <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="common|AppIcon.chain">
+            <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!--  The one stage the strip actively flags: a resample is the only step in the chain that discards
+              information the file carries, so the arrow stops being furniture and takes the accent when one
+              is happening.  -->
+        <Style Selector="common|AppIcon.chain.resampling">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+        <!--  The values — the curve name, the rates, the depths — read in the skin accent; the units and
+              labels that say what they mean stay dim, so the eye lands on the numbers.  -->
+        <Style Selector="TextBlock.chain.value">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!--  The whole strip shares one tooltip: the shorthand is deliberately terse, and this is what it stands
+          in for. Sized by its content and left-aligned so it grows rightwards under the track title.  -->
+    <StackPanel
+        HorizontalAlignment="Left"
+        Orientation="Horizontal"
+        Spacing="6"
+        VerticalAlignment="Center">
+        <ToolTip.Tip>
+            <common:Tip
+                Description="{CompiledBinding ChainDetail}"
+                Title="Signal chain" />
+        </ToolTip.Tip>
+
+        <!--  Equaliser first: of everything on this line it is the one part of the chain you chose rather
+              than the file's or the device's doing, so it leads. The oversampling marker rides with it
+              because that is the stage being oversampled.  -->
+        <StackPanel
+            IsVisible="{CompiledBinding HasEqualiser}"
+            Orientation="Horizontal"
+            Spacing="3">
+            <common:AppIcon
+                Classes="chain"
+                Kind="{icons:Phosphor Equalizer}"
+                Size="ExtraSmall" />
+            <TextBlock Classes="chain value" Text="{CompiledBinding EqualiserLabel}" />
+            <TextBlock
+                Classes="chain"
+                IsVisible="{CompiledBinding IsEqualiserOversampled}"
+                Text="×2" />
+        </StackPanel>
+
+        <!--  Source — what the file (or the emulator) actually is. Rate and depth are two facts side by
+              side, each a zero-spacing pair so its unit sits hard against its number ("44.1kHz"); the number
+              takes the accent and the unit stays dim. A part the source hasn't got (a lossy codec's depth, a
+              synthesised tune's rate) drops out entirely rather than showing a zero — and StackPanel spaces
+              only the children it actually shows, so no gap is left where one used to be.  -->
+        <StackPanel
+            IsVisible="{CompiledBinding HasSource}"
+            Orientation="Horizontal"
+            Spacing="4">
+            <common:AppIcon
+                Classes="chain"
+                Kind="{icons:Phosphor Waveform}"
+                Size="ExtraSmall" />
+            <TextBlock
+                Classes="chain"
+                IsVisible="{CompiledBinding HasSourceCodec}"
+                Text="{CompiledBinding SourceCodec}" />
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <StackPanel
+                    IsVisible="{CompiledBinding HasSourceRate}"
+                    Orientation="Horizontal"
+                    Spacing="0">
+                    <TextBlock Classes="chain value" Text="{CompiledBinding SourceRate}" />
+                    <TextBlock Classes="chain" Text="kHz" />
+                </StackPanel>
+                <StackPanel
+                    IsVisible="{CompiledBinding HasSourceDepth}"
+                    Orientation="Horizontal"
+                    Spacing="0">
+                    <TextBlock Classes="chain value" Text="{CompiledBinding SourceDepth}" />
+                    <TextBlock Classes="chain" Text="bit" />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+
+        <common:AppIcon
+            Classes="chain"
+            Classes.resampling="{CompiledBinding IsResampling}"
+            IsVisible="{CompiledBinding HasSource}"
+            Kind="{icons:Phosphor ArrowRight}"
+            Size="ExtraSmall" />
+
+        <!--  Output — what the bus resolved to, which is the file's own rate when it is following it.  -->
+        <StackPanel Orientation="Horizontal" Spacing="4">
+            <common:AppIcon
+                Classes="chain"
+                Kind="{icons:Phosphor SpeakerHigh}"
+                Size="ExtraSmall" />
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="0">
+                    <TextBlock Classes="chain value" Text="{CompiledBinding OutputRate}" />
+                    <TextBlock Classes="chain" Text="kHz" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="0">
+                    <TextBlock Classes="chain value" Text="{CompiledBinding OutputDepth}" />
+                    <TextBlock Classes="chain" Text="{CompiledBinding OutputDepthUnit}" />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+
+        <!--  The device, shown only when the system is converting on the way out — the one stage Aurena does
+              not perform, and the one that quietly undoes a carefully chosen rate. Its arrow takes the accent
+              for the same reason the first one does: a conversion is happening here.  -->
+        <StackPanel
+            IsVisible="{CompiledBinding IsDeviceConverting}"
+            Orientation="Horizontal"
+            Spacing="4">
+            <common:AppIcon
+                Classes="chain resampling"
+                Kind="{icons:Phosphor ArrowRight}"
+                Size="ExtraSmall" />
+            <common:AppIcon
+                Classes="chain"
+                Kind="{icons:Phosphor Cpu}"
+                Size="ExtraSmall" />
+            <StackPanel Orientation="Horizontal" Spacing="0">
+                <TextBlock Classes="chain value" Text="{CompiledBinding DeviceRate}" />
+                <TextBlock Classes="chain" Text="kHz" />
+            </StackPanel>
+        </StackPanel>
+
+        <!--  Loudness — the gain normalisation is applying to this track, absent when it is off.  -->
+        <StackPanel
+            IsVisible="{CompiledBinding HasLoudness}"
+            Orientation="Horizontal"
+            Spacing="3">
+            <common:AppIcon
+                Classes="chain"
+                Kind="{icons:Phosphor Gauge}"
+                Size="ExtraSmall" />
+            <StackPanel Orientation="Horizontal" Spacing="0">
+                <TextBlock Classes="chain value" Text="{CompiledBinding LoudnessGain}" />
+                <TextBlock Classes="chain" Text="dB" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

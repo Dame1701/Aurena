@@ -86,11 +86,9 @@
                                     IsEnabled="{CompiledBinding !Editor.Fingerprint.IsRunning}"
                                     Padding="4">
                                     <ToolTip.Tip>
-                                        <StackPanel>
-                                            <TextBlock FontWeight="Bold" Text="Album Metadata" />
-                                            <TextBlock
-                                                Text="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)" />
-                                        </StackPanel>
+                                        <common:Tip
+                                            Description="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)"
+                                            Title="Album Metadata" />
                                     </ToolTip.Tip>
                                     <Panel>
                                         <common:AppIcon
@@ -109,11 +107,9 @@
                                     IsVisible="{CompiledBinding Editor.Persistence.FolderSyncRequired}"
                                     Padding="4">
                                     <ToolTip.Tip>
-                                        <StackPanel>
-                                            <TextBlock FontWeight="Bold" Text="Sync Folder Name" />
-                                            <TextBlock
-                                                Text="Rename disk album and artist folder to match the current album and artist name. Applied on next save." />
-                                        </StackPanel>
+                                        <common:Tip
+                                            Description="Rename disk album and artist folder to match the current album and artist name. Applied on next save."
+                                            Title="Sync Folder Name" />
                                     </ToolTip.Tip>
                                     <common:AppIcon
                                         Foreground="{DynamicResource AurenaWarningForegroundBrush}"
@@ -278,7 +274,7 @@
                         VerticalAlignment="Top"
                         Width="28">
                         <ToolTip.Tip>
-                            <TextBlock Text="Cancel fingerprinting" />
+                            <common:Tip Description="Cancel fingerprinting" />
                         </ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor X}"
@@ -324,10 +320,9 @@
                                 IsVisible="{CompiledBinding ShowEditButton}"
                                 Width="40">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Edit" />
-                                        <TextBlock Text="Edit track metadata for this collection" />
-                                    </StackPanel>
+                                    <common:Tip
+                                        Description="Edit track metadata for this collection"
+                                        Title="Edit" />
                                 </ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{icons:Phosphor Pencil}"
@@ -340,10 +335,9 @@
                                 IsVisible="{CompiledBinding IsEditMode}"
                                 Width="40">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Renumber" />
-                                        <TextBlock Text="Reassign track numbers sequentially from 1" />
-                                    </StackPanel>
+                                    <common:Tip
+                                        Description="Reassign track numbers sequentially from 1"
+                                        Title="Renumber" />
                                 </ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{icons:Phosphor ListNumbers}"
@@ -356,10 +350,9 @@
                                 IsVisible="{CompiledBinding IsEditMode}"
                                 Width="40">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Re-sort Tracks" />
-                                        <TextBlock Text="Sort tracks by disc and track number" />
-                                    </StackPanel>
+                                    <common:Tip
+                                        Description="Sort tracks by disc and track number"
+                                        Title="Re-sort Tracks" />
                                 </ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{icons:Phosphor SortAscending}"
@@ -373,10 +366,9 @@
                                 IsVisible="{CompiledBinding IsEditMode}"
                                 Width="40">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Identify Tracks" />
-                                        <TextBlock Text="Fingerprint tracks and match against MusicBrainz" />
-                                    </StackPanel>
+                                    <common:Tip
+                                        Description="Fingerprint tracks and match against MusicBrainz"
+                                        Title="Identify Tracks" />
                                 </ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{icons:Phosphor Fingerprint}"
@@ -397,8 +389,8 @@
                                 ToolTip.ShowOnDisabled="True"
                                 Width="40">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Write Tags from Sidecars" />
+                                    <common:Tip Title="Write Tags from Sidecars">
+<StackPanel>
                                         <TextBlock
                                             IsVisible="{CompiledBinding !Editor.EditSession.HasPendingSidecarChanges}"
                                             Text="Overwrite file tags with the current sidecar metadata" />
@@ -406,6 +398,7 @@
                                             IsVisible="{CompiledBinding Editor.EditSession.HasPendingSidecarChanges}"
                                             Text="Review and save pending sidecar changes before writing tags" />
                                     </StackPanel>
+</common:Tip>
                                 </ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{icons:Phosphor Tag}"
@@ -419,13 +412,14 @@
                                 ToolTip.ShowOnDisabled="True"
                                 Width="40">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Sync Filenames" />
+                                    <common:Tip Title="Sync Filenames">
+<StackPanel>
                                         <TextBlock IsVisible="{CompiledBinding !Editor.EditSession.HasUnsavedChanges}"
                                                    Text="Rename track files to match their index and name (e.g. 01 - Track Name.flac)" />
                                         <TextBlock IsVisible="{CompiledBinding Editor.EditSession.HasUnsavedChanges}"
                                                    Text="Save pending changes before syncing filenames" />
                                     </StackPanel>
+</common:Tip>
                                 </ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{icons:Phosphor ArrowsClockwise}"
@@ -438,11 +432,9 @@
                                 IsVisible="{CompiledBinding IsEditMode}"
                                 Width="40">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Save Changes" />
-                                        <TextBlock
-                                            Text="Save all edited sidecars and changes made in the metadata editor" />
-                                    </StackPanel>
+                                    <common:Tip
+                                        Description="Save all edited sidecars and changes made in the metadata editor"
+                                        Title="Save Changes" />
                                 </ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{icons:Phosphor FloppyDisk}"
@@ -460,10 +452,9 @@
                                 Margin="12,0,0,0"
                                 Width="40">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Exit Edit Mode" />
-                                        <TextBlock Text="Exit edit mode, discarding any unsaved changes" />
-                                    </StackPanel>
+                                    <common:Tip
+                                        Description="Exit edit mode, discarding any unsaved changes"
+                                        Title="Exit Edit Mode" />
                                 </ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{icons:Phosphor ArrowUUpLeft}"

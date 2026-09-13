@@ -63,12 +63,10 @@
                             Padding="3"
                             VerticalAlignment="Bottom">
                             <ToolTip.Tip>
-                                <TextBlock x:DataType="trackList:PlaylistTrackListViewModel">
-                                    <Run Text="Linked to: " />
-                                    <Run
-                                        Foreground="{DynamicResource SemiColorPrimary}"
-                                        Text="{CompiledBinding LinkedToPath}" />
-                                </TextBlock>
+                                <common:Tip
+                                    Description="{CompiledBinding LinkedToPath}"
+                                    Title="Linked to"
+                                    x:DataType="trackList:PlaylistTrackListViewModel" />
                             </ToolTip.Tip>
                             <common:AppIcon
                                 Foreground="{DynamicResource SemiColorPrimary}"

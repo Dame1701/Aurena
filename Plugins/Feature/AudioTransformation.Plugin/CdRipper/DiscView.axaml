@@ -74,10 +74,9 @@
                     IsEnabled="{CompiledBinding IsNotRipping}"
                     Padding="6">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Refresh Metadata" />
-                            <TextBlock Text="Look up disc metadata from MusicBrainz" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Look up disc metadata from MusicBrainz"
+                            Title="Refresh Metadata" />
                     </ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor ArrowClockwise}"
@@ -88,10 +87,9 @@
                     IsEnabled="{CompiledBinding IsNotRipping}"
                     Padding="6">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Load CD" />
-                            <TextBlock Text="Clear current disc and read the drive again" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Clear current disc and read the drive again"
+                            Title="Load CD" />
                     </ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor Disc}"
@@ -102,10 +100,9 @@
                     IsEnabled="{CompiledBinding IsNotRipping}"
                     Padding="6">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Eject" />
-                            <TextBlock Text="Eject the disc from the drive" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Eject the disc from the drive"
+                            Title="Eject" />
                     </ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor Eject}"
@@ -164,10 +161,9 @@
                     IsVisible="{CompiledBinding IsRipping}"
                     Padding="6">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Cancel" />
-                            <TextBlock Text="Stop the rip in progress" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Stop the rip in progress"
+                            Title="Cancel" />
                     </ToolTip.Tip>
                     <common:AppIcon
                         Kind="{icons:Phosphor XCircle}"
@@ -178,10 +174,9 @@
                     IsVisible="{CompiledBinding IsNotRipping}"
                     Padding="6">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Rip Selected Tracks" />
-                            <TextBlock Text="Encode the checked tracks to the selected pool and format" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Encode the checked tracks to the selected pool and format"
+                            Title="Rip Selected Tracks" />
                     </ToolTip.Tip>
                     <common:AppIcon
                         Kind="{CompiledBinding Icon}"

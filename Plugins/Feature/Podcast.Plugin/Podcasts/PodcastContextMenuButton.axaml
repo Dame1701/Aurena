@@ -27,10 +27,9 @@
         VerticalContentAlignment="Center"
         Width="{StaticResource StandardControlHeight}">
         <ToolTip.Tip>
-            <StackPanel>
-                <TextBlock FontWeight="Bold" Text="Podcast Options" />
-                <TextBlock Text="Open podcast actions" />
-            </StackPanel>
+            <common:Tip
+                Description="Open podcast actions"
+                Title="Podcast Options" />
         </ToolTip.Tip>
         <Button.ContextMenu>
             <ContextMenu x:Name="PodcastContextMenu">

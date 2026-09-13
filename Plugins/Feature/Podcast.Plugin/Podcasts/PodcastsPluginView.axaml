@@ -102,10 +102,9 @@
                         IsEnabled="{CompiledBinding !IsRefreshing}"
                         Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Refresh subscriptions" />
-                                <TextBlock Text="Check all subscribed feeds for new episodes" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Check all subscribed feeds for new episodes"
+                                Title="Refresh subscriptions" />
                         </ToolTip.Tip>
                         <Panel>
                             <common:AppIcon

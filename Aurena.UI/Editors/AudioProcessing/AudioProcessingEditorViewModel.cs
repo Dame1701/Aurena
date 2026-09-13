@@ -8,6 +8,7 @@ using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using System.Windows.Input;
+using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Equaliser;
 using Aurena.Core.Events;
@@ -67,11 +68,25 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private bool _pinkNoiseCorrection;
 
     private bool _showVuMeter;
+    private int _outputRate;
+    private IReadOnlyList<int> _deviceSupportedRates;
+    private readonly IOutputDeviceRate _deviceRate;
+    private PcmFormat _activeOutputFormat;
+    private PcmFormat _busFormat;
+    private bool _hasPlayed;
+    private int _deviceSampleRate;
+    private readonly IDisposable _outputFormatSubscription;
+    private readonly IDisposable _outputSettingsSubscription;
+    private readonly IDisposable _trackSubscription;
 
     // Parameterless constructor for the Avalonia designer
     public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), new VuMeterSettings(),
-        new EqualiserSettings(), new LoudnessSettings(), new JsonEqualiserPresetCatalog(),
-        new VuMeterViewModel(new NullMessageBus(), Dispatcher.UIThread, new VuMeterSettings()), Dispatcher.UIThread)
+        new EqualiserSettings(), new LoudnessSettings(), new AudioOutputSettings(), new UnknownOutputDeviceRate(),
+        new JsonEqualiserPresetCatalog(),
+        new VuMeterViewModel(new NullMessageBus(), Dispatcher.UIThread, new VuMeterSettings()),
+        new SignalChainViewModel(new NullMessageBus(), Dispatcher.UIThread, new AudioOutputSettings(),
+            new UnknownOutputDeviceRate()),
+        Dispatcher.UIThread)
     {
     }
 
@@ -81,8 +96,11 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         VuMeterSettings vuMeterSettings,
         EqualiserSettings equaliserSettings,
         LoudnessSettings loudnessSettings,
+        AudioOutputSettings audioOutputSettings,
+        IOutputDeviceRate deviceRate,
         IEqualiserPresetCatalog presetCatalog,
         VuMeterViewModel vuMeterViewModel,
+        SignalChainViewModel signalChain,
         IDispatcher dispatcher)
         : base(dispatcher)
     {
@@ -103,8 +121,18 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _loudnessPreAmpDb = loudnessSettings.PreAmpDb;
         _loudnessPreventClipping = loudnessSettings.PreventClipping;
         _loudnessFallbackGainDb = loudnessSettings.FallbackGainDb;
+        _outputRate = audioOutputSettings.OutputRate;
+        _deviceSupportedRates = deviceRate.SupportedSampleRates();
+
+        // What the pipeline actually settled on, which when following the playing file is that file's rate
+        // rather than anything picked here. Seeded with the startup format until the first track reports in.
+        _deviceRate = deviceRate;
+        _deviceSampleRate = deviceRate.CurrentSampleRate();
+        _activeOutputFormat = audioOutputSettings.StartupOutputFormat(_deviceSampleRate);
+        _busFormat = _activeOutputFormat;
 
         VuMeter = vuMeterViewModel;
+        SignalChain = signalChain;
 
         var saved = equaliserSettings.SelectedPresetNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
         PresetOptions = presetCatalog.Presets
@@ -124,6 +152,37 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
         // The sliders mirror whatever curve gets applied — a preset pick here, or auto-mode elsewhere.
         _gainsAppliedSubscription = _messageBus.Subscribe<EqualiserGainsChangedEvent>(OnGainsApplied);
+        _outputFormatSubscription = _messageBus.Subscribe<AudioOutputFormatChangedEvent>(OnOutputFormatChanged);
+
+        // The output setting is not only ours to change: moving the device's rate in the system's own sound
+        // settings releases a rate Aurena was holding, and the picker has to stop claiming to force one.
+        _outputSettingsSubscription = _messageBus.Subscribe<AudioOutputSettingsChangedEvent>(e => OnUi(() =>
+        {
+            if (_outputRate == e.OutputRate)
+            {
+                return; // our own publish coming back
+            }
+
+            // The field rather than the property: the property publishes, and answering an announcement
+            // with an identical one would bounce between here and the coordinator.
+            this.RaiseAndSetIfChanged(ref _outputRate, e.OutputRate, nameof(OutputRate));
+            this.RaisePropertyChanged(nameof(DrivesTheDeviceRate));
+            this.RaisePropertyChanged(nameof(DeviceRateWarning));
+        }));
+
+        // The readout above is a dash until there is something to state, so it has to be told when
+        // there is. Any track reaching an engine counts, playing or paused — the pipeline is running at
+        // that file's rate either way.
+        _trackSubscription = _messageBus.Subscribe<MediaEngineTrackChangedEvent>(_ => OnUi(() =>
+        {
+            if (_hasPlayed)
+            {
+                return;
+            }
+
+            _hasPlayed = true;
+            this.RaisePropertyChanged(nameof(OutputSummary));
+        }));
 
         ResetCommand = ReactiveCommand.Create(ResetAllBands);
         SetModeCommand = ReactiveCommand.Create<EqualiserMode>(SetMode);
@@ -224,6 +283,13 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public ICommand SetModeCommand { get; }
 
     public VuMeterViewModel VuMeter { get; }
+
+    /// <summary>
+    ///     The transport's own chain read-out, shared rather than rebuilt: what is playing and what is
+    ///     being done to it is one question, and it already has an answer that tracks the playing file
+    ///     across engines and out-of-order reports.
+    /// </summary>
+    public SignalChainViewModel SignalChain { get; }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.Equalizer;
     public override string FriendlyName => "Audio Processing";
@@ -339,6 +405,204 @@ public class AudioProcessingEditorViewModel : EditorViewModel
             PublishLoudnessSettings();
         }
     }
+
+    // ---- Output -------------------------------------------------------------------------------------
+    //
+    // Every one of these publishes the whole settings record, because the bridge applies them as one atomic
+    // change — so a partial publish would restate the others at whatever the event carried.
+
+    /// <summary>
+    ///     The rates the picker offers: "follow the playing file" first, then the rates the device can run
+    ///     at — its own where it can list them, the common hardware rates where it cannot.
+    /// </summary>
+    public IReadOnlyList<int> OutputRates =>
+    [
+        AudioOutputSettings.FollowDevice,
+        AudioOutputSettings.FollowPlayingFile,
+        ..AudioOutputSettings.SelectableRates(_deviceSupportedRates)
+    ];
+
+    /// <summary>
+    ///     What the output should run at: a rate, <see cref="AudioOutputSettings.FollowPlayingFile" />, or
+    ///     <see cref="AudioOutputSettings.FollowDevice" />.
+    ///     <para>
+    ///         Following the device is an entry in its own right rather than being displayed as the rate it
+    ///         currently means. Showing it as that rate read well and was a trap: the picker binds two-way,
+    ///         so the value the getter offered was written straight back through the setter, quietly turning
+    ///         the default — which never touches the hardware — into an explicit pin that does.
+    ///     </para>
+    /// </summary>
+    public int OutputRate
+    {
+        get => _outputRate;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _outputRate, value);
+            this.RaisePropertyChanged(nameof(DrivesTheDeviceRate));
+            this.RaisePropertyChanged(nameof(DeviceRateWarning));
+            this.RaisePropertyChanged(nameof(OutputSummary));
+            PublishAudioOutputSettings();
+        }
+    }
+
+    /// <summary>
+    ///     Whether Aurena is taking charge of the device's rate, which is the thing worth warning about.
+    ///     <para>
+    ///         Deliberately not "differs from the rate it is on right now": once the device has been moved
+    ///         the two match, and a warning that disappears at exactly that moment would never be seen by
+    ///         the person whose machine is now being held at a rate they did not otherwise choose. It is
+    ///         true for as long as the setting is in force, and false only for the default, which leaves
+    ///         the device alone.
+    ///     </para>
+    /// </summary>
+    public bool DrivesTheDeviceRate
+        => CanDriveDeviceRate && _outputRate != AudioOutputSettings.FollowDevice;
+
+    /// <summary>The warning itself, which differs in kind: one rate held, or a new rate every track.</summary>
+    public string DeviceRateWarning
+    {
+        get
+        {
+            if (DeviceRateNeedsExclusiveAccess)
+            {
+                // A harder bargain than the shared one, and worth saying plainly: this is not "your other
+                // apps follow along", it is "your other apps are silent".
+                return _outputRate == AudioOutputSettings.FollowPlayingFile
+                    ? "Aurena takes exclusive control of your device and re-opens it for every track. While "
+                      + "Aurena is playing, nothing else on this machine can make a sound."
+                    : "Aurena takes exclusive control of your device to run it at this rate. While Aurena is "
+                      + "playing, nothing else on this machine can make a sound.";
+            }
+
+            return _outputRate == AudioOutputSettings.FollowPlayingFile
+                ? "Aurena changes your device's sample rate for every track it plays. That affects everything "
+                  + "on this machine, not just Aurena."
+                : "Aurena holds your device at this sample rate. That affects everything on this machine, not "
+                  + "just Aurena.";
+        }
+    }
+
+    /// <summary>
+    ///     The rate the device is on, for the picker's default entry — which names the rate it currently
+    ///     means rather than making the reader find it on the row above. Zero where the platform cannot say.
+    /// </summary>
+    public int DeviceSampleRate => _deviceSampleRate;
+
+    /// <summary>
+    ///     Whether this platform lets an application choose the hardware's rate at all. Asked of the
+    ///     platform rather than inferred from having a list of rates: Windows and Linux can take the device
+    ///     exclusively without being able to enumerate what it accepts, and a warning that stayed hidden
+    ///     there would be hiding the most invasive case of the three.
+    /// </summary>
+    public bool CanDriveDeviceRate => _deviceRate.RateControl != AudioDeviceRateControl.None;
+
+    /// <summary>Whether choosing a rate here takes the device away from everything else on the machine.</summary>
+    public bool DeviceRateNeedsExclusiveAccess
+        => _deviceRate.RateControl == AudioDeviceRateControl.RequiresExclusiveOutput;
+
+    /// <summary>The device's own rates, for the tooltip beside what it is currently running at.</summary>
+    public string DeviceSupportedRatesSummary
+        => _deviceSupportedRates.Count == 0
+            ? string.Empty
+            : string.Join(", ", _deviceSupportedRates.Select(SampleRateText.Kilohertz)) + " kHz";
+
+    /// <summary>
+    ///     The format the pipeline is actually running at, for the readout. This is the honest answer and
+    ///     frequently not what the control above says: when following the playing file it picks the rate,
+    ///     and the device can refuse what was asked for either way.
+    /// </summary>
+    /// <summary>
+    ///     What the pipeline is processing — the playing file's own rate, in the float the mix, equaliser
+    ///     and meter all work in. Deliberately the bus rather than the output: with a rate pinned the output
+    ///     never moves, so reporting it here would restate the device row below and never change between
+    ///     tracks. A dash until something has played, because until then the pipeline is not running at
+    ///     anything and a number would be an invention.
+    /// </summary>
+    public string OutputSummary
+        => _hasPlayed
+            ? $"{SampleRateText.Kilohertz(_busFormat.SampleRate)} kHz · 32-bit float · "
+              + ChannelLabel(_busFormat.ChannelCount)
+            : SampleRateText.NothingPlaying;
+
+    /// <summary>
+    ///     What the hardware is running at, and whether the system is converting to get there. Only shown
+    ///     when the platform can report it — an invented answer here would be worse than none.
+    /// </summary>
+    public string DeviceSummary
+    {
+        get
+        {
+            if (_deviceSampleRate != _activeOutputFormat.SampleRate)
+            {
+                return $"{SampleRateText.Kilohertz(_deviceSampleRate)} kHz · the system is converting from "
+                       + $"{SampleRateText.Kilohertz(_activeOutputFormat.SampleRate)} kHz";
+            }
+
+            // Nothing converts on the way out — but something may have converted on the way through, and
+            // that is worth naming here rather than leaving the reader to notice that the two rows above
+            // disagree and work out who reconciled them.
+            return _activeOutputFormat.SampleRate == _busFormat.SampleRate
+                ? $"{SampleRateText.Kilohertz(_deviceSampleRate)} kHz · receiving exactly what Aurena sends"
+                : $"{SampleRateText.Kilohertz(_deviceSampleRate)} kHz · Aurena converted from "
+                  + $"{SampleRateText.Kilohertz(_busFormat.SampleRate)} kHz to match";
+        }
+    }
+
+    public bool HasDeviceRate => _deviceSampleRate > 0;
+
+    private static string ChannelLabel(int channelCount)
+        => channelCount switch
+        {
+            1 => "mono",
+            2 => "stereo",
+            _ => $"{channelCount} channels"
+        };
+
+    // Snap a stored rate onto the list currently on offer — a device swapped for one with different rates
+    // would otherwise leave the picker showing a selection that is no longer among its items.
+    private void CoerceRateToSelectable()
+    {
+        var selectable = AudioOutputSettings.SelectableRates(_deviceSupportedRates);
+        if (_outputRate <= 0 || selectable.Contains(_outputRate))
+        {
+            return;
+        }
+
+        // Set the field rather than the property: the caller publishes immediately after, and a second
+        // publish here would ask the coordinator to reconfigure (and possibly re-rate the device) twice.
+        this.RaiseAndSetIfChanged(
+            ref _outputRate,
+            AudioOutputSettings.NearestSupportedRate(_outputRate, selectable),
+            nameof(OutputRate));
+        PublishAudioOutputSettings();
+    }
+
+    private void OnOutputFormatChanged(AudioOutputFormatChangedEvent e)
+        => OnUi(() =>
+        {
+            _activeOutputFormat = e.OutputFormat;
+            _busFormat = e.BusFormat;
+            _deviceSampleRate = e.DeviceSampleRate;
+
+            // Re-read what the hardware offers, not just what it is on: this event is also how a device
+            // being swapped reaches the editor, and a DAC plugged in mid-session offers its own rates.
+            _deviceSupportedRates = _deviceRate.SupportedSampleRates();
+
+            this.RaisePropertyChanged(nameof(OutputSummary));
+            this.RaisePropertyChanged(nameof(DeviceSummary));
+            this.RaisePropertyChanged(nameof(HasDeviceRate));
+            this.RaisePropertyChanged(nameof(DeviceSampleRate));
+            this.RaisePropertyChanged(nameof(CanDriveDeviceRate));
+            this.RaisePropertyChanged(nameof(DrivesTheDeviceRate));
+            this.RaisePropertyChanged(nameof(DeviceRateWarning));
+            this.RaisePropertyChanged(nameof(DeviceSupportedRatesSummary));
+            this.RaisePropertyChanged(nameof(OutputRates));
+            this.RaisePropertyChanged(nameof(OutputRate));
+            CoerceRateToSelectable();
+        });
+
+    private void PublishAudioOutputSettings()
+        => _messageBus.Publish(new AudioOutputSettingsChangedEvent(_outputRate));
 
     private static double GainAt(ReadOnlySpan<double> gains, int index)
         => index >= 0 && index < gains.Length ? gains[index] : 0;

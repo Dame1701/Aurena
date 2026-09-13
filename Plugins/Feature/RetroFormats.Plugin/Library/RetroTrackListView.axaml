@@ -169,10 +169,9 @@
                         IsVisible="{CompiledBinding IsNotEditMode}"
                         Width="40">
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Edit" />
-                                <TextBlock Text="Edit collection and track names" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Edit collection and track names"
+                                Title="Edit" />
                         </ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor Pencil}"
@@ -190,10 +189,9 @@
                             IsVisible="{CompiledBinding IsEditMode}"
                             Width="40">
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Save Changes" />
-                                    <TextBlock Text="Save edits to the database" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Save edits to the database"
+                                    Title="Save Changes" />
                             </ToolTip.Tip>
                             <common:AppIcon
                                 Kind="{icons:Phosphor FloppyDisk}"
@@ -206,10 +204,9 @@
                             Margin="12,0,0,0"
                             Width="40">
                             <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Exit Edit Mode" />
-                                    <TextBlock Text="Discard any unsaved changes" />
-                                </StackPanel>
+                                <common:Tip
+                                    Description="Discard any unsaved changes"
+                                    Title="Exit Edit Mode" />
                             </ToolTip.Tip>
                             <common:AppIcon
                                 Kind="{icons:Phosphor ArrowUUpLeft}"

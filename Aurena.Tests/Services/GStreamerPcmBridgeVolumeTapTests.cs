@@ -113,8 +113,9 @@ public sealed class GStreamerPcmBridgeVolumeTapTests
             NullLogger<GStreamerEqualiserController>.Instance);
 
         return new GStreamerPcmBridge(
-            SampleRate,
-            Channels,
+            new PcmFormat(SampleRate, Channels, PcmSampleFormat.F32Le),
+            fixedOutputRate: 0,
+            new SharedAudioSinkFactory(),
             equaliserController,
             new GStreamerSpectrumProcessor(bus),
             NullLogger<GStreamerPcmBridge>.Instance);
@@ -284,23 +285,24 @@ public sealed class GStreamerPcmBridgeVolumeTapTests
 
         private long _frame;
 
+        public PcmFormat Format => PcmFormat.StereoFloat(SampleRate);
+
         public (byte[] Data, bool HasEnded) FillBuffer()
         {
-            var data = new byte[FramesPerBuffer * Channels * 2];
+            var samples = new float[FramesPerBuffer * Channels];
             for (var i = 0; i < FramesPerBuffer; i++)
             {
-                var value = (short)(Math.Sin(2 * Math.PI * Frequency * _frame / SampleRate)
-                                    * Amplitude * short.MaxValue);
+                var value = (float)(Math.Sin(2 * Math.PI * Frequency * _frame / SampleRate) * Amplitude);
                 _frame++;
 
                 for (var channel = 0; channel < Channels; channel++)
                 {
-                    var index = (i * Channels + channel) * 2;
-                    data[index] = (byte)(value & 0xFF);
-                    data[index + 1] = (byte)(value >> 8 & 0xFF);
+                    samples[i * Channels + channel] = value;
                 }
             }
 
+            var data = new byte[samples.Length * sizeof(float)];
+            System.Buffer.BlockCopy(samples, 0, data, 0, data.Length);
             return (data, false);
         }
 

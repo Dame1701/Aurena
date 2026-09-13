@@ -54,6 +54,7 @@ public static class ServiceCollectionExtensions
         // the Assistant plugin registered one, otherwise the mini player is transport-only.
         services.AddSingleton<MiniPlayerViewModel>();
         services.AddSingleton<PlaybackWarningViewModel>();
+        services.AddSingleton<SignalChainViewModel>();
         services.AddSingleton<VuMeterViewModel>();
         services.AddSingleton<EditorsHostViewModel>();
         services.AddSingleton<GlobalSearchViewModel>();

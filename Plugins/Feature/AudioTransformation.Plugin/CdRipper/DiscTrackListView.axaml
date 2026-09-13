@@ -67,10 +67,9 @@
                                 IsEnabled="{CompiledBinding IsEditable}"
                                 VerticalAlignment="Center">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Include" />
-                                        <TextBlock Text="Include or exclude this track from the rip" />
-                                    </StackPanel>
+                                    <common:Tip
+                                        Description="Include or exclude this track from the rip"
+                                        Title="Include" />
                                 </ToolTip.Tip>
                             </CheckBox>
 
@@ -132,10 +131,9 @@
                                 VerticalAlignment="Center"
                                 Width="30">
                                 <ToolTip.Tip>
-                                    <StackPanel>
-                                        <TextBlock FontWeight="Bold" Text="Preview" />
-                                        <TextBlock Text="Play or stop an audio preview of this track" />
-                                    </StackPanel>
+                                    <common:Tip
+                                        Description="Play or stop an audio preview of this track"
+                                        Title="Preview" />
                                 </ToolTip.Tip>
                                 <common:AppIcon
                                     Kind="{CompiledBinding PreviewIcon}"

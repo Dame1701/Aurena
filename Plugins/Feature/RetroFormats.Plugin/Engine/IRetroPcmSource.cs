@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core;
+
 namespace RetroFormats.Plugin.Engine;
 
 // The synthesis surface RetroPcmStream pulls from: the slice of RetroPcmProvider the stream needs to render a
@@ -11,6 +13,10 @@ internal interface IRetroPcmSource : IDisposable
 {
     int SampleRate { get; }
     int ChannelCount { get; }
+
+    // The encoding FillBuffer hands out — the ruler its byte counts are measured against. Offline rendering
+    // asks for 16-bit (what the WAV header it writes declares); playback asks for the bus's float.
+    PcmFormat Format { get; }
     void StartRendering();
     void StopRendering();
     (byte[] Data, bool HasEnded) FillBuffer();

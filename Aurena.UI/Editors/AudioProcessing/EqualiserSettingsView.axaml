@@ -147,10 +147,9 @@
                         Kind="{icons:Phosphor ChartBar}"
                         Size="Large" />
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="VU Meter" />
-                            <TextBlock Text="Show or hide the VU meter behind the equaliser bands" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Show or hide the VU meter behind the equaliser bands"
+                            Title="VU Meter" />
                     </ToolTip.Tip>
                 </ToggleButton>
 
@@ -169,11 +168,9 @@
                             Kind="{icons:Phosphor ArrowULeftUp}"
                             Size="Medium" />
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Bypass" />
-                                <TextBlock
-                                    Text="Bypass the equaliser (flat response). Manual/Auto resume where they left off when switched off." />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Bypass the equaliser (flat response). Manual/Auto resume where they left off when switched off."
+                                Title="Bypass" />
                         </ToolTip.Tip>
                     </ToggleButton>
                     <ToggleButton
@@ -187,10 +184,9 @@
                             Kind="{icons:Phosphor FadersHorizontal}"
                             Size="Medium" />
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Manual" />
-                                <TextBlock Text="Use a fixed curve — your bands or a preset" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Use a fixed curve — your bands or a preset"
+                                Title="Manual" />
                         </ToolTip.Tip>
                     </ToggleButton>
                     <ToggleButton
@@ -204,10 +200,9 @@
                             Kind="{icons:Phosphor MagicWand}"
                             Size="Medium" />
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Auto" />
-                                <TextBlock Text="Pick a curve per track from its genres" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Pick a curve per track from its genres"
+                                Title="Auto" />
                         </ToolTip.Tip>
                     </ToggleButton>
                 </StackPanel>
@@ -227,8 +222,8 @@
                     VerticalAlignment="Center"
                     x:Name="PresetPickerButton">
                     <ToolTip.Tip>
-                        <StackPanel x:DataType="editors:AudioProcessingEditorViewModel">
-                            <TextBlock FontWeight="Bold" Text="Selected genres:" />
+                        <common:Tip Title="Selected genres:" x:DataType="editors:AudioProcessingEditorViewModel">
+                            <StackPanel>
                             <ItemsControl
                                 IsVisible="{CompiledBinding HasSelectedGenres}"
                                 ItemsSource="{CompiledBinding SelectedGenres}"
@@ -243,7 +238,8 @@
                                 IsVisible="{CompiledBinding !HasSelectedGenres}"
                                 Margin="0,4,0,0"
                                 Text="Custom curve — no genre selected." />
-                        </StackPanel>
+                            </StackPanel>
+                        </common:Tip>
                     </ToolTip.Tip>
                     <DropDownButton.Flyout>
                         <Flyout FlyoutPresenterClasses="preset-flyout" Placement="Bottom">
@@ -294,10 +290,9 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Blend strategy" />
-                            <TextBlock Text="How auto-mode combines a track's matched genres into one curve." />
-                        </StackPanel>
+                        <common:Tip
+                            Description="How auto-mode combines a track's matched genres into one curve."
+                            Title="Blend strategy" />
                     </ToolTip.Tip>
                 </ComboBox>
 
@@ -312,10 +307,9 @@
                         Kind="{icons:Phosphor ClockCounterClockwise}"
                         Size="Large" />
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Reset" />
-                            <TextBlock Text="Reset all equaliser bands to flat (0 dB)" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Reset all equaliser bands to flat (0 dB)"
+                            Title="Reset" />
                     </ToolTip.Tip>
                 </Button>
             </Grid>

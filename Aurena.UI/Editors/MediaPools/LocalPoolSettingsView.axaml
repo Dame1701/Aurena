@@ -35,10 +35,9 @@
                     Kind="{icons:Phosphor FolderOpen}"
                     Size="Large" />
                 <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Browse" />
-                        <TextBlock Text="Open a folder picker to select the pool root path" />
-                    </StackPanel>
+                    <common:Tip
+                        Description="Open a folder picker to select the pool root path"
+                        Title="Browse" />
                 </ToolTip.Tip>
             </Button>
         </Grid>

@@ -407,6 +407,13 @@
     </Style>
 
     <!--  ── Global ComboBox item highlight ──────────────────────────────────────  -->
+    <!--  Items fill their row rather than shrinking to their text, so an item that carries a tooltip (or
+          anything else wanting a hit-test area) covers the whole row. Left-aligned text is unaffected:
+          stretching the presenter does not move letters that are already at its left edge.  -->
+    <Style Selector="ComboBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+
     <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource ListBoxHoverBrush}" />
     </Style>

@@ -15,7 +15,9 @@ namespace Aurena.UI.Common;
 /// <remarks>
 ///     <see cref="Description" /> empty collapses the description line; a null
 ///     <see cref="ContentControl.Content" /> collapses the right-hand control column (for
-///     title/description-only rows).
+///     title/description-only rows). <see cref="DescriptionContent" /> replaces the plain description
+///     where part of it needs its own formatting — a term picked out in the accent colour, say — which a
+///     string property cannot express.
 /// </remarks>
 public class SettingRow : ContentControl
 {
@@ -24,6 +26,9 @@ public class SettingRow : ContentControl
 
     public static readonly StyledProperty<string> DescriptionProperty =
         AvaloniaProperty.Register<SettingRow, string>(nameof(Description), string.Empty);
+
+    public static readonly StyledProperty<object?> DescriptionContentProperty =
+        AvaloniaProperty.Register<SettingRow, object?>(nameof(DescriptionContent));
 
     public string Title
     {
@@ -35,5 +40,17 @@ public class SettingRow : ContentControl
     {
         get => GetValue(DescriptionProperty);
         set => SetValue(DescriptionProperty, value);
+    }
+
+    /// <summary>
+    ///     A description built from elements rather than a string, for a row whose explanation needs
+    ///     formatting the plain <see cref="Description" /> cannot carry. Takes the place of that line when
+    ///     set; give its text blocks the <c>description-line</c> class to inherit the row's own typography
+    ///     rather than restating it.
+    /// </summary>
+    public object? DescriptionContent
+    {
+        get => GetValue(DescriptionContentProperty);
+        set => SetValue(DescriptionContentProperty, value);
     }
 }

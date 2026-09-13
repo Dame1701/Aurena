@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core;
 using RetroFormats.Plugin.Engine;
 
 namespace RetroFormats.Plugin.Tests;
@@ -36,6 +37,8 @@ public sealed class RetroPcmStreamTests
     private sealed class StalledPcmSource : IRetroPcmSource
     {
         public int SampleRate => 44100;
+
+        public PcmFormat Format => PcmFormat.StereoFloat(SampleRate);
         public int ChannelCount => 2;
         public void StartRendering() { }
         public void StopRendering() { }

@@ -7,6 +7,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:aurena="using:Aurena"
     xmlns:controls="using:Aurena.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -29,7 +30,7 @@
                     Kind="{CompiledBinding Icon}"
                     Size="Large" />
                 <ToolTip.Tip>
-                    <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
+                    <common:Tip Title="{CompiledBinding FriendlyName}" />
                 </ToolTip.Tip>
             </controls:ToggleRadioButton>
         </DataTemplate>
@@ -75,10 +76,9 @@
                         HorizontalAlignment="Center"
                         Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Collapse / Expand" />
-                                <TextBlock Text="Hide or show the editor panel" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Hide or show the editor panel"
+                                Title="Collapse / Expand" />
                         </ToolTip.Tip>
                         <controls:AppIcon
                             Kind="{CompiledBinding CollapseIcon}"

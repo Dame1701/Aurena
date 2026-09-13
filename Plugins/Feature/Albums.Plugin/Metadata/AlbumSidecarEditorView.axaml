@@ -59,10 +59,9 @@
                         IsVisible="{CompiledBinding HasChanges}"
                         Width="40">
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Confirm Changes" />
-                                <TextBlock Text="Accept the proposed metadata and return to the track list" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Accept the proposed metadata and return to the track list"
+                                Title="Confirm Changes" />
                         </ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor CheckCircle}"

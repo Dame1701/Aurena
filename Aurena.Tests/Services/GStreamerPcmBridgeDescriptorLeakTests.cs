@@ -9,6 +9,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ElementFactory = Gst.ElementFactory;
 using Task = System.Threading.Tasks.Task;
 
+using Aurena.Core;
+
 namespace Aurena.Tests.Services;
 
 // Every GStreamer pipeline owns a bus, and every bus owns a GstPoll — off Linux, a socketpair. gstreamer-sharp
@@ -115,8 +117,9 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
             NullLogger<GStreamerEqualiserController>.Instance);
 
         return new GStreamerPcmBridge(
-            44100,
-            2,
+            PcmFormat.DefaultBus,
+            fixedOutputRate: 0,
+            new SharedAudioSinkFactory(),
             equaliserController,
             new GStreamerSpectrumProcessor(bus),
             NullLogger<GStreamerPcmBridge>.Instance);

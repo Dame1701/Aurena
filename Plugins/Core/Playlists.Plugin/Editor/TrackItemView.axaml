@@ -57,10 +57,9 @@
                         IsVisible="{CompiledBinding IsEditable}"
                         Width="30">
                         <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Remove Track" />
-                                <TextBlock Text="Remove this track from the playlist" />
-                            </StackPanel>
+                            <common:Tip
+                                Description="Remove this track from the playlist"
+                                Title="Remove Track" />
                         </ToolTip.Tip>
                         <common:AppIcon
                             Kind="{icons:Phosphor Trash}"

@@ -27,10 +27,9 @@
         VerticalContentAlignment="Center"
         Width="{StaticResource StandardControlHeight}">
         <ToolTip.Tip>
-            <StackPanel>
-                <TextBlock FontWeight="Bold" Text="Album Options" />
-                <TextBlock Text="Open album actions: artwork, rescan, locate, delete" />
-            </StackPanel>
+            <common:Tip
+                Description="Open album actions: artwork, rescan, locate, delete"
+                Title="Album Options" />
         </ToolTip.Tip>
         <Button.ContextMenu>
             <!--  Populated in code-behind: the album's own items (artwork, rescan, locate) and the contributed

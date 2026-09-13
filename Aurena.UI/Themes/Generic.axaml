@@ -36,6 +36,8 @@
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/MediaScanStatusBadge.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/MediaScanPanel.axaml" />
     <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ContextMenu.axaml" />
-    <StyleInclude Source="avares://Aurena.UI/Themes/Controls/ToolTip.axaml" />
+    <!--  ToolTip.axaml is deliberately NOT here: it carries a ControlTheme that has to beat Semi's own,
+          and everything in this file is included before SemiTheme. App.axaml includes it after Semi
+          instead — see the note there.  -->
 
 </Styles>

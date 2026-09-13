@@ -46,10 +46,9 @@
                     Width="36"
                     x:Name="AccentSwatchButton">
                     <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Accent Colour" />
-                            <TextBlock Text="Open the colour picker to choose a custom accent colour" />
-                        </StackPanel>
+                        <common:Tip
+                            Description="Open the colour picker to choose a custom accent colour"
+                            Title="Accent Colour" />
                     </ToolTip.Tip>
                     <Border
                         Background="{CompiledBinding CustomAccentBrush}"

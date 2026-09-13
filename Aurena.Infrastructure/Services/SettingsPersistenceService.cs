@@ -5,6 +5,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Aurena.Core;
+using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Microsoft.Extensions.Logging;
@@ -49,6 +50,11 @@ public class SettingsPersistenceService : ISettingsPersistenceService
         {
             s["Enabled"] = e.Enabled;
             s["DurationSeconds"] = e.DurationSeconds;
+        });
+
+        Register<AudioOutputSettingsChangedEvent>(AudioOutputSettings.SectionName, (e, s) =>
+        {
+            s["OutputRate"] = e.OutputRate;
         });
 
         Register<ThemeSettingsChangedEvent>("Theme", (e, s) =>
