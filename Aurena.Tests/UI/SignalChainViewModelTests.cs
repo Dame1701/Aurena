@@ -140,14 +140,74 @@ public sealed class SignalChainViewModelTests
         Assert.Equal("MOD", vm.SourceCodec);
     }
 
+    // Skipping to a track opens a gap: the engine only learns what the file is once its pipeline prerolls,
+    // which is after the track change reaches here. Clearing the readout for that gap makes it blink to a
+    // dash and back on every skip — the flick reported in the Output editor's "Playing" row. Hold the last
+    // answer instead; it is replaced the moment the new track reports, below.
     [Fact]
-    public void SkippingToATrackNothingHasReported_ClearsTheSource()
+    public void SkippingToATrackNothingHasReportedYet_HoldsTheLastAnswerRatherThanBlinking()
     {
         var vm = CreateViewModel();
         var first = PlayTrack();
         _bus.Publish(new PlayingSourceFormatChangedEvent(first.Id, new AudioSourceFormat("FLAC", 44100, 16, 2)));
 
         PlayTrack();
+
+        Assert.True(vm.HasSource);
+        Assert.Equal("FLAC", vm.SourceCodec);
+    }
+
+    [Fact]
+    public void TheHeldAnswer_IsReplacedAsSoonAsTheNewTrackReports()
+    {
+        var vm = CreateViewModel();
+        var first = PlayTrack();
+        _bus.Publish(new PlayingSourceFormatChangedEvent(first.Id, new AudioSourceFormat("FLAC", 44100, 16, 2)));
+
+        var next = new FakeTrack();
+        _bus.PublishTrackChange(new TrackCollection
+        {
+            OrderedTracks = [next]
+        }, 0);
+        _bus.Publish(new PlayingSourceFormatChangedEvent(next.Id, new AudioSourceFormat("MP3", 48000, 0, 2)));
+
+        Assert.Equal("MP3", vm.SourceCodec);
+        Assert.Equal("48", vm.SourceRate);
+        Assert.Null(vm.SourceDepth);
+    }
+
+    // Holding is only for "no answer yet". A report that says "could not tell" (a file the pipeline could
+    // not describe) is an answer, and must clear the readout rather than leave the last track's format
+    // standing in for it.
+    [Fact]
+    public void AReportThatCouldNotTellAnything_ClearsTheHeldAnswer()
+    {
+        var vm = CreateViewModel();
+        var first = PlayTrack();
+        _bus.Publish(new PlayingSourceFormatChangedEvent(first.Id, new AudioSourceFormat("FLAC", 44100, 16, 2)));
+
+        var next = new FakeTrack();
+        _bus.PublishTrackChange(new TrackCollection
+        {
+            OrderedTracks = [next]
+        }, 0);
+        _bus.Publish(new PlayingSourceFormatChangedEvent(next.Id, null));
+
+        Assert.False(vm.HasSource);
+    }
+
+    // And nothing is playing at all — the end of a queue — is not a gap to hold across.
+    [Fact]
+    public void WhenPlaybackStops_TheHeldAnswerIsCleared()
+    {
+        var vm = CreateViewModel();
+        var track = PlayTrack();
+        _bus.Publish(new PlayingSourceFormatChangedEvent(track.Id, new AudioSourceFormat("FLAC", 44100, 16, 2)));
+
+        _bus.PublishTrackChange(new TrackCollection
+        {
+            OrderedTracks = []
+        }, -1);
 
         Assert.False(vm.HasSource);
     }

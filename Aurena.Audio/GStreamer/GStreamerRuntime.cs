@@ -30,6 +30,10 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
         Application.Init();
         logger.LogDebug("GStreamer: Application.Init() complete");
 
+        // Before anything builds a pipeline: libmpg123 cannot safely have two decoders constructed at
+        // once, and it is what decodebin picks for mp3 by default. See Mp3DecoderHardening.
+        Mp3DecoderHardening.Apply(logger, Mp3DecoderHardening.FeatureRankOverride());
+
         // Backstop for a managed exception thrown out of a native GLib callback (e.g. a Bus.Message
         // signal handler). Without a handler here GtkSharp's default unwinds through the native frame
         // and can tear down MainLoop.Run() on the loop thread — killing ALL bus dispatch (spectrum/VU
