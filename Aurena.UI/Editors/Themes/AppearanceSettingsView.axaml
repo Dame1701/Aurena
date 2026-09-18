@@ -79,6 +79,34 @@
                 TextWrapping="Wrap" />
 
             <common:SettingRow
+                Description="Width of each bar in the player's VU meter. Narrower bars mean more of them, and the count also grows as the window widens"
+                Title="VU meter bar width">
+                <Grid
+                    ColumnDefinitions="*,Auto"
+                    ColumnSpacing="8"
+                    Width="200">
+                    <Slider
+                        Grid.Column="0"
+                        LargeChange="4"
+                        Maximum="{CompiledBinding VuBarPitchMaximum}"
+                        Minimum="{CompiledBinding VuBarPitchMinimum}"
+                        SmallChange="1"
+                        TickFrequency="1"
+                        ToolTip.Tip="Drag left for more, narrower bars"
+                        Value="{CompiledBinding VuBarPitch,
+                                                Mode=TwoWay}" />
+                    <TextBlock
+                        FontSize="{DynamicResource LabelTextRegular}"
+                        Grid.Column="1"
+                        MinWidth="36"
+                        Text="{CompiledBinding VuBarPitch,
+                                               StringFormat='{}{0:0} px'}"
+                        TextAlignment="Right"
+                        VerticalAlignment="Center" />
+                </Grid>
+            </common:SettingRow>
+
+            <common:SettingRow
                 Description="Watch the skins folder and re-apply edits live while authoring a skin (resets on relaunch)"
                 Title="Live skin reload">
                 <ToggleSwitch IsChecked="{CompiledBinding LiveReloadEnabled, Mode=TwoWay}" />

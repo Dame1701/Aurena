@@ -15,6 +15,7 @@
 
     <common:VuBarsControl
         BarCount="{CompiledBinding BarCount, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
+        BarPitch="{CompiledBinding BarPitch, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         BarWidthRatio="{CompiledBinding BarWidthRatio, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         DimOpacity="{CompiledBinding DimOpacity, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         HorizontalAlignment="Stretch"

@@ -34,6 +34,7 @@ public class PlayerTransportViewModel : ViewModelBase
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
         CrossfadeSettings crossfadeSettings,
+        ThemeSettings themeSettings,
         VuMeterViewModel vuMeterViewModel,
         PlaybackWarningViewModel playbackWarningViewModel,
         PlayQueueViewModel playQueue,
@@ -45,6 +46,11 @@ public class PlayerTransportViewModel : ViewModelBase
         PlaybackWarning = playbackWarningViewModel;
         PlayQueue = playQueue;
         SignalChain = signalChain;
+
+        VuBarPitch = Math.Clamp(
+            themeSettings.VuBarPitch ?? ThemeSettings.DefaultVuBarPitch,
+            ThemeSettings.MinVuBarPitch,
+            ThemeSettings.MaxVuBarPitch);
 
         _progress = new PlaybackProgressTracker(crossfadeSettings);
         _progress.PositionChanged += () => this.RaisePropertyChanged(nameof(Position));
@@ -70,6 +76,7 @@ public class PlayerTransportViewModel : ViewModelBase
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<ShellModeChangedEvent>(OnShellModeChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<VuBarPitchChangedEvent>(OnVuBarPitchChanged));
         // A queue change (including the restore on relaunch) can make the Play button live even with no media.
         _busSubscriptions.Add(_messageBus.Subscribe<PlayQueueChangedEvent>(
             _ => OnUi(() => this.RaisePropertyChanged(nameof(CanStartPlayback)))));
@@ -83,6 +90,16 @@ public class PlayerTransportViewModel : ViewModelBase
     }
 
     public VuMeterViewModel VuMeter { get; }
+
+    /// <summary>
+    ///     Width in DIPs of one bar in the VU meter behind the transport. The meter derives its bar count
+    ///     from this and its own width, so a wider window gets more bars rather than wider ones.
+    /// </summary>
+    public double VuBarPitch
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     /// <summary>The unsupported-track-type warning banner overlaid on the transport.</summary>
     public PlaybackWarningViewModel PlaybackWarning { get; }
@@ -418,6 +435,14 @@ public class PlayerTransportViewModel : ViewModelBase
     private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
     {
         OnUi(() => _progress.OnCrossfadeSettingsChanged(e.Enabled, e.DurationSeconds));
+    }
+
+    private void OnVuBarPitchChanged(VuBarPitchChangedEvent e)
+    {
+        OnUi(() => VuBarPitch = Math.Clamp(
+            e.VuBarPitch ?? ThemeSettings.DefaultVuBarPitch,
+            ThemeSettings.MinVuBarPitch,
+            ThemeSettings.MaxVuBarPitch));
     }
 
     private void OnVolumeChanged(VolumeChangedEvent e)

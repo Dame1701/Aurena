@@ -111,6 +111,33 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
     }
 
     [Fact]
+    public void VuBarPitchEvent_WritesTheWidthIntoTheThemeSection()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new VuBarPitchChangedEvent(9));
+
+        // Assert
+        Assert.Equal(9, (double)ReadFile()["Theme"]!.AsObject()["VuBarPitch"]!);
+    }
+
+    [Fact]
+    public void VuBarPitchEvent_WithNoWidth_ClearsTheKeyRatherThanPinningTheDefault()
+    {
+        // Landing back on the default must leave the key absent, so the setting keeps following the
+        // built-in default if that ever changes.
+        SeedFile("""{"Theme": {"VuBarPitch": 9}}""");
+        var service = CreateService();
+
+        _bus.Publish(new VuBarPitchChangedEvent(null));
+
+        Assert.False(ReadFile()["Theme"]!.AsObject().ContainsKey("VuBarPitch"));
+    }
+
+    [Fact]
     public void LoudnessEvent_WritesAllFieldsIntoLoudnessSection()
     {
         // Arrange

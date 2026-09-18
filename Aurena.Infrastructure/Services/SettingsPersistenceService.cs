@@ -95,6 +95,18 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             }
         });
 
+        Register<VuBarPitchChangedEvent>("Theme", (e, s) =>
+        {
+            if (e.VuBarPitch is { } pitch)
+            {
+                s["VuBarPitch"] = pitch;
+            }
+            else
+            {
+                s.Remove("VuBarPitch");
+            }
+        });
+
         Register<VolumeChangedEvent>("Volume", (e, s) =>
         {
             s["Level"] = e.Volume;

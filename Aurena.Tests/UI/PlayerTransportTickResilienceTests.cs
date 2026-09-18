@@ -54,6 +54,7 @@ public sealed class PlayerTransportTickResilienceTests
         => new(
             _bus, _audio, new ImmediateDispatcher(),
             new CrossfadeSettings(),
+            new ThemeSettings(),
             new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
             new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()),
             new PlayQueueViewModel(_bus, new PlayQueueService(_bus), new ImmediateDispatcher()),
