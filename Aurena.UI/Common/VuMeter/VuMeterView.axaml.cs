@@ -22,6 +22,13 @@ internal partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
         AvaloniaProperty.Register<VuMeterView, double>(nameof(BarWidthRatio), 1.0);
 
     /// <summary>
+    ///     Target width in DIPs of one bar-plus-gap slot, deriving the bar count from the meter's width so a
+    ///     wider window gets more bars rather than wider ones. Ignored when <see cref="BarCount" /> is set.
+    /// </summary>
+    public static readonly StyledProperty<double> BarPitchProperty =
+        AvaloniaProperty.Register<VuMeterView, double>(nameof(BarPitch));
+
+    /// <summary>
     ///     How present this meter is when live (the transport's sits far back behind the controls). Applied
     ///     as the bars' own opacity rather than as a second opacity on this wrapper, so only one opacity is
     ///     composited per frame.
@@ -56,6 +63,13 @@ internal partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
     {
         get => GetValue(BarWidthRatioProperty);
         set => SetValue(BarWidthRatioProperty, value);
+    }
+
+    /// <inheritdoc cref="BarPitchProperty" />
+    public double BarPitch
+    {
+        get => GetValue(BarPitchProperty);
+        set => SetValue(BarPitchProperty, value);
     }
 
     /// <inheritdoc cref="DimOpacityProperty" />

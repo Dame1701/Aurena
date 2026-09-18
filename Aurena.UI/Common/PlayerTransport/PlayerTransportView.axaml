@@ -62,7 +62,8 @@
 
         <!--  ── VU meter background — behind the main control row ──────────  -->
         <vuMeter:VuMeterView
-            BarCount="56"
+            BarPitch="{CompiledBinding ((common:PlayerTransportViewModel)DataContext).VuBarPitch,
+                                       RelativeSource={RelativeSource AncestorType=common:PlayerTransportView}}"
             DataContext="{CompiledBinding VuMeter}"
             DimOpacity="0.1"
             Grid.Row="0"

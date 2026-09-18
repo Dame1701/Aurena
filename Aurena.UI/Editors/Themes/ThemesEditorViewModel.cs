@@ -42,6 +42,7 @@ public class ThemesEditorViewModel : EditorViewModel
     private ThemeMode _selectedMode;
     private string _selectedSkin = DefaultSkinName;
     private string _selectedUiScale = AutoScaleLabel;
+    private double _vuBarPitch = ThemeSettings.DefaultVuBarPitch;
 
     public ThemesEditorViewModel(
         IMemoryMessageBus messageBus,
@@ -61,6 +62,7 @@ public class ThemesEditorViewModel : EditorViewModel
         RestorePersistedAccent(themeSettings);
         RestorePersistedSkin(themeSettings);
         RestorePersistedUiScale(themeSettings);
+        RestorePersistedVuBarPitch(themeSettings);
 
         _customAccentBrush = this.WhenAnyValue(x => x.CustomAccentColour)
             .Select(c => (IBrush)new SolidColorBrush(c))
@@ -298,6 +300,33 @@ public class ThemesEditorViewModel : EditorViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    // ── VU meter ─────────────────────────────────────────────────────────
+
+    /// <inheritdoc cref="ThemeSettings.MinVuBarPitch" />
+    public double VuBarPitchMinimum => ThemeSettings.MinVuBarPitch;
+
+    /// <inheritdoc cref="ThemeSettings.MaxVuBarPitch" />
+    public double VuBarPitchMaximum => ThemeSettings.MaxVuBarPitch;
+
+    /// <summary>
+    ///     Width in DIPs of one bar in the transport's VU meter. Narrower bars mean more of them; the meter
+    ///     sizes its count from its own width, so the count also grows with the window. Applied live.
+    /// </summary>
+    public double VuBarPitch
+    {
+        get => _vuBarPitch;
+        set
+        {
+            var clamped = Math.Clamp(value, ThemeSettings.MinVuBarPitch, ThemeSettings.MaxVuBarPitch);
+            this.RaiseAndSetIfChanged(ref _vuBarPitch, clamped);
+
+            // The default is persisted as absent, so a user who lands back on it inherits any future change
+            // to it rather than being pinned to today's value.
+            _messageBus.Publish(new VuBarPitchChangedEvent(
+                Math.Abs(clamped - ThemeSettings.DefaultVuBarPitch) < 0.001 ? null : clamped));
+        }
+    }
+
     /// <summary>
     ///     Restores the built-in skins to their shipped state (user-authored skins are kept) and returns how
     ///     many were restored. The view shows a standard dialog with the outcome + a restart prompt.
@@ -440,6 +469,15 @@ public class ThemesEditorViewModel : EditorViewModel
         _selectedUiScale = themeSettings.UiScale is { } scale
             ? UiScaleChoices.FirstOrDefault(c => c.Value is { } v && Math.Abs(v - scale) < 0.001).Label ?? AutoScaleLabel
             : AutoScaleLabel;
+    }
+
+    private void RestorePersistedVuBarPitch(ThemeSettings themeSettings)
+    {
+        // Reflect the persisted width without publishing — it is already in effect.
+        _vuBarPitch = Math.Clamp(
+            themeSettings.VuBarPitch ?? ThemeSettings.DefaultVuBarPitch,
+            ThemeSettings.MinVuBarPitch,
+            ThemeSettings.MaxVuBarPitch);
     }
 
     private void RestorePersistedThemeMode(ThemeSettings themeSettings)

@@ -32,6 +32,14 @@ internal class VuBarsControl : Control
     private const double PeakMarkerHeight = 2.0;
     private const double BarGap = 1.5;
 
+    // Bounds on a width-derived count: enough bars to still read as a meter in a narrow window, and a
+    // ceiling so a pathological width cannot turn one frame into thousands of sub-pixel rectangles.
+    private const int MinAutoBarCount = 4;
+    private const int MaxAutoBarCount = 512;
+
+    // Only reached if Semi's primary brush is missing (design time); the app always registers it.
+    private static readonly Color FallbackAccent = Color.Parse("#6495ED");
+
     private static readonly TimeSpan FadeInDuration = TimeSpan.FromSeconds(0.3); // snappier than the fade out
     private static readonly TimeSpan FadeOutDuration = TimeSpan.FromSeconds(0.8);
 
@@ -61,6 +69,15 @@ internal class VuBarsControl : Control
         AvaloniaProperty.Register<VuBarsControl, double>(nameof(BarWidthRatio), 1.0);
 
     /// <summary>
+    ///     Target width in DIPs of one bar-plus-gap slot. When positive — and <see cref="BarCount" /> is not
+    ///     set, which takes precedence — the bar count is derived from the control's width each render, so a
+    ///     wider window gets more bars of the same thickness rather than the same bars stretched. 0 (default)
+    ///     leaves the count fixed.
+    /// </summary>
+    public static readonly StyledProperty<double> BarPitchProperty =
+        AvaloniaProperty.Register<VuBarsControl, double>(nameof(BarPitch));
+
+    /// <summary>
     ///     The opacity the meter fades <i>to</i> when live — the decorative dimming for this usage
     ///     (the transport meter sits far back behind the controls; the equaliser one is more present).
     ///     Applied as the control's own <see cref="Visual.Opacity" /> rather than by a second opacity on a
@@ -78,14 +95,16 @@ internal class VuBarsControl : Control
     // Per-frame drawing apparatus, rebuilt only when something it depends on changes rather than on
     // every Render: at 60 fps with two meters attached this was several hundred short-lived objects a
     // second, all identical, and the GC pressure landed on the UI thread.
+    private readonly VuBarFillCache _fill = new();
+    private ISolidColorBrush? _accentSource;
     private IBrush? _backgroundBrush;
     private int _cachedBarCount = -1;
     private ThemeVariant? _cachedTheme;
-    private IBrush? _fillBrush;
     private IBrush? _labelBrush;
     private float[]? _levelBuffer;
     private IBrush? _peakBrush;
     private float[]? _peakBuffer;
+    private bool _resolved;
     private Typeface _typeface;
 
     static VuBarsControl()
@@ -95,6 +114,7 @@ internal class VuBarsControl : Control
         AffectsRender<VuBarsControl>(ShowBarBackgroundProperty);
         AffectsRender<VuBarsControl>(BarCountProperty);
         AffectsRender<VuBarsControl>(BarWidthRatioProperty);
+        AffectsRender<VuBarsControl>(BarPitchProperty);
         IsActiveProperty.Changed.AddClassHandler<VuBarsControl>((o, e) => o.OnIsActiveChanged((bool)e.NewValue!));
         DimOpacityProperty.Changed.AddClassHandler<VuBarsControl>((o, _) => o.ApplyFade(instant: true));
     }
@@ -137,6 +157,13 @@ internal class VuBarsControl : Control
     {
         get => GetValue(BarWidthRatioProperty);
         set => SetValue(BarWidthRatioProperty, value);
+    }
+
+    /// <inheritdoc cref="BarPitchProperty" />
+    public double BarPitch
+    {
+        get => GetValue(BarPitchProperty);
+        set => SetValue(BarPitchProperty, value);
     }
 
     /// <inheritdoc cref="DimOpacityProperty" />
@@ -250,9 +277,15 @@ internal class VuBarsControl : Control
             return;
         }
 
-        // Resolve display count and resample source band data if needed.
+        // Resolve display count and resample source band data if needed. An explicit BarCount wins; failing
+        // that a BarPitch derives the count from the current width, so the bars keep their thickness as the
+        // window grows instead of stretching.
         var requestedCount = BarCount;
-        var n = requestedCount > 0 ? requestedCount : bands.Length;
+        var n = requestedCount > 0
+            ? requestedCount
+            : ComputeBarCount(w, BarPitch) is var auto and > 0
+                ? auto
+                : bands.Length;
 
         EnsureBuffers(n);
         var levels = _levelBuffer!;
@@ -283,7 +316,7 @@ internal class VuBarsControl : Control
                 DrawBackgroundTrack(context, _backgroundBrush!, x, barW, barAreaH);
             }
 
-            DrawFillBar(context, _fillBrush!, x, barW, barAreaH, levels[i]);
+            DrawFillBar(context, _fill.Fill!, x, barW, barAreaH, levels[i]);
             DrawPeakMarker(context, _peakBrush!, x, barW, barAreaH, peaks[i]);
 
             if (showLabels && n == bands.Length)
@@ -293,41 +326,31 @@ internal class VuBarsControl : Control
         }
     }
 
-    // The gradient is relative to each bar's bounding box, so a single brush instance is correct for every
-    // bar — it never needed to be rebuilt per bar, let alone per frame.
+    // The resource brushes are re-resolved only when the theme variant moves — Semi registers a distinct
+    // instance per variant — and the accent's colour is then read every frame off the instance held here.
+    // That read is a field access rather than a resource lookup, and it is what keeps the bars following an
+    // accent change: an accent is applied by recolouring the registered brush in place, so neither the
+    // resource's identity nor the variant moves with it. The track and peak markers hold the live brushes
+    // and follow for free; only the fill, which snapshots the colour into a gradient, needs the cache below.
     private void EnsureBrushes()
     {
-        if (_fillBrush != null && Equals(_cachedTheme, ActualThemeVariant))
+        var variant = ActualThemeVariant;
+
+        if (!_resolved || !Equals(_cachedTheme, variant))
         {
-            return;
+            _resolved = true;
+            _cachedTheme = variant;
+
+            _accentSource = ResolveBrush("SemiColorPrimary") as ISolidColorBrush;
+            _backgroundBrush = ResolveBrush("AurenaVuMeterBackgroundBrush")
+                               ?? new SolidColorBrush(Color.Parse("#252528"));
+            _peakBrush = ResolveBrush("SemiColorPrimaryPointerover")
+                         ?? new SolidColorBrush(Color.Parse("#90B8FF"));
+            _labelBrush = Brushes.Gray;
+            _typeface = new Typeface(FontFamily.Default);
         }
 
-        _cachedTheme = ActualThemeVariant;
-
-        var accent = (ResolveBrush("SemiColorPrimary") as ISolidColorBrush)?.Color
-                     ?? Color.Parse("#6495ED");
-
-        // Vertical accent gradient per bar: hot at the top of the fill, fading to a dimmer
-        // base. RelativeToBoundingBox maps the gradient onto each drawn rectangle, so every
-        // bar reads top-bright→bottom-dim regardless of its height.
-        _fillBrush = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            {
-                new GradientStop(Lighten(accent, 0.28), 0.0),
-                new GradientStop(accent, 0.55),
-                new GradientStop(Darken(accent, 0.38), 1.0)
-            }
-        }.ToImmutable();
-
-        _backgroundBrush = ResolveBrush("AurenaVuMeterBackgroundBrush")
-                           ?? new SolidColorBrush(Color.Parse("#252528"));
-        _peakBrush = ResolveBrush("SemiColorPrimaryPointerover")
-                     ?? new SolidColorBrush(Color.Parse("#90B8FF"));
-        _labelBrush = Brushes.Gray;
-        _typeface = new Typeface(FontFamily.Default);
+        _fill.Refresh(variant, _accentSource?.Color ?? FallbackAccent);
     }
 
     private void EnsureBuffers(int n)
@@ -394,6 +417,20 @@ internal class VuBarsControl : Control
     }
 
     /// <summary>
+    ///     How many bars a control of <paramref name="width" /> DIPs fits at the given slot
+    ///     <paramref name="pitch" />, or 0 when no pitch is set and the count is fixed instead.
+    /// </summary>
+    internal static int ComputeBarCount(double width, double pitch)
+    {
+        if (pitch <= 0 || width <= 0)
+        {
+            return 0;
+        }
+
+        return (int)Math.Clamp(Math.Round(width / pitch), MinAutoBarCount, MaxAutoBarCount);
+    }
+
+    /// <summary>
     ///     Linearly resamples band levels into <paramref name="destination" />, whose length is the bar
     ///     count. Fills a reused buffer rather than returning a new array — at 160 bars and 60 fps the old
     ///     two-arrays-per-render cost tens of thousands of floats a second on the UI thread.
@@ -434,20 +471,4 @@ internal class VuBarsControl : Control
         this.TryFindResource(resourceKey, ActualThemeVariant, out var obj);
         return obj as IBrush;
     }
-
-    /// <summary>Blends <paramref name="c" /> toward white by <paramref name="amount" /> (0–1).</summary>
-    private static Color Lighten(Color c, double amount) =>
-        Color.FromArgb(
-            c.A,
-            (byte)Math.Clamp(c.R + (255 - c.R) * amount, 0, 255),
-            (byte)Math.Clamp(c.G + (255 - c.G) * amount, 0, 255),
-            (byte)Math.Clamp(c.B + (255 - c.B) * amount, 0, 255));
-
-    /// <summary>Blends <paramref name="c" /> toward black by <paramref name="amount" /> (0–1).</summary>
-    private static Color Darken(Color c, double amount) =>
-        Color.FromArgb(
-            c.A,
-            (byte)Math.Clamp(c.R * (1 - amount), 0, 255),
-            (byte)Math.Clamp(c.G * (1 - amount), 0, 255),
-            (byte)Math.Clamp(c.B * (1 - amount), 0, 255));
 }
