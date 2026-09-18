@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core;
+using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.Models;
@@ -70,7 +71,7 @@ public sealed class RetroScanServiceTests : IDisposable
     private RetroScanService CreateService()
         => new(
             new RetroAgentRegistry(), _provider.GetRequiredService<IServiceScopeFactory>(),
-            _mediaPool, _bus, _searchService, new RetroFormatsSettings(),
+            _mediaPool, _bus, _searchService, new RetroFormatsSettings(), new MediaScanSettings(),
             NullLogger<RetroScanService>.Instance);
 
     private MediaPool PoolWithDirectory(string name = "Retro")
@@ -574,5 +575,107 @@ public sealed class RetroScanServiceTests : IDisposable
         await using var verify = NewContext();
         Assert.Single(verify.Tracks);
         Assert.Single(verify.Collections);
+    }
+
+    [Fact]
+    public async Task Scan_VisitsEveryFileExactlyOnce_AndKeepsThemInOrder()
+    {
+        // The walk reads files ahead of itself on several threads and drains that window in order. A window
+        // that loses its tail, double-drains, or gives up ordering would be invisible in a one-file test, so
+        // scan a run of files long enough to fill and refill it and assert both properties at once. Each file
+        // is unreadable, so each surfaces as exactly one Warning row named after it — an order-preserving
+        // per-file receipt.
+        var pool = PoolWithDirectory();
+        _mediaPool.GetAllAsync().Returns([pool]);
+
+        var files = new List<string>();
+        for (var i = 0; i < 40; i++)
+        {
+            var path = Path.Combine(pool.RootPath, $"tune-{i:D2}.mod");
+            await File.WriteAllBytesAsync(path, new byte[16]);
+            files.Add(path);
+        }
+
+        var service = CreateService();
+        await using var session = await service.BeginScanAsync(
+            [pool.Id], _ => Task.CompletedTask, () => { }, CancellationToken.None);
+        await session.ConsumeAsync(
+            new ScanUnit(pool, pool.RootPath, files), new Progress<int>(), CancellationToken.None);
+
+        var warned = _bus.Published.OfType<MediaScanItemFoundEvent>()
+            .Where(e => e.Status == MediaScanItemStatus.Warning)
+            .Select(e => e.Name)
+            .ToList();
+
+        Assert.Equal(files.Select(Path.GetFileName), warned);
+    }
+
+    [Fact]
+    public async Task Scan_ReportsProgressOncePerFile_EvenWhenOneResolvesOutsideThePool()
+    {
+        // A path outside the pool root is read as "nothing to stage" and yields no parse at all — the one
+        // case the drain loop handles with no work to apply. It must still advance progress and leave the
+        // files around it untouched, so a stray path can never desynchronise the scan's progress bar.
+        var pool = PoolWithDirectory();
+        var outsider = PoolWithDirectory("Elsewhere");
+        _mediaPool.GetAllAsync().Returns([pool]);
+
+        var inside = Path.Combine(pool.RootPath, "inside.mod");
+        var strayPath = Path.Combine(outsider.RootPath, "stray.mod");
+        var alsoInside = Path.Combine(pool.RootPath, "also-inside.mod");
+        foreach (var path in (string[])[inside, strayPath, alsoInside])
+        {
+            await File.WriteAllBytesAsync(path, new byte[16]);
+        }
+
+        // Not Progress<int>: it posts its callback to the thread pool, so the count could still be in flight
+        // when this test reads it. The walk reports on its own lane, so record there.
+        var reported = new CountingProgress();
+        var service = CreateService();
+        await using var session = await service.BeginScanAsync(
+            [pool.Id], _ => Task.CompletedTask, () => { }, CancellationToken.None);
+        await session.ConsumeAsync(
+            new ScanUnit(pool, pool.RootPath, [inside, strayPath, alsoInside]),
+            reported, CancellationToken.None);
+
+        var warned = _bus.Published.OfType<MediaScanItemFoundEvent>()
+            .Where(e => e.Status == MediaScanItemStatus.Warning)
+            .Select(e => e.Name)
+            .ToList();
+
+        // Both in-pool files warned, in order; the stray one produced nothing.
+        Assert.Equal(["inside.mod", "also-inside.mod"], warned);
+        Assert.Equal(3, reported.Total);
+    }
+
+    [Fact]
+    public void ParseConcurrency_FollowsTheUsersMediaScanSetting()
+    {
+        // The walk's read-ahead width is the user's Media Scan concurrency setting, not a private constant —
+        // so turning the setting down genuinely leaves the machine free during a sweep.
+        var settings = new MediaScanSettings
+        {
+            ConcurrencyMode = MediaScanConcurrencyMode.Manual,
+            ManualConcurrency = 3
+        };
+
+        var service = new RetroScanService(
+            new RetroAgentRegistry(), _provider.GetRequiredService<IServiceScopeFactory>(),
+            _mediaPool, _bus, _searchService, new RetroFormatsSettings(), settings,
+            NullLogger<RetroScanService>.Instance);
+
+        Assert.Equal(MediaScanConcurrency.Resolve(settings), service.MaxParseConcurrency);
+        Assert.Equal(3, service.MaxParseConcurrency);
+    }
+
+    // Records progress synchronously on the reporting thread. Progress<T> would hand the callback to the
+    // thread pool, leaving a test free to assert before the count lands.
+    private sealed class CountingProgress : IProgress<int>
+    {
+        private int _total;
+
+        public int Total => Volatile.Read(ref _total);
+
+        public void Report(int value) => Interlocked.Add(ref _total, value);
     }
 }

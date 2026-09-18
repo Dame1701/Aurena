@@ -106,8 +106,6 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
 
     public IconDescriptor Icon => PackIconPhosphorIconsKind.Cpu;
 
-    public ScanMode Mode => ScanMode.ByFile;
-
     public IReadOnlySet<string> FileExtensions => _scanService.Extensions;
 
     public async Task<IMediaScanSession> BeginScanAsync(

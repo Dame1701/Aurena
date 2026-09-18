@@ -89,20 +89,32 @@
             </StackPanel>
         </Grid>
 
-        <!--  Pending queue — readonly, no interactions  -->
-        <ScrollViewer
+        <!--  Pending queue — readonly, no interactions. The header sits outside the scroller on purpose:
+              with it inside, a StackPanel wrapped the list and handed it unbounded height, so the rows
+              could never virtualise and every queued track was realised at once — artwork and all. The
+              ItemsControl is the scroller's only child, which is what gives VirtualizingStackPanel a
+              viewport to work against (same shape as MediaScanPanel's results list).  -->
+        <Grid
             Grid.Row="1"
-            HorizontalScrollBarVisibility="Disabled"
             IsVisible="{CompiledBinding HasPendingQueue}"
-            VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <TextBlock
-                    FontSize="{DynamicResource DescriptionTextRegular}"
-                    FontWeight="SemiBold"
-                    Margin="10,8,10,6"
-                    Classes="subtle"
-                    Text="UP NEXT" />
+            RowDefinitions="Auto,*">
+            <TextBlock
+                FontSize="{DynamicResource DescriptionTextRegular}"
+                FontWeight="SemiBold"
+                Grid.Row="0"
+                Margin="10,8,10,6"
+                Classes="subtle"
+                Text="UP NEXT" />
+            <ScrollViewer
+                Grid.Row="1"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{CompiledBinding PendingQueue}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:JukeboxQueueItemViewModel">
                             <Border
@@ -165,8 +177,8 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </StackPanel>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Grid>
 
         <!--  Bottom bar: clear queue (mirrors the action buttons on the Album/Podcast tabs)  -->
         <Grid Grid.Row="2" Margin="0,8,0,0">

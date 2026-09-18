@@ -11,6 +11,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:onboarding="using:Aurena.UI.Onboarding"
+    xmlns:reactive="using:Aurena.UI.Reactive"
     xmlns:ui="using:Aurena.UI"
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -259,25 +260,61 @@
 
             <!--  Content area (album grid / search results). Sits in Row 1 below the header.  -->
             <Grid Grid.Row="1">
-                <!--  The control's own Opacity (driven by ShowMediaPanels, not IsVisible) cross-dissolves
-                  with the detail: as the track list fades out the album grid fades in, and vice versa.
-                  PageTransition (CrossFade) is independent — it dissolves between plugin views on tab
-                  switch when SelectedMediaPlugin changes. v12's CrossFade snapshots the outgoing view,
-                  so the per-type cached singleton views never need to be live in two presenters at once.  -->
-                <TransitioningContentControl
-                    Content="{CompiledBinding SelectedMediaPlugin}"
+                <!--  PROTOTYPE (measuring): every plugin view is mounted once and stays attached; a tab
+                  switch toggles IsVisible instead of swapping Content. Swapping detached the outgoing
+                  view, and ItemsRepeater.OnAttachedToVisualTree does InvalidateMeasure + ResetScrollers,
+                  so returning to a tab re-realised every visible tile from scratch — 1.07GB allocated
+                  across a minute of switching and 70-140ms/s of GC pause, which stops every thread
+                  (the VU meters stalled with the UI). Virtualisation bounds each grid's realised set to
+                  its viewport, so keeping them attached costs a few MB per tab rather than scaling with
+                  the library. IsVisible (not Opacity) because a transparent subtree is still measured,
+                  arranged and rendered every frame — nine of those would cost more than the churn it
+                  replaces. The per-tab CrossFade is dropped here: it snapshots the outgoing view, which
+                  needs that view live in a second presenter. The outer Opacity below is unrelated — it
+                  is the cross-dissolve with the detail (track list) view, and is kept.  -->
+                <ItemsControl
                     IsHitTestVisible="{CompiledBinding ShowMediaPanels}"
+                    ItemsSource="{CompiledBinding AvailablePlugins}"
                     Opacity="{CompiledBinding ShowMediaPanels,
                                           Converter={StaticResource BooleanToOpacityConverter}}">
-                    <TransitioningContentControl.PageTransition>
-                        <CrossFade Duration="0:0:0.35" />
-                    </TransitioningContentControl.PageTransition>
-                    <TransitioningContentControl.Transitions>
+                    <ItemsControl.Transitions>
                         <Transitions>
                             <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
                         </Transitions>
-                    </TransitioningContentControl.Transitions>
-                </TransitioningContentControl>
+                    </ItemsControl.Transitions>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <!--  Overlaid, not stacked: every tab occupies the same cell, one shown.  -->
+                            <Panel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="ui:MediaPluginViewModel">
+                            <!--  Three separate concerns, deliberately not conflated:
+                                  Opacity fades a tab out and the next one in, which needs both live at once —
+                                  so it hides rather than IsVisible, which would collapse the outgoing tab
+                                  instantly and leave nothing to fade. Staying in layout also means a tab is
+                                  realised once and never re-realised, so no first-visit stall.
+                                  IsHitTestVisible stops a faded tab taking a click.
+                                  IsActive is what ViewActivation keys off. These views are never detached, so
+                                  "loaded" alone would leave every tab activated for the session — deactivation
+                                  teardown (JukeboxNowPlayingView cancels its artwork fade there) would never
+                                  run, and nine tabs' worth of subscriptions would stay live.  -->
+                            <ContentControl
+                                Content="{CompiledBinding}"
+                                IsHitTestVisible="{CompiledBinding IsSelected}"
+                                Opacity="{CompiledBinding IsSelected,
+                                                      Converter={StaticResource BooleanToOpacityConverter}}"
+                                reactive:ViewActivation.IsActive="{CompiledBinding IsSelected}">
+                                <ContentControl.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                                    </Transitions>
+                                </ContentControl.Transitions>
+                            </ContentControl>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 <Border IsVisible="{CompiledBinding ShowGlobalSearch}">
                     <!--  No Padding here: the view's DetailPageLayout owns the body inset and lets its
                           footer bleed to the frame edge (matching the hub footers).  -->

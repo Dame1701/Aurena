@@ -25,6 +25,20 @@ namespace Aurena.UI.Reactive;
 /// </summary>
 public static class ViewActivation
 {
+    /// <summary>
+    ///     Whether the view under this control is the one in front, and so should be <em>activated</em>.
+    ///     Inherited, so a host sets it once on the wrapper it owns and every view beneath picks it up.
+    ///     Defaults to <c>true</c>: a view whose host never sets it activates on load exactly as before, so
+    ///     only a host that deliberately keeps rival views mounted pays this any attention.
+    /// </summary>
+    public static readonly AttachedProperty<bool> IsActiveProperty =
+        AvaloniaProperty.RegisterAttached<Control, bool>(
+            "IsActive", typeof(ViewActivation), true, true);
+
+    public static void SetIsActive(Control control, bool value) => control.SetValue(IsActiveProperty, value);
+
+    public static bool GetIsActive(Control control) => control.GetValue(IsActiveProperty);
+
     public static IDisposable WhenActivated<TViewModel>(
         this ReactiveUserControl<TViewModel> control,
         Action<CompositeDisposable> block)
@@ -40,6 +54,12 @@ public static class ViewActivation
             HandleViewActivation(block, activation));
     }
 
+    // Activation is "loaded *and* in front", not merely loaded. A host that keeps several views mounted at
+    // once (the plugin-tab strip does — detaching a tab reset its ItemsRepeater and re-realised every visible
+    // row on the way back, the allocation storm whose GC pauses froze the UI) marks the one on top with
+    // IsActive. Without that term nothing would ever deactivate: every tab's WhenActivated block would stay
+    // subscribed for the session, and teardown written to run on tab-change (JukeboxNowPlayingView cancels
+    // its artwork fade there) would never run.
     private static IObservable<bool> GetActivationForControl(Control control)
     {
         var loaded = Observable
@@ -50,7 +70,10 @@ public static class ViewActivation
             .FromEventPattern<RoutedEventArgs>(h => control.Unloaded += h, h => control.Unloaded -= h)
             .Select(_ => false);
 
-        return loaded.Merge(unloaded).DistinctUntilChanged();
+        return loaded.Merge(unloaded)
+            .StartWith(control.IsLoaded)
+            .CombineLatest(control.GetObservable(IsActiveProperty), (isLoaded, isActive) => isLoaded && isActive)
+            .DistinctUntilChanged();
     }
 
     private static IDisposable HandleViewActivation(Action<CompositeDisposable> block, IObservable<bool> activation)

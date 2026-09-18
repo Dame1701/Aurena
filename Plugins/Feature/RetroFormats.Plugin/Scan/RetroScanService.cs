@@ -2,9 +2,11 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Aurena.Core;
+using Aurena.Core.Configuration;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -34,11 +36,19 @@ internal sealed class RetroScanService(
     IMemoryMessageBus messageBus,
     RetroSearchService searchService,
     RetroFormatsSettings settings,
+    MediaScanSettings mediaScanSettings,
     ILogger<RetroScanService> logger)
 {
     // Flush the staged tracks to disk and clear the change tracker this often (in files), so a full
     // HVSC ingest keeps a small tracked graph instead of accumulating ~58k entities for one final save.
     internal const int FlushInterval = 500;
+
+    // How many files the walk reads at once — the user's Media Scan concurrency setting, resolved against
+    // the current CPU (so a preset scales with the machine). Reading a module is CPU-bound and independent per
+    // file — its own agent, loader and stream — which is what makes the concurrency safe; the database work it
+    // feeds stays on one lane regardless. mediaScanSettings is the live singleton the host's
+    // MediaScanSettingsCoordinator keeps current from MediaScanSettingsChangedEvent.
+    internal int MaxParseConcurrency => MediaScanConcurrency.Resolve(mediaScanSettings);
 
     // The retro file extensions, exposed as this consumer's file-type filter for the scan coordinator.
     public IReadOnlySet<string> Extensions => registry.Extensions;
@@ -263,14 +273,22 @@ internal sealed class RetroScanService(
         searchService.RemoveTracks(removedTrackIds);
     }
 
-    internal async Task ScanFileIntoCollectionAsync(RetroRepository repo, MediaPool pool, string absolutePath,
-        CancellationToken ct, RetroScanState state)
+    // Reads one module file into a RetroFileParse — the scan's parallel stage. Pure by construction: it stats
+    // the file, checks it against the signatures loaded at scan start, and for a new or changed file runs the
+    // emulator parse (and, for .ay, the replay-based machine/beeper detection). It touches no repository and
+    // no RetroScanState field the walk mutates, which is what lets RetroScanSession read several files at once
+    // while every database write stays on one lane. Null means the path resolved outside the pool — there is
+    // nothing for the apply stage to do with it.
+    internal RetroFileParse? ParseFile(MediaPool pool, string absolutePath, RetroScanState state,
+        CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+
         var normalisedRoot = Path.GetFullPath(pool.RootPath).TrimEnd(Path.DirectorySeparatorChar) +
                              Path.DirectorySeparatorChar;
         if (!Path.GetFullPath(absolutePath).StartsWith(normalisedRoot, StringComparison.Ordinal))
         {
-            return;
+            return null;
         }
 
         var relativePath = pool.ToRelative(absolutePath);
@@ -278,8 +296,8 @@ internal sealed class RetroScanService(
         // One stat of the backing file (modified-ticks + size come from the same FileInfo). If it matches the
         // signature stored at the last scan the module is unchanged, so its titles/subsongs/durations are still
         // current and there is nothing to re-read — skip the emulator load entirely. The module is still on
-        // disk, so mark its collection touched to keep the orphan prune from dropping it. This is what turns a
-        // full HVSC re-scan from minutes of re-parsing into a cheap stat-and-skip per file.
+        // disk, so the apply stage marks its collection touched to keep the orphan prune from dropping it. This
+        // is what turns a full HVSC re-scan from minutes of re-parsing into a cheap stat-and-skip per file.
         var backingFile = new FileInfo(absolutePath);
         var modifiedTicks = backingFile.LastWriteTimeUtc.Ticks;
         var sizeBytes = backingFile.Length;
@@ -287,13 +305,18 @@ internal sealed class RetroScanService(
             && signature.ModifiedTicks == modifiedTicks
             && signature.SizeBytes == sizeBytes)
         {
-            if (signature.CollectionId is { } unchangedCollectionId)
+            return new RetroFileParse(
+                RetroParseOutcome.Unchanged, absolutePath, relativePath, modifiedTicks, sizeBytes)
             {
-                state.TouchedCollectionIds.Add(unchangedCollectionId);
-            }
-
-            return;
+                UnchangedCollectionId = signature.CollectionId
+            };
         }
+
+        RetroFileParse Unreadable(string reason) =>
+            new(RetroParseOutcome.Warning, absolutePath, relativePath, modifiedTicks, sizeBytes)
+            {
+                WarningReason = reason
+            };
 
         // Every new or changed module is loaded and initialised through its emulator agent to read its title,
         // subsong count and per-subsong durations. Timed so the completion summary can show how much of a slow
@@ -304,8 +327,7 @@ internal sealed class RetroScanService(
         if (agent is null)
         {
             logger.LogWarning("Retro: no agent for {Path}", absolutePath);
-            PublishScanWarning(pool, absolutePath, relativePath, "No player for this format", state);
-            return;
+            return Unreadable("No player for this format");
         }
 
         using var loader = new SimpleLoader(absolutePath);
@@ -316,17 +338,13 @@ internal sealed class RetroScanService(
         if (agent.Load(fileInfo, out var loadError) != AgentResult.Ok)
         {
             logger.LogWarning("Retro: Load() failed for {Path}: {Error}", absolutePath, loadError);
-            PublishScanWarning(pool, absolutePath, relativePath,
-                $"Could not load: {loadError}".TrimEnd(':', ' '), state);
-            return;
+            return Unreadable($"Could not load: {loadError}".TrimEnd(':', ' '));
         }
 
         if (!agent.InitPlayer(out var initError))
         {
             logger.LogWarning("Retro: InitPlayer() failed for {Path}: {Error}", absolutePath, initError);
-            PublishScanWarning(pool, absolutePath, relativePath,
-                $"Could not initialise: {initError}".TrimEnd(':', ' '), state);
-            return;
+            return Unreadable($"Could not initialise: {initError}".TrimEnd(':', ' '));
         }
 
         var dummyChannels = new DirectPcmChannel[IChannel.MaxNumberOfChannels];
@@ -347,9 +365,8 @@ internal sealed class RetroScanService(
         if (subsongCount == 0)
         {
             logger.LogWarning("Retro: subsong count is 0 for {Path}, skipping", absolutePath);
-            PublishScanWarning(pool, absolutePath, relativePath, "No playable subsongs", state);
             agent.CleanupPlayer();
-            return;
+            return Unreadable("No playable subsongs");
         }
 
         var baseName = string.IsNullOrWhiteSpace(agent.Title)
@@ -357,6 +374,7 @@ internal sealed class RetroScanService(
             : agent.Title;
 
         var subsongNames = new string[subsongCount];
+        var durations = new TimeSpan[subsongCount];
         for (var i = 0; i < subsongCount; i++)
         {
             // Untitled subsongs (the common case for SID tunes) take the parent tune's name — its
@@ -364,27 +382,26 @@ internal sealed class RetroScanService(
             // number in the UI, rather than a generic "Subtune" placeholder.
             var title = subsongCount > 1 ? agent.SubSongs?.GetSongTitle(i) : null;
             subsongNames[i] = title.OrFallback(baseName);
+            durations[i] = durationInfo != null && i < durationInfo.Length
+                ? durationInfo[i].TotalTime
+                : TimeSpan.Zero;
         }
 
         agent.CleanupPlayer();
-
-        state.ParseMs += (long)Stopwatch.GetElapsedTime(parseStart).TotalMilliseconds;
-        state.FilesParsed++;
-
-        var dateAdded = File.GetCreationTime(absolutePath);
-        var collection = GetOrCreateCollection(repo, pool, relativePath, state);
 
         // The target machine is a property of the file, so resolve it once for all its subsongs. Fixed for
         // every format bar .ay, whose Spectrum-vs-CPC split lives only in the replay code — for those, run a
         // bounded replay to detect it (the file is tiny; only .ay pays this, once, here at scan). The same
         // replay also tells us, per subsong, which are beeper rather than AY (one .ay can hold both), badged
-        // "BEEPER" instead of "AY".
+        // "BEEPER" instead of "AY". An AY-chip subsong resolves in a frame or two, but a beeper or silent one
+        // runs the full cap — seconds on some tunes, which is what makes reading files in parallel worth it.
         var platform = registry.PlatformForExtension(absolutePath);
-        AyDetectionResult? ayDetection = null;
+        var beeperBySubsong = ImmutableArray<bool>.Empty;
         if (platform == ComputerPlatform.Unknown &&
             Path.GetExtension(absolutePath).Equals(".ay", StringComparison.OrdinalIgnoreCase))
         {
-            ayDetection = AyMachineDetector.Detect(await File.ReadAllBytesAsync(absolutePath, ct));
+            var ayDetection = AyMachineDetector.Detect(File.ReadAllBytes(absolutePath));
+            beeperBySubsong = [..ayDetection.BeeperBySubsong];
             platform = ayDetection.Machine switch
             {
                 AyTargetMachine.Cpc => ComputerPlatform.AmstradCpc,
@@ -393,6 +410,48 @@ internal sealed class RetroScanService(
             };
         }
 
+        return new RetroFileParse(
+            RetroParseOutcome.Parsed, absolutePath, relativePath, modifiedTicks, sizeBytes)
+        {
+            BaseName = baseName,
+            SubsongNames = [..subsongNames],
+            Durations = [..durations],
+            Platform = platform,
+            BeeperBySubsong = beeperBySubsong,
+            DateAdded = File.GetCreationTime(absolutePath),
+            ParseMs = (long)Stopwatch.GetElapsedTime(parseStart).TotalMilliseconds
+        };
+    }
+
+    // Stages one already-read module into the database — the scan's serial stage. Everything here touches the
+    // repository, the change tracker or the shared RetroScanState, so it runs on one lane and in file order
+    // however many files were read in parallel to feed it.
+    internal async Task ApplyParsedFileAsync(RetroRepository repo, MediaPool pool, RetroFileParse parse,
+        RetroScanState state, CancellationToken ct)
+    {
+        if (parse.Outcome == RetroParseOutcome.Unchanged)
+        {
+            // The module is still on disk, so keep its collection out of the orphan prune.
+            if (parse.UnchangedCollectionId is { } unchangedCollectionId)
+            {
+                state.TouchedCollectionIds.Add(unchangedCollectionId);
+            }
+
+            return;
+        }
+
+        if (parse.Outcome == RetroParseOutcome.Warning)
+        {
+            PublishScanWarning(
+                pool, parse.AbsolutePath, parse.RelativePath, parse.WarningReason ?? "Could not be read", state);
+            return;
+        }
+
+        state.ParseMs += parse.ParseMs;
+        state.FilesParsed++;
+
+        var collection = GetOrCreateCollection(repo, pool, parse.RelativePath, state);
+
         // Tracks whether this file added or genuinely altered a subsong (fileChanged), and whether any of its
         // subsongs already existed (fileExisted), so the module surfaces as one found-list row — Added for a
         // brand-new file, Updated for a pre-existing one the scan changed. Compared in-memory (not via the
@@ -400,20 +459,18 @@ internal sealed class RetroScanService(
         var fileChanged = false;
         var fileExisted = false;
 
-        for (var i = 0; i < subsongCount; i++)
+        for (var i = 0; i < parse.SubsongNames.Length; i++)
         {
             if (ct.IsCancellationRequested)
             {
                 return;
             }
 
-            var duration = durationInfo != null && i < durationInfo.Length
-                ? durationInfo[i].TotalTime
-                : TimeSpan.Zero;
-            var name = subsongNames[i];
+            var duration = parse.Durations[i];
+            var name = parse.SubsongNames[i];
 
             // Per-subsong: one .ay can mix AY and beeper tunes, and each subsong is its own row/badge.
-            var isBeeper = ayDetection?.IsBeeper(i) ?? false;
+            var isBeeper = parse.IsBeeper(i);
 
             // First scan of this pool: nothing to find, so skip the per-subsong SELECT and just add. On a
             // re-scan this SELECT runs once per subsong; timed so the summary shows its share of the cost.
@@ -421,25 +478,25 @@ internal sealed class RetroScanService(
             if (!state.SkipFindForCurrentPool)
             {
                 var findStart = Stopwatch.GetTimestamp();
-                existing = await repo.FindTrackAsync(pool.Id, relativePath, i, ct);
+                existing = await repo.FindTrackAsync(pool.Id, parse.RelativePath, i, ct);
                 state.FindMs += (long)Stopwatch.GetElapsedTime(findStart).TotalMilliseconds;
             }
 
             if (existing is null)
             {
-                repo.AddTrack(new RetroTrack(relativePath)
+                repo.AddTrack(new RetroTrack(parse.RelativePath)
                 {
                     Name = name,
                     Index = i + 1,
                     SubsongIndex = i,
                     Duration = duration,
                     MediaPoolId = pool.Id,
-                    DateAdded = dateAdded,
+                    DateAdded = parse.DateAdded,
                     CollectionId = collection.Id,
-                    Platform = platform,
+                    Platform = parse.Platform,
                     IsBeeper = isBeeper,
-                    FileModifiedTicks = modifiedTicks,
-                    FileSizeBytes = sizeBytes
+                    FileModifiedTicks = parse.ModifiedTicks,
+                    FileSizeBytes = parse.SizeBytes
                 });
                 fileChanged = true;
             }
@@ -457,13 +514,13 @@ internal sealed class RetroScanService(
                 existing.CollectionId = collection.Id;
                 // Assigned unconditionally so a rescan back-fills the platform onto rows that pre-date it,
                 // without counting as a user-visible collection change.
-                existing.Platform = platform;
+                existing.Platform = parse.Platform;
                 existing.IsBeeper = isBeeper;
                 // Refresh the signature so the next scan recognises this now-current file and skips it. Set on
                 // every subsong (we only reach here because the file was new or changed), back-filling legacy
                 // rows that had no signature.
-                existing.FileModifiedTicks = modifiedTicks;
-                existing.FileSizeBytes = sizeBytes;
+                existing.FileModifiedTicks = parse.ModifiedTicks;
+                existing.FileSizeBytes = parse.SizeBytes;
             }
         }
 
@@ -471,8 +528,8 @@ internal sealed class RetroScanService(
         // album scanner's per-file rows. A file nothing changed in yields no row, so a clean re-scan stays
         // silent (an unchanged file is already skipped by the signature check before it is ever parsed).
         if (RetroScanFoundRow.For(
-                MediaLibraryIds.RetroMediaLibraryId, pool.Id, baseName, collection.Name, relativePath,
-                fileExisted, fileChanged) is { } found)
+                MediaLibraryIds.RetroMediaLibraryId, pool.Id, parse.BaseName, collection.Name,
+                parse.RelativePath, fileExisted, fileChanged) is { } found)
         {
             messageBus.Publish(found);
             state.FoundItemCount++;
