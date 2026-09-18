@@ -664,6 +664,29 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         RebuildPipeline();
     }
 
+    // The platform's default output device has changed underneath a sink that resolved one when it opened
+    // and never asks again. Rebuilding is the only way to make it ask: the sink element is created from
+    // scratch, which is where every backend re-reads what "default" means now.
+    //
+    // An explicitly named device is left alone. Something asked for that device by name — the kiosk routing
+    // a stream at a chosen sink — and following the system default instead would be overriding it.
+    public void ReopenOutputDevice()
+    {
+        lock (_lock)
+        {
+            if (_isDisposed || _outputDevice is not null)
+            {
+                return;
+            }
+        }
+
+        _logger.LogInformation("PCM bridge: the default output device changed — re-opening the sink");
+
+        // Dispatched, like SetExclusiveOutput and for the same reason: the caller is a bus lane, and a
+        // rebuild holds it for as long as SetState takes to tear the pipeline down and bring it back.
+        System.Threading.Tasks.Task.Run(RebuildPipeline);
+    }
+
     public void SetPrimary(IPcmSampleProvider? provider)
     {
         lock (_lock)

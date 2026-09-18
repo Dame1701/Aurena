@@ -64,6 +64,11 @@ internal static class Wasapi
     internal delegate int ActivateDelegate(
         IntPtr self, ref Guid interfaceId, uint context, IntPtr activationParams, out IntPtr instance);
 
+    // IMMDevice::GetId — slot 5. Hands back a CoTaskMemAlloc'd wide string naming the endpoint: stable
+    // across reboots and replugs, and the only identity WASAPI offers that is.
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    internal delegate int GetIdDelegate(IntPtr self, out IntPtr id);
+
     // IAudioClient::GetMixFormat — slot 8. The format it hands back is the shared-mode mix format: the rate
     // the Windows audio engine is actually running the endpoint at, and therefore the rate everything not
     // taking the device exclusively is resampled into.
@@ -74,6 +79,7 @@ internal static class Wasapi
     internal const int GetDefaultAudioEndpointSlot = 4;
     internal const int ActivateSlot = 3;
     internal const int GetMixFormatSlot = 8;
+    internal const int GetIdSlot = 5;
 
     // WAVEFORMATEX.nSamplesPerSec — the third field, after wFormatTag and nChannels (two shorts).
     internal const int MixFormatSampleRateOffset = 4;

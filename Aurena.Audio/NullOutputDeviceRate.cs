@@ -22,6 +22,10 @@ internal sealed class NullOutputDeviceRate : IOutputDeviceRate
 
     public int CurrentSampleRate() => 0;
 
+    // No query, so no device to name either. Null is "no information", which is exactly the state
+    // these platforms are in — and it keeps the output chain from re-opening over nothing.
+    public string? CurrentDeviceId() => null;
+
     public IReadOnlyList<int> SupportedSampleRates() => [];
 
     public bool TrySetSampleRate(int sampleRate) => false;

@@ -47,6 +47,25 @@ public interface IOutputDeviceRate
     int CurrentSampleRate();
 
     /// <summary>
+    ///     Which device that rate belongs to — an opaque token that changes when the platform's default
+    ///     output device changes, or null when this platform cannot say.
+    ///     <para>
+    ///         Only ever compared against the last one read, never parsed or shown: what it means differs
+    ///         per platform (a CoreAudio object id, a WASAPI endpoint id, a PulseAudio sink name) and none
+    ///         of them is a name a user would recognise.
+    ///     </para>
+    ///     <para>
+    ///         It matters because an audio sink binds to whichever device it resolved when it opened and
+    ///         never re-resolves. Plug a monitor back in and the system default moves, but the sink carries
+    ///         on feeding the device it started with — which is why the audio stays on the laptop speakers
+    ///         until the app is restarted. Noticing this token changed is what tells the output chain to
+    ///         re-open. Null is "no information", never a change: a platform that cannot answer behaves
+    ///         exactly as it did before.
+    ///     </para>
+    /// </summary>
+    string? CurrentDeviceId();
+
+    /// <summary>
     ///     How this platform lets an application choose the hardware's rate, which decides what asking for
     ///     one actually costs — a property write, or exclusive use of the device.
     /// </summary>

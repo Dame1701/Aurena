@@ -41,4 +41,21 @@ internal interface IPcmOutputControl
     /// </summary>
     void SetExclusiveOutput(int sampleRate);
 
+    /// <summary>
+    ///     Open the audio device again, so the sink re-resolves whichever device the platform now calls the
+    ///     default.
+    ///     <para>
+    ///         A sink binds to the device it resolved when it opened and never asks again: plug a monitor
+    ///         back in and the system default moves, but the sink carries on feeding the device it started
+    ///         with. Unplugging happens to work only because the device dying is an error the pipeline
+    ///         recovers from — plugging in is silent, so nothing puts it right until the app restarts.
+    ///     </para>
+    ///     <para>
+    ///         Costs a brief gap in whatever is playing, so it is asked for only when the device the
+    ///         platform calls default has actually changed — see <see cref="IOutputDeviceRate.CurrentDeviceId" />.
+    ///         An output routed to an explicitly named device ignores it: that pin is the caller's
+    ///         instruction, not a default to be followed.
+    ///     </para>
+    /// </summary>
+    void ReopenOutputDevice();
 }

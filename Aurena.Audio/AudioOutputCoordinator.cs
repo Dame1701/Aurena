@@ -39,6 +39,10 @@ internal sealed class AudioOutputCoordinator : IDisposable
     // The device rate last seen, so a change can be noticed and reported rather than silently re-applied.
     private int _lastDeviceRate;
 
+    // Which device that rate belonged to, so the device being swapped can be told apart from the one we are
+    // on being re-tuned. Null until a platform that can answer has answered once.
+    private string? _lastDeviceId;
+
     public AudioOutputCoordinator(
         IMemoryMessageBus messageBus,
         IPcmOutputControl bridge,
@@ -107,6 +111,13 @@ internal sealed class AudioOutputCoordinator : IDisposable
         {
             RestoreDeviceRate();
         }
+
+        // Those two lines may have just moved the hardware, which makes the rate read at the top of this
+        // method — the one the bridge's format change has already published — the rate the device is
+        // leaving. Read it again and report where it ended up. Without this the readout is only ever put
+        // right by the platform's notification arriving before the next settings event does, and it stops
+        // winning that race as soon as a track is playing.
+        ReconcileDeviceRate();
     }
 
     private void OnDeviceReportedChange()
@@ -118,11 +129,15 @@ internal sealed class AudioOutputCoordinator : IDisposable
     // setting asks for, so the rate then read and reported is the one the hardware has settled on rather
     // than the one it is leaving.
     //
-    // deviceMoved says the platform told us the rate changed, which is the one case where moving it back
-    // would be a fight rather than a reconcile — see YieldToTheUser.
+    // deviceMoved says the platform told us something changed, which is the one case where moving the rate
+    // back would be a fight rather than a reconcile — see YieldToTheUser.
     private void ReconcileDevice(bool deviceMoved)
     {
-        if (deviceMoved && YieldToTheUser())
+        // Asked first, because a different device answers the question YieldToTheUser is about to ask: a
+        // rate that disagrees because the hardware was swapped is not somebody overruling us.
+        var swapped = DeviceSwapped();
+
+        if (deviceMoved && !swapped && YieldToTheUser())
         {
             ReconcileDeviceRate();
             return;
@@ -133,7 +148,45 @@ internal sealed class AudioOutputCoordinator : IDisposable
             DriveDeviceToOutput();
         }
 
+        // After the rate, so the sink opens against a device already settled where it is wanted rather than
+        // being re-opened and then re-clocked underneath.
+        if (swapped)
+        {
+            _bridge.ReopenOutputDevice();
+        }
+
         ReconcileDeviceRate();
+    }
+
+    /// <summary>
+    ///     Whether the platform is now calling a different device the default — and if so, remember it.
+    ///     <para>
+    ///         Null is no information, never a change: a platform with no answer would otherwise look like
+    ///         it was swapping devices constantly, and one mid-swap would report the move twice. Startup
+    ///         records the device without calling it a change, because nothing has moved yet — the sink is
+    ///         about to open against whatever is there.
+    ///     </para>
+    /// </summary>
+    private bool DeviceSwapped()
+    {
+        var current = _deviceRate.CurrentDeviceId();
+        if (current is null)
+        {
+            return false;
+        }
+
+        var previous = _lastDeviceId;
+        _lastDeviceId = current;
+        if (previous is null || previous == current)
+        {
+            return false;
+        }
+
+        // Logged with both ends, because this is the line that answers "why did the sound move" — or, when
+        // it is missing, why it did not.
+        _logger.LogInformation("Audio output: the default output device changed ({Previous} to {Current})",
+            previous, current);
+        return true;
     }
 
     /// <summary>
