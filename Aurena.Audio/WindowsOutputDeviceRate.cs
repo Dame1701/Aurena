@@ -49,7 +49,23 @@ internal sealed class WindowsOutputDeviceRate(ILogger<WindowsOutputDeviceRate> l
 
     public AudioDeviceRateControl RateControl => AudioDeviceRateControl.RequiresExclusiveOutput;
 
-    public int CurrentSampleRate()
+    public int CurrentSampleRate() => WithDefaultEndpoint(ReadMixFormatRate, 0);
+
+    // Which endpoint that rate belongs to. The WASAPI endpoint id string, which — unlike the CoreAudio
+    // object id the macOS reader hands back — is stable across reboots and replugs; it is still only ever
+    // compared with the last one read, never shown.
+    //
+    // There is no notification behind it (see Changed), so a default endpoint that moves is noticed at the
+    // moments the caller already asks: the next track, or the next settings change. That is late, but it is
+    // the difference between audio finding its way to the monitor you just plugged in and it staying on the
+    // laptop speakers until Aurena is restarted.
+    public string? CurrentDeviceId() => WithDefaultEndpoint(ReadEndpointId, null);
+
+    // Both readings are the same errand — get COM up, find the default playback endpoint, ask it one
+    // question, put everything back in the reverse order it was taken. Only the question differs, so only
+    // the question is passed in; <paramref name="unknown"/> is what a caller gets when any step fails,
+    // which is an ordinary answer here rather than an exceptional one.
+    private T WithDefaultEndpoint<T>(Func<IntPtr, T> ask, T unknown)
     {
         var initialised = Wasapi.CoInitializeEx(IntPtr.Zero, Wasapi.CoInitMultithreaded);
 
@@ -59,13 +75,11 @@ internal sealed class WindowsOutputDeviceRate(ILogger<WindowsOutputDeviceRate> l
         if (initialised < 0 && initialised != Wasapi.RpcChangedMode)
         {
             logger.LogDebug("WASAPI: COM could not be initialised on this thread (0x{Result:X8})", initialised);
-            return 0;
+            return unknown;
         }
 
         var enumerator = IntPtr.Zero;
         var device = IntPtr.Zero;
-        var audioClient = IntPtr.Zero;
-        var mixFormat = IntPtr.Zero;
 
         try
         {
@@ -76,7 +90,7 @@ internal sealed class WindowsOutputDeviceRate(ILogger<WindowsOutputDeviceRate> l
                 ref enumeratorInterfaceId, out enumerator);
             if (result < 0 || enumerator == IntPtr.Zero)
             {
-                return Unknown("the device enumerator could not be created", result);
+                return Unknown("the device enumerator could not be created", result, unknown);
             }
 
             result = Wasapi.Method<Wasapi.GetDefaultAudioEndpointDelegate>(
@@ -85,45 +99,18 @@ internal sealed class WindowsOutputDeviceRate(ILogger<WindowsOutputDeviceRate> l
             if (result < 0 || device == IntPtr.Zero)
             {
                 // No playback endpoint at all is an ordinary state on a headless or freshly-unplugged box.
-                return Unknown("there is no default playback endpoint", result);
+                return Unknown("there is no default playback endpoint", result, unknown);
             }
 
-            var audioClientInterfaceId = Wasapi.IidAudioClient;
-            result = Wasapi.Method<Wasapi.ActivateDelegate>(device, Wasapi.ActivateSlot)
-                (device, ref audioClientInterfaceId, Wasapi.ClsCtxAll, IntPtr.Zero, out audioClient);
-            if (result < 0 || audioClient == IntPtr.Zero)
-            {
-                return Unknown("the endpoint would not activate an audio client", result);
-            }
-
-            result = Wasapi.Method<Wasapi.GetMixFormatDelegate>(audioClient, Wasapi.GetMixFormatSlot)
-                (audioClient, out mixFormat);
-            if (result < 0 || mixFormat == IntPtr.Zero)
-            {
-                return Unknown("the mix format could not be read", result);
-            }
-
-            var rate = Marshal.ReadInt32(mixFormat, Wasapi.MixFormatSampleRateOffset);
-
-            // A device mid-change can report nonsense; anything outside the range real hardware runs at is
-            // treated as not knowing rather than passed on as a rate.
-            return rate is > 1000 and < 800000 ? rate : 0;
+            return ask(device);
         }
         catch (Exception ex)
         {
-            logger.LogDebug(ex, "WASAPI: could not read the output endpoint's mix format");
-            return 0;
+            logger.LogDebug(ex, "WASAPI: the default playback endpoint could not be read");
+            return unknown;
         }
         finally
         {
-            // GetMixFormat allocates with CoTaskMemAlloc and hands ownership over; the interfaces are
-            // ordinary COM references. Released in reverse order of acquisition.
-            if (mixFormat != IntPtr.Zero)
-            {
-                Wasapi.CoTaskMemFree(mixFormat);
-            }
-
-            Wasapi.Release(audioClient);
             Wasapi.Release(device);
             Wasapi.Release(enumerator);
 
@@ -134,9 +121,72 @@ internal sealed class WindowsOutputDeviceRate(ILogger<WindowsOutputDeviceRate> l
         }
     }
 
-    private int Unknown(string because, int result)
+    private int ReadMixFormatRate(IntPtr device)
+    {
+        var audioClient = IntPtr.Zero;
+        var mixFormat = IntPtr.Zero;
+        try
+        {
+            var audioClientInterfaceId = Wasapi.IidAudioClient;
+            var result = Wasapi.Method<Wasapi.ActivateDelegate>(device, Wasapi.ActivateSlot)
+                (device, ref audioClientInterfaceId, Wasapi.ClsCtxAll, IntPtr.Zero, out audioClient);
+            if (result < 0 || audioClient == IntPtr.Zero)
+            {
+                return Unknown("the endpoint would not activate an audio client", result, 0);
+            }
+
+            result = Wasapi.Method<Wasapi.GetMixFormatDelegate>(audioClient, Wasapi.GetMixFormatSlot)
+                (audioClient, out mixFormat);
+            if (result < 0 || mixFormat == IntPtr.Zero)
+            {
+                return Unknown("the mix format could not be read", result, 0);
+            }
+
+            var rate = Marshal.ReadInt32(mixFormat, Wasapi.MixFormatSampleRateOffset);
+
+            // A device mid-change can report nonsense; anything outside the range real hardware runs at is
+            // treated as not knowing rather than passed on as a rate.
+            return rate is > 1000 and < 800000 ? rate : 0;
+        }
+        finally
+        {
+            // GetMixFormat allocates with CoTaskMemAlloc and hands ownership over; the audio client is an
+            // ordinary COM reference. Released in reverse order of acquisition.
+            if (mixFormat != IntPtr.Zero)
+            {
+                Wasapi.CoTaskMemFree(mixFormat);
+            }
+
+            Wasapi.Release(audioClient);
+        }
+    }
+
+    private string? ReadEndpointId(IntPtr device)
+    {
+        var id = IntPtr.Zero;
+        try
+        {
+            var result = Wasapi.Method<Wasapi.GetIdDelegate>(device, Wasapi.GetIdSlot)(device, out id);
+            if (result < 0 || id == IntPtr.Zero)
+            {
+                return Unknown("the endpoint would not give up its id", result, (string?)null);
+            }
+
+            return Marshal.PtrToStringUni(id);
+        }
+        finally
+        {
+            // GetId allocates the string with CoTaskMemAlloc and hands ownership over.
+            if (id != IntPtr.Zero)
+            {
+                Wasapi.CoTaskMemFree(id);
+            }
+        }
+    }
+
+    private T Unknown<T>(string because, int result, T unknown)
     {
         logger.LogDebug("WASAPI: {Because} (0x{Result:X8})", because, result);
-        return 0;
+        return unknown;
     }
 }

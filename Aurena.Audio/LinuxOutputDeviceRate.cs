@@ -28,6 +28,7 @@ internal sealed class LinuxOutputDeviceRate(ILogger<LinuxOutputDeviceRate> logge
 
     private readonly Lock _lock = new();
     private int _cachedRate;
+    private string? _cachedSink;
     private DateTime _cachedAt = DateTime.MinValue;
 
     // Nothing to write: PulseAudio fixes its sink rate at daemon start-up. The rate is reached instead by
@@ -56,35 +57,48 @@ internal sealed class LinuxOutputDeviceRate(ILogger<LinuxOutputDeviceRate> logge
 
     public AudioDeviceRateControl RateControl => AudioDeviceRateControl.RequiresExclusiveOutput;
 
-    public int CurrentSampleRate()
+    public int CurrentSampleRate() => Current().Rate;
+
+    // Which sink that rate belongs to — the server's default sink name, which is what changes when a
+    // monitor or a headset is plugged in and the server re-points the default at it.
+    //
+    // Under PulseAudio or PipeWire this rarely needs acting on: the server moves running streams to the new
+    // default itself, so Aurena hears the change without being told. It matters for the exclusive path,
+    // which goes around the server and opens the ALSA card directly — that binding is a snapshot taken when
+    // the sink was built, and nothing moves it.
+    public string? CurrentDeviceId() => Current().Sink;
+
+    // Both answers come out of the same pair of `pactl` runs, so they are read and cached together: asking
+    // for them separately would double the process launches for one question about the same sink.
+    private (int Rate, string? Sink) Current()
     {
         lock (_lock)
         {
             if (DateTime.UtcNow - _cachedAt < CacheFor)
             {
-                return _cachedRate;
+                return (_cachedRate, _cachedSink);
             }
         }
 
-        var rate = Query();
+        var queried = Query();
 
         lock (_lock)
         {
-            _cachedRate = rate;
+            (_cachedRate, _cachedSink) = queried;
             _cachedAt = DateTime.UtcNow;
         }
 
-        return rate;
+        return queried;
     }
 
-    private int Query()
+    private (int Rate, string? Sink) Query()
     {
         try
         {
             var info = Pactl.Run(logger, "info");
             if (info is null)
             {
-                return 0;
+                return (0, null);
             }
 
             var sink = PulseAudioOutput.ParseDefaultSink(info);
@@ -92,15 +106,14 @@ internal sealed class LinuxOutputDeviceRate(ILogger<LinuxOutputDeviceRate> logge
 
             // The sink's own rate is the real answer; the server's default is what is left when the default
             // sink has gone away between the two calls, which is better than reporting nothing.
-            return rate > 0 ? rate : PulseAudioOutput.ParseDefaultSpecificationRate(info);
+            return (rate > 0 ? rate : PulseAudioOutput.ParseDefaultSpecificationRate(info), sink.NullIfBlank());
         }
         catch (Exception ex)
         {
             // No pactl on the box, no server running, no permission — all ordinary, none worth a throw at a
             // caller that only wants to draw a readout.
             logger.LogDebug(ex, "pactl: could not read the default sink's sample rate");
-            return 0;
+            return (0, null);
         }
     }
-
 }

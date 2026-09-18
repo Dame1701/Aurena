@@ -13,11 +13,18 @@ internal sealed class FakeOutputDeviceRate(
     int sampleRate = 0,
     bool accepts = true,
     IReadOnlyList<int>? supported = null,
-    AudioDeviceRateControl rateControl = AudioDeviceRateControl.SetsRateDirectly) : IOutputDeviceRate
+    AudioDeviceRateControl rateControl = AudioDeviceRateControl.SetsRateDirectly,
+    string? deviceId = null) : IOutputDeviceRate
 {
     public AudioDeviceRateControl RateControl => rateControl;
 
     public int Rate { get; private set; } = sampleRate;
+
+    /// <summary>
+    ///     Which device is reporting that rate. Null by default, matching the platforms that cannot say —
+    ///     so a test only opts into device identity when it is the thing being tested.
+    /// </summary>
+    public string? DeviceId { get; private set; } = deviceId;
 
     /// <summary>Every rate the device was asked to move to, in order — including the ones it refused.</summary>
     public List<int> Requested { get; } = [];
@@ -28,6 +35,8 @@ internal sealed class FakeOutputDeviceRate(
     public event Action? Changed;
 
     public int CurrentSampleRate() => Rate;
+
+    public string? CurrentDeviceId() => DeviceId;
 
     // Empty by default, matching a platform that cannot move the device at all.
     public IReadOnlyList<int> SupportedSampleRates() => supported ?? [];
@@ -51,5 +60,26 @@ internal sealed class FakeOutputDeviceRate(
     {
         Rate = newRate;
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    ///     Make a different device the platform's default — plugging a monitor back in, or unplugging it —
+    ///     and tell whoever is listening. The rate comes with it: a different device rarely runs at the
+    ///     same rate as the one it replaced, and conflating the two is the bug this exists to catch.
+    /// </summary>
+    public void ReportDeviceSwap(string newDeviceId, int newRate)
+    {
+        DefaultMovesSilently(newDeviceId, newRate);
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    ///     The same swap on a platform with nothing to notify us with — Windows and Linux, today. Whoever
+    ///     is listening hears nothing; the change is only there to be found the next time someone asks.
+    /// </summary>
+    public void DefaultMovesSilently(string newDeviceId, int newRate)
+    {
+        DeviceId = newDeviceId;
+        Rate = newRate;
     }
 }

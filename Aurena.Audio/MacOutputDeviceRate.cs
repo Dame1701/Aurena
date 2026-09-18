@@ -97,6 +97,13 @@ internal sealed class MacOutputDeviceRate : IOutputDeviceRate, IDisposable
         }
     }
 
+    // Which device that rate belongs to. CoreAudio's own object id: ephemeral — it means nothing across a
+    // reboot and is never shown — but two live devices never share one, which is all a caller comparing
+    // this with the last one read needs. Unplugging the monitor and plugging it back in is exactly the case
+    // this exists for: the default moves back, the id changes, and the sink is re-opened against it.
+    public string? CurrentDeviceId()
+        => TryGetDefaultOutputDevice(out var deviceId) ? deviceId.ToString() : null;
+
     // The rates the hardware actually offers — the list Audio MIDI Setup shows. Reported as ranges, almost
     // always one degenerate range per rate; see CoreAudioRates.
     public IReadOnlyList<int> SupportedSampleRates()

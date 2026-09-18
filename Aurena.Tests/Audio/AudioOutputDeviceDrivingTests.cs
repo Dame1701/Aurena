@@ -151,6 +151,27 @@ public sealed class AudioOutputDeviceDrivingTests
     }
 
     [Fact]
+    public void ChoosingARate_TheReadoutReportsTheRateTheDeviceMovedTo()
+    {
+        // The readout is published as the pinned rate is applied, which happens before the hardware is
+        // moved — so it carried the rate the device was about to leave. The platform's own notification
+        // came back and corrected it often enough to hide that, and stopped winning the race once a track
+        // was playing: the readout then sat one change behind until the app was restarted.
+        //
+        // The fake never reports a change of its own, which is exactly that losing case.
+        var device = new FakeOutputDeviceRate(44100);
+        _ = CreateCoordinator(Settings(AudioOutputSettings.FollowDevice), device, outputRate: 44100);
+        AudioOutputFormatChangedEvent? reported = null;
+        _bus.Subscribe<AudioOutputFormatChangedEvent>(e => reported = e);
+
+        _bus.Publish(new AudioOutputSettingsChangedEvent(48000));
+
+        Assert.Equal(48000, device.Rate);
+        Assert.NotNull(reported);
+        Assert.Equal(48000, reported.DeviceSampleRate);
+    }
+
+    [Fact]
     public void TheDeviceMovingUnderUs_RePinsTheOutputWhenFollowingIt()
     {
         // The default follows the hardware, so the hardware moving is precisely the event that has to
@@ -176,6 +197,81 @@ public sealed class AudioOutputDeviceDrivingTests
         Assert.Equal(1, device.Restored);
     }
 
+    // ── Following the device the platform now calls default ───────────────────
+
+    [Fact]
+    public void TheDefaultDeviceChanging_ReopensTheOutputSoTheSinkFollowsIt()
+    {
+        // The bug this exists for: unplug the monitor and audio moves to the laptop speakers, because the
+        // device dying is an error the pipeline recovers from. Plug it back in and nothing fails, so
+        // nothing re-opens — a sink resolves its device once and never asks again, and the music stays on
+        // the speakers until Aurena is restarted.
+        var device = new FakeOutputDeviceRate(48000, deviceId: "built-in");
+        _ = CreateCoordinator(Settings(AudioOutputSettings.FollowDevice), device, outputRate: 48000);
+
+        device.ReportDeviceSwap("monitor", 48000);
+
+        Assert.Equal(1, _output.Reopened);
+    }
+
+    [Fact]
+    public void TheSameDeviceChangingItsRate_DoesNotReopenTheOutput()
+    {
+        // Re-opening costs a gap in whatever is playing. A rate change on the device we are already on
+        // needs no new device to be resolved, so it must not buy one.
+        var device = new FakeOutputDeviceRate(48000, deviceId: "built-in");
+        _ = CreateCoordinator(Settings(AudioOutputSettings.FollowDevice), device, outputRate: 48000);
+
+        device.ReportChange(96000);
+
+        Assert.Equal(0, _output.Reopened);
+    }
+
+    [Fact]
+    public void APlatformThatCannotNameTheDevice_NeverReopensTheOutput()
+    {
+        // Null is "no information", not "a different device". Treating it as a change would have the
+        // platforms with no query re-opening the sink on every notification, for nothing.
+        var device = new FakeOutputDeviceRate(48000);
+        _ = CreateCoordinator(Settings(AudioOutputSettings.FollowDevice), device, outputRate: 48000);
+
+        device.ReportChange(96000);
+
+        Assert.Equal(0, _output.Reopened);
+    }
+
+    [Fact]
+    public void ADeviceSwapNoticedOnlyAtTheNextTrack_StillReopensTheOutput()
+    {
+        // Windows and Linux have no notification to give us, so the swap is found at the moments the
+        // coordinator already re-reads the device. Late, but it is the difference between the next track
+        // playing out of the monitor and it not.
+        var device = new FakeOutputDeviceRate(48000, deviceId: "built-in");
+        _ = CreateCoordinator(Settings(AudioOutputSettings.FollowDevice), device, outputRate: 48000);
+
+        device.DefaultMovesSilently("monitor", 48000);
+        PlayATrack();
+
+        Assert.Equal(1, _output.Reopened);
+    }
+
+    [Fact]
+    public void ADeviceSwap_IsNotMistakenForTheUserChoosingARate()
+    {
+        // A new device arrives running at its own rate, which is not an instruction about Aurena's. Read as
+        // one, plugging a monitor in silently abandoned a pinned rate and left the picker saying it was
+        // following the device.
+        var device = new FakeOutputDeviceRate(48000, deviceId: "built-in");
+        var settings = Settings(96000);
+        _ = CreateExclusiveCoordinator(settings, device, outputRate: 96000);
+        device.Requested.Clear();
+
+        device.ReportDeviceSwap("monitor", 44100);
+
+        Assert.Equal(96000, settings.OutputRate);
+        Assert.Equal([96000], device.Requested);
+    }
+
     // The output end of the bridge, with no GStreamer behind it.
     private sealed class FakeOutputControl : IPcmOutputControl
     {
@@ -194,7 +290,28 @@ public sealed class AudioOutputDeviceDrivingTests
 
         public void SetExclusiveOutput(int sampleRate) => ExclusiveRequests.Add(sampleRate);
 
-        public void ApplyOutputSettings(int fixedOutputRate) => PinnedRate = fixedOutputRate;
+        /// <summary>How many times the sink has been asked to re-resolve the platform's default device.</summary>
+        public int Reopened { get; private set; }
+
+        public void ReopenOutputDevice() => Reopened++;
+
+        // Mirrors the bridge: pinning a rate is what the device is then fed, and the change is announced
+        // as it is applied — which is before anything has touched the hardware.
+        public void ApplyOutputSettings(int fixedOutputRate)
+        {
+            if (PinnedRate == fixedOutputRate)
+            {
+                return;
+            }
+
+            PinnedRate = fixedOutputRate;
+            if (fixedOutputRate > 0)
+            {
+                OutputFormat = PcmFormat.StereoFloat(fixedOutputRate);
+            }
+
+            FormatChanged?.Invoke();
+        }
 
         public void RaiseFormatChanged(PcmFormat format)
         {

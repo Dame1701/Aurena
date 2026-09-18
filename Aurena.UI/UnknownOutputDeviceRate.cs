@@ -22,6 +22,9 @@ internal sealed class UnknownOutputDeviceRate : IOutputDeviceRate
 
     public int CurrentSampleRate() => 0;
 
+    // Nothing behind the designer to have a default device, let alone one that changes.
+    public string? CurrentDeviceId() => null;
+
     public IReadOnlyList<int> SupportedSampleRates() => [];
 
     public bool TrySetSampleRate(int sampleRate) => false;
