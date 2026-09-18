@@ -251,18 +251,7 @@ public sealed class MediaScanCoordinator(
 
                 try
                 {
-                    if (consumer.Mode == ScanMode.ByDirectory)
-                    {
-                        await session.ConsumeAsync(new ScanUnit(pool, directory, claimed), progress, ct);
-                    }
-                    else
-                    {
-                        foreach (var file in claimed)
-                        {
-                            ct.ThrowIfCancellationRequested();
-                            await session.ConsumeAsync(new ScanUnit(pool, directory, [file]), progress, ct);
-                        }
-                    }
+                    await session.ConsumeAsync(new ScanUnit(pool, directory, claimed), progress, ct);
                 }
                 catch (OperationCanceledException)
                 {

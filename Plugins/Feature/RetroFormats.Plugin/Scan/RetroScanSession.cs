@@ -36,27 +36,70 @@ internal sealed class RetroScanSession(
 
     public async Task ConsumeAsync(ScanUnit unit, IProgress<int> progress, CancellationToken ct)
     {
-        foreach (var file in unit.Files)
+        // First scan of a pool (no track rows yet) lets every subsong skip its existence lookup. One unit is
+        // one pool, so this is settled here rather than re-derived per file.
+        state.SkipFindForCurrentPool = !poolsWithTracks.Contains(unit.Pool.Id);
+
+        // Reading a module is pure and CPU-bound — a stat, the emulator parse, and for .ay a replay that can
+        // run for seconds on a beeper tune — so it runs ahead on the thread pool while the database work stays
+        // on this lane. The window is bounded and drained in order, so found-list rows and progress keep the
+        // file order they have always had, and memory holds at most one parse per lane rather than the pool's.
+        var files = unit.Files;
+        var lanes = Math.Max(1, service.MaxParseConcurrency);
+        var window = new Queue<(string File, Task<RetroFileParse?> Parse)>(lanes);
+        var next = 0;
+
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            try
+            while (next < files.Count || window.Count > 0)
             {
-                // First scan of a pool (no track rows yet) can skip the per-subsong existence lookup.
-                // Cheap to re-set per file, and avoids tracking pool transitions in the per-file walk.
-                state.SkipFindForCurrentPool = !poolsWithTracks.Contains(unit.Pool.Id);
-                await service.ScanFileIntoCollectionAsync(repository, unit.Pool, file, ct, state);
+                ct.ThrowIfCancellationRequested();
 
-                if (++state.FilesSinceFlush >= RetroScanService.FlushInterval)
+                while (next < files.Count && window.Count < lanes)
                 {
-                    await RetroScanService.FlushAsync(state, ct);
+                    var file = files[next++];
+                    window.Enqueue((file, Task.Run(() => service.ParseFile(unit.Pool, file, state, ct), ct)));
                 }
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Retro scan failed for {FilePath}", file);
-            }
 
-            progress.Report(1);
+                var (path, parse) = window.Dequeue();
+                try
+                {
+                    // Null is a path that resolved outside the pool — nothing to stage, but it still counts
+                    // towards the flush interval, as every visited file always has.
+                    if (await parse is { } parsed)
+                    {
+                        await service.ApplyParsedFileAsync(repository, unit.Pool, parsed, state, ct);
+                    }
+
+                    if (++state.FilesSinceFlush >= RetroScanService.FlushInterval)
+                    {
+                        await RetroScanService.FlushAsync(state, ct);
+                    }
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Retro scan failed for {FilePath}", path);
+                }
+
+                progress.Report(1);
+            }
+        }
+        finally
+        {
+            // A cancelled or faulted walk leaves reads in flight whose results nothing will collect. Observe
+            // them so a fault in one never resurfaces later as an unobserved task exception.
+            while (window.Count > 0)
+            {
+                _ = window.Dequeue().Parse.ContinueWith(
+                    static faulted => _ = faulted.Exception,
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+            }
         }
     }
 

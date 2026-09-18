@@ -115,8 +115,6 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
     // walk across all plugins and hands this library each directory's audio files; the library scans
     // them into one album, commits, and reports each added/updated album back to the hub.
 
-    public ScanMode Mode => ScanMode.ByDirectory;
-
     public IconDescriptor Icon => PackIconPhosphorIconsKind.VinylRecord;
 
     // Matches AlbumsPluginViewModel.PluginName so the Scan hub can order tallies by the tab order.

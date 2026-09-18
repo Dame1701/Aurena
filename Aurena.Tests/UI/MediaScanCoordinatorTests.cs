@@ -66,8 +66,8 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         var pool = PoolWith(("Album", "track.flac"), ("Retro", "tune.mod"));
         _mediaPool.GetAllAsync().Returns([pool]);
 
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
-        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, ScanMode.ByFile, "mod");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
+        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, "mod");
 
         // Act
         await CreateCoordinator(album, retro).ScanAsync();
@@ -86,7 +86,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         // surfaces as a spurious "No player for this format" warning row.
         var pool = PoolWith(("Retro", "tune.ay"), ("Retro", "._tune.ay"), ("Retro", ".DS_Store"));
         _mediaPool.GetAllAsync().Returns([pool]);
-        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, ScanMode.ByFile, "ay");
+        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, "ay");
 
         // Act
         await CreateCoordinator(retro).ScanAsync();
@@ -104,7 +104,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         var first = PoolWith(("Album", "a.flac"));
         var second = PoolWith(("Album", "b.flac"));
         _mediaPool.GetAllAsync().Returns([first, second]);
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
         var now = new DateTime(2026, 3, 1, 9, 30, 0, DateTimeKind.Utc);
 
         // Act
@@ -126,7 +126,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         var selected = PoolWith(("Album", "a.flac"));
         var other = PoolWith(("Album", "b.flac"));
         _mediaPool.GetAllAsync().Returns([selected, other]);
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
 
         // Act — scan only the selected pool.
         await CreateCoordinator(album).ScanAsync([selected.Id]);
@@ -146,7 +146,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         var selected = PoolWith(("Album", "a.flac"));
         var other = PoolWith(("Album", "b.flac"));
         _mediaPool.GetAllAsync().Returns([selected, other]);
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
 
         // Act — scan only the selected pool.
         await CreateCoordinator(album).ScanAsync([selected.Id]);
@@ -157,7 +157,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     }
 
     [Fact]
-    public async Task ByDirectory_GetsOneCallPerDirectory_ByFile_OnePerFile()
+    public async Task EachConsumer_GetsOneCallPerDirectory_CarryingEveryFileItClaims()
     {
         // Arrange — one directory with two album files and two retro files.
         var pool = PoolWith(
@@ -165,16 +165,19 @@ public sealed class MediaScanCoordinatorTests : IDisposable
             ("Mixed", "x.mod"), ("Mixed", "y.mod"));
         _mediaPool.GetAllAsync().Returns([pool]);
 
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
-        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, ScanMode.ByFile, "mod");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
+        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, "mod");
 
         // Act
         await CreateCoordinator(album, retro).ScanAsync();
 
-        // Assert — album: one ConsumeAsync carrying both files; retro: one per file.
+        // Assert — one ConsumeAsync each, carrying that directory's claimed files together. A consumer that
+        // aggregates the folder needs them in one call; one that reads them independently needs more than one
+        // file per call to have anything to read in parallel.
         Assert.Equal(1, album.ConsumeCalls);
         Assert.Equal(2, album.ConsumedFiles.Count);
-        Assert.Equal(2, retro.ConsumeCalls);
+        Assert.Equal(1, retro.ConsumeCalls);
+        Assert.Equal(2, retro.ConsumedFiles.Count);
     }
 
     [Fact]
@@ -184,8 +187,8 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         var pool = PoolWith(("D", "a.flac"), ("D", "b.flac"), ("D", "c.mod"), ("D", "notes.txt"));
         _mediaPool.GetAllAsync().Returns([pool]);
 
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
-        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, ScanMode.ByFile, "mod");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
+        var retro = new FakeConsumer(MediaLibraryIds.RetroMediaLibraryId, "mod");
 
         // Act
         await CreateCoordinator(album, retro).ScanAsync();
@@ -206,7 +209,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
             Path.Combine(pool.RootPath, "Downloads", MediaScanExclusion.MarkerFileName), "");
         _mediaPool.GetAllAsync().Returns([pool]);
 
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
 
         // Act
         await CreateCoordinator(album).ScanAsync();
@@ -225,7 +228,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         var first = PoolWith(("D", "a.flac"));
         var second = PoolWith(("D", "b.flac"));
         _mediaPool.GetAllAsync().Returns([first, second]);
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
 
         // Act
         await CreateCoordinator(album).ScanAsync();
@@ -242,7 +245,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         // Arrange
         var pool = PoolWith(("D", "a.flac"));
         _mediaPool.GetAllAsync().Returns([pool]);
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
 
         // Act
         await CreateCoordinator(album).ScanAsync();
@@ -265,7 +268,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         var offline = PoolWith(("Album", "b.flac"));
         _storage.Reachability[offline.RootPath] = PoolReachability.Offline;
         _mediaPool.GetAllAsync().Returns([online, offline]);
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
 
         // Act
         var errors = await CreateCoordinator(album).ScanAsync();
@@ -288,7 +291,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         var invalid = PoolWith(("Album", "b.flac"));
         _storage.Reachability[invalid.RootPath] = PoolReachability.Invalid;
         _mediaPool.GetAllAsync().Returns([valid, invalid]);
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
 
         // Act
         var errors = await CreateCoordinator(album).ScanAsync();
@@ -305,7 +308,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     {
         // Arrange — no accessible pools.
         _mediaPool.GetAllAsync().Returns([]);
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
 
         // Act
         var errors = await CreateCoordinator(album).ScanAsync();
@@ -334,7 +337,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         File.SetUnixFileMode(blocked.RootPath, UnixFileMode.None);
         _mediaPool.GetAllAsync().Returns([blocked, readable]);
 
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
 
         try
         {
@@ -362,7 +365,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         // call arrives while the first is still scanning.
         var poolFetchGate = new TaskCompletionSource<IReadOnlyList<MediaPool>>();
         _mediaPool.GetAllAsync().Returns(poolFetchGate.Task);
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
         var coordinator = CreateCoordinator(album);
 
         // Act — start one scan, wait until it is genuinely running, then attempt a second.
@@ -398,7 +401,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
             enteredFetch.TrySetResult();
             return poolFetchGate.Task;
         });
-        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, ScanMode.ByDirectory, "flac");
+        var album = new FakeConsumer(MediaLibraryIds.AlbumMediaLibraryId, "flac");
         var coordinator = CreateCoordinator(album);
 
         // Act — cancel a live scan (reads the live linked source), let it finish, then cancel again once
@@ -444,7 +447,7 @@ public sealed class MediaScanCoordinatorTests : IDisposable
     // A scriptable consumer that records how the coordinator fed it. It doubles as its own session
     // (BeginScanAsync returns itself) so a single object captures the whole begin → consume → complete →
     // dispose lifecycle the coordinator drives.
-    private sealed class FakeConsumer(MediaLibraryId id, ScanMode mode, params string[] extensions)
+    private sealed class FakeConsumer(MediaLibraryId id, params string[] extensions)
         : IMediaScanConsumer, IMediaScanSession
     {
         private bool _began;
@@ -462,7 +465,6 @@ public sealed class MediaScanCoordinatorTests : IDisposable
         public string Label => "Fake";
         public string PluginName => "Fake";
         public IconDescriptor Icon => PackIconPhosphorIconsKind.File;
-        public ScanMode Mode => mode;
         public IReadOnlySet<string> FileExtensions { get; } = new HashSet<string>(extensions, StringComparer.OrdinalIgnoreCase);
 
         public Task<IMediaScanSession> BeginScanAsync(IReadOnlyCollection<MediaPoolId> scannedPoolIds, CancellationToken ct)
