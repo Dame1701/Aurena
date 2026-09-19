@@ -1,6 +1,7 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--  ── SettingRow ──────────────────────────────────────────────────────────  -->
@@ -46,6 +47,36 @@
                         ContentTemplate="{TemplateBinding ContentTemplate}"
                         Grid.Column="1"
                         VerticalAlignment="Bottom" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  ── WarningLine ────────────────────────────────────────────────────────  -->
+    <!--
+        A caution inside a row's description: glyph, then the text in the description's own typography.
+        A Grid rather than a horizontal StackPanel, and that is the point — a horizontal StackPanel
+        measures its children with infinite width, so a wrapped TextBlock inside one never wraps and a
+        long warning is simply clipped at the panel's edge. The star column gives the text the width the
+        glyph leaves, and the glyph stays top-aligned so it sits with the first line of a wrapped one.
+    -->
+    <Style Selector="common|WarningLine">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:WarningLine">
+                <Grid ColumnDefinitions="Auto,*">
+                    <common:AppIcon
+                        Foreground="{DynamicResource SemiColorWarning}"
+                        Grid.Column="0"
+                        Kind="{icons:Phosphor Warning}"
+                        Margin="0,1,6,0"
+                        Size="ExtraSmall"
+                        VerticalAlignment="Top" />
+                    <TextBlock
+                        FontSize="{DynamicResource DescriptionTextRegular}"
+                        Foreground="{DynamicResource TertiaryTextBrush}"
+                        Grid.Column="1"
+                        Text="{TemplateBinding Text}"
+                        TextWrapping="Wrap" />
                 </Grid>
             </ControlTemplate>
         </Setter>

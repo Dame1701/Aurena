@@ -278,6 +278,14 @@ public class AnimatedHeightContentControl : ContentControl
         }
         else
         {
+            // Pinned first, exactly as the open path is. Without it there is a window between IsOpen
+            // going false and the animation's first frame arriving, and any layout pass inside that
+            // window takes the `!IsOpen` branch in MeasureOverride and reports zero — so the content
+            // collapses in one frame and the animation then eases a height nobody can see any more.
+            // Whether it shows depends on whether a measure happens to fall in that gap, which is why
+            // it reads as an occasional snap on closing and never on opening.
+            _animatedHeight = startHeight;
+            InvalidateMeasure();
             StartAnimation(startHeight, 0);
         }
     }

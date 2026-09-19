@@ -53,8 +53,11 @@ public class PcmFormatTests
     public void FromGStreamerFormat_UnknownToken_IsNull()
     {
         // An encoding the PCM path cannot carry must read back as "unknown" so the album provider ignores
-        // the negotiation rather than describing the stream wrongly.
-        Assert.Null(PcmSampleFormatExtensions.FromGStreamerFormat("S24LE"));
+        // the negotiation rather than describing the stream wrongly. Unsigned and big-endian are the real
+        // examples now that bit-perfect output has widened the signed little-endian set: silence is zero
+        // for every format the bus carries, and for U8 it is 128.
+        Assert.Null(PcmSampleFormatExtensions.FromGStreamerFormat("U8"));
+        Assert.Null(PcmSampleFormatExtensions.FromGStreamerFormat("F32BE"));
         Assert.Null(PcmSampleFormatExtensions.FromGStreamerFormat(null));
     }
 

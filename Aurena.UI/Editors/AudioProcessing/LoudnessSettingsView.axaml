@@ -12,6 +12,23 @@
     <common:SectionPanel IsExpandable="False" Title="Loudness">
         <StackPanel Spacing="10">
 
+            <!--  Bit-perfect output takes this section out of the chain altogether, so it says why rather
+                  than greying out and leaving the reader to work it out. Deliberately outside the disabled
+                  scope: the one row that must stay readable is the one explaining the others.  -->
+            <!--  The row fades (Reveal) and its space opens and closes with it (AnimatedHeightContentControl).
+                  Both are needed and they answer different halves: without the fade the row blinks, and
+                  without the height the row appears at the TOP of the section and shoves everything below
+                  it down in one frame — which reads as a snap however smoothly the row itself arrives.  -->
+            <common:AnimatedHeightContentControl IsOpen="{CompiledBinding !AudioProcessingAvailable}">
+                <common:SettingRow common:Reveal.IsVisible="{CompiledBinding !AudioProcessingAvailable}">
+                    <common:SettingRow.DescriptionContent>
+                        <common:WarningLine Text="{CompiledBinding ProcessingDisabledReason}" />
+                    </common:SettingRow.DescriptionContent>
+                </common:SettingRow>
+            </common:AnimatedHeightContentControl>
+
+            <StackPanel IsEnabled="{CompiledBinding AudioProcessingAvailable}" Spacing="10">
+
             <!--  Master switch — off restores unity gain (playback is never normalised)  -->
             <common:SettingRow
                 Description="Level tracks to a consistent loudness (ReplayGain / EBU R128) using their analysed gain">
@@ -75,6 +92,8 @@
                     Value="{CompiledBinding LoudnessFallbackGainDb, Mode=TwoWay}"
                     ValueWidth="28" />
             </common:SettingRow>
+
+            </StackPanel>
 
         </StackPanel>
     </common:SectionPanel>

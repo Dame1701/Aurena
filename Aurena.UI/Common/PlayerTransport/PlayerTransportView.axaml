@@ -347,10 +347,15 @@
                     Height="24"
                     Margin="8,0,0,0"
                     VerticalAlignment="Center"
+                    IsEnabled="{CompiledBinding Processing.IsAvailable}"
                     Width="24">
+                    <!--  The description is the suspension reason when there is one, and the control's own
+                          when there is not — TargetNullValue, so the shared sentence lives in one place and
+                          the ordinary text stays with the control it describes.  -->
                     <ToolTip.Tip>
                         <common:Tip
-                            Description="Toggle audio mute"
+                            Description="{CompiledBinding Processing.UnavailableReason,
+                                                          TargetNullValue='Silence the output without losing your level'}"
                             Title="Mute / Unmute" />
                     </ToolTip.Tip>
                     <Grid>
@@ -367,12 +372,29 @@
                 </Button>
                 <Slider
                     Grid.Column="4"
+                    IsEnabled="{CompiledBinding Processing.IsAvailable}"
                     Margin="8,0,0,0"
                     Maximum="100"
                     Minimum="0"
                     Value="{CompiledBinding Volume,
                                             Mode=TwoWay}"
-                    VerticalAlignment="Center" />
+                    VerticalAlignment="Center">
+                    <ToolTip.Tip>
+                        <common:Tip
+                            Description="{CompiledBinding Processing.UnavailableReason,
+                                                          TargetNullValue='Set the playback volume'}"
+                            Title="Volume">
+                            <!--  The remedy, which is this control's own — the Tip's Content slot exists
+                                  for a second line. The shared sentence states the cause and stops there:
+                                  the way to the switch differs by where the reader is standing, and only
+                                  the fader has an alternative to offer in the meantime.  -->
+                            <TextBlock
+                                IsVisible="{CompiledBinding !Processing.IsAvailable}"
+                                Text="Use your system volume, or turn it off under Audio Processing → Output."
+                                TextWrapping="Wrap" />
+                        </common:Tip>
+                    </ToolTip.Tip>
+                </Slider>
             </Grid>
         </Grid>
 

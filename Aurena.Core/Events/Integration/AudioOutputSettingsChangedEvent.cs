@@ -8,4 +8,5 @@ namespace Aurena.Core.Events;
 ///     The output bus configuration changed. Integration, not domain: the host's SettingsPersistenceService
 ///     names it concretely to persist it, and the PCM bridge in Aurena.Audio applies it.
 /// </summary>
-public sealed record AudioOutputSettingsChangedEvent(int OutputRate) : AppEvent, IIntegrationEvent;
+public sealed record AudioOutputSettingsChangedEvent(int OutputRate, bool TakesExclusiveControl)
+    : AppEvent, IIntegrationEvent;

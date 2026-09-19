@@ -15,17 +15,18 @@ using ElementFactory = Gst.ElementFactory;
 
 namespace Aurena.Tests.Services;
 
-// The VU meter reads the pipeline's spectrum element, so where the user's volume is applied decides whether
-// the meter shows the *track* or the *fader*. Under the old playbin engine, volume was playbin's own property
-// — applied in playsink, downstream of the audio-filter bin that held the equaliser and spectrum — so the tap
-// always saw the track at full scale and the bars were unaffected by the fader. The appsrc bridge that
-// replaced it applied volume in software to the PCM *before* pushing it in, putting the fader upstream of the
-// tap: turning the volume down dragged the bars down with it, and muting froze them at zero.
+// The VU meter reads a pad probe placed just upstream of the volume element, so where the user's volume is
+// applied decides whether the meter shows the *track* or the *fader*. Under the old playbin engine, volume
+// was playbin's own property — applied in playsink, downstream of the audio-filter bin that held the
+// equaliser and the analyser — so the tap always saw the track at full scale and the bars were unaffected by
+// the fader. The appsrc bridge that replaced it applied volume in software to the PCM *before* pushing it in,
+// putting the fader upstream of the tap: turning the volume down dragged the bars down with it, and muting
+// froze them at zero.
 //
-// These tests pin both halves end to end — pull the fader and watch the levels the spectrum actually
+// These tests pin both halves end to end — pull the fader and watch the levels the analyser actually
 // reports, then mute and watch what still reaches the sink — so neither a re-folded software multiply, a
-// volume element on the wrong side of the tap, nor a fader that has stopped attenuating can go unnoticed. Environment-gated like the other real-GStreamer tests: no usable runtime, or no
-// dataflow (a headless box with no audio device), means skip rather than fail.
+// volume element on the wrong side of the tap, nor a fader that has stopped attenuating can go unnoticed.
+// Environment-gated like the other real-GStreamer tests: no usable runtime means skip rather than fail.
 public sealed class GStreamerPcmBridgeVolumeTapTests
 {
     private const int SampleRate = 44100;
@@ -115,9 +116,10 @@ public sealed class GStreamerPcmBridgeVolumeTapTests
         return new GStreamerPcmBridge(
             new PcmFormat(SampleRate, Channels, PcmSampleFormat.F32Le),
             fixedOutputRate: 0,
-            new SharedAudioSinkFactory(),
+            bitPerfect: false,
+            new SilentSinkFactory(),
             equaliserController,
-            new GStreamerSpectrumProcessor(bus),
+            bus,
             NullLogger<GStreamerPcmBridge>.Instance);
     }
 
@@ -127,12 +129,39 @@ public sealed class GStreamerPcmBridgeVolumeTapTests
         {
             _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
             return ElementFactory.Make("appsrc", "probe") is not null
-                   && ElementFactory.Make("autoaudiosink", "probe-sink") is not null
-                   && ElementFactory.Make("spectrum", "probe-spectrum") is not null;
+                   && ElementFactory.Make("fakesink", "probe-sink") is not null;
         }
         catch
         {
             return false;
+        }
+    }
+
+    // A sink that takes anything, keeps real time, and makes no sound.
+    //
+    // Deliberately not the platform's own: these tests used to play a 1 kHz tone out of the speakers every
+    // time the suite ran, which is how a suite teaches people not to run it. Nothing here needs the audio to
+    // be audible — one half reads the analyser's published levels and the other reads a probe on the sink's
+    // own pad, and neither asks the hardware anything. It also means the tests do the same thing on a
+    // headless agent as on a desk.
+    //
+    // `sync` stays ON, unlike the free-running fakesink in the bit-perfect tests: these tests measure over
+    // wall-clock windows while moving the fader between them, so the stream has to advance at the rate the
+    // clock does. A free-running sink would drain minutes of tone into each 600 ms observation.
+    private sealed class SilentSinkFactory : IAudioSinkFactory
+    {
+        public bool SupportsExclusive => false;
+
+        // Named as the bridge names its sink, because that is how the bridge finds it to swap — and how
+        // SinkTap below finds it to listen.
+        public Element Create(string? deviceName, int exclusiveRate)
+        {
+            var sink = ElementFactory.Make("fakesink", GStreamerNames.Elements.Sink)
+                       ?? throw new InvalidOperationException("Failed to create fakesink element");
+
+            sink["sync"] = true;
+            sink["async"] = false;
+            return sink;
         }
     }
 
@@ -210,7 +239,8 @@ public sealed class GStreamerPcmBridgeVolumeTapTests
         {
             try
             {
-                var buffer = info.Buffer;
+                // Disposed rather than dropped — see the note on ByteCapture in the bit-perfect tests.
+                using var buffer = info.Buffer;
                 if (buffer is not null && buffer.Map(out var map, MapFlags.Read))
                 {
                     var audible = map.Data.Any(b => b != 0);
@@ -232,8 +262,8 @@ public sealed class GStreamerPcmBridgeVolumeTapTests
         }
     }
 
-    // Records the loudest band of every spectrum message the bridge publishes. Messages arrive on the GLib
-    // loop thread, so the readings are taken under a lock.
+    // Records the loudest band of every set of levels the bridge publishes. They arrive on the GStreamer
+    // streaming thread, so the readings are taken under a lock.
     private sealed class SpectrumLevelCollector
     {
         private readonly List<float> _peaks = [];

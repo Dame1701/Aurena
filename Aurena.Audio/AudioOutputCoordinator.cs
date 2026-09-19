@@ -43,6 +43,10 @@ internal sealed class AudioOutputCoordinator : IDisposable
     // on being re-tuned. Null until a platform that can answer has answered once.
     private string? _lastDeviceId;
 
+    // Whether the last attempt to take the device was granted. Only meaningful where sole use is a flag
+    // rather than an open; where it is an open, the bridge is the one that knows.
+    private bool _holdsDeviceExclusively;
+
     public AudioOutputCoordinator(
         IMemoryMessageBus messageBus,
         IPcmOutputControl bridge,
@@ -90,7 +94,7 @@ internal sealed class AudioOutputCoordinator : IDisposable
 
     private void OnSettingsChanged(AudioOutputSettingsChangedEvent e)
     {
-        _settings.Apply(e.OutputRate);
+        _settings.Apply(e.OutputRate, e.TakesExclusiveControl);
 
         _lastDeviceRate = _deviceRate.CurrentSampleRate();
         var pinned = _settings.PinnedOutputRate(_lastDeviceRate);
@@ -99,7 +103,7 @@ internal sealed class AudioOutputCoordinator : IDisposable
             "Audio output: outputRate={Requested} pinnedRate={Pinned} deviceRate={Device}",
             _settings.OutputRate, pinned, _lastDeviceRate);
 
-        _bridge.ApplyOutputSettings(pinned);
+        _bridge.ApplyOutputSettings(pinned, _settings.IsBitPerfect);
 
         // Switching the device off puts it back before anything else happens; switching it on takes effect
         // against whatever is playing now rather than waiting for the next track.
@@ -224,12 +228,16 @@ internal sealed class AudioOutputCoordinator : IDisposable
             "Audio output: the device was set to {Rate} Hz elsewhere — releasing the {Held} Hz rate Aurena "
             + "was holding and following the device instead", current, held);
 
+        // Exclusive use goes with it: it is only ever asked for by bit-perfect output, and bit-perfect is
+        // what was just given up.
         _settings.OutputRate = AudioOutputSettings.FollowDevice;
+        _settings.TakesExclusiveControl = false;
 
         // Announced rather than applied quietly: the picker has to stop saying it is forcing a rate, and
         // the choice has to survive a restart. The handler this reaches re-enters with a setting that no
         // longer drives anything, so it settles rather than looping.
-        _messageBus.Publish(new AudioOutputSettingsChangedEvent(AudioOutputSettings.FollowDevice));
+        _messageBus.Publish(
+            new AudioOutputSettingsChangedEvent(AudioOutputSettings.FollowDevice, TakesExclusiveControl: false));
         return true;
     }
 
@@ -252,6 +260,10 @@ internal sealed class AudioOutputCoordinator : IDisposable
         switch (_deviceRate.RateControl)
         {
             case AudioDeviceRateControl.SetsRateDirectly:
+                // Sole use first, where it was asked for: moving the rate and then taking the device would
+                // leave a window in which everything else on the machine is still mixed into the output.
+                ApplyExclusiveUse();
+
                 if (_deviceRate.CurrentSampleRate() != target && !_deviceRate.TrySetSampleRate(target))
                 {
                     _logger.LogInformation(
@@ -272,7 +284,29 @@ internal sealed class AudioOutputCoordinator : IDisposable
     private void RestoreDeviceRate()
     {
         _bridge.SetExclusiveOutput(0);
+        _deviceRate.ReleaseExclusiveUse();
+        _holdsDeviceExclusively = false;
         _deviceRate.RestoreOriginalRate();
+    }
+
+    // Sole use of the device, where this platform grants it as a flag rather than through the open. Asked
+    // for on every reconcile rather than only on the change that turned it on: hog mode is lost when the
+    // device goes away and when another process takes it, so the answer is re-asserted each track — which
+    // is also what lets a refusal earlier stop being one later.
+    //
+    // A refusal is not escalated. Playing shared is what the strip then reports, and reporting it is the
+    // whole point: the mode's promise is that nothing altered the samples, and this is the stage that can
+    // no longer say so.
+    private void ApplyExclusiveUse()
+    {
+        if (_settings.TakesExclusiveControl)
+        {
+            _holdsDeviceExclusively = _deviceRate.TryTakeExclusiveUse();
+            return;
+        }
+
+        _deviceRate.ReleaseExclusiveUse();
+        _holdsDeviceExclusively = false;
     }
 
     // The device's rate is not ours to change and can move under us — a DAC plugged in, a rate changed in
@@ -291,7 +325,7 @@ internal sealed class AudioOutputCoordinator : IDisposable
         _lastDeviceRate = current;
 
         var pinned = _settings.PinnedOutputRate(current);
-        _bridge.ApplyOutputSettings(pinned);
+        _bridge.ApplyOutputSettings(pinned, _settings.IsBitPerfect);
 
         // ApplyOutputSettings only announces a change it made to the pipeline; the device moving under an
         // unpinned output changes nothing there and still changes what the user is being told.
@@ -305,5 +339,41 @@ internal sealed class AudioOutputCoordinator : IDisposable
 
     private void Publish()
         => _messageBus.Publish(new AudioOutputFormatChangedEvent(
-            _bridge.OutputFormat, _bridge.BusFormat, _lastDeviceRate, _bridge.EqualiserOversampled));
+            _bridge.OutputFormat, _bridge.BusFormat, _lastDeviceRate, _bridge.EqualiserOversampled,
+            AchievedBitPerfection()));
+
+    /// <summary>
+    ///     How much of what bit-perfect output promises is actually happening, assembled from what each
+    ///     stage answered rather than from what was asked for.
+    ///     <para>
+    ///         Three facts, in the order they can fail. The chain is asked for and always granted — nothing
+    ///         can refuse to leave elements out. The device's rate is asked for and can be refused, and
+    ///         when it is, the system resamples and the mode has failed at its first promise. Sole use is
+    ///         asked for last and can be refused by whatever already holds the device, which costs the
+    ///         stronger claim but not the weaker one.
+    ///     </para>
+    ///     <para>
+    ///         A platform that cannot report the device's rate cannot confirm the second fact, so it never
+    ///         reports more than <see cref="BitPerfectState.SystemConverting" /> — saying less than may be
+    ///         true, which is the right way round for a claim like this one.
+    ///     </para>
+    /// </summary>
+    private BitPerfectState AchievedBitPerfection()
+    {
+        if (!_settings.IsBitPerfect)
+        {
+            return BitPerfectState.Off;
+        }
+
+        if (_lastDeviceRate <= 0 || _lastDeviceRate != _bridge.BusFormat.SampleRate)
+        {
+            return BitPerfectState.SystemConverting;
+        }
+
+        var held = _deviceRate.RateControl == AudioDeviceRateControl.RequiresExclusiveOutput
+            ? _bridge.ExclusiveOutputHeld
+            : _holdsDeviceExclusively;
+
+        return held ? BitPerfectState.BitPerfect : BitPerfectState.Unaltered;
+    }
 }

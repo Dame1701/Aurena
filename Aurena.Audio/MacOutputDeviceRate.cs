@@ -57,6 +57,10 @@ internal sealed class MacOutputDeviceRate : IOutputDeviceRate, IDisposable
     // The rate the machine was on before Aurena first moved it, so it can be put back. Held from the first
     // change onwards rather than re-read, because every later reading is one of ours.
     private int _rateBeforeAurena;
+
+    // The device this process holds under hog mode, or 0 for none. Held under _restoreLock with the rate
+    // to put back, because both are machine-wide state Aurena has to give up in the same breath.
+    private uint _hoggedDevice;
     private const string CoreAudio = "/System/Library/Frameworks/CoreAudio.framework/CoreAudio";
 
     // CoreAudio's four-character selector codes, as the header spells them.
@@ -64,6 +68,7 @@ internal sealed class MacOutputDeviceRate : IOutputDeviceRate, IDisposable
     private const uint DefaultOutputDevice = 0x644F7574; // 'dOut'
     private const uint NominalSampleRate = 0x6E737274; // 'nsrt'
     private const uint AvailableNominalSampleRates = 0x6E737223; // 'nsr#'
+    private const uint HogMode = 0x6F696E6B; // 'oink'
     private const uint ScopeGlobal = 0x676C6F62; // 'glob'
     private const uint ElementMain = 0;
 
@@ -208,6 +213,118 @@ internal sealed class MacOutputDeviceRate : IOutputDeviceRate, IDisposable
             _logger.LogDebug(ex, "CoreAudio: could not set the output device to {Rate} Hz", sampleRate);
             return false;
         }
+    }
+
+    /// <summary>
+    ///     Take CoreAudio's hog mode on the default output device, which is macOS's sole-use flag: the
+    ///     device answers only this process until it is given back.
+    ///     <para>
+    ///         It is what makes bit-perfect a fact rather than a likelihood here. Matching the device's
+    ///         nominal rate stops it resampling, but the HAL still mixes: the system volume, a notification
+    ///         sound and anything else playing all reach the hardware through the same summing stage, and
+    ///         none of that is visible from inside this process. Holding the device is what removes them.
+    ///     </para>
+    ///     <para>
+    ///         Not the whole of the claim: the device's <i>physical</i> format — its width — is a separate
+    ///         property this does not yet set, so a device configured narrower than the file still narrows
+    ///         it. See the note on the mode in AudioOutputSettings.
+    ///     </para>
+    /// </summary>
+    public bool TryTakeExclusiveUse()
+    {
+        try
+        {
+            if (!TryGetDefaultOutputDevice(out var deviceId))
+            {
+                return false;
+            }
+
+            var holder = ReadHogOwner(deviceId);
+            var ours = Environment.ProcessId;
+            if (holder == ours)
+            {
+                return true; // already ours, and asking again would be a second claim to release
+            }
+
+            if (holder >= 0)
+            {
+                _logger.LogInformation(
+                    "CoreAudio: another process (pid {Pid}) already holds the output device — playing shared",
+                    holder);
+                return false;
+            }
+
+            var address = Address(HogMode);
+            var requested = ours;
+            var status = AudioObjectSetPropertyData(
+                deviceId, ref address, 0, IntPtr.Zero, sizeof(int), ref requested);
+
+            // The status is not the answer: hog mode is granted by the device writing its own pid back, and
+            // a zero status with somebody else's pid in the property is a refusal like any other.
+            if (status != 0 || ReadHogOwner(deviceId) != ours)
+            {
+                _logger.LogInformation(
+                    "CoreAudio: the output device would not be taken exclusively (status {Status}) — "
+                    + "playing shared", status);
+                return false;
+            }
+
+            lock (_restoreLock)
+            {
+                _hoggedDevice = deviceId;
+            }
+
+            _logger.LogInformation("CoreAudio: holding the output device exclusively");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "CoreAudio: could not take the output device exclusively");
+            return false;
+        }
+    }
+
+    /// <summary>
+    ///     Give the device back. Addressed by the id we took rather than by whichever device is default
+    ///     now: the default can move while we hold one, and releasing the wrong device would leave ours
+    ///     held for as long as the process lives — which for a machine-wide flag means until it is killed.
+    /// </summary>
+    public void ReleaseExclusiveUse()
+    {
+        uint held;
+        lock (_restoreLock)
+        {
+            held = _hoggedDevice;
+            _hoggedDevice = 0;
+        }
+
+        if (held == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var address = Address(HogMode);
+            var release = -1;
+            AudioObjectSetPropertyData(held, ref address, 0, IntPtr.Zero, sizeof(int), ref release);
+            _logger.LogInformation("CoreAudio: released the output device");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "CoreAudio: could not release the output device");
+        }
+    }
+
+    // Which process holds the device, or -1 for nobody. Any failure reads as "nobody", because a device we
+    // cannot ask about is one the attempt below will be refused by anyway.
+    private static int ReadHogOwner(uint deviceId)
+    {
+        var address = Address(HogMode);
+        var size = (uint)sizeof(int);
+        return AudioObjectGetPropertyData(deviceId, ref address, 0, IntPtr.Zero, ref size, out int owner) == 0
+            ? owner
+            : -1;
     }
 
     public void RestoreOriginalRate()
@@ -424,6 +541,26 @@ internal sealed class MacOutputDeviceRate : IOutputDeviceRate, IDisposable
         IntPtr qualifierData,
         uint dataSize,
         ref double data);
+
+    // Hog mode is a pid_t either way, so it needs a signed pair of its own: -1 means nobody holds the
+    // device, which an unsigned read would report as four billion.
+    [DllImport(CoreAudio, EntryPoint = "AudioObjectSetPropertyData")]
+    private static extern int AudioObjectSetPropertyData(
+        uint objectId,
+        ref AudioObjectPropertyAddress address,
+        uint qualifierDataSize,
+        IntPtr qualifierData,
+        uint dataSize,
+        ref int data);
+
+    [DllImport(CoreAudio, EntryPoint = "AudioObjectGetPropertyData")]
+    private static extern int AudioObjectGetPropertyData(
+        uint objectId,
+        ref AudioObjectPropertyAddress address,
+        uint qualifierDataSize,
+        IntPtr qualifierData,
+        ref uint dataSize,
+        out int data);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct AudioObjectPropertyAddress

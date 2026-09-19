@@ -18,6 +18,12 @@ namespace Aurena.Core.Events;
 ///         rate between them make it worth doing — so the only way to show it is to be told.
 ///     </para>
 ///     <para>
+///         <paramref name="BitPerfect" /> is how much of bit-perfect output is being achieved, as opposed
+///         to how much was asked for — see <see cref="BitPerfectState" />. It rides with the formats
+///         because it is an answer about the same journey, and because the stage that can tell (the
+///         coordinator, which asked the hardware and was answered) is the one publishing this.
+///     </para>
+///     <para>
 ///         <paramref name="DeviceSampleRate" /> is the rate the audio device itself is running at, or 0 when
 ///         the platform cannot say. It is carried here because the two facts are only meaningful together:
 ///         the OS converts whatever it is sent to the device's rate, so a pipeline running at 96 kHz into a
@@ -29,4 +35,5 @@ public sealed record AudioOutputFormatChangedEvent(
     PcmFormat OutputFormat,
     PcmFormat BusFormat,
     int DeviceSampleRate,
-    bool EqualiserOversampled) : AppEvent, IIntegrationEvent;
+    bool EqualiserOversampled,
+    BitPerfectState BitPerfect = BitPerfectState.Off) : AppEvent, IIntegrationEvent;

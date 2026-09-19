@@ -37,9 +37,27 @@
         </Style>
     </UserControl.Styles>
     <common:SectionPanel IsExpandable="False" Title="Equaliser">
+        <StackPanel Spacing="10">
+
+            <!--  Bit-perfect output takes this section out of the chain altogether, so it says why rather
+                  than greying out and leaving the reader to work it out. Deliberately outside the disabled
+                  scope: the one row that must stay readable is the one explaining the others.  -->
+            <!--  The row fades (Reveal) and its space opens and closes with it (AnimatedHeightContentControl).
+                  Both are needed and they answer different halves: without the fade the row blinks, and
+                  without the height the row appears at the TOP of the section and shoves everything below
+                  it down in one frame — which reads as a snap however smoothly the row itself arrives.  -->
+            <common:AnimatedHeightContentControl IsOpen="{CompiledBinding !AudioProcessingAvailable}">
+                <common:SettingRow common:Reveal.IsVisible="{CompiledBinding !AudioProcessingAvailable}">
+                    <common:SettingRow.DescriptionContent>
+                        <common:WarningLine Text="{CompiledBinding ProcessingDisabledReason}" />
+                    </common:SettingRow.DescriptionContent>
+                </common:SettingRow>
+            </common:AnimatedHeightContentControl>
+
         <!--  EQ area: dB scale + sliders, side by side  -->
         <StackPanel
             HorizontalAlignment="Center"
+            IsEnabled="{CompiledBinding AudioProcessingAvailable}"
             Margin="0,8,0,0"
             Orientation="Horizontal">
             <Grid
@@ -67,7 +85,7 @@
 
             <!--  Bands  -->
             <Grid>
-                <Panel IsVisible="{CompiledBinding ShowVuMeter}" ZIndex="0">
+                <Panel common:Reveal.IsVisible="{CompiledBinding ShowVuMeter}" ZIndex="0">
                     <common:VuMeterView
                         BarWidthRatio="0.45"
                         DataContext="{CompiledBinding VuMeter}"
@@ -131,9 +149,11 @@
                 </ItemsControl>
             </Grid>
         </StackPanel>
+        </StackPanel>
 
         <common:SectionPanel.Footer>
-            <!--  Control row: VU toggle | mode buttons | preset/strategy dropdown | Reset  -->
+            <!--  Control row: VU toggle | mode buttons | preset/strategy dropdown | Reset. The VU meter
+                  reads the chain rather than shaping it, so it stays live when the rest goes inert.  -->
             <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                 <!--  VU meter is a separate concern — gap to set it apart from the mode buttons  -->
                 <ToggleButton
@@ -157,6 +177,7 @@
                       bypassed so clicking one both selects it and lifts bypass (SetMode drops bypass).  -->
                 <StackPanel
                     Grid.Column="1"
+                    IsEnabled="{CompiledBinding AudioProcessingAvailable}"
                     Orientation="Horizontal"
                     Spacing="4">
                     <ToggleButton
@@ -216,8 +237,9 @@
                     Content="{CompiledBinding PresetSummary}"
                     Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Stretch"
+                    IsEnabled="{CompiledBinding AudioProcessingAvailable}"
                     HorizontalContentAlignment="Left"
-                    IsVisible="{CompiledBinding IsManual}"
+                    common:Reveal.IsVisible="{CompiledBinding IsManual}"
                     Margin="8,0"
                     VerticalAlignment="Center"
                     x:Name="PresetPickerButton">
@@ -225,7 +247,7 @@
                         <common:Tip Title="Selected genres:" x:DataType="editors:AudioProcessingEditorViewModel">
                             <StackPanel>
                             <ItemsControl
-                                IsVisible="{CompiledBinding HasSelectedGenres}"
+                                common:Reveal.IsVisible="{CompiledBinding HasSelectedGenres}"
                                 ItemsSource="{CompiledBinding SelectedGenres}"
                                 Margin="0,4,0,0">
                                 <ItemsControl.ItemTemplate>
@@ -235,7 +257,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock
-                                IsVisible="{CompiledBinding !HasSelectedGenres}"
+                                common:Reveal.IsVisible="{CompiledBinding !HasSelectedGenres}"
                                 Margin="0,4,0,0"
                                 Text="Custom curve — no genre selected." />
                             </StackPanel>
@@ -277,7 +299,8 @@
                     Grid.Column="2"
                     Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Stretch"
-                    IsVisible="{CompiledBinding IsAuto}"
+                    IsEnabled="{CompiledBinding AudioProcessingAvailable}"
+                    common:Reveal.IsVisible="{CompiledBinding IsAuto}"
                     ItemsSource="{CompiledBinding AutoStrategies}"
                     Margin="8,0"
                     SelectedItem="{CompiledBinding AutoStrategy,

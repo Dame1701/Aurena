@@ -52,7 +52,8 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
         }
 
         var trackId = track.Id;
-        var provider = new AlbumPcmProvider(track.FilePath, track.Duration, _busFormat.Requested, _logger);
+        var provider = new AlbumPcmProvider(
+            track.FilePath, track.Duration, _busFormat.Requested, _busFormat.AcceptsSourceFormat, _logger);
         provider.StateChanged += OnProviderStateChanged;
         provider.Error += OnProviderError;
         provider.SourceFormatResolved += source => PublishSourceFormat(trackId, source);

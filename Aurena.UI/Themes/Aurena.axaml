@@ -7,6 +7,37 @@
           app-wide framework-control styles below — several of which are deliberately registered
           after the control styles so they win by document order (see the ListBox notes).  -->
 
+    <!--  ── Opacity, faded rather than switched ────────────────────────────────
+          A default opacity transition for every control, so a change of opacity is a fade rather than a
+          step. Two things ride on it: a block that switches off dims smoothly (DisabledDim), and
+          Reveal's show/hide fades (Reveal.cs).
+
+          PLACED BEFORE the control styles on purpose. `Transitions` is one property holding a whole
+          collection, so the last style to set it wins outright rather than merging — putting this first
+          means any control that choreographs its own properties (the section panel's margin, a tile's
+          artwork, a switch's knob) keeps exactly what it declared, and this is only the fallback for
+          everything that declares nothing.
+
+          Two controls are named out of it, and only two: the VU meter fades its bars itself and asks for
+          that to be instant, and the artwork flash drives its own opacity curve — a blanket rule would
+          quietly slow both down. Everything else either declares its own transitions (and keeps them,
+          per the ordering above) or has none to lose.  -->
+    <Style Selector=":is(Control):not(common|VuBarsControl):not(common|ArtworkFlash)">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition
+                    Duration="0:0:0.25"
+                    Easing="CubicEaseOut"
+                    Property="Opacity" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <!--  What a switched-off block fades TO is decided in code, by DisabledDim — a style can only say
+          "every control that ended up disabled", and that dims a button inside a disabled section twice
+          over (opacity multiplies down the tree) as well as flickering on the way back. See that class
+          for the whole story; the transition above is what makes its change a fade.  -->
+
     <!--  ── Design tokens (Light/Dark palette) ───────────────────────────────────  -->
     <StyleInclude Source="avares://Aurena.UI/Themes/Palette.axaml" />
 

@@ -55,6 +55,7 @@ public class SettingsPersistenceService : ISettingsPersistenceService
         Register<AudioOutputSettingsChangedEvent>(AudioOutputSettings.SectionName, (e, s) =>
         {
             s["OutputRate"] = e.OutputRate;
+            s["TakesExclusiveControl"] = e.TakesExclusiveControl;
         });
 
         Register<ThemeSettingsChangedEvent>("Theme", (e, s) =>

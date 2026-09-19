@@ -23,8 +23,16 @@ public sealed class SignalChainViewModelTests
     private static readonly ImmutableArray<double> Flat = ImmutableArray.Create(new double[10]);
     private readonly SyncBus _bus = new();
 
+    // The strip and the shared availability read-model over one bus, as the container wires them: the
+    // strip asks that model what is in force rather than reading the mode itself, so a test that stubbed
+    // it would be testing a wiring nothing runs.
     private SignalChainViewModel CreateViewModel(AudioOutputSettings? settings = null, int deviceRate = 0)
-        => new(_bus, new ImmediateDispatcher(), settings ?? new AudioOutputSettings(), new FakeOutputDeviceRate(deviceRate));
+    {
+        var outputSettings = settings ?? new AudioOutputSettings();
+        return new SignalChainViewModel(
+            _bus, new ImmediateDispatcher(), outputSettings, new FakeOutputDeviceRate(deviceRate),
+            new AudioProcessingAvailability(_bus, new ImmediateDispatcher(), outputSettings));
+    }
 
     private FakeTrack PlayTrack()
     {
@@ -388,6 +396,129 @@ public sealed class SignalChainViewModelTests
         _bus.Publish(new EqualiserGainsChangedEvent(Flat, "Off"));
         Assert.False(vm.IsEqualiserOversampled);
     }
+
+    // ── Bit-perfect output ────────────────────────────────────────────────────
+    //
+    // The strip's contract is that every part of it is reported by the stage that did it, never inferred
+    // from a setting. Bit-perfect output is where that contract is hardest and most worth keeping: the
+    // mode takes the equaliser and the fader out of the chain and declines the loudness gain outright, so
+    // a strip that went on printing an EQ curve and a dB figure would be describing a chain that is not
+    // running — over the top of a marker attesting that nothing is being altered.
+
+    [Fact]
+    public void BitPerfectOutput_TakesTheEqualiserOffTheStrip()
+    {
+        var vm = CreateViewModel();
+        _bus.Publish(new EqualiserGainsChangedEvent(Flat, "Rock"));
+        Assert.True(vm.HasEqualiser);
+
+        _bus.Publish(BitPerfect(BitPerfectState.BitPerfect));
+
+        Assert.False(
+            vm.HasEqualiser,
+            "The strip is still showing an EQ curve in bit-perfect output, where PcmChainPlan links no "
+            + "equaliser at all. The curve is remembered, not applied — printing it claims a stage that "
+            + "is not in the chain, next to a marker saying nothing alters the samples.");
+    }
+
+    [Theory]
+    [InlineData(BitPerfectState.BitPerfect)]
+    [InlineData(BitPerfectState.Unaltered)]
+    [InlineData(BitPerfectState.SystemConverting)]
+    public void EveryOutcomeOfTheMode_BypassesTheEqualiser(BitPerfectState state)
+    {
+        // All three are the mode being ON: they differ in what the *device* did, not in what the chain
+        // contains, and the chain contains no equaliser in any of them. Only Off puts it back.
+        var vm = CreateViewModel();
+        _bus.Publish(new EqualiserGainsChangedEvent(Flat, "Rock"));
+
+        _bus.Publish(BitPerfect(state));
+
+        Assert.False(vm.HasEqualiser);
+    }
+
+    [Fact]
+    public void LeavingBitPerfect_BringsTheCurveBack()
+    {
+        // The curve was never lost, only bypassed — the element rejoins the chain with the same gains, so
+        // the strip has to as well rather than waiting for the next gains event to remind it.
+        var vm = CreateViewModel();
+        _bus.Publish(new EqualiserGainsChangedEvent(Flat, "Rock"));
+        _bus.Publish(BitPerfect(BitPerfectState.BitPerfect));
+
+        _bus.Publish(BitPerfect(BitPerfectState.Off));
+
+        Assert.True(vm.HasEqualiser);
+        Assert.Equal("Rock", vm.EqualiserLabel);
+    }
+
+    [Fact]
+    public void BitPerfectOutput_ShowsNoLoudnessGain()
+    {
+        var vm = CreateViewModel();
+        var track = PlayTrack();
+        _bus.Publish(new LoudnessGainAppliedEvent(track.Id, true, -6.23, LoudnessOrigin.DeepAnalysis));
+        Assert.True(vm.HasLoudness);
+
+        _bus.Publish(BitPerfect(BitPerfectState.BitPerfect));
+
+        Assert.False(
+            vm.HasLoudness,
+            "The strip is still showing a normalisation gain in bit-perfect output, where OnNeedData "
+            + "forces the gain to 1 and never applies it. The coordinator still measures and still "
+            + "publishes — it does not know about the mode — so the strip is the one that has to.");
+    }
+
+    [Fact]
+    public void TheTooltipSaysWhyTheyAreGone_RatherThanJustLosingThem()
+    {
+        // Silently dropping two stages a user deliberately configured is its own kind of lie: they go
+        // looking for a bug. The shorthand has no room to explain, which is what the tooltip is for.
+        var vm = CreateViewModel();
+        var track = PlayTrack();
+        _bus.Publish(new EqualiserGainsChangedEvent(Flat, "Rock"));
+        _bus.Publish(new LoudnessGainAppliedEvent(track.Id, true, -6.23, LoudnessOrigin.DeepAnalysis));
+
+        _bus.Publish(BitPerfect(BitPerfectState.BitPerfect));
+
+        Assert.Contains("Equaliser: Rock — bypassed by bit-perfect output", vm.ChainDetail);
+        Assert.Contains("Loudness: −6.2 dB measured, not applied — bit-perfect output", vm.ChainDetail);
+    }
+
+    [Fact]
+    public void TwentyFourBitInThirtyTwo_ReadsAsTwentyFourBit()
+    {
+        // S24_32LE is 24 bits carried in four bytes, and it is what a FLAC decoder emits for a 24-bit
+        // file — so it is exactly what the bus carries in bit-perfect output, where the bus format is the
+        // file's own. Deriving the depth from the container width prints "32 bit" for a 24-bit file: the
+        // one readout an audiophile is looking at the strip to check, wrong by a third.
+        var vm = CreateViewModel();
+
+        _bus.Publish(new AudioOutputFormatChangedEvent(
+            new PcmFormat(96000, 2, PcmSampleFormat.S24_32Le),
+            new PcmFormat(96000, 2, PcmSampleFormat.S24_32Le), 96000, false, BitPerfectState.BitPerfect));
+
+        Assert.Equal("24", vm.OutputDepth);
+        Assert.Equal("bit", vm.OutputDepthUnit);
+    }
+
+    [Fact]
+    public void FloatOutput_StillSaysThirtyTwoBitFloat()
+    {
+        // The pair to the test above: the ordinary bus is 32-bit float, where 32 is the truth and the
+        // "float" matters — a fix for the 24-in-32 case that narrowed this one would be a regression.
+        var vm = CreateViewModel();
+
+        _bus.Publish(new AudioOutputFormatChangedEvent(
+            PcmFormat.StereoFloat(44100), PcmFormat.StereoFloat(44100), 44100, false));
+
+        Assert.Equal("32", vm.OutputDepth);
+        Assert.Equal("bit float", vm.OutputDepthUnit);
+    }
+
+    // The mode reported at the stage that measured it, over a chain that is otherwise unremarkable.
+    private static AudioOutputFormatChangedEvent BitPerfect(BitPerfectState state)
+        => new(PcmFormat.StereoFloat(44100), PcmFormat.StereoFloat(44100), 44100, false, state);
 
     private sealed class FakeTrack : ITrack
     {

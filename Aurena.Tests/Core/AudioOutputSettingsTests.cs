@@ -39,16 +39,39 @@ public class AudioOutputSettingsTests
     }
 
     [Fact]
-    public void FollowingThePlayingFile_PinsNothingButDrivesTheDevice()
+    public void BitPerfect_PinsNothingButDrivesTheDevice()
     {
         // Not a rate: the bus carries each file's own, and the hardware is asked to follow it there. So
         // there is nothing to pin, and every track is a reason to move the device.
-        var settings = new AudioOutputSettings { OutputRate = AudioOutputSettings.FollowPlayingFile };
+        var settings = new AudioOutputSettings { OutputRate = AudioOutputSettings.BitPerfect };
 
         Assert.Equal(0, settings.PinnedOutputRate(48000));
-        Assert.True(settings.FollowsPlayingFile);
+        Assert.True(settings.IsBitPerfect);
         Assert.True(settings.DrivesDeviceRate);
         Assert.Equal(96000, settings.ResolveOutputFormat(96000, 48000).SampleRate);
+    }
+
+    [Fact]
+    public void BitPerfect_TakesTheStoredValueOfTheSettingItReplaced()
+    {
+        // "Switch device rate per track" was -1, and somebody who chose it wanted their files to reach the
+        // hardware unresampled. Bit-perfect is that with the rest of the promise kept, so the stored value
+        // carries over rather than being migrated to something they did not choose.
+        Assert.Equal(-1, AudioOutputSettings.BitPerfect);
+    }
+
+    [Fact]
+    public void ExclusiveControl_IsOffUntilAskedFor_AndTravelsWithTheRate()
+    {
+        // Both halves arrive on one event and are applied together: a mode applied without the bargain it
+        // was chosen with would hold the device when the user said shared, or let it go when they did not.
+        var settings = new AudioOutputSettings();
+        Assert.False(settings.TakesExclusiveControl);
+
+        settings.Apply(AudioOutputSettings.BitPerfect, takesExclusiveControl: true);
+
+        Assert.True(settings.IsBitPerfect);
+        Assert.True(settings.TakesExclusiveControl);
     }
 
     [Fact]

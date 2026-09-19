@@ -27,6 +27,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Aurena.Tests"/>
+        <InternalsVisibleTo Include="Aurena.UI.Tests"/>
     </ItemGroup>
 
     <!-- Fail the build on any bare `{Binding}` in .axaml; enforces the compiled-binding convention. -->

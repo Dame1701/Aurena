@@ -33,7 +33,8 @@ public sealed class AlbumPcmProviderSourceFormatTests
         {
             AudioSourceFormat? reported = null;
             using var provider = new AlbumPcmProvider(
-                path, TimeSpan.FromMilliseconds(500), PcmFormat.StereoFloat(44100), NullLogger.Instance);
+                path, TimeSpan.FromMilliseconds(500), PcmFormat.StereoFloat(44100), sourceFormat: false,
+                NullLogger.Instance);
             provider.SourceFormatResolved += format => reported = format;
 
             // Preroll is all this needs: the decoder has negotiated by the time playbin reaches PAUSED, so

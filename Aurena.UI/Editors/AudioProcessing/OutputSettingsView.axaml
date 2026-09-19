@@ -7,7 +7,6 @@
     xmlns:conv="using:Aurena.UI.ValueConverters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -18,7 +17,7 @@
                   the rest of the section describes the pipeline and the hardware, which mostly do not. The
                   transport's own read-out answers this already, so it is shared rather than rebuilt.  -->
             <common:SettingRow
-                Description="The file as it is on disk, before Aurena touches it"
+                Description="The file as it is on disk"
                 Title="Playing">
                 <TextBlock
                     Classes="Secondary"
@@ -30,7 +29,7 @@
                   when the output follows the playing file that file picks the rate, so this is the only control on
                   the page that answers "what is my DAC receiving right now".  -->
             <common:SettingRow
-                Description="What Aurena works at internally — the playing file's own rate"
+                Description="The rate Aurena works at internally"
                 Title="Aurena is processing at">
                 <TextBlock
                     Classes="Secondary"
@@ -42,8 +41,8 @@
                   converts whatever it is sent to this rate, so it is the difference between a rate the user
                   chose and a rate the user gets. Hidden where the platform cannot report it.  -->
             <common:SettingRow
-                Description="What your hardware runs at — the one step Aurena has no say in"
-                IsVisible="{CompiledBinding HasDeviceRate}"
+                Description="The rate your hardware runs at"
+                common:Reveal.IsVisible="{CompiledBinding HasDeviceRate}"
                 Title="Your device is running at">
                 <TextBlock
                     Classes="Secondary"
@@ -58,10 +57,59 @@
                 </TextBlock>
             </common:SettingRow>
 
-            <!--  One line, because each option now explains itself on hover. Spelling all three out here as
-                  well filled the column with six wrapped lines saying what the list beside it already says.  -->
+            <!--  The mode and the bargain it can strike, boxed together because the second is meaningless
+                  without the first — the group's border says that, where an indent only hinted at it. The
+                  box is placed above the rate picker because it answers the same question the picker does:
+                  bit-perfect output means the device follows each file, so the picker below goes inert
+                  rather than staying live and offering a contradiction. Absent altogether where the
+                  platform cannot move the device, since there the mode could never be more than a wish.  -->
+            <common:GroupBox Header="Bit-perfect output" common:Reveal.IsVisible="{CompiledBinding CanBeBitPerfect}">
+                <StackPanel Spacing="10">
+
+                    <!--  The master switch — untitled, since the group header already names the feature.  -->
+                    <common:SettingRow Description="Send each file to your device exactly as stored">
+                        <ToggleSwitch
+                            IsChecked="{CompiledBinding BitPerfect,
+                                                        Mode=TwoWay}"
+                            OffContent="Off"
+                            OnContent="On">
+                            <ToolTip.Tip>
+                                <common:Tip
+                                    Description="Your device is put on each file's own rate, and the file's width and channels reach it untouched. Everything that changes samples switches off: equaliser, crossfade, loudness and the volume slider. Tracks at different rates lose gapless playback — the device is re-clocked between them."
+                                    Title="Bit-perfect output" />
+                            </ToolTip.Tip>
+                        </ToggleSwitch>
+                    </common:SettingRow>
+
+                    <!--  Shown only while the mode is on. On Windows and Linux it is not a choice but the
+                          mechanism — there is no shared route to a file's rate — so it shows as fixed with
+                          the reason beside it rather than as a control that does nothing.  -->
+                    <common:SettingRow
+                        Description="{CompiledBinding ExclusiveControlDescription}"
+                        common:Reveal.IsVisible="{CompiledBinding ShowsExclusiveControl}"
+                        Title="Take exclusive control of the device">
+                        <ToggleSwitch
+                            IsChecked="{CompiledBinding TakesExclusiveControl,
+                                                        Mode=TwoWay}"
+                            IsEnabled="{CompiledBinding CanChooseExclusiveControl}"
+                            OffContent="Shared"
+                            OnContent="Exclusive">
+                            <ToolTip.Tip>
+                                <common:Tip
+                                    Description="Without it Aurena still alters nothing, but your system volume, another app, or a device set narrower than the file all can. Holding the device turns &quot;Aurena alters nothing&quot; into &quot;nothing alters this&quot;. Nothing else plays through this device while Aurena holds it; other outputs are unaffected."
+                                    Title="Exclusive control" />
+                            </ToolTip.Tip>
+                        </ToggleSwitch>
+                    </common:SettingRow>
+                </StackPanel>
+            </common:GroupBox>
+
+            <!--  Short, because each option explains itself on hover and the row below says what driving
+                  the device costs. Spelling all of it out here filled the column with wrapped lines
+                  repeating the list beside it.  -->
             <common:SettingRow
-                Description="The rate your device runs at while Aurena plays. Anything but the default sets it for your whole system"
+                Description="The rate your device runs at while Aurena plays"
+                IsEnabled="{CompiledBinding OutputRateSelectable}"
                 Title="Output rate">
                 <ComboBox
                     Height="{StaticResource StandardControlHeight}"
@@ -126,18 +174,13 @@
             <!--  The device's rate belongs to the machine, not to Aurena, so any setting that takes charge
                   of it says so — and keeps saying so, for as long as it is in force. Absent for the default,
                   which leaves the device alone, and where the platform cannot move it anyway.  -->
-            <common:SettingRow IsVisible="{CompiledBinding DrivesTheDeviceRate}">
-                <common:SettingRow.DescriptionContent>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <common:AppIcon
-                            Foreground="{DynamicResource SemiColorWarning}"
-                            Kind="{icons:Phosphor Warning}"
-                            Size="ExtraSmall"
-                            VerticalAlignment="Center" />
-                        <TextBlock Classes="description-line" Text="{CompiledBinding DeviceRateWarning}" />
-                    </StackPanel>
-                </common:SettingRow.DescriptionContent>
-            </common:SettingRow>
+            <common:AnimatedHeightContentControl IsOpen="{CompiledBinding DrivesTheDeviceRate}">
+                <common:SettingRow common:Reveal.IsVisible="{CompiledBinding DrivesTheDeviceRate}">
+                    <common:SettingRow.DescriptionContent>
+                        <common:WarningLine Text="{CompiledBinding DeviceRateWarning}" />
+                    </common:SettingRow.DescriptionContent>
+                </common:SettingRow>
+            </common:AnimatedHeightContentControl>
 
         </StackPanel>
     </common:SectionPanel>

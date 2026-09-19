@@ -28,7 +28,6 @@ internal static class GStreamerNames
         internal const string AudioConvert = "audioconvert";
         internal const string AudioResample = "audioresample";
         internal const string Equaliser10Bands = "equalizer-10bands";
-        internal const string Spectrum = "spectrum";
         internal const string Volume = "volume";
         internal const string CapsFilter = "capsfilter";
         internal const string PulseSink = "pulsesink";
@@ -64,13 +63,6 @@ internal static class GStreamerNames
 
         // wasapisink's exclusive-mode switch. Not present on every build, so it is always set defensively.
         internal const string Exclusive = "exclusive";
-        internal const string Bands = "bands";
-        internal const string Threshold = "threshold";
-        internal const string PostMessages = "post-messages";
-        internal const string Interval = "interval";
-        internal const string MessageMagnitude = "message-magnitude";
-        internal const string MessagePhase = "message-phase";
-        internal const string FrequencyScale = "frequency-scale";
         internal const string Volume = "volume";
         internal const string Mute = "mute";
 

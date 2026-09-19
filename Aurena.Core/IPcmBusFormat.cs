@@ -29,4 +29,20 @@ public interface IPcmBusFormat
     ///     </para>
     /// </summary>
     PcmFormat Requested { get; }
+
+    /// <summary>
+    ///     Whether <see cref="Requested" />'s encoding and channel count are an offer rather than an
+    ///     instruction — that is, whether the bus will carry the source in whatever shape the source is in.
+    ///     <para>
+    ///         False for the ordinary output, where everything is decoded into interleaved stereo float:
+    ///         one shape for the mixer, the equaliser and the meter to work in, with mono widened and
+    ///         anything larger folded down to reach it.
+    ///     </para>
+    ///     <para>
+    ///         True for bit-perfect output, where the source's own width and channel count are the point.
+    ///         A provider that sees this asks its decoder for nothing but interleaving and takes what it is
+    ///         given, because every constraint it states is a conversion it has asked for.
+    ///     </para>
+    /// </summary>
+    bool AcceptsSourceFormat { get; }
 }

@@ -115,6 +115,33 @@
         </Setter>
     </Style>
 
+    <!--  ── The switched-on track follows the accent ─────────────────────────────
+          Semi paints a checked toggle green, from its own success palette rather than from the primary
+          scale — so it was the one accented thing in the app that ignored the accent, a green track
+          beside a blue slider and a blue link on the same settings row.
+
+          Set here on the track, NOT by retinting Semi's ToggleSwitchContainerChecked* resources, and
+          that distinction matters: those keys are not brushes of their own. Semi resolves them to the
+          very same SolidColorBrush instances as SemiColorSuccess and its scale (verified — identical
+          references), and the accent is applied by mutating live brushes in place, so recolouring them
+          would turn every success indicator in the app into the accent too.
+
+          DynamicResource, so this follows the accent and every skin change with no restart, exactly as
+          the slider fill and the links do. Semi sets its own colours from a ControlTheme, which a Style
+          outranks — the same reason the template above wins.  -->
+    <Style Selector="ToggleSwitch:checked /template/ Border#SwitchBackgroundBorder">
+        <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
+    </Style>
+    <Style Selector="ToggleSwitch:checked:pointerover /template/ Border#SwitchBackgroundBorder">
+        <Setter Property="Background" Value="{DynamicResource SemiColorPrimaryPointerover}" />
+    </Style>
+    <Style Selector="ToggleSwitch:checked:pressed /template/ Border#SwitchBackgroundBorder">
+        <Setter Property="Background" Value="{DynamicResource SemiColorPrimaryActive}" />
+    </Style>
+    <Style Selector="ToggleSwitch:checked:disabled /template/ Border#SwitchBackgroundBorder">
+        <Setter Property="Background" Value="{DynamicResource SemiColorPrimaryDisabled}" />
+    </Style>
+
     <!--  Show the On word only when checked, the Off word only when unchecked. A toggle is always one or
           the other, so exactly one label is visible.  -->
     <Style Selector="ToggleSwitch:unchecked /template/ TextBlock#AurenaOnLabel">
