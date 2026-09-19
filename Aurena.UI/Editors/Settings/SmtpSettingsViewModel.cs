@@ -7,9 +7,11 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
+using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
+using Serilog;
 
 namespace Aurena.UI.Editors;
 
@@ -189,7 +191,8 @@ internal class SmtpSettingsViewModel : ViewModelBase, ISettingsSection
         }
         catch (Exception ex)
         {
-            SmtpStatus = $"Failed: {ex.Message}";
+            SmtpStatus = $"The test email was not sent. {FriendlyError.Describe(ex)}";
+            Log.Logger.Error(ex, "Sending the SMTP test email failed");
             SmtpStatusIsError = true;
         }
     }

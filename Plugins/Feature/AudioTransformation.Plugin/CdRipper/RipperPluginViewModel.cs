@@ -372,7 +372,8 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Failed to read disc: {ex.Message}";
+            StatusMessage = $"The disc could not be read. {FriendlyError.Describe(ex)}";
+            _logger.LogError(ex, "Reading the disc in {Device} failed", _settings.Device);
             State = RipperState.NoDisc;
         }
     }
@@ -448,7 +449,8 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         {
             _ripTracks = null;
             _ripWorkflowId = null;
-            StatusMessage = $"Could not queue the rip: {ex.Message}";
+            StatusMessage = $"The rip could not be started. {FriendlyError.Describe(ex)}";
+            _logger.LogError(ex, "Queueing the rip failed");
         }
     }
 

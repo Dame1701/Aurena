@@ -87,7 +87,7 @@
                                     Padding="4">
                                     <ToolTip.Tip>
                                         <common:Tip
-                                            Description="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)"
+                                            Description="View and edit the album's saved details (MusicBrainz IDs, release dates, genres)"
                                             Title="Album Metadata" />
                                     </ToolTip.Tip>
                                     <Panel>
@@ -389,14 +389,14 @@
                                 ToolTip.ShowOnDisabled="True"
                                 Width="40">
                                 <ToolTip.Tip>
-                                    <common:Tip Title="Write Tags from Sidecars">
+                                    <common:Tip Title="Write Tags to Files">
 <StackPanel>
                                         <TextBlock
                                             IsVisible="{CompiledBinding !Editor.EditSession.HasPendingSidecarChanges}"
-                                            Text="Overwrite file tags with the current sidecar metadata" />
+                                            Text="Overwrite the tags in your files with the details saved here" />
                                         <TextBlock
                                             IsVisible="{CompiledBinding Editor.EditSession.HasPendingSidecarChanges}"
-                                            Text="Review and save pending sidecar changes before writing tags" />
+                                            Text="Review and save your pending changes before writing tags" />
                                     </StackPanel>
 </common:Tip>
                                 </ToolTip.Tip>
@@ -433,7 +433,7 @@
                                 Width="40">
                                 <ToolTip.Tip>
                                     <common:Tip
-                                        Description="Save all edited sidecars and changes made in the metadata editor"
+                                        Description="Save every change made in the metadata editor"
                                         Title="Save Changes" />
                                 </ToolTip.Tip>
                                 <common:AppIcon

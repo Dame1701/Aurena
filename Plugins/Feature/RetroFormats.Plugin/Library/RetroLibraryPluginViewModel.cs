@@ -23,6 +23,7 @@ using RetroFormats.Plugin.Badges;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Settings;
+using Serilog;
 
 namespace RetroFormats.Plugin.Library;
 
@@ -320,7 +321,8 @@ internal sealed class RetroLibraryPluginViewModel : MediaLibraryPluginViewModel
         }
         catch (Exception ex)
         {
-            OnUi(() => OperationInfo = $"Failed to open collection: {ex.Message}");
+            OnUi(() => OperationInfo = $"The collection could not be opened. {FriendlyError.Describe(ex)}");
+            Log.Logger.Error(ex, "Opening retro collection {Collection} failed", vm.Id);
         }
     }
 

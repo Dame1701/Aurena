@@ -10,13 +10,14 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--  Its own section in the Library editor — a snapshot of the whole library database; restoring one swaps it
-          in on the next launch.  -->
+    <!--  Its own section in the Library editor — a copy of the whole library database; restoring one swaps it
+          in on the next launch. The rows say "library" rather than "database": what is copied is what Aurena
+          knows about the music, and a reader who loses it loses their ratings and playlists, not their files.  -->
     <common:SectionPanel IsExpandable="False" Title="Backup">
         <StackPanel Spacing="10">
 
             <common:SettingRow
-                Description="Automatically snapshot the library database on a schedule."
+                Description="Keep automatic copies of your library — what Aurena knows about your music, not the music files themselves."
                 Title="Automatic backups">
                 <ToggleSwitch IsChecked="{CompiledBinding AutomaticBackupsEnabled, Mode=TwoWay}" />
             </common:SettingRow>
@@ -46,10 +47,10 @@
                     ValueWidth="28" />
             </common:SettingRow>
 
-            <!--  Manual actions: take a snapshot now, or restore from a file anywhere on disk (not just the list).
+            <!--  Manual actions: back up now, or restore from a file anywhere on disk (not just the list).
                   Icon buttons on the right, mirroring the Indexing "rebuild" row.  -->
             <common:SettingRow
-                Description="Take a snapshot now, or restore the library from a backup file."
+                Description="Back up now, or restore your library from a backup."
                 Title="Backup administration">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button
@@ -71,7 +72,7 @@
                 </StackPanel>
             </common:SettingRow>
 
-            <!--  The snapshots on disk, in their own sub-section. A ListBox (not an ItemsControl) so it inherits the
+            <!--  The backups on disk, in their own sub-section. A ListBox (not an ItemsControl) so it inherits the
                   app-wide alternate-row / padding / rounded styling every SectionPanel list gets.  -->
             <common:GroupBox Header="Saved backups">
                 <Panel>

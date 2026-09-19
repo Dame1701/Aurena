@@ -348,10 +348,15 @@
                     Margin="8,0,0,0"
                     VerticalAlignment="Center"
                     IsEnabled="{CompiledBinding Processing.IsAvailable}"
+                    ToolTip.ShowOnDisabled="True"
                     Width="24">
                     <!--  The description is the suspension reason when there is one, and the control's own
                           when there is not — TargetNullValue, so the shared sentence lives in one place and
-                          the ordinary text stays with the control it describes.  -->
+                          the ordinary text stays with the control it describes.
+
+                          ShowOnDisabled, because the reason is only ever wanted while the control is dead:
+                          Avalonia's tooltip service skips a disabled control unless told otherwise, so
+                          without it the explanation existed and could never be read.  -->
                     <ToolTip.Tip>
                         <common:Tip
                             Description="{CompiledBinding Processing.UnavailableReason,
@@ -376,6 +381,7 @@
                     Margin="8,0,0,0"
                     Maximum="100"
                     Minimum="0"
+                    ToolTip.ShowOnDisabled="True"
                     Value="{CompiledBinding Volume,
                                             Mode=TwoWay}"
                     VerticalAlignment="Center">
@@ -387,10 +393,13 @@
                             <!--  The remedy, which is this control's own — the Tip's Content slot exists
                                   for a second line. The shared sentence states the cause and stops there:
                                   the way to the switch differs by where the reader is standing, and only
-                                  the fader has an alternative to offer in the meantime.  -->
+                                  the fader has an alternative to offer in the meantime. Both lines are
+                                  reachable only because of ShowOnDisabled above; a disabled slider is
+                                  otherwise skipped by the tooltip service, which is the one state in
+                                  which this text is worth reading.  -->
                             <TextBlock
                                 IsVisible="{CompiledBinding !Processing.IsAvailable}"
-                                Text="Use your system volume, or turn it off under Audio Processing → Output."
+                                Text="Use your system volume instead, or turn bit-perfect output off under Audio Processing → Output."
                                 TextWrapping="Wrap" />
                         </common:Tip>
                     </ToolTip.Tip>

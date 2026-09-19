@@ -9,8 +9,10 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
+using Aurena.UI.Common;
 using Avalonia.Threading;
 using ReactiveUI;
+using Serilog;
 
 namespace Aurena.UI.Editors;
 
@@ -157,12 +159,15 @@ internal sealed class BackupSettingsViewModel : ViewModelBase
         }
         catch (BackupRestoreException ex)
         {
+            // Our own sentence, written for the reader — the file is not a backup, or it failed its
+            // integrity check. Shown as it stands; FriendlyError is for the exceptions we did not write.
             Status = ex.Message;
             return false;
         }
         catch (Exception ex)
         {
-            Status = $"Could not stage the restore: {ex.Message}";
+            Status = $"The restore could not be staged. {FriendlyError.Describe(ex)}";
+            Log.Logger.Error(ex, "Staging a restore from {Path} failed", path);
             return false;
         }
     }
@@ -191,7 +196,8 @@ internal sealed class BackupSettingsViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = $"Export failed: {ex.Message}";
+            Status = $"The backup could not be exported. {FriendlyError.Describe(ex)}";
+            Log.Logger.Error(ex, "Exporting backup {Path} to {Destination} failed", info.Path, destinationPath);
         }
     }
 
@@ -208,7 +214,8 @@ internal sealed class BackupSettingsViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = $"Backup failed: {ex.Message}";
+            Status = $"The backup could not be created. {FriendlyError.Describe(ex)}";
+            Log.Logger.Error(ex, "Creating a backup failed");
         }
         finally
         {

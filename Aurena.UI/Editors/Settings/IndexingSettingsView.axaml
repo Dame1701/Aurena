@@ -14,14 +14,14 @@
           own panel.  -->
     <StackPanel Spacing="10">
 
-        <common:SettingRow Description="Wipe and rebuild the search index from the library."
-                           Title="Rebuild search index">
+        <common:SettingRow Description="Rebuild search, if it stops finding things you know are there."
+                           Title="Rebuild search">
             <Button
                 Command="{CompiledBinding RebuildCommand}"
                 Height="{StaticResource StandardControlHeight}"
                 VerticalAlignment="Center"
                 Width="{StaticResource StandardControlHeight}">
-                <ToolTip.Tip>Force a full re-index of all libraries</ToolTip.Tip>
+                <ToolTip.Tip>Rebuild search across your whole library</ToolTip.Tip>
                 <common:AppIcon
                     Kind="{icons:Phosphor ArrowClockwise}"
                     Size="Medium" />

@@ -110,7 +110,7 @@
                                 Size="Large" />
                             <ToolTip.Tip>
                                 <common:Tip
-                                    Description="Create a new media pool with a name and root path"
+                                    Description="Create a new media pool with a name and folder"
                                     Title="Add Pool" />
                             </ToolTip.Tip>
                         </Button>

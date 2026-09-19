@@ -12,7 +12,7 @@
 
     <common:ToggleableSection
         Title="Remote Web"
-        ToggleDescription="Exposes a REST API for remote control from phones and tablets on the local network"
+        ToggleDescription="Control Aurena from a phone or tablet on your home network"
         IsFeatureEnabled="{CompiledBinding IsEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 

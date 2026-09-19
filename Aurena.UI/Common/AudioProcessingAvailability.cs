@@ -50,9 +50,11 @@ public interface IAudioProcessingAvailability : INotifyPropertyChanged
 public sealed class AudioProcessingAvailability : ViewModelBase, IAudioProcessingAvailability
 {
     /// <summary>
-    ///     The one sentence — <b>the cause, and only the cause</b>. Shared with the settings editor's own
-    ///     disabled-section notice, so the reason a control is dead reads the same wherever the reader
-    ///     meets it; this used to be four sentences that had to be kept saying the same thing by hand.
+    ///     The one sentence — <b>the cause, and only the cause</b>, in the plainest words that still name
+    ///     the mode, since a reader who meets it has already hit a control that will not move and wants
+    ///     the reason, not the mechanism. Shared with the settings editor's own disabled-section notice,
+    ///     so the reason a control is dead reads the same wherever the reader meets it; this used to be
+    ///     four sentences that had to be kept saying the same thing by hand.
     ///     <para>
     ///         What to do about it is left to each site, because it genuinely differs: on the Audio
     ///         Processing page the switch is a few rows further down, and telling a reader already
@@ -61,7 +63,7 @@ public sealed class AudioProcessingAvailability : ViewModelBase, IAudioProcessin
     ///         one remedy, stated where the reader is.
     ///     </para>
     /// </summary>
-    internal const string BitPerfectReason = "Bit-perfect output is on — nothing may alter the samples.";
+    internal const string BitPerfectReason = "Disabled while bit-perfect output is on.";
 
     public AudioProcessingAvailability(
         IMemoryMessageBus messageBus, IDispatcher dispatcher, AudioOutputSettings outputSettings)

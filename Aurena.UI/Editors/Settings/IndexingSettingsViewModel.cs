@@ -6,8 +6,10 @@ using System.Reactive;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
+using Aurena.UI.Common;
 using Avalonia.Threading;
 using ReactiveUI;
+using Serilog;
 
 namespace Aurena.UI.Editors;
 
@@ -100,11 +102,12 @@ internal class IndexingSettingsViewModel : ViewModelBase
             }
 
             Progress = 1;
-            Status = "Search index rebuilt.";
+            Status = "Search rebuilt.";
         }
         catch (Exception ex)
         {
-            Status = $"Rebuild failed: {ex.Message}";
+            Status = $"The rebuild did not finish. {FriendlyError.Describe(ex)}";
+            Log.Logger.Error(ex, "Rebuilding the search index failed");
         }
         finally
         {

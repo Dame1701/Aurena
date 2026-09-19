@@ -10,6 +10,7 @@ using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Infrastructure.Data;
+using Aurena.UI.Common;
 using Microsoft.Extensions.Logging;
 using TagLib;
 using TagLib.Id3v2;
@@ -91,7 +92,7 @@ internal sealed class TrackScanService(
             }
             catch (Exception ex)
             {
-                errors.Add($"Error accessing directory '{directoryPath}': {ex.Message}");
+                errors.Add($"'{directoryPath}' could not be read. {FriendlyError.Describe(ex)}");
                 logger.LogError(ex, "Album scan failed for directory {DirectoryPath}", directoryPath);
             }
         }
@@ -128,7 +129,7 @@ internal sealed class TrackScanService(
         }
         catch (Exception ex)
         {
-            errors.Add($"Error processing album directory '{directory}': {ex.Message}");
+            errors.Add($"'{directory}' could not be scanned. {FriendlyError.Describe(ex)}");
             logger.LogError(ex, "Album scan failed for directory {DirectoryPath}", directory);
         }
     }
@@ -163,7 +164,7 @@ internal sealed class TrackScanService(
             }
             catch (Exception ex)
             {
-                errors.Add($"Error processing file '{filePath}': {ex.Message}");
+                errors.Add($"'{filePath}' could not be scanned. {FriendlyError.Describe(ex)}");
                 logger.LogError(ex, "Album scan failed for file {FilePath}", filePath);
             }
         }
@@ -502,7 +503,7 @@ internal sealed class TrackScanService(
             }
             catch (Exception ex)
             {
-                errors.Add($"Error reading tags from '{filePath}': {ex.Message}");
+                errors.Add($"The tags in '{filePath}' could not be read. {FriendlyError.Describe(ex)}");
             }
         }
 

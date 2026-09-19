@@ -10,8 +10,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <common:ToggleableSection
-        Title="Assistant (MCP)"
-        ToggleDescription="Runs the local AI assistant and its in-process MCP server. Nothing starts or connects while this is off."
+        Title="Assistant"
+        ToggleDescription="Runs the AI assistant on this machine. Nothing starts or connects while this is off."
         IsFeatureEnabled="{CompiledBinding IsEnabled, Mode=TwoWay}">
         <StackPanel Spacing="10">
 

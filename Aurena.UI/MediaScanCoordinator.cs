@@ -8,6 +8,7 @@ using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.UI.Common;
 using Serilog;
 
 namespace Aurena.UI;
@@ -171,7 +172,7 @@ public sealed class MediaScanCoordinator(
                     }
                     catch (Exception ex)
                     {
-                        errors.Add($"{participant.Consumer.Label}: finalising the scan failed — {ex.Message}");
+                        errors.Add($"{participant.Consumer.Label}: the scan could not be finished. {FriendlyError.Describe(ex)}");
                         Log.Logger.Error(ex, "Scan consumer {Consumer} failed to complete",
                             participant.Consumer.Label);
                     }
@@ -184,7 +185,7 @@ public sealed class MediaScanCoordinator(
         }
         catch (Exception ex)
         {
-            errors.Add($"The scan failed unexpectedly: {ex.Message}");
+            errors.Add($"The scan stopped unexpectedly. {FriendlyError.Describe(ex)}");
             Log.Logger.Error(ex, "Media scan failed unexpectedly");
         }
         finally
@@ -259,7 +260,7 @@ public sealed class MediaScanCoordinator(
                 }
                 catch (Exception ex)
                 {
-                    errors.Add($"{consumer.Label} — '{directory}': {ex.Message}");
+                    errors.Add($"{consumer.Label} — '{directory}': {FriendlyError.Describe(ex)}");
                     Log.Logger.Error(ex, "Scan consumer {Consumer} failed on {Directory}", consumer.Label, directory);
                 }
             }
@@ -334,7 +335,8 @@ public sealed class MediaScanCoordinator(
         }
         catch (Exception ex)
         {
-            errors.Add($"Could not read '{directory}': {ex.Message}");
+            errors.Add($"'{directory}' could not be read. {FriendlyError.Describe(ex)}");
+            Log.Logger.Error(ex, "Could not enumerate {Directory}", directory);
             return [];
         }
     }
