@@ -190,7 +190,7 @@
                             Width="40">
                             <ToolTip.Tip>
                                 <common:Tip
-                                    Description="Save edits to the database"
+                                    Description="Save your changes"
                                     Title="Save Changes" />
                             </ToolTip.Tip>
                             <common:AppIcon

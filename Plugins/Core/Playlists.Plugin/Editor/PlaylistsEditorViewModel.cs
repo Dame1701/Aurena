@@ -509,14 +509,14 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
         {
-            AiError = "Authentication failed — check your AudioMuse API token in appsettings.json.";
+            AiError = "AudioMuse refused the connection — check the API token under Settings → AI.";
             _logger.LogWarning("AudioMuse returned 401 Unauthorized");
         }
         catch (HttpRequestException ex)
         {
-            AiError = ex.StatusCode.HasValue
-                ? $"AudioMuse returned HTTP {(int)ex.StatusCode} ({ex.StatusCode})."
-                : "Could not connect to AudioMuse — check the URL in appsettings.json.";
+            // The status code goes to the log, not to the reader: a bare 502 tells them nothing they can
+            // act on, and the two things they can act on are the address and whether the server is up.
+            AiError = "Could not reach AudioMuse — check it is running, and check the address under Settings → AI.";
             _logger.LogError(ex, "AudioMuse request failed");
         }
         catch (Exception ex)

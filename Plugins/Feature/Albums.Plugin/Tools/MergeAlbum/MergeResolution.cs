@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.UI.Common;
+
 namespace Albums.Plugin.Tools.MergeAlbum;
 
 // The user-facing resolution of a completed merge attempt, decided from the two things the dialog worker
@@ -17,6 +19,6 @@ internal sealed record MergeResolution(string? NewDirectory, string? ErrorTitle,
     public static MergeResolution Resolve(string? result, Exception? failure)
         => failure is not null
             ? new MergeResolution(null, "Merge failed",
-                $"The albums could not be merged.\n\n{failure.Message}")
+                $"The albums could not be merged.\n\n{FriendlyError.Describe(failure)}")
             : new MergeResolution(result, null, null);
 }

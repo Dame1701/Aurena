@@ -11,6 +11,7 @@ using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 using Microsoft.Extensions.DependencyInjection;
@@ -285,7 +286,7 @@ internal sealed class RetroMediaLibrary : IHostedService, ISearchIndexRebuilder,
         {
             _logger.LogError(ex, "DeleteCollection: failed to delete files under '{Path}'", directory);
             _messageBus.Publish(new RetroCollectionDeleteFailedEvent(e.Id,
-                $"The collection was removed from your library, but its files could not be deleted: {ex.Message}"));
+                $"The collection was removed from your library, but its files could not be deleted. {FriendlyError.Describe(ex)}"));
         }
     }
 

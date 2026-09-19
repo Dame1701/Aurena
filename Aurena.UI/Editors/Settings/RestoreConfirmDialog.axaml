@@ -1,6 +1,6 @@
 <common:WindowDialog
     MinWidth="440"
-    Title="Restore database"
+    Title="Restore library"
     Width="480"
     x:Class="Aurena.UI.Editors.Settings.RestoreConfirmDialog"
     xmlns="https://github.com/avaloniaui"
@@ -22,7 +22,7 @@
         </common:DialogLayout.Footer>
         <StackPanel Spacing="14">
             <TextBlock
-                Text="This replaces your current library database with the chosen backup. Your current data will be overwritten."
+                Text="This replaces your current library with the chosen backup. Anything you have changed since it was taken is lost."
                 TextWrapping="Wrap" />
             <TextBlock
                 Classes="subtle"

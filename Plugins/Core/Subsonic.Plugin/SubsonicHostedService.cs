@@ -101,7 +101,10 @@ internal sealed class SubsonicHostedService : IHostedService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Subsonic server failed to start on port {Port}", _settings.Port);
-            _messageBus.Publish(new SubsonicServerStateChangedEvent(SubsonicServerState.Failed, ex.Message));
+            // Not FriendlyError: the overwhelmingly common cause is the port, and a type-led sentence
+            // ("the file could not be read") would be actively misleading about a failure to bind.
+            _messageBus.Publish(new SubsonicServerStateChangedEvent(SubsonicServerState.Failed,
+                $"The server could not start — check that port {_settings.Port} is free."));
         }
     }
 

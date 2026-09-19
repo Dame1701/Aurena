@@ -492,7 +492,7 @@ public sealed class AudioProcessingEditorViewModelTests
 
         Assert.False(vm.AudioProcessingAvailable);
         Assert.False(vm.CanEditEqualiser);
-        Assert.Contains("Bit-perfect", vm.ProcessingDisabledReason);
+        Assert.Contains("bit-perfect", vm.ProcessingDisabledReason, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

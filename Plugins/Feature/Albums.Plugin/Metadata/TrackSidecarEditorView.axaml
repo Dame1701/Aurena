@@ -80,7 +80,7 @@
         <common:DetailPageLayout.Footer>
             <common:DetailFooterBar
                 BackCommand="{CompiledBinding BackCommand}"
-                BackDescription="Return to track list without saving sidecar changes">
+                BackDescription="Return to the track list without saving your changes">
                 <common:DetailFooterBar.RightContent>
                     <Button
                         Command="{CompiledBinding SaveCommand}"

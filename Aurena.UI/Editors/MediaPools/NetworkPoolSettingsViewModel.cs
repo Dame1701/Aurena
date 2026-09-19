@@ -6,7 +6,9 @@ using System.Reactive;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.Security;
 using Aurena.Core.TypedIds;
+using Aurena.UI.Common;
 using ReactiveUI;
+using Serilog;
 
 namespace Aurena.UI.Editors;
 
@@ -110,7 +112,8 @@ public abstract class NetworkPoolSettingsViewModel : PoolTypeSettingsViewModel
         }
         catch (Exception ex)
         {
-            TestStatus = ex.Message;
+            TestStatus = FriendlyError.Describe(ex);
+            Log.Logger.Error(ex, "Testing the connection to {Host} failed", Host);
             TestStatusIsError = true;
         }
     }

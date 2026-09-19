@@ -114,7 +114,7 @@ internal sealed class RemoteWebService : IHostedService
         catch (Exception ex)
         {
             return string.IsNullOrWhiteSpace(_settings.CertificatePassword)
-                ? $"Certificate could not be loaded: {ex.Message}"
+                ? "Certificate could not be loaded — it may need a password, or the file may be damaged."
                 : "Certificate could not be loaded — password may be incorrect.";
         }
 

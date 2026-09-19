@@ -13,6 +13,7 @@ using Aurena.UI.Icons;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
+using Serilog;
 
 namespace Aurena;
 
@@ -139,7 +140,8 @@ public sealed class MiniPlayerViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            OnUi(() => Feedback = $"Sorry — {ex.Message}");
+            OnUi(() => Feedback = $"Sorry — {FriendlyError.Describe(ex)}");
+            Log.Logger.Error(ex, "The assistant failed to answer");
         }
         finally
         {

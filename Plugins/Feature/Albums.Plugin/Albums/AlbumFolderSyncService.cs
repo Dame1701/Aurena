@@ -5,6 +5,7 @@
 using Albums.Plugin.Metadata;
 using Aurena.Core;
 using Aurena.Core.TypedIds;
+using Aurena.UI.Common;
 using Microsoft.Extensions.Logging;
 using Models = Albums.Plugin.Data.Models;
 
@@ -76,7 +77,7 @@ internal sealed class AlbumFolderSyncService(
             }
             catch (Exception ex)
             {
-                failures.Add((Path.GetFileName(rename.CurrentAbsolutePath), ex.Message));
+                failures.Add((Path.GetFileName(rename.CurrentAbsolutePath), FriendlyError.Describe(ex)));
                 continue;
             }
 

@@ -5,8 +5,10 @@
 using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.Core.MessageBus;
+using Aurena.UI.Common;
 using Avalonia.Threading;
 using ReactiveUI;
+using Serilog;
 
 namespace Aurena.UI.Editors;
 
@@ -125,7 +127,8 @@ public abstract class NetworkedSettingsSectionViewModel : ViewModelBase, ISettin
         }
         catch (Exception ex)
         {
-            AddCheck("Check failed", false, ex.Message);
+            AddCheck("Check failed", false, FriendlyError.Describe(ex));
+            Log.Logger.Error(ex, "Settings self-check failed");
         }
         finally
         {

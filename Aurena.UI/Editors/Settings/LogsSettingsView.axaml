@@ -1,0 +1,38 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.Settings.LogsSettingsView"
+    x:DataType="editors:LogsSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  Rendered inside the host editor's shared "Library" SectionPanel, so this is bare content, not its
+          own panel. Sits beside the rebuild row: both are what you reach for when something has gone wrong.  -->
+    <StackPanel Spacing="10">
+
+        <common:SettingRow
+            Description="Where Aurena records what it does. Worth sending on if something goes wrong."
+            Title="Log folder">
+            <Button
+                Command="{CompiledBinding OpenLogFolderCommand}"
+                Height="{StaticResource StandardControlHeight}"
+                VerticalAlignment="Center"
+                Width="{StaticResource StandardControlHeight}">
+                <!--  The path is the description, so the folder can be read — or typed somewhere else —
+                      without opening it.  -->
+                <ToolTip.Tip>
+                    <common:Tip Description="{CompiledBinding LogDirectory}" Title="Open log folder" />
+                </ToolTip.Tip>
+                <common:AppIcon
+                    Kind="{icons:Phosphor FolderOpen}"
+                    Size="Medium" />
+            </Button>
+        </common:SettingRow>
+
+    </StackPanel>
+
+</UserControl>

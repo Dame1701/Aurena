@@ -14,6 +14,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
+using Aurena.UI.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Models = Albums.Plugin.Data.Models;
@@ -237,7 +238,7 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
         {
             logger.LogError(ex, "DeleteAlbum: failed to delete files under '{Path}'", albumDir);
             messageBus.Publish(new AlbumDeleteFailedEvent(albumToDelete.Id,
-                $"The album was removed from your library, but its files could not be deleted: {ex.Message}"));
+                $"The album was removed from your library, but its files could not be deleted. {FriendlyError.Describe(ex)}"));
         }
     }
 

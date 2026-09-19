@@ -12,9 +12,9 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--  Root path  -->
+    <!--  The folder this pool points at  -->
     <StackPanel Spacing="4">
-        <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Root path" />
+        <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Folder" />
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
             <TextBox
                 FontSize="{DynamicResource LabelTextRegular}"
@@ -36,7 +36,7 @@
                     Size="Large" />
                 <ToolTip.Tip>
                     <common:Tip
-                        Description="Open a folder picker to select the pool root path"
+                        Description="Choose the folder this pool points at"
                         Title="Browse" />
                 </ToolTip.Tip>
             </Button>

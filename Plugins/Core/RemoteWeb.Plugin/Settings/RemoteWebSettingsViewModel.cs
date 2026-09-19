@@ -9,12 +9,14 @@ using System.Reactive.Linq;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
+using Aurena.UI.Common;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
 using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 using RemoteWeb.Plugin.Certificates;
 using RemoteWeb.Plugin.Events;
+using Serilog;
 
 namespace RemoteWeb.Plugin;
 
@@ -220,7 +222,8 @@ internal sealed class RemoteWebSettingsViewModel : NetworkedSettingsSectionViewM
             }
             catch (Exception ex)
             {
-                AddCheck("CA certificate", false, $"Send failed: {ex.Message}");
+                AddCheck("CA certificate", false, $"Not sent. {FriendlyError.Describe(ex)}");
+                Log.Logger.Error(ex, "Sending the CA certificate to {Recipient} failed", _remoteApiCaEmailRecipient);
             }
 
             return;
@@ -308,7 +311,8 @@ internal sealed class RemoteWebSettingsViewModel : NetworkedSettingsSectionViewM
         }
         catch (Exception ex)
         {
-            AddCheck("Certificate", false, $"Generation failed: {ex.Message}");
+            AddCheck("Certificate", false, $"Not created. {FriendlyError.Describe(ex)}");
+            Log.Logger.Error(ex, "Generating a certificate in {Folder} failed", folderPath);
         }
     }
 

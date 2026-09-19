@@ -10,6 +10,7 @@ using System.Windows.Input;
 using AudioTransformation.Plugin.Encoding;
 using Aurena.Core;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Avalonia.Threading;
 using ReactiveUI;
 using Serilog;
@@ -348,7 +349,7 @@ internal class TrackSplitterViewModel : ViewModelBase
         {
             await RunOnUi(() =>
             {
-                StatusMessage = $"Analysis failed: {ex.Message}";
+                StatusMessage = $"The analysis did not finish. {FriendlyError.Describe(ex)}";
                 State = SplitterState.Idle;
             });
         }
@@ -428,7 +429,7 @@ internal class TrackSplitterViewModel : ViewModelBase
         {
             await RunOnUi(() =>
             {
-                StatusMessage = $"Extraction failed: {ex.Message}";
+                StatusMessage = $"The tracks were not extracted. {FriendlyError.Describe(ex)}";
                 State = SplitterState.Review;
             });
         }

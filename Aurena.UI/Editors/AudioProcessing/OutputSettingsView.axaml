@@ -57,53 +57,6 @@
                 </TextBlock>
             </common:SettingRow>
 
-            <!--  The mode and the bargain it can strike, boxed together because the second is meaningless
-                  without the first — the group's border says that, where an indent only hinted at it. The
-                  box is placed above the rate picker because it answers the same question the picker does:
-                  bit-perfect output means the device follows each file, so the picker below goes inert
-                  rather than staying live and offering a contradiction. Absent altogether where the
-                  platform cannot move the device, since there the mode could never be more than a wish.  -->
-            <common:GroupBox Header="Bit-perfect output" common:Reveal.IsVisible="{CompiledBinding CanBeBitPerfect}">
-                <StackPanel Spacing="10">
-
-                    <!--  The master switch — untitled, since the group header already names the feature.  -->
-                    <common:SettingRow Description="Send each file to your device exactly as stored">
-                        <ToggleSwitch
-                            IsChecked="{CompiledBinding BitPerfect,
-                                                        Mode=TwoWay}"
-                            OffContent="Off"
-                            OnContent="On">
-                            <ToolTip.Tip>
-                                <common:Tip
-                                    Description="Your device is put on each file's own rate, and the file's width and channels reach it untouched. Everything that changes samples switches off: equaliser, crossfade, loudness and the volume slider. Tracks at different rates lose gapless playback — the device is re-clocked between them."
-                                    Title="Bit-perfect output" />
-                            </ToolTip.Tip>
-                        </ToggleSwitch>
-                    </common:SettingRow>
-
-                    <!--  Shown only while the mode is on. On Windows and Linux it is not a choice but the
-                          mechanism — there is no shared route to a file's rate — so it shows as fixed with
-                          the reason beside it rather than as a control that does nothing.  -->
-                    <common:SettingRow
-                        Description="{CompiledBinding ExclusiveControlDescription}"
-                        common:Reveal.IsVisible="{CompiledBinding ShowsExclusiveControl}"
-                        Title="Take exclusive control of the device">
-                        <ToggleSwitch
-                            IsChecked="{CompiledBinding TakesExclusiveControl,
-                                                        Mode=TwoWay}"
-                            IsEnabled="{CompiledBinding CanChooseExclusiveControl}"
-                            OffContent="Shared"
-                            OnContent="Exclusive">
-                            <ToolTip.Tip>
-                                <common:Tip
-                                    Description="Without it Aurena still alters nothing, but your system volume, another app, or a device set narrower than the file all can. Holding the device turns &quot;Aurena alters nothing&quot; into &quot;nothing alters this&quot;. Nothing else plays through this device while Aurena holds it; other outputs are unaffected."
-                                    Title="Exclusive control" />
-                            </ToolTip.Tip>
-                        </ToggleSwitch>
-                    </common:SettingRow>
-                </StackPanel>
-            </common:GroupBox>
-
             <!--  Short, because each option explains itself on hover and the row below says what driving
                   the device costs. Spelling all of it out here filled the column with wrapped lines
                   repeating the list beside it.  -->
@@ -181,6 +134,53 @@
                     </common:SettingRow.DescriptionContent>
                 </common:SettingRow>
             </common:AnimatedHeightContentControl>
+
+            <!--  The mode and the bargain it can strike, boxed together because the second is meaningless
+                  without the first — the group's border says that, where an indent only hinted at it. The
+                  box sits last because it overrides everything above it: bit-perfect output means the
+                  device follows each file, so the rate picker goes inert rather than staying live and
+                  offering a contradiction. Absent altogether where the platform cannot move the device,
+                  since there the mode could never be more than a wish.  -->
+            <common:GroupBox Header="Bit-perfect output" common:Reveal.IsVisible="{CompiledBinding CanBeBitPerfect}">
+                <StackPanel Spacing="10">
+
+                    <!--  The master switch — untitled, since the group header already names the feature.  -->
+                    <common:SettingRow Description="Send each file to your device exactly as stored">
+                        <ToggleSwitch
+                            IsChecked="{CompiledBinding BitPerfect,
+                                                        Mode=TwoWay}"
+                            OffContent="Off"
+                            OnContent="On">
+                            <ToolTip.Tip>
+                                <common:Tip
+                                    Description="Your device is put on each file's own rate, and the file's width and channels reach it untouched. Everything that changes samples switches off: equaliser, crossfade, loudness and the volume slider. Tracks at different rates lose gapless playback — the device is re-clocked between them."
+                                    Title="Bit-perfect output" />
+                            </ToolTip.Tip>
+                        </ToggleSwitch>
+                    </common:SettingRow>
+
+                    <!--  Shown only while the mode is on. On Windows and Linux it is not a choice but the
+                          mechanism — there is no shared route to a file's rate — so it shows as fixed with
+                          the reason beside it rather than as a control that does nothing.  -->
+                    <common:SettingRow
+                        Description="{CompiledBinding ExclusiveControlDescription}"
+                        common:Reveal.IsVisible="{CompiledBinding ShowsExclusiveControl}"
+                        Title="Take exclusive control of the device">
+                        <ToggleSwitch
+                            IsChecked="{CompiledBinding TakesExclusiveControl,
+                                                        Mode=TwoWay}"
+                            IsEnabled="{CompiledBinding CanChooseExclusiveControl}"
+                            OffContent="Shared"
+                            OnContent="Exclusive">
+                            <ToolTip.Tip>
+                                <common:Tip
+                                    Description="Without it Aurena still alters nothing, but your system volume, another app, or a device set narrower than the file all can. Holding the device turns &quot;Aurena alters nothing&quot; into &quot;nothing alters this&quot;. Nothing else plays through this device while Aurena holds it; other outputs are unaffected."
+                                    Title="Exclusive control" />
+                            </ToolTip.Tip>
+                        </ToggleSwitch>
+                    </common:SettingRow>
+                </StackPanel>
+            </common:GroupBox>
 
         </StackPanel>
     </common:SectionPanel>

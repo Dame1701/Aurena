@@ -7,6 +7,7 @@ using Assistant.Plugin.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
 using ReactiveUI;
+using Serilog;
 
 namespace Assistant.Plugin;
 
@@ -107,7 +108,8 @@ internal sealed class AssistantSettingsViewModel : NetworkedSettingsSectionViewM
         }
         catch (Exception ex)
         {
-            AddCheck("Ollama reachable", false, $"Cannot reach {_endpoint}: {ex.Message}");
+            AddCheck("Ollama reachable", false, $"Nothing answered at {_endpoint}.");
+            Log.Logger.Error(ex, "Ollama check against {Endpoint} failed", _endpoint);
         }
     }
 }

@@ -216,7 +216,7 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ILoudnessTrack
 
     public string TrackSidecarEditorTooltip => HasSidecarChanges
         ? "Proposed metadata differs from saved — review and confirm changes"
-        : "Review and edit the proposed sidecar metadata";
+        : "Review and edit the proposed details for this track";
 
     public ICommand OpenTrackSidecarEditorCommand
     {

@@ -9,6 +9,7 @@ using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.UI.Common;
 using Aurena.Workflow.Abstractions;
 using Models = Albums.Plugin.Data.Models;
 
@@ -239,7 +240,7 @@ internal sealed class AlbumSaveWorkflow(
         {
             // A metadata write is local IO, so a failure is exceptional; surface it rather than swallowing it,
             // and report Aborted so no relocation is enqueued against a save that did not land.
-            await dialogs.AlertAsync("Save Failed", $"The album could not be saved.\n\n{ex.Message}");
+            await dialogs.AlertAsync("Save Failed", $"The album could not be saved.\n\n{FriendlyError.Describe(ex)}");
             return AlbumSaveOutcome.Aborted;
         }
 
