@@ -369,8 +369,9 @@ engine is `RoutingMediaPlayerEngine`, a **composite/strategy** that owns no code
   plugin with one more contributor; the router and the rest of the app are untouched.
 - **GStreamer + a PCM bridge.** The actual audio path runs through `GStreamerRuntime` and
   `GStreamerPcmBridge` (built by `GStreamerPcmBridgeFactory` at 44.1 kHz/stereo). The bridge is where
-  the 10-band EQ (`GStreamerEqualizerController`), spectrum analysis (`GStreamerSpectrumProcessor`) and
-  PCM tapping happen — chiptune/tracker engines render PCM and feed it through the same bridge, so EQ,
+  the 10-band EQ (`GStreamerEqualiserController`) and PCM tapping happen; the VU meter's band analysis
+  is a read-only pad probe beside the chain (`VuAnalysisProbe` → `SpectrumBandAnalyser`) rather than an
+  element in it, so it reads every format the bus carries and adds nothing to the pipeline — chiptune/tracker engines render PCM and feed it through the same bridge, so EQ,
   metering and crossfade apply uniformly regardless of source.
 - **Crossfade/gapless** is coordinated by `CrossfadeOrchestrator`; the router preloads the next track
   and runs a position timer to fire fades at the configured threshold.

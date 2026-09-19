@@ -2,7 +2,9 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.ComponentModel;
 using System.Globalization;
+using System.Reactive.Disposables;
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
@@ -10,6 +12,8 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Avalonia.Threading;
+using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 using ReactiveUI;
 
 namespace Aurena.UI.Common;
@@ -21,9 +25,17 @@ namespace Aurena.UI.Common;
 ///     <para>
 ///         Everything here is reported by the stage that actually did it, never inferred from the settings:
 ///         the bus format is what the pipeline adopted (not what was asked for), the source is what the
-///         engine opened, and the loudness gain is the figure applied after pre-amp and clip-prevention. In
-///         the settings cannot answer any of this once the playing file picks the rate, which is the reason the strip
-///         exists.
+///         engine opened, and the loudness gain is the figure applied after pre-amp and clip-prevention.
+///         The settings cannot answer any of this once the playing file picks the rate, which is the
+///         reason the strip exists.
+///     </para>
+///     <para>
+///         Bit-perfect output is where that rule earns its keep. It takes the equaliser and the fader out
+///         of the chain and forces the loudness gain to 1, and it does so without any of those stages
+///         being reconfigured — the curve and the measured gain are exactly what they were. A strip that
+///         read the settings would go on printing both, directly alongside a marker attesting that
+///         nothing alters the samples. So the mode gates them here, and the tooltip says which mode took
+///         them, because a stage that vanishes without explanation reads as a bug.
 ///     </para>
 ///     <para>
 ///         The source and loudness lines are matched to the now-playing track by id rather than taken on
@@ -43,6 +55,7 @@ public class SignalChainViewModel : ViewModelBase
     // preload depth; four costs nothing and survives a deeper one.
     private const int TrackedReports = 4;
 
+    private readonly IAudioProcessingAvailability _processing;
     private readonly Queue<PlayingSourceFormatChangedEvent> _sourceReports = new();
     private PcmFormat _outputFormat;
     private TrackId _currentTrackId;
@@ -53,14 +66,33 @@ public class SignalChainViewModel : ViewModelBase
     private int _deviceSampleRate;
     private LoudnessGainAppliedEvent? _lastLoudness;
     private bool _oversampleEqualiser;
+    private BitPerfectState _bitPerfect;
+
+    // What the equaliser is configured with and what normalisation measured for this track — which is a
+    // different question from whether either is being applied. Bit-perfect output takes the equaliser
+    // element out of the chain and forces the loudness gain to 1, and leaves both settings exactly where
+    // they were, so the strip holds the values and decides separately whether to show them.
+    private string? _equaliserCurve;
+    private string? _measuredLoudness;
 
     public SignalChainViewModel(
         IMemoryMessageBus messageBus,
         IDispatcher dispatcher,
         AudioOutputSettings outputSettings,
-        IOutputDeviceRate deviceRate)
+        IOutputDeviceRate deviceRate,
+        IAudioProcessingAvailability processing)
         : base(dispatcher, messageBus)
     {
+        _processing = processing;
+
+        // Which stages are in force is not this class's rule to state — it shares the answer with the
+        // fader and with anything else that asks, so the strip cannot drift from the controls. Observed
+        // rather than re-derived from the output event: both come from the same publish, and taking it
+        // from here means the strip can never render a stage the fader has already given up on.
+        _processing.PropertyChanged += OnProcessingAvailabilityChanged;
+        Disposables.Add(Disposable.Create(
+            () => _processing.PropertyChanged -= OnProcessingAvailabilityChanged));
+
         // Seeded until the first format lands, exactly as the Output editor is: nothing is playing yet, so
         // the settings and the hardware are all there is to say. The device is asked directly here rather
         // than waited for, because the event that carries it only arrives when something changes and the
@@ -101,10 +133,17 @@ public class SignalChainViewModel : ViewModelBase
     /// <summary>The bus rate in kHz — what the pipeline actually settled on, not what was configured.</summary>
     public string OutputRate => Khz(_outputFormat.SampleRate);
 
-    public string OutputDepth => (_outputFormat.BytesPerSample * 8).ToString(CultureInfo.InvariantCulture);
+    /// <summary>
+    ///     The bus depth — the bits that carry signal, not the width of the container they travel in.
+    ///     The two differ for <c>S24_32LE</c>, 24 bits in four bytes, which is exactly what the bus
+    ///     carries in bit-perfect output for a 24-bit FLAC: deriving this from the byte width would print
+    ///     "32 bit" for it, overstating by a third the one number the mode exists to preserve.
+    /// </summary>
+    public string OutputDepth
+        => _outputFormat.SampleFormat.SignificantBits().ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Names the encoding alongside the width, because 32-bit float is not 32-bit integer.</summary>
-    public string OutputDepthUnit => _outputFormat.SampleFormat == PcmSampleFormat.F32Le ? "bit float" : "bit";
+    public string OutputDepthUnit => _outputFormat.SampleFormat.IsFloat() ? "bit float" : "bit";
 
     /// <summary>The rate the hardware is running at, shown only when it is not the rate we are sending it.</summary>
     public string DeviceRate => Khz(_deviceSampleRate);
@@ -122,16 +161,60 @@ public class SignalChainViewModel : ViewModelBase
     /// </summary>
     public bool IsResampling => SourceSampleRate > 0 && SourceSampleRate != _outputFormat.SampleRate;
 
-    /// <summary>The EQ curve in force, e.g. "Rock + Jazz" — null when the equaliser is bypassed.</summary>
-    public string? EqualiserLabel { get; private set; }
+    /// <summary>
+    ///     What bit-perfect output is actually achieving, in one word. Null when it is switched off, so the
+    ///     strip carries nothing about a mode nobody asked for.
+    ///     <para>
+    ///         The word changes with the outcome and not with the setting: "Bit-perfect" is used only when
+    ///         every stage that could have altered the samples has confirmed it did not, and the weaker
+    ///         outcomes say the weaker thing rather than dressing themselves up as the strong one.
+    ///     </para>
+    /// </summary>
+    public string? BitPerfectLabel => _bitPerfect switch
+    {
+        BitPerfectState.BitPerfect => "Bit-perfect",
+        BitPerfectState.Unaltered => "Unaltered",
+        BitPerfectState.SystemConverting => "Converted",
+        _ => null
+    };
+
+    public bool HasBitPerfect => BitPerfectLabel is not null;
+
+    /// <summary>Whether the strong claim is the one being made — the marker is accented only for that.</summary>
+    public bool IsBitPerfect => _bitPerfect == BitPerfectState.BitPerfect;
+
+    /// <summary>
+    ///     The marker's glyph, which follows the outcome for the same reason the word does. A seal of
+    ///     approval over "Converted" would be the badge contradicting the label it sits next to — that
+    ///     outcome is the mode asking and being refused, so it wears the warning seal instead.
+    /// </summary>
+    public IconDescriptor BitPerfectIcon => _bitPerfect == BitPerfectState.SystemConverting
+        ? PackIconPhosphorIconsKind.SealWarning
+        : PackIconPhosphorIconsKind.SealCheck;
+
+    // Whether the sample-altering stages are out of the chain. The shared answer, not this class's own
+    // reading of the mode: the strip names the mode (that is its job) but does not get to decide
+    // separately what the mode suspends.
+    private bool IsChainBypassed => !_processing.IsAvailable;
+
+    /// <summary>
+    ///     The EQ curve <i>in force</i>, e.g. "Rock + Jazz" — null when the equaliser is bypassed, whether
+    ///     by its own Off or by bit-perfect output having taken the element out of the chain. The strip
+    ///     reports the stage that ran, and in that mode this one did not.
+    /// </summary>
+    public string? EqualiserLabel => IsChainBypassed ? null : _equaliserCurve;
 
     /// <summary>Shown beside the EQ label: the equaliser is running at double the bus rate.</summary>
     public bool IsEqualiserOversampled => EqualiserLabel is not null && _oversampleEqualiser;
 
     public bool HasEqualiser => EqualiserLabel is not null;
 
-    /// <summary>The gain normalisation is applying to this track, e.g. "−6.2" — null when it is off.</summary>
-    public string? LoudnessGain { get; private set; }
+    /// <summary>
+    ///     The gain normalisation is <i>applying</i> to this track, e.g. "−6.2" — null when it is off, and
+    ///     null in bit-perfect output, where the coordinator still measures and publishes (it does not
+    ///     know about the mode) but the bridge forces the gain to 1 and never applies it.
+    /// </summary>
+    public string? LoudnessGain => IsChainBypassed ? null : _measuredLoudness;
 
     public bool HasLoudness => LoudnessGain is not null;
 
@@ -156,16 +239,19 @@ public class SignalChainViewModel : ViewModelBase
                 DeviceDetail()
             };
 
-            if (EqualiserLabel is not null)
+            if (BitPerfectDetail() is { } bitPerfect)
             {
-                lines.Add(IsEqualiserOversampled
-                    ? $"Equaliser: {EqualiserLabel}, oversampled ×2"
-                    : $"Equaliser: {EqualiserLabel}");
+                lines.Add(bitPerfect);
             }
 
-            if (LoudnessGain is not null)
+            if (EqualiserDetail() is { } equaliser)
             {
-                lines.Add($"Loudness: {LoudnessGain} dB ({LoudnessOriginLabel(_lastLoudness?.Origin)})");
+                lines.Add(equaliser);
+            }
+
+            if (LoudnessDetail() is { } loudness)
+            {
+                lines.Add(loudness);
             }
 
             return string.Join(Environment.NewLine, lines);
@@ -203,6 +289,7 @@ public class SignalChainViewModel : ViewModelBase
         _outputFormat = e.OutputFormat;
         _deviceSampleRate = e.DeviceSampleRate;
         _oversampleEqualiser = e.EqualiserOversampled;
+        _bitPerfect = e.BitPerfect;
         RaiseOutputChanged();
     }
 
@@ -225,11 +312,8 @@ public class SignalChainViewModel : ViewModelBase
 
     private void OnEqualiserGainsChanged(EqualiserGainsChangedEvent e)
     {
-        EqualiserLabel = ToCurveLabel(e.SourceLabel);
-        this.RaisePropertyChanged(nameof(EqualiserLabel));
-        this.RaisePropertyChanged(nameof(HasEqualiser));
-        this.RaisePropertyChanged(nameof(IsEqualiserOversampled));
-        this.RaisePropertyChanged(nameof(ChainDetail));
+        _equaliserCurve = ToCurveLabel(e.SourceLabel);
+        RaiseEqualiserChanged();
     }
 
     private void OnTrackChanged(MediaEngineTrackChangedEvent e)
@@ -272,11 +356,20 @@ public class SignalChainViewModel : ViewModelBase
         RaiseOutputChanged();
     }
 
+    private void RaiseEqualiserChanged()
+    {
+        this.RaisePropertyChanged(nameof(EqualiserLabel));
+        this.RaisePropertyChanged(nameof(HasEqualiser));
+        this.RaisePropertyChanged(nameof(IsEqualiserOversampled));
+        this.RaisePropertyChanged(nameof(ChainDetail));
+    }
+
     private void RaiseLoudnessChanged()
     {
-        LoudnessGain = _lastLoudness is { IsNormalising: true } loudness && loudness.TrackId == _currentTrackId
-            ? FormatGain(loudness.GainDb)
-            : null;
+        _measuredLoudness =
+            _lastLoudness is { IsNormalising: true } loudness && loudness.TrackId == _currentTrackId
+                ? FormatGain(loudness.GainDb)
+                : null;
 
         this.RaisePropertyChanged(nameof(LoudnessGain));
         this.RaisePropertyChanged(nameof(HasLoudness));
@@ -293,8 +386,74 @@ public class SignalChainViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(IsEqualiserOversampled));
         this.RaisePropertyChanged(nameof(ChainDetail));
         this.RaisePropertyChanged(nameof(IsResampling));
+        this.RaisePropertyChanged(nameof(HasBitPerfect));
+        this.RaisePropertyChanged(nameof(BitPerfectLabel));
+        this.RaisePropertyChanged(nameof(IsBitPerfect));
+        this.RaisePropertyChanged(nameof(BitPerfectIcon));
         this.RaisePropertyChanged(nameof(ChainDetail));
     }
+
+    // The gated stages move when availability does, not when this class's own view of the mode does —
+    // the equaliser's curve and the track's measured gain are exactly what they were a moment ago, and
+    // what changed is whether either is in force.
+    private void OnProcessingAvailabilityChanged(object? sender, PropertyChangedEventArgs e)
+        => OnUi(() =>
+        {
+            RaiseEqualiserChanged();
+            this.RaisePropertyChanged(nameof(LoudnessGain));
+            this.RaisePropertyChanged(nameof(HasLoudness));
+            this.RaisePropertyChanged(nameof(ChainDetail));
+        });
+
+    // The equaliser line. Bypassed by the mode it names the mode: dropping a stage the user deliberately
+    // configured without saying why sends them looking for a bug, and the shorthand has no room to say it.
+    private string? EqualiserDetail()
+    {
+        if (_equaliserCurve is not { } curve)
+        {
+            return null;
+        }
+
+        if (IsChainBypassed)
+        {
+            return $"Equaliser: {curve} — bypassed by bit-perfect output";
+        }
+
+        return IsEqualiserOversampled ? $"Equaliser: {curve}, oversampled ×2" : $"Equaliser: {curve}";
+    }
+
+    // The loudness line, and the same courtesy. "Measured, not applied" rather than silence: the figure is
+    // real and was worth the analysis, it is simply not in force while the mode is.
+    private string? LoudnessDetail()
+    {
+        if (_measuredLoudness is not { } gain)
+        {
+            return null;
+        }
+
+        return IsChainBypassed
+            ? $"Loudness: {gain} dB measured, not applied — bit-perfect output"
+            : $"Loudness: {gain} dB ({LoudnessOriginLabel(_lastLoudness?.Origin)})";
+    }
+
+    // What the one-word marker stands for, spelled out — including, for each outcome short of the strong
+    // one, which stage is the reason. A listener who turned this on wants to know whether they got it, and
+    // being told only "Unaltered" leaves them to guess at why it is not the other word.
+    private string? BitPerfectDetail()
+        => _bitPerfect switch
+        {
+            BitPerfectState.BitPerfect =>
+                "Bit-perfect: the chain alters nothing, your device is on this file's rate, and Aurena "
+                + "holds it — nothing else can mix into what it receives",
+            BitPerfectState.Unaltered =>
+                "Unaltered by Aurena: the chain alters nothing and your device is on this file's rate, but "
+                + "it is shared — your system volume, another application, or a device set narrower than "
+                + "this file can still change what you hear",
+            BitPerfectState.SystemConverting =>
+                "Bit-perfect is on, but your device is not on this file's rate — it refused the change, or "
+                + "this platform cannot make it — so the system is converting on the way out",
+            _ => null
+        };
 
     // The stage Aurena does not own. Naming it either way is the point: an audiophile wants to know the
     // hardware is receiving exactly what was sent as much as they want to be told when it is not.

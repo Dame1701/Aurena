@@ -36,6 +36,14 @@ internal sealed class LinuxOutputDeviceRate(ILogger<LinuxOutputDeviceRate> logge
     // LinuxAudioSinkFactory.
     public bool TrySetSampleRate(int sampleRate) => false;
 
+    // Sole use here means going around the sound server to the ALSA device, which LinuxAudioSinkFactory
+    // does by opening it — so there is nothing for this route to take.
+    public bool TryTakeExclusiveUse() => false;
+
+    public void ReleaseExclusiveUse()
+    {
+    }
+
     // Empty, so the picker offers the common hardware rates instead. What the card underneath the sound
     // server accepts would need libasound to enumerate, and the answer arrives anyway when the device is
     // opened: a rate it will not take fails, playback falls back to the server, and the read-out says so.

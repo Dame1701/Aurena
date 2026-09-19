@@ -33,6 +33,11 @@
         <Style Selector="TextBlock.chain.value">
             <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
         </Style>
+        <!--  Same accent for an icon that is part of a value rather than a label for one — the bit-perfect
+              seal, which is accented with its word or dimmed with it.  -->
+        <Style Selector="common|AppIcon.chain.value">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
     </UserControl.Styles>
 
     <!--  The whole strip shares one tooltip: the shorthand is deliberately terse, and this is what it stands
@@ -52,7 +57,7 @@
               than the file's or the device's doing, so it leads. The oversampling marker rides with it
               because that is the stage being oversampled.  -->
         <StackPanel
-            IsVisible="{CompiledBinding HasEqualiser}"
+            common:Reveal.IsVisible="{CompiledBinding HasEqualiser}"
             Orientation="Horizontal"
             Spacing="3">
             <common:AppIcon
@@ -62,8 +67,32 @@
             <TextBlock Classes="chain value" Text="{CompiledBinding EqualiserLabel}" />
             <TextBlock
                 Classes="chain"
-                IsVisible="{CompiledBinding IsEqualiserOversampled}"
+                common:Reveal.IsVisible="{CompiledBinding IsEqualiserOversampled}"
                 Text="×2" />
+        </StackPanel>
+
+        <!--  Bit-perfect, when it has been asked for. Ahead of the source because it qualifies everything
+              after it: it is the difference between a strip describing a chain and a strip attesting to
+              one. The word is the outcome, never the setting — see SignalChainViewModel.BitPerfectLabel,
+              and the seal follows it (a check when nothing altered the samples, a warning when the device
+              refused the rate and the system is converting anyway).
+
+              Icon and word take the accent together, and only for the strong outcome: this is the one
+              marker on the strip that makes a claim rather than stating a measurement, so it is worth
+              being able to find at a glance — and worth staying dim when the claim is a weaker one.  -->
+        <StackPanel
+            common:Reveal.IsVisible="{CompiledBinding HasBitPerfect}"
+            Orientation="Horizontal"
+            Spacing="3">
+            <common:AppIcon
+                Classes="chain"
+                Classes.value="{CompiledBinding IsBitPerfect}"
+                Kind="{CompiledBinding BitPerfectIcon}"
+                Size="ExtraSmall" />
+            <TextBlock
+                Classes="chain"
+                Classes.value="{CompiledBinding IsBitPerfect}"
+                Text="{CompiledBinding BitPerfectLabel}" />
         </StackPanel>
 
         <!--  Source — what the file (or the emulator) actually is. Rate and depth are two facts side by
@@ -72,7 +101,7 @@
               synthesised tune's rate) drops out entirely rather than showing a zero — and StackPanel spaces
               only the children it actually shows, so no gap is left where one used to be.  -->
         <StackPanel
-            IsVisible="{CompiledBinding HasSource}"
+            common:Reveal.IsVisible="{CompiledBinding HasSource}"
             Orientation="Horizontal"
             Spacing="4">
             <common:AppIcon
@@ -81,18 +110,18 @@
                 Size="ExtraSmall" />
             <TextBlock
                 Classes="chain"
-                IsVisible="{CompiledBinding HasSourceCodec}"
+                common:Reveal.IsVisible="{CompiledBinding HasSourceCodec}"
                 Text="{CompiledBinding SourceCodec}" />
             <StackPanel Orientation="Horizontal" Spacing="4">
                 <StackPanel
-                    IsVisible="{CompiledBinding HasSourceRate}"
+                    common:Reveal.IsVisible="{CompiledBinding HasSourceRate}"
                     Orientation="Horizontal"
                     Spacing="0">
                     <TextBlock Classes="chain value" Text="{CompiledBinding SourceRate}" />
                     <TextBlock Classes="chain" Text="kHz" />
                 </StackPanel>
                 <StackPanel
-                    IsVisible="{CompiledBinding HasSourceDepth}"
+                    common:Reveal.IsVisible="{CompiledBinding HasSourceDepth}"
                     Orientation="Horizontal"
                     Spacing="0">
                     <TextBlock Classes="chain value" Text="{CompiledBinding SourceDepth}" />
@@ -104,7 +133,7 @@
         <common:AppIcon
             Classes="chain"
             Classes.resampling="{CompiledBinding IsResampling}"
-            IsVisible="{CompiledBinding HasSource}"
+            common:Reveal.IsVisible="{CompiledBinding HasSource}"
             Kind="{icons:Phosphor ArrowRight}"
             Size="ExtraSmall" />
 
@@ -130,7 +159,7 @@
               not perform, and the one that quietly undoes a carefully chosen rate. Its arrow takes the accent
               for the same reason the first one does: a conversion is happening here.  -->
         <StackPanel
-            IsVisible="{CompiledBinding IsDeviceConverting}"
+            common:Reveal.IsVisible="{CompiledBinding IsDeviceConverting}"
             Orientation="Horizontal"
             Spacing="4">
             <common:AppIcon
@@ -149,7 +178,7 @@
 
         <!--  Loudness — the gain normalisation is applying to this track, absent when it is off.  -->
         <StackPanel
-            IsVisible="{CompiledBinding HasLoudness}"
+            common:Reveal.IsVisible="{CompiledBinding HasLoudness}"
             Orientation="Horizontal"
             Spacing="3">
             <common:AppIcon

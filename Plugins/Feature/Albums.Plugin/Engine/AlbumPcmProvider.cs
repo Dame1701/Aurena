@@ -58,7 +58,8 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     // estimatedDuration is the scan-time estimate from track metadata — used as the timeline
     // ruler only until the decoder prerolls and reports a real, queryable duration. busFormat is the shape
     // the bridge wants the decoded audio in; its rate is a request, not a guarantee — see Format.
-    public AlbumPcmProvider(string filePath, TimeSpan estimatedDuration, PcmFormat busFormat, ILogger logger)
+    public AlbumPcmProvider(string filePath, TimeSpan estimatedDuration, PcmFormat busFormat,
+        bool sourceFormat, ILogger logger)
     {
         _estimatedDuration = estimatedDuration;
         _busFormat = busFormat;
@@ -74,7 +75,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         _playbin["flags"] = 2;
 
         _appsink = new AppSink("audio-sink");
-        _appsink.Caps = Caps.FromString(RequestedCaps(busFormat));
+        _appsink.Caps = Caps.FromString(RequestedCaps(busFormat, sourceFormat));
         _appsink.EmitSignals = true;
         _appsink.MaxBuffers = 16;
         _appsink.Drop = false;
@@ -325,9 +326,15 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     // playbin builds its own, at GStreamer's default quality — and do it per file. Where the user has pinned
     // an output rate the bridge converts into it once, at the end of its chain, under the quality the user
     // actually set.
-    private static string RequestedCaps(PcmFormat busFormat)
-        => $"audio/x-raw,format={busFormat.SampleFormat.ToGStreamerFormat()},"
-           + $"channels={busFormat.ChannelCount},layout=interleaved";
+    // Bit-perfect asks for interleaving and nothing else, so playbin's converter resolves every other field
+    // to the decoder's own output and no conversion is inserted at all: the file's width reaches the bus,
+    // a mono file stays mono and a multichannel one keeps its channels. Every field named here is a
+    // conversion requested, which is exactly what that mode is promising not to do.
+    private static string RequestedCaps(PcmFormat busFormat, bool sourceFormat)
+        => sourceFormat
+            ? "audio/x-raw,layout=interleaved"
+            : $"audio/x-raw,format={busFormat.SampleFormat.ToGStreamerFormat()},"
+              + $"channels={busFormat.ChannelCount},layout=interleaved";
 
     private void OnAppsinkEos(object? sender, EventArgs e)
     {

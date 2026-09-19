@@ -69,6 +69,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     private bool _showVuMeter;
     private int _outputRate;
+    private bool _takesExclusiveControl;
     private IReadOnlyList<int> _deviceSupportedRates;
     private readonly IOutputDeviceRate _deviceRate;
     private PcmFormat _activeOutputFormat;
@@ -85,7 +86,8 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         new JsonEqualiserPresetCatalog(),
         new VuMeterViewModel(new NullMessageBus(), Dispatcher.UIThread, new VuMeterSettings()),
         new SignalChainViewModel(new NullMessageBus(), Dispatcher.UIThread, new AudioOutputSettings(),
-            new UnknownOutputDeviceRate()),
+            new UnknownOutputDeviceRate(),
+            new AudioProcessingAvailability(new NullMessageBus(), Dispatcher.UIThread, new AudioOutputSettings())),
         Dispatcher.UIThread)
     {
     }
@@ -122,6 +124,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _loudnessPreventClipping = loudnessSettings.PreventClipping;
         _loudnessFallbackGainDb = loudnessSettings.FallbackGainDb;
         _outputRate = audioOutputSettings.OutputRate;
+        _takesExclusiveControl = audioOutputSettings.TakesExclusiveControl;
         _deviceSupportedRates = deviceRate.SupportedSampleRates();
 
         // What the pipeline actually settled on, which when following the playing file is that file's rate
@@ -158,16 +161,16 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         // settings releases a rate Aurena was holding, and the picker has to stop claiming to force one.
         _outputSettingsSubscription = _messageBus.Subscribe<AudioOutputSettingsChangedEvent>(e => OnUi(() =>
         {
-            if (_outputRate == e.OutputRate)
+            if (_outputRate == e.OutputRate && _takesExclusiveControl == e.TakesExclusiveControl)
             {
                 return; // our own publish coming back
             }
 
-            // The field rather than the property: the property publishes, and answering an announcement
+            // The fields rather than the properties: the properties publish, and answering an announcement
             // with an identical one would bounce between here and the coordinator.
+            _takesExclusiveControl = e.TakesExclusiveControl;
             this.RaiseAndSetIfChanged(ref _outputRate, e.OutputRate, nameof(OutputRate));
-            this.RaisePropertyChanged(nameof(DrivesTheDeviceRate));
-            this.RaisePropertyChanged(nameof(DeviceRateWarning));
+            RaiseOutputDependents();
         }));
 
         // The readout above is a dash until there is something to state, so it has to be told when
@@ -260,7 +263,9 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public bool IsAuto => !_bypassed && _mode == EqualiserMode.Auto;
 
     // Drives IsEnabled for the mode buttons, the reset button and the bands while bypassed.
-    public bool CanEditEqualiser => !_bypassed;
+    // Bypass is the user turning the curve off; bit-perfect output is the element not being in the chain
+    // at all. Either way there is nothing here to edit, and one property answers for both.
+    public bool CanEditEqualiser => !_bypassed && AudioProcessingAvailable;
 
     public GenreBlendStrategy AutoStrategy
     {
@@ -418,7 +423,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public IReadOnlyList<int> OutputRates =>
     [
         AudioOutputSettings.FollowDevice,
-        AudioOutputSettings.FollowPlayingFile,
         ..AudioOutputSettings.SelectableRates(_deviceSupportedRates)
     ];
 
@@ -438,9 +442,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref _outputRate, value);
-            this.RaisePropertyChanged(nameof(DrivesTheDeviceRate));
-            this.RaisePropertyChanged(nameof(DeviceRateWarning));
-            this.RaisePropertyChanged(nameof(OutputSummary));
+            RaiseOutputDependents();
             PublishAudioOutputSettings();
         }
     }
@@ -458,27 +460,127 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public bool DrivesTheDeviceRate
         => CanDriveDeviceRate && _outputRate != AudioOutputSettings.FollowDevice;
 
+    /// <summary>
+    ///     Bit-perfect output: each file reaches the device as it is stored, and nothing in Aurena's chain
+    ///     is left that could alter a sample.
+    ///     <para>
+    ///         It answers the rate question too — the device follows each file — so it is the same stored
+    ///         setting as the picker, not a second one that could disagree with it. Turning it off returns
+    ///         to the default rather than to whatever rate was chosen before, because the default is the
+    ///         only answer that leaves the machine alone.
+    ///     </para>
+    /// </summary>
+    public bool BitPerfect
+    {
+        get => _outputRate == AudioOutputSettings.BitPerfect;
+        set
+        {
+            var wanted = value ? AudioOutputSettings.BitPerfect : AudioOutputSettings.FollowDevice;
+            if (_outputRate == wanted)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _outputRate, wanted, nameof(OutputRate));
+            RaiseOutputDependents();
+            PublishAudioOutputSettings();
+        }
+    }
+
+    /// <summary>
+    ///     Whether Aurena should take the device for itself, which is what turns "Aurena alters nothing"
+    ///     into "nothing alters this". Forced on where a rate cannot be reached any other way, which is why
+    ///     the getter answers for the platform rather than only for the stored choice.
+    /// </summary>
+    public bool TakesExclusiveControl
+    {
+        get => DeviceRateNeedsExclusiveAccess || _takesExclusiveControl;
+        set
+        {
+            if (DeviceRateNeedsExclusiveAccess || _takesExclusiveControl == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _takesExclusiveControl, value);
+            this.RaisePropertyChanged(nameof(DeviceRateWarning));
+            PublishAudioOutputSettings();
+        }
+    }
+
+    /// <summary>Whether this platform can put the device on a file's rate at all, and so offer the mode.</summary>
+    public bool CanBeBitPerfect => CanDriveDeviceRate;
+
+    /// <summary>
+    ///     Whether the rate picker is still a question. Bit-perfect answers it — the device follows each
+    ///     file — so the picker goes inert rather than sitting there offering a contradiction.
+    /// </summary>
+    public bool OutputRateSelectable => !BitPerfect;
+
+    /// <summary>Whether the exclusive-control row has anything to say — it only applies to bit-perfect.</summary>
+    public bool ShowsExclusiveControl => BitPerfect && CanBeBitPerfect;
+
+    /// <summary>
+    ///     Whether taking the device is a decision the listener makes. Where it is the only route to a rate
+    ///     the tick is on and fixed, and the row explains itself rather than merely being greyed out.
+    /// </summary>
+    public bool CanChooseExclusiveControl => !DeviceRateNeedsExclusiveAccess;
+
+    /// <summary>
+    ///     What taking the device buys, which differs by platform. A line, not a paragraph — the row's
+    ///     tooltip carries the bargain in full.
+    /// </summary>
+    public string ExclusiveControlDescription
+        => DeviceRateNeedsExclusiveAccess
+            ? "No other way to reach a file's own rate on this system, so it is always on"
+            : "Stops anything else mixing into what your DAC receives";
+
+    /// <summary>
+    ///     Whether the parts of this page that work by changing samples can do anything. False under
+    ///     bit-perfect output, where the equaliser, crossfading, loudness normalisation and the volume
+    ///     fader all leave the chain — a mode that quietly kept any of them would not be what it says.
+    /// </summary>
+    public bool AudioProcessingAvailable => !BitPerfect;
+
+    /// <summary>
+    ///     Why those sections are inert, shown where they are rather than left to be worked out. The same
+    ///     sentence the fader's tooltip gives, from the same place — a reader who meets this twice should
+    ///     not have to work out whether they are being told two different things.
+    ///     <para>
+    ///         Only the wording is shared. Whether to show it is decided here from the setting rather
+    ///         than from <c>IAudioProcessingAvailability</c>'s outcome, and deliberately: this page must
+    ///         grey its own sections the instant the box is ticked, ahead of the pipeline reconfiguring,
+    ///         where every other consumer wants the outcome.
+    ///     </para>
+    /// </summary>
+    public string ProcessingDisabledReason
+        => $"{AudioProcessingAvailability.BitPerfectReason} Turn it off under Output.";
+
     /// <summary>The warning itself, which differs in kind: one rate held, or a new rate every track.</summary>
     public string DeviceRateWarning
     {
         get
         {
-            if (DeviceRateNeedsExclusiveAccess)
+            // A harder bargain than the shared one, and worth saying plainly: this is not "your other apps
+            // follow along", it is "your other apps are silent".
+            //
+            // "Through this device" rather than "on this machine", because that is what is actually true:
+            // both exclusive routes take one device, and an application explicitly routed to another output
+            // carries on playing there. The overstatement was harmless until this mode existed to make a
+            // precise claim, and a page that is precise about the audio should be precise about itself.
+            if (BitPerfect)
             {
-                // A harder bargain than the shared one, and worth saying plainly: this is not "your other
-                // apps follow along", it is "your other apps are silent".
-                return _outputRate == AudioOutputSettings.FollowPlayingFile
-                    ? "Aurena takes exclusive control of your device and re-opens it for every track. While "
-                      + "Aurena is playing, nothing else on this machine can make a sound."
-                    : "Aurena takes exclusive control of your device to run it at this rate. While Aurena is "
-                      + "playing, nothing else on this machine can make a sound.";
+                return TakesExclusiveControl
+                    ? "Aurena re-opens your device at each track's rate. While it plays, nothing else can "
+                      + "play through this device."
+                    : "Aurena sets your device's rate for each track it plays. That affects everything "
+                      + "using this device.";
             }
 
-            return _outputRate == AudioOutputSettings.FollowPlayingFile
-                ? "Aurena changes your device's sample rate for every track it plays. That affects everything "
-                  + "on this machine, not just Aurena."
-                : "Aurena holds your device at this sample rate. That affects everything on this machine, not "
-                  + "just Aurena.";
+            return DeviceRateNeedsExclusiveAccess
+                ? "Aurena takes your device to run it at this rate. While it plays, nothing else can play "
+                  + "through this device."
+                : "Aurena holds your device at this rate. That affects everything using this device.";
         }
     }
 
@@ -520,8 +622,8 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     /// </summary>
     public string OutputSummary
         => _hasPlayed
-            ? $"{SampleRateText.Kilohertz(_busFormat.SampleRate)} kHz · 32-bit float · "
-              + ChannelLabel(_busFormat.ChannelCount)
+            ? $"{SampleRateText.Kilohertz(_busFormat.SampleRate)} kHz · "
+              + $"{SampleWidthText(_busFormat.SampleFormat)} · {ChannelLabel(_busFormat.ChannelCount)}"
             : SampleRateText.NothingPlaying;
 
     /// <summary>
@@ -602,7 +704,38 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         });
 
     private void PublishAudioOutputSettings()
-        => _messageBus.Publish(new AudioOutputSettingsChangedEvent(_outputRate));
+        => _messageBus.Publish(new AudioOutputSettingsChangedEvent(_outputRate, TakesExclusiveControl));
+
+    // Everything on the page that reads the output setting, raised together. One list rather than a
+    // scattering of RaisePropertyChanged calls, because the setting is written from three places — the
+    // picker, the tick, and the coordinator announcing that the user overruled us in the system's own
+    // settings — and a property missed at one of them is a control left showing the wrong thing.
+    private void RaiseOutputDependents()
+    {
+        this.RaisePropertyChanged(nameof(BitPerfect));
+        this.RaisePropertyChanged(nameof(TakesExclusiveControl));
+        this.RaisePropertyChanged(nameof(ShowsExclusiveControl));
+        this.RaisePropertyChanged(nameof(OutputRateSelectable));
+        this.RaisePropertyChanged(nameof(DrivesTheDeviceRate));
+        this.RaisePropertyChanged(nameof(DeviceRateWarning));
+        this.RaisePropertyChanged(nameof(OutputSummary));
+        this.RaisePropertyChanged(nameof(AudioProcessingAvailable));
+        this.RaisePropertyChanged(nameof(CanEditEqualiser));
+    }
+
+    // What the bus is actually carrying. "32-bit float" was true for as long as everything was converted
+    // into it; bit-perfect carries the file's own width, and a readout that still said float would be the
+    // one untrue line on a page about altering nothing.
+    private static string SampleWidthText(PcmSampleFormat format)
+        => format switch
+        {
+            PcmSampleFormat.S16Le => "16-bit",
+            PcmSampleFormat.S24Le or PcmSampleFormat.S24_32Le => "24-bit",
+            PcmSampleFormat.S32Le => "32-bit",
+            PcmSampleFormat.F32Le => "32-bit float",
+            PcmSampleFormat.F64Le => "64-bit float",
+            _ => string.Empty
+        };
 
     private static double GainAt(ReadOnlySpan<double> gains, int index)
         => index >= 0 && index < gains.Length ? gains[index] : 0;

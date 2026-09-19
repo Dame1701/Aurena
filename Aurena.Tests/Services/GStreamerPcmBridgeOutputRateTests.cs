@@ -85,7 +85,7 @@ public sealed class GStreamerPcmBridgeOutputRateTests
 
         // A synthesiser has no rate of its own, so it takes the one it is offered — and offering it the
         // pinned rate is what keeps a retro tune out of the resampler entirely.
-        bridge.ApplyOutputSettings(fixedOutputRate: 96000);
+        bridge.ApplyOutputSettings(fixedOutputRate: 96000, bitPerfect: false);
 
         Assert.Equal(96000, bridge.Requested.SampleRate);
         Assert.Equal(PcmSampleFormat.F32Le, bridge.Requested.SampleFormat);
@@ -103,7 +103,7 @@ public sealed class GStreamerPcmBridgeOutputRateTests
 
         // Act — letting the pin go leaves the bus where it is, and that is what a new source is offered:
         // a starting point it is free to replace with its own rate.
-        bridge.ApplyOutputSettings(fixedOutputRate: 0);
+        bridge.ApplyOutputSettings(fixedOutputRate: 0, bitPerfect: false);
 
         Assert.Equal(44100, bridge.Requested.SampleRate);
     }
@@ -117,9 +117,10 @@ public sealed class GStreamerPcmBridgeOutputRateTests
         return new GStreamerPcmBridge(
             PcmFormat.DefaultBus,
             fixedOutputRate,
+            bitPerfect: false,
             new SharedAudioSinkFactory(),
             equaliserController,
-            new GStreamerSpectrumProcessor(bus),
+            bus,
             NullLogger<GStreamerPcmBridge>.Instance);
     }
 

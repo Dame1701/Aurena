@@ -30,6 +30,12 @@ internal sealed class NullOutputDeviceRate : IOutputDeviceRate
 
     public bool TrySetSampleRate(int sampleRate) => false;
 
+    public bool TryTakeExclusiveUse() => false;
+
+    public void ReleaseExclusiveUse()
+    {
+    }
+
     // Nothing was ever moved, so there is nothing to put back.
     public void RestoreOriginalRate()
     {

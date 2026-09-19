@@ -55,6 +55,39 @@ internal sealed class FakeOutputDeviceRate(
 
     public void RestoreOriginalRate() => Restored++;
 
+    /// <summary>Whether the device is refusing sole use, the way one already held by something else does.</summary>
+    public bool RefusesExclusiveUse { get; set; }
+
+    /// <summary>Whether this process currently holds the device.</summary>
+    public bool HeldExclusively { get; private set; }
+
+    /// <summary>Every take/release in order — true for a granted take, false for a release.</summary>
+    public List<bool> ExclusiveUse { get; } = [];
+
+    public bool TryTakeExclusiveUse()
+    {
+        if (RefusesExclusiveUse)
+        {
+            ExclusiveUse.Add(false);
+            return false;
+        }
+
+        HeldExclusively = true;
+        ExclusiveUse.Add(true);
+        return true;
+    }
+
+    public void ReleaseExclusiveUse()
+    {
+        if (!HeldExclusively)
+        {
+            return;
+        }
+
+        HeldExclusively = false;
+        ExclusiveUse.Add(false);
+    }
+
     /// <summary>Move the device the way Audio MIDI Setup would, and tell whoever is listening.</summary>
     public void ReportChange(int newRate)
     {

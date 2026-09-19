@@ -26,13 +26,24 @@ internal interface IPcmOutputControl
     bool EqualiserOversampled { get; }
 
     /// <summary>
+    ///     Whether the sink currently holds the device exclusively. False both when none was asked for and
+    ///     when one was asked for and refused — the caller wants to know what is true, and a refusal is an
+    ///     ordinary outcome rather than an error to be surfaced separately.
+    /// </summary>
+    bool ExclusiveOutputHeld { get; }
+
+    /// <summary>
     ///     Raised once the pipeline is actually running at a new format, not when one is asked for. Covers
     ///     either format moving — a pinned output holds still while the bus follows each track, and a
     ///     readout that only heard about the output would never learn a track had changed.
     /// </summary>
     event Action? FormatChanged;
 
-    void ApplyOutputSettings(int fixedOutputRate);
+    /// <summary>
+    ///     Apply the output settings as one change: the rate to pin, and whether the chain should be
+    ///     bit-perfect — which is a change of which elements the pipeline contains, not of their settings.
+    /// </summary>
+    void ApplyOutputSettings(int fixedOutputRate, bool bitPerfect);
 
     /// <summary>
     ///     Open the audio device exclusively at this rate, or shared when zero. The route to a chosen rate

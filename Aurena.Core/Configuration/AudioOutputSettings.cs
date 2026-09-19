@@ -23,11 +23,23 @@ public class AudioOutputSettings
     public const string SectionName = "AudioOutput";
 
     /// <summary>
-    ///     The output takes each playing file's own rate and the device is asked to follow it, so a 44.1 kHz
-    ///     file and a 96 kHz file each reach the hardware untouched. The only arrangement where nothing
-    ///     resamples anywhere — and the one that re-clocks the device between tracks to get there.
+    ///     Bit-perfect output: each file reaches the hardware as it is stored — its own rate, its own sample
+    ///     width, its own channels — with nothing left in the chain that could alter a sample.
+    ///     <para>
+    ///         The device is re-clocked to each file's rate, which is the only arrangement where nothing
+    ///         resamples anywhere. It also switches off everything that works by changing samples: the
+    ///         equaliser, crossfading, loudness normalisation and the volume fader all leave the chain,
+    ///         because a mode that quietly kept any of them would be making a claim it does not keep.
+    ///     </para>
+    ///     <para>
+    ///         This was "switch device rate per track", and deliberately keeps its stored value. Somebody
+    ///         who chose that wanted their files to reach the hardware unresampled, which is this with the
+    ///         rest of the promise kept — so the rate behaviour they picked survives the upgrade exactly.
+    ///         What they also get is their equaliser bypassed, which the editor states plainly rather than
+    ///         leaving them to notice.
+    ///     </para>
     /// </summary>
-    public const int FollowPlayingFile = -1;
+    public const int BitPerfect = -1;
 
     /// <summary>
     ///     The output follows whatever the device is set to, and never changes it. The default, because it
@@ -61,12 +73,12 @@ public class AudioOutputSettings
     public const int ResamplerQuality = 10;
 
     /// <summary>
-    ///     <see cref="FollowDevice" />, <see cref="FollowPlayingFile" />, or a rate in Hz to put the device
-    ///     on and convert everything into.
+    ///     <see cref="FollowDevice" />, <see cref="BitPerfect" />, or a rate in Hz to put the device on and
+    ///     convert everything into.
     /// </summary>
     public int OutputRate { get; set; } = FollowDevice;
 
-    public bool FollowsPlayingFile => OutputRate == FollowPlayingFile;
+    public bool IsBitPerfect => OutputRate == BitPerfect;
 
     public bool FollowsDevice => OutputRate == FollowDevice;
 
@@ -78,6 +90,27 @@ public class AudioOutputSettings
     public bool DrivesDeviceRate => OutputRate != FollowDevice;
 
     /// <summary>
+    ///     Whether Aurena should take the output device exclusively, so that nothing else on the machine
+    ///     can play while it holds it.
+    ///     <para>
+    ///         Only <see cref="BitPerfect" /> asks for this, and it is what turns "Aurena does not alter
+    ///         these samples" into "nothing alters these samples". Shared output leaves three things
+    ///         outside Aurena's view that can: the system volume, anything else making a sound, and a
+    ///         device format narrower than the file. None of the three can be detected from inside this
+    ///         process, so without exclusive use the stronger claim is not available to make — which is
+    ///         why this is a second answer rather than something bit-perfect assumes.
+    ///     </para>
+    ///     <para>
+    ///         Where a rate can only be reached by taking the device
+    ///         (<see cref="AudioDeviceRateControl.RequiresExclusiveOutput" /> — Windows and Linux) this is
+    ///         not a choice but the mechanism, and the editor forces it on and says why. Where the rate is
+    ///         a property write (<see cref="AudioDeviceRateControl.SetsRateDirectly" /> — macOS) it is a
+    ///         real decision with a real cost, and is the user's to make.
+    ///     </para>
+    /// </summary>
+    public bool TakesExclusiveControl { get; set; }
+
+    /// <summary>
     ///     The rate to pin the output to, or 0 to leave it carrying whatever the playing file is in.
     ///     Following the device with no device to ask leaves it unpinned, which is no worse than the
     ///     platform could manage anyway.
@@ -85,7 +118,7 @@ public class AudioOutputSettings
     public int PinnedOutputRate(int deviceSampleRate)
         => OutputRate switch
         {
-            FollowPlayingFile => 0,
+            BitPerfect => 0,
             FollowDevice => deviceSampleRate > 0 ? deviceSampleRate : 0,
             _ => OutputRate
         };
@@ -100,7 +133,8 @@ public class AudioOutputSettings
 
     /// <summary>
     ///     The rates the picker offers: the device's own where it can say, the common hardware rates where
-    ///     it cannot. <see cref="FollowPlayingFile" /> is not in here — it is not a rate, and the UI adds it.
+    ///     it cannot. <see cref="BitPerfect" /> is not in here — it is not a rate, and the UI offers it as
+    ///     its own control rather than as an entry in the list.
     /// </summary>
     public static IReadOnlyList<int> SelectableRates(IReadOnlyList<int> deviceRates)
         => deviceRates.Count > 0 ? deviceRates : StandardSampleRates;
@@ -129,8 +163,9 @@ public class AudioOutputSettings
         return nearest;
     }
 
-    public void Apply(int outputRate)
+    public void Apply(int outputRate, bool takesExclusiveControl)
     {
         OutputRate = outputRate;
+        TakesExclusiveControl = takesExclusiveControl;
     }
 }

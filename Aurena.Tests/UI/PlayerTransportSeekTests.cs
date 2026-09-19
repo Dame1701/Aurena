@@ -29,7 +29,9 @@ public sealed class PlayerTransportSeekTests
             new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
             new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()),
             new PlayQueueViewModel(_bus, new PlayQueueService(_bus), new ImmediateDispatcher()),
-            new SignalChainViewModel(_bus, new ImmediateDispatcher(), new AudioOutputSettings(), new FakeOutputDeviceRate()));
+            new SignalChainViewModel(_bus, new ImmediateDispatcher(), new AudioOutputSettings(),
+                new FakeOutputDeviceRate(), new AudioProcessingAvailability(_bus, new ImmediateDispatcher(), new AudioOutputSettings())),
+            new AudioProcessingAvailability(_bus, new ImmediateDispatcher(), new AudioOutputSettings()));
 
     [Fact]
     public void SeekRequestedElsewhere_MovesThePositionBarToTheTarget()

@@ -42,10 +42,11 @@ public sealed class AudioOutputDeviceDrivingTests
             _bus, _output, settings, device, NullLogger<AudioOutputCoordinator>.Instance);
     }
 
-    private static AudioOutputSettings Settings(int outputRate)
+    private static AudioOutputSettings Settings(int outputRate, bool takesExclusiveControl = false)
         => new()
         {
-            OutputRate = outputRate
+            OutputRate = outputRate,
+            TakesExclusiveControl = takesExclusiveControl
         };
 
     private void PlayATrack()
@@ -93,16 +94,150 @@ public sealed class AudioOutputDeviceDrivingTests
     }
 
     [Fact]
-    public void FollowingThePlayingFile_MovesTheDeviceToEachTracksRate()
+    public void BitPerfect_MovesTheDeviceToEachTracksRate()
     {
-        // The bit-perfect case: the file's rate reaches the hardware untouched, which means the hardware
-        // has to be moved to it. This is the only setting that re-clocks the device between tracks.
+        // The whole of the mode's rate half: the file's rate reaches the hardware untouched, which means
+        // the hardware has to be moved to it. The only setting that re-clocks the device between tracks.
         var device = new FakeOutputDeviceRate(48000);
-        _ = CreateCoordinator(Settings(AudioOutputSettings.FollowPlayingFile), device, outputRate: 44100);
+        _ = CreateCoordinator(Settings(AudioOutputSettings.BitPerfect), device, outputRate: 44100);
 
         PlayATrack();
 
         Assert.Equal([44100], device.Requested);
+    }
+
+    [Fact]
+    public void BitPerfect_AsksTheChainForIt()
+    {
+        // The rate is only half of it. A device on the file's rate with the equaliser still in the chain is
+        // the arrangement this mode exists to replace, so the chain has to be told as well as the hardware.
+        var device = new FakeOutputDeviceRate(48000);
+        _ = CreateCoordinator(Settings(AudioOutputSettings.BitPerfect), device, outputRate: 44100);
+
+        _bus.Publish(new AudioOutputSettingsChangedEvent(AudioOutputSettings.BitPerfect, true));
+
+        Assert.True(_output.BitPerfect);
+        Assert.Equal(0, _output.PinnedRate);
+    }
+
+    [Fact]
+    public void BitPerfectAndExclusive_TakesTheDeviceWhereTheRateIsAPropertyWrite()
+    {
+        // macOS. Matching the rate stops the device resampling, but the HAL still mixes — the system
+        // volume, a notification, anything else playing — and none of that can be seen from in here. Sole
+        // use is what removes them, and so what turns the claim from likely into true.
+        var device = new FakeOutputDeviceRate(48000);
+        _ = CreateCoordinator(
+            Settings(AudioOutputSettings.BitPerfect, takesExclusiveControl: true), device, outputRate: 44100);
+
+        PlayATrack();
+
+        Assert.True(device.HeldExclusively);
+    }
+
+    [Fact]
+    public void BitPerfectAndShared_LeavesTheDeviceToTheRestOfTheMachine()
+    {
+        // The other half of the bargain: the rate still follows the file, but notification sounds and
+        // everything else keep working. Aurena alters nothing; it simply cannot promise that nothing did.
+        var device = new FakeOutputDeviceRate(48000);
+        _ = CreateCoordinator(
+            Settings(AudioOutputSettings.BitPerfect, takesExclusiveControl: false), device, outputRate: 44100);
+
+        PlayATrack();
+
+        Assert.False(device.HeldExclusively);
+        Assert.Equal([44100], device.Requested);
+    }
+
+    [Fact]
+    public void ADeviceRefusingSoleUse_KeepsPlaying()
+    {
+        // Something else already holds it, which is ordinary. Refusing to play would be a worse answer than
+        // playing shared and saying so.
+        var device = new FakeOutputDeviceRate(48000) { RefusesExclusiveUse = true };
+        _ = CreateCoordinator(
+            Settings(AudioOutputSettings.BitPerfect, takesExclusiveControl: true), device, outputRate: 44100);
+
+        PlayATrack();
+
+        Assert.False(device.HeldExclusively);
+        Assert.Equal([44100], device.Requested);
+    }
+
+    [Fact]
+    public void GoingBackToTheDefault_GivesASoleUsedDeviceBack()
+    {
+        // Machine-wide state, and nothing else will hand it back: a device left hogged answers nothing else
+        // until Aurena is quit.
+        var device = new FakeOutputDeviceRate(48000);
+        _ = CreateCoordinator(
+            Settings(AudioOutputSettings.BitPerfect, takesExclusiveControl: true), device, outputRate: 44100);
+        PlayATrack();
+
+        _bus.Publish(new AudioOutputSettingsChangedEvent(
+            AudioOutputSettings.FollowDevice, TakesExclusiveControl: false));
+
+        Assert.False(device.HeldExclusively);
+    }
+
+    // ── What the strip is allowed to claim ───────────────────────────────────
+
+    [Fact]
+    public void TheClaim_IsOnlyMadeWhenEveryStageHasConfirmedIt()
+    {
+        // The honesty guarantee. Sole use held, device on the file's rate, chain asked for bit-perfect:
+        // only then is the word used.
+        // Subscribed before the coordinator exists: it reconciles the device as it starts, and that first
+        // report is the one a strip drawn before anything plays is showing.
+        AudioOutputFormatChangedEvent? reported = null;
+        _bus.Subscribe<AudioOutputFormatChangedEvent>(e => reported = e);
+
+        var device = new FakeOutputDeviceRate(44100);
+        _ = CreateCoordinator(
+            Settings(AudioOutputSettings.BitPerfect, takesExclusiveControl: true), device, outputRate: 44100);
+
+        PlayATrack();
+
+        Assert.Equal(BitPerfectState.BitPerfect, reported?.BitPerfect);
+    }
+
+    [Fact]
+    public void ASharedDevice_IsNeverCalledBitPerfect()
+    {
+        // Aurena altered nothing, and that is all it may say: the system volume and anything else playing
+        // reach the hardware through the same mixer, and neither is visible from in here.
+        // Subscribed before the coordinator exists: it reconciles the device as it starts, and that first
+        // report is the one a strip drawn before anything plays is showing.
+        AudioOutputFormatChangedEvent? reported = null;
+        _bus.Subscribe<AudioOutputFormatChangedEvent>(e => reported = e);
+
+        var device = new FakeOutputDeviceRate(44100);
+        _ = CreateCoordinator(
+            Settings(AudioOutputSettings.BitPerfect, takesExclusiveControl: false), device, outputRate: 44100);
+
+        PlayATrack();
+
+        Assert.Equal(BitPerfectState.Unaltered, reported?.BitPerfect);
+    }
+
+    [Fact]
+    public void ADeviceThatWouldNotMove_SaysTheSystemIsConverting()
+    {
+        // The mode's first promise has failed: the hardware is on a different rate, so the OS is resampling
+        // whatever Aurena sends it. Reporting "unaltered" here would be false in the way that matters most.
+        // Subscribed before the coordinator exists: it reconciles the device as it starts, and that first
+        // report is the one a strip drawn before anything plays is showing.
+        AudioOutputFormatChangedEvent? reported = null;
+        _bus.Subscribe<AudioOutputFormatChangedEvent>(e => reported = e);
+
+        var device = new FakeOutputDeviceRate(48000, accepts: false);
+        _ = CreateCoordinator(
+            Settings(AudioOutputSettings.BitPerfect, takesExclusiveControl: true), device, outputRate: 44100);
+
+        PlayATrack();
+
+        Assert.Equal(BitPerfectState.SystemConverting, reported?.BitPerfect);
     }
 
     [Fact]
@@ -164,7 +299,7 @@ public sealed class AudioOutputDeviceDrivingTests
         AudioOutputFormatChangedEvent? reported = null;
         _bus.Subscribe<AudioOutputFormatChangedEvent>(e => reported = e);
 
-        _bus.Publish(new AudioOutputSettingsChangedEvent(48000));
+        _bus.Publish(new AudioOutputSettingsChangedEvent(48000, TakesExclusiveControl: false));
 
         Assert.Equal(48000, device.Rate);
         Assert.NotNull(reported);
@@ -192,7 +327,7 @@ public sealed class AudioOutputDeviceDrivingTests
         var device = new FakeOutputDeviceRate(48000);
         _ = CreateCoordinator(Settings(96000), device, outputRate: 96000);
 
-        _bus.Publish(new AudioOutputSettingsChangedEvent(AudioOutputSettings.FollowDevice));
+        _bus.Publish(new AudioOutputSettingsChangedEvent(AudioOutputSettings.FollowDevice, TakesExclusiveControl: false));
 
         Assert.Equal(1, device.Restored);
     }
@@ -288,7 +423,16 @@ public sealed class AudioOutputDeviceDrivingTests
         /// <summary>Every exclusive-open request, in order; 0 means "let the device go".</summary>
         public List<int> ExclusiveRequests { get; } = [];
 
-        public void SetExclusiveOutput(int sampleRate) => ExclusiveRequests.Add(sampleRate);
+        public void SetExclusiveOutput(int sampleRate)
+        {
+            ExclusiveRequests.Add(sampleRate);
+            ExclusiveOutputHeld = sampleRate > 0 && !RefusesExclusiveOutput;
+        }
+
+        /// <summary>Whether the sink refuses the exclusive open, the way a device in use does.</summary>
+        public bool RefusesExclusiveOutput { get; set; }
+
+        public bool ExclusiveOutputHeld { get; private set; }
 
         /// <summary>How many times the sink has been asked to re-resolve the platform's default device.</summary>
         public int Reopened { get; private set; }
@@ -297,14 +441,18 @@ public sealed class AudioOutputDeviceDrivingTests
 
         // Mirrors the bridge: pinning a rate is what the device is then fed, and the change is announced
         // as it is applied — which is before anything has touched the hardware.
-        public void ApplyOutputSettings(int fixedOutputRate)
+        /// <summary>Whether the chain was last asked for bit-perfect output.</summary>
+        public bool BitPerfect { get; private set; }
+
+        public void ApplyOutputSettings(int fixedOutputRate, bool bitPerfect)
         {
-            if (PinnedRate == fixedOutputRate)
+            if (PinnedRate == fixedOutputRate && BitPerfect == bitPerfect)
             {
                 return;
             }
 
             PinnedRate = fixedOutputRate;
+            BitPerfect = bitPerfect;
             if (fixedOutputRate > 0)
             {
                 OutputFormat = PcmFormat.StereoFloat(fixedOutputRate);
@@ -367,7 +515,7 @@ public sealed class AudioOutputDeviceDrivingTests
         var device = new FakeOutputDeviceRate(48000, rateControl: AudioDeviceRateControl.RequiresExclusiveOutput);
         _ = CreateExclusiveCoordinator(Settings(96000), device, outputRate: 96000);
 
-        _bus.Publish(new AudioOutputSettingsChangedEvent(AudioOutputSettings.FollowDevice));
+        _bus.Publish(new AudioOutputSettingsChangedEvent(AudioOutputSettings.FollowDevice, TakesExclusiveControl: false));
 
         Assert.Equal(0, _output.ExclusiveRequests[^1]);
     }

@@ -27,6 +27,14 @@ internal sealed class WindowsOutputDeviceRate(ILogger<WindowsOutputDeviceRate> l
     // RateControl and WindowsAudioSinkFactory — so this stays false rather than pretending otherwise.
     public bool TrySetSampleRate(int sampleRate) => false;
 
+    // WASAPI exclusive mode is an open, not a property: WindowsAudioSinkFactory does it by building a
+    // wasapisink with exclusive=true, so there is nothing for this route to take.
+    public bool TryTakeExclusiveUse() => false;
+
+    public void ReleaseExclusiveUse()
+    {
+    }
+
     // Empty, so the picker offers the common hardware rates instead. WASAPI has no "list your rates" call —
     // only IsFormatSupported, one candidate at a time, against an exclusive-mode client we would have to
     // build and tear down purely to ask. A rate the endpoint will not take is answered honestly when it is

@@ -32,7 +32,7 @@ public sealed class AudioProcessingEditorViewModelTests
             new FakeOutputDeviceRate(deviceRate, supported: deviceRates, rateControl: rateControl), _catalog,
             new VuMeterViewModel(_bus, new ImmediateDispatcher(), new VuMeterSettings()),
             new SignalChainViewModel(_bus, new ImmediateDispatcher(), new AudioOutputSettings(),
-                new FakeOutputDeviceRate()),
+                new FakeOutputDeviceRate(), new AudioProcessingAvailability(_bus, new ImmediateDispatcher(), new AudioOutputSettings())),
             new ImmediateDispatcher());
 
     [Fact]
@@ -381,14 +381,17 @@ public sealed class AudioProcessingEditorViewModelTests
     // ── The output-rate picker ────────────────────────────────────────────────
 
     [Fact]
-    public void ThePicker_OffersFollowingTheFileAndTheDevicesOwnRates()
+    public void ThePicker_OffersTheDefaultAndTheDevicesOwnRates()
     {
         var vm = CreateViewModel(deviceRate: 48000, deviceRates: [44100, 48000, 88200, 96000]);
 
-        // Neither of the first two is a rate, so neither is in the device's list — but both are offered.
+        // The default is not a rate, so it is not in the device's list — but it is offered. Following each
+        // file's rate is not offered here at all: that is what bit-perfect output does, and it has its own
+        // control rather than sitting among the rates as one more thing to pick.
         Assert.Equal(
-            [AudioOutputSettings.FollowDevice, AudioOutputSettings.FollowPlayingFile, 44100, 48000, 88200, 96000],
+            [AudioOutputSettings.FollowDevice, 44100, 48000, 88200, 96000],
             vm.OutputRates);
+        Assert.DoesNotContain(AudioOutputSettings.BitPerfect, vm.OutputRates);
     }
 
     [Fact]
@@ -403,10 +406,7 @@ public sealed class AudioProcessingEditorViewModelTests
         Assert.True(vm.CanDriveDeviceRate);
         Assert.True(vm.DeviceRateNeedsExclusiveAccess);
         Assert.Equal(
-            [
-                AudioOutputSettings.FollowDevice, AudioOutputSettings.FollowPlayingFile,
-                ..AudioOutputSettings.StandardSampleRates
-            ],
+            [AudioOutputSettings.FollowDevice, ..AudioOutputSettings.StandardSampleRates],
             vm.OutputRates);
     }
 
@@ -450,15 +450,82 @@ public sealed class AudioProcessingEditorViewModelTests
     }
 
     [Fact]
-    public void FollowingThePlayingFile_WarnsThatEveryTrackMovesTheDevice()
+    public void BitPerfect_WarnsThatEachTrackMovesTheDevice()
     {
         // A different warning in kind: not one rate held, but a new one per track.
         var vm = CreateViewModel(deviceRate: 48000, deviceRates: [44100, 48000, 88200, 96000]);
 
-        vm.OutputRate = AudioOutputSettings.FollowPlayingFile;
+        vm.BitPerfect = true;
 
         Assert.True(vm.DrivesTheDeviceRate);
-        Assert.Contains("every track", vm.DeviceRateWarning);
+        Assert.Contains("each track", vm.DeviceRateWarning);
+    }
+
+    [Fact]
+    public void BitPerfect_AnswersTheRateQuestionAndTakesThePickerOutOfIt()
+    {
+        // The tick and the picker are one stored setting, so they cannot contradict each other: ticking it
+        // is choosing a rate behaviour, and the picker has nothing left to ask.
+        var vm = CreateViewModel(deviceRate: 48000, deviceRates: [44100, 48000, 88200, 96000]);
+
+        vm.BitPerfect = true;
+
+        Assert.Equal(AudioOutputSettings.BitPerfect, vm.OutputRate);
+        Assert.False(vm.OutputRateSelectable);
+
+        // And untickng returns to the default rather than to a rate the user never asked for.
+        vm.BitPerfect = false;
+
+        Assert.Equal(AudioOutputSettings.FollowDevice, vm.OutputRate);
+        Assert.True(vm.OutputRateSelectable);
+    }
+
+    [Fact]
+    public void BitPerfect_TakesEverythingThatChangesSamplesOutOfReach()
+    {
+        // The interlock the mode's promise rests on. Leaving the equaliser live while claiming nothing is
+        // altered would be the one untrue thing on the page.
+        var vm = CreateViewModel(deviceRate: 48000, deviceRates: [44100, 48000, 88200, 96000]);
+        Assert.True(vm.AudioProcessingAvailable);
+
+        vm.BitPerfect = true;
+
+        Assert.False(vm.AudioProcessingAvailable);
+        Assert.False(vm.CanEditEqualiser);
+        Assert.Contains("Bit-perfect", vm.ProcessingDisabledReason);
+    }
+
+    [Fact]
+    public void WhereARateNeedsTheDevice_ExclusiveControlIsNotAChoice()
+    {
+        // Windows and Linux reach a file's rate only by taking the device, so the sub-option is on and
+        // fixed there — and says why rather than being a control that does nothing.
+        var vm = CreateViewModel(
+            deviceRate: 48000, rateControl: AudioDeviceRateControl.RequiresExclusiveOutput);
+
+        vm.BitPerfect = true;
+
+        Assert.True(vm.TakesExclusiveControl);
+        Assert.False(vm.CanChooseExclusiveControl);
+        Assert.Contains("No other way", vm.ExclusiveControlDescription);
+    }
+
+    [Fact]
+    public void WhereTheRateIsAPropertyWrite_ExclusiveControlIsTheUsersToMake()
+    {
+        // macOS: the rate is a property write, so holding the device is a real decision with a real cost
+        // rather than the mechanism. It starts off, because it is the invasive half.
+        var vm = CreateViewModel(deviceRate: 48000, deviceRates: [44100, 48000, 88200, 96000]);
+
+        vm.BitPerfect = true;
+
+        Assert.True(vm.CanChooseExclusiveControl);
+        Assert.False(vm.TakesExclusiveControl);
+
+        vm.TakesExclusiveControl = true;
+
+        Assert.True(vm.TakesExclusiveControl);
+        Assert.Contains("nothing else can play through this device", vm.DeviceRateWarning);
     }
 
     [Fact]
@@ -476,7 +543,7 @@ public sealed class AudioProcessingEditorViewModelTests
     [Fact]
     public void WhereTheRateNeedsExclusiveAccess_TheWarningSaysSo()
     {
-        // "Everything on this machine follows along" and "nothing else on this machine can make a sound"
+        // "Everything on this machine follows along" and "nothing else can play through this device"
         // are different bargains, and the second is the one worth spelling out.
         var vm = CreateViewModel(
             deviceRate: 48000, rateControl: AudioDeviceRateControl.RequiresExclusiveOutput);
@@ -484,6 +551,6 @@ public sealed class AudioProcessingEditorViewModelTests
         vm.OutputRate = 96000;
 
         Assert.True(vm.DrivesTheDeviceRate);
-        Assert.Contains("nothing else on this machine can make a sound", vm.DeviceRateWarning);
+        Assert.Contains("nothing else can play through this device", vm.DeviceRateWarning);
     }
 }

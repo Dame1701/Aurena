@@ -47,6 +47,14 @@ public static class ServiceCollectionExtensions
 
     public static void AddViewModels(this IServiceCollection services)
     {
+        // The one answer to "may anything alter the samples?", shared by every control that works by
+        // altering them — the fader, and the strip's account of the stages. Registered ahead of them
+        // because they take it; see IAudioProcessingAvailability for why it is named for the capability
+        // rather than for the mode that withdraws it.
+        services.AddSingleton<AudioProcessingAvailability>();
+        services.AddSingleton<IAudioProcessingAvailability>(
+            sp => sp.GetRequiredService<AudioProcessingAvailability>());
+
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<PlayQueueViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();

@@ -119,9 +119,10 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
         return new GStreamerPcmBridge(
             PcmFormat.DefaultBus,
             fixedOutputRate: 0,
+            bitPerfect: false,
             new SharedAudioSinkFactory(),
             equaliserController,
-            new GStreamerSpectrumProcessor(bus),
+            bus,
             NullLogger<GStreamerPcmBridge>.Instance);
     }
 

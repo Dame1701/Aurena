@@ -31,9 +31,6 @@ internal sealed class OutputRateDescriptionConverter : IValueConverter
             AudioOutputSettings.FollowDevice =>
                 "Everything plays, hi-res included, converted into whatever your device is already set to. "
                 + "Changes nothing outside Aurena, and needs no setting up.",
-            AudioOutputSettings.FollowPlayingFile =>
-                "Switches your device to each track's own rate, so nothing is ever resampled. System-wide, "
-                + "and re-opens the device between tracks.",
             // The global consequence leads, because it is the part that is not obvious from a list of
             // numbers and the part a reader would mind having discovered afterwards.
             _ => $"Sets your device to {SampleRateText.Kilohertz(rate)} kHz — system-wide, not just "

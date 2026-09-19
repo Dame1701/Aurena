@@ -38,9 +38,11 @@ public class PlayerTransportViewModel : ViewModelBase
         VuMeterViewModel vuMeterViewModel,
         PlaybackWarningViewModel playbackWarningViewModel,
         PlayQueueViewModel playQueue,
-        SignalChainViewModel signalChain)
+        SignalChainViewModel signalChain,
+        IAudioProcessingAvailability processing)
         : base(dispatcher)
     {
+        Processing = processing;
         _audioPlayService = audioPlayService;
         VuMeter = vuMeterViewModel;
         PlaybackWarning = playbackWarningViewModel;
@@ -75,6 +77,7 @@ public class PlayerTransportViewModel : ViewModelBase
         _busSubscriptions.Add(_messageBus.Subscribe<TransitionStartedEvent>(OnTransitionStarted));
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
+
         _busSubscriptions.Add(_messageBus.Subscribe<ShellModeChangedEvent>(OnShellModeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VuBarPitchChangedEvent>(OnVuBarPitchChanged));
         // A queue change (including the restore on relaunch) can make the Play button live even with no media.
@@ -194,6 +197,15 @@ public class PlayerTransportViewModel : ViewModelBase
     public bool IsSkipNextEnabled => IsEnabled && (_shellMode?.AllowSkipNext ?? true);
 
     public PlayerState State => _audioPlayService.State;
+
+    /// <summary>
+    ///     Whether anything may alter the samples, which is what decides whether the fader does anything:
+    ///     the volume element is not in the chain at all under bit-perfect output, so the slider would
+    ///     slide and change nothing — the loudest untruth in the app, because everybody touches this one.
+    ///     The level is remembered and comes back with the element. Bound straight from the view; the
+    ///     transport does not know or care which mode withdrew it.
+    /// </summary>
+    public IAudioProcessingAvailability Processing { get; }
 
     public float Volume
     {

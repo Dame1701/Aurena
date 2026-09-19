@@ -214,6 +214,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scrobbling.Plugin", "Plugin
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scrobbling.Plugin.Tests", "Plugins\Feature\Scrobbling.Plugin.Tests\Scrobbling.Plugin.Tests.csproj", "{0B93A628-ECFC-4A20-BD4A-949F60C476CF}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aurena.UI.Tests", "Aurena.UI.Tests\Aurena.UI.Tests.csproj", "{8B78DC0C-C887-48D8-A4FD-126A634713A7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1412,6 +1414,18 @@ Global
 		{0B93A628-ECFC-4A20-BD4A-949F60C476CF}.Release|x64.Build.0 = Release|Any CPU
 		{0B93A628-ECFC-4A20-BD4A-949F60C476CF}.Release|x86.ActiveCfg = Release|Any CPU
 		{0B93A628-ECFC-4A20-BD4A-949F60C476CF}.Release|x86.Build.0 = Release|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Debug|x64.Build.0 = Debug|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Debug|x86.Build.0 = Debug|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Release|x64.ActiveCfg = Release|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Release|x64.Build.0 = Release|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Release|x86.ActiveCfg = Release|Any CPU
+		{8B78DC0C-C887-48D8-A4FD-126A634713A7}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -36,9 +36,9 @@ internal sealed class OutputRateLabelConverter : IMultiValueConverter
             AudioOutputSettings.FollowDevice when deviceRate > 0 =>
                 $"Use my device's rate ({SampleRateText.Kilohertz(deviceRate)} kHz)",
             AudioOutputSettings.FollowDevice => "Use my device's rate",
-            // The device is the subject on purpose: this is the only entry that moves the hardware on every
-            // track, and naming what Aurena follows would hide the thing worth knowing.
-            AudioOutputSettings.FollowPlayingFile => "Switch device rate per track",
+
+            // Following each file's own rate is no longer an entry here: it is what bit-perfect output does,
+            // and it has its own control rather than hiding among the rates as one more thing to pick.
             < 0 => string.Empty,
 
             // "Force" because that is what choosing one does: it overrides whatever the device is set to

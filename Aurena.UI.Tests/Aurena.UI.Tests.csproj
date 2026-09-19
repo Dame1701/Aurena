@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+        <!-- xunit v3 tests are their own host process (Microsoft.Testing.Platform); the .NET 10 SDK no
+             longer runs them through VSTest, so there is no Microsoft.NET.Test.Sdk here and the project
+             builds as an executable. -->
+        <OutputType>Exe</OutputType>
+        <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    </PropertyGroup>
+
+    <!-- Avalonia behaviour that only exists once a control is in a visual tree and a frame clock is
+         running: transitions, reveal/hide, the disabled fade. These cannot be asserted from a ViewModel
+         test, and reasoning about them instead of running them is how three "fixed" animations shipped
+         without animating. The headless platform gives a real tree and a tickable clock with no window. -->
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Headless.XUnit"/>
+        <PackageReference Include="xunit.v3"/>
+        <PackageReference Include="Semi.Avalonia"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.UI\Aurena.UI.csproj"/>
+    </ItemGroup>
+
+</Project>

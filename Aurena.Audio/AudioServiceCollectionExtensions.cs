@@ -8,6 +8,7 @@ using Aurena.Audio.Pcm;
 using Aurena.Audio.Playback;
 using Aurena.Core;
 using Aurena.Core.Configuration;
+using Aurena.Core.MessageBus;
 using Aurena.Core.Playback;
 using Aurena.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,8 +31,8 @@ public static class AudioServiceCollectionExtensions
     }
 
     /// <summary>
-    ///     Registers the GStreamer-backed audio engine: the native runtime, the PCM bridge and
-    ///     its processors, the crossfade orchestrator, and the routing engine + play service.
+    ///     Registers the GStreamer-backed audio engine: the native runtime, the PCM bridge,
+    ///     the crossfade orchestrator, and the routing engine + play service.
     ///     Depends on the settings singletons (crossfade, VU meter, media engine) being
     ///     registered separately — call after the host settings are added.
     /// </summary>
@@ -39,7 +40,6 @@ public static class AudioServiceCollectionExtensions
     {
         services.AddSingleton<GStreamerRuntime>();
         services.AddSingleton<IAudioRuntime>(sp => sp.GetRequiredService<GStreamerRuntime>());
-        services.AddSingleton<GStreamerSpectrumProcessor>();
         services.AddSingleton<GStreamerEqualiserController>();
         services.AddSingleton<AutoEqualiserCoordinator>();
         // The device's own rate is a platform question GStreamer cannot answer — its sink takes any rate and
@@ -84,7 +84,7 @@ public static class AudioServiceCollectionExtensions
         services.AddSingleton(sp => new GStreamerPcmBridgeFactory(
             sp.GetRequiredService<GStreamerRuntime>(),
             sp.GetRequiredService<GStreamerEqualiserController>(),
-            sp.GetRequiredService<GStreamerSpectrumProcessor>(),
+            sp.GetRequiredService<IMemoryMessageBus>(),
             sp.GetRequiredService<IAudioSinkFactory>(),
             sp.GetRequiredService<ILogger<GStreamerPcmBridge>>()));
         services.AddSingleton(sp =>
@@ -94,7 +94,8 @@ public static class AudioServiceCollectionExtensions
             // to its own. Only the output pin comes from the settings.
             var bridge = sp.GetRequiredService<GStreamerPcmBridgeFactory>().Create(
                 PcmFormat.DefaultBus,
-                output.PinnedOutputRate(sp.GetRequiredService<IOutputDeviceRate>().CurrentSampleRate()));
+                output.PinnedOutputRate(sp.GetRequiredService<IOutputDeviceRate>().CurrentSampleRate()),
+                output.IsBitPerfect);
             return bridge;
         });
         services.AddSingleton<IPcmBridge>(sp => sp.GetRequiredService<GStreamerPcmBridge>());

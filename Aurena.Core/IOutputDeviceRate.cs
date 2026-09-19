@@ -111,6 +111,31 @@ public interface IOutputDeviceRate
     bool TrySetSampleRate(int sampleRate);
 
     /// <summary>
+    ///     Ask for sole use of the device, so that nothing else on the machine can mix into what reaches
+    ///     the hardware. Returns whether Aurena now holds it.
+    ///     <para>
+    ///         Only bit-perfect output asks, and only where the rate is a property write
+    ///         (<see cref="AudioDeviceRateControl.SetsRateDirectly" />) — that is the case where a rate can
+    ///         be reached without sole use, so sole use is a separate thing to ask for. Where a rate can
+    ///         only be reached by taking the device
+    ///         (<see cref="AudioDeviceRateControl.RequiresExclusiveOutput" />) the sink does it by opening
+    ///         the device that way, and this returns false because it is not the route.
+    ///     </para>
+    ///     <para>
+    ///         Refusal is ordinary rather than exceptional: something else may hold the device already. A
+    ///         caller that is refused still plays — it simply cannot claim that nothing else altered what
+    ///         was heard.
+    ///     </para>
+    /// </summary>
+    bool TryTakeExclusiveUse();
+
+    /// <summary>
+    ///     Give sole use back, if this process took it. Best-effort and idempotent, and a no-op for an
+    ///     implementation that never takes it.
+    /// </summary>
+    void ReleaseExclusiveUse();
+
+    /// <summary>
     ///     Put the device back to the rate it was on before Aurena first moved it, if it did. A no-op for an
     ///     implementation that never moves anything, and best-effort by nature: the state is machine-wide
     ///     and nothing guarantees this runs, so a process that dies leaves the rate where it was.
