@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A source-verified assessment of Aurena — what it is, how good it is, how it competes, and what it needs next.">
+<title>Aurena State of the App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+  /* ---------- tokens: light ---------- */
+  :root {
+    --ground:      #EDEAE4;
+    --panel:       #F8F6F2;
+    --panel-2:     #E4E0D8;
+    --ink:         #1C1A16;
+    --ink-2:       #4A463E;
+    --ink-3:       #7A7468;
+    --rule:        #D2CCC0;
+    --rule-soft:   #E0DBD1;
+    --accent:      #96701A;   /* dial-lamp gold, darkened for light ground */
+    --accent-soft: #C79A2E;
+    --ok:          #34614A;
+    --ok-bg:       #DEE7E0;
+    --risk:        #96382A;
+    --risk-bg:     #F0DFDA;
+    --hold:        #5C5346;
+    --hold-bg:     #E6E1D6;
+    --shadow:      0 1px 0 rgba(28,26,22,.05), 0 8px 28px -20px rgba(28,26,22,.45);
+  }
+
+  /* ---------- tokens: dark (system default, un-stamped) ---------- */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:      #16150F;
+      --panel:       #1E1C15;
+      --panel-2:     #2A2720;
+      --ink:         #EFEBE0;
+      --ink-2:       #BBB4A4;
+      --ink-3:       #8B8474;
+      --rule:        #3A362C;
+      --rule-soft:   #2B2820;
+      --accent:      #E0B34A;
+      --accent-soft: #A98524;
+      --ok:          #8FC2A4;
+      --ok-bg:       #22302A;
+      --risk:        #E2907F;
+      --risk-bg:     #36221E;
+      --hold:        #A9A190;
+      --hold-bg:     #2A271F;
+      --shadow:      0 1px 0 rgba(0,0,0,.35), 0 10px 30px -22px rgba(0,0,0,.9);
+    }
+  }
+
+  /* ---------- tokens: dark (explicit) ---------- */
+  :root[data-theme="dark"] {
+    --ground:      #16150F;
+    --panel:       #1E1C15;
+    --panel-2:     #2A2720;
+    --ink:         #EFEBE0;
+    --ink-2:       #BBB4A4;
+    --ink-3:       #8B8474;
+    --rule:        #3A362C;
+    --rule-soft:   #2B2820;
+    --accent:      #E0B34A;
+    --accent-soft: #A98524;
+    --ok:          #8FC2A4;
+    --ok-bg:       #22302A;
+    --risk:        #E2907F;
+    --risk-bg:     #36221E;
+    --hold:        #A9A190;
+    --hold-bg:     #2A271F;
+    --shadow:      0 1px 0 rgba(0,0,0,.35), 0 10px 30px -22px rgba(0,0,0,.9);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    line-height: 1.62;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 28px 120px;
+  }
+
+  .col {
+    max-width: 68ch;
+  }
+
+  /* ---------- masthead ---------- */
+  header.masthead {
+    border-bottom: 2px solid var(--ink);
+    padding: 64px 0 22px;
+    margin-bottom: 40px;
+  }
+
+  .kicker {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 18px;
+  }
+
+  h1 {
+    font-family: Archivo, "Helvetica Neue", Arial, sans-serif;
+    font-weight: 800;
+    font-size: clamp(2.6rem, 7vw, 4.4rem);
+    line-height: 0.98;
+    letter-spacing: -0.028em;
+    margin: 0 0 20px;
+    text-wrap: balance;
+  }
+
+  .standfirst {
+    font-size: 1.22rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 58ch;
+    margin: 0 0 30px;
+  }
+
+  .stamp {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 26px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    color: var(--ink-3);
+    letter-spacing: .01em;
+  }
+  .stamp b { color: var(--ink-2); font-weight: 500; }
+
+  /* ---------- sections ---------- */
+  section { margin: 0 0 76px; }
+
+  .eyebrow {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    border-top: 1px solid var(--rule);
+    padding-top: 12px;
+    margin-bottom: 26px;
+  }
+  .eyebrow span {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .eyebrow hr {
+    flex: 1;
+    border: 0;
+    border-top: 1px solid var(--rule-soft);
+    margin: 0;
+  }
+
+  h2 {
+    font-family: Archivo, "Helvetica Neue", Arial, sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.7rem, 3.4vw, 2.35rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 20px;
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-family: Archivo, "Helvetica Neue", Arial, sans-serif;
+    font-weight: 600;
+    font-size: 1.12rem;
+    letter-spacing: -0.006em;
+    margin: 36px 0 10px;
+    text-wrap: balance;
+  }
+
+  p { margin: 0 0 17px; }
+  .col p, .col ul, .col ol { max-width: 68ch; }
+
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  strong { font-weight: 600; }
+
+  code, .mono {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.86em;
+  }
+  code {
+    background: var(--panel-2);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  ul, ol { padding-left: 1.15em; margin: 0 0 17px; }
+  li { margin-bottom: 7px; }
+
+  /* ---------- definition block ---------- */
+  .definition {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    padding: 26px 30px;
+    box-shadow: var(--shadow);
+    margin: 0 0 30px;
+  }
+  .definition p { margin: 0; font-size: 1.14rem; line-height: 1.55; }
+  .definition p + p { margin-top: 14px; }
+
+  /* ---------- measurement panel ---------- */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin: 0 0 22px;
+  }
+  .metric {
+    background: var(--panel);
+    padding: 18px 18px 16px;
+  }
+  .metric .v {
+    font-family: Archivo, sans-serif;
+    font-weight: 700;
+    font-size: 1.75rem;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    display: block;
+    margin-bottom: 7px;
+  }
+  .metric .k {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    line-height: 1.45;
+  }
+  .metric.good .v { color: var(--ok); }
+  .metric.flag .v { color: var(--risk); }
+
+  .caption {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--ink-3);
+    max-width: 78ch;
+  }
+
+  /* ---------- tables ---------- */
+  .tablewrap {
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    background: var(--panel);
+    margin: 0 0 16px;
+    box-shadow: var(--shadow);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 660px;
+    font-family: Archivo, sans-serif;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  thead th {
+    text-align: left;
+    font-weight: 600;
+    font-size: 10.5px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--panel-2);
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+    width: 1%;
+    white-space: nowrap;
+  }
+  td.name { font-weight: 600; width: 26%; }
+
+  /* ---------- chips ---------- */
+  .chip {
+    display: inline-block;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .chip.blocker { background: var(--risk-bg); color: var(--risk); }
+  .chip.major   { background: var(--hold-bg); color: var(--hold); }
+  .chip.minor   { background: var(--panel-2); color: var(--ink-3); }
+  .chip.ok      { background: var(--ok-bg);   color: var(--ok); }
+
+  /* ---------- verdict cards ---------- */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 18px;
+    margin: 0 0 20px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    padding: 22px 22px 20px;
+    box-shadow: var(--shadow);
+  }
+  .card h4 {
+    font-family: Archivo, sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.008em;
+    margin: 0 0 9px;
+  }
+  .card p { font-size: 0.94rem; line-height: 1.55; margin: 0; color: var(--ink-2); }
+  .card .tag {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10px;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 11px;
+  }
+
+  /* ---------- correction list ---------- */
+  .correction {
+    border-left: 2px solid var(--risk);
+    padding: 2px 0 2px 18px;
+    margin: 0 0 22px;
+    max-width: 72ch;
+  }
+  .correction p { margin: 0; }
+  .correction p + p { margin-top: 7px; color: var(--ink-2); font-size: 0.96rem; }
+  .correction .claim { font-weight: 600; }
+
+  /* ---------- tier blocks ---------- */
+  .tier {
+    border-top: 2px solid var(--ink);
+    padding-top: 18px;
+    margin-bottom: 44px;
+  }
+  .tier-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .tier-head h3 { margin: 0; font-size: 1.32rem; font-weight: 700; }
+  .tier-head .horizon {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .tier > p.lead { color: var(--ink-2); max-width: 68ch; }
+
+  /* ---------- pull quote ---------- */
+  .pull {
+    font-family: Archivo, sans-serif;
+    font-weight: 600;
+    font-size: clamp(1.25rem, 2.6vw, 1.6rem);
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    border-top: 2px solid var(--accent);
+    border-bottom: 1px solid var(--rule);
+    padding: 24px 0;
+    margin: 36px 0;
+    max-width: 30ch;
+    text-wrap: balance;
+  }
+
+  footer {
+    border-top: 2px solid var(--ink);
+    padding-top: 20px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px 80px; }
+    header.masthead { padding-top: 40px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header class="masthead">
+  <p class="kicker">State of the app · read from source, not from the docs</p>
+  <h1>Aurena</h1>
+  <p class="standfirst">A hi-fi component that happens to be written in C#. Eighteen months of unusually disciplined engineering, a competitive wedge nobody else holds — and a public beta that predates every part of that wedge by three months.</p>
+  <div class="stamp">
+    <span><b>Verified</b> 2026-09-20</span>
+    <span><b>Tree</b> main @ a0ab1cfe (PR 194 merged)</span>
+    <span><b>Source version</b> 1.1.0</span>
+    <span><b>Public build</b> 1.0.0.0-beta (30 Jun 2026)</span>
+    <span><b>Build</b> 0 errors / 2 warnings / 38 s</span>
+    <span><b>Tests</b> 2,833 pass / 0 fail</span>
+  </div>
+</header>
+
+<section>
+  <div class="eyebrow"><span>01 — Definition</span><hr></div>
+  <h2>What Aurena actually is</h2>
+
+  <div class="col">
+    <p>The README calls it “a modular, cross-platform plugin-based music player and library manager.” That's accurate and it's the wrong frame — it describes the construction, not the thing. Three better definitions are competing inside this codebase, and only one of them is winning.</p>
+  </div>
+
+  <div class="definition">
+    <p><strong>Aurena is a single-tenant music appliance: one household's collection, curated to archival standards, played bit-perfectly to one pair of ears, and served to every other screen in the house from the same process.</strong></p>
+    <p>Not a player with a server bolted on. Not a server with a client. One binary that is simultaneously the desktop app, the tagging workbench, the batch-processing engine, the Subsonic server, the web remote, and — on a Pi — the rack unit itself.</p>
+  </div>
+
+  <div class="col">
+    <p>That's the definition the code supports. The evidence: <code>BitPerfectState</code> reports what the <em>device answered</em> rather than what the user asked for; the workflow engine persists and resumes rip→encode→tag→copy graphs across a crash; the Subsonic endpoint and the desktop transport share one <code>OutputVolumeController</code>; the Pi deployment has its own Wi-Fi, Bluetooth, display and power services. None of that is player behaviour. All of it is appliance behaviour.</p>
+
+    <p>The two competing definitions worth naming, because they explain where the codebase pulls in different directions:</p>
+
+    <ul>
+      <li><strong>“A better MusicBee.”</strong> The library model is built for this — albums, artwork, fingerprints, sidecars. But MusicBee's audience wants per-track artists, composers, 50 smart-playlist fields and a duplicate finder, and Aurena has none of those. This definition is <em>losing</em>, and the last year of commits confirm it.</li>
+      <li><strong>“Roon without the subscription.”</strong> The output path now genuinely competes here. The DSP path does not, and Roon's actual moat — multi-zone RAAT and a recommendation graph — isn't started. This definition is <em>aspirational</em>.</li>
+    </ul>
+
+    <p>The definition that's actually winning — and the one worth committing to on the website — is the appliance. It's the only one where the retro/chiptune stack, the Pi kiosk, the jukebox and the bit-perfect work all read as the <em>same product decision</em> rather than as a talented person's scattered interests.</p>
+  </div>
+
+  <div class="pull">The competitor isn't MusicBee. It's MusicBee&nbsp;+&nbsp;Navidrome&nbsp;+&nbsp;dBpoweramp&nbsp;+&nbsp;a Raspberry Pi someone else configured.</div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>02 — Measured</span><hr></div>
+  <h2>How big it is</h2>
+
+  <div class="metrics">
+    <div class="metric"><span class="v">152k</span><span class="k">First-party production lines<br>C# + XAML</span></div>
+    <div class="metric"><span class="v">65k</span><span class="k">Test lines</span></div>
+    <div class="metric metric good"><span class="v">2,833</span><span class="k">Tests passing<br>0 failing, 25 skipped</span></div>
+    <div class="metric"><span class="v">1,725</span><span class="k">Commits since<br>17 Feb 2025</span></div>
+    <div class="metric"><span class="v">11</span><span class="k">Plugins</span></div>
+    <div class="metric"><span class="v">144</span><span class="k">XAML views</span></div>
+    <div class="metric metric good"><span class="v">0</span><span class="k">TODO / FIXME / HACK<br>in first-party code</span></div>
+    <div class="metric metric flag"><span class="v">82</span><span class="k">Days between the public<br>build and this tree</span></div>
+  </div>
+
+  <p class="caption">Method: <span class="mono">*.cs</span> and <span class="mono">*.axaml</span> excluding <span class="mono">bin/obj</span>, the vendored Avalonia&nbsp;/&nbsp;IconPacks trees, and the generated ASAP&nbsp;/&nbsp;AY ports (a further ~39,600 lines of vendored emulation). Build and test run locally on macOS 26.6, .NET&nbsp;10, <span class="mono">DYLD_FALLBACK_LIBRARY_PATH</span> set so the real-GStreamer tests actually execute rather than silently skipping.</p>
+</section>
+
+<section>
+  <div class="eyebrow"><span>03 — Quality</span><hr></div>
+  <h2>How good is it, honestly</h2>
+
+  <div class="col">
+    <p>Very good, and the evidence isn't the test count — it's what the tests and the tooling are <em>pointed at</em>. Most solo projects at this size have a test suite that proves the happy path still compiles. This one has machinery that makes whole categories of bug unrepresentable.</p>
+
+    <h3>Seven custom Roslyn analyzers enforce the architecture</h3>
+    <p>Not documentation, not review convention — build failures. <code>AUREVT001</code> refuses a mutable aggregate on a message-bus payload. <code>AURBUS001</code>/<code>AURBUS002</code> enforce that a bus subscriber's state is only mutated on its own serial lane, catching the torn-read race at the <em>caller</em> side as well as the handler side. <code>AURID001</code> forces typed ids through a source generator. A UI-thread marshalling analyzer catches the <code>ObservableCollection</code> write from a bus handler that would race Avalonia intermittently and unreproducibly. There's even an analyzer enforcing where a workflow node's parameter type is allowed to live, because that specific boundary leaked four times.</p>
+
+    <h3>The hard problems have been solved properly rather than approximately</h3>
+    <p>The bit-perfect test runs the real GStreamer pipeline into a <code>fakesink</code> and compares bytes out against bytes in at 16-bit, 24-bit, mono and six channels with the fader and loudness gain engaged — and it's mutation-checked, so flipping <code>bitPerfect: false</code> makes it fail. That is a claim nobody else in this category backs with a test. The PCM chain's membership is decided by a pure function (<code>PcmChainPlan</code>) rather than assembled ad hoc, so “bypassed” never quietly substitutes for “absent”.</p>
+
+    <h3>The comments explain decisions, not mechanics</h3>
+    <p>This is the strongest quality signal in the tree. <code>GStreamerPcmBridge</code> carries a paragraph explaining why a removed element is deliberately leaked rather than reclaimed — <code>gst_bin_remove</code> drops the bin's reference and the wrapper doesn't document how many it holds, so reference arithmetic here would be a use-after-free. It then bounds the cost, explains why the old VU-meter element made it worse, and says what measurement would let a future reader fix it properly. That's the comment of someone who has debugged native audio for twenty years, writing for the person who inherits it.</p>
+
+    <h3>Structure holds at size</h3>
+    <p>No first-party file exceeds ~1,030 lines, and the largest is a view model. Eleven plugins load by reflection through a single <code>IPluginRegistration</code> contract, with the Avalonia half optional so a headless host never touches UI. Cross-plugin contracts live in <code>Aurena.Extensibility</code> and carry no behaviour. Plugins genuinely don't reference each other.</p>
+
+    <h3>Where the quality thins</h3>
+    <ul>
+      <li><strong>The Angular web client is a different standard entirely</strong> — 2,787 lines, Angular 19, three features, and <em>zero tests</em> against 2,833 on the desktop side.</li>
+      <li><strong>Release engineering is the weakest link.</strong> The packaging scripts themselves are careful — the Flatpak manifest argues its sandbox permissions line by line, and the macOS one now gates its own bundle seal — but nothing automates them. CI builds and tests; it does not package, sign, tag or publish, and the source repo carries no tags. Both <em>shipped</em> desktop builds remain unsigned, and no build in anyone's hands has the corrected macOS seal.</li>
+      <li><strong>Two known-stale things in code and docs</strong> that a reader will hit (see §5).</li>
+    </ul>
+
+    <p>Verdict on quality: this is senior-architect work with an unusually high quality-per-feature ratio. <strong>Every significant gap below is a product-scope gap, not a quality gap.</strong></p>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>04 — Wedge</span><hr></div>
+  <h2>What genuinely sets it apart</h2>
+
+  <div class="cards">
+    <div class="card">
+      <span class="tag">Uncopyable</span>
+      <h4>Chiptune as a first-class library citizen</h4>
+      <p>49 registered agents, full SID with HVSC/STIL awareness, a Z80 emulator driving AY, ASAP for Atari POKEY. Not “plays modules” — scans them into the real library with subsongs, badges, loudness analysis, playlists and Subsonic streaming. No mainstream competitor can add this cheaply, and most can't add it at all.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Architectural stance</span>
+      <h4>Output that reports the outcome, not the request</h4>
+      <p><code>BitPerfectState</code> distinguishes “nothing altered, device took the rate, and I hold it” from “nothing altered, and the system is resampling anyway”. Every competitor collapses that into one “exclusive: on” lamp. Roon's signal path is the nearest thing and still reports intent per stage.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Matrix coverage</span>
+      <h4>Exclusive output on all three platforms</h4>
+      <p>macOS hog mode plus a physical-stream-format write; Windows WASAPI exclusive; Linux going around PipeWire to ALSA. foobar2000 and MusicBee are Windows. Audirvana is Mac/Win. Nobody else covers the matrix from one codebase.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Composable</span>
+      <h4>A real workflow engine</h4>
+      <p>Persisted, resumable, crash-recovering, reflection-discovered nodes: rip, encode, write-tags, artwork-scan, file-copy, write-playlist, zip-bundle, loudness-analyse. MusicBee's converter and dBpoweramp's batch ripper are fixed pipelines. This is a graph.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Collapsed stack</span>
+      <h4>Desktop + server + remote + appliance, one binary</h4>
+      <p>The normal arrangement is MusicBee on the desktop and Navidrome in Docker. Aurena is 40 Subsonic methods with transcode-on-stream, an SSE-synced web remote, and a complete Pi 5 kiosk with Wi-Fi/Bluetooth/display/power services — in the same process as the player.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Nobody ships this</span>
+      <h4>The Jukebox</h4>
+      <p>Guests queue from their own phones with per-user cooldowns and a room display. It's a party feature with a fairness policy. No competitor has it, and it is the single most demo-able thing in the app.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>05 — Corrections</span><hr></div>
+  <h2>Where the documentation is ahead of the code</h2>
+
+  <p class="col">Checked against source, because you asked. Three real discrepancies and one stale comment. Everything else in <code>FEATURES.md</code> I spot-checked held up, which is itself notable.</p>
+
+  <div class="correction">
+    <p class="claim">README: AI playlists are “backed by local Ollama or Google Gemini.”</p>
+    <p>There is no Gemini client anywhere in Aurena. What exists is <code>AudioMuseSettings.AiProvider</code> — a string (<span class="mono">OLLAMA/GEMINI/OPENAI/MISTRAL</span>) passed through to a separate AudioMuse-AI server that must already be running and must already have analysed the library through Aurena's own Subsonic endpoint. The in-app assistant is Ollama-only. The claim is defensible only read as “the server we talk to can use Gemini”, which is not how a reader will take it.</p>
+  </div>
+
+  <div class="correction">
+    <p class="claim">Subsonic <code>startScan</code> starts a scan.</p>
+    <p>It's mapped to the <code>getScanStatus</code> handler in <code>SubsonicSystemEndpoints.Map</code>. It reports status and never starts anything. Either implement it or stop advertising it.</p>
+  </div>
+
+  <div class="correction">
+    <p class="claim">Code comment: “transcodeOffset is harmless to claim (we never transcode).”</p>
+    <p>Stale. <code>SubsonicStreamDecision</code> and <code>SubsonicTranscodeCache</code> are present, merged and working, including the Substreamer <span class="mono">raw</span> workaround for synthesised retro sources. A future reader will trust that comment over the code.</p>
+  </div>
+
+  <div class="correction">
+    <p class="claim">README: “Downloads coming soon.”</p>
+    <p>Downloads went live on 30 June 2026 and have been live ever since — AppImage, DMG and Windows zip on GitHub Releases, fronted by a published showcase site with a quickstart video and a public issue tracker. The in-repo README is the last place still saying otherwise, and it's the file anyone reading the source sees first.</p>
+  </div>
+
+  <div class="correction">
+    <p class="claim">README: Linux is the primary target.</p>
+    <p>True by intent and by feature set — CD ripping is Linux-only — but not by audience. Of 44 downloads, 27 are Windows and 10 are Linux. The platform the docs are written for is a quarter of the people arriving.</p>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>06 — Distribution</span><hr></div>
+  <h2>What's actually in people's hands</h2>
+
+  <div class="col">
+    <p>Aurena shipped. <strong>v1.0.0.0-beta, 30 June 2026</strong>, three platforms, on GitHub Releases behind a published showcase site — and I got this wrong in the first pass of this report by looking only at the source repo, where the releases don't live. Verified live: the site returns 200, the DMG asset resolves, the issue tracker is open.</p>
+  </div>
+
+  <div class="tablewrap">
+  <table>
+    <thead>
+      <tr><th>Platform</th><th>Artefact</th><th>Size</th><th>Downloads</th><th>First-run experience</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="name">Windows</td>
+        <td>.zip · x64</td>
+        <td class="num">318 MB</td>
+        <td class="num">27</td>
+        <td>Unsigned. SmartScreen warning, then unzip-and-run.</td>
+      </tr>
+      <tr>
+        <td class="name">Linux</td>
+        <td>AppImage · x86_64</td>
+        <td class="num">186 MB</td>
+        <td class="num">10</td>
+        <td>chmod +x and run. Bundles a trimmed GStreamer.</td>
+      </tr>
+      <tr>
+        <td class="name">macOS</td>
+        <td>.dmg · arm64</td>
+        <td class="num">173 MB</td>
+        <td class="num">7</td>
+        <td><strong>Gatekeeper says “Aurena is damaged.”</strong> The DMG ships a Read Me telling the user to open Terminal and run <code>xattr -dr com.apple.quarantine</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="col">
+    <p>Three things fall out of that table, and they're the most actionable findings in this report because they're about the funnel rather than the code.</p>
+
+    <h3>The shipped build predates the entire competitive wedge</h3>
+    <p>Everything §05 calls uncopyable landed <em>after</em> 30 June: bit-perfect output (PR 190), the honest <code>BitPerfectState</code> readout, exclusive device volume (PR 192), Subsonic transcode-on-stream, export-to-format, global search, the full 49-agent retro set, ASAP/POKEY, NAS pools, database backups, onboarding. The 44 people who have run Aurena have run a good music player. Nobody outside this machine has run the one worth writing about.</p>
+
+    <h3>The referral channel is developers, so read the download split carefully</h3>
+    <p>Aurena is listed on <strong>avaloniaui.net/showcase</strong> as one of Avalonia's example applications — screenshot, blurb, link through to the showcase site. Verified live. That is a real third-party endorsement and almost certainly the largest single referral source into those 44 downloads.</p>
+    <p>It also changes what the numbers mean. Windows is 61% of downloads against a README that calls Linux primary — but the traffic is arriving from a <em>.NET desktop developer</em> audience, which skews Windows heavily and is evaluating an Avalonia app as much as a music player. So the split is probably not the market speaking, and building a Windows-first roadmap off it would be following the wrong signal. There's no way to separate the two, because the showcase page carries <code>data-cta</code> attributes on every download button and no analytics script consuming them; GitHub's per-asset counter is the only instrumentation that exists. One lightweight analytics script would turn 44 opaque downloads into a referrer breakdown, and it's an hour's work.</p>
+    <p>The Avalonia listing is worth more than its download count, though. It's third-party validation of the UI work from the framework's own maintainers — and for a portfolio, “example app on the framework's showcase” is a stronger line than any feature on this page.</p>
+
+    <h3>macOS: the friction is a broken seal, not the missing licence</h3>
+    <p>Not paying Apple £79/year to sign a free app is a defensible call, and there is no free tier that would change it — Apple's fee waiver covers nonprofits, accredited institutions and government bodies, not individuals shipping free software. Telling users to clear the quarantine flag is what unsigned free software does.</p>
+    <p>But the specific message macOS shows here isn't the unsigned-app message. Gatekeeper's own assessment of the built bundle returns <span class="mono">code has no resources but signature indicates they must be present</span> — the signature is <em>invalid</em>, not merely untrusted. That distinction is the whole difference in the install path: an app with a valid-but-untrusted signature shows “Apple could not verify…”, which the user clears with <strong>right-click → Open</strong>; an app with a broken signature shows <strong>“Aurena is damaged”</strong>, where right-click → Open does nothing and Terminal is the only way through.</p>
+    <p>The cause is the bundle layout, and it's the caveat the DMG script already documents. Signing only reaches <span class="mono">*.dylib</span> and <span class="mono">*.so</span>, so 671 managed assemblies sit unsigned in <span class="mono">Contents/MacOS</span>, and the whole-bundle seal is skipped entirely on the ad-hoc path. Sealing it by hand fails twice over: first on those assemblies, and then — after signing all 671 — on <span class="mono">Contents/MacOS/Plugins/</span>, a code-bearing subdirectory <span class="mono">codesign</span> tries and fails to read as a nested bundle. <span class="mono">Contents/Resources</span> holds one file: the icon.</p>
+    <p><strong>The consequence runs the other way from the usual assumption.</strong> The layout fix is required for <em>any</em> valid seal, so a Developer ID on its own would not have fixed this — and the layout fix stood to retire the “damaged” dialogue on its own, for free.</p>
+
+    <p><strong>Fixed on 2026-09-20.</strong> <code>Plugins/</code> and <code>Skins/</code> now stage into <code>Contents/Resources</code>, where they seal as resources; every remaining file in <code>Contents/MacOS</code> is signed whatever its type, main executable last; and the bundle is sealed on the ad-hoc path rather than only for a Developer ID, with <span class="mono">codesign --verify --deep --strict</span> as a build gate so a future stray file fails the build instead of the user's download. The app resolves the relocated payload through <code>AurenaPaths.BundledPayloadDirectory</code>, which falls back to the executable directory on every other platform and on an older bundle.</p>
+
+    <p>Verified on the rebuilt DMG: the seal holds from inside the mounted image, the bundle identifier is now the real <span class="mono">com.damiencgreen.aurena</span> rather than <span class="mono">apphost</span>, 1,205 files are sealed, and the app starts with all ten plugins, eighteen workflow nodes and no errors. <span class="mono">spctl</span> still says <em>rejected</em> — correct, and the “Apple could not verify” path rather than the “damaged” one. The dialogue itself should be confirmed from a real download on a second Mac, since a locally built copy carries no quarantine flag.</p>
+
+    <h3>The Flatpak is further along than “WIP” suggests</h3>
+    <p>The manifest is complete and reasoned: freedesktop 24.08 runtime, <code>ffmpeg-full</code> extension for mp3/aac decode, libsecret and cdparanoia built from source in the sandbox, an AppStream <code>metainfo.xml</code>, a desktop entry, and finish-args argued line by line — including why it needs real X11 rather than <code>fallback-x11</code>, and why <code>--device=all</code> is the only way to reach an optical drive. Only the <code>@VERSION@</code>/<code>@DATE@</code> release stanza is unfilled. Submitted to Flathub this does three jobs at once: discovery, sandboxing, and — critically — <strong>it becomes an update channel</strong>, solving for a third of the audience the problem the app has no answer to.</p>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>07 — Gaps</span><hr></div>
+  <h2>Weaknesses, ranked by what they cost</h2>
+
+  <p class="col">Ordered by damage to the product, not by effort. The first two are the ones I'd move on this quarter; #2 in particular is a data-model problem that gets more expensive every month it stays.</p>
+
+  <div class="tablewrap">
+  <table>
+    <thead>
+      <tr><th>#</th><th>Gap</th><th>What it actually costs</th><th>Severity</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="num">1</td>
+        <td class="name">The release gap, and no way to close it</td>
+        <td>The public build is 1.0.0.0-beta from 30 June; this tree is 1.1.0 and 82 days ahead, containing the whole competitive wedge. There is <strong>no auto-updater anywhere in the codebase</strong>, so the 44 existing users have no way to learn a new version exists — and no release automation in CI to produce one. Every install is a permanent fork of whatever was current the day it was downloaded.</td>
+        <td><span class="chip blocker">Blocker</span></td>
+      </tr>
+      <tr>
+        <td class="num">2</td>
+        <td class="name">macOS bundle seal <em>(fixed 2026-09-20)</em></td>
+        <td>Was the seal, not the licence: <code>spctl</code> reported <em>“code has no resources but signature indicates they must be present”</em>, so users got “Aurena is damaged” (Terminal required) rather than “Apple could not verify” (right-click → Open). <strong>Now fixed</strong> — <code>Plugins/</code> and <code>Skins/</code> moved to <code>Contents/Resources</code>, every file in <code>Contents/MacOS</code> signed, bundle sealed on the ad-hoc path with a verify gate. <code>codesign --verify --deep --strict</code> passes, 1,205 files sealed, and the app still loads all 10 plugins. Cost nothing. Still to confirm from a download on a second Mac.</td>
+        <td><span class="chip ok">Fixed</span></td>
+      </tr>
+      <tr>
+        <td class="num">3</td>
+        <td class="name">No per-track artist</td>
+        <td><code>AlbumTrack.ArtistName</code> is explicitly <code>Ignore</code>d in EF and hydrated from the parent album. A compilation, soundtrack or Various Artists box set collapses to one artist — on the desktop, in search, in smart playlists, and in the <code>song.artist</code> field Subsonic clients read. For an app sold on library hygiene, this is the first thing a collector notices and the loudest possible contradiction of the pitch.</td>
+        <td><span class="chip blocker">Blocker</span></td>
+      </tr>
+      <tr>
+        <td class="num">4</td>
+        <td class="name">DSP is one graphic EQ</td>
+        <td>Ten peaking bands plus loudness levelling. No parametric filters, no per-band Q, no crossfeed, no convolution, no headroom management. The listener won by bit-perfect output is precisely the listener who bought Roon for the other half of its audio story.</td>
+        <td><span class="chip major">Major</span></td>
+      </tr>
+      <tr>
+        <td class="num">5</td>
+        <td class="name">No OS media integration</td>
+        <td>No MPRIS, no Windows SMTC, no macOS Now Playing, no media-key handling, no tray icon, and essentially no keyboard shortcuts (2 files in the tree use <code>KeyGesture</code>). On Linux — the stated primary target — absent MPRIS means the desktop's own now-playing widget shows nothing. This is the daily-friction gap.</td>
+        <td><span class="chip major">Major</span></td>
+      </tr>
+      <tr>
+        <td class="num">6</td>
+        <td class="name">Format breadth</td>
+        <td>Nine extensions: mp3, ogg, wav, mp4, m4a, aac, flac, wma, opus. No AIFF, APE, WavPack, Musepack, TTA — and no DSD at all (absent from <code>PcmSampleFormat</code>, no DoP path). DSD is table stakes in the tier the output work just entered.</td>
+        <td><span class="chip major">Major</span></td>
+      </tr>
+      <tr>
+        <td class="num">7</td>
+        <td class="name">No artist page</td>
+        <td>Artists exist only as album-artists with id, name and sort name — no MBID, image, bio or discography view. <code>getArtistInfo</code>/<code>getArtistInfo2</code> return an empty stub. It's the navigation primitive every competitor has, and most of the data is already there.</td>
+        <td><span class="chip major">Major</span></td>
+      </tr>
+      <tr>
+        <td class="num">8</td>
+        <td class="name">Exclusive path unverified off one Mac</td>
+        <td>The Windows WASAPI and Linux ALSA sink factories have never run on hardware. Neither has a DAC with no volume control, nor a device swap while held, nor the macOS physical-format write against anything but a 32-bit-float-only device. A shipped bit-perfect mode that has never opened a Windows endpoint is a support queue waiting to open.</td>
+        <td><span class="chip major">Major</span></td>
+      </tr>
+      <tr>
+        <td class="num">9</td>
+        <td class="name">Thin metadata model</td>
+        <td>No composer, BPM, comment, label, catalogue number, original release date, ISRC, release country, or compilation flag. The sidecar carries seven fields. Fingerprinting is Picard-grade; what it's allowed to write into is not.</td>
+        <td><span class="chip major">Major</span></td>
+      </tr>
+      <tr>
+        <td class="num">10</td>
+        <td class="name">Gapless is advancement, not gapless</td>
+        <td>Preload-driven track advance with no encoder-delay/padding handling anywhere — no LAME tag, no <code>iTunSMPB</code>. On a continuous-mix album this is audible, and both foobar2000 and MusicBee handle it.</td>
+        <td><span class="chip major">Major</span></td>
+      </tr>
+      <tr>
+        <td class="num">11</td>
+        <td class="name">Smart playlists are v1</td>
+        <td>Nine fields — and <em>neither Year nor Favourite</em>, despite the app having both. The rule model supports arbitrary AND/OR nesting; the editor only builds one flat group. Competitors expose 50+ fields.</td>
+        <td><span class="chip minor">Minor</span></td>
+      </tr>
+      <tr>
+        <td class="num">12</td>
+        <td class="name">No file watcher, no scheduled rescan</td>
+        <td>Backups run on a 6-hour timer; library scans never do. The only <code>FileSystemWatcher</code> in the tree watches the skins folder. Every new rip needs a manual scan.</td>
+        <td><span class="chip minor">Minor</span></td>
+      </tr>
+      <tr>
+        <td class="num">13</td>
+        <td class="name">Web client is thin</td>
+        <td>Player, search, jukebox. No album or artist browse, no playlists, no library view — so the phone can control the desktop but can't explore the collection. Zero tests. Angular 19 while the desktop runs .NET 10.</td>
+        <td><span class="chip minor">Minor</span></td>
+      </tr>
+      <tr>
+        <td class="num">14</td>
+        <td class="name">Remote surface is open by design</td>
+        <td>Command endpoints are credential-free on <code>IPAddress.Any</code> with <code>AllowAnyOrigin</code> CORS, and Subsonic is single-user. Scope is limited to playback control, search and browse — nothing destructive — but any page a LAN browser visits can drive the stereo. It's a defensible LAN-trust model with no opt-out.</td>
+        <td><span class="chip minor">Minor</span></td>
+      </tr>
+      <tr>
+        <td class="num">15</td>
+        <td class="name">No network render targets</td>
+        <td>No AirPlay, Chromecast, UPnP renderer, no multi-zone sync. Output is the local device. Structural rather than a checkbox — and it is the entirety of Roon's model.</td>
+        <td><span class="chip minor">Minor</span></td>
+      </tr>
+      <tr>
+        <td class="num">16</td>
+        <td class="name">No lyrics, no duplicate finder</td>
+        <td>Zero references to either in first-party code. Both are expected-feature checkboxes; both are roughly a weekend.</td>
+        <td><span class="chip minor">Minor</span></td>
+      </tr>
+      <tr>
+        <td class="num">17</td>
+        <td class="name">English-only and inaccessible</td>
+        <td>Culture is hard-pinned to <code>en-GB</code> in <code>Program.cs</code>; there is no resource system and no translatable strings. Across 144 XAML files there is not a single <code>AutomationProperties</code> annotation, so screen-reader support is whatever Avalonia infers. Neither blocks launch; both get more expensive with every view added.</td>
+        <td><span class="chip minor">Minor</span></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>08 — Field</span><hr></div>
+  <h2>How it competes</h2>
+
+  <div class="tablewrap">
+  <table>
+    <thead>
+      <tr><th>Against</th><th>Aurena wins on</th><th>Aurena loses on</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="name">MusicBee</td>
+        <td>Cross-platform, chiptune, built-in server, workflow engine, honest output reporting</td>
+        <td>Track artists, artist views, smart-playlist depth, format breadth, lyrics, true gapless, OS integration</td>
+      </tr>
+      <tr>
+        <td class="name">foobar2000</td>
+        <td>Library curation UI, server, metadata pipeline, exclusive output on Mac and Linux too</td>
+        <td>ASIO, DSP and plugin ecosystem, format breadth, true gapless, 20 years of edge cases</td>
+      </tr>
+      <tr>
+        <td class="name">Audirvana</td>
+        <td>Linux, chiptune, server + remote, workflow engine, device-state restore hygiene</td>
+        <td>DSD, upsampling, network renderers, polish</td>
+      </tr>
+      <tr>
+        <td class="name">Navidrome / Jellyfin</td>
+        <td>A first-class desktop app, real metadata write path, chiptune, bit-perfect local output</td>
+        <td>Multi-user, scheduled scanning, containerised ops, ecosystem maturity</td>
+      </tr>
+      <tr>
+        <td class="name">Roon</td>
+        <td>Cost, no server requirement, chiptune, workflow engine, ripping</td>
+        <td>DSP engine, multi-zone RAAT, metadata graph and recommendations, a staffed team</td>
+      </tr>
+      <tr>
+        <td class="name">Plexamp</td>
+        <td>Local-first, no account, bit-perfect output, ownership</td>
+        <td>Polish, mobile apps, recommendations, everything ecosystem-shaped</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="col">
+    <p><strong>The honest read.</strong> On the axis Aurena chose — one owned collection, played correctly, served everywhere, including the formats nobody else respects — it is already ahead of the field. On the axes it didn't choose, it's behind by years, and some of those axes (multi-zone, recommendation graphs, mobile apps) are behind by more than a solo developer closes.</p>
+    <p>That's the right trade. The risk isn't the gaps in the table; it's the pull to start closing them. Aurena beats MusicBee at being Aurena and loses to MusicBee at being MusicBee.</p>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>09 — Roadmap</span><hr></div>
+  <h2>What it takes to be the ultimate one</h2>
+
+  <p class="col">Three tiers. Tier 1 isn't features — it's turning a shipped-once beta into a product with a heartbeat. Given you're already testing 1.1.0 across all three platforms, it's also the tier closest to done.</p>
+
+  <div class="tier">
+    <div class="tier-head">
+      <h3>Tier 1 — Ship 1.1.0, and make the next one automatic</h3>
+      <span class="horizon">In flight — platform testing under way</span>
+    </div>
+    <p class="lead">The wedge exists and nobody has it yet. Everything below is about shortening the 82-day gap and making sure it never opens that wide again.</p>
+    <ul class="col">
+      <li><strong>Finish the Flatpak and get it onto Flathub.</strong> It's the highest-leverage item on this page: the manifest is essentially complete, and Flathub gives Linux users discovery, sandboxing and — the part that matters — <em>an update channel</em>. One of three platforms stops being a permanent fork the day it lands.</li>
+      <li><s><strong>Fix the macOS bundle layout so the ad-hoc seal passes.</strong></s> <strong>Done 2026-09-20</strong> — see §06. Remaining: confirm the dialogue from a real download on a second Mac, then update the showcase page's macOS install copy, which still describes the Terminal step.</li>
+      <li><strong>Publish a Homebrew cask from a personal tap.</strong> <code>brew install --cask dame1701/aurena/aurena</code> replaces the Terminal incantation with a command this audience already uses, and <code>brew upgrade</code> becomes the macOS update channel. No Apple licence, no App Store, no review queue — and the Avalonia-showcase traffic already has Homebrew installed.</li>
+      <li><strong>Submit a WinGet manifest instead of building an installer.</strong> WinGet takes portable/zip packages, and the manifest is YAML submitted by PR — authored from macOS, no Windows machine and no installer toolchain. It buys <code>winget install</code> and <code>winget upgrade</code>, which is most of what an installer was for.</li>
+      <li><strong>Then consider Velopack for the in-app update path.</strong> The .NET-native successor to Squirrel: one package plus a pack step, delta updates, all three platforms. It's the only item here that adds ongoing maintenance, so it's worth doing after the package managers — they may cover enough that it never becomes necessary.</li>
+      <li><strong>Automate packaging in CI and tag releases.</strong> The pipeline builds and tests but produces no artefacts, and the source repo has no tags. Every release is currently hand-driven, which is exactly why they're rare.</li>
+      <li><strong>Add analytics to the showcase.</strong> The <code>data-cta</code> hooks are already on the buttons. Without a referrer breakdown you can't tell the Avalonia-showcase developer traffic from real music-collector demand — and that distinction should drive the roadmap.</li>
+      <li><strong>Correct the four documentation claims in §05</strong> — starting with the README still saying “Downloads coming soon” three months after they went live.</li>
+    </ul>
+  </div>
+
+  <div class="tier">
+    <div class="tier-head">
+      <h3>Tier 2 — Earn the “library organiser” half of the name</h3>
+      <span class="horizon">The gap between the pitch and the product</span>
+    </div>
+    <p class="lead">Aurena is currently a superb <em>player</em> with a merely good library model. These close that, in dependency order.</p>
+    <ul class="col">
+      <li><strong>Per-track artist, and a compilation flag</strong> — the foundational one. A column on <code>Alb_AlbumTrack</code>, a migration, the scanner reading <code>Tag.Performers</code> where it currently reads only <code>GetLikelyArtist()</code>, and the facet index carrying it. Everything else here depends on it, and it unblocks the Subsonic <code>song.artist</code> correctness too.</li>
+      <li><strong>An artist page.</strong> Image, MBID, bio, discography, top tracks — with MusicBrainz already wired, most of this is fetch-and-display. Fills the Subsonic <code>getArtistInfo</code> stub in the same stroke.</li>
+      <li><strong>Widen the metadata model</strong> to composer, BPM, comment, label, catalogue number, original release date and ISRC — and widen the sidecar with it, so the fingerprint pipeline finally has somewhere to put what it learns.</li>
+      <li><strong>Smart playlists v2</strong> — expose the AND/OR nesting the model already supports, and add Year, Favourite, format, bitrate, loudness, play-skip count and file path. Year and Favourite alone are a morning's work on data that already exists.</li>
+      <li><strong>Watched folders and scheduled rescan.</strong> One <code>FileSystemWatcher</code> per pool with debounce, reusing the workflow scheduler that already runs backups.</li>
+      <li><strong>Duplicate finder</strong> — the acoustic fingerprints are already computed; this is a group-by nobody has written yet. It is the single most obviously “collector-grade” feature still missing.</li>
+      <li><strong>Lyrics</strong> — embedded, <code>.lrc</code> sidecar, and a synced view. Expected, cheap, and disproportionately visible.</li>
+    </ul>
+  </div>
+
+  <div class="tier">
+    <div class="tier-head">
+      <h3>Tier 3 — Become the thing there's no substitute for</h3>
+      <span class="horizon">Where the wedge widens</span>
+    </div>
+    <p class="lead">Two of these deepen the audio story for the audience bit-perfect output just attracted; the rest make the appliance definition literal.</p>
+    <ul class="col">
+      <li><strong>DSP Tier 1 as one release</strong> — true parametric EQ with filter types and per-band Q, crossfeed, and headroom management. This is the other half of the reason people pay Roon, and <code>docs/dsp-plan.md</code> has already scoped it.</li>
+      <li><strong>Convolution / room correction.</strong> Load a REW-generated impulse response. Nothing free and cross-platform does this well, and it's the feature that makes an audiophile switch rather than add.</li>
+      <li><strong>DSD, and the missing lossless containers</strong> (AIFF, WavPack, APE). DoP packing on top of the existing bit-perfect path is a narrower job than it sounds now that format negotiation is dynamic.</li>
+      <li><strong>ASIO on Windows.</strong> Whether or not WASAPI exclusive is technically sufficient, ASIO is the first thing a Windows DAC owner looks for, and its absence reads as unserious.</li>
+      <li><strong>OS media integration across all three platforms</strong> — MPRIS, SMTC, Now Playing, media keys, tray. It's polish, but its absence is the loudest “hobby project” signal a new user gets in the first five minutes.</li>
+      <li><strong>Multi-zone.</strong> Two Pis, one library, synchronised. This is the appliance definition taken seriously, it's the one thing Roon owners genuinely can't replace, and Aurena already has the Pi deployment, the plugin seam and the bus to build it on. Hardest item on this page; also the highest ceiling.</li>
+      <li><strong>Give the assistant real reach.</strong> Sixteen MCP tools today, all transport and discovery. Let it create playlists, rate, queue, tag and launch workflows — “make me a playlist of everything I loved in 2003 and haven't played since” is a demo no competitor can answer, and the library layer to serve it already exists.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>10 — Verdict</span><hr></div>
+  <h2>The one-paragraph answer</h2>
+
+  <div class="col">
+    <p>Aurena is a genuinely excellent piece of engineering — analyzer-enforced architecture, 2,833 green tests, zero TODOs, a bit-perfect claim backed by a mutation-checked byte comparison — wrapped around a product thesis sharper than the marketing around it admits. It is the best music application in existence for one specific person: someone with a large tagged local collection that includes tracker and chiptune music, who wants a single thing that runs on Linux, plays bit-perfectly to their DAC, serves their phone, rips their CDs and can be bolted into a hi-fi rack on a Pi. That person does not currently have an alternative.</p>
+
+    <p>It shipped, too — public beta since June, on the Avalonia showcase, 44 downloads and an open issue tracker. But the build those 44 people are running predates bit-perfect output, the honest signal-path readout, exclusive device volume, transcode-on-stream and half the retro set. <strong>The app is three months better than its reputation, and there is no mechanism by which anyone finds that out.</strong></p>
+
+    <p>So two things stand between the work and its audience. One is per-track artists — a data-model gap that contradicts the library-hygiene pitch every time a compilation is scanned. The other is the release channel: Flathub, notarisation, signing, and any update path at all. Fix the second and the wedge finally reaches people; fix the first and they stay.</p>
+  </div>
+
+  <div class="pull">The app is three months better than its reputation, and nothing currently tells anyone.</div>
+</section>
+
+<footer>
+  Verified against the working tree at <span class="mono">main</span> <span class="mono">a0ab1cfe</span> on 2026-09-20 · full solution build and test run executed locally · download counts and the showcase listing read from the live GitHub API and <span class="mono">avaloniaui.net/showcase</span> · claims in <span class="mono">README.md</span> and <span class="mono">docs/FEATURES.md</span> treated as assertions to check, not as sources · §06 and gap 2 revised after the macOS bundle seal was fixed the same day
+</footer>
+
+</div>
+</body>
+</html>

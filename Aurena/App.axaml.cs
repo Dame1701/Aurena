@@ -176,7 +176,7 @@ public class App : Application
         var orchestrator = new StartupOrchestrator(
             collection,
             DataTemplates,
-            Path.Combine(AppContext.BaseDirectory, "Plugins"),
+            Path.Combine(AurenaPaths.BundledPayloadDirectory, "Plugins"),
             view);
 
         // Run the order-dependent startup off the UI thread so plugin scanning, the provider build and

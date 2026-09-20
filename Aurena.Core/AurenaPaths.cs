@@ -62,4 +62,41 @@ public static class AurenaPaths
     // logger is up — see App startup.
     public static string BootstrapLogFilePath { get; } =
         Path.Combine(LogDirectory, "bootstrap.log");
+
+    // Where the shipped read-only payload lives — the Plugins tree and the bundled example skins.
+    // Beside the executable everywhere except inside a macOS .app, where it is Contents/Resources.
+    //
+    // The bundle is not a style choice. codesign treats every file under Contents/MacOS as nested
+    // code, so a payload directory there cannot be sealed: the plugin folders are named
+    // "<Name>.Plugin", which codesign reads as a plugin bundle and rejects for having no Info.plist,
+    // and the whole-bundle seal fails with it. An app that ships with a failed seal is reported by
+    // Gatekeeper as *damaged* rather than merely unsigned, which costs the user a terminal command
+    // instead of a right-click → Open. Staging the payload in Contents/Resources lets it be sealed
+    // as resources, which is what it is. See build-scripts/macos/build-dmg.sh.
+    public static string BundledPayloadDirectory { get; } =
+        ResolveBundledPayloadDirectory(AppContext.BaseDirectory, Directory.Exists);
+
+    // The pure half, so the layout rule is testable without a bundle to run inside.
+    internal static string ResolveBundledPayloadDirectory(
+        string baseDirectory, Func<string, bool> directoryExists)
+    {
+        // Only ever true on macOS: the check is for the real bundle layout, not the host OS, so a
+        // path that merely contains the segment names on another platform is left alone.
+        if (Path.DirectorySeparatorChar != '/')
+        {
+            return baseDirectory;
+        }
+
+        var executables = Path.TrimEndingDirectorySeparator(baseDirectory);
+        if (!executables.EndsWith("/Contents/MacOS", StringComparison.Ordinal))
+        {
+            return baseDirectory;
+        }
+
+        var resources = Path.Combine(Path.GetDirectoryName(executables)!, "Resources");
+
+        // A bundle built before the payload moved still has to start, so an absent Resources
+        // directory falls back to the old layout rather than losing every plugin to a dead path.
+        return directoryExists(resources) ? resources : baseDirectory;
+    }
 }

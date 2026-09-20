@@ -5,6 +5,68 @@ re-instrumented quickly instead of re-derived from scratch. Newest first.
 
 ---
 
+## 2026-09-20 — macOS reported the download as "damaged" (looked like the missing Developer ID)
+
+### Symptom
+A downloaded Aurena.dmg opened to *"Aurena is damaged and can't be opened. You should move it to the
+Trash."* The DMG shipped a Read Me telling the user to run `xattr -dr com.apple.quarantine`, and that
+did work — so the behaviour was written off as the ordinary price of not paying for an Apple Developer
+ID, and the Read Me was treated as the fix.
+
+### Root cause
+Not the missing Developer ID. The bundle's signature was **invalid**, not merely untrusted:
+
+```
+$ spctl --assess --type execute --verbose=4 Aurena.app
+Aurena.app: code has no resources but signature indicates they must be present
+```
+
+The .NET SDK ad-hoc-signs the apphost, and that signature references sealed resources — but
+`build-dmg.sh` only sealed the bundle on the Developer ID path, so nothing ever produced the
+`_CodeSignature` the apphost's signature pointed at. The seal had been skipped because it *failed*,
+and it failed because `codesign` treats every file under `Contents/MacOS` as nested code, while a
+self-contained .NET publish drops ~670 managed assemblies, two runtime `.json` files and the
+`Plugins/`/`Skins/` trees there. Peeling it back one error at a time:
+
+1. `code object is not signed at all … Microsoft.AspNetCore.ResponseCompression.dll` — the signing
+   loop only covered `*.dylib`/`*.so`, so every managed assembly was unsigned.
+2. After signing those: `bundle format unrecognized, invalid, or unsuitable …
+   Contents/MacOS/Plugins/RetroFormats.Plugin` — the plugin folders are named `<Name>.Plugin`, which
+   collides with the macOS `.plugin` bundle extension, so `codesign` tried to read each as a bundle
+   and rejected it for having no `Info.plist`. A directory cannot be signed as a flat file, so this
+   one could not be fixed in place.
+3. After moving those out: `code object is not signed at all … appsettings.json` — confirming the
+   rule is positional. Nothing in `Contents/MacOS` is exempt by virtue of not being code.
+
+**Why it mattered more than "unsigned":** a *valid* but untrusted signature gets "Apple could not
+verify…", which the user clears with right-click → Open. A *broken* one gets "damaged", which
+right-click → Open cannot clear at all — so the invalid seal was what forced the terminal command,
+not the absent licence. A Developer ID alone would not have fixed it either; the layout blocked any
+seal, paid or not.
+
+### Fix
+`build-scripts/macos/build-dmg.sh`: stage `Plugins/` and `Skins/` into `Contents/Resources` (step
+3b), sign every remaining file in `Contents/MacOS` whatever its type with the main executable last,
+seal the bundle on the ad-hoc path too, then `codesign --verify --deep --strict` as a **build gate**
+so a future stray file fails the build instead of the user's download. The app finds the relocated
+payload via `AurenaPaths.BundledPayloadDirectory`, which falls back to `AppContext.BaseDirectory`
+off-bundle and on an older bundle.
+
+### Diagnostics worth keeping
+- `spctl --assess --type execute --verbose=4 <app>` — distinguishes *invalid* ("code has no
+  resources…") from *untrusted* ("rejected"). `rejected` alone is the correct, healthy state for an
+  ad-hoc build; it is not the bug.
+- `codesign --verify --deep --strict <app>` — names the first offending subcomponent, one per run, so
+  expect to iterate.
+- `codesign -dv <app> 2>&1 | grep -E "Identifier|Sealed"` — `Identifier=apphost` with no `Sealed
+  Resources` line means the bundle was never sealed; a healthy bundle shows the real bundle id
+  (`com.damiencgreen.aurena`) and a `Sealed Resources version=2` count.
+- Verify from **inside the mounted DMG**, not the build tree — and confirm the dialogue itself from a
+  real download on a second Mac, since a locally built copy carries no quarantine attribute and can
+  never reproduce what a user sees.
+
+---
+
 ## 2026-08-10 — Retro double-click "phantom advance" (looked like a tune looping its first few ms)
 
 ### Symptom

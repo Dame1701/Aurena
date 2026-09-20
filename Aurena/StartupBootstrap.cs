@@ -130,7 +130,7 @@ internal static class StartupBootstrap
     // offered, which is harmless.
     public static void SeedBundledSkins()
     {
-        var source = Path.Combine(AppContext.BaseDirectory, "Skins", "Bundled");
+        var source = Path.Combine(AurenaPaths.BundledPayloadDirectory, "Skins", "Bundled");
         if (!Directory.Exists(source))
         {
             return;
@@ -160,7 +160,7 @@ internal static class StartupBootstrap
     // best-effort per skin, so a single failure doesn't abort the rest.
     public static IReadOnlyList<string> ResetBundledSkins()
     {
-        var source = Path.Combine(AppContext.BaseDirectory, "Skins", "Bundled");
+        var source = Path.Combine(AurenaPaths.BundledPayloadDirectory, "Skins", "Bundled");
         if (!Directory.Exists(source))
         {
             return [];

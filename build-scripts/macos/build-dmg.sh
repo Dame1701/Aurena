@@ -13,14 +13,16 @@
 #     Developer ID signature on all Mach-O + the framework, with macOS/Aurena.entitlements, then
 #     (if NOTARY_PROFILE is set) submit to the notary service + staple.
 #
-#     ⚠️ NOTARIZATION CAVEAT — not yet validated. Apple's codesign treats every file in
-#     Contents/MacOS as nested code, but a self-contained .NET bundle puts ~600 managed assemblies
-#     + appsettings.json + wwwroot/ + Plugins/ there. The managed dlls are signable, but the
-#     non-code files and code-bearing subdirectories make a notarization-grade *whole-bundle* seal
-#     fail. Solving it needs a bundle-layout change (relocate non-code payload to Contents/Resources
-#     with the runtime taught to find it) that must be iterated against a real Developer ID. Until
-#     then this script signs the Mach-O/framework correctly but the full-bundle seal + notarize
-#     steps are best-effort. See docs/multi-platform-bundling.md "macOS signing".
+#     Both paths now produce a *sealed* bundle. That seal is what makes the signature valid rather
+#     than merely untrusted, and it is what the earlier "Contents/MacOS layout" caveat blocked: a
+#     self-contained .NET publish drops the managed assemblies, the apphost's json files and the
+#     Plugins/Skins trees into Contents/MacOS, where codesign counts every one of them as nested
+#     code. The unsealed result was reported by Gatekeeper as "Aurena is damaged" — worse than
+#     unsigned, because right-click → Open cannot clear it. Step 3b moves the two directories to
+#     Contents/Resources (the app finds them via AurenaPaths.BundledPayloadDirectory) and step 4
+#     signs every remaining file in Contents/MacOS, after which the seal passes. Notarization is
+#     still unexercised — it needs a real Developer ID — but the layout no longer stands in its way.
+#     See docs/multi-platform-bundling.md "macOS signing".
 #
 # The DMG window is styled (background, icon layout, volume icon) via create-dmg
 # (`brew install create-dmg`), which drives Finder and so needs a GUI session — set STYLED=0 on a
@@ -87,6 +89,30 @@ find "$APP" -name '*.pdb' -delete
 # The framework ships a stray .gitignore in its root that breaks "embedded framework" signing.
 rm -f "$FW/.gitignore"
 
+# --- 3b. Stage the read-only payload into Contents/Resources --------------------------------------
+# codesign treats EVERY file under Contents/MacOS as nested code, so anything there that is not a
+# signable code object fails the whole-bundle seal — and a bundle shipped with a failed seal is
+# reported by Gatekeeper as "Aurena is damaged" rather than the ordinary unsigned-app prompt, which
+# costs the user a terminal command instead of a right-click → Open.
+#
+# Plugins/ is the case that cannot be signed in place at all: its subdirectories are named
+# "<Name>.Plugin", which codesign reads as a plugin *bundle* and then rejects for having no
+# Info.plist ("bundle format unrecognized"). Skins/ is ordinary data. Both are read-only payload, so
+# Contents/Resources is where they belong; the app finds them there via
+# AurenaPaths.BundledPayloadDirectory, which falls back to the executable directory everywhere else.
+#
+# What deliberately stays in Contents/MacOS: the apphost, the managed assemblies, the native
+# dylibs, fpcalc/createdump, and the two .NET json files the apphost must find beside itself. All of
+# those are flat files codesign can sign individually (step 4), which a directory is not.
+log "Staging read-only payload into Contents/Resources…"
+mkdir -p "$APP/Contents/Resources"
+for payload in Plugins Skins; do
+    if [[ -d "$APP/Contents/MacOS/$payload" ]]; then
+        rm -rf "${APP:?}/Contents/Resources/${payload:?}"
+        mv "$APP/Contents/MacOS/$payload" "$APP/Contents/Resources/$payload"
+    fi
+done
+
 # --- 4. Code-sign ---------------------------------------------------------------------------------
 sign() {  # sign <path> [extra codesign args…]
     local f="$1"; shift
@@ -103,32 +129,53 @@ else
     log "No CODESIGN_IDENTITY — ad-hoc signing (runs locally; not notarizable)."
 fi
 
-# Every Mach-O (the .NET runtime dylibs, the bundled GStreamer dylibs/plugins).
+# Every Mach-O outside Contents/MacOS — the bundled GStreamer dylibs and plugins under Frameworks.
 log "Signing Mach-O…"
 while IFS= read -r -d '' f; do
     sign "$f"
-done < <(find "$APP/Contents" \( -name '*.dylib' -o -name '*.so' \) -type f -print0)
+done < <(find "$APP/Contents/Frameworks" \( -name '*.dylib' -o -name '*.so' \) -type f -print0)
 # The plugin scanner is re-exec'd as its own (hardened) process and needs the entitlements.
 [[ -f "$FW/Versions/1.0/libexec/gstreamer-1.0/gst-plugin-scanner" ]] \
     && sign "$FW/Versions/1.0/libexec/gstreamer-1.0/gst-plugin-scanner" --entitlements "$ENTITLEMENTS"
 sign "$FW"                                              # re-seal the framework bundle
 
-# The bundled fpcalc (staged by the csproj's StageBundledFpcalc) is a nested executable with no
-# extension, so the find above misses it. Upstream ships it ad-hoc "linker-signed" — that runs, but is
-# not notarizable, so re-sign it with ours. It links only system libraries and, though the app spawns
-# it as a child process, it needs no entitlements of its own.
-[[ -f "$APP/Contents/MacOS/fpcalc" ]] && sign "$APP/Contents/MacOS/fpcalc"
+# Any native library that travelled into Resources with a plugin folder. Sealing would hash these
+# either way, but a dylib loaded under the hardened runtime must carry a signature from the same
+# team — so on the Developer ID path an unsigned one here would fail at load, not at build.
+# Usually matches nothing: the publish de-duplicates plugin natives against the app's own copies.
+while IFS= read -r -d '' f; do
+    sign "$f"
+done < <(find "$APP/Contents/Resources" \( -name '*.dylib' -o -name '*.so' \) -type f -print0)
 
-# The app's main executable is signed by sealing the bundle. For ad-hoc that seal isn't needed for
-# local execution (and fails on the Contents/MacOS layout — see CAVEAT), so it's only done for the
-# Developer ID path. The apphost keeps its SDK ad-hoc signature in the ad-hoc case.
+# Everything in Contents/MacOS, whatever its type. codesign counts every file there as nested code
+# and refuses to seal the bundle while any one of them is unsigned — including the two .NET json
+# files and fpcalc's licence text, which are only "code" by virtue of sitting in that directory.
+# Signing them is harmless: for a non-Mach-O file codesign stores the signature beside the file
+# rather than rewriting it, so the managed assemblies the runtime loads are untouched.
+#
+# The main executable is signed last: it is signed again by the bundle seal below, and signing it
+# before its siblings makes codesign evaluate a bundle that is not yet ready.
+log "Signing Contents/MacOS ($(find "$APP/Contents/MacOS" -type f ! -name "$APP_NAME" | wc -l | tr -d ' ') files)…"
+while IFS= read -r -d '' f; do
+    sign "$f"
+done < <(find "$APP/Contents/MacOS" -type f ! -name "$APP_NAME" -print0)
+
+# Seal the bundle — for ad-hoc as well as Developer ID. This is what makes the signature *valid*
+# rather than merely untrusted, and it is the difference between Gatekeeper reporting the download
+# as damaged (terminal command required) and offering the normal right-click → Open. It is also the
+# prerequisite for notarization if a Developer ID is ever added.
+log "Sealing app bundle…"
 if [[ -n "$IDENTITY" ]]; then
-    log "Sealing app bundle…"
-    if ! sign "$APP" --entitlements "$ENTITLEMENTS" 2>/dev/null; then
-        warn "Whole-bundle seal failed — Contents/MacOS layout needs the Resources restructure"
-        warn "before notarization can pass. Mach-O are signed; continuing to DMG."
-    fi
+    sign "$APP" --entitlements "$ENTITLEMENTS"
+else
+    sign "$APP"
 fi
+
+# The seal is the whole point of the two steps above, so a failure here is worth stopping for: it
+# means something new has landed in Contents/MacOS that codesign will not accept, and shipping the
+# DMG anyway would quietly reintroduce the "damaged" dialogue.
+log "Verifying signature…"
+codesign --verify --deep --strict "$APP" || die "Bundle seal is invalid — see the codesign output above."
 
 # --- 5. Build the DMG -----------------------------------------------------------------------------
 DMG="$DIST/${APP_NAME}-${VERSION}-arm64.dmg"
@@ -204,13 +251,14 @@ log "Done: $DMG ($(du -sh "$DMG" | cut -f1))"
 if [[ -z "$IDENTITY" ]]; then
     cat >&2 <<'NOTE'
 
-  Ad-hoc signed (no Apple Developer ID on this machine). Runs locally, but a copy downloaded by
-  another user is quarantined by Gatekeeper. To open it there: right-click the app > Open, or:
+  Ad-hoc signed and sealed (no Apple Developer ID on this machine). The signature is valid but
+  untrusted, so a downloaded copy is quarantined and opens with right-click the app > Open.
 
-      xattr -dr com.apple.quarantine /Applications/Aurena.app
+  Verify that on a SECOND Mac, from the downloaded DMG — a copy built here is not quarantined, so
+  it cannot show what a user actually sees. Expect "Apple could not verify..."; if it still says
+  "damaged", the seal has regressed and the build should not ship.
 
-  For a distributable build, set CODESIGN_IDENTITY (+ NOTARY_PROFILE) — see the script header's
-  NOTARIZATION CAVEAT first.
+  For a Gatekeeper-clean build, set CODESIGN_IDENTITY (+ NOTARY_PROFILE).
 NOTE
 fi
 
