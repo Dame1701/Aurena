@@ -31,6 +31,35 @@ public static class AudioServiceCollectionExtensions
     }
 
     /// <summary>
+    ///     Gives back the machine-wide audio state Aurena took — the output device's sample rate, its sample
+    ///     width, its own volume, and the exclusive hold on it — and closes every path that could take it
+    ///     again. Call once on the way out, before the windows come down.
+    ///     <para>
+    ///         Returns a <see cref="Task" /> because it is slow enough to be seen: the platform is asked to
+    ///         move the hardware back and then polled until it settles, which on CoreAudio is a few hundred
+    ///         milliseconds and is capped at just under a second. Run off the UI thread and awaited, that is
+    ///         time the shutdown splash stays live and can say what is happening, rather than a freeze.
+    ///     </para>
+    ///     <para>
+    ///         Does nothing if the audio layer was never activated (a quit during start-up), and is safe to
+    ///         call twice — the process-exit backstop may still run after it.
+    ///     </para>
+    /// </summary>
+    public static Task ReleaseAudioDevicesAsync(this IServiceProvider services)
+    {
+        // The coordinator is a singleton, so this hands back the live one — the same instance
+        // ActivateAudioServices built, which is the one holding the device. It would *construct* one if
+        // nothing had, which is why the caller skips this step entirely when start-up never finished:
+        // building a coordinator here would take the device in order to give it straight back.
+        if (services.GetService<AudioOutputCoordinator>() is not { } coordinator)
+        {
+            return Task.CompletedTask;
+        }
+
+        return Task.Run(coordinator.ShutDown);
+    }
+
+    /// <summary>
     ///     Registers the GStreamer-backed audio engine: the native runtime, the PCM bridge,
     ///     the crossfade orchestrator, and the routing engine + play service.
     ///     Depends on the settings singletons (crossfade, VU meter, media engine) being

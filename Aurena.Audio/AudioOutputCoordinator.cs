@@ -40,6 +40,14 @@ internal sealed class AudioOutputCoordinator : IDisposable
     // nothing about this class promises that, and a handler left on AppDomain outlives every instance.
     private readonly EventHandler _restoreOnExit;
 
+    // The bus subscriptions, held so shutting down can close this lane before the device is given back.
+    private readonly List<IDisposable> _subscriptions;
+
+    // Set once the device is being given back for good. Read from the lane's own handlers, so that a
+    // notification already in flight when the subscriptions were closed cannot re-take what was just
+    // released; and read by RestoreDeviceRate, so it does not re-open a sink the process is discarding.
+    private volatile bool _shuttingDown;
+
     // The device rate last seen, so a change can be noticed and reported rather than silently re-applied.
     private int _lastDeviceRate;
 
@@ -84,15 +92,24 @@ internal sealed class AudioOutputCoordinator : IDisposable
         RecoverDeviceVolumeFromPreviousRun();
 
         _bridge.FormatChanged += OnFormatChanged;
-        messageBus.Subscribe<AudioOutputSettingsChangedEvent>(OnSettingsChanged);
-        messageBus.Subscribe<MediaEngineTrackChangedEvent>(_ => OnTrackChanged());
-        messageBus.Subscribe<OutputDeviceReconcileRequestedEvent>(e => ReconcileDevice(e.DeviceMoved));
-        messageBus.Subscribe<OutputAnnouncementRequestedEvent>(e => Publish(e.EvenIfUnchanged));
+
+        // Kept, rather than discarded as a subscription normally is, because shutting down has to be able to
+        // stop this lane before it gives the device back — see ShutDown.
+        _subscriptions =
+        [
+            messageBus.Subscribe<AudioOutputSettingsChangedEvent>(OnSettingsChanged),
+            messageBus.Subscribe<MediaEngineTrackChangedEvent>(_ => OnTrackChanged(),
+                nameof(AudioOutputCoordinator)),
+            messageBus.Subscribe<OutputDeviceReconcileRequestedEvent>(e => ReconcileDevice(e.DeviceMoved),
+                nameof(AudioOutputCoordinator)),
+            messageBus.Subscribe<OutputAnnouncementRequestedEvent>(e => Publish(e.EvenIfUnchanged),
+                nameof(AudioOutputCoordinator))
+        ];
 
         // The fader moving the device is the moment its old level becomes something Aurena owes back. The
         // write happens off this lane (the UI, the remote API), so it is the announcement that is listened
         // for rather than the write — which also keeps _settings written only from here (AURBUS002).
-        messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged);
+        _subscriptions.Add(messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
 
         // The platform telling us the device moved. The notification arrives on its own thread, so it is
         // turned into a bus event rather than acted on here — the reconcile writes state this subscriber's
@@ -106,20 +123,49 @@ internal sealed class AudioOutputCoordinator : IDisposable
         // setting is the authority at start-up, and nobody has touched the hardware yet.
         messageBus.Publish(new OutputDeviceReconcileRequestedEvent(DeviceMoved: false));
 
-        // The device's rate is machine-wide state with no owner, and nothing in this app disposes its
-        // singletons — the process simply ends. So the restore is hung on process exit, which covers a
-        // normal quit and, honestly, nothing else: a crash or a kill leaves the device where Aurena put it,
-        // for the user to change back. That is the deal this feature makes, and it is why it is opt-in.
+        // The device's rate is machine-wide state with no owner. A normal quit gives it back through
+        // ShutDown, where the user can be told it is happening; this stays as the backstop for the exits
+        // that never reach it — Environment.Exit from the restart handoff, and anything that ends the
+        // process without closing the window. A crash or a kill still leaves the device where Aurena put
+        // it, for the user to change back: that is the deal this feature makes, and why it is opt-in.
         _restoreOnExit = (_, _) => RestoreDeviceRate();
         AppDomain.CurrentDomain.ProcessExit += _restoreOnExit;
     }
 
-    public void Dispose()
+    public void Dispose() => ShutDown();
+
+    /// <summary>
+    ///     Give the machine-wide state back, for good, with nothing left that could take it again.
+    ///     <para>
+    ///         The order is the whole point. Releasing the device <b>moves the system default off it</b>, and
+    ///         that arrives back as a platform notification — which, on a coordinator still listening, is
+    ///         read as the device having moved and answered by re-taking it and re-opening the sink. The
+    ///         restore then never settles, spends its full <c>SettleTimeout</c> failing to, and leaves the
+    ///         device on Aurena's rate: the rate the user started with is lost, and the next run adopts the
+    ///         wrong one as the rate to put back. So every way in is closed first, and only then is the
+    ///         device let go.
+    ///     </para>
+    ///     <para>
+    ///         Safe to call twice — the restore is a no-op once there is nothing recorded to give back —
+    ///         which is what lets the process-exit backstop stay hooked for the exits that never come here.
+    ///     </para>
+    /// </summary>
+    internal void ShutDown()
     {
+        _shuttingDown = true;
+
+        foreach (var subscription in _subscriptions)
+        {
+            subscription.Dispose();
+        }
+
+        _subscriptions.Clear();
+
         _bridge.FormatChanged -= OnFormatChanged;
         _deviceRate.Changed -= OnDeviceReportedChange;
         _deviceVolume.VolumeChanged -= OnDeviceVolumeReportedChange;
         AppDomain.CurrentDomain.ProcessExit -= _restoreOnExit;
+
         RestoreDeviceRate();
     }
 
@@ -168,6 +214,11 @@ internal sealed class AudioOutputCoordinator : IDisposable
     // back would be a fight rather than a reconcile — see YieldToTheUser.
     private void ReconcileDevice(bool deviceMoved)
     {
+        if (_shuttingDown)
+        {
+            return;
+        }
+
         // Asked first, because a different device answers the question YieldToTheUser is about to ask: a
         // rate that disagrees because the hardware was swapped is not somebody overruling us.
         var swapped = DeviceSwapped();
@@ -380,9 +431,16 @@ internal sealed class AudioOutputCoordinator : IDisposable
         var held = _holdsDeviceExclusively;
 
         _bridge.SetExclusiveOutput(0);
-        _deviceRate.ReleaseExclusiveUse();
-        _holdsDeviceExclusively = false;
 
+        // Give it all back BEFORE letting go, because holding the device is what makes it the device being
+        // asked about. Releasing a hold moves the system default onto some other output, and every question
+        // from that moment on — what rate is this on, does it have a volume control — is answered about
+        // whichever device inherited it. Restoring after the release therefore compares the rate we owe
+        // against a device that was never ours, finds it already correct, and returns having done nothing,
+        // leaving the real device sitting on Aurena's rate. (Seen on a quit: released, then no restore at
+        // all, and the DAC left at 44100.) MacHeldOutputDevice states the rule — the id we took is the id
+        // we must address — and this is the one path that used to let go of it first.
+        //
         // Puts the width back along with the rate — they were taken together, by the one mode that takes
         // either. The reading goes with them: a device we have stopped configuring is one we know nothing
         // about, and a stale width would go on being reported as this one's.
@@ -390,10 +448,14 @@ internal sealed class AudioOutputCoordinator : IDisposable
         _lastDeviceWidth = 0;
         RestoreDeviceVolume();
 
+        _deviceRate.ReleaseExclusiveUse();
+        _holdsDeviceExclusively = false;
+
         // Letting a device go changes which one the sink should open, exactly as taking it did: the pin is
         // gone and the system's default is the right answer again. Without this the sink stays on a device
-        // it was pinned to, which is right until the user unplugs it.
-        if (held)
+        // it was pinned to, which is right until the user unplugs it. On the way out there is no next
+        // track to open it for, so the rebuild is pure cost against a pipeline about to be discarded.
+        if (held && !_shuttingDown)
         {
             _bridge.ReopenOutputDevice();
         }
