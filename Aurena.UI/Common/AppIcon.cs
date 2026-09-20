@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Material.Icons.Avalonia;
 using AvaloniaPath = Avalonia.Controls.Shapes.Path;
@@ -71,14 +72,40 @@ public class AppIcon : ContentControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == KindProperty
-            || change.Property == WeightProperty
-            || change.Property == NormaliseScaleProperty
-            || change.Property == WidthProperty
-            || change.Property == HeightProperty)
+        if (change.Property != KindProperty
+            && change.Property != WeightProperty
+            && change.Property != NormaliseScaleProperty
+            && change.Property != WidthProperty
+            && change.Property != HeightProperty)
         {
-            RebuildContent();
+            return;
         }
+
+        // Not while off the tree, and the reason is the window closing rather than anything ordinary.
+        // Detaching a logical tree invalidates each element's styles on the way out, which unsets the
+        // Width/Height this control takes from the per-Size style — arriving here as a property change like
+        // any other, so a whole icon gets rebuilt (geometry, Path, a fresh Foreground binding) for a control
+        // that is being destroyed, once for every AppIcon on screen. Measured, that was ~6% of the time the
+        // UI thread spends frozen on a quit, spent entirely on work nothing will ever draw.
+        //
+        // Reads as the cause rather than a special case because Avalonia clears the logical root *before*
+        // it invalidates the styles, so by the time those unsets land this control already knows it is off
+        // the tree. Icons set up before the tree is attached are covered by the rebuild in
+        // OnAttachedToLogicalTree below.
+        if (!((ILogical)this).IsAttachedToLogicalTree)
+        {
+            return;
+        }
+
+        RebuildContent();
+    }
+
+    // The build every instance is guaranteed: properties set in XAML land before the control is attached,
+    // and the guard above skips those. Once (re)attached the icon is built from whatever it now holds.
+    protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToLogicalTree(e);
+        RebuildContent();
     }
 
     private void RebuildContent()

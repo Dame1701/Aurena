@@ -48,16 +48,33 @@
                         FontSize="13"
                         Foreground="{DynamicResource AurenaSplashSecondaryTextBrush}"
                         Margin="0,-5,0,0"
-                        Text="Own your music. Play it anywhere."
+                        Text="{CompiledBinding Subtitle}"
                         TextAlignment="Center" />
                 </StackPanel>
-                <TextBlock
-                    FontSize="8"
-                    Foreground="{DynamicResource AurenaSplashForegroundBrush}"
+                <StackPanel
                     HorizontalAlignment="Center"
                     Margin="0,0,0,12"
-                    Text="{CompiledBinding Status}"
-                    VerticalAlignment="Bottom" />
+                    Orientation="Horizontal"
+                    Spacing="6"
+                    VerticalAlignment="Bottom">
+                    <!--  Turned by a composition animation started in code-behind, not by a XAML transition:
+                          the compositor runs on the render thread, so the ring keeps turning through the
+                          window teardown that blocks the UI thread. See SplashWindow.StartSpinner.  -->
+                    <Ellipse
+                        Height="9"
+                        IsVisible="{CompiledBinding IsBusy}"
+                        Stroke="{DynamicResource AurenaSplashSecondaryTextBrush}"
+                        StrokeDashArray="2.2,1.1"
+                        StrokeThickness="1.4"
+                        VerticalAlignment="Center"
+                        Width="9"
+                        x:Name="Spinner" />
+                    <TextBlock
+                        FontSize="8"
+                        Foreground="{DynamicResource AurenaSplashForegroundBrush}"
+                        Text="{CompiledBinding Status}"
+                        VerticalAlignment="Center" />
+                </StackPanel>
                 <TextBlock
                     FontSize="10"
                     Foreground="{DynamicResource AurenaSplashTertiaryTextBrush}"

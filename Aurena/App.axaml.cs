@@ -251,7 +251,17 @@ public class App : Application
 
     private void OnQuitClicked(object? sender, EventArgs e)
     {
-        (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            return;
+        }
+
+        // Through the orchestrator rather than straight to Shutdown, so the splash is up and the device is
+        // given back before the windows come down. It calls Shutdown itself at the end.
+        if (!ShutdownOrchestrator.TryBegin(desktop, _services))
+        {
+            desktop.Shutdown();
+        }
     }
 
     // The splash/window side of startup: marshals status updates to the UI thread and, once services
@@ -372,6 +382,22 @@ public class App : Application
                     }
 
                     desktop.MainWindow = mainWindow;
+
+                    // The other way out: the window's own close button, which with the default
+                    // OnLastWindowClose shutdown mode ends the app without ever passing the Quit menu item.
+                    // Cancel that first close and re-issue it through the orchestrator, so both routes show
+                    // the same thing and give the device back the same way.
+                    mainWindow.Closing += (_, closing) =>
+                    {
+                        if (ShutdownOrchestrator.IsRunning)
+                        {
+                            return;
+                        }
+
+                        closing.Cancel = true;
+                        ShutdownOrchestrator.TryBegin(desktop, services);
+                    };
+
                     mainWindow.Show();
 
                     // Yield until layout and the first render pass complete
