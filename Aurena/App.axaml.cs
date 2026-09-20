@@ -42,6 +42,9 @@ public class App : Application
     // lifetime. Singletons not otherwise reachable through the UI object graph (the message bus, its
     // bus-only subscribers such as SettingsPersistenceService, and the hosted services) are rooted only
     // by the container, so dropping this reference would let them be collected and silently stop working.
+    // Null also means "start-up has not got far enough to have anything to shut down", which is what the
+    // Quit route reads it for, so it is set the moment start-up hands the provider over rather than when
+    // start-up finishes — see SplashStartupView.ShowMainWindowAsync.
     private IServiceProvider? _services;
 
     public override void Initialize()
@@ -169,7 +172,7 @@ public class App : Application
         Log.Logger.Debug("Media engine configured: GStreamer");
 
         var view = new SplashStartupView(splash, dataContext, desktop, kioskMode, screenRecordMode,
-            renderDiagnostics);
+            renderDiagnostics, services => _services = services);
         var orchestrator = new StartupOrchestrator(
             collection,
             DataTemplates,
@@ -182,7 +185,9 @@ public class App : Application
         {
             try
             {
-                _services = await orchestrator.RunAsync();
+                // The provider arrives through the view (above) as soon as the hosted services are
+                // running; by the time this returns the window is already up and _services long set.
+                await orchestrator.RunAsync();
             }
             catch (Exception ex)
             {
@@ -271,7 +276,8 @@ public class App : Application
         IClassicDesktopStyleApplicationLifetime desktop,
         bool kioskMode,
         bool screenRecordMode,
-        bool renderDiagnostics)
+        bool renderDiagnostics,
+        Action<IServiceProvider> onServicesReady)
         : IStartupView
     {
 
@@ -285,6 +291,13 @@ public class App : Application
 
         public async Task ShowMainWindowAsync(IServiceProvider services)
         {
+            // Before any window work: this is the earliest point the answer to "is there anything to shut
+            // down?" is yes — the hosted services are running and the audio path is live. Left until the
+            // orchestrator returned instead, it stayed null through the splash fade-out, the window
+            // fade-in and the first-run tour: a second or more with the shell on screen and clickable,
+            // in which the menu's Quit stopped nothing and left the device to the ProcessExit backstop.
+            onServicesReady(services);
+
             await Dispatcher.UIThread.InvokeAsync((Func<Task>)(async () =>
             {
                 try
