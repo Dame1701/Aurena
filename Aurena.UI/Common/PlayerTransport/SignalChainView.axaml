@@ -73,25 +73,26 @@
 
         <!--  Bit-perfect, when it has been asked for. Ahead of the source because it qualifies everything
               after it: it is the difference between a strip describing a chain and a strip attesting to
-              one. The word is the outcome, never the setting — see SignalChainViewModel.BitPerfectLabel,
-              and the seal follows it (a check when nothing altered the samples, a warning when the device
-              refused the rate and the system is converting anyway).
+              one. The word is the outcome, never the setting — see SignalChainViewModel.BitPerfectLabel —
+              and it carries the whole difference between the two outcomes that reached the mode. The seal
+              grades only the mode itself: a check when nothing altered the samples, a warning when the
+              device refused the rate and the system is converting anyway.
 
-              Icon and word take the accent together, and only for the strong outcome: this is the one
-              marker on the strip that makes a claim rather than stating a measurement, so it is worth
-              being able to find at a glance — and worth staying dim when the claim is a weaker one.  -->
+              Icon and word take the accent together, for both outcomes that reached the mode: this is the
+              one marker on the strip that makes a claim rather than stating a measurement, so it is worth
+              being able to find at a glance — and worth staying dim when the device refused.  -->
         <StackPanel
             common:Reveal.IsVisible="{CompiledBinding HasBitPerfect}"
             Orientation="Horizontal"
             Spacing="3">
             <common:AppIcon
                 Classes="chain"
-                Classes.value="{CompiledBinding IsBitPerfect}"
+                Classes.value="{CompiledBinding IsBitPerfectReached}"
                 Kind="{CompiledBinding BitPerfectIcon}"
                 Size="ExtraSmall" />
             <TextBlock
                 Classes="chain"
-                Classes.value="{CompiledBinding IsBitPerfect}"
+                Classes.value="{CompiledBinding IsBitPerfectReached}"
                 Text="{CompiledBinding BitPerfectLabel}" />
         </StackPanel>
 

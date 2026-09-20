@@ -153,7 +153,7 @@
                             OnContent="On">
                             <ToolTip.Tip>
                                 <common:Tip
-                                    Description="Your device is put on each file's own rate, and the file's width and channels reach it untouched. Everything that changes samples switches off: equaliser, crossfade, loudness and the volume slider. Tracks at different rates lose gapless playback — the device is re-clocked between them."
+                                    Description="Your device is put on each file's own rate, and the file's width and channels reach it untouched. Everything that changes samples switches off: equaliser, crossfade and loudness. The volume slider moves your device's own volume instead, so it alters nothing either. Tracks at different rates lose gapless playback — the device is re-clocked between them."
                                     Title="Bit-perfect output" />
                             </ToolTip.Tip>
                         </ToggleSwitch>
@@ -174,7 +174,7 @@
                             OnContent="Exclusive">
                             <ToolTip.Tip>
                                 <common:Tip
-                                    Description="Without it Aurena still alters nothing, but your system volume, another app, or a device set narrower than the file all can. Holding the device turns &quot;Aurena alters nothing&quot; into &quot;nothing alters this&quot;. Nothing else plays through this device while Aurena holds it; other outputs are unaffected."
+                                    Description="Without it Aurena still alters nothing, but your system volume or another app still can. Holding the device turns &quot;Aurena alters nothing&quot; into &quot;nothing alters this&quot;. Nothing else plays through this device while Aurena holds it, and your system volume cannot move it — Aurena's own slider sets the device's volume instead. Other outputs are unaffected."
                                     Title="Exclusive control" />
                             </ToolTip.Tip>
                         </ToggleSwitch>

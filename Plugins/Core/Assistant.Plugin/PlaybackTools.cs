@@ -128,7 +128,10 @@ internal sealed class PlaybackTools
     // Volume is read back after the set so the reported figure reflects the engine's clamp.
     private static int Announce(IAudioPlayService audioService, IMemoryMessageBus bus)
     {
-        bus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
+        // The source rides along: under bit-perfect output the level being reported is the device's, and
+        // persisting it as Aurena's own would hand the user a level that was never theirs on next launch.
+        bus.Publish(new VolumeChangedEvent(
+            audioService.Volume, audioService.IsMuted, audioService.VolumeSource));
         return (int)Math.Round(audioService.Volume * 100);
     }
 }

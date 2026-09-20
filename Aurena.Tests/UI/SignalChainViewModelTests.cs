@@ -516,6 +516,97 @@ public sealed class SignalChainViewModelTests
         Assert.Equal("bit float", vm.OutputDepthUnit);
     }
 
+    // ── The marker's word and seal ───────────────────────────────────────────
+    //
+    // The strip is the one place that attests rather than describes, so what it says about the mode is
+    // the claim the whole feature rests on. Two properties matter and pull against each other: a listener
+    // who switched bit-perfect on should see it named, and the strip must never claim the strong outcome
+    // it has not reached.
+
+    [Theory]
+    [InlineData(BitPerfectState.BitPerfect)]
+    [InlineData(BitPerfectState.Unaltered)]
+    public void BothOutcomesThatReachedTheMode_NameIt(BitPerfectState state)
+    {
+        // "Unaltered" was true and said nothing about what it was about: a reader who turned bit-perfect
+        // on and met a different word had to work out whether they had got it.
+        var vm = CreateViewModel();
+
+        _bus.Publish(BitPerfect(state));
+
+        Assert.StartsWith("Bit-perfect", vm.BitPerfectLabel);
+    }
+
+    [Fact]
+    public void BothReachedOutcomesNameHowTheDeviceIsHeld()
+    {
+        // Only one of the two used to carry a qualifier, so moving between them read as losing the word
+        // rather than as changing how the device is held — and the samples leaving Aurena are the same
+        // either way. Both are qualified now: the noun never changes, only the way the device is held.
+        var vm = CreateViewModel();
+
+        _bus.Publish(BitPerfect(BitPerfectState.Unaltered));
+        var shared = vm.BitPerfectLabel;
+
+        _bus.Publish(BitPerfect(BitPerfectState.BitPerfect));
+        var held = vm.BitPerfectLabel;
+
+        Assert.Contains("shared", shared, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("exclusive", held, StringComparison.OrdinalIgnoreCase);
+        Assert.NotEqual(held, shared);
+    }
+
+    [Fact]
+    public void BothReachedOutcomesWearTheSameSeal()
+    {
+        // The seal grades the mode, not the hold. Once both words carry their own qualifier, a seal that
+        // also differed between them said the same difference a third time — and a check that came and
+        // went made the shared device read as a failure rather than as a shared device.
+        var vm = CreateViewModel();
+
+        _bus.Publish(BitPerfect(BitPerfectState.BitPerfect));
+        var held = vm.BitPerfectIcon;
+
+        _bus.Publish(BitPerfect(BitPerfectState.Unaltered));
+
+        Assert.Equal(held, vm.BitPerfectIcon);
+    }
+
+    [Fact]
+    public void TheRefusedOutcomeWearsADifferentSeal()
+    {
+        // The one distinction the seal still draws: the mode asked and the device would not move, so a
+        // check there would be the badge contradicting the word beside it.
+        var vm = CreateViewModel();
+
+        _bus.Publish(BitPerfect(BitPerfectState.Unaltered));
+        var reached = vm.BitPerfectIcon;
+
+        _bus.Publish(BitPerfect(BitPerfectState.SystemConverting));
+
+        Assert.NotEqual(reached, vm.BitPerfectIcon);
+    }
+
+    [Fact]
+    public void EveryReachedOutcomeIsAccentedAndTheRefusedOneIsNot()
+    {
+        // The accent is what makes the claim findable at a glance. Both reached outcomes have a claim to
+        // make — the chain altered nothing and the device is on the file's rate — and which of them the
+        // listener is hearing is what the word is for. Only the refusal stays dim.
+        var vm = CreateViewModel();
+
+        _bus.Publish(BitPerfect(BitPerfectState.BitPerfect));
+        Assert.True(vm.IsBitPerfectReached);
+
+        _bus.Publish(BitPerfect(BitPerfectState.Unaltered));
+        Assert.True(vm.HasBitPerfect);
+        Assert.True(vm.IsBitPerfectReached);
+
+        _bus.Publish(BitPerfect(BitPerfectState.SystemConverting));
+        Assert.True(vm.HasBitPerfect);
+        Assert.False(vm.IsBitPerfectReached);
+    }
+
     // The mode reported at the stage that measured it, over a chain that is otherwise unremarkable.
     private static AudioOutputFormatChangedEvent BitPerfect(BitPerfectState state)
         => new(PcmFormat.StereoFloat(44100), PcmFormat.StereoFloat(44100), 44100, false, state);

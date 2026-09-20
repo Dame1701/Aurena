@@ -184,9 +184,11 @@ public sealed class AudioProcessingEditorViewModelTests
         // Act
         var vm = CreateViewModel(saved);
 
-        // Assert — no events fired during seeding, and the sliders reflect the saved curve.
+        // Assert — nothing fired during seeding, and the sliders reflect the saved curve. The strip the
+        // editor hosts asks the output what it is doing as it is built, which is a question rather than a
+        // change: everything else on the bus would be seeding mistaken for the user moving a slider.
         Assert.Equal(saved.ManualGains, vm.Bands.Select(b => b.Gain).ToArray());
-        Assert.Empty(_bus.Published);
+        Assert.Empty(_bus.Published.Where(e => e is not OutputAnnouncementRequestedEvent));
     }
 
     [Fact]

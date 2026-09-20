@@ -504,6 +504,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
             this.RaiseAndSetIfChanged(ref _takesExclusiveControl, value);
             this.RaisePropertyChanged(nameof(DeviceRateWarning));
+            this.RaisePropertyChanged(nameof(ExclusiveControlDescription));
             PublishAudioOutputSettings();
         }
     }
@@ -527,13 +528,23 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public bool CanChooseExclusiveControl => !DeviceRateNeedsExclusiveAccess;
 
     /// <summary>
-    ///     What taking the device buys, which differs by platform. A line, not a paragraph — the row's
-    ///     tooltip carries the bargain in full.
+    ///     What the row buys, or gives up, which differs by platform and by which way it is set. A line,
+    ///     not a paragraph — the row's tooltip carries the bargain in full.
+    ///     <para>
+    ///         The off state earns a line of its own because "Shared", standing alone under a group header
+    ///         that says "Bit-perfect output", reads as the mode having failed. It has not: the chain still
+    ///         alters nothing and the device is still on the file's rate. Only the guarantee that nothing
+    ///         else steps in is missing, so the line says what is still true before what is not — the same
+    ///         order the transport strip keeps when it shows "Bit-perfect · shared" rather than a weaker
+    ///         word.
+    ///     </para>
     /// </summary>
     public string ExclusiveControlDescription
         => DeviceRateNeedsExclusiveAccess
             ? "No other way to reach a file's own rate on this system, so it is always on"
-            : "Stops anything else mixing into what your DAC receives";
+            : TakesExclusiveControl
+                ? "Stops anything else mixing into what your DAC receives"
+                : "Aurena still alters nothing — but your system volume or another app can";
 
     /// <summary>
     ///     Whether the parts of this page that work by changing samples can do anything. False under
@@ -718,6 +729,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         this.RaisePropertyChanged(nameof(OutputRateSelectable));
         this.RaisePropertyChanged(nameof(DrivesTheDeviceRate));
         this.RaisePropertyChanged(nameof(DeviceRateWarning));
+        this.RaisePropertyChanged(nameof(ExclusiveControlDescription));
         this.RaisePropertyChanged(nameof(OutputSummary));
         this.RaisePropertyChanged(nameof(AudioProcessingAvailable));
         this.RaisePropertyChanged(nameof(CanEditEqualiser));

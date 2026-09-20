@@ -29,6 +29,10 @@ internal sealed class UnknownOutputDeviceRate : IOutputDeviceRate
 
     public bool TrySetSampleRate(int sampleRate) => false;
 
+    public int CurrentSampleWidth() => 0;
+
+    public bool TrySetSampleWidth(int significantBits) => false;
+
     public bool TryTakeExclusiveUse() => false;
 
     public void ReleaseExclusiveUse()

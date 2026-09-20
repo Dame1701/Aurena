@@ -30,10 +30,17 @@ namespace Aurena.Core.Events;
 ///         48 kHz device is being resampled by the OS on the way out, and a readout showing only the first
 ///         number would say the opposite of what is happening.
 ///     </para>
+///     <para>
+///         <paramref name="VolumeSource" /> is whose volume the fader is moving now. It rides here because
+///         it changes for the same reason and at the same moment everything else in this event does: the
+///         mode engaging is what takes Aurena's own volume out of the chain and puts the device's in reach.
+///     </para>
 /// </summary>
 public sealed record AudioOutputFormatChangedEvent(
     PcmFormat OutputFormat,
     PcmFormat BusFormat,
     int DeviceSampleRate,
     bool EqualiserOversampled,
-    BitPerfectState BitPerfect = BitPerfectState.Off) : AppEvent, IIntegrationEvent;
+    BitPerfectState BitPerfect = BitPerfectState.Off,
+    AudioVolumeSource VolumeSource = AudioVolumeSource.App,
+    int DeviceSampleWidth = 0) : AppEvent, IIntegrationEvent;

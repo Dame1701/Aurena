@@ -111,7 +111,7 @@ internal sealed class RemoteWebService : IHostedService
                 return $"Certificate expired on {cert.NotAfter:yyyy-MM-dd}.";
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return string.IsNullOrWhiteSpace(_settings.CertificatePassword)
                 ? "Certificate could not be loaded — it may need a password, or the file may be damaged."

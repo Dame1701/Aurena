@@ -38,11 +38,9 @@ public class PlayerTransportViewModel : ViewModelBase
         VuMeterViewModel vuMeterViewModel,
         PlaybackWarningViewModel playbackWarningViewModel,
         PlayQueueViewModel playQueue,
-        SignalChainViewModel signalChain,
-        IAudioProcessingAvailability processing)
+        SignalChainViewModel signalChain)
         : base(dispatcher)
     {
-        Processing = processing;
         _audioPlayService = audioPlayService;
         VuMeter = vuMeterViewModel;
         PlaybackWarning = playbackWarningViewModel;
@@ -77,12 +75,20 @@ public class PlayerTransportViewModel : ViewModelBase
         _busSubscriptions.Add(_messageBus.Subscribe<TransitionStartedEvent>(OnTransitionStarted));
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
+        // The mode engaging moves the fader onto a different level entirely, so the displayed value has to
+        // be re-read rather than assumed to have carried over.
+        _busSubscriptions.Add(_messageBus.Subscribe<AudioOutputFormatChangedEvent>(OnOutputFormatChanged));
 
         _busSubscriptions.Add(_messageBus.Subscribe<ShellModeChangedEvent>(OnShellModeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VuBarPitchChangedEvent>(OnVuBarPitchChanged));
         // A queue change (including the restore on relaunch) can make the Play button live even with no media.
         _busSubscriptions.Add(_messageBus.Subscribe<PlayQueueChangedEvent>(
             _ => OnUi(() => this.RaisePropertyChanged(nameof(CanStartPlayback)))));
+
+        // Whose volume the fader is on is decided by the output, and the output settles before this is
+        // built — so it is asked rather than waited for. The strip asks too, and is built first: an answer
+        // given to its request lands before these subscriptions exist, which is why this one is its own.
+        _messageBus.Publish(new OutputAnnouncementRequestedEvent(EvenIfUnchanged: true));
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -198,15 +204,6 @@ public class PlayerTransportViewModel : ViewModelBase
 
     public PlayerState State => _audioPlayService.State;
 
-    /// <summary>
-    ///     Whether anything may alter the samples, which is what decides whether the fader does anything:
-    ///     the volume element is not in the chain at all under bit-perfect output, so the slider would
-    ///     slide and change nothing — the loudest untruth in the app, because everybody touches this one.
-    ///     The level is remembered and comes back with the element. Bound straight from the view; the
-    ///     transport does not know or care which mode withdrew it.
-    /// </summary>
-    public IAudioProcessingAvailability Processing { get; }
-
     public float Volume
     {
         get => _audioPlayService.Volume * 100f;
@@ -215,9 +212,62 @@ public class PlayerTransportViewModel : ViewModelBase
             _audioPlayService.Volume = value / 100f;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(VolumeIcon));
-            _messageBus.Publish(new VolumeChangedEvent(_audioPlayService.Volume, _audioPlayService.IsMuted));
+            _messageBus.Publish(new VolumeChangedEvent(
+                _audioPlayService.Volume, _audioPlayService.IsMuted, _audioPlayService.VolumeSource));
         }
     }
+
+    /// <summary>
+    ///     Whose volume the fader is moving — Aurena's own, or the output device's while bit-perfect
+    ///     output is on. The distinction is shown rather than hidden: a fader that has quietly become the
+    ///     system volume is a surprise, and on a shared machine an unwelcome one.
+    /// </summary>
+    public AudioVolumeSource VolumeSource
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = AudioVolumeSource.App;
+
+    /// <summary>
+    ///     Whether the fader does anything. Not the same question as whether anything may alter the
+    ///     samples: bit-perfect output withdraws Aurena's own volume, and then hands the fader the
+    ///     device's — so the control is live in a mode where every other processing control is not.
+    /// </summary>
+    public bool CanSetVolume => VolumeSource is not AudioVolumeSource.None;
+
+    public bool IsDeviceVolume => VolumeSource is AudioVolumeSource.Device;
+
+    /// <summary>The fader's own description, which changes with whose level it is moving.</summary>
+    public string VolumeDescription => VolumeSource switch
+    {
+        AudioVolumeSource.Device => "Your device's own volume — bit-perfect leaves the audio untouched.",
+        AudioVolumeSource.None => "No volume of its own — use your amp.",
+        _ => "Set the playback volume"
+    };
+
+    /// <summary>
+    ///     What the fader is called right now. Naming the device rather than saying "Volume" is the whole
+    ///     signal that the control has changed hands — and where there is no level to move at all, the
+    ///     title is the only part of that read at a glance: the reason lives in the tooltip, and a
+    ///     greyed-out slider is the one control nobody thinks to hover.
+    /// </summary>
+    public string VolumeTitle => VolumeSource switch
+    {
+        AudioVolumeSource.Device => "Device volume",
+
+        // The audiophile's word for a device with no attenuator of its own, and the reason this fader is
+        // dead — said in two words, where the sentence explaining it would not fit.
+        AudioVolumeSource.None => "Fixed output",
+        _ => "Volume"
+    };
+
+    /// <summary>The mute button's, for the same reason.</summary>
+    public string MuteDescription => VolumeSource switch
+    {
+        AudioVolumeSource.Device => "Mutes your device — bit-perfect leaves the audio untouched.",
+        AudioVolumeSource.None => "No volume of its own — use your amp.",
+        _ => "Silence the output without losing your level"
+    };
 
     // Speaker glyph reflecting the current level: silent → none, up to half → low, above → high.
     // The muted state shows its own icon (see the view), so this only drives the un-muted button.
@@ -236,7 +286,8 @@ public class PlayerTransportViewModel : ViewModelBase
             _audioPlayService.IsMuted = value;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(IsNotMuted));
-            _messageBus.Publish(new VolumeChangedEvent(_audioPlayService.Volume, _audioPlayService.IsMuted));
+            _messageBus.Publish(new VolumeChangedEvent(
+                _audioPlayService.Volume, _audioPlayService.IsMuted, _audioPlayService.VolumeSource));
         }
     }
 
@@ -461,6 +512,26 @@ public class PlayerTransportViewModel : ViewModelBase
     {
         OnUi(() =>
         {
+            this.RaisePropertyChanged(nameof(Volume));
+            this.RaisePropertyChanged(nameof(VolumeIcon));
+            this.RaisePropertyChanged(nameof(IsMuted));
+            this.RaisePropertyChanged(nameof(IsNotMuted));
+        });
+    }
+
+    // The pipeline settled into (or out of) bit-perfect output, which is what decides whose level the
+    // fader is on. Everything about the control is re-read: the value itself is a different number, and
+    // what the control claims to do is a different sentence.
+    private void OnOutputFormatChanged(AudioOutputFormatChangedEvent e)
+    {
+        OnUi(() =>
+        {
+            VolumeSource = e.VolumeSource;
+            this.RaisePropertyChanged(nameof(CanSetVolume));
+            this.RaisePropertyChanged(nameof(IsDeviceVolume));
+            this.RaisePropertyChanged(nameof(VolumeDescription));
+            this.RaisePropertyChanged(nameof(VolumeTitle));
+            this.RaisePropertyChanged(nameof(MuteDescription));
             this.RaisePropertyChanged(nameof(Volume));
             this.RaisePropertyChanged(nameof(VolumeIcon));
             this.RaisePropertyChanged(nameof(IsMuted));

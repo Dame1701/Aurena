@@ -41,4 +41,29 @@ public class Tip : ContentControl
         get => GetValue(DescriptionProperty);
         set => SetValue(DescriptionProperty, value);
     }
+
+    /// <summary>
+    ///     Draw at the narrowest width that costs no extra line, rather than at whatever the width cap
+    ///     allows.
+    ///     <para>
+    ///         The cap is what stops a long description ruling a line across the screen, and it is a bad
+    ///         answer to how wide a short one should be: text a word over it draws a full line and a stub.
+    ///         Deciding it here rather than per call site is the point of this control existing — eighty
+    ///         tooltips tuned to a number none of them names is the problem it was made to end, and a
+    ///         length tuned to the cap is that problem wearing a different hat.
+    ///     </para>
+    ///     <para>
+    ///         The height is measured, never assumed, so a tooltip that carries more than text through
+    ///         <see cref="ContentControl.Content" /> is balanced on what it actually draws. The final
+    ///         measure is the one that decides the size: an element that will not shrink reports the width
+    ///         it wants and is given it, whatever the search settled on.
+    ///     </para>
+    /// </summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var narrowest = BalancedWrapWidth.Narrowest(
+            width => base.MeasureOverride(availableSize.WithWidth(width)).Height, availableSize.Width);
+
+        return base.MeasureOverride(availableSize.WithWidth(narrowest));
+    }
 }

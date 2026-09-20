@@ -35,6 +35,9 @@ internal class AudioPlayService : IAudioPlayService
     private readonly PlaybackModeSettings _playbackMode;
     private readonly IMediaPlayerEngine _playerEngine;
 
+    // Whose volume the fader is moving — Aurena's own, or the device's while bit-perfect output holds it.
+    private readonly OutputVolumeController _volume;
+
     // The queue's ordered state + context-resume machine. Lane-confined: mutated only from the enqueue handler
     // and the QueueNavigator's peek/advance, all on this instance's serial lane.
     private readonly PlayQueueService _playQueue;
@@ -82,12 +85,14 @@ internal class AudioPlayService : IAudioPlayService
         CrossfadeSettings crossfadeSettings,
         PlaybackModeSettings playbackModeSettings,
         PlayQueueService playQueue,
+        OutputVolumeController volume,
         ILogger<AudioPlayService> logger,
         Random? random = null)
     {
         _logger = logger;
         _messageBus = messageBus;
         _playerEngine = playerEngine;
+        _volume = volume;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _crossfadeSettings = crossfadeSettings;
         _playbackMode = playbackModeSettings;
@@ -244,17 +249,22 @@ internal class AudioPlayService : IAudioPlayService
         }
     }
 
+    // Routed rather than handed straight to the engine: bit-perfect output takes Aurena's own volume out
+    // of the chain, and the fader then moves the device's instead. Every caller (transport, remote API,
+    // assistant) comes through here, so the rule is applied once rather than known in three places.
     public float Volume
     {
-        get => _playerEngine.Volume;
-        set => _playerEngine.Volume = value;
+        get => _volume.Volume;
+        set => _volume.Volume = value;
     }
 
     public bool IsMuted
     {
-        get => _playerEngine.IsMuted;
-        set => _playerEngine.IsMuted = value;
+        get => _volume.IsMuted;
+        set => _volume.IsMuted = value;
     }
+
+    public AudioVolumeSource VolumeSource => _volume.Source;
 
     // The playing collection, derived from the single published position so it stays coherent with
     // PlayingTrackIndex. null when nothing is playing.

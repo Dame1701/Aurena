@@ -28,6 +28,10 @@ internal sealed class AudioOutputCoordinator : IDisposable
 {
     private readonly IPcmOutputControl _bridge;
     private readonly IOutputDeviceRate _deviceRate;
+
+    // The device's own volume, which the fader moves while bit-perfect output is on. Held here because the
+    // same events that decide the mode decide whether Aurena is in charge of the level.
+    private readonly IOutputDeviceVolume _deviceVolume;
     private readonly ILogger<AudioOutputCoordinator> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly AudioOutputSettings _settings;
@@ -39,6 +43,11 @@ internal sealed class AudioOutputCoordinator : IDisposable
     // The device rate last seen, so a change can be noticed and reported rather than silently re-applied.
     private int _lastDeviceRate;
 
+    // And how wide the samples it is carrying are, 0 for a platform that cannot say. Read rather than
+    // assumed for the same reason the rate is: it is the device's answer, and the only thing that can
+    // separate a file arriving whole from one quietly cut down to fit.
+    private int _lastDeviceWidth;
+
     // Which device that rate belonged to, so the device being swapped can be told apart from the one we are
     // on being re-tuned. Null until a platform that can answer has answered once.
     private string? _lastDeviceId;
@@ -47,29 +56,50 @@ internal sealed class AudioOutputCoordinator : IDisposable
     // rather than an open; where it is an open, the bridge is the one that knows.
     private bool _holdsDeviceExclusively;
 
+    // The last source announced, so the change is logged rather than every republish.
+    private AudioVolumeSource _lastVolumeSource = AudioVolumeSource.App;
+
+    // The last announcement made, so an identical one is not made again — see Publish for why that is a
+    // correctness guard rather than a saving.
+    private AudioOutputFormatChangedEvent? _lastAnnounced;
+
     public AudioOutputCoordinator(
         IMemoryMessageBus messageBus,
         IPcmOutputControl bridge,
         AudioOutputSettings settings,
         IOutputDeviceRate deviceRate,
+        IOutputDeviceVolume deviceVolume,
         ILogger<AudioOutputCoordinator> logger)
     {
         _messageBus = messageBus;
         _bridge = bridge;
         _settings = settings;
         _deviceRate = deviceRate;
+        _deviceVolume = deviceVolume;
         _logger = logger;
+
+        // A previous run that ended without restoring — killed, crashed, or force-quit — left the device
+        // turned wherever it was last put. The level it was on before that run is the one thing that can
+        // undo it, and it only survives because it was written down.
+        RecoverDeviceVolumeFromPreviousRun();
 
         _bridge.FormatChanged += OnFormatChanged;
         messageBus.Subscribe<AudioOutputSettingsChangedEvent>(OnSettingsChanged);
         messageBus.Subscribe<MediaEngineTrackChangedEvent>(_ => OnTrackChanged());
         messageBus.Subscribe<OutputDeviceReconcileRequestedEvent>(e => ReconcileDevice(e.DeviceMoved));
+        messageBus.Subscribe<OutputAnnouncementRequestedEvent>(e => Publish(e.EvenIfUnchanged));
+
+        // The fader moving the device is the moment its old level becomes something Aurena owes back. The
+        // write happens off this lane (the UI, the remote API), so it is the announcement that is listened
+        // for rather than the write — which also keeps _settings written only from here (AURBUS002).
+        messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged);
 
         // The platform telling us the device moved. The notification arrives on its own thread, so it is
         // turned into a bus event rather than acted on here — the reconcile writes state this subscriber's
         // lane owns (AURBUS002). Platforms that cannot notify never raise this, and fall back to the
         // per-track re-read below.
         _deviceRate.Changed += OnDeviceReportedChange;
+        _deviceVolume.VolumeChanged += OnDeviceVolumeReportedChange;
 
         // A rate chosen in a previous session has never been applied to this one's device. Asked for on the
         // lane rather than done here, for the same reason the notification is. Not a device move: the
@@ -88,6 +118,7 @@ internal sealed class AudioOutputCoordinator : IDisposable
     {
         _bridge.FormatChanged -= OnFormatChanged;
         _deviceRate.Changed -= OnDeviceReportedChange;
+        _deviceVolume.VolumeChanged -= OnDeviceVolumeReportedChange;
         AppDomain.CurrentDomain.ProcessExit -= _restoreOnExit;
         RestoreDeviceRate();
     }
@@ -152,10 +183,20 @@ internal sealed class AudioOutputCoordinator : IDisposable
             DriveDeviceToOutput();
         }
 
+        // Asked again, because driving the hardware can change which device we are addressing. Taking the
+        // device is the moment the platform chooses which one to hold, and where a hold was let go and
+        // re-taken — a device arrived and the machine now defaults to it — the answer from before the
+        // drive is the device being left behind. Read only there, the sink stayed pinned to it.
+        swapped |= DeviceSwapped();
+
         // After the rate, so the sink opens against a device already settled where it is wanted rather than
         // being re-opened and then re-clocked underneath.
         if (swapped)
         {
+            // A device we are no longer on is owed its level back, exactly as it is when the mode is
+            // switched off — and it has to be given back here, because the record of what it was on is
+            // addressed by device and the first write to the new one replaces it.
+            RestoreDeviceVolume();
             _bridge.ReopenOutputDevice();
         }
 
@@ -277,16 +318,143 @@ internal sealed class AudioOutputCoordinator : IDisposable
                 _bridge.SetExclusiveOutput(target);
                 break;
         }
+
+        // After the rate, always: the format a device carries names a rate too, so a width chosen before
+        // the rate had settled would be chosen against the rate being left.
+        DriveDeviceWidth();
+    }
+
+    /// <summary>
+    ///     Ask the hardware to carry the file's own sample width, where the mode is promising it will
+    ///     arrive whole.
+    ///     <para>
+    ///         Only bit-perfect asks. The device's format is machine-wide state, and a mode that is
+    ///         converting anyway buys nothing by reconfiguring the hardware — while a mode whose whole
+    ///         claim is that nothing altered the samples has to reach this last stage or stop making it.
+    ///     </para>
+    ///     <para>
+    ///         The width is read back rather than inferred from the answer, because "no" and "not as much
+    ///         as you asked" are different outcomes and only the readout can tell them apart.
+    ///     </para>
+    /// </summary>
+    private void DriveDeviceWidth()
+    {
+        if (!_settings.IsBitPerfect)
+        {
+            return;
+        }
+
+        // A float bus has no quantised width to ask the hardware to preserve, and asking for its nominal
+        // 32 would push a device into its widest format for a stream that cannot use it.
+        var busSamples = _bridge.BusFormat.SampleFormat;
+        if (busSamples.IsFloat())
+        {
+            _lastDeviceWidth = _deviceRate.CurrentSampleWidth();
+            return;
+        }
+
+        var wanted = busSamples.SignificantBits();
+        if (wanted <= 0)
+        {
+            return;
+        }
+
+        if (_deviceRate.CurrentSampleWidth() != wanted)
+        {
+            _deviceRate.TrySetSampleWidth(wanted);
+        }
+
+        _lastDeviceWidth = _deviceRate.CurrentSampleWidth();
+        if (_lastDeviceWidth > 0 && _lastDeviceWidth < wanted)
+        {
+            _logger.LogInformation(
+                "Audio output: the device carries {Device} bits and the file has {File} — it is being "
+                + "narrowed, so this is not bit-perfect", _lastDeviceWidth, wanted);
+        }
     }
 
     // Give the hardware back. On a platform that writes the rate that means putting it where it was found;
     // on one that takes the device, it means letting go of it so everything else can play again.
     private void RestoreDeviceRate()
     {
+        var held = _holdsDeviceExclusively;
+
         _bridge.SetExclusiveOutput(0);
         _deviceRate.ReleaseExclusiveUse();
         _holdsDeviceExclusively = false;
+
+        // Puts the width back along with the rate — they were taken together, by the one mode that takes
+        // either. The reading goes with them: a device we have stopped configuring is one we know nothing
+        // about, and a stale width would go on being reported as this one's.
         _deviceRate.RestoreOriginalRate();
+        _lastDeviceWidth = 0;
+        RestoreDeviceVolume();
+
+        // Letting a device go changes which one the sink should open, exactly as taking it did: the pin is
+        // gone and the system's default is the right answer again. Without this the sink stays on a device
+        // it was pinned to, which is right until the user unplugs it.
+        if (held)
+        {
+            _bridge.ReopenOutputDevice();
+        }
+    }
+
+    /// <summary>
+    ///     Note that the device's level is now Aurena's responsibility, if it has become so. Called after
+    ///     the pipeline settles rather than on every fader move: the restore point is read once, on the
+    ///     first write, so there is exactly one moment it goes from nothing to something.
+    /// </summary>
+    private void TrackDeviceVolumeRestorePoint()
+    {
+        var held = _deviceVolume.VolumeBeforeAurena;
+        var recorded = _settings.DeviceVolumeBeforeAurena >= 0f;
+        if (held.HasValue == recorded)
+        {
+            return;
+        }
+
+        PublishDeviceVolumeRestorePoint();
+    }
+
+    // Give the device's level back and forget it. Paired with the rate rather than separate: they are taken
+    // together when the mode engages, so they are given back together when it does not.
+    private void RestoreDeviceVolume()
+    {
+        if (_deviceVolume.VolumeBeforeAurena is null)
+        {
+            return; // never moved it, so there is nothing to give back and nothing to unrecord
+        }
+
+        _deviceVolume.RestoreOriginalVolume();
+        PublishDeviceVolumeRestorePoint();
+    }
+
+    // Put right what a previous run left behind. Only ever runs at start-up, and only where something was
+    // recorded: the recorded level is adopted as this run's restore point and immediately given back, which
+    // is the same path a clean exit would have taken.
+    private void RecoverDeviceVolumeFromPreviousRun()
+    {
+        if (_settings.DeviceVolumeBeforeAurena < 0f)
+        {
+            return;
+        }
+
+        _logger.LogInformation(
+            "Audio output: a previous run left the device's volume at Aurena's setting — putting it back to {Level:P0}",
+            _settings.DeviceVolumeBeforeAurena);
+
+        _deviceVolume.AdoptVolumeBeforeAurena(_settings.DeviceVolumeBeforeAurena);
+        RestoreDeviceVolume();
+    }
+
+    // The level to give back, written down so it outlives this process. Published on every change rather
+    // than only when taken: the null that follows a restore is what stops the next run undoing a level the
+    // user has since chosen for themselves.
+    private void PublishDeviceVolumeRestorePoint()
+    {
+        var level = _deviceVolume.VolumeBeforeAurena;
+        _settings.DeviceVolumeBeforeAurena = level ?? AudioOutputSettings.NoDeviceVolumeHeld;
+        _messageBus.Publish(new DeviceVolumeRestorePointChangedEvent(level));
     }
 
     // Sole use of the device, where this platform grants it as a flag rather than through the open. Asked
@@ -299,14 +467,26 @@ internal sealed class AudioOutputCoordinator : IDisposable
     // no longer say so.
     private void ApplyExclusiveUse()
     {
+        var held = _holdsDeviceExclusively;
+
         if (_settings.TakesExclusiveControl)
         {
             _holdsDeviceExclusively = _deviceRate.TryTakeExclusiveUse();
-            return;
+        }
+        else
+        {
+            _deviceRate.ReleaseExclusiveUse();
+            _holdsDeviceExclusively = false;
         }
 
-        _deviceRate.ReleaseExclusiveUse();
-        _holdsDeviceExclusively = false;
+        // Taking or giving back a device changes which one the sink should be opening, and a sink already
+        // open is opening the wrong one. Taking it moves the system's default off the held device, so a
+        // sink that resolved "the default" is now pointed at something else — or at nothing, which is
+        // silence. Re-opening is how the pin reaches the element that has to honour it.
+        if (_holdsDeviceExclusively != held)
+        {
+            _bridge.ReopenOutputDevice();
+        }
     }
 
     // The device's rate is not ours to change and can move under us — a DAC plugged in, a rate changed in
@@ -315,42 +495,123 @@ internal sealed class AudioOutputCoordinator : IDisposable
     private void ReconcileDeviceRate()
     {
         var current = _deviceRate.CurrentSampleRate();
-        if (current == _lastDeviceRate)
+        if (current != _lastDeviceRate)
         {
-            return;
+            _logger.LogInformation("Audio output: device rate is now {Device} Hz (was {Previous})",
+                current, _lastDeviceRate);
+            _lastDeviceRate = current;
+
+            var pinned = _settings.PinnedOutputRate(current);
+            _bridge.ApplyOutputSettings(pinned, _settings.IsBitPerfect);
         }
 
-        _logger.LogInformation("Audio output: device rate is now {Device} Hz (was {Previous})",
-            current, _lastDeviceRate);
-        _lastDeviceRate = current;
-
-        var pinned = _settings.PinnedOutputRate(current);
-        _bridge.ApplyOutputSettings(pinned, _settings.IsBitPerfect);
-
-        // ApplyOutputSettings only announces a change it made to the pipeline; the device moving under an
-        // unpinned output changes nothing there and still changes what the user is being told.
+        // Announced whether or not the rate moved, and that is the point. ApplyOutputSettings only speaks
+        // when it changed the pipeline, so leaving the announcement to a rate change meant every other way
+        // this can change went unreported: taking sole use of the device moves neither the rate nor the
+        // chain, yet it is what turns "Aurena alters nothing" into "nothing alters this" — and now also
+        // what hands the fader the device's own volume. Both were decided here and never said out loud.
         Publish();
     }
 
     // Republish the bridge's own notification onto the bus so the editor and the transport — which live in
     // another assembly and have no business holding the bridge — can show what the pipeline settled on,
     // alongside the rate the hardware is actually running at.
-    private void OnFormatChanged() => Publish();
+    // The bridge settled, on whichever thread finished the rebuild. Asked for on the lane rather than
+    // announced from here: announcing reads and writes state the lane owns, and doing it from two threads
+    // let the later of two announcements win — which, because an identical one is dropped, could leave the
+    // strip describing a state the output had already left.
+    private void OnFormatChanged() => _messageBus.Publish(new OutputAnnouncementRequestedEvent());
 
-    private void Publish()
-        => _messageBus.Publish(new AudioOutputFormatChangedEvent(
+    /// <summary>
+    ///     Say what the output is doing — but only when it differs from what was last said.
+    ///     <para>
+    ///         The guard is load-bearing, not an optimisation. The editor's rate picker binds two-way to a
+    ///         list this announcement refreshes, so a ComboBox reacting to its own items being raised writes
+    ///         its selection back, which publishes a settings change, which lands here again. Announcing
+    ///         unconditionally closed that circuit and the app spun — hundreds of settings changes a second,
+    ///         which reads as a hang.
+    ///     </para>
+    ///     <para>
+    ///         Comparing the whole announcement rather than the device's rate is what makes this both safe
+    ///         and complete. The rate-only test it replaces was silent about everything else that can
+    ///         change without it: taking sole use of the device moves neither the rate nor the chain, yet
+    ///         it decides whether the mode's promise is kept and whose volume the fader moves.
+    ///     </para>
+    /// </summary>
+    private void Publish(bool evenIfUnchanged = false)
+    {
+        var volumeSource = OutputVolumeController.ResolveSource(
+            _settings.IsBitPerfect, _deviceVolume.HasVolumeControl);
+
+        var announcement = new AudioOutputFormatChangedEvent(
             _bridge.OutputFormat, _bridge.BusFormat, _lastDeviceRate, _bridge.EqualiserOversampled,
-            AchievedBitPerfection()));
+            AchievedBitPerfection(), volumeSource, _lastDeviceWidth);
+
+        if (announcement == _lastAnnounced && !evenIfUnchanged)
+        {
+            return;
+        }
+
+        // Said out loud when it changes, because it is the one thing here the user sees directly — the
+        // fader going live, changing its name, or greying out — and the only way to tell "this device has
+        // no volume of its own" apart from "the mode never engaged" is to have been told which happened.
+        if (volumeSource != _lastVolumeSource)
+        {
+            _logger.LogInformation(
+                "Audio output: the volume fader now moves {Source} (bit-perfect {BitPerfect}, "
+                + "device has its own volume control: {HasDeviceVolume})",
+                volumeSource, _settings.IsBitPerfect, _deviceVolume.HasVolumeControl);
+            _lastVolumeSource = volumeSource;
+        }
+
+        if (_lastAnnounced?.BitPerfect != announcement.BitPerfect)
+        {
+            // The word the strip prints. Logged on every change because it is the mode's whole claim, and
+            // a reader comparing what they saw against what was decided needs both ends.
+            _logger.LogInformation("Audio output: reporting {State} (device {Device} Hz, bus {Bus} Hz)",
+                announcement.BitPerfect, _lastDeviceRate, _bridge.BusFormat.SampleRate);
+        }
+
+        _lastAnnounced = announcement;
+        _messageBus.Publish(announcement);
+    }
+
+    private void OnVolumeChanged(VolumeChangedEvent e)
+    {
+        if (e.Source is AudioVolumeSource.Device)
+        {
+            TrackDeviceVolumeRestorePoint();
+        }
+    }
+
+    // The device's own level moved without us — its knob, or another application while we do not hold it.
+    // Arrives on the platform's notification thread, so it is published rather than acted on: the fader
+    // re-reads on the event, which is the same path every other volume change already takes.
+    private void OnDeviceVolumeReportedChange()
+    {
+        if (!_settings.IsBitPerfect || !_deviceVolume.HasVolumeControl)
+        {
+            return; // not the fader's business while Aurena's own volume is the one in play
+        }
+
+        if (_deviceVolume.CurrentVolume() is { } level)
+        {
+            _messageBus.Publish(new VolumeChangedEvent(
+                level, _deviceVolume.CurrentMute() ?? false, AudioVolumeSource.Device));
+        }
+    }
 
     /// <summary>
     ///     How much of what bit-perfect output promises is actually happening, assembled from what each
     ///     stage answered rather than from what was asked for.
     ///     <para>
-    ///         Three facts, in the order they can fail. The chain is asked for and always granted — nothing
+    ///         Four facts, in the order they can fail. The chain is asked for and always granted — nothing
     ///         can refuse to leave elements out. The device's rate is asked for and can be refused, and
-    ///         when it is, the system resamples and the mode has failed at its first promise. Sole use is
-    ///         asked for last and can be refused by whatever already holds the device, which costs the
-    ///         stronger claim but not the weaker one.
+    ///         when it is, the system resamples and the mode has failed at its first promise. Its width can
+    ///         be refused the same way, and a device carrying fewer bits than the file is cutting every
+    ///         sample down after the last stage Aurena can see — which is the same failure as a wrong rate
+    ///         and is reported as the same thing. Sole use is asked for last and can be refused by whatever
+    ///         already holds the device, which costs the stronger claim but not the weaker one.
     ///     </para>
     ///     <para>
     ///         A platform that cannot report the device's rate cannot confirm the second fact, so it never
@@ -366,6 +627,20 @@ internal sealed class AudioOutputCoordinator : IDisposable
         }
 
         if (_lastDeviceRate <= 0 || _lastDeviceRate != _bridge.BusFormat.SampleRate)
+        {
+            return BitPerfectState.SystemConverting;
+        }
+
+        // Narrower than the file is a conversion like any other. Wider is not — a 24-bit file in a 32-bit
+        // container arrives with every bit intact — and neither is a width we could not read: a platform
+        // with no answer is in exactly the position it was in before this was asked, and downgrading on
+        // the strength of a measurement never taken would be the same over-claiming in reverse.
+        //
+        // Nor does a float bus have a width to lose. A decoded lossy stream arrives as float and was never
+        // quantised to a depth, so there is no "every bit of the file" to preserve — and reading its
+        // nominal 32 as a demand would report every mp3 played in this mode as narrowed.
+        var busSamples = _bridge.BusFormat.SampleFormat;
+        if (!busSamples.IsFloat() && _lastDeviceWidth > 0 && _lastDeviceWidth < busSamples.SignificantBits())
         {
             return BitPerfectState.SystemConverting;
         }

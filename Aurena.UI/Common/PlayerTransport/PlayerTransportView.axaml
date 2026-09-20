@@ -347,21 +347,18 @@
                     Height="24"
                     Margin="8,0,0,0"
                     VerticalAlignment="Center"
-                    IsEnabled="{CompiledBinding Processing.IsAvailable}"
+                    IsEnabled="{CompiledBinding CanSetVolume}"
                     ToolTip.ShowOnDisabled="True"
                     Width="24">
-                    <!--  The description is the suspension reason when there is one, and the control's own
-                          when there is not — TargetNullValue, so the shared sentence lives in one place and
-                          the ordinary text stays with the control it describes.
+                    <!--  Not Processing.IsAvailable: bit-perfect output withdraws Aurena's own volume but
+                          hands the fader the device's, so this stays live in a mode where every other
+                          processing control goes dead. It is off only where there is nothing left to move.
 
                           ShowOnDisabled, because the reason is only ever wanted while the control is dead:
                           Avalonia's tooltip service skips a disabled control unless told otherwise, so
                           without it the explanation existed and could never be read.  -->
                     <ToolTip.Tip>
-                        <common:Tip
-                            Description="{CompiledBinding Processing.UnavailableReason,
-                                                          TargetNullValue='Silence the output without losing your level'}"
-                            Title="Mute / Unmute" />
+                        <common:Tip Description="{CompiledBinding MuteDescription}" Title="Mute / Unmute" />
                     </ToolTip.Tip>
                     <Grid>
                         <common:AppIcon
@@ -377,7 +374,7 @@
                 </Button>
                 <Slider
                     Grid.Column="4"
-                    IsEnabled="{CompiledBinding Processing.IsAvailable}"
+                    IsEnabled="{CompiledBinding CanSetVolume}"
                     Margin="8,0,0,0"
                     Maximum="100"
                     Minimum="0"
@@ -385,21 +382,18 @@
                     Value="{CompiledBinding Volume,
                                             Mode=TwoWay}"
                     VerticalAlignment="Center">
+                    <!--  The title names whose level it is, because the fader silently becoming the
+                          system volume is a surprise — and on a shared machine an unwelcome one.  -->
                     <ToolTip.Tip>
-                        <common:Tip
-                            Description="{CompiledBinding Processing.UnavailableReason,
-                                                          TargetNullValue='Set the playback volume'}"
-                            Title="Volume">
-                            <!--  The remedy, which is this control's own — the Tip's Content slot exists
-                                  for a second line. The shared sentence states the cause and stops there:
-                                  the way to the switch differs by where the reader is standing, and only
-                                  the fader has an alternative to offer in the meantime. Both lines are
-                                  reachable only because of ShowOnDisabled above; a disabled slider is
-                                  otherwise skipped by the tooltip service, which is the one state in
-                                  which this text is worth reading.  -->
+                        <common:Tip Description="{CompiledBinding VolumeDescription}"
+                                    Title="{CompiledBinding VolumeTitle}">
+                            <!--  The second line, which only the dead state needs: what to do instead. It
+                                  is reachable at all because of ShowOnDisabled above; a disabled slider is
+                                  otherwise skipped by the tooltip service, which is the one state in which
+                                  this text is worth reading.  -->
                             <TextBlock
-                                IsVisible="{CompiledBinding !Processing.IsAvailable}"
-                                Text="Use your system volume instead, or turn bit-perfect output off under Audio Processing → Output."
+                                IsVisible="{CompiledBinding !CanSetVolume}"
+                                Text="Or turn off bit-perfect under Audio Processing → Output."
                                 TextWrapping="Wrap" />
                         </common:Tip>
                     </ToolTip.Tip>

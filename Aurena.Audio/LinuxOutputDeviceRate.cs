@@ -36,6 +36,12 @@ internal sealed class LinuxOutputDeviceRate(ILogger<LinuxOutputDeviceRate> logge
     // LinuxAudioSinkFactory.
     public bool TrySetSampleRate(int sampleRate) => false;
 
+    // As with the rate: the server's sink format is fixed at start-up, and the direct ALSA open names the
+    // format it wants rather than reconfiguring the card. Nothing here to read or write.
+    public int CurrentSampleWidth() => 0;
+
+    public bool TrySetSampleWidth(int significantBits) => false;
+
     // Sole use here means going around the sound server to the ALSA device, which LinuxAudioSinkFactory
     // does by opening it — so there is nothing for this route to take.
     public bool TryTakeExclusiveUse() => false;

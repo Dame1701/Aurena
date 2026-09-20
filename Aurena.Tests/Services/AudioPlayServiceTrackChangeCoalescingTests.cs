@@ -97,7 +97,9 @@ public class AudioPlayServiceTrackChangeCoalescingTests : IDisposable
         => new(_bus, _engine, [_trackSource], _crossfade, new PlaybackModeSettings
         {
             Loop = LoopMode.All
-        }, new PlayQueueService(_bus), NullLogger<AudioPlayService>.Instance);
+        }, new PlayQueueService(_bus),
+            new OutputVolumeController(_engine, new NullOutputDeviceVolume(), new AudioOutputSettings()),
+            NullLogger<AudioPlayService>.Instance);
 
     // Path-less tracks, so loading one must go through ITrackSource.ResolveAsync — the slow remote
     // resolve that makes the queue back up in the first place.

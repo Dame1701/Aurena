@@ -56,6 +56,13 @@ public interface IAudioPlayService
     public bool IsMuted { get; set; }
 
     /// <summary>
+    ///     Whose volume <see cref="Volume" /> is reading and writing right now — Aurena's own, the output
+    ///     device's while bit-perfect output is on, or nobody's where that device has no control of its
+    ///     own. A client shows the difference; it never has to work it out.
+    /// </summary>
+    public AudioVolumeSource VolumeSource { get; }
+
+    /// <summary>
     ///     Installs an external next-track strategy that overrides the built-in play modes while set — the
     ///     extensibility seam the Jukebox uses to drive playback from its own queue. The navigator peeks
     ///     without consuming and is told when a move commits (see <see cref="ITrackNavigator" />); the

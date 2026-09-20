@@ -58,6 +58,22 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["TakesExclusiveControl"] = e.TakesExclusiveControl;
         });
 
+        // Written into the same section, but by the coordinator rather than the editor: it records what the
+        // device's volume was before Aurena moved it, so a run that dies without restoring can be undone by
+        // the next one. Removed rather than zeroed once given back — the key's absence is "nothing held",
+        // and a stored 0 would be a level to restore.
+        Register<DeviceVolumeRestorePointChangedEvent>(AudioOutputSettings.SectionName, (e, s) =>
+        {
+            if (e.LevelBeforeAurena is { } level)
+            {
+                s["DeviceVolumeBeforeAurena"] = level;
+            }
+            else
+            {
+                s.Remove("DeviceVolumeBeforeAurena");
+            }
+        });
+
         Register<ThemeSettingsChangedEvent>("Theme", (e, s) =>
         {
             s["Mode"] = e.Mode;
@@ -110,6 +126,14 @@ public class SettingsPersistenceService : ISettingsPersistenceService
 
         Register<VolumeChangedEvent>("Volume", (e, s) =>
         {
+            // Only Aurena's own level is remembered. Under bit-perfect output the fader moves the device's
+            // instead, and that level belongs to the machine — writing it here would overwrite the user's
+            // setting with a number that was never theirs, and hand it back next launch as if it were.
+            if (e.Source is not AudioVolumeSource.App)
+            {
+                return;
+            }
+
             s["Level"] = e.Volume;
             s["IsMuted"] = e.IsMuted;
         });
