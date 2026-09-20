@@ -42,6 +42,15 @@ internal static class ShutdownOrchestrator
     private static readonly TimeSpan PerServiceStopTimeout = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan StopBudget = TimeSpan.FromSeconds(2);
 
+    // The least time the splash is left on screen. The sequence below is only as slow as the work it
+    // finds, and an app that has just started has almost none — empty queues, nothing to write down, no
+    // device held — so it measured 40-50 ms end to end against 75-105 ms after a real session. That is
+    // two or three frames for a window created, shown and torn down inside them, and macOS often never
+    // presents it at all: Shutdown() drops the window before the render thread's commit reaches the
+    // window server, so the splash the quit exists to show flickers or simply never appears. Free on any
+    // quit already slower than this, which is the ones that had something to say.
+    private static readonly TimeSpan MinimumSplashTime = TimeSpan.FromMilliseconds(350);
+
     internal static bool IsRunning => Volatile.Read(ref _started) != 0;
 
     /// <summary>
@@ -69,6 +78,7 @@ internal static class ShutdownOrchestrator
         Log.Logger.Information("Shutdown: starting");
 
         var splash = ShowSplash(desktop);
+        var onScreen = Stopwatch.StartNew();
 
         // Set before the first frame is committed, so the status line is never seen empty.
         splash?.ViewModel!.Status = services is null ? "Closing…" : "Finishing background work…";
@@ -89,7 +99,22 @@ internal static class ShutdownOrchestrator
         // Let the new status paint before the teardown takes the UI thread away for the rest of the quit.
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
-        Log.Logger.Information("Shutdown: closing the windows after {Elapsed} ms", started.ElapsedMilliseconds);
+        // Then hold the floor, with "Closing…" of all the statuses the one worth being left reading:
+        // closing the windows is what happens next, and is itself half a second to a second of it.
+        var hold = splash is null || onScreen.Elapsed > MinimumSplashTime
+            ? TimeSpan.Zero
+            : MinimumSplashTime - onScreen.Elapsed;
+
+        if (hold > TimeSpan.Zero)
+        {
+            await Task.Delay(hold);
+        }
+
+        // The hold is reported apart from the rest: the other numbers here are measurements of work, and
+        // a profile that silently included a deliberate wait would be read as the quit getting slower.
+        Log.Logger.Information(
+            "Shutdown: closing the windows after {Elapsed} ms ({Held} ms of it holding the splash)",
+            started.ElapsedMilliseconds, (long)hold.TotalMilliseconds);
         desktop.Shutdown();
     }
 
