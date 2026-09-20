@@ -41,20 +41,48 @@ Linux (Flatpak/distro) manifests can all be built from one source of truth.
   runtime would otherwise strip the `DYLD_*` the locator sets). Developer ID signing + `notarytool`
   are wired but gated (no identity on the dev machine) **and** blocked by the signing issue below.
 
-### macOS signing — the Contents/MacOS layout problem (notarization blocker)
+### macOS signing — the Contents/MacOS layout (resolved 2026-09-20)
 
-`codesign` treats **every file in `Contents/MacOS` as nested code**, but the `CreateMacAppBundle`
-task puts the whole self-contained payload there: ~600 managed PE assemblies (codesign *can* sign
-these), **plus** non-code files (`appsettings.json`, `*.runtimeconfig.json`) and **code-bearing
-subdirectories** (`Plugins/<X>.Plugin/`, `wwwroot/`) that it *cannot*. So a notarization-grade
-whole-bundle seal fails ("code object is not signed at all" on a `.json`; "bundle format
-unrecognized" on a `.Plugin` dir — the `.plugin` suffix also collides with the macOS bundle
-extension). Ad-hoc local execution doesn't need that seal, so the ad-hoc DMG ships today; but
-notarization does. The fix is a **bundle-layout change**: relocate the non-code payload + plugin
-folders into `Contents/Resources` (sealed as resources, not code) — likely via symlinks from
-`Contents/MacOS` or by teaching the runtime (`App.axaml.cs` plugin path; the `wwwroot` content
-root; `AppContext.BaseDirectory` probing) to find them there — and must be iterated against a real
-Developer ID. Until then, leave `CODESIGN_IDENTITY` unset.
+`codesign` treats **every file in `Contents/MacOS` as nested code**, and the `CreateMacAppBundle`
+task puts the whole self-contained payload there: ~670 managed PE assemblies, non-code files
+(`appsettings.json`, `*.runtimeconfig.json`, fpcalc's licence text) and code-bearing subdirectories
+(`Plugins/<X>.Plugin/`, `Skins/`). The whole-bundle seal therefore failed — "code object is not
+signed at all" on a `.json`, then "bundle format unrecognized" on a `.Plugin` directory, whose
+suffix collides with the macOS `.plugin` bundle extension.
+
+The cost of shipping unsealed was worse than it looked. An unsealed bundle is not merely *unsigned*:
+its main executable carries the SDK's ad-hoc signature, which references resources that the bundle
+has no seal for, so `spctl` reports `code has no resources but signature indicates they must be
+present`. Gatekeeper renders that as **"Aurena is damaged and can't be opened"**, which
+right-click → Open cannot clear — the user is pushed to a terminal command. A *valid* but untrusted
+signature gets the ordinary "Apple could not verify…" prompt and the right-click → Open escape
+hatch. The seal, not the Developer ID, is what separates those two experiences.
+
+**The fix** (`build-scripts/macos/build-dmg.sh` steps 3b and 4):
+
+1. Move `Plugins/` and `Skins/` to `Contents/Resources`, where they are sealed as resources rather
+   than scanned as code. A directory cannot be signed as a flat file, so this is the only option for
+   those two; everything else in `Contents/MacOS` can be signed individually.
+2. Sign every remaining file in `Contents/MacOS` regardless of type, main executable last. For a
+   non-Mach-O file codesign stores the signature beside the file instead of rewriting it, so the
+   managed assemblies the runtime loads are byte-identical.
+3. Seal the bundle on the ad-hoc path too, not only for Developer ID, then `codesign --verify
+   --deep --strict` and fail the build if it does not hold.
+
+The app finds the relocated payload through `AurenaPaths.BundledPayloadDirectory`, which returns
+`Contents/Resources` when `AppContext.BaseDirectory` is a bundle's `Contents/MacOS` and the
+directory exists, and the base directory everywhere else — so Linux and Windows are unaffected and a
+bundle built before the move still starts. `RemoteWeb.Plugin`'s `wwwroot` needed no change: it
+already resolves relative to its own assembly, so it travels with the plugin folder.
+
+Result: `codesign --verify --deep --strict` passes, `Sealed Resources version=2`, and the bundle
+identifier is the real `com.damiencgreen.aurena` rather than `apphost`. `spctl` still reports
+`rejected` — correct for an ad-hoc build with no Developer ID, and the "Apple could not verify"
+path rather than the "damaged" one.
+
+**Still unexercised:** notarization itself, which needs a real Developer ID. The layout no longer
+blocks it. The user-visible dialogue should be confirmed from a downloaded DMG on a second Mac — a
+locally built copy carries no quarantine attribute and cannot show what a user sees.
 
 ## Goal
 

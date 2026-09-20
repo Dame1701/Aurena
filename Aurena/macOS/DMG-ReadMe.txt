@@ -1,24 +1,39 @@
 Opening Aurena for the first time
 =================================
 
-Aurena is not signed with an Apple Developer ID, so the first time you open it
-macOS Gatekeeper will block it with a message like:
+Aurena is free software and is not signed with a paid Apple Developer ID, so
+the first time you open it macOS will say it cannot verify the developer:
 
-    "Aurena is damaged and can't be opened. You should move it to the Trash."
+    "Apple could not verify Aurena is free of malware that may harm your Mac
+     or compromise your privacy."
 
-The app is NOT damaged. macOS just refuses to verify an app it didn't get from
-the App Store or a registered developer. Here is how to open it:
+That is macOS telling you it does not know who published the app. Here is how
+to open it:
 
   1. Drag  Aurena.app  onto the  Applications  folder in this window.
 
-  2. Open the Terminal app (Applications > Utilities > Terminal) and run this
-     single line, then press Return:
+  2. Open your Applications folder, RIGHT-CLICK (or Control-click) Aurena,
+     and choose  Open  from the menu.
 
-         xattr -dr com.apple.quarantine /Applications/Aurena.app
+  3. In the dialogue that appears, click  Open  again.
 
-  3. Open Aurena normally, from Applications or Launchpad.
+You only need to do this once. After that, Aurena opens like any other app.
 
-You only need to do step 2 once. After that, Aurena opens like any other app.
+Why right-click? Double-clicking an unverified app only offers "Done". Opening
+it from the right-click menu is what adds the "Open" button that lets you
+through. It is a standard macOS step for free and open-source software.
 
-Tip: in this Read Me you can select the command line, copy it (Cmd-C), then
-paste it into Terminal (Cmd-V) so you don't have to type it.
+
+If macOS says the app is "damaged"
+----------------------------------
+
+It is not damaged, and this should not happen with this build. If you do see
+it, the download was most likely incomplete or altered in transit — delete the
+app and the .dmg, download again, and repeat the steps above.
+
+As a last resort you can clear the quarantine flag yourself. Open the Terminal
+app (Applications > Utilities > Terminal), paste this line, and press Return:
+
+    xattr -dr com.apple.quarantine /Applications/Aurena.app
+
+Then open Aurena normally.
